@@ -47,7 +47,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - `\overline`, `\underline`, `\overbrace` and `\underbrace` with optional labels.
 - `\overrightarrow` and `\overleftarrow` using stretchy horizontal arrows.
 - `\cancel`, `\bcancel`, `\xcancel` draw diagonal strokes over the body.
-- `\boxed`, `\fbox` and `\colorbox` draw a border or background.
+- `\boxed` draws a border around the body.
 
 ## Font styles
 
@@ -64,7 +64,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 ## Colors and sizing
 
 - `\color{name}` and `\color{#RRGGBB}` set the color for the containing group.
-- `\colorbox{color}{body}` fills a padded box behind the body.
+- `\textcolor{color}{body}` colors only the body.
 - `\phantom`, `\hphantom` and `\vphantom` reserve space with configurable width and height.
 - `\smash[t]`, `\smash[b]` and plain `\smash` zero the requested extents.
 - `\displaystyle`, `\textstyle`, `\scriptstyle`, `\scriptscriptstyle` and `\big` through `\Bigg` sizing modifiers.

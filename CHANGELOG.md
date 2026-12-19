@@ -74,6 +74,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- The TeX subset reference no longer claims unsupported `\fbox` and `\colorbox` commands and documents supported `\textcolor` instead.
 - Radical signs now meet the underside of the radical overbar instead of leaving a protruding glyph tip above the bar.
 
 ## [0.1.0] - 2026-12-19
