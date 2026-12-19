@@ -11,6 +11,7 @@ hide:
 <div class="mw-landing">
 <nav class="mw-topbar" aria-label="Landing sections">
 <a href="#features">Features</a>
+<a href="#inputs">Inputs</a>
 <a href="#examples">Examples</a>
 <a href="#pipeline">Pipeline</a>
 <a href="#quickstart">Quick start</a>
@@ -31,9 +32,8 @@ hide:
 </div>
 </div>
 <div class="mw-hero-stage" aria-label="Rendered formula example">
-<div class="mw-stage-top"><span class="mw-dots" aria-hidden="true"><span></span><span></span><span></span></span><span>scene v1 · em units</span><span class="mw-stage-pill">path-only</span></div>
-<div class="mw-stage-formula"><img src="assets/examples/quadratic-v2.svg" alt="Rendered formula: the fraction a plus b over c equals the square root of x squared plus y squared"></div>
-<div class="mw-stage-foot"><span>\frac{a+b}{c} = \sqrt{x^2 + y^2}</span><span>same bytes on every platform</span></div>
+<div class="mw-stage-formula"><img class="mw-render-img" src="assets/examples/quadratic-v2.svg" alt="Rendered formula: the fraction a plus b over c equals the square root of x squared plus y squared"></div>
+<div class="mw-stage-caption"><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code><a href="playground/">Open in Playground</a></div>
 </div>
 </section>
 <section class="mw-stats" aria-label="Project facts">
@@ -43,27 +43,44 @@ hide:
 <div class="mw-stat"><strong>17</strong><span>workspace crates sharing one core</span></div>
 </section>
 <section id="features" class="mw-section">
-<div class="mw-section-head"><p class="mw-eyebrow">Capabilities</p><h2>Built for deterministic math, not screenshots.</h2><p class="mw-lead">Every guarantee has a code path and a check behind it, from font metrics to PDF structure.</p></div>
+<div class="mw-section-head"><p class="mw-eyebrow">Capabilities</p><h2>Math typesetting with verifiable guarantees.</h2><p class="mw-lead">Every promise maps to a code path and a check, from font metrics to PDF structure.</p></div>
 <div class="mw-card-grid">
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">01</span><h3>Canonical Math IR and Scene</h3></div><p>Four inputs converge on one Math IR. Layout emits glyph ids, rules and typed paths in <code>em</code> with deterministic postcard bytes.</p><span class="mw-chip">mathwright golden --hash</span></article>
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">02</span><h3>Real OpenType MATH</h3></div><p>Axis height, rule thickness, script scaling, variants and assemblies come from the registered font at runtime.</p><span class="mw-chip">--font fonts/STIXTwoMath-Regular.otf</span></article>
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">03</span><h3>Vector SVG and PDF</h3></div><p>Self-contained path-only outputs embed no fonts and no text objects. Viewers cannot substitute glyphs.</p><span class="mw-chip">render ... --svg out.svg --pdf out.pdf</span></article>
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">04</span><h3>Raster and Canvas</h3></div><p>tiny-skia renders straight RGBA pixels with PNG encoding. Path2D hosts consume pixel-space draw commands.</p><span class="mw-chip">render ... --png out.png</span></article>
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">05</span><h3>WebAssembly ready</h3></div><p>The browser adapter exposes SVG, RGBA, PDF, MathML, draw commands, parse, inspect, measure and validate. Try it live on the Playground page.</p><span class="mw-chip">just web-size</span></article>
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">06</span><h3>Native everywhere</h3></div><p>Rust facade, C ABI with opaque handles, Node.js N-API, OpenHarmony N-API and a desktop viewer on eframe share one engine.</p><span class="mw-chip">cargo run -p mathwright-viewer</span></article>
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">07</span><h3>Accessible by design</h3></div><p>MathML Core is emitted from canonical Math IR while SVG carries title and ARIA labels for assistive tools.</p><span class="mw-chip">render ... --mathml out.mml</span></article>
-<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">08</span><h3>Verifiable corpus</h3></div><p>Golden snapshots, pixel goldens, PDF checks, subset font comparison and an HTML contact sheet cover the output.</p><span class="mw-chip">just check-all</span></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">01</span><h3>Canonical Math IR and Scene</h3></div><p>One model between every frontend and every backend.</p><ul class="mw-feature-list"><li>Four frontends lower to versioned Math IR</li><li>Layout emits glyph ids, rules and em-based paths</li><li>Postcard Scene is deterministic for identical inputs</li></ul><a class="mw-feature-link" href="reference/input-formats/">Input formats reference</a></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">02</span><h3>OpenType MATH at runtime</h3></div><p>Typography comes from the font, not from a lookup table.</p><ul class="mw-feature-list"><li>Axis height, rule thickness and script scaling</li><li>Size variants and glyph assemblies for tall delimiters</li><li>Bundled Latin Modern Math and STIX Two Math</li></ul><a class="mw-feature-link" href="explanation/math-fonts-and-layout/">How MATH drives layout</a></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">03</span><h3>Vector targets</h3></div><p>Clean paths for visual output without viewer surprises.</p><ul class="mw-feature-list"><li>Self-contained path-only SVG</li><li>Vector PDF built from the same Scene</li><li>No embedded fonts or font substitution drift</li></ul><a class="mw-feature-link" href="explanation/rendering-targets/">Choose a rendering target</a></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">04</span><h3>Pixels and Canvas</h3></div><p>One Scene feeds raster and immediate-mode hosts alike.</p><ul class="mw-feature-list"><li>Straight RGBA and PNG from tiny-skia</li><li>Pixel-space Path2D draw commands</li><li>Shared layout across vector and raster outputs</li></ul><a class="mw-feature-link" href="how-to/render-on-the-web/">Render on the web</a></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">05</span><h3>WebAssembly and the browser</h3></div><p>The full engine runs locally in a browser tab.</p><ul class="mw-feature-list"><li>Render, parse, inspect, measure and validate in WASM</li><li>Playground ships with bundled fonts and no server</li><li>Same layout bytes as native hosts</li></ul><a class="mw-feature-link" href="playground/">Open live Playground</a></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">06</span><h3>Native and platform hosts</h3></div><p>Embed the engine where the document already lives.</p><ul class="mw-feature-list"><li>Rust facade and opaque C ABI handles</li><li>Node.js N-API and OpenHarmony N-API adapters</li><li>Desktop viewer built with eframe</li></ul><a class="mw-feature-link" href="explanation/platform-adapters/">Platform adapters</a></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">07</span><h3>Metrics and accessibility</h3></div><p>Understand the formula before drawing a single pixel.</p><ul class="mw-feature-list"><li>Virtual model with blocks, baselines and ink bounds</li><li>Font coverage and metrics without rendering</li><li>MathML Core and ARIA labels from canonical IR</li></ul><a class="mw-feature-link" href="reference/surfaces/">Surfaces reference</a></article>
+<article class="mw-feature"><div class="mw-feature-top"><span class="mw-feature-index">08</span><h3>Verifiable corpus</h3></div><p>Every visual promise has a snapshot behind it.</p><ul class="mw-feature-list"><li>218 golden formulas with Scene and SVG snapshots</li><li>32 error cases with diagnostic offsets</li><li>Pixel goldens, PDF checks and subset font comparison</li></ul><a class="mw-feature-link" href="how-to/verify-rendering/">Verify rendering</a></article>
 </div>
 </section>
+<section id="inputs" class="mw-section">
+<div class="mw-section-head"><p class="mw-eyebrow">Inputs and boundaries</p><h2>Bring the format you already have.</h2><p class="mw-lead">Mathwright lowers four inputs into one Math IR and reports loss classes instead of guessing.</p></div>
+<div class="mw-table-card">
+<table class="mw-compare-table">
+<thead><tr><th>Input</th><th>What it is</th><th>Status</th><th>Reference</th></tr></thead>
+<tbody>
+<tr><td><strong>TeX subset</strong></td><td>Familiar formula syntax with fractions, radicals, scripts, matrices and operator limits.</td><td><span class="mw-pill mw-pill--ready">Supported</span></td><td><a href="reference/tex-subset/">TeX subset</a></td></tr>
+<tr><td><strong>AST JSON</strong></td><td>Versioned programmatic input for tools, pipelines and agents.</td><td><span class="mw-pill mw-pill--ready">Supported</span></td><td><a href="reference/input-formats/#ast-json">AST JSON</a></td></tr>
+<tr><td><strong>MathML Core</strong></td><td>Presentation MathML subset for web content and accessible math.</td><td><span class="mw-pill mw-pill--ready">Supported</span></td><td><a href="reference/input-formats/#mathml-core-subset">MathML Core</a></td></tr>
+<tr><td><strong>UnicodeMath</strong></td><td>Compact plain-text math with Unicode operators and matrices.</td><td><span class="mw-pill mw-pill--ready">Supported</span></td><td><a href="reference/input-formats/#unicodemath-subset">UnicodeMath</a></td></tr>
+<tr><td><strong>Typst math</strong></td><td>Planned modern frontend for Typst formulas.</td><td><span class="mw-pill mw-pill--planned">Planned</span></td><td><a href="reference/input-formats/">Input formats</a></td></tr>
+<tr><td><strong>OMML</strong></td><td>Office Math Markup exchange on demand.</td><td><span class="mw-pill mw-pill--planned">On demand</span></td><td><a href="reference/input-formats/">Input formats</a></td></tr>
+</tbody>
+</table>
+</div>
+<p class="mw-table-note">Full TeX with macros and packages is out of scope. Unsupported input fails with stable diagnostics and source offsets instead of silently degrading.</p>
+</section>
 <section id="examples" class="mw-section">
-<div class="mw-section-head"><p class="mw-eyebrow">Examples</p><h2>Rendered by Mathwright, not a mockup.</h2><p class="mw-lead">These are real path-only SVG files generated from the bundled Latin Modern Math font.</p></div>
+<div class="mw-section-head"><p class="mw-eyebrow">Examples</p><h2>Real formula output.</h2><p class="mw-lead">Every example is a path-only SVG generated by Mathwright from the bundled Latin Modern Math font.</p></div>
 <div class="mw-examples-grid">
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/quadratic-v2.svg" alt="Fraction a plus b over c equals square root of x squared plus y squared"></div><figcaption><h3>Fractions and radicals</h3><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/sum-v2.svg" alt="Sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6"></div><figcaption><h3>Display limits</h3><code>\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/matrix-v2.svg" alt="Two by two matrix with entries a, b, c, d in parentheses"></div><figcaption><h3>Environments</h3><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/integral-v2.svg" alt="Integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2"></div><figcaption><h3>Integrals and spacing</h3><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/limit-v2.svg" alt="Limit as x approaches 0 of sin x over x equals 1"></div><figcaption><h3>Operator limits</h3><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/styles-v2.svg" alt="R to the n maps to C and f hat equals vector v"></div><figcaption><h3>Plane-1 styles and accents</h3><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/quadratic-v2.svg" alt="Fraction a plus b over c equals square root of x squared plus y squared"></div><figcaption><h3>Fractions and radicals</h3><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code><a class="mw-example-open" href="playground/">Try in Playground</a></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/sum-v2.svg" alt="Sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6"></div><figcaption><h3>Display limits</h3><code>\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}</code><a class="mw-example-open" href="playground/">Try in Playground</a></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/matrix-v2.svg" alt="Two by two matrix with entries a, b, c, d in parentheses"></div><figcaption><h3>Environments</h3><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code><a class="mw-example-open" href="playground/">Try in Playground</a></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/integral-v2.svg" alt="Integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2"></div><figcaption><h3>Integrals and spacing</h3><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code><a class="mw-example-open" href="playground/">Try in Playground</a></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/limit-v2.svg" alt="Limit as x approaches 0 of sin x over x equals 1"></div><figcaption><h3>Operator limits</h3><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code><a class="mw-example-open" href="playground/">Try in Playground</a></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/styles-v2.svg" alt="R to the n maps to C and f hat equals vector v"></div><figcaption><h3>Plane-1 styles and accents</h3><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code><a class="mw-example-open" href="playground/">Try in Playground</a></figcaption></figure>
 </div>
 </section>
 <section id="pipeline" class="mw-section">

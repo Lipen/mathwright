@@ -19,6 +19,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Full-width Playground documentation page with collapsed desktop navigation and hidden outline.
 - Collapsible desktop documentation navigation and a clickable Mathwright header title.
 - Binary persisted documentation theme toggle and GitHub source widget with repository stars in the header.
+- Theme-aware landing formula stages with light and dark presentation, capability lists, an input formats table and direct documentation links.
 - Examples page covering the CLI, Rust facade, C ABI, browser WASM, Node.js adapters, OpenHarmony, metrics, debugging and agent workflows.
 - Documentation staging for the playground through the `wasm-pkg` CI artifact and `tools/stage_playground.sh`.
 - OHOS `capabilitiesJson`, `parseJson`, `inspectJson`, `measureJson` and `validateJson` methods.
