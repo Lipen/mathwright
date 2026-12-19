@@ -13,12 +13,12 @@ Serve the repository root over HTTP with `just web-demo` and open the printed lo
 just web-demo
 ```
 
-The recipe binds `127.0.0.1` on a free port chosen by the operating system.
+The recipe runs Python through `uv` and binds `127.0.0.1` on a free port chosen by the operating system.
 Pass an explicit port when you need a stable URL such as `just web-demo 8765`.
 A manual server works the same way.
 
 ```sh
-python3 -m http.server 8765 --bind 127.0.0.1
+uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1
 ```
 
 The page loads Latin Modern Math and STIX Two Math from `fonts/` with `fetch`, so `file://` URLs will not work.

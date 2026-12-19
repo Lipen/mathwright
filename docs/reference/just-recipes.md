@@ -56,7 +56,7 @@ TeX containing single quotes such as primes is safe without escaping.
 |---|---|
 | `just web-build` | Build the browser WASM package with size-oriented release settings |
 | `just web-size` | Build WASM and enforce raw and gzip size gates |
-| `just web-demo [PORT]` | Serve the repository root on a free loopback port, or an explicit port when given |
+| `just web-demo [PORT]` | Serve the repository root under `uv` on a free loopback port, or an explicit port when given |
 | `just viewer` | Run the desktop viewer |
 | `just viewer-check` | Compile-check the desktop viewer |
 

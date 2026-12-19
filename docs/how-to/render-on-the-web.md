@@ -128,13 +128,13 @@ The module also exports `version()` returning the package version string.
 just web-demo
 ```
 
-The recipe binds `127.0.0.1` on a free port chosen by the operating system and prints the URL.
-Open that URL followed by `/web-demo/index.html`.
+The recipe runs Python through `uv` and binds `127.0.0.1` on a free port chosen by the operating system.
+It prints the chosen URL, so open that URL followed by `/web-demo/index.html`.
 Pass an explicit port with `just web-demo 8765` when you need a stable address.
 A manual server works the same way.
 
 ```sh
-python3 -m http.server 8765 --bind 127.0.0.1
+uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1
 ```
 
 The playground fetches Latin Modern Math and STIX Two Math from `fonts/`, so serve the repository root over HTTP.

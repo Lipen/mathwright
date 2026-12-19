@@ -158,7 +158,7 @@ web-size: web-build
 # Serve the repository root for the web playground on a free loopback port.
 [group('web')]
 web-demo port="0":
-    python3 -u -m http.server {{ port }} --bind 127.0.0.1
+    uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1
 
 # Run the desktop viewer.
 [group('desktop')]
