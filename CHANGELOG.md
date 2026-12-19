@@ -27,7 +27,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary.
 - Playground Canvas pan and zoom controls with reset shortcuts and Theme, Black, White and Custom ink colors.
 - Playground PNG background presets and custom color picker with contrast-aware default ink.
-- Playground click-to-select and copy controls for MathML and JSON output plus on-demand PDF download in the action row.
+- Playground partial text selection, Select all and selection-aware Copy for MathML and JSON output plus on-demand PDF download in the action row.
 - Compact Playground redesign with a lower profile toolbar, focused labels and lightweight panel chrome.
 - Documentation back-to-top button dims after a short pause and fades out until the next upward scroll.
 - Full-width Playground documentation page with collapsed desktop navigation and hidden outline.

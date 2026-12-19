@@ -28,7 +28,7 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 - Render mode with SVG, Canvas `Path2D`, RGBA PNG and MathML Core views.
 - Canvas pan, zoom controls, reset, keyboard shortcuts and Theme, Black, White and Custom ink colors.
 - PNG background presets (Transparent, White, Dark and Custom) with a color picker and contrast-aware default ink.
-- Click-to-select and copy controls for MathML and JSON outputs.
+- Partial text selection, Select all and selection-aware Copy for MathML and JSON outputs.
 - Inspect & data mode with Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.
 - Font metrics and coverage table in the Fonts tab.
 - Export sizes and SHA-256 hashes for SVG, PDF, MathML and Canvas commands in the Exports tab.

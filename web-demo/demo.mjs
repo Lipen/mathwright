@@ -33,6 +33,7 @@ const ICON_PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  selectAll: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12h8M8 15h5"/>',
 };
 
 function icon(name) {
@@ -117,6 +118,7 @@ let canvasCustomInk = "#1b2330";
 let canvasInkRaf = 0;
 let pngBackgroundMode = "white";
 let pngCustomBackground = "#f5f3ff";
+let activeCodeCleanup = null;
 const previewCache = new Map();
 
 function readLayoutPreference() {
@@ -412,6 +414,10 @@ function setStageTools(elements) {
 }
 
 function resetStage() {
+  if (activeCodeCleanup) {
+    activeCodeCleanup();
+    activeCodeCleanup = null;
+  }
   if (activeCanvas) {
     activeCanvas.cleanup();
     activeCanvas = null;
@@ -445,6 +451,17 @@ function selectElementText(element) {
   selection.addRange(range);
 }
 
+function selectedTextIn(element) {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+    return "";
+  }
+  if (!element.contains(selection.anchorNode) || !element.contains(selection.focusNode)) {
+    return "";
+  }
+  return selection.toString();
+}
+
 function renderCodeStage(text, label) {
   resetStage();
   stage.classList.add("code-stage");
@@ -453,16 +470,11 @@ function renderCodeStage(text, label) {
   pre.tabIndex = 0;
   pre.setAttribute("aria-label", label ? `${label} output` : "Text output");
   pre.textContent = text;
-  pre.addEventListener("click", () => {
-    const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || !pre.contains(selection.anchorNode)) {
-      selectElementText(pre);
-    }
-  });
   pre.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
       event.preventDefault();
       selectElementText(pre);
+      updateCopyLabel();
     }
   });
   stage.append(pre);
@@ -474,21 +486,65 @@ function renderCodeStage(text, label) {
     title.textContent = label;
     tools.push(title);
   }
+
+  const actions = document.createElement("div");
+  actions.className = "tool-group";
+
+  const selectAllButton = document.createElement("button");
+  selectAllButton.type = "button";
+  selectAllButton.className = "soft-button tool-button";
+  selectAllButton.innerHTML = `${icon("selectAll")}<span>Select all</span>`;
+  selectAllButton.addEventListener("click", () => {
+    pre.focus({ preventScroll: true });
+    selectElementText(pre);
+    updateCopyLabel();
+  });
+
   const copyButton = document.createElement("button");
   copyButton.type = "button";
   copyButton.className = "soft-button tool-button";
-  copyButton.innerHTML = `${icon("copy")}<span>Copy</span>`;
+  copyButton.innerHTML = `${icon("copy")}<span>Copy all</span>`;
+  let pendingSelection = null;
+
+  function updateCopyLabel() {
+    if (copyButton.dataset.flashing === "1") {
+      return;
+    }
+    const selected = selectedTextIn(pre);
+    const span = copyButton.querySelector("span");
+    if (span) {
+      span.textContent = selected && selected !== text ? "Copy selection" : "Copy all";
+    }
+  }
+
+  copyButton.addEventListener("pointerdown", () => {
+    pendingSelection = selectedTextIn(pre);
+  });
+  copyButton.addEventListener("mousedown", (event) => {
+    event.preventDefault();
+  });
   copyButton.addEventListener("click", async () => {
-    const copied = await copyText(text);
+    const selected = pendingSelection ?? selectedTextIn(pre);
+    pendingSelection = null;
+    const copied = await copyText(selected || text);
     if (copied) {
       flashButton(copyButton, "check", "Copied");
+      setTimeout(updateCopyLabel, 1450);
     } else {
       selectElementText(pre);
       flashButton(copyButton, "copy", "Press Ctrl+C", 2200);
+      setTimeout(updateCopyLabel, 2250);
     }
   });
-  tools.push(copyButton);
+
+  actions.append(selectAllButton, copyButton);
+  tools.push(actions);
   setStageTools(tools);
+
+  const onSelectionChange = () => updateCopyLabel();
+  document.addEventListener("selectionchange", onSelectionChange);
+  activeCodeCleanup = () => document.removeEventListener("selectionchange", onSelectionChange);
+  updateCopyLabel();
 }
 
 function renderSvgStage(svg) {
