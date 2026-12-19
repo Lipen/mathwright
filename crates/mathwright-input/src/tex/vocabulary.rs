@@ -1,8 +1,8 @@
 //! TeX command vocabulary: symbol table, atom classes, accent glyphs and color names.
 
-use mathwright_scene::Color;
+use mathwright_ir::IrColor as Color;
 
-use crate::ir::AtomClass;
+use super::ir::AtomClass;
 
 /// Binary operator characters (spacing class `Bin`).
 pub const BIN_CHARS: &str = "+−-±∓×÷·∗⋆∘∪∩∧∨⊕⊗∖";

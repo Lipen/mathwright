@@ -1,0 +1,246 @@
+//! Shared contract for all Mathwright input frontends.
+
+use std::fmt;
+
+use mathwright_ir::{Diagnostic, DiagnosticSeverity, DiagnosticStage, SourceMapEntry, SourceSpan};
+use serde::{Deserialize, Serialize};
+
+use crate::error::InputError;
+use crate::limits::InputLimits;
+
+/// Stable identifier of an input format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum InputFormat {
+    /// Mathwright TeX math subset.
+    Tex,
+    /// Programmatic AST JSON envelope.
+    AstJson,
+    /// Presentation MathML Core subset.
+    MathMl,
+    /// UnicodeMath and ASCII-compatible notation subset.
+    UnicodeMath,
+    /// Explicit auto-detection mode.
+    Auto,
+}
+
+impl InputFormat {
+    /// Returns the stable machine-readable format identifier.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            InputFormat::Tex => "tex",
+            InputFormat::AstJson => "ast-json",
+            InputFormat::MathMl => "mathml",
+            InputFormat::UnicodeMath => "unicodemath",
+            InputFormat::Auto => "auto",
+        }
+    }
+
+    /// Returns all explicit frontend formats in support order.
+    pub const fn all() -> &'static [InputFormat] {
+        &[
+            InputFormat::Tex,
+            InputFormat::AstJson,
+            InputFormat::MathMl,
+            InputFormat::UnicodeMath,
+        ]
+    }
+
+    /// Parses a format identifier including `auto`.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "tex" | "latex" => Some(InputFormat::Tex),
+            "ast-json" | "ast_json" | "json" => Some(InputFormat::AstJson),
+            "mathml" | "mml" => Some(InputFormat::MathMl),
+            "unicodemath" | "unicode-math" | "unicode_math" => Some(InputFormat::UnicodeMath),
+            "auto" => Some(InputFormat::Auto),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for InputFormat {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+/// Options shared by frontend parsers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ParseOptions {
+    /// Root display style hint.
+    pub display: bool,
+}
+
+/// Classification of an explicit input loss.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LossKind {
+    /// Construct is not supported and cannot be represented.
+    UnsupportedConstruct,
+    /// Recognized attribute does not affect the target IR.
+    DroppedAttribute,
+    /// Presentation hint was replaced by a neutral approximation.
+    ApproximatedHint,
+    /// Style was not specified and a deterministic default was selected.
+    DefaultedStyle,
+    /// Construct was reduced to text with an explicit warning.
+    TextFallback,
+    /// Unknown extension was ignored according to format rules.
+    ExtensionIgnored,
+}
+
+impl LossKind {
+    /// Returns the stable machine-readable class name.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            LossKind::UnsupportedConstruct => "unsupported_construct",
+            LossKind::DroppedAttribute => "dropped_attribute",
+            LossKind::ApproximatedHint => "approximated_hint",
+            LossKind::DefaultedStyle => "defaulted_style",
+            LossKind::TextFallback => "text_fallback",
+            LossKind::ExtensionIgnored => "extension_ignored",
+        }
+    }
+}
+
+/// One explicit loss reported by a frontend.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Loss {
+    /// Loss classification.
+    pub kind: LossKind,
+    /// Stable diagnostic code.
+    pub code: String,
+    /// Human-readable explanation.
+    pub message: String,
+    /// Source span in the original input, when available.
+    pub span: Option<SourceSpan>,
+    /// JSON Pointer or element path for structured inputs, when available.
+    pub path: Option<String>,
+}
+
+impl Loss {
+    /// Creates a loss record.
+    pub fn new(kind: LossKind, code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            code: code.into(),
+            message: message.into(),
+            span: None,
+            path: None,
+        }
+    }
+
+    /// Attaches a source span.
+    pub fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Attaches a structured path.
+    pub fn with_path(mut self, path: impl Into<String>) -> Self {
+        self.path = Some(path.into());
+        self
+    }
+
+    /// Converts this loss into the shared warning diagnostic contract.
+    pub fn to_diagnostic(&self, format: InputFormat) -> Diagnostic {
+        let mut details = serde_json::json!({ "loss": self.kind.as_str() });
+        if let Some(path) = &self.path {
+            details["path"] = serde_json::Value::String(path.clone());
+        }
+        Diagnostic {
+            code: self.code.clone(),
+            stage: DiagnosticStage::Input,
+            severity: DiagnosticSeverity::Warning,
+            message: self.message.clone(),
+            span: self.span,
+            input_format: Some(format.as_str().to_string()),
+            details: Some(details),
+        }
+    }
+}
+
+/// Result of one frontend parse.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ParsedInput {
+    /// Selected format.
+    pub format: InputFormat,
+    /// Canonical Math IR document.
+    pub document: mathwright_ir::MathIrDocument,
+    /// Structured diagnostics including loss warnings.
+    pub diagnostics: Vec<Diagnostic>,
+    /// Source-map entries mirrored from the document.
+    pub source_map: Vec<SourceMapEntry>,
+    /// Explicit loss report.
+    pub losses: Vec<Loss>,
+}
+
+impl ParsedInput {
+    /// Builds a parsed input, synchronizing document diagnostics and source map.
+    pub fn from_document(
+        format: InputFormat,
+        mut document: mathwright_ir::MathIrDocument,
+        losses: Vec<Loss>,
+    ) -> Self {
+        let mut diagnostics = document.diagnostics.clone();
+        for loss in &losses {
+            let diagnostic = loss.to_diagnostic(format);
+            if !diagnostics.contains(&diagnostic) {
+                diagnostics.push(diagnostic);
+            }
+        }
+        document.diagnostics = diagnostics.clone();
+        let source_map = document.source_map.clone();
+        Self {
+            format,
+            document,
+            diagnostics,
+            source_map,
+            losses,
+        }
+    }
+
+    /// Returns the canonical Math IR document.
+    pub fn document(&self) -> &mathwright_ir::MathIrDocument {
+        &self.document
+    }
+}
+
+/// Static description of a frontend's supported surface.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FrontendCapabilities {
+    /// Stable format identifier.
+    pub format: InputFormat,
+    /// Accepted input schema versions.
+    pub versions: &'static [&'static str],
+    /// Supported constructs.
+    pub supported: &'static [&'static str],
+    /// Known unsupported constructs.
+    pub unsupported: &'static [&'static str],
+    /// Policy for unknown attributes or elements.
+    pub unknown_attribute_policy: &'static str,
+    /// Loss code vocabulary.
+    pub loss_codes: &'static [&'static str],
+    /// Maximum input bytes accepted by default.
+    pub max_input_bytes: u64,
+    /// Maximum parse depth accepted by default.
+    pub max_depth: u64,
+}
+
+/// Common trait implemented by every input frontend.
+pub trait Frontend: Send + Sync {
+    /// Returns the stable format identifier.
+    fn format(&self) -> InputFormat;
+
+    /// Returns the declared capability matrix.
+    fn capabilities(&self) -> FrontendCapabilities;
+
+    /// Parses bytes in this frontend's format into canonical Math IR.
+    fn parse(
+        &self,
+        input: &[u8],
+        options: &ParseOptions,
+        limits: &InputLimits,
+    ) -> Result<ParsedInput, InputError>;
+}

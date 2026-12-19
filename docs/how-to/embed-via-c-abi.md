@@ -109,3 +109,5 @@ Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with an erro
 | `MW_ERR_SCENE` | Scene serialization error |
 | `MW_ERR_RENDER` | Backend render error |
 | `MW_ERR_INTERNAL` | Internal error or caught panic |
+| `MW_ERR_IR` | Math IR validation or conversion error |
+| `MW_ERR_FRONTEND` | Input frontend format or schema error |

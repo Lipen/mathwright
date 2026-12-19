@@ -64,6 +64,7 @@ impl DiagnosticSeverity {
 
 /// Structured diagnostic shared by all Mathwright layers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Diagnostic {
     /// Stable error or warning code.
     pub code: String,
@@ -142,6 +143,7 @@ impl Diagnostic {
 
 /// Source-map entry linking a node to an input span.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SourceMapEntry {
     /// Node identifier.
     pub node_id: NodeId,

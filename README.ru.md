@@ -9,8 +9,8 @@
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
-**TeX на входе, детерминированная Scene на выходе.**
-Mathwright это движок на Rust, который разбирает практическое подмножество TeX-математики в независимую от устройства **Scene v1** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
+**Математика на входе, детерминированная Scene на выходе.**
+Mathwright это движок на Rust, который разбирает TeX, AST JSON, MathML Core или UnicodeMath в канонический Math IR, выполняет layout по OpenType MATH в независимую от устройства **Scene v1** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
@@ -20,6 +20,7 @@ Mathwright это движок на Rust, который разбирает пр
 
 ## Зачем
 
+- **Четыре входа, один IR**: TeX, AST JSON, MathML Core и UnicodeMath делят один канонический Math IR и общий conformance-корпус с явными потерями и стабильными ошибками.
 - **Один layout, много целей**: layout один раз собирает Scene v1, а SVG, PNG, векторный PDF, команды Canvas и MathML используют один результат.
 - **Настоящая OpenType MATH**: высота оси, толщина линеек, масштаб скриптов, варианты глифов, сборки и italic corrections берутся из таблицы `MATH` выбранного шрифта в рантайме.
 - **Детерминизм по построению**: одинаковый TeX и одинаковые шрифты дают побайтово одинаковую postcard-Scene на любой платформе и архитектуре.
@@ -34,10 +35,11 @@ Layout читает таблицу OpenType `MATH` шрифта и записы�
 
 ```mermaid
 flowchart LR
-    TeX["TeX-подмножество"] --> Parser["Парсер"]
-    Parser --> IR["Expr IR"]
+    Inputs["TeX, AST JSON, MathML, UnicodeMath"] --> Frontends["Входные фронтенды"]
+    Frontends --> IR["Канонический Math IR"]
     IR --> Layout["Layout и OpenType MATH"]
     Layout --> Scene["Scene v1 в em"]
+    Layout --> Model["Виртуальная модель и метрики"]
     Scene --> SVG["SVG"]
     Scene --> PNG["PNG и RGBA"]
     Scene --> PDF["Векторный PDF"]
@@ -55,6 +57,8 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --displ
 cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2' --display --pdf out.pdf
 cargo run -p mathwright-cli -- render '\int_0^1 x^2\,dx' --display --png out.png
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml out.mml
+cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --inspect
+cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml
 ```
 
 CLI содержит встроенный Latin Modern Math, поэтому первый рендер не требует внешнего шрифта.
@@ -94,6 +98,7 @@ Workspace держит каждую поверхность в отдельном
 
 | Цель | Крейт | Точка входа |
 | --- | --- | --- |
+| Входные фронтенды | `mathwright-input` | контракт `Frontend`, TeX, AST JSON, MathML, UnicodeMath, отчёт о потерях |
 | Math IR | `mathwright-ir` | `MathIrDocument`, валидация, JSON-схема |
 | Виртуальная модель | `mathwright-model` | `VirtualModel`, метрики шрифтов и покрытие |
 | Scene v1 | `mathwright-scene` | внутренний display list layout, postcard (`MWSC`) или JSON |
@@ -116,7 +121,7 @@ Mathwright работает с math-mode TeX, а не с полной TeX-дис
 Поддерживаются дроби, корни, скрипты, пределы, растяжимые разделители, акценты, матричные и выравнивающие окружения, шейпинг `\text{}`, стили шрифтов, цвета и размеры.
 Неподдерживаемые команды возвращают `MathwrightError::Unsupported` с именем команды и байтовым смещением вместо сломанной формулы.
 Макросы, TikZ, нумерация и файловые или URL-команды намеренно вне подмножества.
-Полный список лежит в [справочнике по TeX-подмножеству](https://lipen.github.io/mathwright/reference/tex-subset/).
+Полный список, матрица потерь и коды ошибок лежат в [справочнике по входным форматам](https://lipen.github.io/mathwright/reference/input-formats/) и [справочнике по TeX-подмножеству](https://lipen.github.io/mathwright/reference/tex-subset/).
 
 ## Интеграции
 

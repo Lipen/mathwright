@@ -19,6 +19,7 @@ read-fonts = { workspace = true }
 skrifa = { workspace = true }
 harfrust = { workspace = true }
 sha2 = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }

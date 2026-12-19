@@ -26,6 +26,7 @@ nav = [
     { "Publish crates" = "how-to/publish-crates.md" },
   ] },
   { "Reference" = [
+    { "Input formats" = "reference/input-formats.md" },
     { "TeX subset" = "reference/tex-subset.md" },
     { "CLI" = "reference/cli.md" },
     { "Scene format" = "reference/scene-format.md" },

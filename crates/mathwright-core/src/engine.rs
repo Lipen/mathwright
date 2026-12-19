@@ -3,11 +3,12 @@
 use std::sync::{Arc, Mutex};
 
 use mathwright_font::{FontData, FontSet, MathwrightError};
+use mathwright_input::{InputFormat, ParseOptions, ParsedInput};
 use mathwright_ir::MathIrDocument;
 use mathwright_model::{CoverageRequest, FontMetricsReport};
 use mathwright_scene::FontId;
 
-use crate::canonical::{parse_tex_ir, parse_with_display};
+use crate::canonical::{parse_input, parse_tex_ir, parse_with_display};
 use crate::inspect::{
     Inspection, Measurements, build_font_metrics_report, collect_coverage_requests,
 };
@@ -180,6 +181,120 @@ impl Engine {
         crate::canonical::parse_ir_json(text)
     }
 
+    /// Parses bytes in an explicit or auto-detected input format.
+    pub fn parse_input(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: ParseOptions,
+    ) -> Result<ParsedInput, MathwrightError> {
+        parse_input(input, format, options, &self.limits)
+    }
+
+    /// Parses a UTF-8 string in an explicit or auto-detected input format.
+    pub fn parse_input_text(
+        &self,
+        input: &str,
+        format: InputFormat,
+        options: ParseOptions,
+    ) -> Result<ParsedInput, MathwrightError> {
+        parse_input(input.as_bytes(), format, options, &self.limits)
+    }
+
+    /// Lays out bytes from any input format and appends frontend warnings.
+    pub fn layout_input(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        if self.fonts.default_math().is_none() {
+            return Err(MathwrightError::font("no default math font registered"));
+        }
+        let parsed = self.parse_input(
+            input,
+            format,
+            ParseOptions {
+                display: options.display,
+            },
+        )?;
+        let mut output = layout_ir(&parsed.document, &self.fonts, &self.limits, options.display)?;
+        if let Some(group) = output.scene.groups.first_mut()
+            && let Ok(text) = std::str::from_utf8(input)
+        {
+            group.tex = Some(Arc::from(text));
+        }
+        output.warnings.extend(parsed.diagnostics.clone());
+        output.diagnostics.extend(parsed.diagnostics);
+        Ok(output)
+    }
+
+    /// Lays out UTF-8 input from any input format.
+    pub fn layout_with_format(
+        &self,
+        input: &str,
+        format: InputFormat,
+        options: LayoutOptions,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        self.layout_input(input.as_bytes(), format, options)
+    }
+
+    /// Inspects bytes from any input format without rendering.
+    pub fn inspect_input(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+    ) -> Result<Inspection, MathwrightError> {
+        let parsed = self.parse_input(
+            input,
+            format,
+            ParseOptions {
+                display: options.display,
+            },
+        )?;
+        let mut inspection = self.inspect_ir(&parsed.document, options)?;
+        inspection.losses = parsed.losses;
+        Ok(inspection)
+    }
+
+    /// Inspects UTF-8 input from any input format without rendering.
+    pub fn inspect_with_format(
+        &self,
+        input: &str,
+        format: InputFormat,
+        options: LayoutOptions,
+    ) -> Result<Inspection, MathwrightError> {
+        self.inspect_input(input.as_bytes(), format, options)
+    }
+
+    /// Measures bytes from any input format without rendering.
+    pub fn measure_input(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+    ) -> Result<Measurements, MathwrightError> {
+        let parsed = self.parse_input(
+            input,
+            format,
+            ParseOptions {
+                display: options.display,
+            },
+        )?;
+        self.measure_ir(&parsed.document, options)
+    }
+
+    /// Measures UTF-8 input from any input format without rendering.
+    pub fn measure_with_format(
+        &self,
+        input: &str,
+        format: InputFormat,
+        options: LayoutOptions,
+    ) -> Result<Measurements, MathwrightError> {
+        self.measure_input(input.as_bytes(), format, options)
+    }
+
     /// Lays out a serialized canonical Math IR document from JSON.
     pub fn layout_ir_json(
         &self,
@@ -303,6 +418,7 @@ impl Engine {
             model: output.model,
             font_metrics,
             diagnostics,
+            losses: Vec::new(),
         })
     }
 

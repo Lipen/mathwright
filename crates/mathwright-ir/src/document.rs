@@ -12,6 +12,7 @@ pub const MATH_IR_SCHEMA_VERSION: &str = "math-ir/1";
 
 /// Neutral document metadata.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Metadata {
     /// Input format identifier, when the document came from a frontend.
     pub input_format: Option<String>,
@@ -21,6 +22,7 @@ pub struct Metadata {
 
 /// Canonical Math IR document.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MathIrDocument {
     /// Schema version identifier.
     pub schema_version: String,

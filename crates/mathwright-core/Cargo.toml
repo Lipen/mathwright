@@ -10,6 +10,7 @@ description = "TeX parser, canonical Math IR integration, layout engine and Engi
 
 [dependencies]
 mathwright-ir = { workspace = true }
+mathwright-input = { workspace = true }
 mathwright-model = { workspace = true }
 mathwright-font = { workspace = true }
 mathwright-scene = { workspace = true }

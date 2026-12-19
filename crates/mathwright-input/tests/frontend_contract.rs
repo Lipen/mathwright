@@ -1,0 +1,329 @@
+//! Frontend contract, diagnostics, losses and limit tests.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)]
+
+use mathwright_input::{
+    AST_JSON_SCHEMA_VERSION, InputFormat, InputLimits, LossKind, ParseOptions, frontends,
+    parse_auto, parse_with_format,
+};
+use mathwright_ir::{MathIrDocument, NodeKind};
+use proptest::prelude::*;
+
+fn parse(
+    format: InputFormat,
+    input: &str,
+) -> Result<mathwright_input::ParsedInput, mathwright_input::InputError> {
+    parse_with_format(
+        input.as_bytes(),
+        format,
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+}
+
+#[test]
+fn registry_exposes_four_explicit_frontends_and_capabilities() {
+    let entries = frontends();
+    let formats: Vec<InputFormat> = entries.iter().map(|frontend| frontend.format()).collect();
+    assert_eq!(
+        formats,
+        vec![
+            InputFormat::Tex,
+            InputFormat::AstJson,
+            InputFormat::MathMl,
+            InputFormat::UnicodeMath,
+        ]
+    );
+    for frontend in entries {
+        let caps = frontend.capabilities();
+        assert_eq!(caps.format, frontend.format());
+        assert!(!caps.versions.is_empty());
+        assert!(!caps.supported.is_empty());
+        assert!(caps.max_input_bytes > 0);
+        assert!(caps.max_depth > 0);
+    }
+    assert_eq!(InputFormat::parse("TeX"), Some(InputFormat::Tex));
+    assert_eq!(InputFormat::parse("json"), Some(InputFormat::AstJson));
+    assert_eq!(InputFormat::parse("MRC"), None);
+}
+
+#[test]
+fn auto_detection_reports_selected_format_and_rejects_ambiguity() {
+    let mathml = parse_auto(
+        b"<math><mi>x</mi></math>",
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(mathml.format, InputFormat::MathMl);
+    assert_eq!(
+        mathml.document.metadata.input_format.as_deref(),
+        Some("mathml")
+    );
+
+    let tex = parse_auto(
+        br"\frac{a}{b}",
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(tex.format, InputFormat::Tex);
+
+    let unicode = parse_auto(
+        "√x".as_bytes(),
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(unicode.format, InputFormat::UnicodeMath);
+
+    let ast = parse_auto(
+        format!("{{\"input_schema\":\"{AST_JSON_SCHEMA_VERSION}\",\"expression\":{{\"id\":0,\"kind\":{{\"type\":\"row\",\"children\":[]}}}}}}").as_bytes(),
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(ast.format, InputFormat::AstJson);
+
+    let error = parse_auto(b"x+1", &ParseOptions::default(), &InputLimits::default()).unwrap_err();
+    assert_eq!(error.code, "auto_format_ambiguous");
+    assert_eq!(error.format, Some(InputFormat::Auto));
+}
+
+#[test]
+fn ast_json_rejects_unknown_fields_and_versions_with_paths() {
+    let valid = format!(
+        "{{\"input_schema\":\"{AST_JSON_SCHEMA_VERSION}\",\"expression\":{{\"id\":0,\"kind\":{{\"type\":\"row\",\"children\":[]}}}}}}"
+    );
+    parse(InputFormat::AstJson, &valid).unwrap();
+
+    let error = parse(
+        InputFormat::AstJson,
+        &format!("{{\"input_schema\":\"{AST_JSON_SCHEMA_VERSION}\",\"extra\":1,\"expression\":{{\"id\":0,\"kind\":{{\"type\":\"row\",\"children\":[]}}}}}}"),
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "ast_json_unknown_field");
+    assert_eq!(error.path.as_deref(), Some("/extra"));
+
+    let error = parse(
+        InputFormat::AstJson,
+        &format!("{{\"input_schema\":\"{AST_JSON_SCHEMA_VERSION}\",\"expression\":{{\"id\":0,\"kind\":{{\"type\":\"row\",\"children\":[],\"bad\":1}}}}}}"),
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "ast_json_unknown_field");
+    assert_eq!(error.path.as_deref(), Some("/expression/kind/bad"));
+
+    let error = parse(
+        InputFormat::AstJson,
+        "{\"input_schema\":\"ast-json/99\",\"expression\":{\"id\":0,\"kind\":{\"type\":\"row\",\"children\":[]}}}",
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "ast_json_unsupported_version");
+    assert_eq!(error.path.as_deref(), Some("/input_schema"));
+
+    let error = parse(InputFormat::AstJson, "{not json").unwrap_err();
+    assert_eq!(error.code, "ast_json_syntax");
+    assert!(error.span.is_some());
+}
+
+#[test]
+fn mathml_reports_unknown_elements_attributes_and_malformed_xml() {
+    let error = parse(InputFormat::MathMl, "<math><foo/></math>").unwrap_err();
+    assert_eq!(error.code, "mathml_unknown_element");
+    assert_eq!(error.path.as_deref(), Some("/math/foo(0)"));
+    assert!(error.span.is_some());
+
+    let error = parse(InputFormat::MathMl, "<math bad=\"1\"><mi>x</mi></math>").unwrap_err();
+    assert_eq!(error.code, "mathml_unknown_attribute");
+    assert_eq!(error.path.as_deref(), Some("/math/@bad"));
+
+    let error = parse(InputFormat::MathMl, "<math><mrow></math>").unwrap_err();
+    assert_eq!(error.code, "mathml_xml");
+    assert!(error.span.is_some());
+
+    let error = parse(InputFormat::MathMl, "<math><mo>&bogus;</mo></math>").unwrap_err();
+    assert_eq!(error.code, "mathml_unknown_entity");
+
+    let error = parse(InputFormat::MathMl, "<!DOCTYPE math><math/>").unwrap_err();
+    assert_eq!(error.code, "mathml_doctype_unsupported");
+}
+
+#[test]
+fn mathml_preserves_semantics_annotations_and_reports_losses() {
+    let parsed = parse(
+        InputFormat::MathMl,
+        "<math><semantics><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding=\"application/x-tex\">x+1</annotation></semantics></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected root row");
+    };
+    let NodeKind::Group { body } = &children[0].kind else {
+        panic!("expected semantics group");
+    };
+    assert!(matches!(body.kind, NodeKind::Row { .. }));
+    let annotation = children[0]
+        .extensions
+        .get("mathml.annotation")
+        .and_then(serde_json::Value::as_array)
+        .unwrap();
+    assert_eq!(annotation[0]["encoding"], "application/x-tex");
+    assert_eq!(annotation[0]["text"], "x+1");
+
+    let parsed = parse(
+        InputFormat::MathMl,
+        "<math><mtable rowalign=\"top\" columnalign=\"left right\"><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr></mtable></math>",
+    )
+    .unwrap();
+    assert!(
+        parsed
+            .losses
+            .iter()
+            .any(|loss| loss.kind == LossKind::DroppedAttribute)
+    );
+    assert!(!parsed.diagnostics.is_empty());
+
+    let parsed = parse(
+        InputFormat::MathMl,
+        "<math><mfrac linethickness=\"thick\"><mi>a</mi><mi>b</mi></mfrac></math>",
+    )
+    .unwrap();
+    assert!(
+        parsed
+            .losses
+            .iter()
+            .any(|loss| loss.kind == LossKind::ApproximatedHint)
+    );
+}
+
+#[test]
+fn unicodemath_reports_ambiguous_and_invalid_inputs() {
+    for (input, code) in [
+        ("a/b/c", "unicodemath_ambiguous"),
+        ("(a+b", "unicodemath_unclosed"),
+        ("{a+b", "unicodemath_unclosed"),
+        ("\\frac{a}{b}", "unicodemath_unsupported"),
+        ("x^", "unicodemath_missing_operand"),
+        ("^2", "unicodemath_missing_operand"),
+        ("a/", "unicodemath_missing_operand"),
+        ("x☃", "unicodemath_unknown_character"),
+    ] {
+        let error = parse(InputFormat::UnicodeMath, input).unwrap_err();
+        assert_eq!(error.code, code, "input {input:?}");
+        assert!(error.span.is_some(), "input {input:?}");
+        assert_eq!(error.format, Some(InputFormat::UnicodeMath));
+    }
+}
+
+#[test]
+fn unicodemath_normalizes_unicode_scripts_and_ascii_aliases() {
+    let parsed = parse(InputFormat::UnicodeMath, "x₁²").unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(children[0].kind, NodeKind::Scripts { .. }));
+
+    let parsed = parse(InputFormat::UnicodeMath, "x <= 1 != 2").unwrap();
+    assert_eq!(parsed.losses.len(), 2);
+    assert!(
+        parsed
+            .losses
+            .iter()
+            .all(|loss| loss.kind == LossKind::ApproximatedHint)
+    );
+    assert!(
+        parsed
+            .diagnostics
+            .iter()
+            .all(|diagnostic| diagnostic.stage == mathwright_ir::DiagnosticStage::Input)
+    );
+}
+
+#[test]
+fn limits_apply_to_all_frontends() {
+    let limits = InputLimits {
+        max_input_bytes: 4,
+        ..InputLimits::default()
+    };
+    for (format, input) in [
+        (InputFormat::Tex, "x+y+z"),
+        (InputFormat::AstJson, "{\"input_schema\":\"ast-json/1\"}"),
+        (InputFormat::MathMl, "<math><mi>x</mi></math>"),
+        (InputFormat::UnicodeMath, "x+y+z"),
+    ] {
+        let error = parse_with_format(input.as_bytes(), format, &ParseOptions::default(), &limits)
+            .unwrap_err();
+        assert_eq!(error.code, "resource_limit", "{format}");
+    }
+
+    let limits = InputLimits {
+        max_depth: 3,
+        ..InputLimits::default()
+    };
+    let mathml = format!(
+        "<math>{}<mi>x</mi>{}</math>",
+        "<mrow>".repeat(8),
+        "</mrow>".repeat(8)
+    );
+    let error = parse_with_format(
+        mathml.as_bytes(),
+        InputFormat::MathMl,
+        &ParseOptions::default(),
+        &limits,
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "resource_limit");
+
+    let error = parse_with_format(
+        "aaaaaaaa".as_bytes(),
+        InputFormat::UnicodeMath,
+        &ParseOptions::default(),
+        &InputLimits {
+            max_nodes: 3,
+            ..InputLimits::default()
+        },
+    );
+    assert_eq!(error.unwrap_err().code, "resource_limit");
+}
+
+proptest! {
+    #[test]
+    fn arbitrary_bytes_never_panic(data in prop::collection::vec(any::<u8>(), 0..256)) {
+        let limits = InputLimits {
+            max_input_bytes: 1024,
+            max_depth: 16,
+            max_recursion_depth: 16,
+            max_nodes: 512,
+            max_grid_rows: 16,
+            max_grid_columns: 16,
+            max_source_map_entries: 512,
+        };
+        for format in InputFormat::all() {
+            if let Ok(parsed) = parse_with_format(&data, *format, &ParseOptions::default(), &limits) {
+                parsed.document.validate().unwrap();
+                for loss in &parsed.losses {
+                    if let Some(span) = loss.span {
+                        prop_assert!(span.start <= span.end);
+                        prop_assert!(span.end <= data.len());
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parsed_documents_roundtrip_json() {
+    for (format, input) in [
+        (InputFormat::Tex, r"\frac{a}{b}"),
+        (
+            InputFormat::MathMl,
+            "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+        ),
+        (InputFormat::UnicodeMath, "a/b"),
+    ] {
+        let parsed = parse(format, input).unwrap();
+        let json = parsed.document.to_json().unwrap();
+        let decoded = MathIrDocument::from_json(&json).unwrap();
+        assert_eq!(decoded, parsed.document, "{format}");
+    }
+}

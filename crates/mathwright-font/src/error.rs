@@ -133,6 +133,19 @@ pub enum MathwrightError {
         /// Configured limit value.
         limit: u64,
     },
+    /// Input frontend error with a stable format-specific code.
+    Frontend {
+        /// Stable machine-readable error code.
+        code: String,
+        /// Human-readable message.
+        message: String,
+        /// Byte offset or structured path detail.
+        offset: Option<usize>,
+        /// JSON Pointer or element path, when available.
+        path: Option<String>,
+        /// Input format identifier, when available.
+        format: Option<String>,
+    },
     /// Math IR validation or conversion error.
     Ir {
         /// Description of the problem.
@@ -216,13 +229,14 @@ impl MathwrightError {
     }
 
     /// Returns the stable machine-readable error code.
-    pub fn code(&self) -> &'static str {
+    pub fn code(&self) -> &str {
         match self {
             MathwrightError::Parse { .. } => "parse",
             MathwrightError::Unsupported { .. } => "unsupported",
             MathwrightError::MissingGlyph { .. } => "missing_glyph",
             MathwrightError::Font { .. } => "font",
             MathwrightError::ResourceLimit { .. } => "resource_limit",
+            MathwrightError::Frontend { code, .. } => code,
             MathwrightError::Ir { .. } => "ir",
             MathwrightError::Scene { .. } => "scene",
             MathwrightError::Render { .. } => "render",
@@ -233,9 +247,9 @@ impl MathwrightError {
     /// Returns the processing stage that produced this error.
     pub fn stage(&self) -> DiagnosticStage {
         match self {
-            MathwrightError::Parse { .. } | MathwrightError::Unsupported { .. } => {
-                DiagnosticStage::Input
-            }
+            MathwrightError::Parse { .. }
+            | MathwrightError::Unsupported { .. }
+            | MathwrightError::Frontend { .. } => DiagnosticStage::Input,
             MathwrightError::MissingGlyph { .. } | MathwrightError::Font { .. } => {
                 DiagnosticStage::Font
             }
@@ -256,6 +270,22 @@ impl MathwrightError {
                     end: *offset,
                 })
             }
+            MathwrightError::Frontend {
+                offset: Some(offset),
+                ..
+            } => Some(SourceSpan {
+                start: *offset,
+                end: *offset,
+            }),
+            _ => None,
+        };
+        let format = self
+            .format_identifier()
+            .or_else(|| input_format.map(str::to_string));
+        let details = match self {
+            MathwrightError::Frontend { path, .. } if path.is_some() => {
+                Some(serde_json::json!({ "path": path }))
+            }
             _ => None,
         };
         Diagnostic {
@@ -264,8 +294,16 @@ impl MathwrightError {
             severity: DiagnosticSeverity::Error,
             message: self.message(),
             span,
-            input_format: input_format.map(str::to_string),
-            details: None,
+            input_format: format,
+            details,
+        }
+    }
+
+    /// Returns the input format identifier attached to a frontend error.
+    pub fn format_identifier(&self) -> Option<String> {
+        match self {
+            MathwrightError::Frontend { format, .. } => format.clone(),
+            _ => None,
         }
     }
 
@@ -285,6 +323,7 @@ impl MathwrightError {
             MathwrightError::ResourceLimit { kind, limit } => {
                 format!("resource limit exceeded: {} ({limit})", kind.as_str())
             }
+            MathwrightError::Frontend { message, .. } => message.clone(),
             MathwrightError::Ir { message } => format!("ir error: {message}"),
             MathwrightError::Scene { message } => format!("scene error: {message}"),
             MathwrightError::Render { message } => format!("render error: {message}"),

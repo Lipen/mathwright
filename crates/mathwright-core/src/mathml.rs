@@ -401,22 +401,19 @@ impl Writer {
     fn write_accent(&mut self, base: &Expr, kind: &AccentKind) {
         match kind {
             AccentKind::Overline | AccentKind::Bar => {
-                self.out
-                    .push_str("<mover accent=\"true\"><mo stretchy=\"true\">‾</mo>");
+                self.out.push_str("<mover accent=\"true\">");
                 self.write_expr(base);
-                self.out.push_str("</mover>");
+                self.out.push_str("<mo stretchy=\"true\">‾</mo></mover>");
             }
             AccentKind::Underline => {
-                self.out
-                    .push_str("<munder accentunder=\"true\"><mo stretchy=\"true\">_</mo>");
+                self.out.push_str("<munder accentunder=\"true\">");
                 self.write_expr(base);
-                self.out.push_str("</munder>");
+                self.out.push_str("<mo stretchy=\"true\">_</mo></munder>");
             }
             AccentKind::Vec => {
-                self.out
-                    .push_str("<mover accent=\"true\"><mo stretchy=\"true\">→</mo>");
+                self.out.push_str("<mover accent=\"true\">");
                 self.write_expr(base);
-                self.out.push_str("</mover>");
+                self.out.push_str("<mo stretchy=\"true\">→</mo></mover>");
             }
             AccentKind::Dot { count } => {
                 let dot = match count {
@@ -424,21 +421,21 @@ impl Writer {
                     2 => "¨",
                     _ => "⃛",
                 };
-                let _ = write!(self.out, "<mover accent=\"true\"><mo>{dot}</mo>");
+                self.out.push_str("<mover accent=\"true\">");
                 self.write_expr(base);
-                self.out.push_str("</mover>");
+                let _ = write!(self.out, "<mo>{dot}</mo></mover>");
             }
             other => {
                 if let Some((accent, over)) = accent_char(other) {
                     let tag = if over { "mover" } else { "munder" };
                     let attr = if over { "accent" } else { "accentunder" };
+                    let _ = write!(self.out, "<{tag} {attr}=\"true\">");
+                    self.write_expr(base);
                     let _ = write!(
                         self.out,
-                        "<{tag} {attr}=\"true\"><mo stretchy=\"true\">{}</mo>",
+                        "<mo stretchy=\"true\">{}</mo></{tag}>",
                         escape_text(&accent)
                     );
-                    self.write_expr(base);
-                    let _ = write!(self.out, "</{tag}>");
                 } else {
                     self.write_expr(base);
                 }
@@ -448,32 +445,28 @@ impl Writer {
 
     fn write_brace(&mut self, body: &Expr, annotation: Option<&Expr>, over: bool) {
         let symbol = if over { "⏞" } else { "⏟" };
+        let tag = if over { "mover" } else { "munder" };
+        let attr = if over { "accent" } else { "accentunder" };
         if let Some(annotation) = annotation {
             if over {
                 self.out.push_str("<mover><mover accent=\"true\">");
-                let _ = write!(self.out, "<mo stretchy=\"true\">{symbol}</mo>");
                 self.write_expr(body);
+                let _ = write!(self.out, "<mo stretchy=\"true\">{symbol}</mo>");
                 self.out.push_str("</mover>");
                 self.write_expr(annotation);
                 self.out.push_str("</mover>");
             } else {
                 self.out.push_str("<munder><munder accentunder=\"true\">");
-                let _ = write!(self.out, "<mo stretchy=\"true\">{symbol}</mo>");
                 self.write_expr(body);
+                let _ = write!(self.out, "<mo stretchy=\"true\">{symbol}</mo>");
                 self.out.push_str("</munder>");
                 self.write_expr(annotation);
                 self.out.push_str("</munder>");
             }
-        } else if over {
-            self.out.push_str("<mover accent=\"true\">");
-            let _ = write!(self.out, "<mo stretchy=\"true\">{symbol}</mo>");
-            self.write_expr(body);
-            self.out.push_str("</mover>");
         } else {
-            self.out.push_str("<munder accentunder=\"true\">");
-            let _ = write!(self.out, "<mo stretchy=\"true\">{symbol}</mo>");
+            let _ = write!(self.out, "<{tag} {attr}=\"true\">");
             self.write_expr(body);
-            self.out.push_str("</munder>");
+            let _ = write!(self.out, "<mo stretchy=\"true\">{symbol}</mo></{tag}>");
         }
     }
 

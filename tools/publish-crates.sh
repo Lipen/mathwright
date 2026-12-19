@@ -16,6 +16,7 @@ fi
 
 crates=(
     mathwright-ir
+    mathwright-input
     mathwright-model
     mathwright-scene
     mathwright-fontgen

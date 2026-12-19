@@ -1,15 +1,16 @@
-//! TeX frontend conversion to canonical Math IR and internal layout lowering.
+//! Canonical Math IR input wrappers and internal layout lowering.
 //!
-//! The public IR is [`mathwright_ir::MathIrDocument`]. The older TeX-oriented [`Expr`] stays
-//! private inside the TeX frontend and layout implementation and is never exported as the
-//! public IR contract.
+//! Frontend parsing lives in `mathwright-input`; this module maps frontend results and
+//! structured errors into the core engine error model and lowers IR for layout.
 
 use mathwright_font::{LimitKind, MathStyle, MathwrightError, TextStyle as FontTextStyle};
+use mathwright_input::{
+    InputError, InputFormat, InputLimits, ParseOptions, ParsedInput, parse_with_format,
+};
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, DiagnosticStage, GridKind, IrColor,
-    IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant, NodeId,
-    NodeKind, PhantomMode as IrPhantomMode, SmashMode as IrSmashMode, SourceMapEntry, SourceSpan,
-    TextStyle as IrTextStyle,
+    IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant,
+    NodeKind, PhantomMode as IrPhantomMode, SmashMode as IrSmashMode, TextStyle as IrTextStyle,
 };
 use mathwright_scene::Color;
 
@@ -18,10 +19,130 @@ use crate::ir::{
     PhantomMode, SmashMode,
 };
 use crate::limits::Limits;
-use crate::parser::parse_tex_with_display;
 
 /// Input format identifier used by the TeX frontend.
 pub const TEX_INPUT_FORMAT: &str = "tex";
+
+/// Converts core engine limits into the frontend limit contract.
+pub fn input_limits(limits: &Limits) -> InputLimits {
+    InputLimits {
+        max_input_bytes: limits.max_input_bytes,
+        max_recursion_depth: limits.max_recursion_depth,
+        max_nodes: limits.max_nodes,
+        max_depth: limits.max_depth,
+        max_source_map_entries: limits.max_source_map_entries,
+        max_grid_rows: limits.max_grid_rows,
+        max_grid_columns: limits.max_grid_columns,
+    }
+}
+
+/// Maps a frontend error into the shared engine error type.
+pub fn map_input_error(
+    error: InputError,
+    source: &[u8],
+    fallback_format: Option<InputFormat>,
+) -> MathwrightError {
+    let text = std::str::from_utf8(source).unwrap_or("");
+    let format = error
+        .format
+        .or(fallback_format)
+        .map(|format| format.as_str().to_string());
+    let offset = error.offset();
+    match error.code.as_str() {
+        "parse" => MathwrightError::parse(error.message, offset.unwrap_or(0), text),
+        "unsupported" => {
+            let command = error
+                .details
+                .as_ref()
+                .and_then(|details| details.get("command"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or_default()
+                .to_string();
+            MathwrightError::Unsupported {
+                command,
+                offset: error.offset().unwrap_or(0),
+            }
+        }
+        "resource_limit" => {
+            let kind_name = error
+                .details
+                .as_ref()
+                .and_then(|details| details.get("limit_kind"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("input_bytes");
+            let limit = error
+                .details
+                .as_ref()
+                .and_then(|details| details.get("limit"))
+                .and_then(serde_json::Value::as_u64)
+                .unwrap_or(0);
+            MathwrightError::ResourceLimit {
+                kind: limit_kind_from_name(kind_name),
+                limit,
+            }
+        }
+        _ => MathwrightError::Frontend {
+            code: error.code,
+            message: error.message,
+            offset,
+            path: error.path,
+            format,
+        },
+    }
+}
+
+fn limit_kind_from_name(name: &str) -> LimitKind {
+    match name {
+        "recursion_depth" => LimitKind::RecursionDepth,
+        "nodes" => LimitKind::Nodes,
+        "depth" => LimitKind::Depth,
+        "source_map_entries" => LimitKind::SourceMapEntries,
+        "grid_rows" => LimitKind::GridRows,
+        "grid_columns" => LimitKind::GridColumns,
+        _ => LimitKind::InputBytes,
+    }
+}
+
+/// Parses any supported input format into a parsed result and mapping diagnostics.
+pub fn parse_input(
+    input: &[u8],
+    format: InputFormat,
+    options: ParseOptions,
+    limits: &Limits,
+) -> Result<ParsedInput, MathwrightError> {
+    let fallback = (format != InputFormat::Auto).then_some(format);
+    parse_with_format(input, format, &options, &input_limits(limits))
+        .map_err(|error| map_input_error(error, input, fallback))
+}
+
+/// Parses a UTF-8 string in an explicit or auto format.
+pub fn parse_input_text(
+    input: &str,
+    format: InputFormat,
+    options: ParseOptions,
+    limits: &Limits,
+) -> Result<ParsedInput, MathwrightError> {
+    parse_input(input.as_bytes(), format, options, limits)
+}
+
+/// Parses a TeX expression into canonical Math IR.
+pub fn parse_tex_ir(
+    tex: &str,
+    limits: &Limits,
+    display: bool,
+) -> Result<MathIrDocument, MathwrightError> {
+    parse_input_text(tex, InputFormat::Tex, ParseOptions { display }, limits)
+        .map(|parsed| parsed.document)
+}
+
+/// Parses a TeX expression and returns the full frontend result.
+pub fn parse_tex_parsed(
+    tex: &str,
+    limits: &Limits,
+    display: bool,
+) -> Result<ParsedInput, MathwrightError> {
+    parse_input_text(tex, InputFormat::Tex, ParseOptions { display }, limits)
+}
 
 /// Parses a TeX expression into canonical Math IR.
 pub fn parse(tex: &str, limits: &Limits) -> Result<MathIrDocument, MathwrightError> {
@@ -40,60 +161,6 @@ pub fn parse_with_display(
 /// Deserializes a canonical Math IR document from JSON and validates it.
 pub fn parse_ir_json(text: &str) -> Result<MathIrDocument, MathwrightError> {
     Ok(MathIrDocument::from_json(text)?)
-}
-
-/// Parses a TeX expression into canonical Math IR.
-pub fn parse_tex_ir(
-    tex: &str,
-    limits: &Limits,
-    display: bool,
-) -> Result<MathIrDocument, MathwrightError> {
-    if tex.len() as u64 > limits.max_input_bytes {
-        return Err(MathwrightError::ResourceLimit {
-            kind: LimitKind::InputBytes,
-            limit: limits.max_input_bytes,
-        });
-    }
-    let expr = parse_tex_with_display(tex, limits, display)?;
-    let mut next_id: NodeId = 0;
-    let root = expr_to_node(&expr, &mut next_id);
-    let mut document = MathIrDocument::new(root)
-        .with_input_format(TEX_INPUT_FORMAT)
-        .with_display(display);
-    if let Some(span) = SourceSpan::new(0, tex.len()) {
-        document.expression.span = Some(span);
-        document.source_map.push(SourceMapEntry {
-            node_id: document.expression.id,
-            span,
-            input_format: Some(TEX_INPUT_FORMAT.to_string()),
-        });
-    }
-    validate_limits(&document, limits)?;
-    document.validate()?;
-    Ok(document)
-}
-
-/// Converts an internal TeX expression into a canonical IR document.
-pub fn expr_to_document(
-    expr: &Expr,
-    display: bool,
-    input_format: &str,
-    source_len: usize,
-) -> MathIrDocument {
-    let mut next_id: NodeId = 0;
-    let root = expr_to_node(expr, &mut next_id);
-    let mut document = MathIrDocument::new(root)
-        .with_input_format(input_format)
-        .with_display(display);
-    if let Some(span) = SourceSpan::new(0, source_len) {
-        document.expression.span = Some(span);
-        document.source_map.push(SourceMapEntry {
-            node_id: document.expression.id,
-            span,
-            input_format: Some(input_format.to_string()),
-        });
-    }
-    document
 }
 
 /// Lowers a canonical IR document into the internal layout AST while enforcing limits.
@@ -169,198 +236,6 @@ fn check_node_limits(
     }
     Ok(())
 }
-
-fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
-    let id = *next_id;
-    *next_id += 1;
-    let kind = match expr {
-        Expr::Symbol { ch, class, style } => {
-            let role = role_from_atom(*class);
-            let variant = variant_from_style(*style);
-            if ch.is_alphabetic() {
-                NodeKind::Identifier {
-                    text: ch.to_string(),
-                    variant,
-                    role,
-                }
-            } else if ch.is_numeric() {
-                NodeKind::Number {
-                    text: ch.to_string(),
-                    variant,
-                    role,
-                }
-            } else {
-                NodeKind::Operator {
-                    symbol: ch.to_string(),
-                    variant,
-                    role,
-                }
-            }
-        }
-        Expr::Row { atoms } => NodeKind::Row {
-            children: atoms
-                .iter()
-                .map(|atom| expr_to_node(atom, next_id))
-                .collect(),
-        },
-        Expr::Frac { num, den, kind } => fraction_to_kind(num, den, kind, next_id),
-        Expr::Radical { degree, body } => NodeKind::Radical {
-            radicand: Box::new(expr_to_node(body, next_id)),
-            degree: degree
-                .as_deref()
-                .map(|degree| Box::new(expr_to_node(degree, next_id))),
-        },
-        Expr::Scripts {
-            base,
-            sup,
-            sub,
-            limits,
-        } => NodeKind::Scripts {
-            base: Box::new(expr_to_node(base, next_id)),
-            superscript: sup
-                .as_deref()
-                .map(|node| Box::new(expr_to_node(node, next_id))),
-            subscript: sub
-                .as_deref()
-                .map(|node| Box::new(expr_to_node(node, next_id))),
-            limits: limits_placement_from_mode(*limits),
-        },
-        Expr::BigOp { op, default_limits } => NodeKind::LargeOperator {
-            symbol: *op,
-            limits_default: *default_limits,
-        },
-        Expr::OpName {
-            name,
-            default_limits,
-            class,
-        } => NodeKind::OperatorName {
-            name: name.clone(),
-            limits_default: *default_limits,
-            role: role_from_atom(*class),
-        },
-        Expr::Delim { left, body, right } => NodeKind::Fenced {
-            left: delimiter_spec_to_ir(left.clone()),
-            body: Box::new(expr_to_node(body, next_id)),
-            right: delimiter_spec_to_ir(right.clone()),
-        },
-        Expr::FixedDelim {
-            glyph,
-            scale,
-            class,
-        } => NodeKind::Delimiter {
-            glyph: *glyph,
-            scale: *scale,
-            role: role_from_atom(*class),
-        },
-        Expr::Accent { base, kind } => NodeKind::Accent {
-            base: Box::new(expr_to_node(base, next_id)),
-            accent: accent_to_ir(kind),
-        },
-        Expr::Brace {
-            body,
-            annotation,
-            over,
-        } => NodeKind::Brace {
-            body: Box::new(expr_to_node(body, next_id)),
-            annotation: annotation
-                .as_deref()
-                .map(|node| Box::new(expr_to_node(node, next_id))),
-            over: *over,
-        },
-        Expr::Text { value, style } => NodeKind::Text {
-            text: value.clone(),
-            style: text_style_to_ir(*style),
-        },
-        Expr::FontStyle { body, style } => NodeKind::Style {
-            body: Box::new(expr_to_node(body, next_id)),
-            variant: variant_from_style(*style),
-        },
-        Expr::SizeMode {
-            body,
-            display,
-            script_level,
-        } => NodeKind::SizeMode {
-            body: Box::new(expr_to_node(body, next_id)),
-            display: *display,
-            script_level: *script_level,
-        },
-        Expr::Space { em } => NodeKind::Space { em: *em },
-        Expr::Environment { kind, cols, rows } => NodeKind::Grid {
-            kind: grid_kind_to_ir(*kind),
-            columns: cols.iter().map(|align| align_to_ir(*align)).collect(),
-            rows: rows
-                .iter()
-                .map(|row| row.iter().map(|cell| expr_to_node(cell, next_id)).collect())
-                .collect(),
-        },
-        Expr::Overset { over, body, class } => NodeKind::Over {
-            annotation: Box::new(expr_to_node(over, next_id)),
-            base: Box::new(expr_to_node(body, next_id)),
-            role: role_from_atom(*class),
-        },
-        Expr::Underset { under, body, class } => NodeKind::Under {
-            annotation: Box::new(expr_to_node(under, next_id)),
-            base: Box::new(expr_to_node(body, next_id)),
-            role: role_from_atom(*class),
-        },
-        Expr::Boxed { body } => NodeKind::Frame {
-            body: Box::new(expr_to_node(body, next_id)),
-        },
-        Expr::Cancel { body } => NodeKind::Strike {
-            body: Box::new(expr_to_node(body, next_id)),
-        },
-        Expr::Phantom { body, mode } => NodeKind::Phantom {
-            body: Box::new(expr_to_node(body, next_id)),
-            mode: phantom_to_ir(*mode),
-        },
-        Expr::Smash { body, mode } => NodeKind::Smash {
-            body: Box::new(expr_to_node(body, next_id)),
-            mode: smash_to_ir(*mode),
-        },
-        Expr::Color { color, body } => NodeKind::Color {
-            color: color_to_ir(*color),
-            body: Box::new(expr_to_node(body, next_id)),
-        },
-        Expr::Class { class, body } => NodeKind::RoleOverride {
-            role: role_from_atom(*class),
-            body: Box::new(expr_to_node(body, next_id)),
-        },
-    };
-    IrNode::new(id, kind)
-}
-
-fn fraction_to_kind(num: &Expr, den: &Expr, kind: &FracKind, next_id: &mut NodeId) -> NodeKind {
-    let (bar, thickness, left, right, forced_display) = match kind {
-        FracKind::Normal | FracKind::Above => (true, None, None, None, None),
-        FracKind::Display => (true, None, None, None, Some(true)),
-        FracKind::Text => (true, None, None, None, Some(false)),
-        FracKind::Atop => (false, None, None, None, None),
-        FracKind::Choose | FracKind::Binom => (false, None, Some('('), Some(')'), None),
-        FracKind::DisplayBinom => (false, None, Some('('), Some(')'), Some(true)),
-        FracKind::TextBinom => (false, None, Some('('), Some(')'), Some(false)),
-        FracKind::Genfrac {
-            rule_thickness,
-            left,
-            right,
-        } => (
-            rule_thickness.is_none(),
-            *rule_thickness,
-            *left,
-            *right,
-            None,
-        ),
-    };
-    NodeKind::Fraction {
-        numerator: Box::new(expr_to_node(num, next_id)),
-        denominator: Box::new(expr_to_node(den, next_id)),
-        bar,
-        thickness,
-        left,
-        right,
-        forced_display,
-    }
-}
-
 struct LowerState {
     nodes: u64,
 }
@@ -629,19 +504,6 @@ fn fraction_kind_from_ir(
     }
 }
 
-fn role_from_atom(class: AtomClass) -> MathRole {
-    match class {
-        AtomClass::Ord => MathRole::Ordinary,
-        AtomClass::Op => MathRole::Operator,
-        AtomClass::Bin => MathRole::Binary,
-        AtomClass::Rel => MathRole::Relation,
-        AtomClass::Open => MathRole::Opening,
-        AtomClass::Close => MathRole::Closing,
-        AtomClass::Punct => MathRole::Punctuation,
-        AtomClass::Inner => MathRole::Inner,
-    }
-}
-
 fn atom_from_role(role: MathRole) -> AtomClass {
     match role {
         MathRole::Ordinary => AtomClass::Ord,
@@ -655,20 +517,6 @@ fn atom_from_role(role: MathRole) -> AtomClass {
         MathRole::Fence => AtomClass::Open,
     }
 }
-
-fn variant_from_style(style: MathStyle) -> MathVariant {
-    match style {
-        MathStyle::Base | MathStyle::Roman => MathVariant::Normal,
-        MathStyle::Bold => MathVariant::Bold,
-        MathStyle::Italic => MathVariant::Italic,
-        MathStyle::Blackboard => MathVariant::DoubleStruck,
-        MathStyle::Calligraphic | MathStyle::Script => MathVariant::Script,
-        MathStyle::Fraktur => MathVariant::Fraktur,
-        MathStyle::SansSerif => MathVariant::SansSerif,
-        MathStyle::Typewriter => MathVariant::Monospace,
-    }
-}
-
 fn style_from_variant(variant: MathVariant) -> MathStyle {
     match variant {
         MathVariant::Normal => MathStyle::Roman,
@@ -682,15 +530,6 @@ fn style_from_variant(variant: MathVariant) -> MathStyle {
         MathVariant::Monospace => MathStyle::Typewriter,
     }
 }
-
-fn text_style_to_ir(style: FontTextStyle) -> IrTextStyle {
-    IrTextStyle {
-        bold: style.bold,
-        italic: style.italic,
-        mono: style.mono,
-    }
-}
-
 fn text_style_from_ir(style: IrTextStyle) -> FontTextStyle {
     FontTextStyle {
         bold: style.bold,
@@ -698,16 +537,6 @@ fn text_style_from_ir(style: IrTextStyle) -> FontTextStyle {
         mono: style.mono,
     }
 }
-
-fn color_to_ir(color: Color) -> IrColor {
-    IrColor {
-        r: color.r,
-        g: color.g,
-        b: color.b,
-        a: color.a,
-    }
-}
-
 fn color_from_ir(color: IrColor) -> Color {
     Color {
         r: color.r,
@@ -716,17 +545,6 @@ fn color_from_ir(color: IrColor) -> Color {
         a: color.a,
     }
 }
-
-fn delimiter_spec_to_ir(spec: DelimSpec) -> DelimiterSpec {
-    DelimiterSpec {
-        glyph: spec.glyph,
-        size: match spec.size {
-            DelimSize::Auto => DelimiterSize::Auto,
-            DelimSize::Fixed(scale) => DelimiterSize::Fixed(scale),
-        },
-    }
-}
-
 fn delimiter_spec_from_ir(spec: DelimiterSpec) -> DelimSpec {
     DelimSpec {
         glyph: spec.glyph,
@@ -736,21 +554,6 @@ fn delimiter_spec_from_ir(spec: DelimiterSpec) -> DelimSpec {
         },
     }
 }
-
-fn accent_to_ir(kind: &AccentKind) -> AccentSpec {
-    match kind {
-        AccentKind::Above(ch) => AccentSpec::Above(*ch),
-        AccentKind::Below(ch) => AccentSpec::Below(*ch),
-        AccentKind::StretchAbove(ch) => AccentSpec::StretchAbove(*ch),
-        AccentKind::StretchBelow(ch) => AccentSpec::StretchBelow(*ch),
-        AccentKind::Overline => AccentSpec::Overline,
-        AccentKind::Underline => AccentSpec::Underline,
-        AccentKind::Bar => AccentSpec::Bar,
-        AccentKind::Vec => AccentSpec::ArrowAbove,
-        AccentKind::Dot { count } => AccentSpec::Dots { count: *count },
-    }
-}
-
 fn accent_from_ir(spec: &AccentSpec) -> AccentKind {
     match spec {
         AccentSpec::Above(ch) => AccentKind::Above(*ch),
@@ -764,15 +567,6 @@ fn accent_from_ir(spec: &AccentSpec) -> AccentKind {
         AccentSpec::Dots { count } => AccentKind::Dot { count: *count },
     }
 }
-
-fn limits_placement_from_mode(mode: LimitsMode) -> LimitsPlacement {
-    match mode {
-        LimitsMode::Auto => LimitsPlacement::Auto,
-        LimitsMode::Forced => LimitsPlacement::Forced,
-        LimitsMode::Suppressed => LimitsPlacement::Suppressed,
-    }
-}
-
 fn limits_mode_from_placement(placement: LimitsPlacement) -> LimitsMode {
     match placement {
         LimitsPlacement::Auto => LimitsMode::Auto,
@@ -780,15 +574,6 @@ fn limits_mode_from_placement(placement: LimitsPlacement) -> LimitsMode {
         LimitsPlacement::Suppressed => LimitsMode::Suppressed,
     }
 }
-
-fn align_to_ir(align: Align) -> Alignment {
-    match align {
-        Align::Left => Alignment::Left,
-        Align::Center => Alignment::Center,
-        Align::Right => Alignment::Right,
-    }
-}
-
 fn align_from_ir(align: Alignment) -> Align {
     match align {
         Alignment::Left => Align::Left,
@@ -796,19 +581,6 @@ fn align_from_ir(align: Alignment) -> Align {
         Alignment::Right => Align::Right,
     }
 }
-
-fn grid_kind_to_ir(kind: EnvKind) -> GridKind {
-    match kind {
-        EnvKind::Matrix { left, right } => GridKind::Matrix { left, right },
-        EnvKind::Array => GridKind::Array,
-        EnvKind::Cases { display } => GridKind::Cases { display },
-        EnvKind::Aligned => GridKind::Aligned,
-        EnvKind::AlignedAt { columns } => GridKind::AlignedAt { columns },
-        EnvKind::Gathered => GridKind::Gathered,
-        EnvKind::Substack => GridKind::Substack,
-    }
-}
-
 fn grid_kind_from_ir(kind: GridKind) -> EnvKind {
     match kind {
         GridKind::Matrix { left, right } => EnvKind::Matrix { left, right },
@@ -820,15 +592,6 @@ fn grid_kind_from_ir(kind: GridKind) -> EnvKind {
         GridKind::Substack => EnvKind::Substack,
     }
 }
-
-fn phantom_to_ir(mode: PhantomMode) -> IrPhantomMode {
-    match mode {
-        PhantomMode::Full => IrPhantomMode::Full,
-        PhantomMode::Horizontal => IrPhantomMode::Horizontal,
-        PhantomMode::Vertical => IrPhantomMode::Vertical,
-    }
-}
-
 fn phantom_from_ir(mode: IrPhantomMode) -> PhantomMode {
     match mode {
         IrPhantomMode::Full => PhantomMode::Full,
@@ -836,15 +599,6 @@ fn phantom_from_ir(mode: IrPhantomMode) -> PhantomMode {
         IrPhantomMode::Vertical => PhantomMode::Vertical,
     }
 }
-
-fn smash_to_ir(mode: SmashMode) -> IrSmashMode {
-    match mode {
-        SmashMode::Both => IrSmashMode::Both,
-        SmashMode::Top => IrSmashMode::Top,
-        SmashMode::Bottom => IrSmashMode::Bottom,
-    }
-}
-
 fn smash_from_ir(mode: IrSmashMode) -> SmashMode {
     match mode {
         IrSmashMode::Both => SmashMode::Both,

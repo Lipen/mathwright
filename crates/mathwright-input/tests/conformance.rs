@@ -1,0 +1,624 @@
+//! Shared conformance corpus across TeX, AST JSON, MathML and UnicodeMath.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use mathwright_input::{Frontend, InputLimits, TexFrontend};
+use mathwright_input::{
+    InputFormat, LossKind, MathMlFrontend, ParseOptions, ParsedInput, UnicodeMathFrontend,
+    parse_with_format,
+};
+use mathwright_ir::{IrNode, MathIrDocument, NodeKind};
+
+fn limits() -> InputLimits {
+    InputLimits {
+        max_input_bytes: 32 * 1024,
+        max_nodes: 4096,
+        ..InputLimits::default()
+    }
+}
+
+fn parse(format: InputFormat, input: &str) -> ParsedInput {
+    parse_with_format(
+        input.as_bytes(),
+        format,
+        &ParseOptions::default(),
+        &limits(),
+    )
+    .unwrap_or_else(|error| panic!("{format} failed for {input:?}: {error}"))
+}
+
+fn normalize_node(node: &IrNode) -> serde_json::Value {
+    match &node.kind {
+        NodeKind::Row { children } => {
+            let normalized: Vec<serde_json::Value> =
+                children.iter().map(normalize_node).collect::<Vec<_>>();
+            if normalized.len() == 1 {
+                return normalized[0].clone();
+            }
+            serde_json::json!({ "type": "row", "children": normalized })
+        }
+        NodeKind::Style { body, variant } => {
+            let body = normalize_node(body);
+            serde_json::json!({ "type": "style", "variant": variant, "body": body })
+        }
+        NodeKind::Identifier {
+            text,
+            variant,
+            role,
+        } => serde_json::json!({
+            "type": "identifier",
+            "text": text,
+            "variant": variant,
+            "role": role,
+        }),
+        NodeKind::Number {
+            text,
+            variant,
+            role,
+        } => serde_json::json!({
+            "type": "number",
+            "text": text,
+            "variant": variant,
+            "role": role,
+        }),
+        NodeKind::Operator {
+            symbol,
+            variant,
+            role,
+        } => serde_json::json!({
+            "type": "operator",
+            "symbol": symbol,
+            "variant": variant,
+            "role": role,
+        }),
+        NodeKind::Fraction {
+            numerator,
+            denominator,
+            bar,
+            thickness,
+            left,
+            right,
+            forced_display,
+        } => serde_json::json!({
+            "type": "fraction",
+            "numerator": normalize_node(numerator),
+            "denominator": normalize_node(denominator),
+            "bar": bar,
+            "thickness": thickness,
+            "left": left,
+            "right": right,
+            "forced_display": forced_display,
+        }),
+        NodeKind::Radical { radicand, degree } => serde_json::json!({
+            "type": "radical",
+            "radicand": normalize_node(radicand),
+            "degree": degree.as_deref().map(normalize_node),
+        }),
+        NodeKind::Scripts {
+            base,
+            superscript,
+            subscript,
+            limits,
+        } => {
+            let limits = match limits {
+                mathwright_ir::LimitsPlacement::Auto => mathwright_ir::LimitsPlacement::Auto,
+                other => *other,
+            };
+            serde_json::json!({
+                "type": "scripts",
+                "base": normalize_node(base),
+                "superscript": superscript.as_deref().map(normalize_node),
+                "subscript": subscript.as_deref().map(normalize_node),
+                "limits": limits,
+            })
+        }
+        NodeKind::LargeOperator {
+            symbol,
+            limits_default,
+        } => serde_json::json!({
+            "type": "large_operator",
+            "symbol": symbol,
+            "limits_default": limits_default,
+        }),
+        NodeKind::OperatorName {
+            name,
+            limits_default,
+            role,
+        } => serde_json::json!({
+            "type": "operator_name",
+            "name": name,
+            "limits_default": limits_default,
+            "role": role,
+        }),
+        NodeKind::Fenced { left, body, right } => serde_json::json!({
+            "type": "fenced",
+            "left": left,
+            "body": normalize_node(body),
+            "right": right,
+        }),
+        NodeKind::Delimiter { glyph, scale, role } => serde_json::json!({
+            "type": "delimiter",
+            "glyph": glyph,
+            "scale": scale,
+            "role": role,
+        }),
+        NodeKind::Accent { base, accent } => serde_json::json!({
+            "type": "accent",
+            "base": normalize_node(base),
+            "accent": accent,
+        }),
+        NodeKind::Brace {
+            body,
+            annotation,
+            over,
+        } => serde_json::json!({
+            "type": "brace",
+            "body": normalize_node(body),
+            "annotation": annotation.as_deref().map(normalize_node),
+            "over": over,
+        }),
+        NodeKind::Text { text, style } => serde_json::json!({
+            "type": "text",
+            "text": text,
+            "style": style,
+        }),
+        NodeKind::SizeMode {
+            body,
+            display,
+            script_level,
+        } => serde_json::json!({
+            "type": "size_mode",
+            "body": normalize_node(body),
+            "display": display,
+            "script_level": script_level,
+        }),
+        NodeKind::Space { em } => serde_json::json!({ "type": "space", "em": em }),
+        NodeKind::Grid {
+            kind,
+            columns,
+            rows,
+        } => serde_json::json!({
+            "type": "grid",
+            "kind": kind,
+            "columns": columns,
+            "rows": rows
+                .iter()
+                .map(|row| row.iter().map(normalize_node).collect::<Vec<_>>())
+                .collect::<Vec<_>>(),
+        }),
+        NodeKind::Over {
+            annotation,
+            base,
+            role,
+        } => serde_json::json!({
+            "type": "over",
+            "annotation": normalize_node(annotation),
+            "base": normalize_node(base),
+            "role": role,
+        }),
+        NodeKind::Under {
+            annotation,
+            base,
+            role,
+        } => serde_json::json!({
+            "type": "under",
+            "annotation": normalize_node(annotation),
+            "base": normalize_node(base),
+            "role": role,
+        }),
+        NodeKind::Frame { body } => serde_json::json!({
+            "type": "frame",
+            "body": normalize_node(body),
+        }),
+        NodeKind::Strike { body } => serde_json::json!({
+            "type": "strike",
+            "body": normalize_node(body),
+        }),
+        NodeKind::Phantom { body, mode } => serde_json::json!({
+            "type": "phantom",
+            "body": normalize_node(body),
+            "mode": mode,
+        }),
+        NodeKind::Smash { body, mode } => serde_json::json!({
+            "type": "smash",
+            "body": normalize_node(body),
+            "mode": mode,
+        }),
+        NodeKind::Color { color, body } => serde_json::json!({
+            "type": "color",
+            "color": color,
+            "body": normalize_node(body),
+        }),
+        NodeKind::RoleOverride { role, body } => serde_json::json!({
+            "type": "role_override",
+            "role": role,
+            "body": normalize_node(body),
+        }),
+        NodeKind::Group { body } => serde_json::json!({
+            "type": "group",
+            "body": normalize_node(body),
+        }),
+    }
+}
+
+fn normalize(document: &MathIrDocument) -> serde_json::Value {
+    normalize_node(&document.expression)
+}
+
+fn ast_json_for(document: &MathIrDocument) -> String {
+    serde_json::json!({
+        "input_schema": mathwright_input::AST_JSON_SCHEMA_VERSION,
+        "expression": document.expression,
+        "source_map": [],
+        "diagnostics": [],
+        "extensions": document.extensions,
+    })
+    .to_string()
+}
+
+struct Case {
+    name: &'static str,
+    tex: &'static str,
+    mathml: &'static str,
+    unicodemath: &'static str,
+    losses: &'static [LossKind],
+}
+
+const CASES: &[Case] = &[
+    Case {
+        name: "sum",
+        tex: "x + 1",
+        mathml: "<math><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math>",
+        unicodemath: "x+1",
+        losses: &[],
+    },
+    Case {
+        name: "fraction",
+        tex: r"\frac{a+b}{c}",
+        mathml: "<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac></math>",
+        unicodemath: "{a+b}/c",
+        losses: &[],
+    },
+    Case {
+        name: "scripts",
+        tex: "x_i^2",
+        mathml: "<math><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup></math>",
+        unicodemath: "x_i^2",
+        losses: &[],
+    },
+    Case {
+        name: "unicode-superscript",
+        tex: "x^2",
+        mathml: "<math><msup><mi>x</mi><mn>2</mn></msup></math>",
+        unicodemath: "x²",
+        losses: &[],
+    },
+    Case {
+        name: "radical",
+        tex: r"\sqrt{x^2+1}",
+        mathml: "<math><msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></msqrt></math>",
+        unicodemath: "√(x²+1)",
+        losses: &[],
+    },
+    Case {
+        name: "degree-radical",
+        tex: r"\sqrt[3]{x}",
+        mathml: "<math><mroot><mi>x</mi><mn>3</mn></mroot></math>",
+        unicodemath: "√[3]{x}",
+        losses: &[],
+    },
+    Case {
+        name: "fenced",
+        tex: r"\left(a+b\right)",
+        mathml: "<math><mrow><mo fence=\"true\" stretchy=\"true\">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo fence=\"true\" stretchy=\"true\">)</mo></mrow></math>",
+        unicodemath: "(a+b)",
+        losses: &[],
+    },
+    Case {
+        name: "large-operator",
+        tex: r"\sum_{i=1}^{n} i",
+        mathml: "<math><mrow><munderover><mo largeop=\"true\">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>i</mi></mrow></math>",
+        unicodemath: "∑_{i=1}^n i",
+        losses: &[],
+    },
+    Case {
+        name: "operator-name",
+        tex: r"\sin x",
+        mathml: "<math><mrow><mi mathvariant=\"normal\">sin</mi><mi>x</mi></mrow></math>",
+        unicodemath: "sin x",
+        losses: &[],
+    },
+    Case {
+        name: "matrix",
+        tex: r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
+        mathml: "<math><mrow><mo fence=\"true\" stretchy=\"true\">(</mo><mtable columnalign=\"center\"><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo fence=\"true\" stretchy=\"true\">)</mo></mrow></math>",
+        unicodemath: "■(a&b@c&d)",
+        losses: &[],
+    },
+    Case {
+        name: "ascii-aliases",
+        tex: r"x \le 1 \cdot y",
+        mathml: "<math><mrow><mi>x</mi><mo>≤</mo><mn>1</mn><mo>·</mo><mi>y</mi></mrow></math>",
+        unicodemath: "x <= 1 * y",
+        losses: &[LossKind::ApproximatedHint, LossKind::ApproximatedHint],
+    },
+];
+
+#[test]
+fn conformance_corpus_is_equivalent_across_formats() {
+    for case in CASES {
+        let reference = parse(InputFormat::Tex, case.tex);
+        let expected = normalize(&reference.document);
+
+        let ast = ast_json_for(&reference.document);
+        let ast_parsed = parse(InputFormat::AstJson, &ast);
+        assert_eq!(
+            normalize(&ast_parsed.document),
+            expected,
+            "{} ast-json",
+            case.name
+        );
+
+        let mathml = parse(InputFormat::MathMl, case.mathml);
+        assert_eq!(
+            normalize(&mathml.document),
+            expected,
+            "{} mathml; parsed: {}",
+            case.name,
+            serde_json::to_string(&mathml.document.expression).unwrap_or_default()
+        );
+
+        let unicode = parse(InputFormat::UnicodeMath, case.unicodemath);
+        assert_eq!(
+            normalize(&unicode.document),
+            expected,
+            "{} unicodemath; parsed: {}",
+            case.name,
+            serde_json::to_string(&unicode.document.expression).unwrap_or_default()
+        );
+
+        let kinds: Vec<LossKind> = unicode.losses.iter().map(|loss| loss.kind).collect();
+        assert_eq!(kinds, case.losses, "{} losses", case.name);
+        assert_eq!(unicode.format, InputFormat::UnicodeMath);
+    }
+}
+
+fn leaf(id: u32) -> IrNode {
+    IrNode::new(
+        id,
+        NodeKind::Row {
+            children: Vec::new(),
+        },
+    )
+}
+
+fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
+    use mathwright_ir::{
+        AccentSpec, Alignment, DelimiterSpec, GridKind, LimitsPlacement, MathRole, MathVariant,
+        PhantomMode, SmashMode, TextStyle,
+    };
+    vec![
+        (
+            "row",
+            NodeKind::Row {
+                children: vec![leaf(1)],
+            },
+        ),
+        (
+            "identifier",
+            NodeKind::Identifier {
+                text: "x".to_string(),
+                variant: MathVariant::Italic,
+                role: MathRole::Ordinary,
+            },
+        ),
+        (
+            "number",
+            NodeKind::Number {
+                text: "1".to_string(),
+                variant: MathVariant::Normal,
+                role: MathRole::Ordinary,
+            },
+        ),
+        (
+            "operator",
+            NodeKind::Operator {
+                symbol: "+".to_string(),
+                variant: MathVariant::Normal,
+                role: MathRole::Binary,
+            },
+        ),
+        (
+            "fraction",
+            NodeKind::Fraction {
+                numerator: Box::new(leaf(1)),
+                denominator: Box::new(leaf(2)),
+                bar: true,
+                thickness: None,
+                left: Some('('),
+                right: Some(')'),
+                forced_display: Some(true),
+            },
+        ),
+        (
+            "radical",
+            NodeKind::Radical {
+                radicand: Box::new(leaf(1)),
+                degree: Some(Box::new(leaf(2))),
+            },
+        ),
+        (
+            "scripts",
+            NodeKind::Scripts {
+                base: Box::new(leaf(1)),
+                superscript: Some(Box::new(leaf(2))),
+                subscript: Some(Box::new(leaf(3))),
+                limits: LimitsPlacement::Forced,
+            },
+        ),
+        (
+            "large_operator",
+            NodeKind::LargeOperator {
+                symbol: '∑',
+                limits_default: true,
+            },
+        ),
+        (
+            "operator_name",
+            NodeKind::OperatorName {
+                name: "sin".to_string(),
+                limits_default: false,
+                role: MathRole::Operator,
+            },
+        ),
+        (
+            "fenced",
+            NodeKind::Fenced {
+                left: DelimiterSpec::auto(Some('(')),
+                body: Box::new(leaf(1)),
+                right: DelimiterSpec::auto(Some(')')),
+            },
+        ),
+        (
+            "delimiter",
+            NodeKind::Delimiter {
+                glyph: '(',
+                scale: 1.0,
+                role: MathRole::Opening,
+            },
+        ),
+        (
+            "accent",
+            NodeKind::Accent {
+                base: Box::new(leaf(1)),
+                accent: AccentSpec::Dots { count: 2 },
+            },
+        ),
+        (
+            "brace",
+            NodeKind::Brace {
+                body: Box::new(leaf(1)),
+                annotation: Some(Box::new(leaf(2))),
+                over: true,
+            },
+        ),
+        (
+            "text",
+            NodeKind::Text {
+                text: "hello".to_string(),
+                style: TextStyle::NORMAL,
+            },
+        ),
+        (
+            "style",
+            NodeKind::Style {
+                body: Box::new(leaf(1)),
+                variant: MathVariant::DoubleStruck,
+            },
+        ),
+        (
+            "size_mode",
+            NodeKind::SizeMode {
+                body: Box::new(leaf(1)),
+                display: true,
+                script_level: 1,
+            },
+        ),
+        ("space", NodeKind::Space { em: 0.5 }),
+        (
+            "grid",
+            NodeKind::Grid {
+                kind: GridKind::Matrix {
+                    left: Some('('),
+                    right: Some(')'),
+                },
+                columns: vec![Alignment::Left, Alignment::Center],
+                rows: vec![vec![leaf(1), leaf(2)]],
+            },
+        ),
+        (
+            "over",
+            NodeKind::Over {
+                annotation: Box::new(leaf(2)),
+                base: Box::new(leaf(1)),
+                role: MathRole::Ordinary,
+            },
+        ),
+        (
+            "under",
+            NodeKind::Under {
+                annotation: Box::new(leaf(2)),
+                base: Box::new(leaf(1)),
+                role: MathRole::Ordinary,
+            },
+        ),
+        (
+            "frame",
+            NodeKind::Frame {
+                body: Box::new(leaf(1)),
+            },
+        ),
+        (
+            "strike",
+            NodeKind::Strike {
+                body: Box::new(leaf(1)),
+            },
+        ),
+        (
+            "phantom",
+            NodeKind::Phantom {
+                body: Box::new(leaf(1)),
+                mode: PhantomMode::Vertical,
+            },
+        ),
+        (
+            "smash",
+            NodeKind::Smash {
+                body: Box::new(leaf(1)),
+                mode: SmashMode::Top,
+            },
+        ),
+        (
+            "color",
+            NodeKind::Color {
+                color: mathwright_ir::IrColor::rgba(1, 2, 3, 4),
+                body: Box::new(leaf(1)),
+            },
+        ),
+        (
+            "role_override",
+            NodeKind::RoleOverride {
+                role: MathRole::Ordinary,
+                body: Box::new(leaf(1)),
+            },
+        ),
+        (
+            "group",
+            NodeKind::Group {
+                body: Box::new(leaf(1)),
+            },
+        ),
+    ]
+}
+
+#[test]
+fn ast_json_roundtrips_all_semantic_node_kinds() {
+    for (name, kind) in all_node_kinds() {
+        let mut document = MathIrDocument::new(IrNode::new(0, kind));
+        document
+            .extensions
+            .insert("x".to_string(), serde_json::json!(1));
+        let input = ast_json_for(&document);
+        let parsed = parse(InputFormat::AstJson, &input);
+        assert_eq!(parsed.document.expression, document.expression, "{name}");
+        assert_eq!(parsed.document.extensions, document.extensions, "{name}");
+    }
+}
+
+#[test]
+fn tex_frontend_does_not_depend_on_layout_or_fonts() {
+    let caps = TexFrontend.capabilities();
+    assert_eq!(caps.format, InputFormat::Tex);
+    assert!(caps.supported.iter().any(|item| item.contains("fractions")));
+    let _ = MathMlFrontend;
+    let _ = UnicodeMathFrontend;
+}

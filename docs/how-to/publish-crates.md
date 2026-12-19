@@ -1,6 +1,6 @@
 # How to publish crates
 
-The workspace publishes fifteen packages: the root `mathwright` crate plus fourteen workspace crates, except `mathwright-viewer`, which sets `publish = false`.
+The workspace publishes sixteen packages: the root `mathwright` crate plus fifteen workspace crates, except `mathwright-viewer`, which sets `publish = false`.
 
 ## Dry run
 
@@ -11,7 +11,7 @@ just publish-dry-run
 ```
 
 The recipe runs `cargo publish --workspace --dry-run --exclude mathwright-viewer`.
-It packages and verifies all fifteen publishable packages without uploading anything.
+It packages and verifies all sixteen publishable packages without uploading anything.
 
 ## Real release
 

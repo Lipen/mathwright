@@ -9,8 +9,9 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 |---|---|---|
 | `mathwright` | Rust facade | Library re-exporting the public API |
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
+| `mathwright-input` | Rust library | `Frontend` contract, TeX, AST JSON, MathML and UnicodeMath adapters, loss model |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and font metrics report |
-| `mathwright-core` | Rust library | TeX frontend, layout engine, limits, cache, inspection and MathML |
+| `mathwright-core` | Rust library | Frontend integration, layout engine, limits, cache, inspection and MathML |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, shaped text |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
 | `mathwright-render` | Rust library | Backend driver and `scene_to_commands` |
@@ -33,7 +34,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `verify-font` | Report font coverage and optionally compare subset fonts over the corpus |
 | `report` | Generate an HTML contact sheet with inline SVG for the corpus |
 
-Useful `render` flags are `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--mathml`, `--scene`, `--json` and `--font`.
+Useful `render` flags are `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag prints SVG to stdout.
 `golden` accepts `--update`, `--hash`, `--font` and `--dir`.
 `corpus` accepts `--font`, `--dir` and `--parallel`.

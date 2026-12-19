@@ -1,0 +1,132 @@
+//! Structured input errors shared by all frontends.
+
+use std::fmt;
+
+use mathwright_ir::{Diagnostic, DiagnosticSeverity, DiagnosticStage, SourceSpan};
+use serde::{Deserialize, Serialize};
+
+use crate::contract::InputFormat;
+use crate::limits::InputLimitKind;
+
+/// Error returned by a frontend parse.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct InputError {
+    /// Stable machine-readable error code.
+    pub code: String,
+    /// Human-readable message without a duplicated stage prefix.
+    pub message: String,
+    /// Source span, when available.
+    pub span: Option<SourceSpan>,
+    /// JSON Pointer or element path for structured inputs, when available.
+    pub path: Option<String>,
+    /// Input format that produced the error.
+    pub format: Option<InputFormat>,
+    /// Structured details such as a command name or limit value.
+    pub details: Option<serde_json::Value>,
+}
+
+impl InputError {
+    /// Creates an input error with a stable code.
+    pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+            span: None,
+            path: None,
+            format: None,
+            details: None,
+        }
+    }
+
+    /// Creates an input error at a byte offset.
+    pub fn at(
+        code: impl Into<String>,
+        message: impl Into<String>,
+        offset: usize,
+        source: &str,
+    ) -> Self {
+        let clamped = offset.min(source.len());
+        Self::new(code, message).with_span(SourceSpan {
+            start: clamped,
+            end: clamped,
+        })
+    }
+
+    /// Creates the TeX-compatible parse error.
+    pub fn parse(message: impl Into<String>, offset: usize, source: &str) -> Self {
+        Self::at("parse", message, offset, source)
+    }
+
+    /// Creates an unsupported-command error carrying the command name.
+    pub fn unsupported(command: impl Into<String>, offset: usize) -> Self {
+        let command = command.into();
+        Self::new("unsupported", format!("unsupported command: \\{command}"))
+            .with_span(SourceSpan {
+                start: offset,
+                end: offset,
+            })
+            .with_details(serde_json::json!({ "command": command }))
+    }
+
+    /// Creates a resource-limit error.
+    pub fn limit(kind: InputLimitKind, limit: u64) -> Self {
+        Self::new(
+            "resource_limit",
+            format!("resource limit exceeded: {} ({limit})", kind.as_str()),
+        )
+        .with_details(serde_json::json!({
+            "limit_kind": kind.as_str(),
+            "limit": limit,
+        }))
+    }
+
+    /// Attaches a source span.
+    pub fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Attaches a structured path.
+    pub fn with_path(mut self, path: impl Into<String>) -> Self {
+        self.path = Some(path.into());
+        self
+    }
+
+    /// Attaches the source format.
+    pub fn with_format(mut self, format: InputFormat) -> Self {
+        self.format = Some(format);
+        self
+    }
+
+    /// Attaches structured details.
+    pub fn with_details(mut self, details: serde_json::Value) -> Self {
+        self.details = Some(details);
+        self
+    }
+
+    /// Returns the byte offset of the error start, when a span is present.
+    pub fn offset(&self) -> Option<usize> {
+        self.span.map(|span| span.start)
+    }
+
+    /// Converts this error into the shared diagnostic contract.
+    pub fn to_diagnostic(&self) -> Diagnostic {
+        Diagnostic {
+            code: self.code.clone(),
+            stage: DiagnosticStage::Input,
+            severity: DiagnosticSeverity::Error,
+            message: self.message.clone(),
+            span: self.span,
+            input_format: self.format.map(|format| format.as_str().to_string()),
+            details: self.details.clone(),
+        }
+    }
+}
+
+impl fmt::Display for InputError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for InputError {}

@@ -1,0 +1,29 @@
+//! Input frontends and the shared frontend contract for Mathwright.
+//!
+//! This crate depends only on the canonical Math IR and serialization libraries. Frontends
+//! never access fonts, layout, Scene, backends or platform hosts.
+
+#![deny(unsafe_code)]
+#![allow(clippy::result_large_err)]
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+
+pub mod ast_json;
+pub mod contract;
+pub mod error;
+pub mod limits;
+pub mod mathml;
+pub mod registry;
+mod roles;
+pub mod tex;
+pub mod unicodemath;
+
+pub use ast_json::{AST_JSON_SCHEMA_VERSION, AstJsonFrontend};
+pub use contract::{
+    Frontend, FrontendCapabilities, InputFormat, Loss, LossKind, ParseOptions, ParsedInput,
+};
+pub use error::InputError;
+pub use limits::{InputLimitKind, InputLimits, validate_ir_limits};
+pub use mathml::{MATHML_INPUT_VERSION, MathMlFrontend};
+pub use registry::{frontend, frontends, parse_auto, parse_with_format};
+pub use tex::{TEX_INPUT_VERSION, TexFrontend};
+pub use unicodemath::{UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend};

@@ -12,6 +12,7 @@ pub type Extensions = BTreeMap<String, serde_json::Value>;
 
 /// Range of bytes in the original input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SourceSpan {
     /// Inclusive start byte offset.
     pub start: usize,
@@ -82,6 +83,7 @@ pub enum MathVariant {
 
 /// Neutral style of a text run inside a formula.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TextStyle {
     /// Bold text requested.
     pub bold: bool,
@@ -89,6 +91,15 @@ pub struct TextStyle {
     pub italic: bool,
     /// Monospace text requested.
     pub mono: bool,
+}
+
+impl TextStyle {
+    /// Unstyled text.
+    pub const NORMAL: Self = Self {
+        bold: false,
+        italic: false,
+        mono: false,
+    };
 }
 
 /// Explicitness of limits placement on scripts.
@@ -116,6 +127,7 @@ pub enum DelimiterSize {
 
 /// Delimiter specification in a fenced expression.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DelimiterSpec {
     /// Delimiter glyph, or `None` for an invisible delimiter.
     pub glyph: Option<char>,
@@ -237,6 +249,7 @@ pub enum SmashMode {
 
 /// Color in the IR, independent of rendering backends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct IrColor {
     /// Red channel.
     pub r: u8,
@@ -248,8 +261,69 @@ pub struct IrColor {
     pub a: u8,
 }
 
+impl IrColor {
+    /// Opaque black.
+    pub const BLACK: Self = Self {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 255,
+    };
+
+    /// Builds a color from RGBA channels.
+    pub const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
+        Self { r, g, b, a }
+    }
+
+    /// Builds an opaque color from RGB channels.
+    pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
+        Self { r, g, b, a: 255 }
+    }
+
+    /// Parses `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA` (the leading `#` is optional).
+    pub fn parse_hex(text: &str) -> Option<Self> {
+        let hex = text.strip_prefix('#').unwrap_or(text);
+        let nibble = |ch: u8| -> Option<u8> {
+            match ch {
+                b'0'..=b'9' => Some(ch - b'0'),
+                b'a'..=b'f' => Some(ch - b'a' + 10),
+                b'A'..=b'F' => Some(ch - b'A' + 10),
+                _ => None,
+            }
+        };
+        let bytes = hex.as_bytes();
+        let expand = |bytes: &[u8]| -> Option<[u8; 4]> {
+            match bytes {
+                [a, b, c] => Some([nibble(*a)? * 17, nibble(*b)? * 17, nibble(*c)? * 17, 255]),
+                [a, b, c, d] => Some([
+                    nibble(*a)? * 17,
+                    nibble(*b)? * 17,
+                    nibble(*c)? * 17,
+                    nibble(*d)? * 17,
+                ]),
+                [a, b, c, d, e, f] => Some([
+                    nibble(*a)? * 16 + nibble(*b)?,
+                    nibble(*c)? * 16 + nibble(*d)?,
+                    nibble(*e)? * 16 + nibble(*f)?,
+                    255,
+                ]),
+                [a, b, c, d, e, f, g, h] => Some([
+                    nibble(*a)? * 16 + nibble(*b)?,
+                    nibble(*c)? * 16 + nibble(*d)?,
+                    nibble(*e)? * 16 + nibble(*f)?,
+                    nibble(*g)? * 16 + nibble(*h)?,
+                ]),
+                _ => None,
+            }
+        };
+        let [r, g, b, a] = expand(bytes)?;
+        Some(Self { r, g, b, a })
+    }
+}
+
 /// Non-structural presentation hints attached to any node.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct Presentation {
     /// Display style hint.
     pub display: Option<bool>,
@@ -273,7 +347,7 @@ pub struct Presentation {
 
 /// Semantics of one Math IR node.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum NodeKind {
     /// Horizontal sequence of nodes.
     Row {
@@ -494,16 +568,20 @@ pub enum NodeKind {
 
 /// One node with metadata and presentation hints.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct IrNode {
     /// Stable node identifier within the document.
     pub id: NodeId,
     /// Semantic node kind.
     pub kind: NodeKind,
     /// Presentation hints.
+    #[serde(default)]
     pub presentation: Presentation,
     /// Original source span, when available.
+    #[serde(default)]
     pub span: Option<SourceSpan>,
     /// Extension attributes.
+    #[serde(default)]
     pub extensions: Extensions,
 }
 

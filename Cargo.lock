@@ -1736,6 +1736,7 @@ dependencies = [
  "criterion",
  "insta",
  "mathwright-font",
+ "mathwright-input",
  "mathwright-ir",
  "mathwright-model",
  "mathwright-scene",
@@ -1784,6 +1785,16 @@ dependencies = [
  "serde",
  "serde_json",
  "skrifa",
+]
+
+[[package]]
+name = "mathwright-input"
+version = "0.1.0"
+dependencies = [
+ "mathwright-ir",
+ "proptest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

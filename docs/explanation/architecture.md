@@ -1,20 +1,21 @@
 # Architecture
 
 Mathwright separates typography from pixels.
-TeX becomes an expression tree, the tree becomes a display list, and backends turn the display list into SVG or pixels.
+TeX, AST JSON, MathML or UnicodeMath becomes canonical Math IR, layout builds a virtual model and internal Scene from that IR, and backends turn the Scene into SVG, PDF, raster pixels or Canvas commands.
 
 ```mermaid
 flowchart LR
-  Tex[TeX string] --> Parser[mathwright-core parser]
-  Parser --> Expr[Expr IR]
-  Expr --> Layout[Layout engine + LRU]
+  Inputs[TeX, AST JSON, MathML, UnicodeMath] --> Frontends[mathwright-input frontends]
+  Frontends --> IR[Canonical Math IR]
+  IR --> Layout[Layout engine + LRU]
   Fonts[FontSet + MATH provider] --> Layout
+  Layout --> Model[Virtual model and metrics]
   Layout --> Scene[Scene display list in em]
   Scene --> Svg[SVG backend]
   Scene --> Raster[tiny-skia raster backend]
   Scene --> Pdf[vector PDF backend]
   Scene --> Commands[sceneToCommands for Canvas]
-  Expr --> MathML[MathML Core]
+  IR --> MathML[MathML Core exporter]
   Scene --> Serialize[postcard / JSON]
 ```
 
@@ -23,7 +24,7 @@ flowchart LR
 SVG and raster output both need glyph ids, rule rectangles and path geometry.
 Scaling at render time keeps the layout cache independent of pixel size.
 Color is stored only when an item overrides it, so recoloring a whole formula requires only a render option.
-A Scene is deterministic because layout is a pure function of the TeX string, display mode, font fingerprint and `LAYOUT_VERSION`.
+A Scene is deterministic because layout is a pure function of the canonical Math IR, display mode, font fingerprint and `LAYOUT_VERSION`.
 
 ## Font layer
 
@@ -36,9 +37,12 @@ When a font lacks a styled target, the vocabulary layer falls back to plain lett
 
 ## Parser and limits
 
-The parser is a hand-written recursive descent tokenizer with byte offsets on every diagnostic.
-It produces an expression tree with explicit nodes for fractions, radicals, scripts, delimiters, environments, accents, styling and coloring.
-Limits are checked during parsing and layout to bound depth, node count, input size and Scene item count.
+`mathwright-input` hosts four independent frontends that target the same canonical `MathIrDocument`.
+The TeX frontend is a hand-written recursive descent tokenizer with byte offsets on every diagnostic.
+AST JSON validates a versioned envelope around canonical nodes and reports JSON Pointer paths for unknown fields.
+MathML Core parses presentation elements into neutral nodes, and UnicodeMath parses its documented subset with explicit ambiguity errors and loss warnings.
+Frontends depend only on `mathwright-ir` and serialization libraries, never on fonts, layout, Scene or platforms.
+Limits are checked during input parsing and layout to bound input bytes, nesting depth, node count, source map size and Scene item count.
 
 ## Layout
 

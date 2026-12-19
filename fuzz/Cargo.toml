@@ -11,6 +11,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 mathwright-core = { path = "../crates/mathwright-core" }
 mathwright-font = { path = "../crates/mathwright-font" }
+mathwright-input = { path = "../crates/mathwright-input" }
 mathwright-scene = { path = "../crates/mathwright-scene" }
 
 [[bin]]
@@ -34,6 +35,24 @@ doc = false
 [[bin]]
 name = "fuzz_scene"
 path = "fuzz_targets/fuzz_scene.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_parse_ast_json"
+path = "fuzz_targets/fuzz_parse_ast_json.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_parse_mathml"
+path = "fuzz_targets/fuzz_parse_mathml.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_parse_unicodemath"
+path = "fuzz_targets/fuzz_parse_unicodemath.rs"
 test = false
 doc = false
 

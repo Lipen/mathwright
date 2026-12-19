@@ -22,14 +22,19 @@
 #![deny(unsafe_code)]
 
 pub use mathwright_core::{
-    AccentSpec, Alignment, BlockRole, CoverageEntry, CoverageRequest, Diagnostic,
-    DiagnosticSeverity, DiagnosticStage, Engine, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,
-    FontMetricsReport, Geometry, GlyphRef, GridKind, InkBounds, Inspection, IrColor, IrNode,
-    LAYOUT_VERSION, LayoutOptions, LayoutOutput, LimitKind, Limits, LimitsPlacement,
-    MATH_IR_SCHEMA_VERSION, MODEL_SCHEMA_VERSION, MathIrDocument, MathRole, MathStyle, MathVariant,
-    MathwrightError, Measurements, ModelBlock, ModelBounds, NodeKind, Presentation, SourceSpan,
-    TextStyle, VirtualModel, build_font_metrics_report, collect_coverage_requests, layout_ir,
-    parse, parse_ir_json, parse_with_display, to_math_ml_document,
+    AST_JSON_SCHEMA_VERSION, AccentSpec, Alignment, AstJsonFrontend, BlockRole, CoverageEntry,
+    CoverageRequest, Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine,
+    FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry, FontMetricsReport, Frontend,
+    FrontendCapabilities, Geometry, GlyphRef, GridKind, InkBounds, InputError, InputFormat,
+    InputLimitKind, InputLimits, Inspection, IrColor, IrNode, LAYOUT_VERSION, LayoutOptions,
+    LayoutOutput, LimitKind, Limits, LimitsPlacement, Loss, LossKind, MATH_IR_SCHEMA_VERSION,
+    MATHML_INPUT_VERSION, MODEL_SCHEMA_VERSION, MathIrDocument, MathMlFrontend, MathRole,
+    MathStyle, MathVariant, MathwrightError, Measurements, ModelBlock, ModelBounds, NodeKind,
+    ParseOptions, ParsedInput, Presentation, SourceSpan, TEX_INPUT_VERSION, TexFrontend, TextStyle,
+    UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, VirtualModel, build_font_metrics_report,
+    collect_coverage_requests, frontend, frontends, input_limits, layout_ir, map_input_error,
+    parse, parse_auto, parse_input, parse_input_text, parse_ir_json, parse_tex_ir,
+    parse_tex_parsed, parse_with_display, parse_with_format, to_math_ml_document,
     to_math_ml_document_with_display, try_to_math_ml_document,
 };
 pub use mathwright_font::{

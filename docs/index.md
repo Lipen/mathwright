@@ -15,7 +15,7 @@ hide:
 <a href="#pipeline">Pipeline</a>
 <a href="#quickstart">Quick start</a>
 <a href="how-to/use-the-cli/">CLI</a>
-<a href="reference/tex-subset/">TeX subset</a>
+<a href="reference/input-formats/">Input formats</a> and <a href="reference/tex-subset/">TeX subset</a>
 </nav>
 <section class="mw-hero">
 <div>
@@ -38,7 +38,7 @@ hide:
 <div class="mw-stat"><strong>218</strong><span>corpus formulas with golden snapshots</span></div>
 <div class="mw-stat"><strong>32</strong><span>expected error cases with offset checks</span></div>
 <div class="mw-stat"><strong>6</strong><span>output surfaces from one engine</span></div>
-<div class="mw-stat"><strong>13</strong><span>workspace crates sharing one core</span></div>
+<div class="mw-stat"><strong>16</strong><span>workspace crates sharing one core</span></div>
 </section>
 <section id="features" class="mw-section">
 <div class="mw-section-head"><p class="mw-eyebrow">Capabilities</p><h2>Built for deterministic math, not screenshots.</h2><p class="mw-lead">Every guarantee has a code path and a check behind it, from font metrics to PDF structure.</p></div>

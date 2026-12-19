@@ -9,9 +9,9 @@ use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
 use mathwright::{
-    Engine, GlyphChoice, LayoutOptions, MathConstant, MathFontProvider, MathStyle, MathwrightError,
-    PdfOptions, RasterBackend, RasterOptions, RenderOptions, SvgBackend, SvgOptions, encode_png,
-    parse_with_display, render_pdf, render_scene, to_math_ml_document_with_display,
+    Engine, GlyphChoice, InputFormat, LayoutOptions, MathConstant, MathFontProvider, MathStyle,
+    MathwrightError, ParseOptions, PdfOptions, RasterBackend, RasterOptions, RenderOptions,
+    SvgBackend, SvgOptions, encode_png, render_pdf, render_scene, to_math_ml_document_with_display,
 };
 use mathwright_scene::{Color, Scene, SceneFormat, serialize, serialize_json_pretty};
 use rayon::prelude::*;
@@ -28,7 +28,7 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Render a TeX formula to SVG, PNG, PDF, Scene, MathML or metrics.
+    /// Render a formula in any supported input format to SVG, PNG, PDF, Scene, MathML or metrics.
     Render(RenderArgs),
     /// Run the golden corpus through insta snapshots.
     Golden(GoldenArgs),
@@ -42,8 +42,14 @@ enum Command {
 
 #[derive(Parser, Debug)]
 struct RenderArgs {
-    /// TeX math source without dollar delimiters.
-    tex: String,
+    /// Formula source in the selected input format.
+    input: String,
+    /// Input format: tex, ast-json, mathml, unicodemath or auto.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Print IR, diagnostics, losses and metrics as JSON without rendering.
+    #[arg(long)]
+    inspect: bool,
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
@@ -177,6 +183,7 @@ fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
         MathwrightError::MissingGlyph { .. } => ("missing_glyph", 4, None),
         MathwrightError::Font { .. } => ("font", 5, None),
         MathwrightError::ResourceLimit { .. } => ("resource_limit", 6, None),
+        MathwrightError::Frontend { offset, .. } => ("frontend", 11, *offset),
         MathwrightError::Ir { .. } => ("ir", 10, None),
         MathwrightError::Scene { .. } => ("scene", 7, None),
         MathwrightError::Render { .. } => ("render", 8, None),
@@ -186,7 +193,7 @@ fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
 
 fn print_error_json(error: &MathwrightError) {
     let (kind, code, offset) = error_code(error);
-    let value = serde_json::json!({
+    let mut value = serde_json::json!({
         "error": kind,
         "code": code,
         "code_name": error.code(),
@@ -194,6 +201,14 @@ fn print_error_json(error: &MathwrightError) {
         "message": error.message(),
         "offset": offset,
     });
+    if let MathwrightError::Frontend { path, format, .. } = error {
+        if let Some(path) = path {
+            value["path"] = serde_json::Value::String(path.clone());
+        }
+        if let Some(format) = format {
+            value["format"] = serde_json::Value::String(format.clone());
+        }
+    }
     eprintln!("{value}");
 }
 
@@ -264,18 +279,58 @@ fn run_render(args: RenderArgs) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let output = match engine.layout(
-        &args.tex,
-        LayoutOptions {
+    let Some(format) = InputFormat::parse(&args.format) else {
+        eprintln!("mathwright: unsupported input format {:?}", args.format);
+        return ExitCode::from(2);
+    };
+    let layout_options = LayoutOptions {
+        display: args.display,
+    };
+    let parsed = match engine.parse_input_text(
+        &args.input,
+        format,
+        ParseOptions {
             display: args.display,
         },
     ) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            print_error_json(&error);
+            return ExitCode::from(1);
+        }
+    };
+    if args.inspect {
+        let inspection = match engine.inspect_ir(&parsed.document, layout_options) {
+            Ok(mut inspection) => {
+                inspection.losses = parsed.losses.clone();
+                inspection
+            }
+            Err(error) => {
+                print_error_json(&error);
+                return ExitCode::from(1);
+            }
+        };
+        match serde_json::to_string_pretty(&inspection) {
+            Ok(text) => println!("{text}"),
+            Err(error) => {
+                eprintln!("mathwright: cannot serialize inspection: {error}");
+                return ExitCode::from(2);
+            }
+        }
+        return ExitCode::SUCCESS;
+    }
+    let mut output = match engine.layout_ir(&parsed.document, layout_options) {
         Ok(output) => output,
         Err(error) => {
             print_error_json(&error);
             return ExitCode::from(1);
         }
     };
+    if let Some(group) = output.scene.groups.first_mut() {
+        group.tex = Some(Arc::from(args.input.as_str()));
+    }
+    output.warnings.extend(parsed.diagnostics.clone());
+    output.diagnostics.extend(parsed.diagnostics);
     let svg = match render_svg(&output.scene, &engine, &opts, args.color.is_none()) {
         Ok(svg) => svg,
         Err(error) => {
@@ -290,14 +345,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
         return ExitCode::from(2);
     }
     if let Some(path) = &args.mathml {
-        let expr = match parse_with_display(&args.tex, engine.limits(), args.display) {
-            Ok(expr) => expr,
-            Err(error) => {
-                print_error_json(&error);
-                return ExitCode::from(1);
-            }
-        };
-        let mathml = to_math_ml_document_with_display(&expr, args.display);
+        let mathml = to_math_ml_document_with_display(&parsed.document, args.display);
         if let Err(error) = std::fs::write(path, mathml) {
             eprintln!("mathwright: cannot write {}: {error}", path.display());
             return ExitCode::from(2);
@@ -367,6 +415,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
     }
     if args.json {
         let metrics = serde_json::json!({
+            "format": parsed.format.as_str(),
             "width": output.scene.width,
             "ascent": output.scene.ascent,
             "descent": output.scene.descent,
@@ -378,7 +427,9 @@ fn run_render(args: RenderArgs) -> ExitCode {
                 "message": warning.message,
                 "offset": warning.offset(),
                 "span": warning.span,
+                "details": warning.details,
             })).collect::<Vec<_>>(),
+            "losses": parsed.losses,
         });
         println!("{metrics}");
     } else if args.svg.is_none()

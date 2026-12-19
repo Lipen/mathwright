@@ -4,6 +4,9 @@
 set -euo pipefail
 
 all_crates=(
+    mathwright-ir
+    mathwright-input
+    mathwright-model
     mathwright-scene
     mathwright-fontgen
     mathwright-font

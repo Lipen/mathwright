@@ -9,8 +9,8 @@
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
-**TeX math in, deterministic Scene out.**
-Mathwright is a Rust engine that turns a practical TeX math subset into a device-independent **Scene v1** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
+**Math in, deterministic Scene out.**
+Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath into canonical Math IR, lays it out with OpenType MATH into a device-independent **Scene v1** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
@@ -20,6 +20,7 @@ Mathwright is a Rust engine that turns a practical TeX math subset into a device
 
 ## Why Mathwright
 
+- **Four inputs, one IR**: TeX, AST JSON, MathML Core and UnicodeMath share one canonical Math IR and one conformance corpus, with explicit losses and stable errors.
 - **One layout, every target**: layout emits Scene v1 once, and SVG, PNG, vector PDF, Canvas commands and MathML all consume the same result.
 - **Real OpenType MATH**: axis height, rule thickness, script scaling, glyph variants, assemblies and italic corrections come from the registered font at runtime.
 - **Deterministic by construction**: equal TeX input and fonts produce bit-identical postcard Scene bytes on every platform and architecture.
@@ -34,10 +35,11 @@ Layout reads the font's OpenType `MATH` table and writes Scene v1 in `em`, while
 
 ```mermaid
 flowchart LR
-    TeX["TeX subset"] --> Parser["Parser"]
-    Parser --> IR["Expr IR"]
+    Inputs["TeX, AST JSON, MathML, UnicodeMath"] --> Frontends["Input frontends"]
+    Frontends --> IR["Canonical Math IR"]
     IR --> Layout["Layout + OpenType MATH"]
     Layout --> Scene["Scene v1 in em"]
+    Layout --> Model["Virtual model and metrics"]
     Scene --> SVG["SVG"]
     Scene --> PNG["PNG / RGBA"]
     Scene --> PDF["Vector PDF"]
@@ -55,6 +57,8 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --displ
 cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2' --display --pdf out.pdf
 cargo run -p mathwright-cli -- render '\int_0^1 x^2\,dx' --display --png out.png
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml out.mml
+cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --inspect
+cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml
 ```
 
 The CLI embeds Latin Modern Math, so the first render needs no external font.
@@ -94,6 +98,7 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 
 | Target | Crate | Entry point |
 | --- | --- | --- |
+| Input frontends | `mathwright-input` | `Frontend` contract, TeX, AST JSON, MathML, UnicodeMath, loss report |
 | Math IR | `mathwright-ir` | `MathIrDocument`, validation, JSON schema |
 | Virtual model | `mathwright-model` | `VirtualModel`, font metrics and coverage |
 | Scene v1 | `mathwright-scene` | internal layout display list, postcard (`MWSC`) or JSON |
@@ -116,7 +121,7 @@ Mathwright targets math-mode TeX, not a full TeX distribution.
 It supports fractions, roots, scripts, limits, stretchy delimiters, accents, matrix and alignment environments, `\text{}` shaping, font styles, colors and sizing.
 Unsupported commands return `MathwrightError::Unsupported` with the command name and byte offset instead of producing a broken formula.
 Macros, TikZ, numbering and file or URL commands are intentionally outside the subset.
-See the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) for the exact list.
+See the [Input formats reference](https://lipen.github.io/mathwright/reference/input-formats/) and the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) for the exact list, loss matrix and error codes.
 
 ## Integrations
 

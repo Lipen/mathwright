@@ -145,9 +145,31 @@ fn layout_and_model_modules_do_not_import_tex_parser() {
 #[test]
 fn core_frontend_is_separated_from_public_ir_schema() {
     let canonical = read("crates/mathwright-core/src/canonical.rs");
-    assert!(canonical.contains("mathwright_ir::MathIrDocument"));
+    assert!(canonical.contains("mathwright_input"));
+    let input_manifest = crate_manifest("mathwright-input");
+    for forbidden in [
+        "mathwright-core",
+        "mathwright-font",
+        "mathwright-model",
+        "mathwright-scene",
+        "mathwright-render",
+        "mathwright-svg",
+        "mathwright-raster",
+        "mathwright-pdf",
+        "mathwright-ffi",
+        "mathwright-wasm",
+        "mathwright-ohos",
+        "mathwright-cli",
+    ] {
+        assert_no_dependency(&input_manifest, forbidden);
+    }
+    let dependencies = dependency_section(&input_manifest);
+    assert!(dependencies.contains("mathwright-ir"));
+    assert!(dependencies.contains("serde"));
+    assert!(dependencies.contains("serde_json"));
     let ir_manifest = crate_manifest("mathwright-ir");
     assert_no_dependency(&ir_manifest, "mathwright-core");
+    assert_no_dependency(&ir_manifest, "mathwright-input");
 }
 
 #[test]

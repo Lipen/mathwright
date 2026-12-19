@@ -23,7 +23,7 @@ just deny
 just clippy-viewer
 ```
 
-`cargo test --locked` covers parser limits, layout geometry, Scene invariants and serialization, font oracles, SVG output, raster pixel goldens, PDF structure and MathML output.
+`cargo test --locked` covers frontend conformance and limits, shared errors and losses, parser limits, layout geometry, Scene invariants and serialization, font oracles, SVG output, raster pixel goldens, PDF structure and MathML output.
 PDF tests call `qpdf --check` automatically when `qpdf` is on `PATH`.
 
 ## Compare golden snapshots

@@ -3,28 +3,27 @@
 //! The parser consumes pure TeX math without `$` delimiters and produces an internal TeX AST.
 //! Every error carries a byte offset into the original input.
 
-use mathwright_font::{MathStyle, TextStyle};
-use mathwright_scene::Color;
+use mathwright_ir::{IrColor as Color, TextStyle};
 
-use crate::ir::{
-    AccentKind, Align, AtomClass, DelimSpec, EnvKind, Expr, FracKind, LimitsMode, PhantomMode,
-    SmashMode,
+use crate::error::InputError;
+use crate::limits::{InputLimitKind as LimitKind, InputLimits as Limits};
+use crate::tex::ir::{
+    AccentKind, Align, AtomClass, DelimSpec, EnvKind, Expr, FracKind, LimitsMode, MathStyle,
+    PhantomMode, SmashMode,
 };
-use crate::limits::Limits;
-use crate::vocabulary;
-use mathwright_font::{LimitKind, MathwrightError};
+use crate::tex::vocabulary;
 
 /// Parses a TeX math string into the internal TeX frontend AST.
 pub(crate) fn parse_tex_with_display(
     tex: &str,
     limits: &Limits,
     display: bool,
-) -> Result<Expr, MathwrightError> {
+) -> Result<Expr, InputError> {
     if tex.len() as u64 > limits.max_input_bytes {
-        return Err(MathwrightError::ResourceLimit {
-            kind: LimitKind::InputBytes,
-            limit: limits.max_input_bytes,
-        });
+        return Err(InputError::limit(
+            LimitKind::InputBytes,
+            limits.max_input_bytes,
+        ));
     }
     let mut parser = Parser::new(
         tex,
@@ -107,19 +106,16 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn err(&self, message: impl Into<String>, local_at: usize) -> MathwrightError {
-        MathwrightError::parse(message, self.base + local_at, self.full)
+    fn err(&self, message: impl Into<String>, local_at: usize) -> InputError {
+        InputError::parse(message, self.base + local_at, self.full)
     }
 
-    fn unsupported(&self, command: &str, local_at: usize) -> MathwrightError {
-        MathwrightError::Unsupported {
-            command: command.to_string(),
-            offset: self.base + local_at,
-        }
+    fn unsupported(&self, command: &str, local_at: usize) -> InputError {
+        InputError::unsupported(command, self.base + local_at)
     }
 
-    fn resource(&self, kind: LimitKind, limit: u64) -> MathwrightError {
-        MathwrightError::ResourceLimit { kind, limit }
+    fn resource(&self, kind: LimitKind, limit: u64) -> InputError {
+        InputError::limit(kind, limit)
     }
 
     fn at_command(&self, name: &str) -> bool {
@@ -156,7 +152,7 @@ impl<'a> Parser<'a> {
         None
     }
 
-    fn read_command(&mut self) -> Result<String, MathwrightError> {
+    fn read_command(&mut self) -> Result<String, InputError> {
         let start = self.at;
         if self.bump() != Some('\\') {
             return Err(self.err("expected command", start));
@@ -184,8 +180,8 @@ impl<'a> Parser<'a> {
     fn with_ctx<T>(
         &mut self,
         ctx: ParseCtx,
-        action: impl FnOnce(&mut Self) -> Result<T, MathwrightError>,
-    ) -> Result<T, MathwrightError> {
+        action: impl FnOnce(&mut Self) -> Result<T, InputError>,
+    ) -> Result<T, InputError> {
         let saved = self.ctx;
         self.ctx = ctx;
         let result = action(self);
@@ -199,7 +195,7 @@ impl<'a> Parser<'a> {
         stop_right: bool,
         allow_infix: bool,
         depth: usize,
-    ) -> Result<Expr, MathwrightError> {
+    ) -> Result<Expr, InputError> {
         if depth as u64 > self.limits.max_recursion_depth {
             return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
         }
@@ -321,10 +317,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn read_scripts(
-        &mut self,
-        depth: usize,
-    ) -> Result<(Option<Expr>, Option<Expr>), MathwrightError> {
+    fn read_scripts(&mut self, depth: usize) -> Result<(Option<Expr>, Option<Expr>), InputError> {
         let mut sup: Option<Expr> = None;
         let mut sub: Option<Expr> = None;
         loop {
@@ -384,12 +377,12 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_script_arg(&mut self, depth: usize) -> Result<Expr, MathwrightError> {
+    fn parse_script_arg(&mut self, depth: usize) -> Result<Expr, InputError> {
         let ctx = self.script_ctx();
         self.parse_argument(ctx, depth)
     }
 
-    fn parse_argument(&mut self, ctx: ParseCtx, depth: usize) -> Result<Expr, MathwrightError> {
+    fn parse_argument(&mut self, ctx: ParseCtx, depth: usize) -> Result<Expr, InputError> {
         self.skip_spaces();
         if self.at >= self.src.len() {
             return Err(self.err("missing argument", self.at));
@@ -421,7 +414,7 @@ impl<'a> Parser<'a> {
         Ok(symbol_expr(ch))
     }
 
-    fn parse_group(&mut self, depth: usize) -> Result<Expr, MathwrightError> {
+    fn parse_group(&mut self, depth: usize) -> Result<Expr, InputError> {
         self.skip_spaces();
         let open_at = self.at;
         if self.peek() != Some('{') {
@@ -436,7 +429,7 @@ impl<'a> Parser<'a> {
         Ok(expr)
     }
 
-    fn parse_raw_group(&mut self) -> Result<String, MathwrightError> {
+    fn parse_raw_group(&mut self) -> Result<String, InputError> {
         self.skip_spaces();
         let open_at = self.at;
         if self.peek() != Some('{') {
@@ -477,7 +470,7 @@ impl<'a> Parser<'a> {
         Err(self.err("unclosed \"{\"", open_at))
     }
 
-    fn parse_verbatim_group(&mut self) -> Result<String, MathwrightError> {
+    fn parse_verbatim_group(&mut self) -> Result<String, InputError> {
         self.skip_spaces();
         let open_at = self.at;
         if self.peek() != Some('{') {
@@ -514,7 +507,7 @@ impl<'a> Parser<'a> {
         Err(self.err("unclosed \"{\"", open_at))
     }
 
-    fn read_delimiter(&mut self, command: &str) -> Result<Option<char>, MathwrightError> {
+    fn read_delimiter(&mut self, command: &str) -> Result<Option<char>, InputError> {
         self.skip_spaces();
         let Some(ch) = self.peek() else {
             return Err(self.err(format!("\\{command} has no delimiter"), self.at));
@@ -547,7 +540,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_atom(&mut self, depth: usize) -> Result<Step, MathwrightError> {
+    fn parse_atom(&mut self, depth: usize) -> Result<Step, InputError> {
         if self.at >= self.src.len() {
             return Err(self.err("missing atom", self.at));
         }
@@ -581,7 +574,7 @@ impl<'a> Parser<'a> {
         Ok(Step::Atom(Some(ParsedAtom { expr, class })))
     }
 
-    fn parse_command(&mut self, depth: usize) -> Result<Step, MathwrightError> {
+    fn parse_command(&mut self, depth: usize) -> Result<Step, InputError> {
         let command_start = self.at;
         let command = self.read_command()?;
         let command_str = command.as_str();
@@ -1105,7 +1098,7 @@ impl<'a> Parser<'a> {
         })))
     }
 
-    fn parse_accent(&mut self, kind: AccentKind, depth: usize) -> Result<Step, MathwrightError> {
+    fn parse_accent(&mut self, kind: AccentKind, depth: usize) -> Result<Step, InputError> {
         let body = self.parse_argument(self.ctx, depth + 1)?;
         Ok(Step::Atom(Some(ParsedAtom {
             expr: Expr::Accent {
@@ -1116,7 +1109,7 @@ impl<'a> Parser<'a> {
         })))
     }
 
-    fn parse_substack_rows(&mut self, raw: &str, depth: usize) -> Result<Expr, MathwrightError> {
+    fn parse_substack_rows(&mut self, raw: &str, depth: usize) -> Result<Expr, InputError> {
         let rows = split_environment_source(raw);
         let mut parsed_rows = Vec::new();
         for row in rows {
@@ -1152,7 +1145,7 @@ impl<'a> Parser<'a> {
         base: usize,
         ctx: ParseCtx,
         depth: usize,
-    ) -> Result<Expr, MathwrightError> {
+    ) -> Result<Expr, InputError> {
         if depth as u64 > self.limits.max_recursion_depth {
             return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
         }
@@ -1165,7 +1158,7 @@ impl<'a> Parser<'a> {
         Ok(expr)
     }
 
-    fn parse_environment(&mut self, depth: usize) -> Result<Expr, MathwrightError> {
+    fn parse_environment(&mut self, depth: usize) -> Result<Expr, InputError> {
         let name = self.parse_raw_group()?.trim().to_string();
         if name.is_empty() {
             return Err(self.err("empty environment name", self.at));
@@ -1279,7 +1272,7 @@ impl<'a> Parser<'a> {
         &self,
         name: &str,
         from: usize,
-    ) -> Result<Option<(usize, usize)>, MathwrightError> {
+    ) -> Result<Option<(usize, usize)>, InputError> {
         let bytes = self.src.as_bytes();
         let mut at = from;
         let mut nested = 0usize;

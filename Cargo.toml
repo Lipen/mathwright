@@ -4,6 +4,7 @@ members = ["crates/*"]
 default-members = [
     ".",
     "crates/mathwright-ir",
+    "crates/mathwright-input",
     "crates/mathwright-model",
     "crates/mathwright-core",
     "crates/mathwright-font",
@@ -28,6 +29,7 @@ repository = "https://github.com/Lipen/mathwright"
 
 [workspace.dependencies]
 mathwright-ir = { path = "crates/mathwright-ir", version = "0.1.0" }
+mathwright-input = { path = "crates/mathwright-input", version = "0.1.0" }
 mathwright-model = { path = "crates/mathwright-model", version = "0.1.0" }
 mathwright-core = { path = "crates/mathwright-core", version = "0.1.0" }
 mathwright-font = { path = "crates/mathwright-font", version = "0.1.0" }

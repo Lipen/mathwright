@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `mathwright-input` crate with the `Frontend` contract, `ParsedInput`, capabilities, loss classes, format registry and explicit auto-detection.
+- AST JSON, MathML Core and UnicodeMath input frontends in addition to the reference TeX frontend.
+- Shared conformance corpus across formats, error corpus, limits tests and property tests plus fuzz targets for every parser.
+- Public `Engine::parse_input`, `layout_input`, `inspect_input` and `measure_input` APIs with format selection and loss reporting.
+- CLI `--format` and `--inspect` flags plus loss and diagnostic details in JSON output.
+- Input format support tables, loss matrix and error contract documentation in `docs/reference/input-formats.md`.
 - `mathwright-ir` crate with versioned canonical Math IR, neutral nodes and roles, presentation hints, source map, diagnostics, validation and JSON roundtrip.
 - `mathwright-model` crate with the public virtual model, block geometry, font metrics report and glyph coverage.
 - `Engine::parse`, `layout_ir`, `inspect`, `measure`, `font_metrics`, JSON IR entrypoints and canonical MathML document conversion.
@@ -17,7 +23,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- TeX parsing now produces canonical Math IR before layout, and the TeX-oriented expression tree remains internal to the TeX frontend.
+- TeX parsing now lives in `mathwright-input` and produces canonical Math IR before layout, and the TeX-oriented expression tree remains internal to the TeX frontend.
+- MathML accents and braces now emit standard base-first operator order so exported MathML parses back into equivalent layout.
+- `MathwrightError` adds the `Frontend` variant with stable code, path and format fields, mapped to adapter code 11.
+- Frontend input limits and diagnostics are shared through `InputLimits`, `InputError` and structured `Diagnostic` warnings.
 - `LayoutOutput` now includes the public virtual model and structured diagnostics, and layout lowering validates canonical IR before building Scene.
 - FFI status codes add `MW_ERR_IR` for canonical IR validation and conversion errors.
 - The release workflow obtains short-lived crates.io tokens through Trusted Publishing and no longer requires a repository `CARGO_REGISTRY_TOKEN` secret.

@@ -12,7 +12,21 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 ```
 
 All outputs share one parse and layout pass.
-Use `--json` to print width, ascent, descent, item count and warnings instead of writing SVG to stdout.
+Use `--json` to print width, ascent, descent, item count, diagnostics and losses instead of writing SVG to stdout.
+
+## Use another input format
+
+`--format` selects `tex`, `ast-json`, `mathml`, `unicodemath` or explicit `auto` detection.
+The selected format is recorded in `--json` and `--inspect` output.
+
+```sh
+cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --svg fraction.svg
+cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml --inspect
+cargo run -p mathwright-cli -- render 'x <= 1' --format unicodemath --json
+```
+
+`--inspect` prints the canonical Math IR, virtual model, font metrics, diagnostics and explicit loss report as JSON without rendering.
+See [the input formats reference](../reference/input-formats.md) for support tables, the loss matrix and format error codes.
 
 ## Handle primes and quotes
 

@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use mathwright_font::{FontSet, MathStyle};
+use mathwright_input::Loss;
 use mathwright_ir::{Diagnostic, IrNode, MathIrDocument, MathVariant, NodeKind};
 use mathwright_model::{
     CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,
@@ -21,6 +22,8 @@ pub struct Inspection {
     pub font_metrics: FontMetricsReport,
     /// Diagnostics produced by parsing, IR, font and layout stages.
     pub diagnostics: Vec<Diagnostic>,
+    /// Explicit frontend loss report.
+    pub losses: Vec<Loss>,
 }
 
 impl Inspection {

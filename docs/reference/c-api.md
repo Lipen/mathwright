@@ -24,6 +24,8 @@ The library builds both `cdylib` and `staticlib` targets.
 | `MW_ERR_SCENE` | 7 | Scene serialization or validation error |
 | `MW_ERR_RENDER` | 8 | Rendering error |
 | `MW_ERR_INTERNAL` | 9 | Internal error or caught panic |
+| `MW_ERR_IR` | 10 | Math IR validation or conversion error |
+| `MW_ERR_FRONTEND` | 11 | Input frontend format or schema error |
 
 ## Types
 

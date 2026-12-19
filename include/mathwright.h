@@ -65,6 +65,10 @@ typedef enum mw_status {
    * Math IR validation or conversion error.
    */
   MW_ERR_IR = 10,
+  /**
+   * Input frontend format or schema error.
+   */
+  MW_ERR_FRONTEND = 11,
 } mw_status;
 
 /**

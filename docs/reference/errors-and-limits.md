@@ -12,6 +12,7 @@ It lives in `mathwright-font` so the font layer, core, adapters and FFI share on
 | `MissingGlyph` | `font`, `what: GlyphRef`, `context` | `missing glyph:` |
 | `Font` | `message` | `font error:` |
 | `ResourceLimit` | `kind: LimitKind`, `limit` | `resource limit exceeded:` |
+| `Frontend` | `code`, `message`, `offset`, `path`, `format` | format-specific message |
 | `Scene` | `message` | `scene error:` |
 | `Render` | `message` | `render error:` |
 | `Internal` | `message` | `internal error:` |
@@ -23,9 +24,10 @@ It lives in `mathwright-font` so the font layer, core, adapters and FFI share on
 
 ## Warnings
 
-Layout warnings are `Diagnostic { message: String, offset: Option<usize> }`.
-They are returned in `LayoutOutput.warnings` and do not fail layout.
-Typical warnings cover fallback of styled glyphs and missing `\text{}` glyphs rendered as `.notdef`.
+Diagnostics use `Diagnostic { code, stage, severity, message, span, input_format, details }`.
+They are returned in `LayoutOutput.diagnostics` and `Inspection.diagnostics` and do not fail layout.
+Frontend losses become warning diagnostics with stage `input`, severity `warning` and the selected input format.
+Typical warnings cover explicit frontend approximations, fallback of styled glyphs and missing `\text{}` glyphs rendered as `.notdef`.
 
 ## Resource limits
 
@@ -34,9 +36,14 @@ Defaults live in `mathwright_core::limits::Limits::default`.
 
 | Field | Default | LimitKind | Effect |
 |---|---|---|---|
-| `max_input_bytes` | 4096 | `InputBytes` | Rejects larger TeX input before parsing |
+| `max_input_bytes` | 4096 | `InputBytes` | Rejects larger input before parsing |
 | `max_scene_items` | 4096 | `SceneItems` | Rejects Scenes with too many paint items |
 | `max_recursion_depth` | 64 | `RecursionDepth` | Rejects deeper group and command nesting |
+| `max_nodes` | 16384 | `Nodes` | Rejects larger Math IR trees |
+| `max_depth` | 64 | `Depth` | Rejects deeper Math IR trees and structured inputs |
+| `max_source_map_entries` | 4096 | `SourceMapEntries` | Rejects larger source maps |
+| `max_grid_rows` | 128 | `GridRows` | Rejects grids with more rows |
+| `max_grid_columns` | 128 | `GridColumns` | Rejects grids with more columns |
 | `max_assembly_extenders` | 64 | `AssemblyExtenders` | Rejects huge stretchy glyph assemblies |
 | `max_dimension_px` | 8192 | `Dimension` | Rejects raster images with a larger side |
 | `max_pixels` | 16777216 | `Pixels` | Rejects raster images with more pixels |
@@ -73,11 +80,14 @@ Adapters map these categories to numeric codes.
 | `scene` | 7 | no |
 | `render` | 8 | no |
 | `internal` | 9 | no |
+| `ir` | 10 | no |
+| `frontend` | 11 | yes |
 
 WASM throws `Error` with `name = "MathwrightError"`, `kind`, `code` and optional `offset`.
 OHOS throws native errors with message `<message>` or `MW:<code>:<message>` and `MW:<code>@<offset>:<message>`.
 The OHOS helper `parseMathwrightError(error)` returns `{ code, offset?, message }` and defaults to code 9 for unknown messages.
-The C ABI returns `mw_status` values such as `MW_OK`, `MW_ERR_PARSE`, `MW_ERR_UNSUPPORTED`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_FONT`, `MW_ERR_RESOURCE_LIMIT`, `MW_ERR_SCENE` and `MW_ERR_RENDER`.
+The C ABI returns `mw_status` values such as `MW_OK`, `MW_ERR_PARSE`, `MW_ERR_UNSUPPORTED`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_FONT`, `MW_ERR_RESOURCE_LIMIT`, `MW_ERR_IR`, `MW_ERR_FRONTEND`, `MW_ERR_SCENE` and `MW_ERR_RENDER`.
+Frontend errors preserve a stable machine code, a source span or structured path and the selected input format.
 
 ## CLI exit codes
 

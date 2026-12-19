@@ -16,14 +16,17 @@ The feature is enabled by default for CLI builds.
 ## `render`
 
 ```text
-mathwright render [OPTIONS] <TEX>
+mathwright render [OPTIONS] <INPUT>
 ```
 
-`<TEX>` is a TeX math expression without `$` delimiters.
+`<INPUT>` is a formula in the format selected by `--format`.
+The default format is `tex` and TeX input has no `$` delimiters.
 Shell quoting protects backslashes and primes.
 
 | Option | Default | Meaning |
 |---|---|---|
+| `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath` or `auto` |
+| `--inspect` | off | Print canonical IR, diagnostics, losses and metrics as JSON without rendering |
 | `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
 | `--display` | off | Use display style at the root |
 | `--size <SIZE>` | `24` | Font size in pixels per `em`, or points per `em` for PDF |
@@ -44,6 +47,9 @@ When `--color` is given, SVG output embeds the explicit color.
 
 Multiple output flags can be combined in one invocation and share a single layout pass.
 When no file output flag and no `--json` flag is given, the SVG string is printed to stdout.
+`--json` includes the selected format, layout metrics, diagnostics and frontend losses.
+`--inspect` includes the `MathIrDocument`, virtual model, font metrics, diagnostics and losses.
+Loss entries carry a class such as `approximated_hint` or `dropped_attribute`, a stable code, a message and an optional source span or path.
 
 The `.json` extension selects pretty JSON for `--scene`.
 Other extensions write the deterministic postcard wire format with the `MWSC` magic prefix.
