@@ -128,9 +128,25 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-unknown-linux-ohos, x86_64-unknown-linux-ohos
+      - name: Cache cargo-ohos
+        id: cargo-ohos-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-ohos
+          key: cargo-ohos-0.3.7-${{ runner.os }}
       - name: Install cargo-ohos
+        if: steps.cargo-ohos-cache.outputs.cache-hit != 'true'
         run: cargo install cargo-ohos --version 0.3.7 --locked
+      - name: Cache OpenHarmony SDK
+        id: ohos-sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/cargo-ohos/ohos-sdk
+          key: ohos-sdk-api20-native-toolchains-v1
       - name: Install OpenHarmony SDK
+        if: steps.ohos-sdk-cache.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: cargo ohos init sdk --api 20 --components native,toolchains
       - name: Cross clippy
         run: cargo ohos clippy --target aarch64-unknown-linux-ohos -p mathwright-ohos -- -D warnings
