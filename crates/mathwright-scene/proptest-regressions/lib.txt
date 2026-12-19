@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 416c476478aeec38124ea15f0f744f6711f24d6a858775f36b66e3671cc48be0 # shrinks to scene = Scene { version: 1, width: 0.0, ascent: 0.0, descent: 0.0, items: [Path(PathItem { cmds: [M(1.6768919430784475, 0.0), L(0.0, 0.0), Z], fill: Some(Color { r: 0, g: 0, b: 0, a: 255 }), stroke: None })], groups: [SceneGroup { range: 0..1, kind: Row, tex: None }] }
