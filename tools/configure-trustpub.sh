@@ -15,6 +15,7 @@ all_crates=(
     mathwright-svg
     mathwright-raster
     mathwright-pdf
+    mathwright-agent
     mathwright
     mathwright-ffi
     mathwright-wasm

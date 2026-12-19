@@ -12,6 +12,7 @@ pub mod ir;
 pub mod layout;
 pub mod limits;
 pub mod mathml;
+pub mod verify;
 
 pub use canonical::{
     TEX_INPUT_FORMAT, input_limits, lower_ir_to_expr, map_input_error, parse, parse_input,
@@ -24,8 +25,9 @@ pub use capabilities::{
 };
 pub use engine::{Engine, LayoutOptions};
 pub use inspect::{
-    Inspection, MEASUREMENTS_SCHEMA_VERSION, Measurements, build_font_metrics_report,
-    collect_coverage_requests,
+    INSPECTION_SECTIONS, Inspection, InspectionFilter, MEASUREMENTS_SCHEMA_VERSION, Measurements,
+    PixelMeasurements, build_font_metrics_report, collect_coverage_requests, filter_inspection,
+    scale_measurements,
 };
 pub use layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
 pub use limits::Limits;
@@ -49,3 +51,4 @@ pub use mathwright_model::{
     FontMetricsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
     VirtualModel,
 };
+pub use verify::{VerifyReport, verify_bytes};

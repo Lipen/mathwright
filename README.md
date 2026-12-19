@@ -115,7 +115,8 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 | Vector PDF | `mathwright-pdf` | `render_pdf`, CLI `--pdf` |
 | Canvas and Path2D | `mathwright-render` | `scene_to_commands`, WASM `sceneToCommands`, C `mw_scene_to_commands` |
 | MathML Core | `mathwright-core` | `to_math_ml_document`, CLI `--mathml` |
-| Rust API | `mathwright` | facade with `svg`, `raster`, `pdf` and `serde` features |
+| Rust API | `mathwright` | thin facade re-exporting core, font, scene and optional render APIs |
+| Agent surface | `mathwright-agent` | envelopes, artifacts, hashing and shared operations with optional `svg`, `pdf`, `raster` features |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` and `libmathwright_ffi` |
 | Browser | `mathwright-wasm` | `MathwrightEngine` on `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API module and HAR staging |

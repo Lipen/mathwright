@@ -15,6 +15,7 @@ default-members = [
     "crates/mathwright-pdf",
     "crates/mathwright-ffi",
     "crates/mathwright-wasm",
+    "crates/mathwright-agent",
     "crates/mathwright-cli",
     "crates/mathwright-fontgen",
     "crates/mathwright-mcp",
@@ -39,6 +40,7 @@ mathwright-render = { path = "crates/mathwright-render", version = "0.1.0" }
 mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0" }
 mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0" }
 mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.1.0" }
+mathwright-agent = { path = "crates/mathwright-agent", version = "0.1.0" }
 mathwright-fontgen = { path = "crates/mathwright-fontgen", version = "0.1.0" }
 
 serde = { version = "1", features = ["derive", "rc"] }
@@ -103,9 +105,6 @@ mathwright-render = { path = "crates/mathwright-render", version = "0.1.0", opti
 mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0", optional = true }
 mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0", optional = true }
 mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.1.0", optional = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
-sha2 = { workspace = true }
 
 [lints]
 workspace = true

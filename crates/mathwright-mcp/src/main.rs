@@ -10,16 +10,16 @@ use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use mathwright::agent::{
-    AgentRenderOptions, Artifact, ArtifactKind, EngineInfo, InspectionFilter, ResponseEnvelope,
-    capabilities_for_host, error_diagnostics, filter_inspection, render_artifacts,
-    scale_measurements, verify_bytes,
+use mathwright_agent::{
+    AgentArtifact, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo, ResponseEnvelope,
+    capabilities_for_host, error_diagnostics, render_artifacts,
 };
-use mathwright::{
-    Color, Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, InputFormat, LayoutOptions,
-    Limits, MathwrightError, ParseOptions,
+use mathwright_core::{
+    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, InputFormat, InspectionFilter,
+    LayoutOptions, Limits, MathwrightError, ParseOptions, filter_inspection, scale_measurements,
+    verify_bytes,
 };
-use mathwright_scene::{SceneFormat, serialize};
+use mathwright_scene::{Color, SceneFormat, serialize};
 use serde_json::{Map, Value, json};
 
 const BUNDLED_LM_MATH: &[u8] = include_bytes!("../../../fonts/latinmodern-math.otf");
@@ -699,7 +699,7 @@ fn render_options(
 fn write_render_artifacts(
     args: &Map<String, Value>,
     root: &Path,
-    artifacts: &mut [mathwright::agent::AgentArtifact],
+    artifacts: &mut [AgentArtifact],
 ) -> Result<(), String> {
     let single_path = optional_str(args, "output_path")?;
     let paths = match args.get("output_paths") {

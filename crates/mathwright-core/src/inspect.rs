@@ -1,8 +1,8 @@
 //! Public inspection and measurement results over canonical Math IR.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
-use mathwright_font::{FontSet, MathStyle};
+use mathwright_font::{FontSet, MathStyle, MathwrightError};
 use mathwright_input::Loss;
 use mathwright_ir::{Diagnostic, IrNode, MathIrDocument, MathVariant, NodeKind};
 use mathwright_model::{
@@ -63,6 +63,292 @@ impl Measurements {
     /// Serializes the measurements as pretty JSON.
     pub fn to_json_pretty(&self) -> Result<String, serde_json::Error> {
         serde_json::to_string_pretty(self)
+    }
+}
+
+/// Pixel-scaled measurements with explicit `px` units.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PixelMeasurements {
+    /// Unit of this payload, always `px`.
+    pub units: String,
+    /// Pixel scale used for conversion.
+    pub px_per_em: f64,
+    /// Advance width in pixels.
+    pub width: f64,
+    /// Height above baseline in pixels.
+    pub ascent: f64,
+    /// Depth below baseline in pixels.
+    pub descent: f64,
+    /// Total height in pixels.
+    pub height: f64,
+    /// Baseline offset in pixels.
+    pub baseline: f64,
+    /// Optional ink bounds in pixels.
+    pub ink_bounds: Option<InkBounds>,
+    /// Layout version.
+    pub layout_version: u32,
+    /// Deterministic layout and font fingerprint.
+    pub layout_fingerprint: String,
+}
+
+/// Scales em measurements into explicit pixel measurements.
+pub fn scale_measurements(
+    measurements: &Measurements,
+    px_per_em: f64,
+) -> Result<PixelMeasurements, MathwrightError> {
+    if !(px_per_em.is_finite() && px_per_em > 0.0) {
+        return Err(MathwrightError::render(format!(
+            "px_per_em must be finite and positive, got {px_per_em}"
+        )));
+    }
+    let scale = |value: f64| value * px_per_em;
+    let ink_bounds = measurements.ink_bounds.map(|ink| InkBounds {
+        left: scale(ink.left),
+        right: scale(ink.right),
+        bottom: scale(ink.bottom),
+        top: scale(ink.top),
+    });
+    Ok(PixelMeasurements {
+        units: "px".to_string(),
+        px_per_em,
+        width: scale(measurements.width),
+        ascent: scale(measurements.ascent),
+        descent: scale(measurements.descent),
+        height: scale(measurements.height),
+        baseline: scale(measurements.baseline),
+        ink_bounds,
+        layout_version: measurements.layout_version,
+        layout_fingerprint: measurements.layout_fingerprint.clone(),
+    })
+}
+
+/// Filtering and pagination options for inspection output without an agent envelope.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InspectionFilter {
+    /// Selected sections; empty means all sections.
+    pub sections: Vec<String>,
+    /// Maximum virtual-model tree depth from the root.
+    pub depth: Option<usize>,
+    /// Maximum number of entries retained in each list.
+    pub limit: Option<usize>,
+    /// Number of entries skipped from the start of each list.
+    pub offset: usize,
+}
+
+/// Valid inspection section names in stable output order.
+pub const INSPECTION_SECTIONS: [&str; 5] =
+    ["document", "model", "font_metrics", "diagnostics", "losses"];
+
+/// Applies section, depth and list pagination filters to one inspection result.
+pub fn filter_inspection(
+    inspection: &Inspection,
+    filter: &InspectionFilter,
+) -> Result<serde_json::Value, String> {
+    for section in &filter.sections {
+        if !INSPECTION_SECTIONS.contains(&section.as_str()) {
+            return Err(format!(
+                "unknown inspection section {section:?}, expected one of {}",
+                INSPECTION_SECTIONS.join(", ")
+            ));
+        }
+    }
+    let mut full = serde_json::to_value(inspection)
+        .map_err(|error| format!("inspection serialization failed: {error}"))?;
+    let object = full
+        .as_object_mut()
+        .ok_or_else(|| "inspection serialization is not an object".to_string())?;
+    if !filter.sections.is_empty() {
+        let mut filtered = serde_json::Map::new();
+        for section in INSPECTION_SECTIONS {
+            if filter.sections.iter().any(|item| item == section)
+                && let Some(value) = object.get(section).cloned()
+            {
+                filtered.insert(section.to_string(), value);
+            }
+        }
+        full = serde_json::Value::Object(filtered);
+    }
+    let mut truncated = false;
+    if let Some(depth) = filter.depth {
+        truncated |= prune_model_depth(&mut full, depth);
+    }
+    if filter.limit.is_some() || filter.offset > 0 {
+        truncated |= paginate_lists(&mut full, filter.offset, filter.limit);
+    }
+    if let Some(object) = full.as_object_mut()
+        && (filter.depth.is_some() || filter.limit.is_some() || filter.offset > 0)
+    {
+        object.insert(
+            "pagination".to_string(),
+            serde_json::json!({
+                "offset": filter.offset,
+                "limit": filter.limit,
+                "depth": filter.depth,
+                "truncated": truncated,
+            }),
+        );
+    }
+    Ok(full)
+}
+
+fn prune_model_depth(value: &mut serde_json::Value, max_depth: usize) -> bool {
+    let Some(blocks) = value
+        .get("model")
+        .and_then(|model| model.get("blocks"))
+        .and_then(serde_json::Value::as_array)
+    else {
+        return false;
+    };
+    let mut children: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
+    let mut root = None;
+    for block in blocks {
+        let Some(id) = block.get("id").and_then(serde_json::Value::as_u64) else {
+            continue;
+        };
+        let kids = block
+            .get("children")
+            .and_then(serde_json::Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(serde_json::Value::as_u64)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        children.insert(id, kids);
+    }
+    if let Some(id) = value
+        .get("model")
+        .and_then(|model| model.get("root"))
+        .and_then(serde_json::Value::as_u64)
+    {
+        root = Some(id);
+    }
+    let Some(root) = root else {
+        return false;
+    };
+    let mut queue = VecDeque::from([(root, 0usize)]);
+    let mut kept = BTreeMap::new();
+    while let Some((id, depth)) = queue.pop_front() {
+        if depth > max_depth || kept.contains_key(&id) {
+            continue;
+        }
+        kept.insert(id, depth);
+        if depth < max_depth {
+            for child in children.get(&id).into_iter().flatten() {
+                queue.push_back((*child, depth + 1));
+            }
+        }
+    }
+    let mut truncated = kept.len() < blocks.len();
+    if let Some(model) = value
+        .get_mut("model")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        if let Some(array) = model
+            .get_mut("blocks")
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            let before = array.len();
+            array.retain(|block| {
+                block
+                    .get("id")
+                    .and_then(serde_json::Value::as_u64)
+                    .is_some_and(|id| kept.contains_key(&id))
+            });
+            truncated |= before != array.len();
+            for block in array {
+                if let Some(kids) = block
+                    .get_mut("children")
+                    .and_then(serde_json::Value::as_array_mut)
+                {
+                    kids.retain(|child| child.as_u64().is_some_and(|id| kept.contains_key(&id)));
+                }
+            }
+        }
+        if let Some(spans) = model
+            .get_mut("source_spans")
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            let before = spans.len();
+            spans.retain(|entry| {
+                entry
+                    .get("block_id")
+                    .and_then(serde_json::Value::as_u64)
+                    .is_some_and(|id| kept.contains_key(&id))
+            });
+            truncated |= before != spans.len();
+        }
+    }
+    truncated
+}
+
+fn paginate_lists(value: &mut serde_json::Value, offset: usize, limit: Option<usize>) -> bool {
+    let mut truncated = false;
+    let Some(object) = value.as_object_mut() else {
+        return false;
+    };
+    for key in ["diagnostics", "losses"] {
+        if let Some(array) = object
+            .get_mut(key)
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            truncated |= slice_array(array, offset, limit);
+        }
+    }
+    if let Some(document) = object
+        .get_mut("document")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        for key in ["source_map", "diagnostics"] {
+            if let Some(array) = document
+                .get_mut(key)
+                .and_then(serde_json::Value::as_array_mut)
+            {
+                truncated |= slice_array(array, offset, limit);
+            }
+        }
+    }
+    if let Some(model) = object
+        .get_mut("model")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        for key in ["blocks", "source_spans", "diagnostics"] {
+            if let Some(array) = model.get_mut(key).and_then(serde_json::Value::as_array_mut) {
+                truncated |= slice_array(array, offset, limit);
+            }
+        }
+    }
+    if let Some(fonts) = object
+        .get_mut("font_metrics")
+        .and_then(|report| report.get_mut("fonts"))
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        truncated |= slice_array(fonts, offset, limit);
+        for font in fonts {
+            if let Some(coverage) = font
+                .get_mut("coverage")
+                .and_then(serde_json::Value::as_array_mut)
+            {
+                truncated |= slice_array(coverage, offset, limit);
+            }
+        }
+    }
+    truncated
+}
+
+fn slice_array(array: &mut Vec<serde_json::Value>, offset: usize, limit: Option<usize>) -> bool {
+    let total = array.len();
+    let start = offset.min(total);
+    let end = limit
+        .map(|limit| start.saturating_add(limit).min(total))
+        .unwrap_or(total);
+    if start != 0 || end != total {
+        *array = array[start..end].to_vec();
+        true
+    } else {
+        false
     }
 }
 

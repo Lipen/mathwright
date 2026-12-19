@@ -8,15 +8,15 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use clap::{Args, Parser, Subcommand};
-use mathwright::agent::{
-    AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, ArtifactKind, EngineInfo, InspectionFilter,
-    ResponseEnvelope, capabilities_for_host, error_diagnostics, filter_inspection,
-    render_artifacts, scale_measurements, verify_bytes,
-};
 use mathwright::{
     Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, GlyphChoice, InputFormat,
-    LayoutOptions, Limits, MathConstant, MathFontProvider, MathStyle, MathwrightError,
-    ParseOptions, RenderOptions, SvgBackend, SvgOptions, render_scene,
+    InspectionFilter, LayoutOptions, Limits, MathConstant, MathFontProvider, MathStyle,
+    MathwrightError, ParseOptions, RenderOptions, SvgBackend, SvgOptions, filter_inspection,
+    render_scene, scale_measurements, verify_bytes,
+};
+use mathwright_agent::{
+    AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
+    ResponseEnvelope, capabilities_for_host, error_diagnostics, render_artifacts,
 };
 use mathwright_scene::{Color, Scene, SceneFormat, serialize, serialize_json_pretty};
 use rayon::prelude::*;
@@ -643,7 +643,7 @@ fn fail_agent(error: &MathwrightError, format: Option<&str>, json: bool) -> Exit
 fn emit_success<T: Serialize>(
     result: T,
     diagnostics: Vec<Diagnostic>,
-    artifacts: Vec<mathwright::agent::Artifact>,
+    artifacts: Vec<Artifact>,
     json: bool,
 ) -> ExitCode {
     if json {

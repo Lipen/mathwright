@@ -11,7 +11,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - `Capabilities` and `ValidationReport` contract with versioned schemas, input capabilities, outputs, operations, active limits, thread model and explicit platform deviations.
 - Agent-first CLI commands `version`, `parse`, `validate`, `inspect`, `measure`, `verify` and `hash`, plus JSON envelopes, artifact SHA-256 metadata, filtered inspection and shared limit flags.
-- `mathwright::agent` contracts for `agent-response/1` envelopes, artifacts, engine identity, measurement scaling, inspection filters and shared render operations.
+- `mathwright-agent` crate with `agent-response/1` envelopes, artifacts, engine identity and shared render operations, independent of render backends for non-render use.
+- Backend-independent `InspectionFilter`, `filter_inspection`, `PixelMeasurements`, `scale_measurements`, `VerifyReport` and `verify_bytes` live in `mathwright-core` and are re-exported by the thin `mathwright` facade.
+- `mathwright-agent` render features `svg`, `pdf`, `raster` and `render` select the required backends without pulling them for envelope-only use.
 - Thin stdio MCP host `mathwright-mcp` exposing the same agent operations through JSON-RPC tools with confined file paths.
 - Published JSON schemas for the response envelope, Math IR, virtual model, font metrics, measurements, diagnostics and capabilities.
 - Structured diagnostic details for resource limits with `limit_name`, `limit` and `actual`, and for missing glyphs with font, glyph, context and required capability.

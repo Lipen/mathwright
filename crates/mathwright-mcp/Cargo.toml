@@ -15,7 +15,8 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-mathwright = { path = "../..", version = "0.1.0", features = ["svg", "raster", "pdf"] }
+mathwright-agent = { workspace = true, features = ["render"] }
+mathwright-core = { workspace = true }
 mathwright-scene = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

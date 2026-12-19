@@ -4,17 +4,29 @@
 
 use std::sync::Arc;
 
-use mathwright::agent::{
-    AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, ArtifactKind, EngineInfo, InspectionFilter,
-    ResponseEnvelope, filter_inspection, render_artifacts, scale_measurements,
+#[cfg(not(any(feature = "svg", feature = "pdf", feature = "raster")))]
+use mathwright_agent::capabilities_for_host;
+use mathwright_agent::{AGENT_RESPONSE_SCHEMA_VERSION, EngineInfo, ResponseEnvelope};
+#[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
+use mathwright_agent::{AgentRenderOptions, ArtifactKind, render_artifacts};
+#[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
+use mathwright_core::InputFormat;
+use mathwright_core::{
+    Engine, InspectionFilter, LayoutOptions, Limits, MathwrightError, filter_inspection,
+    scale_measurements,
 };
-use mathwright::{Engine, InputFormat, LayoutOptions, Limits, MathwrightError};
 use serde_json::Value;
 
 fn engine() -> Engine {
-    let path: std::path::PathBuf = [env!("CARGO_MANIFEST_DIR"), "fonts", "latinmodern-math.otf"]
-        .iter()
-        .collect();
+    let path: std::path::PathBuf = [
+        env!("CARGO_MANIFEST_DIR"),
+        "..",
+        "..",
+        "fonts",
+        "latinmodern-math.otf",
+    ]
+    .iter()
+    .collect();
     let data: Arc<[u8]> = Arc::from(std::fs::read(path).unwrap());
     let mut engine = Engine::new();
     let id = engine.register_math_font("lm-math", data).unwrap();
@@ -42,6 +54,7 @@ fn version_and_envelope_keep_contract_versions() {
     assert_eq!(decoded["engine"]["version"], info.version);
 }
 
+#[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
 #[test]
 fn render_artifacts_are_metadata_complete_and_deterministic() {
     let engine = engine();
@@ -51,12 +64,16 @@ fn render_artifacts_are_metadata_complete_and_deterministic() {
         px_per_em: 24.0,
         color: None,
     };
-    let mut kinds = vec![
-        ArtifactKind::Svg,
-        ArtifactKind::Pdf,
-        ArtifactKind::CanvasCommands,
-        ArtifactKind::Mathml,
-    ];
+    let mut kinds = Vec::new();
+    #[cfg(feature = "svg")]
+    kinds.push(ArtifactKind::Svg);
+    #[cfg(feature = "pdf")]
+    kinds.push(ArtifactKind::Pdf);
+    #[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
+    {
+        kinds.push(ArtifactKind::CanvasCommands);
+        kinds.push(ArtifactKind::Mathml);
+    }
     #[cfg(feature = "raster")]
     {
         kinds.push(ArtifactKind::Png);
@@ -124,6 +141,18 @@ fn measurements_expose_explicit_units_and_pixels() {
     assert_eq!(pixels.units, "px");
     assert!((pixels.width - measurements.width * 24.0).abs() < 1e-9);
     assert_eq!(pixels.px_per_em, 24.0);
+}
+
+#[cfg(not(any(feature = "svg", feature = "pdf", feature = "raster")))]
+#[test]
+fn capabilities_omit_render_without_backend_features() {
+    let engine = Engine::new();
+    let capabilities = capabilities_for_host(&engine, "test", false);
+    assert!(capabilities.outputs.contains(&"mathml".to_string()));
+    assert!(capabilities.outputs.contains(&"json".to_string()));
+    assert!(!capabilities.outputs.contains(&"svg".to_string()));
+    assert!(!capabilities.operations.contains(&"render".to_string()));
+    assert!(capabilities.operations.contains(&"inspect".to_string()));
 }
 
 #[test]

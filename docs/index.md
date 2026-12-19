@@ -40,7 +40,7 @@ hide:
 <div class="mw-stat"><strong>218</strong><span>corpus formulas with golden snapshots</span></div>
 <div class="mw-stat"><strong>32</strong><span>expected error cases with offset checks</span></div>
 <div class="mw-stat"><strong>4</strong><span>input formats sharing one Math IR</span></div>
-<div class="mw-stat"><strong>17</strong><span>workspace crates sharing one core</span></div>
+<div class="mw-stat"><strong>19</strong><span>workspace crates sharing one core</span></div>
 </section>
 <section id="features" class="mw-section">
 <div class="mw-section-head"><p class="mw-eyebrow">Capabilities</p><h2>Math typesetting with verifiable guarantees.</h2><p class="mw-lead">Every promise maps to a code path and a check, from font metrics to PDF structure.</p></div>

@@ -7,11 +7,12 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 
 | Crate | Type | Artifact |
 |---|---|---|
-| `mathwright` | Rust facade | Public API, agent envelopes, artifacts, filters and shared render operation |
+| `mathwright` | Thin Rust facade | Re-exports core, font, scene and optional render APIs |
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
 | `mathwright-input` | Rust library | `Frontend` contract, TeX, AST JSON, MathML and UnicodeMath adapters, loss model |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and font metrics report |
-| `mathwright-core` | Rust library | Frontend integration, layout engine, limits, cache, inspection and MathML |
+| `mathwright-core` | Rust library | Frontend integration, layout engine, limits, cache, inspection filters, measurements, verification and MathML |
+| `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, shaped text |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
 | `mathwright-render` | Rust library | Backend driver and `scene_to_commands` |
@@ -56,7 +57,10 @@ Passing no output flag and no `--json` prints SVG to stdout.
 
 ## Agent surface and MCP
 
-The facade exposes `mathwright::agent` with `ResponseEnvelope`, `Artifact`, `ArtifactKind`, `EngineInfo`, `InspectionFilter`, `filter_inspection`, `render_artifacts`, `verify_bytes`, `scale_measurements` and `capabilities_for_host`.
+The `mathwright-agent` crate owns `ResponseEnvelope`, `Artifact`, `ArtifactKind`, `EngineInfo`, `capabilities_for_host` and the shared `render_artifacts` operation.
+Its `svg`, `pdf`, `raster` and `render` features enable only the requested render backends, while the crate builds without any render backend for envelope and capability use.
+The thin `mathwright` facade re-exports backend-independent helpers from `mathwright-core`: `InspectionFilter`, `filter_inspection`, `PixelMeasurements`, `scale_measurements`, `VerifyReport` and `verify_bytes`.
+Those helpers require no render backend and remain available under `mathwright` with `default-features = false`.
 The CLI and `mathwright-mcp` call the same agent operations and emit the same JSON envelope.
 The MCP host speaks JSON-RPC over stdio, exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`, and confines file paths to the working directory or `MATHWRIGHT_MCP_ROOT`.
 Published JSON schemas live in `docs/reference/schemas/` and are listed in the [agent surface reference](agent-surface.md).

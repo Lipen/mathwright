@@ -115,7 +115,8 @@ Workspace держит каждую поверхность в отдельном
 | Векторный PDF | `mathwright-pdf` | `render_pdf`, флаг CLI `--pdf` |
 | Canvas и Path2D | `mathwright-render` | `scene_to_commands`, WASM `sceneToCommands`, C `mw_scene_to_commands` |
 | MathML Core | `mathwright-core` | `to_math_ml_document`, флаг CLI `--mathml` |
-| Rust API | `mathwright` | фасад с фичами `svg`, `raster`, `pdf` и `serde` |
+| Rust API | `mathwright` | тонкий фасад с реэкспортами core, font, scene и опциональных рендер-API |
+| Agent surface | `mathwright-agent` | конверты, артефакты, хэширование и общие операции с опциональными фичами `svg`, `pdf`, `raster` |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` и `libmathwright_ffi` |
 | Браузер | `mathwright-wasm` | `MathwrightEngine` на `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API-модуль и упаковка HAR |

@@ -1,7 +1,10 @@
 # Agent surface reference
 
 Mathwright exposes one deterministic operation set to models, agents and automation.
-The CLI, the Rust facade and the MCP host share the same inputs, limits, diagnostics and JSON conventions.
+The `mathwright-agent` crate owns the envelope, artifact and shared render contracts, and the thin `mathwright` facade re-exports backend-independent core helpers.
+`mathwright-agent` builds without any render backend for envelope, capability, inspection and verification use, while `svg`, `pdf`, `raster` and `render` features enable artifact rendering.
+Inspection filters, pixel measurement scaling and verification live in `mathwright-core` and remain available from the facade without a render backend.
+The CLI, the Rust API and the MCP host share the same inputs, limits, diagnostics and JSON conventions.
 The internal Scene is never part of this public JSON contract.
 
 ## Response envelope
