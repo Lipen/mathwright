@@ -28,4 +28,6 @@ jobs:
       - name: Publish crates
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: cargo publish --workspace --locked --exclude mathwright-viewer
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          bash tools/publish-crates.sh "$version"

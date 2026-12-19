@@ -29,8 +29,8 @@ The recipe promotes `CHANGELOG.md` `[Unreleased]` to `[X.Y.Z] - date`, runs `jus
 Set `DRY_RUN=1` to validate the preconditions and print the plan without changing files or pushing.
 `SKIP_CHECKS=1` skips the local `just check-all` step for diagnostics only.
 
-The release workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run and then runs `cargo publish --workspace --locked --exclude mathwright-viewer`.
-Cargo publishes workspace members in dependency order and waits for the crates.io index between uploads.
+The release workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run and then runs `tools/publish-crates.sh`.
+The script publishes workspace crates in dependency order, skips versions already present on crates.io and waits for each version to appear before continuing, so a failed publish run can be rerun safely.
 
 The first publish of every crate uses the `CARGO_REGISTRY_TOKEN` repository secret.
 Trusted Publishing appears in each crate's settings only after that crate has been published at least once.

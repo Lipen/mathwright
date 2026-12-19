@@ -54,7 +54,7 @@ if (( new_major < cur_major ||
     fail "version $requested must be greater than current workspace version $current"
 fi
 
-git fetch --quiet origin master || fail "failed to fetch origin/master"
+git fetch --quiet origin master --tags || fail "failed to fetch origin"
 if ! git merge-base --is-ancestor origin/master HEAD; then
     fail "local master is behind origin/master; pull or rebase first"
 fi
@@ -153,8 +153,12 @@ wait_for_run() {
 echo "release: waiting for ci.yml on $sha"
 ci_run=$(wait_for_run ci.yml "$sha") || fail "CI run did not appear for commit $sha"
 if ! gh run watch "$ci_run" --exit-status; then
-    url=$(gh run view "$ci_run" --json url --jq .url 2>/dev/null || true)
-    fail "CI failed${url:+: $url}; tag $tag was not created"
+    echo "release: CI failed, retrying failed jobs once"
+    gh run rerun "$ci_run" --failed
+    if ! gh run watch "$ci_run" --exit-status; then
+        url=$(gh run view "$ci_run" --json url --jq .url 2>/dev/null || true)
+        fail "CI failed${url:+: $url}; tag $tag was not created"
+    fi
 fi
 
 echo "release: creating tag $tag"

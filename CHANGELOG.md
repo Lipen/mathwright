@@ -11,7 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - MIT and Apache-2.0 license files linked from both READMEs.
 - Publish metadata, bundled CLI font assets, packaged FFI header and `just publish-dry-run` for crates.io readiness.
-- Tag-triggered crates.io release workflow validating the version tag and publishing the workspace with `CARGO_REGISTRY_TOKEN`, plus the `just bump` and `just release` recipes.
+- Tag-triggered crates.io release workflow validating the version tag and publishing the workspace with `CARGO_REGISTRY_TOKEN`, a resumable dependency-ordered publish script, plus the `just bump` and `just release` recipes.
 
 ### Changed
 
