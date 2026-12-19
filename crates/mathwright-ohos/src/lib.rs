@@ -10,7 +10,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use mathwright_core::{Engine, LayoutOptions as CoreLayoutOptions, Limits, MathwrightError};
+use mathwright_core::{
+    Engine, LayoutOptions as CoreLayoutOptions, Limits, MathwrightError, parse_input_format,
+};
 use mathwright_raster::{RasterBackend, RasterOptions, encode_png};
 use mathwright_render::{RenderOptions, scene_to_commands};
 use mathwright_scene::Color;
@@ -46,6 +48,14 @@ fn tagged_message(error: &MathwrightError) -> String {
 
 fn napi_error(error: &MathwrightError) -> Error {
     Error::new(Status::GenericFailure, tagged_message(error))
+}
+
+fn parse_format(format: Option<&str>) -> Result<mathwright_core::InputFormat> {
+    match format {
+        None => Ok(mathwright_core::InputFormat::Auto),
+        Some(text) => parse_input_format(text)
+            .map_err(|message| Error::new(Status::InvalidArg, format!("MW:1:{message}"))),
+    }
 }
 
 fn lock_engine(engine: &Mutex<Engine>) -> Result<std::sync::MutexGuard<'_, Engine>> {
@@ -274,6 +284,82 @@ impl MathwrightEngine {
         engine
             .set_default_math_font(id)
             .map_err(|error| napi_error(&error))
+    }
+
+    /// Returns machine-readable host capabilities as JSON.
+    pub fn capabilities_json(&self) -> Result<String> {
+        let guard = lock_engine(&self.engine)?;
+        let mut capabilities = guard
+            .host_capabilities("ohos")
+            .with_output("svg")
+            .with_output("png")
+            .with_output("rgba")
+            .with_output("canvas-commands")
+            .with_output("mathml")
+            .with_operation("render")
+            .with_operation("renderRgbaAsync")
+            .with_feature("ohos-napi");
+        capabilities.thread_model = mathwright_core::ThreadModel {
+            parallel_calls: true,
+            serialized_access: true,
+            notes:
+                "ArkTS calls share one Arc<Mutex<Engine>>; async RGBA work runs on a worker thread"
+                    .to_string(),
+        };
+        serde_json::to_string(&capabilities)
+            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+    }
+
+    /// Parses text in any supported format and returns the parsed JSON envelope.
+    pub fn parse_json(&self, input: String, format: Option<String>) -> Result<String> {
+        let format = parse_format(format.as_deref())?;
+        let guard = lock_engine(&self.engine)?;
+        let parsed = guard
+            .parse_input_text(&input, format, Default::default())
+            .map_err(|error| napi_error(&error))?;
+        serde_json::to_string(&parsed)
+            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+    }
+
+    /// Inspects text in any supported format and returns JSON without rendering.
+    pub fn inspect_json(
+        &self,
+        input: String,
+        format: Option<String>,
+        opts: LayoutOptions,
+    ) -> Result<String> {
+        let format = parse_format(format.as_deref())?;
+        let guard = lock_engine(&self.engine)?;
+        let inspection = guard
+            .inspect_with_format(&input, format, core_options(&opts))
+            .map_err(|error| napi_error(&error))?;
+        serde_json::to_string(&inspection)
+            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+    }
+
+    /// Measures text in any supported format and returns JSON without rendering.
+    pub fn measure_json(
+        &self,
+        input: String,
+        format: Option<String>,
+        opts: LayoutOptions,
+    ) -> Result<String> {
+        let format = parse_format(format.as_deref())?;
+        let guard = lock_engine(&self.engine)?;
+        let measurements = guard
+            .measure_with_format(&input, format, core_options(&opts))
+            .map_err(|error| napi_error(&error))?;
+        serde_json::to_string(&measurements)
+            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+    }
+
+    /// Validates text in any supported format and returns a JSON validation report.
+    pub fn validate_json(&self, input: String, format: Option<String>) -> Result<String> {
+        let format = parse_format(format.as_deref())?;
+        let guard = lock_engine(&self.engine)?;
+        let report = guard.validate_input(input.as_bytes(), format);
+        serde_json::to_string(&report)
+            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
     }
 
     /// Lays out TeX and returns Scene metrics in em.

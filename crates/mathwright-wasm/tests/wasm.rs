@@ -66,3 +66,46 @@ fn errors_throw_mathwright_error_properties() {
     assert_eq!(property(&error, "kind").as_string().unwrap(), "unsupported");
     assert_eq!(property(&error, "offset").as_f64().unwrap(), 0.0);
 }
+
+#[wasm_bindgen_test]
+fn capabilities_parse_inspect_measure_validate_smoke() {
+    let mut engine = MathwrightEngine::new();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let capabilities = engine.capabilities().unwrap();
+    assert_eq!(
+        property(&capabilities, "schema_version")
+            .as_string()
+            .unwrap(),
+        "capabilities/1"
+    );
+    assert_eq!(
+        property(&capabilities, "host").as_string().unwrap(),
+        "wasm-browser"
+    );
+    let inputs = property(&capabilities, "inputs");
+    assert_eq!(js_sys::Array::from(&inputs).length(), 4);
+    let outputs = property(&capabilities, "outputs");
+    assert!(js_sys::Array::from(&outputs).length() >= 4);
+
+    let parsed = engine.parse("x^2", "tex", JsValue::UNDEFINED).unwrap();
+    assert_eq!(property(&parsed, "format").as_string().unwrap(), "tex");
+
+    let inspected = engine
+        .inspect(r"\frac{a+b}{c}", "tex", JsValue::UNDEFINED)
+        .unwrap();
+    let model = property(&inspected, "model");
+    let blocks = property(&model, "blocks");
+    assert!(!js_sys::Array::from(&blocks).is_empty());
+
+    let measured = engine.measure("x^2", "tex", JsValue::UNDEFINED).unwrap();
+    assert!(property(&measured, "width").as_f64().unwrap() > 0.0);
+
+    let valid = engine.validate("x+1", "tex").unwrap();
+    assert!(property(&valid, "valid").as_bool().unwrap());
+    let invalid = engine.validate(r"\frac{", "tex").unwrap();
+    assert!(!property(&invalid, "valid").as_bool().unwrap());
+    let diagnostics = property(&invalid, "diagnostics");
+    assert_eq!(js_sys::Array::from(&diagnostics).length(), 1);
+}

@@ -148,7 +148,7 @@ int main(int argc, char **argv) {
     size_t commands_len = 0;
     status = mw_scene_to_commands(scene, &render_options, &commands, &commands_len);
     CHECK(status == MW_OK && commands != NULL && commands_len > 0, "draw commands");
-    CHECK(memmem(commands, commands_len, "\"items\"", 7) != NULL, "commands contain items");
+    CHECK(memmem(commands, commands_len, "\"items\"", strlen("\"items\"")) != NULL, "commands contain items");
     mw_buf_free(commands, commands_len);
 
     mw_scene_t *bad_scene = NULL;
@@ -168,6 +168,58 @@ int main(int argc, char **argv) {
     bad_options.abi_version = 99;
     CHECK(mw_engine_create(&bad_options) == NULL, "bad abi rejected");
     CHECK(strstr(mw_last_error(), "invalid argument") != NULL, "bad abi message");
+
+    uint8_t *capabilities = NULL;
+    size_t capabilities_len = 0;
+    status = mw_engine_capabilities_json(engine, &capabilities, &capabilities_len);
+    CHECK(status == MW_OK && capabilities != NULL, "capabilities json");
+    CHECK(memmem(capabilities, capabilities_len, "\"schema_version\":\"capabilities/1\"", strlen("\"schema_version\":\"capabilities/1\"")) != NULL,
+          "capabilities schema");
+    CHECK(memmem(capabilities, capabilities_len, "\"host\":\"c-abi\"", strlen("\"host\":\"c-abi\"")) != NULL,
+          "capabilities host");
+    mw_buf_free(capabilities, capabilities_len);
+
+    const char *tex_formula = "\\frac{a+b}{c}";
+    uint8_t *parsed_json = NULL;
+    size_t parsed_len = 0;
+    status = mw_engine_parse_json(engine, "tex", (const uint8_t *)tex_formula,
+                                  strlen(tex_formula), &parsed_json, &parsed_len);
+    CHECK(status == MW_OK && parsed_json != NULL, "parse json");
+    CHECK(memmem(parsed_json, parsed_len, "\"format\":\"tex\"", strlen("\"format\":\"tex\"")) != NULL, "parse format");
+    mw_buf_free(parsed_json, parsed_len);
+
+    uint8_t *measured_json = NULL;
+    size_t measured_len = 0;
+    status = mw_engine_measure_json(engine, "tex", (const uint8_t *)"x^2", 3, 0,
+                                    &measured_json, &measured_len);
+    CHECK(status == MW_OK && measured_json != NULL, "measure json");
+    CHECK(memmem(measured_json, measured_len, "\"width\"", strlen("\"width\"")) != NULL, "measure width");
+    mw_buf_free(measured_json, measured_len);
+
+    uint8_t *valid_json = NULL;
+    size_t valid_len = 0;
+    status = mw_engine_validate_json(engine, "tex", (const uint8_t *)"x+1", 3,
+                                     &valid_json, &valid_len);
+    CHECK(status == MW_OK && valid_json != NULL, "validate valid json");
+    CHECK(memmem(valid_json, valid_len, "\"valid\":true", strlen("\"valid\":true")) != NULL, "validate true");
+    mw_buf_free(valid_json, valid_len);
+
+    uint8_t *invalid_json = NULL;
+    size_t invalid_len = 0;
+    status = mw_engine_validate_json(engine, "tex", (const uint8_t *)"\\frac{", 6,
+                                     &invalid_json, &invalid_len);
+    CHECK(status == MW_OK && invalid_json != NULL, "validate invalid json");
+    CHECK(memmem(invalid_json, invalid_len, "\"valid\":false", strlen("\"valid\":false")) != NULL, "validate false");
+    mw_buf_free(invalid_json, invalid_len);
+
+    uint8_t *inspected_json = NULL;
+    size_t inspected_len = 0;
+    status = mw_engine_inspect_json(engine, "tex", (const uint8_t *)"x^2", 3, 0,
+                                    &inspected_json, &inspected_len);
+    CHECK(status == MW_OK && inspected_json != NULL, "inspect json");
+    CHECK(memmem(inspected_json, inspected_len, "\"font_metrics\"", strlen("\"font_metrics\"")) != NULL,
+          "inspect font metrics");
+    mw_buf_free(inspected_json, inspected_len);
 
     mw_scene_destroy(decoded_binary);
     mw_scene_destroy(decoded);

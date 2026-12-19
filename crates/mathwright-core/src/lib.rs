@@ -4,6 +4,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod canonical;
+pub mod capabilities;
 pub mod engine;
 pub mod inspect;
 #[doc(hidden)]
@@ -15,6 +16,11 @@ pub mod mathml;
 pub use canonical::{
     TEX_INPUT_FORMAT, input_limits, lower_ir_to_expr, map_input_error, parse, parse_input,
     parse_input_text, parse_ir_json, parse_tex_ir, parse_tex_parsed, parse_with_display,
+};
+pub use capabilities::{
+    CAPABILITIES_SCHEMA_VERSION, Capabilities, CapabilityDeviation, CapabilityLimits,
+    InputCapability, SchemaVersions, ThreadModel, ValidationReport, parse_input_format,
+    validate_input,
 };
 pub use engine::{Engine, LayoutOptions};
 pub use inspect::{Inspection, Measurements, build_font_metrics_report, collect_coverage_requests};

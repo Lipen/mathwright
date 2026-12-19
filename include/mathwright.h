@@ -160,6 +160,55 @@ enum mw_status mw_engine_register_font(struct mw_engine_t *engine,
 enum mw_status mw_engine_set_default_math_font(struct mw_engine_t *engine, uint32_t id);
 
 /**
+ * Writes host capabilities as JSON.
+ */
+enum mw_status mw_engine_capabilities_json(struct mw_engine_t *engine,
+                                           uint8_t **out_json,
+                                           size_t *out_len);
+
+/**
+ * Parses bytes in any input format and writes the parsed JSON envelope.
+ */
+enum mw_status mw_engine_parse_json(struct mw_engine_t *engine,
+                                    const char *format,
+                                    const uint8_t *input,
+                                    size_t len,
+                                    uint8_t **out_json,
+                                    size_t *out_len);
+
+/**
+ * Inspects input bytes in any format and writes JSON without rendering.
+ */
+enum mw_status mw_engine_inspect_json(struct mw_engine_t *engine,
+                                      const char *format,
+                                      const uint8_t *input,
+                                      size_t len,
+                                      int display,
+                                      uint8_t **out_json,
+                                      size_t *out_len);
+
+/**
+ * Measures input bytes in any format and writes JSON without rendering.
+ */
+enum mw_status mw_engine_measure_json(struct mw_engine_t *engine,
+                                      const char *format,
+                                      const uint8_t *input,
+                                      size_t len,
+                                      int display,
+                                      uint8_t **out_json,
+                                      size_t *out_len);
+
+/**
+ * Validates input bytes in any format and writes a validation report as JSON.
+ */
+enum mw_status mw_engine_validate_json(struct mw_engine_t *engine,
+                                       const char *format,
+                                       const uint8_t *input,
+                                       size_t len,
+                                       uint8_t **out_json,
+                                       size_t *out_len);
+
+/**
  * Lays out a TeX formula into a scene handle.
  */
 enum mw_status mw_engine_layout(struct mw_engine_t *engine,

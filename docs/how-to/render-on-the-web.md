@@ -118,9 +118,13 @@ try {
 }
 ```
 
-`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render` and `internal`.
-Codes run from 1 to 9 in that order.
+`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir` and `frontend`.
+Codes run from 1 to 11 with the same numeric mapping as the C ABI.
 The module also exports `version()` returning the package version string.
+
+The `MathwrightEngine` class also exposes `capabilities()`, `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)`.
+These methods return JSON-compatible objects without rendering and use the same limits and error codes as every other host.
+A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 
 ## Try the playground
 

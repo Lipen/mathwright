@@ -9,6 +9,7 @@ use mathwright_model::{CoverageRequest, FontMetricsReport};
 use mathwright_scene::FontId;
 
 use crate::canonical::{parse_input, parse_tex_ir, parse_with_display};
+use crate::capabilities::{Capabilities, ValidationReport, validate_input};
 use crate::inspect::{
     Inspection, Measurements, build_font_metrics_report, collect_coverage_requests,
 };
@@ -86,6 +87,21 @@ impl Engine {
     /// Returns the active resource limits.
     pub fn limits(&self) -> &Limits {
         &self.limits
+    }
+
+    /// Returns the machine-readable engine capabilities document.
+    pub fn capabilities(&self) -> Capabilities {
+        Capabilities::for_engine(self, "rust")
+    }
+
+    /// Returns a host-specific capabilities document without host outputs or deviations.
+    pub fn host_capabilities(&self, host: &str) -> Capabilities {
+        Capabilities::for_engine(self, host)
+    }
+
+    /// Validates input bytes without layout or rendering.
+    pub fn validate_input(&self, input: &[u8], format: InputFormat) -> ValidationReport {
+        validate_input(self, input, format)
     }
 
     /// Registers an OpenType math font.

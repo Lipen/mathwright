@@ -192,6 +192,10 @@ jobs:
           test "$gz" -le 819200
       - name: Browser smoke
         run: wasm-pack test --headless --chrome --release crates/mathwright-wasm
+      - name: Build Node.js WASM package
+        run: wasm-pack build crates/mathwright-wasm --target nodejs --release --out-dir pkg-node
+      - name: Node.js WASM smoke
+        run: node crates/mathwright-wasm/node-smoke.cjs crates/mathwright-wasm/pkg-node fonts/latinmodern-math.otf
       - name: Playground syntax
         run: node --check web-demo/demo.js
 
@@ -227,9 +231,23 @@ jobs:
           echo "wasi=$wasi"
           test "$wasi" = "$NATIVE_HASH"
 
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Node.js addon
+        run: cargo build --locked -p mathwright-node
+      - name: Prepare addon
+        run: cp target/debug/libmathwright_node.so target/debug/mathwright_node.node
+      - name: Node smoke
+        run: node crates/mathwright-node/test/smoke.cjs target/debug/mathwright_node.node fonts/latinmodern-math.otf
+      - name: Node package syntax
+        run: node --check crates/mathwright-node/index.js
+
   deploy:
     if: github.ref == 'refs/heads/master'
-    needs: [lint, test, ffi, golden, pdf, docs, viewer, ohos, wasm, scene-hash]
+    needs: [lint, test, ffi, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
     runs-on: ubuntu-latest
     permissions:
       contents: read

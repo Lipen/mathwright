@@ -38,6 +38,8 @@ enum Command {
     Corpus(CorpusArgs),
     /// Generate a self-contained HTML contact sheet of the corpus.
     Report(ReportArgs),
+    /// Print machine-readable host capabilities as JSON.
+    Capabilities,
 }
 
 #[derive(Parser, Debug)]
@@ -255,6 +257,31 @@ fn render_svg(
         ..SvgOptions::default()
     };
     mathwright::render_scene(scene, engine.fonts(), SvgBackend::new(options), opts)
+}
+
+fn run_capabilities() -> ExitCode {
+    let engine = Engine::new();
+    let capabilities = engine
+        .host_capabilities("cli")
+        .with_output("svg")
+        .with_output("pdf")
+        .with_output("png")
+        .with_output("rgba")
+        .with_output("canvas-commands")
+        .with_output("scene")
+        .with_output("json")
+        .with_operation("render")
+        .with_feature("bundled-lm-math");
+    match serde_json::to_string_pretty(&capabilities) {
+        Ok(text) => {
+            println!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("mathwright: cannot serialize capabilities: {error}");
+            ExitCode::from(2)
+        }
+    }
 }
 
 fn run_render(args: RenderArgs) -> ExitCode {
@@ -1150,5 +1177,6 @@ fn main() -> ExitCode {
         Command::VerifyFont(args) => run_verify_font(args),
         Command::Corpus(args) => run_corpus(args),
         Command::Report(args) => run_report(args),
+        Command::Capabilities => run_capabilities(),
     }
 }

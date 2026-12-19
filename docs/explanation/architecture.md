@@ -63,7 +63,9 @@ Its output embeds no fonts, so formula geometry is independent of viewer font av
 
 ## Adapters
 
-The C ABI, WASM and OHOS adapters are thin wrappers over the Rust engine.
-They share error codes, limits and Scene semantics while adapting ownership and memory rules to each host.
+The C ABI, WASM, Node.js N-API and OHOS adapters are thin wrappers over the Rust engine.
+They share error codes, limits, Scene semantics and a versioned `capabilities/1` document while adapting ownership and memory rules to each host.
 The OHOS adapter adds ArkTS types, rawfile loading and PNG data URI helpers.
+The Node.js adapter ships a native N-API addon with package metadata and TypeScript declarations, and Node WASM reuses the browser package.
 The web playground and desktop viewer exercise the same Scene and backend APIs for manual and automated verification.
+See [platform adapters](platform-adapters.md) for the host matrix, capability contract and plugin boundaries.

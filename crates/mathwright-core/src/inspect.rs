@@ -100,7 +100,7 @@ pub fn build_font_metrics_report(
             .collect();
         entries.push(FontMetricsEntry {
             name: name.to_string(),
-            fingerprint: fonts.font_fingerprint(id).unwrap_or(0),
+            fingerprint: format!("{:016x}", fonts.font_fingerprint(id).unwrap_or(0)),
             units_per_em,
             glyph_count,
             code_point_count: fonts.code_point_count(id),

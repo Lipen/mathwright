@@ -1,0 +1,46 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const [pkgDir, fontPath] = process.argv.slice(2);
+if (!pkgDir || !fontPath) {
+  console.error('usage: node node-smoke.cjs <wasm-pkg-dir> <font.otf>');
+  process.exit(2);
+}
+
+const pkg = require(path.resolve(process.cwd(), pkgDir));
+const font = fs.readFileSync(path.resolve(process.cwd(), fontPath));
+
+function check(condition, message) {
+  if (!condition) {
+    throw new Error(`node-wasm-smoke: ${message}`);
+  }
+}
+
+const engine = new pkg.MathwrightEngine();
+engine.registerFont('lm-math', new Uint8Array(font));
+
+const capabilities = engine.capabilities();
+check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
+check(capabilities.host === 'wasm-browser', 'capabilities host');
+check(capabilities.inputs.length === 4, 'capabilities inputs');
+
+const parsed = engine.parse('x^2', 'tex', { display: true });
+check(parsed.format === 'tex', 'parse format');
+
+const inspected = engine.inspect('\\frac{a+b}{c}', 'tex', { display: true });
+check(inspected.model.blocks.length > 0, 'inspect blocks');
+
+const measured = engine.measure('x^2', 'tex', null);
+check(measured.width > 0 && measured.ascent > 0, 'measure metrics');
+
+check(engine.validate('x+1', 'tex').valid === true, 'validate valid');
+check(engine.validate('\\frac{', 'tex').valid === false, 'validate invalid');
+
+const metrics = engine.layout('x^2', { display: true });
+check(metrics.width > 0 && metrics.ascent > 0, 'layout metrics');
+const svg = engine.renderSvg('x^2', null, 24);
+check(svg.includes('<svg') && svg.includes('<path'), 'svg render');
+
+console.log('node-wasm-smoke: ok');

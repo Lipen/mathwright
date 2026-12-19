@@ -99,7 +99,7 @@ fn font_metrics_report_validates_and_serializes() {
         default_text_font: None,
         fonts: vec![FontMetricsEntry {
             name: "lm-math".to_string(),
-            fingerprint: 42,
+            fingerprint: "2a".to_string(),
             units_per_em: 1000.0,
             glyph_count: 100,
             code_point_count: 90,

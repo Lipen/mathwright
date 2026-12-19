@@ -11,7 +11,8 @@ use std::sync::Arc;
 
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
-    Engine, LayoutOptions, MathwrightError, parse_with_display, to_math_ml_document_with_display,
+    Engine, LayoutOptions, MathwrightError, parse_input_format, parse_with_display,
+    to_math_ml_document_with_display,
 };
 use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -89,6 +90,10 @@ fn invalid_argument(message: &str) -> JsValue {
     );
     let _ = Reflect::set(&base, &JsValue::from_str("code"), &JsValue::from_f64(1.0));
     base
+}
+
+fn parse_format(format: &str) -> Result<mathwright_core::InputFormat, JsValue> {
+    parse_input_format(format).map_err(|message| invalid_argument(&message))
 }
 
 fn parse_layout_options(opts: JsValue) -> Result<LayoutOptions, JsValue> {
@@ -170,6 +175,72 @@ impl MathwrightEngine {
         self.engine
             .set_default_math_font(id)
             .map_err(|error| throw_error(&error))
+    }
+
+    /// Returns machine-readable host capabilities.
+    pub fn capabilities(&self) -> Result<JsValue, JsValue> {
+        let mut capabilities = self
+            .engine
+            .host_capabilities("wasm-browser")
+            .with_output("svg")
+            .with_output("pdf")
+            .with_output("rgba")
+            .with_output("canvas-commands")
+            .with_output("mathml")
+            .with_operation("render");
+        capabilities.thread_model = mathwright_core::ThreadModel {
+            parallel_calls: false,
+            serialized_access: true,
+            notes: "WASM adapter runs on the JavaScript thread and owns one engine per instance"
+                .to_string(),
+        };
+        to_js_value(&capabilities)
+    }
+
+    /// Parses any supported input format into canonical Math IR and diagnostics.
+    pub fn parse(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let format = parse_format(format)?;
+        let parsed = self
+            .engine
+            .parse_input_text(
+                input,
+                format,
+                mathwright_core::ParseOptions {
+                    display: layout_options.display,
+                },
+            )
+            .map_err(|error| throw_error(&error))?;
+        to_js_value(&parsed)
+    }
+
+    /// Returns IR, virtual model, font metrics, diagnostics and losses without rendering.
+    pub fn inspect(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let format = parse_format(format)?;
+        let inspection = self
+            .engine
+            .inspect_with_format(input, format, layout_options)
+            .map_err(|error| throw_error(&error))?;
+        to_js_value(&inspection)
+    }
+
+    /// Returns inline measurements without rendering.
+    pub fn measure(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let format = parse_format(format)?;
+        let measurements = self
+            .engine
+            .measure_with_format(input, format, layout_options)
+            .map_err(|error| throw_error(&error))?;
+        to_js_value(&measurements)
+    }
+
+    /// Validates input and returns a structured report without layout or rendering.
+    pub fn validate(&self, input: &str, format: &str) -> Result<JsValue, JsValue> {
+        let format = parse_format(format)?;
+        let report = self.engine.validate_input(input.as_bytes(), format);
+        to_js_value(&report)
     }
 
     /// Lays out TeX and returns Scene metrics in em.

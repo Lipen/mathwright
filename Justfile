@@ -199,6 +199,8 @@ bump version:
     perl -pi -e "s/\"versionCode\": [0-9]+/\"versionCode\": $version_code/" ohos-demo/AppScope/app.json5
     perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
         ohos-demo/entry/oh-package.json5 ohos/oh-package.json5
+    perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
+        crates/mathwright-node/package.json
     cargo update -w
     if ! grep -q "^## \[{{ version }}\]" CHANGELOG.md; then
         echo "warning: CHANGELOG.md has no [{{ version }}] heading" >&2
@@ -215,7 +217,7 @@ release *args:
 # Verify that every publishable crate passes cargo publish dry-run.
 [group('publish')]
 publish-dry-run:
-    cargo publish --workspace --dry-run --exclude mathwright-viewer
+    cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node
 
 # Trigger the CI workflow on a branch.
 [group('ci')]

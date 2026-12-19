@@ -54,6 +54,15 @@ Loss entries carry a class such as `approximated_hint` or `dropped_attribute`, a
 The `.json` extension selects pretty JSON for `--scene`.
 Other extensions write the deterministic postcard wire format with the `MWSC` magic prefix.
 
+## `capabilities`
+
+```text
+mathwright capabilities
+```
+
+The command prints the CLI host capabilities document as pretty JSON.
+It lists schema versions, supported input formats, outputs, operations, features, active limits, thread model and deviations.
+
 ## `golden`
 
 ```text

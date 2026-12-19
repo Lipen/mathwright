@@ -1,0 +1,24 @@
+{
+  "name": "@mathwright/node",
+  "version": "0.1.0",
+  "description": "Node.js N-API adapter for Mathwright",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lipen/mathwright.git"
+  },
+  "napi": {
+    "name": "mathwright_node"
+  },
+  "scripts": {
+    "test": "node test/smoke.cjs ./mathwright_node.node ../../fonts/latinmodern-math.otf"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "mathwright_node.node",
+    "README.md"
+  ]
+}

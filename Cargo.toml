@@ -60,6 +60,9 @@ js-sys = "0.3"
 serde-wasm-bindgen = "0.6"
 napi-ohos = { version = "=1.2.0", features = ["async"] }
 napi-derive-ohos = "=1.2.0"
+napi = { version = "=3.15.0", features = ["serde-json"] }
+napi-derive = "=3.6.13"
+napi-build = "=2.6.0"
 
 [workspace.lints.rust]
 missing_docs = "warn"

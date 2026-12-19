@@ -38,7 +38,13 @@ export interface RgbaResult {
 export class MathwrightEngine {
   constructor(opts: EngineOptions);
   registerFont(name: string, data: Uint8Array | ArrayBuffer): number;
+  registerTextFont(name: string, data: Uint8Array | ArrayBuffer): number;
   setDefaultMathFont(id: number): void;
+  capabilitiesJson(): string;
+  parseJson(input: string, format?: string): string;
+  inspectJson(input: string, format: string | undefined, opts: LayoutOptions): string;
+  measureJson(input: string, format: string | undefined, opts: LayoutOptions): string;
+  validateJson(input: string, format?: string): string;
   layout(tex: string, opts: LayoutOptions): SceneInfo;
   sceneToCommands(tex: string, opts: LayoutOptions, pxPerEm: number): DrawCommands;
   renderSvg(tex: string, opts: LayoutOptions, pxPerEm: number): string;

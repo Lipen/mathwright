@@ -323,8 +323,8 @@ pub struct CoverageEntry {
 pub struct FontMetricsEntry {
     /// Registered font name.
     pub name: String,
-    /// Deterministic font fingerprint.
-    pub fingerprint: u64,
+    /// Deterministic font fingerprint as lowercase hex.
+    pub fingerprint: String,
     /// Units per em.
     pub units_per_em: f64,
     /// Font glyph count.

@@ -1,0 +1,34 @@
+[package]
+name = "mathwright-node"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+description = "Node.js N-API adapter for Mathwright"
+publish = false
+
+[lib]
+name = "mathwright_node"
+crate-type = ["cdylib"]
+
+[dependencies]
+mathwright-core = { workspace = true }
+mathwright-ir = { workspace = true }
+mathwright-model = { workspace = true }
+mathwright-pdf = { workspace = true }
+mathwright-raster = { workspace = true, features = ["png"] }
+mathwright-render = { workspace = true, features = ["serde"] }
+mathwright-scene = { workspace = true }
+mathwright-svg = { workspace = true }
+napi = { workspace = true }
+napi-derive = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[build-dependencies]
+napi-build = { workspace = true }
+
+[lints]
+workspace = true

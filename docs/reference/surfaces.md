@@ -23,6 +23,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `mathwright-ffi` | C ABI | `libmathwright_ffi` and `include/mathwright.h` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
+| `mathwright-node` | Node.js N-API | `mathwright_node.node`, npm metadata and TypeScript declarations |
 
 ## CLI commands
 
@@ -33,6 +34,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `corpus` | Lay out all corpus formulas and print statistics |
 | `verify-font` | Report font coverage and optionally compare subset fonts over the corpus |
 | `report` | Generate an HTML contact sheet with inline SVG for the corpus |
+| `capabilities` | Print host capabilities as JSON |
 
 Useful `render` flags are `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag prints SVG to stdout.
@@ -44,13 +46,15 @@ Passing no output flag prints SVG to stdout.
 ## C ABI functions
 
 The generated header `include/mathwright.h` is the source of truth.
-Core groups are engine lifecycle, font registration, layout, Scene query, SVG render and RGBA render.
+Core groups are engine lifecycle, font registration, layout, Scene query, SVG render, RGBA render, capabilities and format-neutral parse, inspect, measure and validate JSON.
 
 - `mw_abi_version()` and `mw_version_string()` report versions.
 - `mw_engine_create(opts)` takes optional `mw_engine_options_t` with `struct_size`, `abi_version` and `max_cache_entries`.
 - `mw_engine_register_font(engine, name, data, len, out_id)` copies font bytes.
 - `mw_engine_set_default_math_font(engine, id)` selects the default math font.
 - `mw_engine_layout(engine, tex, opts, out_scene)` takes optional `mw_layout_options_t` with `flags` (`MW_LAYOUT_DISPLAY`).
+- `mw_engine_capabilities_json(engine, out_json, out_len)` returns the host capabilities document.
+- `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` accept a format identifier and return JSON.
 - `mw_scene_metrics`, `mw_scene_item_count`, `mw_scene_serialize`, `mw_scene_deserialize` and `mw_scene_to_commands` inspect or move Scenes.
 - `mw_render_svg(scene, opts, out)` returns a NUL-terminated SVG string.
 - `mw_render_rgba(scene, opts, out_data, out_width, out_height)` returns straight RGBA bytes.
@@ -75,6 +79,8 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 - `registerFont(name, bytes)` returns a font id and selects it as default when none is set.
 - `registerTextFont(name, bytes)` returns a text font id.
 - `setDefaultMathFont(id)` selects the default math font.
+- `capabilities()` returns the host capabilities document.
+- `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)` accept `tex`, `ast-json`, `mathml`, `unicodemath` or `auto`.
 - `layout(tex, { display })` returns `{ width, ascent, descent }` in `em`.
 - `sceneToCommands(tex, { display }, pxPerEm)` returns `{ width, height, items }`.
 - `renderSvg(tex, { display }, pxPerEm)` returns a complete SVG string.
@@ -93,6 +99,7 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `new MathwrightEngine({ cacheEntries? })` creates a native engine.
 - `registerFont(name, bytes)` registers a font and returns its id and selects it as default when none is set.
 - `setDefaultMathFont(id)` selects the default math font.
+- `capabilitiesJson()`, `parseJson(input, format?)`, `inspectJson(input, format, opts)`, `measureJson(input, format, opts)` and `validateJson(input, format?)` expose the shared capabilities and validation contract as JSON.
 - `layout(tex, { display? })` returns `{ width, ascent, descent }`.
 - `sceneToCommands(tex, opts, pxPerEm)` returns pixel-space draw commands.
 - `renderSvg(tex, opts, pxPerEm)` returns an SVG string.
@@ -103,3 +110,18 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 
 `parseMathwrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages.
 `abiVersion()` returns the native ABI version.
+
+## Node.js N-API API
+
+The `mathwright-node` crate builds a native addon with `napi-rs` and ships package metadata, `index.js`, `index.d.ts` and a Node smoke test.
+It is separate from the OpenHarmony N-API adapter and uses the same error codes and `MW:<code>:` message prefix.
+
+- `new MathwrightEngine({ cacheEntries? })` creates an engine.
+- `registerFont(name, bytes)` and `registerTextFont(name, bytes)` accept `Buffer` or `Uint8Array`.
+- `setDefaultMathFont(id)` selects the default math font.
+- `capabilities()` returns the host capabilities document.
+- `parse`, `inspect`, `measure` and `validate` accept input, optional format and display options and return structured JSON-compatible values.
+- `layout`, `sceneToCommands`, `renderSvg`, `renderMathMl`, `renderRgba` and `renderPdf` mirror the shared render contract.
+- `clearCache()` clears the layout cache.
+
+The module also exports `version()` and `abiVersion()`.

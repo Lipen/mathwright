@@ -15,7 +15,9 @@ use std::panic::AssertUnwindSafe;
 use std::ptr;
 use std::sync::Mutex;
 
-use mathwright_core::{Engine, LayoutOptions, Limits, MathwrightError};
+use mathwright_core::{
+    Engine, InputFormat, LayoutOptions, Limits, MathwrightError, parse_input_format,
+};
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
 use mathwright_render::{RenderOptions, scene_to_commands};
@@ -388,6 +390,225 @@ pub unsafe extern "C" fn mw_engine_set_default_math_font(
             Ok(()) => mw_status::MW_OK,
             Err(error) => fail_with(&error),
         }
+    })
+}
+
+fn parse_format_argument(format: *const c_char) -> Result<InputFormat, mw_status> {
+    if format.is_null() {
+        return Ok(InputFormat::Auto);
+    }
+    let text = unsafe { CStr::from_ptr(format) }
+        .to_str()
+        .map_err(|_| invalid_argument("input format is not valid UTF-8"))?;
+    parse_input_format(text).map_err(invalid_argument)
+}
+
+fn write_json<T: serde::Serialize>(value: &T, out: *mut *mut u8, out_len: *mut usize) -> mw_status {
+    match serde_json::to_vec(value) {
+        Ok(bytes) => {
+            let (pointer, len) = leak_bytes(bytes);
+            unsafe {
+                *out = pointer;
+                *out_len = len;
+            }
+            mw_status::MW_OK
+        }
+        Err(error) => {
+            set_last_error(&format!(
+                "internal error: json serialization failed: {error}"
+            ));
+            mw_status::MW_ERR_INTERNAL
+        }
+    }
+}
+
+/// Writes host capabilities as JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_capabilities_json(
+    engine: *mut mw_engine,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() || out_json.is_null() || out_len.is_null() {
+            return invalid_argument("null pointer passed to mw_engine_capabilities_json");
+        }
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        let capabilities = guard
+            .host_capabilities("c-abi")
+            .with_output("svg")
+            .with_output("png")
+            .with_output("pdf")
+            .with_output("rgba")
+            .with_output("canvas-commands")
+            .with_output("scene")
+            .with_operation("render");
+        write_json(&capabilities, out_json, out_len)
+    })
+}
+
+/// Parses bytes in any input format and writes the parsed JSON envelope.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_parse_json(
+    engine: *mut mw_engine,
+    format: *const c_char,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null()
+            || input.is_null()
+            || out_json.is_null()
+            || out_len.is_null()
+            || len == 0
+        {
+            return invalid_argument("null pointer or empty input passed to mw_engine_parse_json");
+        }
+        let format = match parse_format_argument(format) {
+            Ok(format) => format,
+            Err(status) => return status,
+        };
+        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        match guard.parse_input(bytes, format, Default::default()) {
+            Ok(parsed) => write_json(&parsed, out_json, out_len),
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
+/// Inspects input bytes in any format and writes JSON without rendering.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_inspect_json(
+    engine: *mut mw_engine,
+    format: *const c_char,
+    input: *const u8,
+    len: usize,
+    display: c_int,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null()
+            || input.is_null()
+            || out_json.is_null()
+            || out_len.is_null()
+            || len == 0
+        {
+            return invalid_argument(
+                "null pointer or empty input passed to mw_engine_inspect_json",
+            );
+        }
+        let format = match parse_format_argument(format) {
+            Ok(format) => format,
+            Err(status) => return status,
+        };
+        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        let options = LayoutOptions {
+            display: display != 0,
+        };
+        match guard.inspect_input(bytes, format, options) {
+            Ok(inspection) => write_json(&inspection, out_json, out_len),
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
+/// Measures input bytes in any format and writes JSON without rendering.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_measure_json(
+    engine: *mut mw_engine,
+    format: *const c_char,
+    input: *const u8,
+    len: usize,
+    display: c_int,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null()
+            || input.is_null()
+            || out_json.is_null()
+            || out_len.is_null()
+            || len == 0
+        {
+            return invalid_argument(
+                "null pointer or empty input passed to mw_engine_measure_json",
+            );
+        }
+        let format = match parse_format_argument(format) {
+            Ok(format) => format,
+            Err(status) => return status,
+        };
+        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        let options = LayoutOptions {
+            display: display != 0,
+        };
+        match guard.measure_input(bytes, format, options) {
+            Ok(measurements) => write_json(&measurements, out_json, out_len),
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
+/// Validates input bytes in any format and writes a validation report as JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_validate_json(
+    engine: *mut mw_engine,
+    format: *const c_char,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null()
+            || input.is_null()
+            || out_json.is_null()
+            || out_len.is_null()
+            || len == 0
+        {
+            return invalid_argument(
+                "null pointer or empty input passed to mw_engine_validate_json",
+            );
+        }
+        let format = match parse_format_argument(format) {
+            Ok(format) => format,
+            Err(status) => return status,
+        };
+        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        let report = guard.validate_input(bytes, format);
+        write_json(&report, out_json, out_len)
     })
 }
 

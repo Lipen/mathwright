@@ -21,6 +21,7 @@ Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath
 ## Why Mathwright
 
 - **Four inputs, one IR**: TeX, AST JSON, MathML Core and UnicodeMath share one canonical Math IR and one conformance corpus, with explicit losses and stable errors.
+- **Embeddable anywhere**: Rust, C ABI, CLI, WASI, browser WASM, Node.js WASM, Node.js N-API and OpenHarmony N-API share the same engine and error codes.
 - **One layout, every target**: layout emits Scene v1 once, and SVG, PNG, vector PDF, Canvas commands and MathML all consume the same result.
 - **Real OpenType MATH**: axis height, rule thickness, script scaling, glyph variants, assemblies and italic corrections come from the registered font at runtime.
 - **Deterministic by construction**: equal TeX input and fonts produce bit-identical postcard Scene bytes on every platform and architecture.
@@ -99,6 +100,7 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 | Target | Crate | Entry point |
 | --- | --- | --- |
 | Input frontends | `mathwright-input` | `Frontend` contract, TeX, AST JSON, MathML, UnicodeMath, loss report |
+| Node.js N-API | `mathwright-node` | Native addon, npm metadata, TypeScript declarations |
 | Math IR | `mathwright-ir` | `MathIrDocument`, validation, JSON schema |
 | Virtual model | `mathwright-model` | `VirtualModel`, font metrics and coverage |
 | Scene v1 | `mathwright-scene` | internal layout display list, postcard (`MWSC`) or JSON |

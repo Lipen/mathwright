@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- `Capabilities` and `ValidationReport` contract with versioned schemas, input capabilities, outputs, operations, active limits, thread model and explicit platform deviations.
+- CLI `capabilities` command and FFI `mw_engine_capabilities_json`, `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` entry points.
+- WASM `capabilities`, `parse`, `inspect`, `measure` and `validate` methods plus Node.js WASM smoke test.
+- OHOS `capabilitiesJson`, `parseJson`, `inspectJson`, `measureJson` and `validateJson` methods.
+- `mathwright-node` crate with a `napi-rs` Node.js N-API adapter, package metadata, TypeScript declarations and Node smoke test.
+- Host capability and validation tests plus platform adapter documentation with the host matrix and plugin boundaries.
 - `mathwright-input` crate with the `Frontend` contract, `ParsedInput`, capabilities, loss classes, format registry and explicit auto-detection.
 - AST JSON, MathML Core and UnicodeMath input frontends in addition to the reference TeX frontend.
 - Shared conformance corpus across formats, error corpus, limits tests and property tests plus fuzz targets for every parser.
@@ -23,6 +29,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- `FontMetricsEntry.fingerprint` is now a lowercase hex string so metrics stay JSON and JavaScript safe.
 - TeX parsing now lives in `mathwright-input` and produces canonical Math IR before layout, and the TeX-oriented expression tree remains internal to the TeX frontend.
 - MathML accents and braces now emit standard base-first operator order so exported MathML parses back into equivalent layout.
 - `MathwrightError` adds the `Frontend` variant with stable code, path and format fields, mapped to adapter code 11.

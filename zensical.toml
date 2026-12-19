@@ -39,6 +39,7 @@ nav = [
     { "Architecture" = "explanation/architecture.md" },
     { "Math fonts and layout" = "explanation/math-fonts-and-layout.md" },
     { "Rendering targets" = "explanation/rendering-targets.md" },
+    { "Platform adapters" = "explanation/platform-adapters.md" },
     { "Determinism and performance" = "explanation/determinism-and-performance.md" },
   ] },
 ]
