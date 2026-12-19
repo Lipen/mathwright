@@ -76,6 +76,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - The TeX subset reference now lists only verified commands, documenting `\substack{...}` as a command rather than an environment, adding `\operatorname{name}` and removing claims for `\fbox`, `\colorbox`, `\bcancel`, `\xcancel`, `\middle`, `\boldsymbol`, `\cfrac`, `\genfrac`, `\lang` and `\rang`.
+- Radical degree indices now render in scriptscript size raised near the upper-left of the radical sign instead of looking like a full-size coefficient.
 - Radical signs now meet the underside of the radical overbar instead of leaving a protruding glyph tip above the bar.
 
 ## [0.1.0] - 2026-12-19

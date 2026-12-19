@@ -105,7 +105,10 @@ impl Layout<'_> {
             .max(content_x + content.width)
             .max(content_x + content_ink_right)
             .max(start_x + sign_width);
-        let ink_left = start_x.min(bar_start).min(content_x + content_ink_left);
+        let mut ink_left = start_x.min(bar_start).min(content_x + content_ink_left);
+        if let Some(index) = index {
+            ink_left = ink_left.min(index.ink_left.unwrap_or(0.0));
+        }
         let ink_right = bar_end
             .max(content_x + content_ink_right)
             .max(start_x + sign_width);
