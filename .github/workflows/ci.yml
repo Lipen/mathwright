@@ -126,7 +126,7 @@ jobs:
       - name: Install cargo-ohos
         run: cargo install cargo-ohos --locked
       - name: Install OpenHarmony SDK
-        run: cargo ohos init sdk
+        run: cargo ohos init sdk --api 20
       - name: Cross clippy
         run: cargo ohos clippy --target aarch64-unknown-linux-ohos -p mathwright-ohos -- -D warnings
       - name: Cross build arm64
