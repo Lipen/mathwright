@@ -1717,6 +1717,18 @@ dependencies = [
  "mathwright-render",
  "mathwright-scene",
  "mathwright-svg",
+]
+
+[[package]]
+name = "mathwright-agent"
+version = "0.1.0"
+dependencies = [
+ "mathwright-core",
+ "mathwright-pdf",
+ "mathwright-raster",
+ "mathwright-render",
+ "mathwright-scene",
+ "mathwright-svg",
  "serde",
  "serde_json",
  "sha2",
@@ -1729,6 +1741,7 @@ dependencies = [
  "clap",
  "insta",
  "mathwright",
+ "mathwright-agent",
  "mathwright-scene",
  "proptest",
  "rayon",
@@ -1817,7 +1830,8 @@ dependencies = [
 name = "mathwright-mcp"
 version = "0.1.0"
 dependencies = [
- "mathwright",
+ "mathwright-agent",
+ "mathwright-core",
  "mathwright-scene",
  "serde",
  "serde_json",
