@@ -74,11 +74,14 @@ api_request() {
     printf '%s' "$code"
 }
 
+missing=()
 for crate in "${crates[@]}"; do
     code=$(api_request GET "$api/trusted_publishing/github_configs?crate=$crate") ||
         fail "request failed for $crate"
     if [[ "$code" == "404" ]]; then
-        fail "$crate is not published on crates.io yet"
+        echo "trustpub: $crate is not published yet, skipping"
+        missing+=("$crate")
+        continue
     fi
     if [[ "$code" != "200" ]]; then
         fail "listing configs for $crate returned HTTP $code: $(cat "$body_file")"
@@ -117,9 +120,27 @@ for crate in "${crates[@]}"; do
     code=$(api_request POST "$api/trusted_publishing/github_configs" "$payload") ||
         fail "request failed for $crate"
     if [[ "$code" != "200" ]]; then
-        fail "creating config for $crate returned HTTP $code: $(cat "$body_file")"
+        error_body=$(cat "$body_file")
+        verify_code=$(api_request GET "$api/trusted_publishing/github_configs?crate=$crate") ||
+            fail "request failed while verifying $crate"
+        if [[ "$verify_code" == "200" ]] && jq -e --arg owner "$owner" --arg repo "$repo" \
+            --arg workflow "$workflow" --arg environment "$environment" \
+            '.github_configs | map(select(
+                .repository_owner == $owner and
+                .repository_name == $repo and
+                .workflow_filename == $workflow and
+                (.environment // "") == $environment
+            )) | length > 0' "$body_file" >/dev/null; then
+            echo "trustpub: $crate already configured, skipping"
+            continue
+        fi
+        fail "creating config for $crate returned HTTP $code: $error_body"
     fi
     echo "trustpub: configured $crate"
 done
+
+if (( ${#missing[@]} > 0 )); then
+    fail "not published yet: ${missing[*]}"
+fi
 
 echo "trustpub: done"
