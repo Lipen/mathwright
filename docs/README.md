@@ -14,6 +14,7 @@ Open the [visual landing page](index.md) for capabilities, rendered examples and
 | Try the browser playground | [How to render on the web](how-to/render-on-the-web.md) |
 | Try the desktop app | [How to use the desktop viewer](how-to/use-desktop-viewer.md) |
 | Verify a change | [How to verify rendering](how-to/verify-rendering.md) |
+| Publish docs to GitHub Pages | [How to publish the site](how-to/publish-the-site.md) |
 
 ## The four quadrants
 
@@ -36,6 +37,7 @@ How-to guides solve a specific task with copy-pasteable steps.
 - [Use the desktop viewer](how-to/use-desktop-viewer.md)
 - [Verify a subset font](how-to/verify-font-subsets.md)
 - [Verify rendering](how-to/verify-rendering.md)
+- [Publish the documentation site](how-to/publish-the-site.md)
 
 ### Reference
 

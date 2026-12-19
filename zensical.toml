@@ -1,8 +1,10 @@
 [project]
 site_name = "Mathwright"
 site_description = "Deterministic TeX math rendering in Rust with OpenType MATH layout, SVG, PNG, PDF, WebAssembly, C ABI and MathML."
+site_url = "https://lipen.github.io/mathwright/"
 docs_dir = "docs"
 site_dir = "site"
+exclude_docs = "README.md"
 dev_addr = "127.0.0.1:0"
 
 nav = [
@@ -20,6 +22,7 @@ nav = [
     { "Use the desktop viewer" = "how-to/use-desktop-viewer.md" },
     { "Verify font subsets" = "how-to/verify-font-subsets.md" },
     { "Verify rendering" = "how-to/verify-rendering.md" },
+    { "Publish the site" = "how-to/publish-the-site.md" },
   ] },
   { "Reference" = [
     { "TeX subset" = "reference/tex-subset.md" },
@@ -36,7 +39,6 @@ nav = [
     { "Rendering targets" = "explanation/rendering-targets.md" },
     { "Determinism and performance" = "explanation/determinism-and-performance.md" },
   ] },
-  { "Docs map" = "README.md" },
 ]
 
 extra_css = ["stylesheets/landing.css"]

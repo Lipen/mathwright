@@ -66,6 +66,7 @@ TeX containing single quotes such as primes is safe without escaping.
 | Recipe | Purpose |
 |---|---|
 | `just docs-build` | Build the Zensical site into `site/` in strict mode |
+| `just docs-check` | Build docs and validate all internal links and assets |
 | `just docs-serve` | Serve docs on a free loopback port |
 | `just docs` | Shortcut for `docs-serve` |
 

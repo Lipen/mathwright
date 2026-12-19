@@ -105,10 +105,10 @@ Fuzz targets must never panic and must return structured errors for invalid inpu
 ## Check the documentation site
 
 ```sh
-just docs-build
+just docs-check
 ```
 
-The command runs Zensical with strict mode and writes the static site into `site/`.
+The command runs Zensical with strict mode, writes the static site into `site/` and validates every internal link and asset.
 Open the site locally with `just docs-serve`, which binds a free loopback port.
 
 ## Check the C ABI smoke

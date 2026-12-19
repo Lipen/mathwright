@@ -105,6 +105,7 @@ See `ohos-demo/README.md` for rawfile fonts, PixelMap rendering, ImageSpan basel
 
 Open [the visual landing page](docs/index.md) for rendered examples and capabilities.
 Run `just docs-serve` to build and preview the full Zensical documentation site locally.
+Run `just docs-check` to build in strict mode and validate all internal links.
 Tutorials, how-to guides, reference and explanation live in `docs/` and follow Diátaxis.
 Start with `docs/tutorials/first-formula.md`, the [CLI guide](docs/how-to/use-the-cli.md) and the [verification guide](docs/how-to/verify-rendering.md).
 Accessibility MathML is available through `mathwright render 'E = mc^2' --mathml out.mml` or `to_math_ml`.

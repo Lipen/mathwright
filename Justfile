@@ -178,6 +178,11 @@ web-demo port="0": web-stage
 docs-build:
     uvx --from 'zensical==0.1.7' zensical build --clean --strict
 
+# Build the documentation site and check all internal links.
+[group('docs')]
+docs-check: docs-build
+    uv run --no-project python tools/check_site_links.py site
+
 # Serve the documentation site on a free loopback port.
 [group('docs')]
 docs-serve:
