@@ -24,7 +24,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Live browser Playground on the documentation site with TeX, UnicodeMath, MathML and AST JSON inputs, reactive live rendering, Render and Inspect data modes, render tabs, Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.
 - Playground toolbar with input, font, size, display, live and Right/Below layout controls plus a persisted layout preference.
 - Playground keeps the last valid render visible with a corner error badge and structured diagnostics when the current input fails.
-- Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary.
+- Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary, covering functions, matrices, cases, aligned equations, colors, UnicodeMath sums and roots and MathML formulas.
 - Playground Canvas pan and zoom controls with reset shortcuts and Theme, Black, White and Custom ink colors.
 - Playground PNG background presets and custom color picker with contrast-aware default ink.
 - Playground partial text selection, Select all and selection-aware Copy for MathML and JSON output plus on-demand PDF download in the action row.
