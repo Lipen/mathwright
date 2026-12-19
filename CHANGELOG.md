@@ -25,3 +25,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Parser support for literals, Greek, operators, scripts, primes, fractions, radicals, delimiters, accents, environments, text, font styles, spacing, colors and style switches.
 - Layout engine ported from original prototype into `em` with y-up boxes, runtime `MATH` metrics, variants and assemblies, ink centering and TeX spacing.
 - `Engine` facade with font registration, resource limits, LRU layout cache, deterministic Scene output and diagnostics.
+- `mathwright-render` driver with `RenderBackend`, `RenderOptions`, viewport and glyph outline transform.
+- Self-contained path-only SVG backend with `<title>`, `role="img"`, `aria-label`, currentColor support and deterministic number formatting.
+- `mathwright` facade re-exporting the public API, Scene types and SVG backend.
+- `mathwright` CLI with `render`, `golden`, `verify-font` and `corpus` subcommands and structured JSON errors.

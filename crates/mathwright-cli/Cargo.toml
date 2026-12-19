@@ -7,22 +7,19 @@ license.workspace = true
 description = "CLI for Mathwright: render, golden, verify-font, corpus"
 
 [features]
-default = []
-bundled-lm-math = ["mathwright-font/bundled-lm-math"]
+default = ["bundled-lm-math"]
+bundled-lm-math = []
+
+[[bin]]
+name = "mathwright"
+path = "src/main.rs"
 
 [dependencies]
-mathwright = { path = "../..", features = ["svg", "raster"] }
-mathwright-core = { workspace = true }
-mathwright-font = { workspace = true }
-mathwright-render = { workspace = true }
-mathwright-scene = { workspace = true }
-mathwright-svg = { workspace = true }
-mathwright-raster = { workspace = true, features = ["png"] }
+mathwright = { path = "../..", features = ["svg"] }
 clap = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-postcard = { workspace = true }
 insta = { workspace = true }
 
 [dev-dependencies]

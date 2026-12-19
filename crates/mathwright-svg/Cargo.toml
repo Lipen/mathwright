@@ -7,6 +7,7 @@ license.workspace = true
 description = "Self-contained SVG backend for Mathwright"
 
 [dependencies]
+mathwright-font = { workspace = true }
 mathwright-render = { workspace = true }
 mathwright-scene = { workspace = true }
 

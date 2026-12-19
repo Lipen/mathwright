@@ -719,13 +719,6 @@ dependencies = [
  "clap",
  "insta",
  "mathwright",
- "mathwright-core",
- "mathwright-font",
- "mathwright-raster",
- "mathwright-render",
- "mathwright-scene",
- "mathwright-svg",
- "postcard",
  "proptest",
  "rayon",
  "serde",
@@ -829,6 +822,7 @@ dependencies = [
 name = "mathwright-svg"
 version = "0.1.0"
 dependencies = [
+ "mathwright-font",
  "mathwright-render",
  "mathwright-scene",
 ]
