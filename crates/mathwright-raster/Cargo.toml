@@ -11,10 +11,20 @@ default = []
 png = ["dep:png"]
 
 [dependencies]
+mathwright-font = { workspace = true }
 mathwright-render = { workspace = true }
 mathwright-scene = { workspace = true }
 tiny-skia = { workspace = true }
 png = { workspace = true, optional = true }
+
+[dev-dependencies]
+mathwright-core = { workspace = true }
+png = { workspace = true }
+criterion = { workspace = true }
+
+[[bench]]
+name = "raster"
+harness = false
 
 [lints]
 workspace = true

@@ -28,7 +28,7 @@ readme = "README.md"
 [features]
 default = ["svg", "serde"]
 svg = ["dep:mathwright-svg", "dep:mathwright-render"]
-raster = ["dep:mathwright-raster", "dep:mathwright-render"]
+raster = ["dep:mathwright-raster", "mathwright-raster/png", "dep:mathwright-render"]
 serde = ["mathwright-scene/serde"]
 
 [dependencies]

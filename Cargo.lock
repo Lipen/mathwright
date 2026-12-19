@@ -909,6 +909,9 @@ dependencies = [
 name = "mathwright-raster"
 version = "0.1.0"
 dependencies = [
+ "criterion",
+ "mathwright-core",
+ "mathwright-font",
  "mathwright-render",
  "mathwright-scene",
  "png",

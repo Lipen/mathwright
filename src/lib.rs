@@ -41,4 +41,4 @@ pub use mathwright_svg::{SvgBackend, SvgMode, SvgOptions};
 pub use mathwright_render::{Rect, RenderBackend, RenderOptions, render_scene};
 
 #[cfg(feature = "raster")]
-pub use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf};
+pub use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf, encode_png};

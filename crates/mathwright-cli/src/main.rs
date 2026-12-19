@@ -10,8 +10,8 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use mathwright::{
     Color, Engine, GlyphChoice, LayoutOptions, MathConstant, MathFontProvider, MathStyle,
-    MathwrightError, RenderOptions, Scene, SceneFormat, SvgBackend, SvgOptions, serialize,
-    serialize_json_pretty,
+    MathwrightError, RasterBackend, RasterOptions, RenderOptions, Scene, SceneFormat, SvgBackend,
+    SvgOptions, encode_png, render_scene, serialize, serialize_json_pretty,
 };
 use rayon::prelude::*;
 
@@ -56,6 +56,9 @@ struct RenderArgs {
     /// Write SVG to this path.
     #[arg(long)]
     svg: Option<PathBuf>,
+    /// Write a PNG raster to this path.
+    #[arg(long)]
+    png: Option<PathBuf>,
     /// Write the Scene to this path (postcard, or JSON when the extension is .json).
     #[arg(long)]
     scene: Option<PathBuf>,
@@ -253,6 +256,26 @@ fn run_render(args: RenderArgs) -> ExitCode {
         eprintln!("mathwright: cannot write {}: {error}", path.display());
         return ExitCode::from(2);
     }
+    if let Some(path) = &args.png {
+        let image = match render_scene(
+            &output.scene,
+            engine.fonts(),
+            RasterBackend::new(RasterOptions::default()),
+            &opts,
+        )
+        .and_then(|image| encode_png(&image))
+        {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                print_error_json(&error);
+                return ExitCode::from(1);
+            }
+        };
+        if let Err(error) = std::fs::write(path, image) {
+            eprintln!("mathwright: cannot write {}: {error}", path.display());
+            return ExitCode::from(2);
+        }
+    }
     if let Some(path) = &args.scene {
         let json = path
             .extension()
@@ -288,7 +311,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
             })).collect::<Vec<_>>(),
         });
         println!("{metrics}");
-    } else if args.svg.is_none() && args.scene.is_none() {
+    } else if args.svg.is_none() && args.png.is_none() && args.scene.is_none() {
         print!("{svg}");
     }
     ExitCode::SUCCESS

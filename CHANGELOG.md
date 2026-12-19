@@ -36,3 +36,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fuzz targets for parse, layout, font registration and Scene decoding with a scheduled fuzz workflow.
 - Golden corpus expanded to 214 formulas covering the full TeX subset plus 32 expected-error cases.
 - Glyph assembly unit tests for extender repetition and MathML Core overlap compression rules.
+- tiny-skia raster backend with straight and premultiplied RGBA output, optional PNG encoding and raster resource limits.
+- Raster pixel golden tests and a raster performance benchmark.
+- `mathwright render --png` output flag in the CLI.

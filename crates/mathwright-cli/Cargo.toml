@@ -16,7 +16,7 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-mathwright = { path = "../..", features = ["svg"] }
+mathwright = { path = "../..", features = ["svg", "raster"] }
 clap = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
