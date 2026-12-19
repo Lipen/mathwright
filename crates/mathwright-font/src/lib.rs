@@ -1,8 +1,7 @@
 //! OpenType MATH font provider for Mathwright.
 //!
 //! The font layer owns every binary font format detail (read-fonts, skrifa, harfrust) and
-//! exposes only glyph ids, `em` metrics and typed [`PathCmd`](mathwright_scene::PathCmd)
-//! outlines to the layout engine.
+//! exposes only glyph ids, `em` metrics and typed [`PathCmd`] outlines to the layout engine.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

@@ -13,6 +13,7 @@ bundled-lm-math = []
 [[bin]]
 name = "mathwright"
 path = "src/main.rs"
+doc = false
 
 [dependencies]
 mathwright = { path = "../..", features = ["svg"] }
@@ -21,6 +22,7 @@ rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 insta = { workspace = true }
+sha2 = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

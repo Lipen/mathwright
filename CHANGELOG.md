@@ -29,3 +29,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Self-contained path-only SVG backend with `<title>`, `role="img"`, `aria-label`, currentColor support and deterministic number formatting.
 - `mathwright` facade re-exporting the public API, Scene types and SVG backend.
 - `mathwright` CLI with `render`, `golden`, `verify-font` and `corpus` subcommands and structured JSON errors.
+- Golden corpus of 60 formulas with insta snapshots for Scene JSON and SVG, plus 32 expected-error cases.
+- `golden --hash` aggregate SHA-256 over postcard scenes for cross-platform determinism checks.
+- GitHub Actions CI with lint, cross-platform test matrix, golden and scene-hash jobs.

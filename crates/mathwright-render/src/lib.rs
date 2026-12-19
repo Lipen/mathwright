@@ -128,13 +128,7 @@ pub fn render_scene<B: RenderBackend>(
                 let empty: Vec<PathCmd> = Vec::new();
                 let source: &[PathCmd] = match &outline {
                     Some(arc) => arc.as_ref(),
-                    None if glyph.glyph == 0 => &empty,
-                    None => {
-                        return Err(MathwrightError::render(format!(
-                            "font {} has no outline for glyph {}",
-                            glyph.font, glyph.glyph
-                        )));
-                    }
+                    None => &empty,
                 };
                 let transformed = transform_glyph_outline(source, glyph, opts.px_per_em);
                 backend.glyph(glyph, &transformed);

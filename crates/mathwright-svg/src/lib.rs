@@ -387,7 +387,7 @@ mod tests {
         let svg = render(&scene, options);
         assert!(!svg.contains("<title>"));
         assert!(!svg.contains("role=\"img\""));
-        assert!(svg.contains("width=\"0\" height=\"15\" fill=\"#ffffff\"") == false);
+        assert!(!svg.contains("width=\"0\" height=\"15\" fill=\"#ffffff\""));
         assert!(
             svg.contains("<rect x=\"0\" y=\"0\" width=\"20\" height=\"15\" fill=\"#ffffff\"/>")
         );

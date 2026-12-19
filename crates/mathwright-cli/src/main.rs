@@ -69,6 +69,9 @@ struct GoldenArgs {
     /// Update insta snapshots in place.
     #[arg(long)]
     update: bool,
+    /// Print an aggregate SHA-256 of postcard scene serializations.
+    #[arg(long)]
+    hash: bool,
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
@@ -349,6 +352,51 @@ fn golden_snapshot_name(stem: &str, suffix: &str) -> String {
     format!("{sanitized}_{suffix}")
 }
 
+fn run_golden_hash(engine: &Engine, files: &[PathBuf]) -> ExitCode {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    for path in files {
+        let formula = match load_formula(path) {
+            Ok(formula) => formula,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let output = match engine.layout(
+            &formula.tex,
+            LayoutOptions {
+                display: formula.display,
+            },
+        ) {
+            Ok(output) => output,
+            Err(error) => {
+                eprintln!("mathwright: {}: {error}", path.display());
+                print_error_json(&error);
+                return ExitCode::from(1);
+            }
+        };
+        let bytes = match serialize(&output.scene, SceneFormat::Postcard) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                eprintln!("mathwright: {}: {error}", path.display());
+                return ExitCode::from(2);
+            }
+        };
+        hasher.update(formula.stem.as_bytes());
+        hasher.update([0u8]);
+        hasher.update((bytes.len() as u64).to_le_bytes());
+        hasher.update(&bytes);
+    }
+    let digest: [u8; 32] = hasher.finalize().into();
+    let mut hex = String::with_capacity(64);
+    for byte in digest {
+        hex.push_str(&format!("{byte:02x}"));
+    }
+    println!("{hex}");
+    ExitCode::SUCCESS
+}
+
 fn run_golden(args: GoldenArgs) -> ExitCode {
     if args.update {
         let current = match std::env::current_exe() {
@@ -399,6 +447,9 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
             dir.display()
         );
         return ExitCode::from(2);
+    }
+    if args.hash {
+        return run_golden_hash(&engine, &files);
     }
     let render_opts = match render_options(None, 24.0) {
         Ok(opts) => opts,

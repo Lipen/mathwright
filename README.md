@@ -38,8 +38,15 @@ include/               generated C header
 
 ```sh
 cargo build
-cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --svg out.svg --font fonts/latinmodern-math.otf
+cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --svg out.svg
+cargo run -p mathwright-cli -- golden
+cargo run -p mathwright-cli -- corpus --parallel
+cargo run -p mathwright-cli -- verify-font fonts/latinmodern-math.otf
 ```
+
+Without `--font` the CLI uses the embedded Latin Modern Math font.
+Corpus files live in `tests/corpus` with expected failures in `tests/corpus/errors`.
+Golden snapshots live in `tests/corpus/snapshots` and are updated with `mathwright golden --update`.
 
 From Rust:
 
