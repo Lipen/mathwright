@@ -1,9 +1,9 @@
 name: CI
 
+# Master pushes and manual dispatches cover CI and Pages deployment with one run per published commit.
 on:
   push:
     branches: [master]
-  pull_request:
   workflow_dispatch:
 
 env:
@@ -207,7 +207,7 @@ jobs:
           test "$wasi" = "$NATIVE_HASH"
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master'
     needs: [lint, test, ffi, golden, pdf, docs, viewer, ohos, wasm, scene-hash]
     runs-on: ubuntu-latest
     permissions:
