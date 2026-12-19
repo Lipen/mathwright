@@ -27,6 +27,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - `x_i`, `x^i`, `x'_i`, `x^{n+1}` with prime handling.
 - `\limits` and `\nolimits` force limits or scripts on operators.
 - `\sum`, `\prod`, `\coprod`, `\bigcup`, `\bigcap`, `\int`, `\oint`, `\lim`, `\max` and friends.
+- `\operatorname{name}` renders a named upright operator.
 - Display operators use limits above and below when the style and the command allow it.
 - Inline `\sum` uses side scripts. `\lim` uses limits in both styles, matching TeX.
 
@@ -36,7 +37,8 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - Missing delimiters use `.` and render nothing.
 - Stretchy glyph selection consults `MATH` variants and assemblies, with prebuilt sizes preferred first.
 - Environments `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `cases` and `array` with column alignment.
-- `aligned`, `alignedat`, `gathered`, `substack`, `split`, `align`, `align*`, `gather` and `gather*` inside `\begin...\end`.
+- `aligned`, `alignedat`, `gathered`, `split`, `align`, `align*`, `gather` and `gather*` inside `\begin...\end`.
+- `\substack{a \\ b}` stacks rows inside scripts.
 - Display environments force display layout while inline forms keep the ambient style.
 
 ## Accents, braces and decorations
