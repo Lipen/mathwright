@@ -20,10 +20,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Public documentation for agent workflows plus automated CLI, MCP and documentation example checks.
 - CLI `capabilities` command and FFI `mw_engine_capabilities_json`, `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` entry points.
 - WASM `capabilities`, `parse`, `inspect`, `measure` and `validate` methods plus Node.js WASM smoke test.
-- WASM render options accept any supported input format through the optional `format` field.
+- WASM render options accept any supported input format through the optional `format` field and an optional `color` hex string as the default color for items without an explicit color.
 - Live browser Playground on the documentation site with TeX, UnicodeMath, MathML and AST JSON inputs, reactive live rendering, Render and Inspect data modes, render tabs, Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.
 - Playground toolbar with input, font, size, display, live and Right/Below layout controls plus a persisted layout preference.
 - Playground keeps the last valid render visible with a corner error badge and structured diagnostics when the current input fails.
+- Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary.
+- Playground Canvas pan and zoom controls with reset shortcuts and Theme, Black, White and Custom ink colors.
+- Playground click-to-select and copy controls for MathML and JSON output plus on-demand PDF download in the action row.
+- Compact Playground redesign with a lower profile toolbar, focused labels and lightweight panel chrome.
+- Documentation back-to-top button dims after a short pause and fades out until the next upward scroll.
 - Full-width Playground documentation page with collapsed desktop navigation and hidden outline.
 - Collapsible desktop documentation navigation and a clickable Mathwright header title.
 - Binary persisted documentation theme toggle and GitHub source widget with repository stars in the header.

@@ -9,16 +9,28 @@
   <body>
     <main class="app" data-layout="side">
       <header class="app-header">
-        <div>
-          <h1>Mathwright Playground</h1>
-          <p>TeX, UnicodeMath, MathML and AST JSON to Math IR in WASM. Render, inspect, measure, validate and debug from one page.</p>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 13h3l3.2 6L14 5h6" />
+            </svg>
+          </span>
+          <div class="brand-text">
+            <h1>Mathwright Playground</h1>
+            <p>TeX · MathML · UnicodeMath · AST JSON → SVG, PNG, PDF, MathML</p>
+          </div>
         </div>
-        <a class="source-link" href="https://github.com/Lipen/mathwright/tree/master/web-demo">Source</a>
+        <a class="source-link" href="https://github.com/Lipen/mathwright/tree/master/web-demo">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8.5 6.5 3 12l5.5 5.5M15.5 6.5 21 12l-5.5 5.5" />
+          </svg>
+          Source
+        </a>
       </header>
 
       <section class="toolbar" aria-label="Playground controls">
         <label class="control">
-          <span>Input format</span>
+          <span>Format</span>
           <select id="format">
             <option value="tex">TeX subset</option>
             <option value="unicodemath">UnicodeMath</option>
@@ -45,40 +57,53 @@
         </label>
 
         <div class="toggles">
-          <label class="check"><input id="display" type="checkbox" checked /> display</label>
-          <label class="check"><input id="live" type="checkbox" checked /> live</label>
+          <label class="check"><input id="display" type="checkbox" checked /> Display</label>
+          <label class="check"><input id="live" type="checkbox" checked /> Live</label>
         </div>
 
-        <div class="layout-switch" id="layout-switch" role="group" aria-label="Render position">
+        <div class="layout-switch segmented" id="layout-switch" role="group" aria-label="Render position">
           <button type="button" data-layout="side" aria-pressed="true" title="Render to the right">Right</button>
           <button type="button" data-layout="stack" aria-pressed="false" title="Render below">Below</button>
         </div>
 
-        <button id="render" class="primary" type="button">Render</button>
+        <button id="render" class="primary" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <path d="M7 4.5v15l12-7.5-12-7.5Z" />
+          </svg>
+          Render
+        </button>
       </section>
 
       <div class="workspace" id="workspace">
         <section class="panel input-panel" aria-labelledby="input-heading">
           <div class="panel-head">
-            <h2 id="input-heading">Input</h2>
-            <span class="hint">Ctrl/Cmd + Enter renders</span>
+            <h2 id="input-heading">Source</h2>
+            <span class="hint"><kbd>Ctrl</kbd> <span>+</span> <kbd>Enter</kbd></span>
           </div>
-          <div class="samples" id="samples" aria-label="Sample inputs"></div>
-          <textarea id="source" spellcheck="false">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
+          <textarea id="source" spellcheck="false" aria-labelledby="input-heading">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
+          <div class="input-foot">
+            <button id="open-samples" class="soft-button" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+              Examples
+            </button>
+          </div>
         </section>
 
-        <section class="panel output-panel" aria-labelledby="output-heading">
+        <section class="panel output-panel" aria-label="Output">
           <div class="panel-head output-head">
-            <h2 id="output-heading" class="visually-hidden">Output</h2>
-            <div class="mode-switch" id="modes" role="tablist" aria-label="Playground mode">
+            <div class="mode-switch segmented" id="modes" role="tablist" aria-label="Playground mode">
               <button type="button" role="tab" data-mode="render" aria-selected="true">Render</button>
-              <button type="button" role="tab" data-mode="data" aria-selected="false">Inspect &amp; data</button>
+              <button type="button" role="tab" data-mode="data" aria-selected="false">Inspect</button>
             </div>
-            <div class="tabs" id="tabs" role="tablist" aria-label="Output tab">
+            <div class="tabs" id="tabs" role="tablist" aria-label="Output view">
               <button type="button" role="tab" data-mode="render" data-tab="svg" aria-selected="true">SVG</button>
               <button type="button" role="tab" data-mode="render" data-tab="canvas" aria-selected="false">Canvas</button>
               <button type="button" role="tab" data-mode="render" data-tab="png" aria-selected="false">PNG</button>
-              <button type="button" role="tab" data-mode="render" data-tab="pdf" aria-selected="false">PDF</button>
               <button type="button" role="tab" data-mode="render" data-tab="mathml" aria-selected="false">MathML</button>
               <button type="button" role="tab" data-mode="data" data-tab="parse" aria-selected="false" class="hidden">Parse</button>
               <button type="button" role="tab" data-mode="data" data-tab="inspect" aria-selected="false" class="hidden">Inspect</button>
@@ -91,22 +116,48 @@
           </div>
 
           <div class="stage-wrap" id="stage-wrap">
+            <div id="stage-tools" class="stage-tools hidden"></div>
             <div id="stage" class="stage"></div>
             <div id="stage-badge" class="stage-badge hidden" role="status" aria-live="polite"></div>
           </div>
           <div id="metrics" class="meta"></div>
           <div id="error" class="error"></div>
           <div class="actions" id="actions">
-            <button id="download-svg" type="button">Download SVG</button>
-            <button id="download-png" type="button">Download PNG</button>
-            <button id="download-pdf" type="button">Download PDF</button>
-            <button id="copy-mathml" type="button">Copy MathML</button>
+            <button id="download-svg" class="action-button" type="button" disabled>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
+              </svg>
+              Download SVG
+            </button>
+            <button id="download-png" class="action-button" type="button" disabled>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
+              </svg>
+              Download PNG
+            </button>
+            <button id="download-pdf" class="action-button" type="button" disabled>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
+              </svg>
+              Download PDF
+            </button>
           </div>
         </section>
       </div>
-
-      <p class="footnote">Live mode renders shortly after typing or pasting. Parse, inspect, measure and validate run without a render backend.</p>
     </main>
+
+    <dialog id="samples-dialog" class="samples-dialog" aria-labelledby="samples-title">
+      <div class="dialog-head">
+        <h2 id="samples-title">Examples</h2>
+        <button id="samples-close" class="icon-button" type="button" aria-label="Close examples" title="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div id="samples-content" class="samples-content"></div>
+    </dialog>
+
     <script type="module" src="./demo.mjs"></script>
   </body>
 </html>

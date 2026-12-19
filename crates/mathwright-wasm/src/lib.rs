@@ -27,11 +27,13 @@ use wasm_bindgen::prelude::*;
 struct LayoutOpts {
     display: bool,
     format: Option<String>,
+    color: Option<String>,
 }
 
 struct RequestOptions {
     layout: LayoutOptions,
     format: InputFormat,
+    default_color: Option<Color>,
 }
 
 #[derive(Serialize)]
@@ -107,6 +109,7 @@ fn parse_request_options(opts: JsValue) -> Result<RequestOptions, JsValue> {
         return Ok(RequestOptions {
             layout: LayoutOptions::default(),
             format: InputFormat::Tex,
+            default_color: None,
         });
     }
     let parsed: LayoutOpts = serde_wasm_bindgen::from_value(opts)
@@ -115,11 +118,19 @@ fn parse_request_options(opts: JsValue) -> Result<RequestOptions, JsValue> {
         Some(format) => parse_format(format)?,
         None => InputFormat::Tex,
     };
+    let default_color = match parsed.color.as_deref() {
+        Some(text) => Some(
+            Color::parse_hex(text)
+                .ok_or_else(|| invalid_argument(&format!("invalid color {text:?}")))?,
+        ),
+        None => None,
+    };
     Ok(RequestOptions {
         layout: LayoutOptions {
             display: parsed.display,
         },
         format,
+        default_color,
     })
 }
 
@@ -127,13 +138,13 @@ fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
     serde_wasm_bindgen::to_value(value).map_err(|error| invalid_argument(&error.to_string()))
 }
 
-fn render_options(px_per_em: f64) -> Result<RenderOptions, JsValue> {
+fn render_options(px_per_em: f64, default_color: Option<Color>) -> Result<RenderOptions, JsValue> {
     if !(px_per_em.is_finite() && px_per_em > 0.0) {
         return Err(invalid_argument("pxPerEm must be finite and positive"));
     }
     Ok(RenderOptions {
         px_per_em,
-        default_color: Color::BLACK,
+        default_color: default_color.unwrap_or(Color::BLACK),
         viewport: None,
     })
 }
@@ -274,6 +285,9 @@ impl MathwrightEngine {
     }
 
     /// Lays out any input format and returns canvas draw commands in pixels.
+    ///
+    /// The optional `color` field in `opts` overrides the default color for items without
+    /// an explicit color.
     #[wasm_bindgen(js_name = sceneToCommands)]
     pub fn scene_to_commands(
         &self,
@@ -282,7 +296,7 @@ impl MathwrightEngine {
         px_per_em: f64,
     ) -> Result<JsValue, JsValue> {
         let request = parse_request_options(opts)?;
-        let render_opts = render_options(px_per_em)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let output = self
             .engine
             .layout_with_format(input, request.format, request.layout)
@@ -330,7 +344,7 @@ impl MathwrightEngine {
             .map_err(|error| throw_error(&error))?;
         let pdf_options = PdfOptions {
             pt_per_em,
-            default_color: Color::BLACK,
+            default_color: request.default_color.unwrap_or(Color::BLACK),
             ..PdfOptions::default()
         };
         mathwright_pdf::render_pdf(&output.scene, self.engine.fonts(), &pdf_options)
@@ -346,7 +360,7 @@ impl MathwrightEngine {
         px_per_em: f64,
     ) -> Result<String, JsValue> {
         let request = parse_request_options(opts)?;
-        let render_opts = render_options(px_per_em)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let output = self
             .engine
             .layout_with_format(input, request.format, request.layout)
@@ -369,7 +383,7 @@ impl MathwrightEngine {
         px_per_em: f64,
     ) -> Result<JsValue, JsValue> {
         let request = parse_request_options(opts)?;
-        let render_opts = render_options(px_per_em)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let output = self
             .engine
             .layout_with_format(input, request.format, request.layout)

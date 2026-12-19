@@ -16,27 +16,31 @@ If the embedded playground does not fit your window, open the [standalone playgr
 
 ## What to try
 
+- Open Examples under the editor to pick a previewed sample grouped by format, with TeX first and an invalid input for error handling.
 - Choose TeX, UnicodeMath, MathML, AST JSON or automatic detection in the input format selector.
 - Use the Right and Below buttons in the toolbar to place the render beside the input or under it.
 - Type or paste a formula and watch it re-render reactively with live mode enabled.
-- Use the sample buttons for fractions, roots, sums, matrices, limits, integrals, styles and an intentional error.
-- Switch between the Render mode and the Inspect & data mode.
-- In Render mode switch between SVG, Canvas, PNG, PDF and MathML tabs.
-- In Inspect & data mode open Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs to see the same data returned by the Rust, C ABI, Node.js and OpenHarmony APIs.
+- Switch between Render and Inspect modes.
+- In Render mode switch between SVG, Canvas, PNG and MathML views.
+- Drag the Canvas to pan, zoom with the controls or plus and minus keys, and reset with the button, double click or the `0` key.
+- Pick the Canvas ink color from Theme, Black, White or Custom so dark themes stay readable.
+- Click MathML or any JSON output to select it, then use Copy or the platform copy shortcut.
+- Download SVG, PNG or vector PDF from the action row below the stage.
+- In Inspect mode open Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports to see the same data returned by the Rust, C ABI, Node.js and OpenHarmony APIs.
 - Change the font between Latin Modern Math and STIX Two Math and compare metrics and glyph shapes.
-- Read font metrics and coverage in the Fonts tab and deterministic export sizes and SHA-256 hashes in the Exports tab.
 - Trigger the error sample and read the structured `MathwrightError` code, kind, offset and message.
-- When the current input fails, the previous successful result stays visible with an error badge and the failed input is described below the stage.
 
-## What the tabs show
+When the current input fails, the previous successful result stays visible with an error badge and the failed input is described below the stage.
+PDF output is exported on demand instead of displayed inline.
 
-| Tab | Data |
+## What the views show
+
+| View | Data |
 |---|---|
 | SVG | Self-contained path-only SVG with currentColor inheritance |
-| Canvas | Pixel-space `Path2D` commands from `sceneToCommands` |
-| PNG | Straight RGBA raster rendered from the same Scene |
-| PDF | Vector PDF bytes and download |
-| MathML | MathML Core generated from the parsed document |
+| Canvas | Pixel-space `Path2D` commands from `sceneToCommands` with pan, zoom and ink color |
+| PNG | Straight RGBA raster rendered from the same Scene on a white preview paper |
+| MathML | MathML Core generated from the parsed document with click-to-select and copy |
 | Parse | `ParsedInput` with canonical Math IR, diagnostics and losses |
 | Inspect | `Inspection` with Math IR, virtual model, font metrics, coverage and diagnostics |
 | Measure | `Measurements` with width, ascent, descent, height, baseline and fingerprints |
@@ -54,8 +58,8 @@ just web-demo
 The recipe builds the WASM package, stages only the playground files, fonts and `pkg/` into `target/web-demo`, and serves that directory on a free loopback port.
 The same source files are staged into the documentation site by `just docs-stage-playground`.
 
-## Reproduce a tab from the CLI or library
+## Reproduce a view from the CLI or library
 
 The playground is not a separate engine.
-Every tab maps to a public operation that is also available through the CLI, Rust facade, C ABI and N-API adapters.
+Every view maps to a public operation that is also available through the CLI, Rust facade, C ABI and N-API adapters.
 See [Examples](examples.md) and the [Input formats reference](reference/input-formats.md) for the full surface.

@@ -136,5 +136,6 @@ just web-build
 just web-demo
 ```
 
-Open the printed loopback URL and switch between SVG, Canvas, PNG, PDF and MathML tabs.
+Open the printed loopback URL and switch between SVG, Canvas, PNG and MathML views.
 Use both Latin Modern Math and STIX Two Math in the font selector.
+Open Examples to check grouped previews, pan and zoom the Canvas, change its ink color, copy MathML and download the PDF from the action row.

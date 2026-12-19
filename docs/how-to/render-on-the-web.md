@@ -74,6 +74,8 @@ for (const item of commands.items) {
 
 Commands use device pixel coordinates with y growing down from the top left.
 Every `d` string contains only `M`, `L`, `Q`, `C` and `Z`.
+Pass an optional `color` hex string in `opts` to override the default color for items without an explicit color.
+`sceneToCommands`, `renderRgba` and `renderPdf` honor this option, while SVG keeps `currentColor` inheritance.
 
 ## Render RGBA pixels
 
@@ -175,5 +177,7 @@ uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1 --directory t
 ```
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
-It exposes four input formats, SVG, Canvas, PNG, PDF and MathML render tabs, Parse, Inspect, Measure, Validate and Capabilities data tabs, sample formulas and download buttons backed by the same WASM engine.
+It exposes four input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
+The Examples dialog previews grouped samples, the Canvas supports pan, zoom and ink colors, MathML and JSON outputs select and copy, and PDF downloads on demand.
+Every view and action is backed by the same WASM engine.
 The documentation build stages the identical playground into `docs/assets/playground/`.

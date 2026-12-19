@@ -95,3 +95,22 @@ a.md-header__title:focus-visible {
     max-width: 10.5rem;
   }
 }
+
+/* Back-to-top button appears opaque, dims after a pause, then fades out until the next upward scroll. */
+.md-top {
+  transition: none !important;
+}
+.md-top.mw-top-dim {
+  opacity: 0.42 !important;
+  transition: opacity 550ms ease !important;
+}
+.md-top.mw-top-gone {
+  opacity: 0 !important;
+  transform: translateY(6px) !important;
+  pointer-events: none !important;
+  transition: opacity 550ms ease, transform 550ms ease !important;
+}
+.md-top.mw-top-dim:hover,
+.md-top.mw-top-dim:focus-visible {
+  opacity: 1 !important;
+}

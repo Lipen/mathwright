@@ -43,6 +43,12 @@ check(metrics.width > 0 && metrics.ascent > 0, 'layout metrics');
 const svg = engine.renderSvg('x^2', null, 24);
 check(svg.includes('<svg') && svg.includes('<path'), 'svg render');
 
+const colored = engine.sceneToCommands('x^2', { color: '#ff0000' }, 24);
+check(
+  colored.items.some((item) => item.fill === '#ff0000'),
+  'canvas color option',
+);
+
 const mathmlSvg = engine.renderSvg(
   '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
   { display: true, format: 'mathml' },

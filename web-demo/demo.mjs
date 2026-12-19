@@ -8,17 +8,36 @@ const displayInput = document.getElementById("display");
 const sizeInput = document.getElementById("size");
 const fontSelect = document.getElementById("font");
 const stageWrap = document.getElementById("stage-wrap");
+const stageTools = document.getElementById("stage-tools");
 const stage = document.getElementById("stage");
 const stageBadge = document.getElementById("stage-badge");
 const metricsBox = document.getElementById("metrics");
 const errorBox = document.getElementById("error");
-const samplesBox = document.getElementById("samples");
 const liveInput = document.getElementById("live");
-const actionsBox = document.getElementById("actions");
 const tabs = Array.from(document.querySelectorAll("#tabs button"));
 const modes = Array.from(document.querySelectorAll("#modes button"));
 const app = document.querySelector("main.app");
 const layoutButtons = Array.from(document.querySelectorAll("#layout-switch button"));
+const samplesDialog = document.getElementById("samples-dialog");
+const samplesContent = document.getElementById("samples-content");
+const openSamplesButton = document.getElementById("open-samples");
+const closeSamplesButton = document.getElementById("samples-close");
+const downloadSvgButton = document.getElementById("download-svg");
+const downloadPngButton = document.getElementById("download-png");
+const downloadPdfButton = document.getElementById("download-pdf");
+
+const ICON_PATHS = {
+  play: '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 6.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+};
+
+function icon(name) {
+  return `<svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
+}
 
 const AST_SAMPLE = JSON.stringify(
   {
@@ -41,22 +60,46 @@ const AST_SAMPLE = JSON.stringify(
   2,
 );
 
+const FORMAT_BADGES = {
+  tex: "TeX",
+  unicodemath: "UnicodeMath",
+  mathml: "MathML",
+  "ast-json": "AST JSON",
+};
+
+const SAMPLE_GROUPS = [
+  { format: "tex", label: "TeX", primary: true },
+  { format: "unicodemath", label: "UnicodeMath" },
+  { format: "mathml", label: "MathML" },
+  { format: "ast-json", label: "AST JSON" },
+];
+
 const SAMPLES = [
-  { label: "TeX fraction", format: "tex", input: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}" },
-  { label: "TeX sum", format: "tex", input: "\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}" },
-  { label: "TeX matrix", format: "tex", input: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}" },
-  { label: "TeX limit", format: "tex", input: "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1" },
-  { label: "TeX integral", format: "tex", input: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}" },
-  { label: "TeX styles", format: "tex", input: "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\widehat{f} = \\vec{v}" },
-  { label: "UnicodeMath root", format: "unicodemath", input: "√(x² + y²)" },
-  { label: "UnicodeMath fraction", format: "unicodemath", input: "{a+b}/c = d" },
-  { label: "UnicodeMath matrix", format: "unicodemath", input: "■(a&b@c&d)" },
-  { label: "MathML fraction", format: "mathml", input: "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>" },
-  { label: "AST JSON", format: "ast-json", input: AST_SAMPLE },
-  { label: "Error sample", format: "tex", input: "\\frac{" },
+  { id: "tex-fraction", format: "tex", label: "Fraction and radical", input: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}" },
+  { id: "tex-sum", format: "tex", label: "Sum of squares", input: "\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}" },
+  { id: "tex-matrix", format: "tex", label: "Matrix", input: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}" },
+  { id: "tex-limit", format: "tex", label: "Limit", input: "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1" },
+  { id: "tex-integral", format: "tex", label: "Integral", input: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}" },
+  { id: "tex-styles", format: "tex", label: "Font styles and accents", input: "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\widehat{f} = \\vec{v}" },
+  { id: "tex-error", format: "tex", label: "Invalid input", input: "\\frac{" },
+  { id: "unicodemath-root", format: "unicodemath", label: "Square root", input: "√(x² + y²)" },
+  { id: "unicodemath-fraction", format: "unicodemath", label: "Fraction", input: "{a+b}/c = d" },
+  { id: "unicodemath-matrix", format: "unicodemath", label: "Matrix", input: "■(a&b@c&d)" },
+  { id: "mathml-fraction", format: "mathml", label: "Fraction", input: "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>" },
+  { id: "mathml-root", format: "mathml", label: "Radical with power", input: "<math><msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></msqrt></math>" },
+  { id: "ast-json", format: "ast-json", label: "Row plus number", input: AST_SAMPLE },
 ];
 
 const DATA_TABS = new Set(["parse", "inspect", "measure", "validate", "capabilities", "fonts", "exports"]);
+const DATA_LABELS = {
+  parse: "Parse",
+  inspect: "Inspect",
+  measure: "Measure",
+  validate: "Validate",
+  capabilities: "Capabilities",
+  fonts: "Fonts",
+  exports: "Exports",
+};
 
 let engine = null;
 let fontIds = {};
@@ -67,6 +110,12 @@ let renderSequence = 0;
 let stageSequence = 0;
 let liveTimer = null;
 let lastGood = null;
+let samplesBuilt = false;
+let activeCanvas = null;
+let canvasInkMode = "theme";
+let canvasCustomInk = "#1b2330";
+let canvasInkRaf = 0;
+const previewCache = new Map();
 
 function readLayoutPreference() {
   try {
@@ -99,28 +148,143 @@ function setLayout(layout, persist = true) {
 
 setLayout(readLayoutPreference() === "stack" ? "stack" : "side", false);
 
+function applyTheme(scheme) {
+  document.documentElement.dataset.theme = scheme === "dark" ? "dark" : "light";
+  refreshThemeCanvas();
+}
+
 window.addEventListener("message", (event) => {
   if (event.data && event.data.type === "mw-theme") {
-    document.documentElement.dataset.theme = event.data.scheme === "dark" ? "dark" : "light";
+    applyTheme(event.data.scheme);
   }
 });
 
-for (const sample of SAMPLES) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = sample.label;
-  button.addEventListener("click", () => {
-    formatSelect.value = sample.format;
-    sourceInput.value = sample.input;
-    scheduleRenderNow();
-  });
-  samplesBox.appendChild(button);
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+if (typeof darkQuery.addEventListener === "function") {
+  darkQuery.addEventListener("change", refreshThemeCanvas);
 }
 
-async function ensureEngine() {
-  if (engine) {
-    return engine;
+/* Examples dialog */
+
+function buildSamplesDialog() {
+  samplesContent.replaceChildren();
+  for (const group of SAMPLE_GROUPS) {
+    const groupSamples = SAMPLES.filter((sample) => sample.format === group.format);
+    if (!groupSamples.length) {
+      continue;
+    }
+    const section = document.createElement("section");
+    section.className = "sample-group";
+
+    const head = document.createElement("div");
+    head.className = "sample-group-head";
+    const title = document.createElement("h3");
+    title.textContent = group.label;
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.dataset.format = group.format;
+    badge.textContent = FORMAT_BADGES[group.format];
+    head.append(title, badge);
+    if (group.primary) {
+      const primary = document.createElement("span");
+      primary.className = "badge badge--primary";
+      primary.textContent = "Primary";
+      head.append(primary);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "sample-grid";
+    for (const sample of groupSamples) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "sample-card";
+
+      const preview = document.createElement("span");
+      preview.className = "sample-preview";
+      preview.dataset.preview = sample.id;
+      const skeleton = document.createElement("span");
+      skeleton.className = "sample-skeleton";
+      preview.append(skeleton);
+
+      const body = document.createElement("span");
+      body.className = "sample-card-body";
+      const label = document.createElement("span");
+      label.className = "sample-label";
+      label.textContent = sample.label;
+      const code = document.createElement("code");
+      code.className = "sample-code";
+      code.textContent = sample.input.replace(/\s+/g, " ").trim();
+      body.append(label, code);
+      card.append(preview, body);
+
+      card.addEventListener("click", () => {
+        formatSelect.value = sample.format;
+        sourceInput.value = sample.input;
+        samplesDialog.close();
+        scheduleRenderNow();
+        sourceInput.focus();
+      });
+      grid.append(card);
+    }
+    section.append(head, grid);
+    samplesContent.append(section);
   }
+}
+
+async function renderSamplePreviews() {
+  const currentEngine = await ensureEngine();
+  currentEngine.setDefaultMathFont(fontIds[fontSelect.value] ?? fontIds.latinmodern);
+  for (const sample of SAMPLES) {
+    const slot = samplesContent.querySelector(`[data-preview="${sample.id}"]`);
+    if (!slot) {
+      continue;
+    }
+    const key = `${sample.format}\u0000${sample.input}\u0000${fontSelect.value}`;
+    if (previewCache.has(key)) {
+      slot.innerHTML = previewCache.get(key);
+      continue;
+    }
+    try {
+      const svg = currentEngine.renderSvg(sample.input, { display: true, format: sample.format }, 22);
+      previewCache.set(key, svg);
+      if (slot.isConnected) {
+        slot.innerHTML = svg;
+      }
+    } catch {
+      const failed = '<span class="sample-error">Invalid input</span>';
+      previewCache.set(key, failed);
+      if (slot.isConnected) {
+        slot.innerHTML = failed;
+      }
+    }
+  }
+}
+
+function openSamplesDialog() {
+  if (samplesDialog.open) {
+    return;
+  }
+  if (!samplesBuilt) {
+    buildSamplesDialog();
+    samplesBuilt = true;
+  }
+  samplesDialog.showModal();
+  renderSamplePreviews().catch((error) => setError(error));
+}
+
+openSamplesButton.addEventListener("click", openSamplesDialog);
+closeSamplesButton.addEventListener("click", () => samplesDialog.close());
+samplesDialog.addEventListener("click", (event) => {
+  if (event.target === samplesDialog) {
+    samplesDialog.close();
+  }
+});
+
+/* Engine */
+
+let enginePromise = null;
+
+async function createEngine() {
   await init();
   const instance = new MathwrightEngine();
   const fonts = [
@@ -139,6 +303,19 @@ async function ensureEngine() {
   instance.setDefaultMathFont(fontIds[fontSelect.value] ?? fontIds.latinmodern);
   engine = instance;
   return engine;
+}
+
+function ensureEngine() {
+  if (engine) {
+    return Promise.resolve(engine);
+  }
+  if (!enginePromise) {
+    enginePromise = createEngine().catch((error) => {
+      enginePromise = null;
+      throw error;
+    });
+  }
+  return enginePromise;
 }
 
 function options() {
@@ -182,77 +359,175 @@ function download(name, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function renderSvgStage(svg) {
-  stage.classList.remove("json-stage", "table-stage");
-  stage.innerHTML = svg;
-  stage.style.color = "var(--ink)";
-}
-
-function renderCanvasStage(commands) {
-  stage.classList.remove("json-stage", "table-stage");
-  const canvas = document.createElement("canvas");
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.max(1, Math.ceil(commands.width * dpr));
-  canvas.height = Math.max(1, Math.ceil(commands.height * dpr));
-  canvas.style.width = `${commands.width}px`;
-  canvas.style.height = `${commands.height}px`;
-  const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, commands.width, commands.height);
-  for (const item of commands.items) {
-    const path = new Path2D(item.d);
-    if (item.fill) {
-      ctx.fillStyle = item.fill;
-      ctx.fill(path);
-    }
-    if (item.stroke) {
-      ctx.strokeStyle = item.stroke;
-      ctx.lineWidth = item.strokeWidth ?? 1;
-      ctx.stroke(path);
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back to a temporary textarea when clipboard access is denied.
     }
   }
-  stage.replaceChildren(canvas);
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.top = "0";
+  area.style.left = "0";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  area.remove();
+  return copied;
+}
+
+function flashButton(button, iconName, label, duration = 1400) {
+  if (button.dataset.flashing === "1") {
+    return;
+  }
+  button.dataset.flashing = "1";
+  const original = button.innerHTML;
+  button.innerHTML = `${icon(iconName)}<span>${label}</span>`;
+  setTimeout(() => {
+    if (button.isConnected) {
+      button.innerHTML = original;
+    }
+    button.dataset.flashing = "0";
+  }, duration);
+}
+
+/* Stage plumbing */
+
+function setStageTools(elements) {
+  stageTools.replaceChildren(...elements);
+  stageTools.classList.toggle("hidden", elements.length === 0);
+}
+
+function resetStage() {
+  if (activeCanvas) {
+    activeCanvas.cleanup();
+    activeCanvas = null;
+  }
+  if (canvasInkRaf) {
+    cancelAnimationFrame(canvasInkRaf);
+    canvasInkRaf = 0;
+  }
+  stageTools.replaceChildren();
+  stageTools.classList.add("hidden");
+  stage.className = "stage";
+  stage.replaceChildren();
+}
+
+function renderMessageStage(text) {
+  resetStage();
+  const message = document.createElement("p");
+  message.className = "stage-message";
+  message.textContent = text;
+  stage.append(message);
+}
+
+function selectElementText(element) {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const selection = window.getSelection();
+  if (!selection) {
+    return;
+  }
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function renderCodeStage(text, label) {
+  resetStage();
+  stage.classList.add("code-stage");
+  const pre = document.createElement("pre");
+  pre.className = "code-block";
+  pre.tabIndex = 0;
+  pre.setAttribute("aria-label", label ? `${label} output` : "Text output");
+  pre.textContent = text;
+  pre.addEventListener("click", () => {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || !pre.contains(selection.anchorNode)) {
+      selectElementText(pre);
+    }
+  });
+  pre.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      selectElementText(pre);
+    }
+  });
+  stage.append(pre);
+
+  const tools = [];
+  if (label) {
+    const title = document.createElement("span");
+    title.className = "tool-label";
+    title.textContent = label;
+    tools.push(title);
+  }
+  const copyButton = document.createElement("button");
+  copyButton.type = "button";
+  copyButton.className = "soft-button tool-button";
+  copyButton.innerHTML = `${icon("copy")}<span>Copy</span>`;
+  copyButton.addEventListener("click", async () => {
+    const copied = await copyText(text);
+    if (copied) {
+      flashButton(copyButton, "check", "Copied");
+    } else {
+      selectElementText(pre);
+      flashButton(copyButton, "copy", "Press Ctrl+C", 2200);
+    }
+  });
+  tools.push(copyButton);
+  setStageTools(tools);
+}
+
+function renderSvgStage(svg) {
+  resetStage();
+  stage.classList.add("svg-stage");
+  stage.innerHTML = svg;
 }
 
 function renderPngStage(image) {
-  stage.classList.remove("json-stage", "table-stage");
+  resetStage();
+  stage.classList.add("png-stage");
   const canvas = document.createElement("canvas");
   canvas.width = image.width;
   canvas.height = image.height;
   const ctx = canvas.getContext("2d");
   const pixels = new Uint8ClampedArray(image.data);
-  const imageData = new ImageData(pixels, image.width, image.height);
-  ctx.putImageData(imageData, 0, 0);
+  ctx.putImageData(new ImageData(pixels, image.width, image.height), 0, 0);
   const img = document.createElement("img");
   img.src = canvas.toDataURL("image/png");
   img.alt = "Rasterized formula";
-  stage.replaceChildren(img);
-  return canvas;
+  const paper = document.createElement("div");
+  paper.className = "png-paper";
+  paper.append(img);
+  stage.append(paper);
 }
 
-function renderTextStage(text, json = false) {
-  stage.classList.remove("table-stage");
-  stage.classList.toggle("json-stage", json);
-  const pre = document.createElement("pre");
-  pre.textContent = text;
-  stage.replaceChildren(pre);
-}
-
-function renderJsonStage(value, fallback) {
+function renderJsonStage(value, fallback, label) {
   if (value === null || value === undefined) {
-    renderTextStage(fallback, true);
+    renderCodeStage(fallback, label);
     return;
   }
-  renderTextStage(JSON.stringify(value, null, 2), true);
+  renderCodeStage(JSON.stringify(value, null, 2), label);
 }
 
 function renderFontsStage(inspection) {
   const report = inspection?.font_metrics;
   if (!report) {
-    renderTextStage("No font metrics available for this input", true);
+    renderCodeStage("No font metrics available for this input", "Fonts");
     return;
   }
-  stage.classList.remove("json-stage");
+  resetStage();
   stage.classList.add("table-stage");
   const wrap = document.createElement("div");
   wrap.className = "fonts-report";
@@ -301,6 +576,361 @@ function renderFontsStage(inspection) {
   stage.replaceChildren(wrap);
 }
 
+/* Canvas */
+
+function resolveCanvasInk() {
+  if (canvasInkMode === "black") {
+    return "#000000";
+  }
+  if (canvasInkMode === "white") {
+    return "#ffffff";
+  }
+  if (canvasInkMode === "custom") {
+    return canvasCustomInk;
+  }
+  return getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1b2330";
+}
+
+async function canvasCommands(result, color) {
+  if (color.toUpperCase() === "#000000" && result.commands) {
+    return result.commands;
+  }
+  if (!result.canvasCommandCache) {
+    result.canvasCommandCache = new Map();
+  }
+  if (result.canvasCommandCache.has(color)) {
+    return result.canvasCommandCache.get(color);
+  }
+  const currentEngine = await ensureEngine();
+  if (result.font && fontIds[result.font]) {
+    currentEngine.setDefaultMathFont(fontIds[result.font]);
+  }
+  const commands = currentEngine.sceneToCommands(result.source, { ...result.opts, color }, result.px);
+  result.canvasCommandCache.set(color, commands);
+  return commands;
+}
+
+function canvasRenderScale(total, commands) {
+  const dpr = window.devicePixelRatio || 1;
+  const maxDimension = 4096;
+  const maxPixels = 16 * 1024 * 1024;
+  const area = Math.max(1, commands.width * commands.height);
+  const dimensionLimit = Math.min(maxDimension / commands.width, maxDimension / commands.height);
+  const pixelLimit = Math.sqrt(maxPixels / area);
+  return Math.max(0.05, Math.min(dpr * Math.max(total, 0.01), dimensionLimit, pixelLimit));
+}
+
+function paintCanvas(canvas, commands, scale) {
+  const pixelWidth = Math.max(1, Math.ceil(commands.width * scale));
+  const pixelHeight = Math.max(1, Math.ceil(commands.height * scale));
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  canvas.style.width = `${commands.width}px`;
+  canvas.style.height = `${commands.height}px`;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.clearRect(0, 0, commands.width, commands.height);
+  for (const item of commands.items) {
+    const path = new Path2D(item.d);
+    if (item.fill) {
+      ctx.fillStyle = item.fill;
+      ctx.fill(path);
+    }
+    if (item.stroke) {
+      ctx.strokeStyle = item.stroke;
+      ctx.lineWidth = item.strokeWidth ?? 1;
+      ctx.stroke(path);
+    }
+  }
+}
+
+async function refreshActiveCanvasInk() {
+  const active = activeCanvas;
+  if (!active) {
+    return;
+  }
+  const color = resolveCanvasInk();
+  try {
+    const commands = await canvasCommands(active.result, color);
+    if (activeCanvas !== active || !active.canvas.isConnected || resolveCanvasInk() !== color) {
+      return;
+    }
+    active.updateCommands(commands);
+  } catch (error) {
+    if (activeCanvas === active) {
+      setError(error);
+    }
+  }
+}
+
+function refreshThemeCanvas() {
+  if (activeCanvas && canvasInkMode === "theme") {
+    refreshActiveCanvasInk();
+  }
+}
+
+function mountCanvas(result, commands) {
+  resetStage();
+  stage.classList.add("canvas-stage");
+
+  const viewport = document.createElement("div");
+  viewport.className = "canvas-viewport";
+  viewport.tabIndex = 0;
+  viewport.setAttribute(
+    "aria-label",
+    "Canvas preview. Drag to pan, use the zoom controls or plus and minus keys to zoom, and press 0 to reset.",
+  );
+  const pan = document.createElement("div");
+  pan.className = "canvas-pan";
+  const canvas = document.createElement("canvas");
+  canvas.draggable = false;
+  pan.append(canvas);
+  viewport.append(pan);
+  stage.append(viewport);
+
+  const view = { zoom: 1, tx: 0, ty: 0 };
+  let fitScale = 1;
+  let panState = null;
+  let currentCommands = commands;
+  let paintRaf = 0;
+
+  const zoomGroup = document.createElement("div");
+  zoomGroup.className = "tool-group";
+  zoomGroup.setAttribute("role", "group");
+  zoomGroup.setAttribute("aria-label", "Canvas zoom");
+
+  function toolIconButton(name, label, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "icon-button";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.innerHTML = icon(name);
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  const zoomOut = toolIconButton("minus", "Zoom out", () => setZoom(view.zoom / 1.25));
+  const zoomValue = document.createElement("span");
+  zoomValue.className = "zoom-value";
+  const zoomIn = toolIconButton("plus", "Zoom in", () => setZoom(view.zoom * 1.25));
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "soft-button tool-button";
+  reset.title = "Fit formula and reset view";
+  reset.innerHTML = `${icon("fit")}<span>Reset</span>`;
+  reset.addEventListener("click", resetView);
+  zoomGroup.append(zoomOut, zoomValue, zoomIn, reset);
+
+  const inkGroup = document.createElement("div");
+  inkGroup.className = "tool-group";
+  const inkLabel = document.createElement("label");
+  inkLabel.className = "select-inline";
+  const inkText = document.createElement("span");
+  inkText.textContent = "Ink";
+  const inkSelect = document.createElement("select");
+  inkSelect.setAttribute("aria-label", "Canvas ink color");
+  for (const [value, label] of [
+    ["theme", "Theme"],
+    ["black", "Black"],
+    ["white", "White"],
+    ["custom", "Custom"],
+  ]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    inkSelect.append(option);
+  }
+  inkSelect.value = canvasInkMode;
+  inkLabel.append(inkText, inkSelect);
+  const colorInput = document.createElement("input");
+  colorInput.type = "color";
+  colorInput.className = "color-input";
+  colorInput.value = /^#[0-9a-f]{6}$/i.test(canvasCustomInk) ? canvasCustomInk : "#1b2330";
+  colorInput.setAttribute("aria-label", "Custom canvas ink color");
+  colorInput.classList.toggle("hidden", canvasInkMode !== "custom");
+  inkGroup.append(inkLabel, colorInput);
+  setStageTools([zoomGroup, inkGroup]);
+
+  const clampZoom = (value) => Math.min(6, Math.max(0.25, value));
+
+  function computeFit() {
+    const width = viewport.clientWidth || 320;
+    const height = viewport.clientHeight || 320;
+    const margin = 32;
+    return Math.max(0.05, Math.min(1, (width - margin) / commands.width, (height - margin) / commands.height));
+  }
+
+  function applyTransform() {
+    const total = fitScale * view.zoom;
+    pan.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${total})`;
+    zoomValue.textContent = `${Math.round(total * 100)}%`;
+    zoomOut.disabled = view.zoom <= 0.2501;
+    zoomIn.disabled = view.zoom >= 5.999;
+    reset.disabled = view.zoom === 1 && view.tx === 0 && view.ty === 0;
+  }
+
+  function repaintNow() {
+    paintCanvas(canvas, currentCommands, canvasRenderScale(fitScale * view.zoom, currentCommands));
+  }
+
+  function scheduleRepaint() {
+    if (paintRaf) {
+      return;
+    }
+    paintRaf = requestAnimationFrame(() => {
+      paintRaf = 0;
+      if (canvas.isConnected) {
+        repaintNow();
+      }
+    });
+  }
+
+  function setZoom(next) {
+    view.zoom = clampZoom(next);
+    applyTransform();
+    scheduleRepaint();
+  }
+
+  function resetView() {
+    fitScale = computeFit();
+    view.zoom = 1;
+    view.tx = 0;
+    view.ty = 0;
+    applyTransform();
+    scheduleRepaint();
+  }
+
+  fitScale = computeFit();
+  applyTransform();
+  repaintNow();
+
+  viewport.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    viewport.focus({ preventScroll: true });
+    panState = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      tx: view.tx,
+      ty: view.ty,
+    };
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add("is-panning");
+  });
+  viewport.addEventListener("pointermove", (event) => {
+    if (!panState || event.pointerId !== panState.id) {
+      return;
+    }
+    view.tx = panState.tx + (event.clientX - panState.startX);
+    view.ty = panState.ty + (event.clientY - panState.startY);
+    applyTransform();
+  });
+  function endPan(event) {
+    if (!panState || event.pointerId !== panState.id) {
+      return;
+    }
+    panState = null;
+    viewport.classList.remove("is-panning");
+    if (viewport.hasPointerCapture(event.pointerId)) {
+      viewport.releasePointerCapture(event.pointerId);
+    }
+  }
+  viewport.addEventListener("pointerup", endPan);
+  viewport.addEventListener("pointercancel", endPan);
+  viewport.addEventListener("lostpointercapture", () => {
+    panState = null;
+    viewport.classList.remove("is-panning");
+  });
+  viewport.addEventListener("dblclick", resetView);
+  viewport.addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) {
+        return;
+      }
+      event.preventDefault();
+      setZoom(view.zoom * (event.deltaY < 0 ? 1.12 : 1 / 1.12));
+    },
+    { passive: false },
+  );
+  viewport.addEventListener("keydown", (event) => {
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      setZoom(view.zoom * 1.25);
+    } else if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      setZoom(view.zoom / 1.25);
+    } else if (event.key === "0") {
+      event.preventDefault();
+      resetView();
+    }
+  });
+
+  inkSelect.addEventListener("change", () => {
+    canvasInkMode = inkSelect.value;
+    colorInput.classList.toggle("hidden", canvasInkMode !== "custom");
+    if (activeCanvas?.result === result) {
+      refreshActiveCanvasInk();
+    }
+  });
+  colorInput.addEventListener("input", () => {
+    canvasCustomInk = colorInput.value;
+    if (canvasInkMode !== "custom" || activeCanvas?.result !== result || canvasInkRaf) {
+      return;
+    }
+    canvasInkRaf = requestAnimationFrame(() => {
+      canvasInkRaf = 0;
+      if (activeCanvas?.result === result) {
+        refreshActiveCanvasInk();
+      }
+    });
+  });
+
+  const resizeObserver = new ResizeObserver(() => {
+    if (!viewport.isConnected) {
+      return;
+    }
+    fitScale = computeFit();
+    applyTransform();
+    scheduleRepaint();
+  });
+  resizeObserver.observe(viewport);
+
+  activeCanvas = {
+    result,
+    canvas,
+    updateCommands(nextCommands) {
+      currentCommands = nextCommands;
+      if (canvas.isConnected) {
+        repaintNow();
+      }
+    },
+    cleanup() {
+      resizeObserver.disconnect();
+      if (paintRaf) {
+        cancelAnimationFrame(paintRaf);
+        paintRaf = 0;
+      }
+    },
+  };
+}
+
+async function renderCanvasStage(result, sequence) {
+  const commands = await canvasCommands(result, resolveCanvasInk());
+  if (sequence !== stageSequence || activeTab !== "canvas" || currentResult() !== result) {
+    return;
+  }
+  mountCanvas(result, commands);
+}
+
+/* Rendering pipeline */
+
 async function sha256Hex(bytes) {
   if (!globalThis.crypto?.subtle) {
     return null;
@@ -313,11 +943,40 @@ async function artifactMeta(bytes) {
   return { bytes: bytes.length, sha256: await sha256Hex(bytes) };
 }
 
+async function ensurePngFor(result) {
+  if (!result || result.error) {
+    return null;
+  }
+  if (!result.rgba) {
+    const currentEngine = await ensureEngine();
+    if (result.font && fontIds[result.font]) {
+      currentEngine.setDefaultMathFont(fontIds[result.font]);
+    }
+    result.rgba = currentEngine.renderRgba(result.source, result.opts, result.px);
+  }
+  return result.rgba;
+}
+
+async function ensurePdfFor(result) {
+  if (!result || result.error) {
+    return null;
+  }
+  if (!result.pdf) {
+    const currentEngine = await ensureEngine();
+    if (result.font && fontIds[result.font]) {
+      currentEngine.setDefaultMathFont(fontIds[result.font]);
+    }
+    result.pdf = currentEngine.renderPdf(result.source, result.opts, result.px);
+  }
+  return result.pdf;
+}
+
 async function computeExports(result) {
   const encoder = new TextEncoder();
   const exportsData = {};
   exportsData.svg = await artifactMeta(encoder.encode(result.svg));
-  exportsData.pdf = await artifactMeta(new Uint8Array(result.pdf));
+  const pdf = await ensurePdfFor(result);
+  exportsData.pdf = await artifactMeta(new Uint8Array(pdf));
   exportsData.mathml = await artifactMeta(encoder.encode(result.mathml));
   exportsData.commands = {
     items: result.commands.items.length,
@@ -356,7 +1015,6 @@ function setMode(mode) {
     button.setAttribute("aria-selected", String(button.dataset.mode === mode)),
   );
   tabs.forEach((tab) => tab.classList.toggle("hidden", tab.dataset.mode !== mode));
-  actionsBox.classList.toggle("hidden", mode !== "render");
   if (!tabs.some((tab) => tab.dataset.mode === mode && tab.dataset.tab === activeTab)) {
     activeTab = mode === "render" ? "svg" : "parse";
   }
@@ -391,14 +1049,14 @@ function updateStaleIndicator() {
   stageBadge.classList.remove("hidden");
 }
 
-function updateMetrics(result) {
+function updateMetrics() {
   const display = currentResult();
   if (!display) {
     metricsBox.textContent = "";
     return;
   }
   const parts = [];
-  if (result?.error) {
+  if (last?.error) {
     parts.push(lastGood ? "last valid result" : "input error");
   }
   parts.push(`format ${display.validate?.format || display.format}`);
@@ -421,6 +1079,14 @@ function updateMetrics(result) {
   metricsBox.textContent = parts.join(" · ");
 }
 
+function updateActions() {
+  const result = currentResult();
+  const valid = Boolean(result && !result.error && result.svg);
+  downloadSvgButton.disabled = !valid;
+  downloadPngButton.disabled = !valid;
+  downloadPdfButton.disabled = !valid;
+}
+
 async function updateStage() {
   if (!last) {
     return;
@@ -429,65 +1095,62 @@ async function updateStage() {
   const tab = activeTab;
   const result = currentResult();
   if (!result) {
+    resetStage();
     return;
   }
   if (DATA_TABS.has(tab)) {
+    const label = DATA_LABELS[tab] || "";
     if (tab === "capabilities") {
-      renderJsonStage(result.capabilities, "No capabilities available");
+      renderJsonStage(result.capabilities, "No capabilities available", label);
     } else if (tab === "validate") {
-      renderJsonStage(result.validate, "No validation report");
+      renderJsonStage(result.validate, "No validation report", label);
     } else if (tab === "fonts") {
       renderFontsStage(result.inspect);
     } else if (tab === "exports") {
-      if (!result.exports) {
-        renderTextStage("Computing exports and hashes...", true);
+      if (result.error || !result.svg || !result.commands) {
+        renderJsonStage(null, "No exports available for an invalid input", label);
+      } else if (!result.exports) {
+        renderMessageStage("Computing exports and hashes…");
         const exportsData = await computeExports(result);
         if (sequence === stageSequence && activeTab === "exports" && currentResult() === result) {
           result.exports = exportsData;
-          renderJsonStage(exportsData, "No exports available");
+          renderJsonStage(exportsData, "No exports available", label);
         }
       } else {
-        renderJsonStage(result.exports, "No exports available");
+        renderJsonStage(result.exports, "No exports available", label);
       }
     } else if (tab === "parse") {
-      renderJsonStage(result.parse, "Parse did not produce IR for this input");
+      renderJsonStage(result.parse, "Parse did not produce IR for this input", label);
     } else if (tab === "inspect") {
-      renderJsonStage(result.inspect, "Inspect did not produce a model for this input");
+      renderJsonStage(result.inspect, "Inspect did not produce a model for this input", label);
     } else if (tab === "measure") {
-      renderJsonStage(result.measure, "Measure did not produce metrics for this input");
+      renderJsonStage(result.measure, "Measure did not produce metrics for this input", label);
     }
     return;
   }
   if (last.error && !lastGood) {
-    stage.classList.remove("json-stage", "table-stage");
-    stage.replaceChildren();
+    resetStage();
     return;
   }
   if (tab === "svg") {
     renderSvgStage(result.svg);
   } else if (tab === "canvas") {
-    renderCanvasStage(result.commands);
+    await renderCanvasStage(result, sequence);
   } else if (tab === "png") {
     if (result.rgba) {
       renderPngStage(result.rgba);
     } else {
-      renderTextStage("Rendering PNG...");
-      const currentEngine = await ensureEngine();
+      renderMessageStage("Rendering PNG…");
+      const image = await ensurePngFor(result);
       if (sequence !== stageSequence || activeTab !== "png" || currentResult() !== result) {
         return;
       }
-      if (result.font && fontIds[result.font]) {
-        currentEngine.setDefaultMathFont(fontIds[result.font]);
+      if (image) {
+        renderPngStage(image);
       }
-      result.rgba = currentEngine.renderRgba(result.source, result.opts, result.px);
-      renderPngStage(result.rgba);
     }
-  } else if (tab === "pdf") {
-    renderTextStage(
-      `Vector PDF ready: ${result.pdf.length} bytes, ${result.pdf.length >= 1024 ? (result.pdf.length / 1024).toFixed(1) + " KiB" : result.pdf.length + " B"}.\nUse "Download PDF" to save it.`,
-    );
   } else if (tab === "mathml") {
-    renderTextStage(result.mathml);
+    renderCodeStage(result.mathml, "MathML Core");
   }
 }
 
@@ -509,7 +1172,6 @@ async function render() {
       const info = currentEngine.layout(source, opts);
       const svg = currentEngine.renderSvg(source, opts, px);
       const commands = currentEngine.sceneToCommands(source, opts, px);
-      const pdf = currentEngine.renderPdf(source, opts, px);
       const mathml = currentEngine.renderMathMl(source, opts);
       const parse = currentEngine.parse(source, format, opts);
       const inspect = currentEngine.inspect(source, format, opts);
@@ -519,12 +1181,12 @@ async function render() {
         info,
         svg,
         commands,
-        pdf,
         mathml,
         parse,
         inspect,
         measure,
         rgba: null,
+        pdf: null,
       };
     } catch (error) {
       result.error = error;
@@ -537,7 +1199,8 @@ async function render() {
       lastGood = result;
     }
     updateStaleIndicator();
-    updateMetrics(last);
+    updateMetrics();
+    updateActions();
     if (last.error) {
       setError(last.error);
     }
@@ -557,25 +1220,11 @@ async function render() {
       font: fontSelect.value,
     };
     updateStaleIndicator();
-    updateMetrics(last);
+    updateMetrics();
+    updateActions();
     setError(error);
     await updateStage();
   }
-}
-
-async function ensurePng() {
-  const result = currentResult();
-  if (!result || result.error) {
-    return null;
-  }
-  if (!result.rgba) {
-    const currentEngine = await ensureEngine();
-    if (result.font && fontIds[result.font]) {
-      currentEngine.setDefaultMathFont(fontIds[result.font]);
-    }
-    result.rgba = currentEngine.renderRgba(result.source, result.opts, result.px);
-  }
-  return result.rgba;
 }
 
 function toCanvas(image) {
@@ -617,39 +1266,46 @@ tabs.forEach((button) => {
   });
 });
 
-document.getElementById("download-svg").addEventListener("click", () => {
+downloadSvgButton.addEventListener("click", () => {
   const result = currentResult();
-  if (!result || result.error || !result.svg) return;
+  if (!result || result.error || !result.svg) {
+    return;
+  }
   download("formula.svg", new Blob([result.svg], { type: "image/svg+xml" }));
 });
-document.getElementById("download-png").addEventListener("click", async () => {
+downloadPngButton.addEventListener("click", async () => {
   const result = currentResult();
-  if (!result || result.error) return;
+  if (!result || result.error) {
+    return;
+  }
   try {
-    const image = await ensurePng();
-    if (!image) return;
+    const image = await ensurePngFor(result);
+    if (!image) {
+      return;
+    }
     const canvas = toCanvas(image);
     canvas.toBlob((blob) => {
-      if (blob) download("formula.png", blob);
+      if (blob) {
+        download("formula.png", blob);
+      }
     }, "image/png");
   } catch (error) {
     setError(error);
   }
 });
-document.getElementById("download-pdf").addEventListener("click", () => {
+downloadPdfButton.addEventListener("click", async () => {
   const result = currentResult();
-  if (!result || result.error || !result.pdf) return;
-  download("formula.pdf", new Blob([result.pdf], { type: "application/pdf" }));
-});
-document.getElementById("copy-mathml").addEventListener("click", async () => {
-  const result = currentResult();
-  if (!result || result.error || !result.mathml) return;
+  if (!result || result.error) {
+    return;
+  }
   try {
-    await navigator.clipboard.writeText(result.mathml);
-  } catch {
-    activeTab = "mathml";
-    tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.tab === "mathml")));
-    updateStage();
+    const pdf = await ensurePdfFor(result);
+    if (!pdf) {
+      return;
+    }
+    download("formula.pdf", new Blob([pdf], { type: "application/pdf" }));
+  } catch (error) {
+    setError(error);
   }
 });
 
