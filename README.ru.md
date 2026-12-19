@@ -7,7 +7,8 @@
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](Cargo.toml)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
-**TeX на входе, детерминированная Scene на выходе.** Mathwright это движок на Rust, который разбирает практическое подмножество TeX-математики в независимую от устройства **Scene v1** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
+**TeX на входе, детерминированная Scene на выходе.**
+Mathwright это движок на Rust, который разбирает практическое подмножество TeX-математики в независимую от устройства **Scene v1** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">

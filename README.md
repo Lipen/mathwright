@@ -7,7 +7,8 @@
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](Cargo.toml)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
-**TeX math in, deterministic Scene out.** Mathwright is a Rust engine that turns a practical TeX math subset into a device-independent **Scene v1** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
+**TeX math in, deterministic Scene out.**
+Mathwright is a Rust engine that turns a practical TeX math subset into a device-independent **Scene v1** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
