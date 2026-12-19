@@ -1,9 +1,10 @@
 name: CI
 
-# Master pushes and manual dispatches cover CI and Pages deployment with one run per published commit.
+# Pull requests run CI checks only, while master pushes and manual dispatches also drive Pages deployment.
 on:
   push:
     branches: [master]
+  pull_request:
   workflow_dispatch:
 
 concurrency:

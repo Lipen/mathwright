@@ -2,6 +2,7 @@
 
 The documentation site is built with Zensical and published to GitHub Pages by the `deploy` job in `.github/workflows/ci.yml`.
 The job runs on pushes to `master` and on manual `workflow_dispatch` runs from `master`, and only after all CI jobs pass.
+Pull request runs execute the CI jobs without the `deploy` job.
 
 ## One-time repository setup
 
