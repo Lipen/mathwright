@@ -3,6 +3,8 @@
 **English** | [Русский](README.ru.md)
 
 [![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/mathwright.svg)](https://crates.io/crates/mathwright)
+[![docs.rs](https://img.shields.io/docsrs/mathwright)](https://docs.rs/mathwright)
 [![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
