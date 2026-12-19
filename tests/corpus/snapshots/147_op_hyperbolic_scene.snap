@@ -1,0 +1,172 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 9.023333333333335,
+  "ascent": 0.9101999999999999,
+  "descent": 0.011,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 68,
+        "x": 0.0,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 80,
+        "x": 0.444,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 84,
+        "x": 0.944,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 73,
+        "x": 1.338,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 1.9500000000000002,
+        "y": 0.44399999999999995,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 2.466666666666667,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2615,
+        "x": 3.260888888888889,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 84,
+        "x": 4.261111111111112,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 74,
+        "x": 4.655111111111112,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 79,
+        "x": 4.933111111111112,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 73,
+        "x": 5.489111111111113,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 6.101111111111113,
+        "y": 0.44399999999999995,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 6.617777777777779,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 7.467555555555557,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 18,
+        "x": 8.523333333333335,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 15
+      },
+      "kind": "Row",
+      "tex": "\\cosh^2 x - \\sinh^2 x = 1"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 5.425133333333334,
+  "ascent": 1.4203999999999999,
+  "descent": 1.0687,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 3063,
+        "x": 0.0,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 152,
+        "x": 0.999,
+        "y": 1.111,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2615,
+        "x": 0.999,
+        "y": -1.061,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 152,
+        "x": 1.5436,
+        "y": -1.061,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1300,
+        "x": 2.4102666666666663,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2615,
+        "x": 2.932266666666666,
+        "y": 0.363,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 3.476866666666666,
+        "y": 0.363,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 3.9164666666666665,
+        "y": 0.6171,
+        "size": 0.5,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1299,
+        "x": 4.3331333333333335,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 4.853133333333334,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 10
+      },
+      "kind": "Row",
+      "tex": "\\int_{-\\infty}^{\\infty} e^{-x^2} \\, dx"
+    }
+  ]
+}

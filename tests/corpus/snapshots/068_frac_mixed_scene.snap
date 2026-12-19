@@ -1,0 +1,129 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 4.756,
+  "ascent": 1.2680000000000002,
+  "descent": 0.5880000000000001,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 18,
+        "x": 0.196,
+        "y": 0.5800000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 0.2,
+        "y_top": 0.37250000000000005,
+        "width": 0.5,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 0.2005,
+        "y": -0.5660000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2624,
+        "x": 1.1222222222222222,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 20,
+        "x": 1.8229444444444445,
+        "y": 0.6020000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 1.8224444444444445,
+        "y_top": 0.37250000000000005,
+        "width": 0.5,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 21,
+        "x": 1.8229444444444445,
+        "y": -0.577,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 2.800222222222222,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 20,
+        "x": 4.0565,
+        "y": 0.6020000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 4.056,
+        "y_top": 0.37250000000000005,
+        "width": 0.5,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 25,
+        "x": 4.0565,
+        "y": -0.5660000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 11
+      },
+      "kind": "Row",
+      "tex": "\\frac{1}{2} \\cdot \\frac{3}{4} = \\frac{3}{8}"
+    }
+  ]
+}

@@ -612,3 +612,114 @@ fn compressed_overlaps(parts: &[AssemblyPart], min_overlap: f64, excess: f64) ->
     }
     Some(overlaps)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn part(glyph: u32, start: f64, end: f64, advance: f64, extender: bool) -> AssemblyPart {
+        AssemblyPart {
+            glyph,
+            start_connector: start,
+            end_connector: end,
+            full_advance: advance,
+            extender,
+        }
+    }
+
+    #[test]
+    fn repeat_extenders_only_duplicates_extender_parts() {
+        let parts = vec![
+            part(1, 0.0, 0.1, 0.5, false),
+            part(2, 0.1, 0.1, 0.4, true),
+            part(3, 0.1, 0.0, 0.5, false),
+        ];
+        let repeated = repeat_extenders(&parts, 3);
+        assert_eq!(repeated.len(), 5);
+        assert_eq!(repeated[0].glyph, 1);
+        assert_eq!(repeated[1].glyph, 2);
+        assert_eq!(repeated[2].glyph, 2);
+        assert_eq!(repeated[3].glyph, 2);
+        assert_eq!(repeated[4].glyph, 3);
+    }
+
+    #[test]
+    fn default_overlap_is_bounded_by_min_connectors() {
+        // MathML Core section 5.3: the default overlap is the smallest of the minimum
+        // connector overlap and the two adjacent connector lengths.
+        let parts = vec![
+            part(1, 0.0, 0.2, 1.0, false),
+            part(2, 0.15, 0.3, 1.0, false),
+            part(3, 0.02, 0.0, 1.0, false),
+        ];
+        let overlaps = compressed_overlaps(&parts, 0.2, 0.0);
+        assert!(overlaps.is_none());
+        // Assembly height with default overlaps: 3.0 - (0.15 + 0.02) = 2.83.
+        let min_overlap: f64 = 0.2;
+        let mut baselines: Vec<f64> = vec![0.0];
+        let mut baseline: f64 = 0.0;
+        for index in 1..parts.len() {
+            let overlap = min_overlap
+                .min(parts[index - 1].end_connector)
+                .min(parts[index].start_connector);
+            assert!(overlap <= min_overlap);
+            assert!(overlap <= parts[index - 1].end_connector);
+            assert!(overlap <= parts[index].start_connector);
+            baseline += parts[index - 1].full_advance - overlap;
+            baselines.push(baseline);
+        }
+        assert!((baselines[1] - 0.85).abs() < 1e-12);
+        assert!((baselines[2] - 1.83).abs() < 1e-12);
+    }
+
+    #[test]
+    fn compressed_overlaps_absorbs_excess_up_to_connector_capacity() {
+        let parts = vec![
+            part(1, 0.0, 0.3, 1.0, false),
+            part(2, 0.3, 0.3, 1.0, true),
+            part(3, 0.3, 0.0, 1.0, false),
+        ];
+        let min_overlap: f64 = 0.2;
+        let default_height = |overlaps: Option<&[f64]>| -> f64 {
+            let mut baseline: f64 = 0.0;
+            let mut top: f64 = 0.0;
+            for index in 0..parts.len() {
+                if index > 0 {
+                    let overlap = overlaps
+                        .and_then(|values| values.get(index).copied())
+                        .unwrap_or_else(|| {
+                            min_overlap
+                                .min(parts[index - 1].end_connector)
+                                .min(parts[index].start_connector)
+                        });
+                    baseline += parts[index - 1].full_advance - overlap;
+                }
+                top = top.max(baseline + 1.0);
+            }
+            top
+        };
+        let full_height = default_height(None);
+        let excess = 0.1;
+        let overlaps = compressed_overlaps(&parts, min_overlap, excess).expect("overlaps");
+        assert_eq!(overlaps.len(), parts.len());
+        assert_eq!(overlaps[0], 0.0);
+        for index in 1..parts.len() {
+            assert!(overlaps[index] >= min_overlap);
+            assert!(overlaps[index] <= 0.3);
+        }
+        let compressed = default_height(Some(&overlaps));
+        assert!((full_height - compressed - excess).abs() < 1e-9);
+
+        let saturated = compressed_overlaps(&parts, min_overlap, 1.0).expect("overlaps");
+        assert!((saturated[1] - 0.3).abs() < 1e-9);
+        assert!((saturated[2] - 0.3).abs() < 1e-9);
+    }
+
+    #[test]
+    fn compressed_overlaps_ignores_zero_excess_and_single_part() {
+        let parts = vec![part(1, 0.0, 0.3, 1.0, false)];
+        assert!(compressed_overlaps(&parts, 0.2, 0.5).is_none());
+        let parts = vec![part(1, 0.0, 0.3, 1.0, false), part(2, 0.3, 0.0, 1.0, false)];
+        assert!(compressed_overlaps(&parts, 0.2, 0.0).is_none());
+    }
+}

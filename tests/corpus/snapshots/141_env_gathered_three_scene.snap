@@ -1,0 +1,112 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 2.3515555555555556,
+  "ascent": 1.5,
+  "descent": 1.5,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1296,
+        "x": 0.016999999999999904,
+        "y": 0.806,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 0.8237777777777777,
+        "y": 0.806,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1297,
+        "x": 1.8795555555555556,
+        "y": 0.806,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1298,
+        "x": 0.014000000000000012,
+        "y": -0.23899999999999988,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 0.7247777777777777,
+        "y": -0.23899999999999988,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1299,
+        "x": 1.7805555555555557,
+        "y": -0.23899999999999988,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1300,
+        "x": -0.02299999999999991,
+        "y": -1.295,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 0.720777777777778,
+        "y": -1.295,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1301,
+        "x": 1.7765555555555557,
+        "y": -1.295,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 9
+      },
+      "kind": "Row",
+      "tex": "\\begin{gathered} a = b \\\\ c = d \\\\ e = f \\end{gathered}"
+    }
+  ]
+}

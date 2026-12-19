@@ -1,0 +1,8 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: svg
+---
+<svg xmlns="http://www.w3.org/2000/svg" width="16.344" height="16.512" viewBox="0 0 16.344 16.512" role="img" aria-label="\mathsf{T}">
+<title>\mathsf{T}</title>
+<path d="M15.456 1.56 L15.456 0 L0.864 0 L0.864 1.56 L4.08 1.56 C4.368 1.56 4.656 1.536 4.944 1.536 L7.104 1.536 L7.104 16.512 L9.24 16.512 L9.24 1.536 L11.376 1.536 C11.664 1.536 11.952 1.56 12.24 1.56 Z" fill="currentColor"/>
+</svg>

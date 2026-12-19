@@ -1,0 +1,82 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 1.601,
+  "ascent": 0.825,
+  "descent": 0.022,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1272,
+        "x": 0.0,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1273,
+        "x": 0.76,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1861,
+        "x": 0.013000000000000012,
+        "y": 0.5549999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1862,
+        "x": 0.4866666666666667,
+        "y": 0.5549999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1862,
+        "x": 0.7903333333333334,
+        "y": 0.5549999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1863,
+        "x": 1.0940000000000003,
+        "y": 0.5549999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 6
+      },
+      "kind": "Row",
+      "tex": "\\overleftarrow{CD}"
+    }
+  ]
+}

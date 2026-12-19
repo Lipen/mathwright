@@ -165,6 +165,7 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("rightarrow", "→"),
     ("rightleftharpoons", "⇌"),
     ("rvert", "|"),
+    ("setminus", "∖"),
     ("sigma", "σ"),
     ("sim", "∼"),
     ("simeq", "≃"),

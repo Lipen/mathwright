@@ -1,0 +1,141 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 5.591377777777778,
+  "ascent": 1.4070999999999998,
+  "descent": 1.0639,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4190,
+        "x": 0.0,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 0.8077777777777778,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 18,
+        "x": 2.1095555555555556,
+        "y": 0.5800000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 2.063555555555556,
+        "y_top": 0.37250000000000005,
+        "width": 0.6,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1309,
+        "x": 2.063555555555556,
+        "y": -0.34199999999999997,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 3074,
+        "x": 3.0707166666666668,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1309,
+        "x": 3.5827166666666663,
+        "y": 1.0977,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1304,
+        "x": 3.0484222222222224,
+        "y": -1.0562,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 3.4843666666666664,
+        "y": -1.0562,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 18,
+        "x": 4.223411111111111,
+        "y": -1.0562,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 4.721877777777778,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1304,
+        "x": 5.349877777777778,
+        "y": -0.247,
+        "size": 0.7,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 12
+      },
+      "kind": "Row",
+      "tex": "\\mu = \\frac{1}{n} \\sum_{i=1}^{n} x_i"
+    }
+  ]
+}

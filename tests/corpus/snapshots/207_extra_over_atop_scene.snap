@@ -1,0 +1,82 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 2.5804444444444443,
+  "ascent": 1.057,
+  "descent": 0.697,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1296,
+        "x": 0.18699999999999983,
+        "y": 0.36300000000000004,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 12,
+        "x": 0.9382222222222221,
+        "y": 0.36300000000000004,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1297,
+        "x": 1.9384444444444444,
+        "y": 0.36300000000000004,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1298,
+        "x": 0.18399999999999994,
+        "y": -0.614,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 12,
+        "x": 0.8392222222222221,
+        "y": -0.614,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1299,
+        "x": 1.8394444444444444,
+        "y": -0.614,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 6
+      },
+      "kind": "Row",
+      "tex": "{a + b \\atop c + d}"
+    }
+  ]
+}

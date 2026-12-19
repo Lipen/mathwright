@@ -1,0 +1,162 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 4.579777777777777,
+  "ascent": 1.2066,
+  "descent": 1.2066,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1301,
+        "x": 0.0,
+        "y": 0.37739999999999996,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 9,
+        "x": 0.552,
+        "y": 0.37739999999999996,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 0.9410000000000001,
+        "y": 0.37739999999999996,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 10,
+        "x": 1.513,
+        "y": 0.37739999999999996,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 2.452,
+        "y": 0.37739999999999996,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 3.5077777777777777,
+        "y": 0.37739999999999996,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 4.135777777777777,
+        "y": 0.7404,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1302,
+        "x": 0.07499999999999996,
+        "y": -0.9586000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 9,
+        "x": 0.5519999999999999,
+        "y": -0.9586000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 0.941,
+        "y": -0.9586000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 10,
+        "x": 1.513,
+        "y": -0.9586000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 2.452,
+        "y": -0.9586000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 3.5077777777777777,
+        "y": -0.9586000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 4.007777777777777,
+        "y": -0.9586000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 14
+      },
+      "kind": "Row",
+      "tex": "\\begin{array}{rl} f(x) & = x^2 \\\\ g(x) & = 2x \\end{array}"
+    }
+  ]
+}

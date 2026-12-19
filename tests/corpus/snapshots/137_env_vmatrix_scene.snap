@@ -1,0 +1,82 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 2.2550000000000003,
+  "ascent": 1.042,
+  "descent": 1.042,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2698,
+        "x": 0.0,
+        "y": -0.25,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1296,
+        "x": 0.3235,
+        "y": 0.18100000000000005,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1297,
+        "x": 1.4360000000000002,
+        "y": 0.18100000000000005,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1298,
+        "x": 0.35700000000000004,
+        "y": -0.8639999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1299,
+        "x": 1.3890000000000002,
+        "y": -0.8639999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2698,
+        "x": 1.977,
+        "y": -0.25,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 6
+      },
+      "kind": "Row",
+      "tex": "\\begin{vmatrix} a & b \\\\ c & d \\end{vmatrix}"
+    }
+  ]
+}
