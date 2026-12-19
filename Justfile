@@ -61,23 +61,35 @@ check-all: check clippy-viewer pdf-smoke
 
 # Render TeX to SVG.
 [group('render')]
+[positional-arguments]
 svg tex out="formula.svg" *flags:
-    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --svg '{{ out }}' {{ flags }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec cargo run --locked -q -p mathwright-cli -- render "$1" --svg "$2" "${@:3}"
 
 # Render TeX to PNG.
 [group('render')]
+[positional-arguments]
 png tex out="formula.png" *flags:
-    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --png '{{ out }}' {{ flags }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec cargo run --locked -q -p mathwright-cli -- render "$1" --png "$2" "${@:3}"
 
 # Render TeX to vector PDF.
 [group('render')]
+[positional-arguments]
 pdf tex out="formula.pdf" *flags:
-    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --pdf '{{ out }}' {{ flags }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec cargo run --locked -q -p mathwright-cli -- render "$1" --pdf "$2" "${@:3}"
 
 # Render TeX to MathML.
 [group('render')]
+[positional-arguments]
 mathml tex out="formula.mml" *flags:
-    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --mathml '{{ out }}' {{ flags }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec cargo run --locked -q -p mathwright-cli -- render "$1" --mathml "$2" "${@:3}"
 
 # Render a sample formula to PDF and validate it with qpdf.
 [group('render')]
