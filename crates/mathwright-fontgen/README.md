@@ -2,6 +2,12 @@
 
 Independent JSON oracle generator for OpenType math fonts.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v">
+</picture>
+
 The generator reads a font directly through read-fonts and skrifa and emits raw `MATH` constants, glyph metrics, variants, assemblies and sample outlines in `em`.
 It intentionally does not depend on `mathwright-font`, so it serves as an independent oracle in tests.
 

@@ -16,6 +16,10 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 The page automatically wraps the formula with 8 points of padding.
 Use `--scene` or `--mathml` together with `--pdf` to export the same layout in other forms.
 
+<figure class="mw-formula" markdown>
+![Rendered formula: fraction a plus b over c equals square root of x squared plus y squared](../assets/examples/quadratic-v2.svg)
+</figure>
+
 ## From Rust
 
 ```rust

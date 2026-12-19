@@ -15,9 +15,9 @@
 Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath into canonical Math IR, lays it out with OpenType MATH into a device-independent **Scene** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/formula-light.svg">
-  <img src="docs/assets/readme/formula-light.svg" alt="Rendered formula: sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6" width="420">
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/formula-light.svg" alt="Rendered formula: sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6" width="420">
 </picture>
 
 ## Why Mathwright
@@ -31,6 +31,19 @@ Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath
 - **Small and embeddable**: the core ships as a Rust API, C ABI, WASM package and OpenHarmony N-API module, with the browser bundle under the CI size gate.
 - **Accessible by default**: MathML Core is emitted from the expression tree, while SVG carries a title, `role="img"` and `aria-label`.
 - **Verified against a corpus**: 218 formulas and 32 expected error cases run through golden Scene and SVG snapshots, pixel goldens, PDF checks and subset font verification.
+
+## Rendered output
+
+Every formula below is a path-only SVG rendered by Mathwright with the bundled Latin Modern Math font.
+
+| Rendered output | TeX source |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared"></picture> | `\frac{a+b}{c} = \sqrt{x^2 + y^2}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Rendered formula: binomial coefficient n choose k equals n factorial over k factorial times n minus k factorial"></picture> | `\binom{n}{k} = \frac{n!}{k!(n-k)!}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Rendered formula: two by two matrix with entries a, b, c, d in parentheses"></picture> | `\begin{pmatrix} a & b \\ c & d \end{pmatrix}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Rendered formula: integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2"></picture> | `\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1"></picture> | `\lim_{x \to 0} \frac{\sin x}{x} = 1` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v"></picture> | `\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}` |
 
 ## Pipeline
 
@@ -162,6 +175,8 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 The browser bundle stays within the CI gate of 2.5 MiB raw and 800 KiB gzip.
 Open the [live Playground](https://lipen.github.io/mathwright/playground/) or run `just web-demo` for the same interactive playground locally.
 See [render on the web](https://lipen.github.io/mathwright/how-to/render-on-the-web/) for API details.
+
+<a href="https://lipen.github.io/mathwright/playground/"><img src="https://lipen.github.io/mathwright/assets/readme/playground.png" alt="Mathwright Playground rendering a fraction and radical with SVG output selected" width="760"></a>
 
 ### Desktop viewer
 

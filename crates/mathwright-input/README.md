@@ -2,6 +2,12 @@
 
 Input frontends and the shared frontend contract for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
+</picture>
+
 The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core and UnicodeMath.
 Every adapter lowers input to the canonical `MathIrDocument` and reports explicit losses without touching fonts, layout, Scene or platform hosts.
 

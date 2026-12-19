@@ -21,6 +21,10 @@ Open `/tmp/formula.svg` in a browser.
 The SVG is self-contained and uses only `<path>` and `<rect>` elements.
 Text is never emitted as `<text>`, so viewer fonts cannot change the layout.
 
+<figure class="mw-formula" markdown>
+![Rendered formula: fraction a plus b over c equals square root of x squared plus y squared](../assets/examples/quadratic-v2.svg)
+</figure>
+
 ## 3. Render a raster image
 
 ```sh
@@ -29,6 +33,10 @@ cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{
 
 The PNG is produced by tiny-skia through the raster backend.
 The same Scene can be rendered at any size without repeating layout.
+
+<figure class="mw-formula" markdown>
+![Rendered formula: sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6](../assets/examples/sum-v2.svg)
+</figure>
 
 ## 4. Export MathML, PDF and Scene data
 

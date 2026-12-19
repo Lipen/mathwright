@@ -2,6 +2,12 @@
 
 tiny-skia raster backend for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
+</picture>
+
 `RasterBackend` renders Scene v1 into an RGBA buffer with anti-aliasing and enforces explicit pixel limits.
 Output is straight RGBA by default or premultiplied RGBA when requested for OpenHarmony `PixelMap` interop.
 The optional `png` feature enables `encode_png`.

@@ -45,6 +45,10 @@ for warning in &output.warnings {
 The cache key is the TeX text, display flag, font fingerprint and layout version.
 Scale and color are not part of the key because Scene coordinates are in `em`.
 
+<figure class="mw-formula" markdown>
+![Rendered formula: limit as x approaches 0 of sin x over x equals 1](../assets/examples/limit-v2.svg)
+</figure>
+
 ## Render with a backend
 
 ```rust

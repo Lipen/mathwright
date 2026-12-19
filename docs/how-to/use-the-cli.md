@@ -14,6 +14,10 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 All outputs share one parse and layout pass.
 Use `--json` to print width, ascent, descent, item count, diagnostics and losses instead of writing SVG to stdout.
 
+<figure class="mw-formula" markdown>
+![Rendered formula: fraction a plus b over c equals square root of x squared plus y squared](../assets/examples/quadratic-v2.svg)
+</figure>
+
 ## Use another input format
 
 `--format` selects `tex`, `ast-json`, `mathml`, `unicodemath` or explicit `auto` detection.

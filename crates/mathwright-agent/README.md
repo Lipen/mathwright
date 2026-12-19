@@ -2,6 +2,12 @@
 
 Agent-first response envelopes, artifacts, hashing and shared operations for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1">
+</picture>
+
 `ResponseEnvelope` implements the stable `agent-response/1` JSON contract with `ok`, diagnostics, artifact metadata and engine identity.
 Artifact metadata records kind, format, byte size and exact SHA-256, so callers can verify outputs deterministically.
 `render_artifacts` parses and lays out once and renders every requested artifact from that same Scene.

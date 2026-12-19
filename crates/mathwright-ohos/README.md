@@ -2,6 +2,12 @@
 
 OpenHarmony N-API adapter for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Rendered formula: integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2">
+</picture>
+
 The module name is `mathwright_ohos` and the built shared library is `libmathwright_ohos.so`.
 `MathwrightEngine` exposes font registration, layout, SVG, straight RGBA, PNG data URI, Canvas commands, parsing, inspection, measurement, validation and capabilities to ArkTS.
 Errors are returned as N-API errors whose message starts with `MW:<code>:` and may include `@<offset>` before the colon.

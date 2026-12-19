@@ -15,9 +15,9 @@
 Mathwright это движок на Rust, который разбирает TeX, AST JSON, MathML Core или UnicodeMath в канонический Math IR, выполняет layout по OpenType MATH в независимую от устройства **Scene** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/formula-light.svg">
-  <img src="docs/assets/readme/formula-light.svg" alt="Отрендеренная формула: сумма i в квадрате от i равно 1 до n равна n умножить на n плюс 1 умножить на 2n плюс 1 делить на 6" width="420">
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/formula-light.svg" alt="Отрендеренная формула: сумма i в квадрате от i равно 1 до n равна n умножить на n плюс 1 умножить на 2n плюс 1 делить на 6" width="420">
 </picture>
 
 ## Зачем
@@ -30,6 +30,19 @@ Mathwright это движок на Rust, который разбирает TeX,
 - **Встраивается куда угодно**: Rust, C ABI, CLI, WASI, браузерный WASM, Node.js WASM, Node.js N-API и OpenHarmony N-API используют один движок и коды ошибок, а браузерный бандл проходит CI-гейт размера.
 - **Доступность**: MathML Core строится из дерева выражений, а SVG получает `title`, `role="img"` и `aria-label`.
 - **Проверка на корпусе**: 218 формул и 32 ожидаемых ошибочных случая проходят через golden-снимки Scene и SVG, пиксельные golden-тесты, проверки PDF и сверку подмножеств шрифтов.
+
+## Примеры рендера
+
+Каждая формула ниже это path-only SVG, отрендеренный Mathwright со встроенным шрифтом Latin Modern Math.
+
+| Результат рендера | Исходник TeX |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Отрендеренная формула: дробь a плюс b делить на c равна корню из x в квадрате плюс y в квадрате"></picture> | `\frac{a+b}{c} = \sqrt{x^2 + y^2}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент из n по k равен n факториал делить на k факториал умножить на n минус k факториал"></picture> | `\binom{n}{k} = \frac{n!}{k!(n-k)!}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Отрендеренная формула: матрица два на два с элементами a, b, c, d в скобках"></picture> | `\begin{pmatrix} a & b \\ c & d \end{pmatrix}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Отрендеренная формула: интеграл от 0 до бесконечности e в степени минус x в квадрате dx равен корню из pi делить на 2"></picture> | `\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Отрендеренная формула: предел при x стремящемся к 0 от sin x делить на x равен 1"></picture> | `\lim_{x \to 0} \frac{\sin x}{x} = 1` |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg"><img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Отрендеренная формула: R в степени n отображается в C и f с шапочкой равно вектору v"></picture> | `\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}` |
 
 ## Конвейер
 
@@ -162,6 +175,8 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 Браузерный бандл укладывается в CI-гейт 2.5 MiB raw и 800 KiB gzip.
 Откройте [живую песочницу](https://lipen.github.io/mathwright/playground/) или запустите `just web-demo` локально.
 Подробности в [руководстве по рендерингу на веб](https://lipen.github.io/mathwright/how-to/render-on-the-web/).
+
+<a href="https://lipen.github.io/mathwright/playground/"><img src="https://lipen.github.io/mathwright/assets/readme/playground.png" alt="Песочница Mathwright с отрендеренной дробью и корнем и выбранным SVG-выводом" width="760"></a>
 
 ### Desktop-просмотрщик
 

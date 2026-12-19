@@ -2,6 +2,12 @@
 
 OpenType MATH font provider for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v">
+</picture>
+
 The crate isolates every binary font format detail behind read-fonts, skrifa and harfrust.
 It exposes glyph ids, `em` metrics, `MATH` constants, stretchy constructions, shaped text and typed `PathCmd` outlines to layout and renderers.
 No system font fallback is used for math glyphs, and a missing glyph is reported as `MissingGlyph`.

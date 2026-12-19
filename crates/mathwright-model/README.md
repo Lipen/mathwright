@@ -2,6 +2,12 @@
 
 Public virtual model, block geometry and font metrics contract for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v">
+</picture>
+
 `VirtualModel` describes layout blocks and their geometry in `em` without exposing glyph ids, pixels or the internal Scene.
 `FontMetricsReport` reports public font capabilities and coverage independently of rendering backends.
 Both types validate their invariants and support JSON serialization for inspection and tooling.

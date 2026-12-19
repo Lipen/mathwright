@@ -2,6 +2,12 @@
 
 Input frontend integration, layout engine and `Engine` facade for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
+</picture>
+
 This crate parses input into canonical Math IR, lays it out with OpenType MATH through `mathwright-font` and produces a Scene in `em`.
 It also owns resource limits, the layout cache, inspection, measurements, verification, capabilities and MathML Core export.
 

@@ -22,6 +22,10 @@ Scale and host color live in render options, so a cached Scene can be repainted 
 SVG and PDF outputs contain only glyph paths, rectangles and stroked paths with optional fill or stroke.
 No `<text>` element, embedded font or external reference is emitted, so viewers cannot substitute a different font.
 
+<figure class="mw-formula" markdown>
+![Rendered formula: two by two matrix with entries a, b, c, d in parentheses](../assets/examples/matrix-v2.svg)
+</figure>
+
 ## Why path-only vector output first
 
 Glyph outlines are already available from Skrifa for rasterization.

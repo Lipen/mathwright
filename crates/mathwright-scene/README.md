@@ -2,6 +2,12 @@
 
 Scene v1, the device-independent math layout contract for Mathwright.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/formula-light.svg" alt="Rendered formula: sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6">
+</picture>
+
 A `Scene` is the only contract between layout and render backends.
 It stores glyph ids, rules and vector paths in `em` units of the base font size with the baseline at `y = 0`.
 Layout never depends on scale or color, because backends choose `px_per_em` and substitute a default color wherever an item has no explicit color.

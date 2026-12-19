@@ -1,3 +1,26 @@
+/* Standalone rendered formula card on documentation pages. */
+.mw-formula {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--md-primary-fg-color) 4%, var(--md-default-bg-color));
+}
+.mw-formula p {
+  margin: 0;
+}
+.mw-formula img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  filter: brightness(0) opacity(0.86);
+}
+[data-md-color-scheme="slate"] .mw-formula img {
+  filter: none;
+}
+
 /* Header title behaves as a home link. */
 a.md-header__title {
   display: block;
