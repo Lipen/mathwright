@@ -81,12 +81,13 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 - `setDefaultMathFont(id)` selects the default math font.
 - `capabilities()` returns the host capabilities document.
 - `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)` accept `tex`, `ast-json`, `mathml`, `unicodemath` or `auto`.
-- `layout(tex, { display })` returns `{ width, ascent, descent }` in `em`.
-- `sceneToCommands(tex, { display }, pxPerEm)` returns `{ width, height, items }`.
-- `renderSvg(tex, { display }, pxPerEm)` returns a complete SVG string.
-- `renderRgba(tex, { display }, pxPerEm)` returns `{ width, height, data }` with an `ArrayBuffer` of straight RGBA bytes.
-- `renderPdf(tex, { display }, ptPerEm)` returns a `Uint8Array` containing a vector PDF document.
-- `renderMathMl(tex, { display })` returns a MathML Core `<math>` string.
+- `layout(input, { display, format })` returns `{ width, ascent, descent }` in `em`.
+- `sceneToCommands(input, { display, format }, pxPerEm)` returns `{ width, height, items }`.
+- `renderSvg(input, { display, format }, pxPerEm)` returns a complete SVG string.
+- `renderRgba(input, { display, format }, pxPerEm)` returns `{ width, height, data }` with an `ArrayBuffer` of straight RGBA bytes.
+- `renderPdf(input, { display, format }, ptPerEm)` returns a `Uint8Array` containing a vector PDF document.
+- `renderMathMl(input, { display, format })` returns a MathML Core `<math>` string.
+Render options accept `format` with values `tex`, `unicodemath`, `mathml`, `ast-json` or `auto`, defaulting to `tex`.
 
 The module also exports `version()` returning the crate version.
 Commands items have `d`, `fill`, `stroke` and optional `strokeWidth`.

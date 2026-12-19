@@ -1,20 +1,74 @@
 import init, { MathwrightEngine } from "./pkg/mathwright_wasm.js";
 
-const texInput = document.getElementById("tex");
+const assetBase = new URL(".", import.meta.url);
+
+const sourceInput = document.getElementById("source");
+const formatSelect = document.getElementById("format");
 const displayInput = document.getElementById("display");
 const sizeInput = document.getElementById("size");
 const fontSelect = document.getElementById("font");
 const stage = document.getElementById("stage");
 const metricsBox = document.getElementById("metrics");
 const errorBox = document.getElementById("error");
+const samplesBox = document.getElementById("samples");
 const tabs = Array.from(document.querySelectorAll("#tabs button"));
-const samples = Array.from(document.querySelectorAll("#samples button"));
+
+const AST_SAMPLE = JSON.stringify(
+  {
+    input_schema: "ast-json/1",
+    display: true,
+    expression: {
+      id: 0,
+      kind: {
+        type: "row",
+        children: [
+          { id: 1, kind: { type: "identifier", text: "x", variant: "italic", role: "ordinary" } },
+          { id: 2, kind: { type: "operator", symbol: "+", variant: "normal", role: "binary" } },
+          { id: 3, kind: { type: "number", text: "1", variant: "normal", role: "ordinary" } },
+        ],
+      },
+    },
+    metadata: { display: true },
+  },
+  null,
+  2,
+);
+
+const SAMPLES = [
+  { label: "TeX fraction", format: "tex", input: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}" },
+  { label: "TeX sum", format: "tex", input: "\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}" },
+  { label: "TeX matrix", format: "tex", input: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}" },
+  { label: "TeX limit", format: "tex", input: "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1" },
+  { label: "TeX integral", format: "tex", input: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}" },
+  { label: "TeX styles", format: "tex", input: "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\widehat{f} = \\vec{v}" },
+  { label: "UnicodeMath root", format: "unicodemath", input: "√(x² + y²)" },
+  { label: "UnicodeMath fraction", format: "unicodemath", input: "{a+b}/c = d" },
+  { label: "UnicodeMath matrix", format: "unicodemath", input: "■(a&b@c&d)" },
+  { label: "MathML fraction", format: "mathml", input: "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>" },
+  { label: "AST JSON", format: "ast-json", input: AST_SAMPLE },
+  { label: "Error sample", format: "tex", input: "\\frac{" },
+];
+
+const DATA_TABS = new Set(["parse", "inspect", "measure", "validate", "capabilities"]);
 
 let engine = null;
 let fontIds = {};
 let activeTab = "svg";
 let last = null;
 let renderSequence = 0;
+let stageSequence = 0;
+
+for (const sample of SAMPLES) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = sample.label;
+  button.addEventListener("click", () => {
+    formatSelect.value = sample.format;
+    sourceInput.value = sample.input;
+    render();
+  });
+  samplesBox.appendChild(button);
+}
 
 async function ensureEngine() {
   if (engine) {
@@ -23,13 +77,14 @@ async function ensureEngine() {
   await init();
   const instance = new MathwrightEngine();
   const fonts = [
-    ["latinmodern", "LM Math", "./fonts/latinmodern-math.otf"],
-    ["stix", "STIX Two Math", "./fonts/STIXTwoMath-Regular.otf"],
+    ["latinmodern", "LM Math", "fonts/latinmodern-math.otf"],
+    ["stix", "STIX Two Math", "fonts/STIXTwoMath-Regular.otf"],
   ];
-  for (const [key, name, url] of fonts) {
+  for (const [key, name, path] of fonts) {
+    const url = new URL(path, assetBase);
     const response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`cannot load ${url}, serve the repository root over HTTP`);
+      throw new Error(`cannot load ${url}: HTTP ${response.status}`);
     }
     const data = new Uint8Array(await response.arrayBuffer());
     fontIds[key] = instance.registerFont(name, data);
@@ -40,7 +95,10 @@ async function ensureEngine() {
 }
 
 function options() {
-  return { display: displayInput.checked };
+  return {
+    display: displayInput.checked,
+    format: formatSelect.value,
+  };
 }
 
 function pxPerEm() {
@@ -56,6 +114,9 @@ function setError(error) {
   const parts = [error?.name || "Error"];
   if (error?.code !== undefined) {
     parts.push(`code ${error.code}`);
+  }
+  if (error?.kind !== undefined) {
+    parts.push(String(error.kind));
   }
   if (error?.offset !== undefined) {
     parts.push(`offset ${error.offset}`);
@@ -75,11 +136,13 @@ function download(name, blob) {
 }
 
 function renderSvgStage(svg) {
+  stage.classList.remove("json-stage");
   stage.innerHTML = svg;
   stage.style.color = "var(--ink)";
 }
 
 function renderCanvasStage(commands) {
+  stage.classList.remove("json-stage");
   const canvas = document.createElement("canvas");
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.max(1, Math.ceil(commands.width * dpr));
@@ -105,6 +168,7 @@ function renderCanvasStage(commands) {
 }
 
 function renderPngStage(image) {
+  stage.classList.remove("json-stage");
   const canvas = document.createElement("canvas");
   canvas.width = image.width;
   canvas.height = image.height;
@@ -119,42 +183,88 @@ function renderPngStage(image) {
   return canvas;
 }
 
-function renderTextStage(text) {
+function renderTextStage(text, json = false) {
+  stage.classList.toggle("json-stage", json);
   const pre = document.createElement("pre");
   pre.textContent = text;
   stage.replaceChildren(pre);
+}
+
+function renderJsonStage(value, fallback) {
+  if (value === null || value === undefined) {
+    renderTextStage(fallback, true);
+    return;
+  }
+  renderTextStage(JSON.stringify(value, null, 2), true);
+}
+
+function updateMetrics(result) {
+  const parts = [`format ${result.validate?.format || result.format}`];
+  if (result.info) {
+    parts.push(
+      `width ${result.info.width.toFixed(3)} em`,
+      `ascent ${result.info.ascent.toFixed(3)} em`,
+      `descent ${result.info.descent.toFixed(3)} em`,
+    );
+  }
+  if (result.commands) {
+    parts.push(`${result.commands.items.length} draw commands`);
+  }
+  if (result.inspect?.losses?.length) {
+    parts.push(`${result.inspect.losses.length} losses`);
+  }
+  if (result.validate?.diagnostics?.length) {
+    parts.push(`${result.validate.diagnostics.length} diagnostics`);
+  }
+  metricsBox.textContent = parts.join(" · ");
 }
 
 async function updateStage() {
   if (!last) {
     return;
   }
-  const sequence = ++renderSequence;
-  const { svg, commands, rgba, pdf, mathml } = last;
-  if (activeTab === "svg") {
-    renderSvgStage(svg);
-  } else if (activeTab === "canvas") {
-    renderCanvasStage(commands);
-  } else if (activeTab === "png") {
-    if (rgba) {
-      renderPngStage(rgba);
+  const sequence = ++stageSequence;
+  const tab = activeTab;
+  if (DATA_TABS.has(tab)) {
+    if (tab === "capabilities") {
+      renderJsonStage(last.capabilities, "No capabilities available");
+    } else if (tab === "validate") {
+      renderJsonStage(last.validate, "No validation report");
+    } else if (tab === "parse") {
+      renderJsonStage(last.parse, "Parse did not produce IR for this input");
+    } else if (tab === "inspect") {
+      renderJsonStage(last.inspect, "Inspect did not produce a model for this input");
+    } else if (tab === "measure") {
+      renderJsonStage(last.measure, "Measure did not produce metrics for this input");
+    }
+    return;
+  }
+  if (last.error) {
+    stage.classList.remove("json-stage");
+    stage.replaceChildren();
+    return;
+  }
+  if (tab === "svg") {
+    renderSvgStage(last.svg);
+  } else if (tab === "canvas") {
+    renderCanvasStage(last.commands);
+  } else if (tab === "png") {
+    if (last.rgba) {
+      renderPngStage(last.rgba);
     } else {
       renderTextStage("Rendering PNG...");
-      const engine = await ensureEngine();
-      const opts = options();
-      last.rgba = engine.renderRgba(texInput.value, opts, pxPerEm());
-      if (sequence === renderSequence && activeTab === "png") {
+      const currentEngine = await ensureEngine();
+      last.rgba = currentEngine.renderRgba(sourceInput.value, options(), pxPerEm());
+      if (sequence === stageSequence && activeTab === "png") {
         renderPngStage(last.rgba);
       }
     }
-  } else if (activeTab === "pdf") {
-    if (pdf) {
-      renderTextStage(
-        `Vector PDF ready: ${pdf.length} bytes, ${pdf.length >= 1024 ? (pdf.length / 1024).toFixed(1) + " KiB" : pdf.length + " B"}.\nUse "Download PDF" to save it.`,
-      );
-    }
-  } else if (activeTab === "mathml") {
-    renderTextStage(mathml);
+  } else if (tab === "pdf") {
+    renderTextStage(
+      `Vector PDF ready: ${last.pdf.length} bytes, ${last.pdf.length >= 1024 ? (last.pdf.length / 1024).toFixed(1) + " KiB" : last.pdf.length + " B"}.\nUse "Download PDF" to save it.`,
+    );
+  } else if (tab === "mathml") {
+    renderTextStage(last.mathml);
   }
 }
 
@@ -162,23 +272,47 @@ async function render() {
   clearError();
   const sequence = ++renderSequence;
   try {
-    const engine = await ensureEngine();
+    const currentEngine = await ensureEngine();
     const opts = options();
     const px = pxPerEm();
-    engine.setDefaultMathFont(fontIds[fontSelect.value] ?? fontIds.latinmodern);
-    const tex = texInput.value;
-    const info = engine.layout(tex, opts);
-    const svg = engine.renderSvg(tex, opts, px);
-    const commands = engine.sceneToCommands(tex, opts, px);
-    const pdf = engine.renderPdf(tex, opts, px);
-    const mathml = engine.renderMathMl(tex, opts);
+    currentEngine.setDefaultMathFont(fontIds[fontSelect.value] ?? fontIds.latinmodern);
+    const source = sourceInput.value;
+    const format = formatSelect.value;
+    const validate = currentEngine.validate(source, format);
+    const capabilities = currentEngine.capabilities();
+    let result = { format, validate, capabilities, error: null };
+    try {
+      const info = currentEngine.layout(source, opts);
+      const svg = currentEngine.renderSvg(source, opts, px);
+      const commands = currentEngine.sceneToCommands(source, opts, px);
+      const pdf = currentEngine.renderPdf(source, opts, px);
+      const mathml = currentEngine.renderMathMl(source, opts);
+      const parse = currentEngine.parse(source, format, opts);
+      const inspect = currentEngine.inspect(source, format, opts);
+      const measure = currentEngine.measure(source, format, opts);
+      result = {
+        ...result,
+        info,
+        svg,
+        commands,
+        pdf,
+        mathml,
+        parse,
+        inspect,
+        measure,
+        rgba: null,
+      };
+    } catch (error) {
+      result.error = error;
+    }
     if (sequence !== renderSequence) {
       return;
     }
-    last = { svg, commands, pdf, mathml, rgba: null };
-    metricsBox.textContent =
-      `width ${info.width.toFixed(3)} em · ascent ${info.ascent.toFixed(3)} em · ` +
-      `descent ${info.descent.toFixed(3)} em · ${commands.items.length} draw commands`;
+    last = result;
+    updateMetrics(last);
+    if (last.error) {
+      setError(last.error);
+    }
     await updateStage();
   } catch (error) {
     if (sequence !== renderSequence) {
@@ -192,12 +326,12 @@ async function render() {
 }
 
 async function ensurePng() {
-  if (!last) {
+  if (!last || last.error) {
     return null;
   }
   if (!last.rgba) {
-    const engine = await ensureEngine();
-    last.rgba = engine.renderRgba(texInput.value, options(), pxPerEm());
+    const currentEngine = await ensureEngine();
+    last.rgba = currentEngine.renderRgba(sourceInput.value, options(), pxPerEm());
   }
   return last.rgba;
 }
@@ -212,20 +346,15 @@ function toCanvas(image) {
 }
 
 document.getElementById("render").addEventListener("click", render);
-texInput.addEventListener("keydown", (event) => {
+sourceInput.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     render();
   }
 });
+formatSelect.addEventListener("change", render);
 fontSelect.addEventListener("change", render);
 displayInput.addEventListener("change", render);
 sizeInput.addEventListener("change", render);
-samples.forEach((button) => {
-  button.addEventListener("click", () => {
-    texInput.value = button.dataset.tex || "";
-    render();
-  });
-});
 tabs.forEach((button) => {
   button.addEventListener("click", () => {
     activeTab = button.dataset.tab || "svg";
@@ -235,11 +364,11 @@ tabs.forEach((button) => {
 });
 
 document.getElementById("download-svg").addEventListener("click", () => {
-  if (!last) return;
+  if (!last || !last.svg) return;
   download("formula.svg", new Blob([last.svg], { type: "image/svg+xml" }));
 });
 document.getElementById("download-png").addEventListener("click", async () => {
-  if (!last) return;
+  if (!last || last.error) return;
   try {
     const image = await ensurePng();
     if (!image) return;
@@ -252,17 +381,17 @@ document.getElementById("download-png").addEventListener("click", async () => {
   }
 });
 document.getElementById("download-pdf").addEventListener("click", () => {
-  if (!last) return;
+  if (!last || !last.pdf) return;
   download("formula.pdf", new Blob([last.pdf], { type: "application/pdf" }));
 });
 document.getElementById("copy-mathml").addEventListener("click", async () => {
-  if (!last) return;
+  if (!last || !last.mathml) return;
   try {
     await navigator.clipboard.writeText(last.mathml);
   } catch {
-    renderTextStage(last.mathml);
     activeTab = "mathml";
     tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.tab === "mathml")));
+    updateStage();
   }
 });
 

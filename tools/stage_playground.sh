@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Stage the standalone playground and its assets into a destination directory.
+set -euo pipefail
+
+dest="${1:?usage: tools/stage_playground.sh <destination> [wasm-pkg-dir]}"
+pkg="${2:-crates/mathwright-wasm/pkg}"
+
+if [[ ! -f "$pkg/mathwright_wasm.js" ]]; then
+  echo "stage_playground: missing WASM package at $pkg, run just web-build first" >&2
+  exit 1
+fi
+
+rm -rf "$dest"
+mkdir -p "$dest/pkg" "$dest/fonts"
+cp web-demo/index.html web-demo/demo.js web-demo/playground.css "$dest/"
+cp -R "$pkg/." "$dest/pkg/"
+cp fonts/latinmodern-math.otf fonts/STIXTwoMath-Regular.otf \
+  fonts/GUST-FONT-LICENSE.txt fonts/OFL-STIX-Two-Math.txt fonts/PROVENANCE.md \
+  "$dest/fonts/"

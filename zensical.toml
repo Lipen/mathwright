@@ -9,6 +9,8 @@ dev_addr = "127.0.0.1:0"
 
 nav = [
   { "Home" = "index.md" },
+  { "Playground" = "playground.md" },
+  { "Examples" = "examples.md" },
   { "Tutorials" = [
     { "Your first formula" = "tutorials/first-formula.md" },
   ] },

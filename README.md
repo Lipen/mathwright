@@ -137,7 +137,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 ```
 
 The browser bundle stays within the CI gate of 2.5 MiB raw and 800 KiB gzip.
-Run `just web-demo` for the interactive playground.
+Open the [live Playground](https://lipen.github.io/mathwright/playground/) or run `just web-demo` for the same interactive playground locally.
 See [render on the web](https://lipen.github.io/mathwright/how-to/render-on-the-web/) for API details.
 
 ### Desktop viewer

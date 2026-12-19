@@ -109,3 +109,24 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     let diagnostics = property(&invalid, "diagnostics");
     assert_eq!(js_sys::Array::from(&diagnostics).length(), 1);
 }
+
+#[wasm_bindgen_test]
+fn render_methods_accept_format_option() {
+    let mut engine = MathwrightEngine::new();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let mathml_opts = js_sys::JSON::parse(r#"{"display":true,"format":"mathml"}"#).unwrap();
+    let svg = engine
+        .render_svg(
+            "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+            mathml_opts,
+            24.0,
+        )
+        .unwrap();
+    assert!(svg.contains("<svg") && svg.contains("<path"));
+
+    let unicode_opts = js_sys::JSON::parse(r#"{"display":false,"format":"unicodemath"}"#).unwrap();
+    let info = engine.layout("{a+b}/c", unicode_opts).unwrap();
+    assert!(property(&info, "width").as_f64().unwrap() > 0.0);
+}

@@ -43,4 +43,13 @@ check(metrics.width > 0 && metrics.ascent > 0, 'layout metrics');
 const svg = engine.renderSvg('x^2', null, 24);
 check(svg.includes('<svg') && svg.includes('<path'), 'svg render');
 
+const mathmlSvg = engine.renderSvg(
+  '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
+  { display: true, format: 'mathml' },
+  24,
+);
+check(mathmlSvg.includes('<svg') && mathmlSvg.includes('<path'), 'mathml format render');
+const unicodeMetrics = engine.layout('{a+b}/c', { display: false, format: 'unicodemath' });
+check(unicodeMetrics.width > 0 && unicodeMetrics.ascent > 0, 'unicodemath format layout');
+
 console.log('node-wasm-smoke: ok');

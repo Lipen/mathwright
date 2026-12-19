@@ -136,7 +136,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 ```
 
 Браузерный бандл укладывается в CI-гейт 2.5 MiB raw и 800 KiB gzip.
-Запустите `just web-demo`, чтобы открыть интерактивную песочницу.
+Откройте [живую песочницу](https://lipen.github.io/mathwright/playground/) или запустите `just web-demo` локально.
 Подробности в [руководстве по рендерингу на веб](https://lipen.github.io/mathwright/how-to/render-on-the-web/).
 
 ### Desktop-просмотрщик

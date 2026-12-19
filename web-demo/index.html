@@ -4,216 +4,33 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Mathwright Playground</title>
-    <style>
-      :root {
-        color-scheme: light dark;
-        --bg: #f6f8fa;
-        --panel: #ffffff;
-        --ink: #1f2328;
-        --muted: #57606a;
-        --border: #d0d7de;
-        --accent: #0969da;
-        --danger: #cf222e;
-        --code-bg: #0d1117;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0d1117;
-          --panel: #161b22;
-          --ink: #e6edf3;
-          --muted: #8d96a0;
-          --border: #30363d;
-          --accent: #58a6ff;
-          --danger: #ff7b72;
-        }
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-      }
-      main {
-        max-width: 1080px;
-        margin: 0 auto;
-        padding: 24px 16px 64px;
-      }
-      header {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 16px;
-        margin-bottom: 20px;
-      }
-      header h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
-      header p { margin: 0; color: var(--muted); font-size: 14px; }
-      .layout {
-        display: grid;
-        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
-        gap: 16px;
-        align-items: start;
-      }
-      @media (max-width: 800px) {
-        .layout { grid-template-columns: 1fr; }
-      }
-      .panel {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 16px;
-      }
-      label.field {
-        display: block;
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--muted);
-        margin: 0 0 6px;
-      }
-      textarea {
-        width: 100%;
-        min-height: 132px;
-        resize: vertical;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 10px;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 14px;
-        line-height: 1.45;
-      }
-      .row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 14px;
-        align-items: center;
-        margin-top: 12px;
-      }
-      .row label {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 14px;
-      }
-      input[type="number"], select, button {
-        font: inherit;
-        color: var(--ink);
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 7px;
-        padding: 6px 10px;
-      }
-      input[type="number"] { width: 82px; }
-      button { cursor: pointer; }
-      button.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #ffffff;
-        font-weight: 600;
-      }
-      button:disabled { opacity: 0.5; cursor: default; }
-      .samples {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 12px;
-      }
-      .samples button {
-        font-size: 12px;
-        padding: 4px 8px;
-        border-radius: 999px;
-      }
-      .tabs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 12px;
-      }
-      .tabs button {
-        border-radius: 999px;
-        font-size: 13px;
-        padding: 5px 12px;
-      }
-      .tabs button[aria-selected="true"] {
-        border-color: var(--accent);
-        color: var(--accent);
-        font-weight: 600;
-      }
-      .stage {
-        min-height: 220px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: auto;
-        border: 1px dashed var(--border);
-        border-radius: 8px;
-        padding: 20px;
-        color: var(--ink);
-        background:
-          radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border) 65%, transparent) 1px, transparent 0)
-          0 0 / 16px 16px;
-      }
-      .stage canvas, .stage img { max-width: 100%; height: auto; }
-      .stage pre, #mathml {
-        margin: 0;
-        width: 100%;
-        white-space: pre-wrap;
-        word-break: break-word;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 13px;
-        line-height: 1.5;
-        color: var(--ink);
-      }
-      .meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 14px;
-        margin-top: 12px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-      .error {
-        margin-top: 10px;
-        color: var(--danger);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 13px;
-        white-space: pre-wrap;
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 12px;
-      }
-      .actions button { font-size: 13px; }
-      .hidden { display: none !important; }
-    </style>
+    <link rel="stylesheet" href="./playground.css" />
   </head>
   <body>
     <main>
       <header>
         <div>
           <h1>Mathwright Playground</h1>
-          <p>TeX subset to Scene v1 in WASM. SVG, Canvas, PNG, PDF and MathML from one layout.</p>
+          <p>TeX, UnicodeMath, MathML and AST JSON to Math IR in WASM. Render, inspect, measure, validate and debug from one page.</p>
         </div>
-        <a href="../README.md" style="color: var(--muted); font-size: 13px;">README</a>
+        <a href="https://github.com/Lipen/mathwright/tree/master/web-demo" style="color: var(--muted); font-size: 13px;">Source</a>
       </header>
 
       <div class="layout">
         <section class="panel">
-          <label class="field" for="tex">TeX source</label>
-          <textarea id="tex" spellcheck="false">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
+          <label class="field" for="format">Input format</label>
+          <select id="format">
+            <option value="tex">TeX subset</option>
+            <option value="unicodemath">UnicodeMath</option>
+            <option value="mathml">MathML Core</option>
+            <option value="ast-json">AST JSON</option>
+            <option value="auto">Auto-detect</option>
+          </select>
 
-          <div class="samples" id="samples">
-            <button type="button" data-tex="\frac{a+b}{c} = \sqrt{x^2 + y^2}">fraction</button>
-            <button type="button" data-tex="\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}">sum</button>
-            <button type="button" data-tex="\begin{pmatrix} a & b \\ c & d \end{pmatrix}">matrix</button>
-            <button type="button" data-tex="\lim_{x \to 0} \frac{\sin x}{x} = 1">limit</button>
-            <button type="button" data-tex="\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}">integral</button>
-          </div>
+          <label class="field" for="source" style="margin-top: 12px;">Source</label>
+          <textarea id="source" spellcheck="false">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
+
+          <div class="samples" id="samples"></div>
 
           <div class="row">
             <label><input id="display" type="checkbox" checked /> display</label>
@@ -229,7 +46,7 @@
             <button id="render" class="primary" type="button">Render</button>
           </div>
           <p style="color: var(--muted); font-size: 12px; margin: 10px 0 0;">
-            Ctrl/Cmd + Enter re-renders. All outputs are produced locally by the WASM module.
+            Ctrl/Cmd + Enter renders. Parse, inspect, measure and validate run without a render backend.
           </p>
         </section>
 
@@ -240,6 +57,11 @@
             <button type="button" role="tab" data-tab="png" aria-selected="false">PNG</button>
             <button type="button" role="tab" data-tab="pdf" aria-selected="false">PDF</button>
             <button type="button" role="tab" data-tab="mathml" aria-selected="false">MathML</button>
+            <button type="button" role="tab" data-tab="parse" aria-selected="false">Parse</button>
+            <button type="button" role="tab" data-tab="inspect" aria-selected="false">Inspect</button>
+            <button type="button" role="tab" data-tab="measure" aria-selected="false">Measure</button>
+            <button type="button" role="tab" data-tab="validate" aria-selected="false">Validate</button>
+            <button type="button" role="tab" data-tab="capabilities" aria-selected="false">Capabilities</button>
           </div>
 
           <div id="stage" class="stage"></div>

@@ -58,6 +58,7 @@ TeX containing single quotes such as primes is safe without escaping.
 | `just web-build` | Build the browser WASM package with size-oriented release settings |
 | `just web-size` | Build WASM and enforce raw and gzip size gates |
 | `just web-stage` | Build WASM and stage the playground into `target/web-demo` with its fonts |
+| `just docs-stage-playground` | Build WASM and stage the playground into `docs/assets/playground/` |
 | `just web-demo [PORT]` | Stage and serve only `target/web-demo` under `uv` on a free loopback port, or an explicit port when given |
 | `just viewer` | Run the desktop viewer |
 | `just viewer-check` | Compile-check the desktop viewer |
@@ -88,7 +89,7 @@ Use `--dry-run` or `DRY_RUN=1` to validate without changing files or pushing, an
 
 | Recipe | Purpose |
 |---|---|
-| `just docs-build` | Build the Zensical site into `site/` in strict mode |
+| `just docs-build` | Stage the playground and build the Zensical site into `site/` in strict mode |
 | `just docs-check` | Build docs and validate all internal links and assets |
 | `just docs-serve` | Serve docs on a free loopback port |
 | `just docs` | Shortcut for `docs-serve` |

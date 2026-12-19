@@ -163,15 +163,7 @@ web-size: web-build
 # Stage the playground with its WASM package and fonts under target/web-demo.
 [group('web')]
 web-stage: web-build
-    #!/usr/bin/env bash
-    set -euo pipefail
-    rm -rf target/web-demo
-    mkdir -p target/web-demo/pkg target/web-demo/fonts
-    cp web-demo/index.html web-demo/demo.js target/web-demo/
-    cp -R crates/mathwright-wasm/pkg/. target/web-demo/pkg/
-    cp fonts/latinmodern-math.otf fonts/STIXTwoMath-Regular.otf \
-      fonts/GUST-FONT-LICENSE.txt fonts/OFL-STIX-Two-Math.txt fonts/PROVENANCE.md \
-      target/web-demo/fonts/
+    bash tools/stage_playground.sh target/web-demo
 
 # Stage and serve only target/web-demo on a free loopback port.
 [group('web')]
@@ -257,9 +249,14 @@ ci-runs:
 ci-watch:
     gh run watch "$(gh run list --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
 
+# Stage the browser playground assets inside the documentation tree.
+[group('docs')]
+docs-stage-playground: web-build
+    bash tools/stage_playground.sh docs/assets/playground
+
 # Build the Zensical documentation site into site/.
 [group('docs')]
-docs-build:
+docs-build: docs-stage-playground
     uvx --from 'zensical==0.1.7' zensical build --clean --strict
 
 # Build the documentation site and check all internal links.
@@ -269,7 +266,7 @@ docs-check: docs-build
 
 # Serve the documentation site on a free loopback port.
 [group('docs')]
-docs-serve:
+docs-serve: docs-stage-playground
     uvx --from 'zensical==0.1.7' zensical serve --dev-addr 127.0.0.1:0
 
 # Build and serve the documentation site.

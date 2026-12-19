@@ -11,7 +11,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 ```
 
 The CI size gate requires raw size at most 2.5 MiB and gzip size at most 800 KiB.
-The measured size after wasm-opt is about 1.46 MiB raw and 590 KiB gzip.
+The measured size after wasm-opt is about 1.9 MiB raw and under 770 KiB gzip.
 
 ## Initialize and register a font
 
@@ -92,7 +92,7 @@ const mathml = engine.renderMathMl("\\frac{a}{b}", { display: true });
 document.getElementById("semantic").innerHTML = mathml;
 ```
 
-The returned string is a MathML Core `<math>` element derived from the expression tree.
+The returned string is a MathML Core `<math>` element derived from canonical Math IR.
 
 ## Measure for inline layout
 
@@ -122,11 +122,30 @@ try {
 Codes run from 1 to 11 with the same numeric mapping as the C ABI.
 The module also exports `version()` returning the package version string.
 
-The `MathwrightEngine` class also exposes `capabilities()`, `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)`.
+## Select input format
+
+Render methods accept an optional `format` field in the options object.
+The default format is `tex`.
+The other values are `unicodemath`, `mathml`, `ast-json` and `auto`.
+
+```js
+const mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
+const svg = engine.renderSvg(mathml, { display: true, format: "mathml" }, 32);
+const unknown = engine.validate("\\frac{", "tex");
+const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
+```
+
+## Inspect, measure and validate without rendering
+
+The `MathwrightEngine` class exposes `capabilities()`, `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)`.
 These methods return JSON-compatible objects without rendering and use the same limits and error codes as every other host.
+`validate` returns `{ valid, format, diagnostics }` instead of throwing for invalid input.
 A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 
 ## Try the playground
+
+Open the [live Playground](../playground.md) on the documentation site for a zero-install WASM demo.
+For local development run the same playground from the repository.
 
 ```sh
 just web-demo
@@ -143,4 +162,5 @@ uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1 --directory t
 ```
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
-It exposes SVG, Canvas, PNG, PDF and MathML tabs plus download buttons backed by the same WASM engine.
+It exposes four input formats, SVG, Canvas, PNG, PDF and MathML render tabs, Parse, Inspect, Measure, Validate and Capabilities data tabs, sample formulas and download buttons backed by the same WASM engine.
+The documentation build stages the identical playground into `docs/assets/playground/`.

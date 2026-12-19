@@ -48,12 +48,11 @@ Scale and color are not part of the key because Scene coordinates are in `em`.
 ## Render with a backend
 
 ```rust
-use mathwright::{Color, RenderOptions, SvgBackend, SvgOptions, render_scene};
+use mathwright::{RenderOptions, SvgBackend, SvgOptions, render_scene};
 
 let opts = RenderOptions {
     px_per_em: 24.0,
-    default_color: Color::BLACK,
-    viewport: None,
+    ..RenderOptions::default()
 };
 let svg = render_scene(&output.scene, engine.fonts(), SvgBackend::new(SvgOptions::default()), &opts)?;
 ```

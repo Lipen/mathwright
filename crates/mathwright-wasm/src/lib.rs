@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
-    Engine, LayoutOptions, MathwrightError, parse_input_format, parse_with_display,
+    Engine, InputFormat, LayoutOptions, MathwrightError, ParseOptions, parse_input_format,
     to_math_ml_document_with_display,
 };
 use mathwright_pdf::PdfOptions;
@@ -26,6 +26,12 @@ use wasm_bindgen::prelude::*;
 #[serde(default)]
 struct LayoutOpts {
     display: bool,
+    format: Option<String>,
+}
+
+struct RequestOptions {
+    layout: LayoutOptions,
+    format: InputFormat,
 }
 
 #[derive(Serialize)]
@@ -96,14 +102,24 @@ fn parse_format(format: &str) -> Result<mathwright_core::InputFormat, JsValue> {
     parse_input_format(format).map_err(|message| invalid_argument(&message))
 }
 
-fn parse_layout_options(opts: JsValue) -> Result<LayoutOptions, JsValue> {
+fn parse_request_options(opts: JsValue) -> Result<RequestOptions, JsValue> {
     if opts.is_undefined() || opts.is_null() {
-        return Ok(LayoutOptions::default());
+        return Ok(RequestOptions {
+            layout: LayoutOptions::default(),
+            format: InputFormat::Tex,
+        });
     }
     let parsed: LayoutOpts = serde_wasm_bindgen::from_value(opts)
         .map_err(|error| invalid_argument(&error.to_string()))?;
-    Ok(LayoutOptions {
-        display: parsed.display,
+    let format = match parsed.format.as_deref() {
+        Some(format) => parse_format(format)?,
+        None => InputFormat::Tex,
+    };
+    Ok(RequestOptions {
+        layout: LayoutOptions {
+            display: parsed.display,
+        },
+        format,
     })
 }
 
@@ -199,15 +215,15 @@ impl MathwrightEngine {
 
     /// Parses any supported input format into canonical Math IR and diagnostics.
     pub fn parse(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+        let request = parse_request_options(opts)?;
         let format = parse_format(format)?;
         let parsed = self
             .engine
             .parse_input_text(
                 input,
                 format,
-                mathwright_core::ParseOptions {
-                    display: layout_options.display,
+                ParseOptions {
+                    display: request.layout.display,
                 },
             )
             .map_err(|error| throw_error(&error))?;
@@ -216,22 +232,22 @@ impl MathwrightEngine {
 
     /// Returns IR, virtual model, font metrics, diagnostics and losses without rendering.
     pub fn inspect(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+        let request = parse_request_options(opts)?;
         let format = parse_format(format)?;
         let inspection = self
             .engine
-            .inspect_with_format(input, format, layout_options)
+            .inspect_with_format(input, format, request.layout)
             .map_err(|error| throw_error(&error))?;
         to_js_value(&inspection)
     }
 
     /// Returns inline measurements without rendering.
     pub fn measure(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+        let request = parse_request_options(opts)?;
         let format = parse_format(format)?;
         let measurements = self
             .engine
-            .measure_with_format(input, format, layout_options)
+            .measure_with_format(input, format, request.layout)
             .map_err(|error| throw_error(&error))?;
         to_js_value(&measurements)
     }
@@ -243,12 +259,12 @@ impl MathwrightEngine {
         to_js_value(&report)
     }
 
-    /// Lays out TeX and returns Scene metrics in em.
-    pub fn layout(&self, tex: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+    /// Lays out any input format and returns Scene metrics in em.
+    pub fn layout(&self, input: &str, opts: JsValue) -> Result<JsValue, JsValue> {
+        let request = parse_request_options(opts)?;
         let output = self
             .engine
-            .layout(tex, layout_options)
+            .layout_with_format(input, request.format, request.layout)
             .map_err(|error| throw_error(&error))?;
         to_js_value(&SceneInfo {
             width: output.scene.width,
@@ -257,47 +273,60 @@ impl MathwrightEngine {
         })
     }
 
-    /// Lays out TeX and returns canvas draw commands in pixels.
+    /// Lays out any input format and returns canvas draw commands in pixels.
     #[wasm_bindgen(js_name = sceneToCommands)]
     pub fn scene_to_commands(
         &self,
-        tex: &str,
+        input: &str,
         opts: JsValue,
         px_per_em: f64,
     ) -> Result<JsValue, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+        let request = parse_request_options(opts)?;
         let render_opts = render_options(px_per_em)?;
         let output = self
             .engine
-            .layout(tex, layout_options)
+            .layout_with_format(input, request.format, request.layout)
             .map_err(|error| throw_error(&error))?;
         let commands = scene_to_commands(&output.scene, self.engine.fonts(), &render_opts)
             .map_err(|error| throw_error(&error))?;
         to_js_value(&commands)
     }
 
-    /// Lays out TeX and returns a MathML Core element for accessibility.
+    /// Parses any input format and returns a MathML Core element for accessibility.
     #[wasm_bindgen(js_name = renderMathMl)]
-    pub fn render_mathml(&self, tex: &str, opts: JsValue) -> Result<String, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
-        let expr = parse_with_display(tex, self.engine.limits(), layout_options.display)
+    pub fn render_mathml(&self, input: &str, opts: JsValue) -> Result<String, JsValue> {
+        let request = parse_request_options(opts)?;
+        let parsed = self
+            .engine
+            .parse_input_text(
+                input,
+                request.format,
+                ParseOptions {
+                    display: request.layout.display,
+                },
+            )
             .map_err(|error| throw_error(&error))?;
         Ok(to_math_ml_document_with_display(
-            &expr,
-            layout_options.display,
+            &parsed.document,
+            request.layout.display,
         ))
     }
 
-    /// Lays out TeX and renders a complete vector PDF document.
+    /// Lays out any input format and renders a complete vector PDF document.
     #[wasm_bindgen(js_name = renderPdf)]
-    pub fn render_pdf(&self, tex: &str, opts: JsValue, pt_per_em: f64) -> Result<Vec<u8>, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+    pub fn render_pdf(
+        &self,
+        input: &str,
+        opts: JsValue,
+        pt_per_em: f64,
+    ) -> Result<Vec<u8>, JsValue> {
+        let request = parse_request_options(opts)?;
         if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
             return Err(invalid_argument("ptPerEm must be finite and positive"));
         }
         let output = self
             .engine
-            .layout(tex, layout_options)
+            .layout_with_format(input, request.format, request.layout)
             .map_err(|error| throw_error(&error))?;
         let pdf_options = PdfOptions {
             pt_per_em,
@@ -308,14 +337,19 @@ impl MathwrightEngine {
             .map_err(|error| throw_error(&error))
     }
 
-    /// Lays out TeX and renders a self-contained SVG string.
+    /// Lays out any input format and renders a self-contained SVG string.
     #[wasm_bindgen(js_name = renderSvg)]
-    pub fn render_svg(&self, tex: &str, opts: JsValue, px_per_em: f64) -> Result<String, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+    pub fn render_svg(
+        &self,
+        input: &str,
+        opts: JsValue,
+        px_per_em: f64,
+    ) -> Result<String, JsValue> {
+        let request = parse_request_options(opts)?;
         let render_opts = render_options(px_per_em)?;
         let output = self
             .engine
-            .layout(tex, layout_options)
+            .layout_with_format(input, request.format, request.layout)
             .map_err(|error| throw_error(&error))?;
         mathwright_render::render_scene(
             &output.scene,
@@ -326,19 +360,19 @@ impl MathwrightEngine {
         .map_err(|error| throw_error(&error))
     }
 
-    /// Lays out TeX and renders straight RGBA pixels into an object with an `ArrayBuffer`.
+    /// Lays out any input format and renders straight RGBA pixels into an object with an `ArrayBuffer`.
     #[wasm_bindgen(js_name = renderRgba)]
     pub fn render_rgba(
         &self,
-        tex: &str,
+        input: &str,
         opts: JsValue,
         px_per_em: f64,
     ) -> Result<JsValue, JsValue> {
-        let layout_options = parse_layout_options(opts)?;
+        let request = parse_request_options(opts)?;
         let render_opts = render_options(px_per_em)?;
         let output = self
             .engine
-            .layout(tex, layout_options)
+            .layout_with_format(input, request.format, request.layout)
             .map_err(|error| throw_error(&error))?;
         let image = mathwright_render::render_scene(
             &output.scene,

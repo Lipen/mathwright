@@ -11,7 +11,9 @@ Open the [visual landing page](index.md) for capabilities, rendered examples and
 | Use the command line | [How to use the CLI](how-to/use-the-cli.md) |
 | Embed in Rust | [How to embed in a Rust application](how-to/embed-in-rust.md) |
 | Produce a PDF | [How to export a formula as vector PDF](how-to/export-pdf.md) |
-| Try the browser playground | [How to render on the web](how-to/render-on-the-web.md) |
+| Try the live playground | [Playground](playground.md) |
+| Copy examples for every surface | [Examples](examples.md) |
+| Read how to render on the web | [How to render on the web](how-to/render-on-the-web.md) |
 | Try the desktop app | [How to use the desktop viewer](how-to/use-desktop-viewer.md) |
 | Verify a change | [How to verify rendering](how-to/verify-rendering.md) |
 | Publish docs to GitHub Pages | [How to publish the site](how-to/publish-the-site.md) |
@@ -43,6 +45,7 @@ How-to guides solve a specific task with copy-pasteable steps.
 
 Reference pages describe exact interfaces, formats and limits.
 
+- [Input formats](reference/input-formats.md)
 - [Supported TeX subset](reference/tex-subset.md)
 - [CLI reference](reference/cli.md)
 - [Just recipes reference](reference/just-recipes.md)
@@ -58,6 +61,7 @@ Explanation pages describe why the system is shaped this way.
 - [Architecture](explanation/architecture.md)
 - [How math fonts drive layout](explanation/math-fonts-and-layout.md)
 - [Choosing a rendering target](explanation/rendering-targets.md)
+- [Platform adapters](explanation/platform-adapters.md)
 - [Determinism and performance](explanation/determinism-and-performance.md)
 
 ## Documentation rules for contributors
