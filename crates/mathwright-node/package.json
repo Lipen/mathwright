@@ -1,24 +1,54 @@
 {
-  "name": "@mathwright/node",
+  "name": "@mathwright/core",
   "version": "0.1.0",
   "description": "Node.js N-API adapter for Mathwright",
-  "main": "index.js",
-  "types": "index.d.ts",
   "license": "MIT OR Apache-2.0",
+  "homepage": "https://lipen.github.io/mathwright/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Lipen/mathwright.git"
+    "url": "https://github.com/Lipen/mathwright.git",
+    "directory": "crates/mathwright-node"
   },
-  "napi": {
-    "name": "mathwright_node"
-  },
-  "scripts": {
-    "test": "node test/smoke.cjs ./mathwright_node.node ../../fonts/latinmodern-math.otf"
-  },
+  "keywords": [
+    "math",
+    "latex",
+    "tex",
+    "mathml",
+    "typesetting",
+    "svg",
+    "pdf",
+    "napi"
+  ],
+  "main": "index.js",
+  "types": "index.d.ts",
   "files": [
     "index.js",
     "index.d.ts",
-    "mathwright_node.node",
+    "binding.cjs",
     "README.md"
-  ]
+  ],
+  "engines": {
+    "node": ">= 18"
+  },
+  "scripts": {
+    "build": "napi build --platform --release --js binding.cjs --dts binding.d.ts",
+    "build:debug": "napi build --platform --js binding.cjs --dts binding.d.ts",
+    "test": "node test/smoke.cjs ./mathwright.linux-x64-gnu.node ../../fonts/latinmodern-math.otf"
+  },
+  "napi": {
+    "binaryName": "mathwright",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-apple-darwin",
+      "aarch64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.10.9"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

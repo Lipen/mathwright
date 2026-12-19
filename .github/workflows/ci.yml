@@ -190,6 +190,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - uses: browser-actions/setup-chrome@v1
         with:
           chrome-version: stable
@@ -198,6 +201,11 @@ jobs:
         run: cargo install wasm-pack --locked
       - name: Build web package
         run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+      - name: Stage npm wasm package
+        run: |
+          node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
+          node tools/check-npm-stage.mjs --wasm target/npm/wasm
+          node tools/check-npm-pack.mjs target/npm/wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,package.json
       - name: Size gate
         run: |
           raw=$(stat -c%s crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm)
@@ -257,12 +265,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Build Node.js addon
-        run: cargo build --locked -p mathwright-node
-      - name: Prepare addon
-        run: cp target/debug/libmathwright_node.so target/debug/mathwright_node.node
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crates/mathwright-node/package-lock.json
+      - name: Install Node dependencies
+        working-directory: crates/mathwright-node
+        run: npm ci --no-audit --no-fund
+      - name: Build Node addon
+        working-directory: crates/mathwright-node
+        run: npm run build
+      - name: Guard TypeScript declarations
+        run: node tools/check-node-dts.mjs
       - name: Node smoke
-        run: node crates/mathwright-node/test/smoke.cjs target/debug/mathwright_node.node fonts/latinmodern-math.otf
+        run: node crates/mathwright-node/test/smoke.cjs crates/mathwright-node/mathwright.linux-x64-gnu.node fonts/latinmodern-math.otf
+      - name: Check bridge surface and npm metadata
+        run: |
+          sh tools/check-bridge-surface.sh
+          node tools/check-npm.mjs
+      - name: Stage npm packages
+        run: |
+          node tools/stage-npm.mjs core target/npm/core --release
+          node tools/stage-npm.mjs platform linux-x64-gnu crates/mathwright-node/mathwright.linux-x64-gnu.node target/npm/linux-x64-gnu
+          node tools/check-npm-stage.mjs --core target/npm/core --platform linux-x64-gnu=target/npm/linux-x64-gnu
+      - name: npm pack dry-run
+        run: |
+          node tools/check-npm-pack.mjs crates/mathwright-node index.js,index.d.ts,binding.cjs,README.md,package.json
+          node tools/check-npm-pack.mjs target/npm/core index.js,index.d.ts,binding.cjs,README.md,package.json
+          node tools/check-npm-pack.mjs target/npm/linux-x64-gnu index.node,package.json
+          node tools/check-npm-pack.mjs packaging/npm-bridge index.js,index.d.ts,README.md,package.json
       - name: Node package syntax
         run: node --check crates/mathwright-node/index.js
 

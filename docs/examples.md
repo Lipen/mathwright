@@ -16,13 +16,14 @@ For interactive checks use the [Playground](playground.md).
 | CLI | `mathwright` binary | Scripts, CI, debugging and batch jobs | [Use the CLI](how-to/use-the-cli.md) |
 | Rust | `mathwright` facade | Native applications and services | [Embed in Rust](how-to/embed-in-rust.md) |
 | C ABI | `mathwright-ffi` and `mathwright.h` | C, C++, JNI and FFI hosts | [Embed via C ABI](how-to/embed-via-c-abi.md) |
-| Browser WASM | `mathwright-wasm` | Web pages and bundlers | [Render on the web](how-to/render-on-the-web.md) |
+| Browser WASM | npm `@mathwright/wasm` | Web pages and bundlers | [Render on the web](how-to/render-on-the-web.md) |
 | Node.js WASM | `mathwright-wasm` nodejs target | Server-side JavaScript without native binaries | [Node smoke](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
-| Node.js N-API | `mathwright-node` crate | Native Node.js, Electron and worker threads | [Node adapter README](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-node) |
+| Node.js N-API | npm `@mathwright/core` and `mathwright` | Native Node.js, Electron and worker threads | [Publish npm](how-to/publish-npm.md) |
 | OpenHarmony | `mathwright-ohos` and HAR | ArkTS applications and PixelMap rendering | [Embed on OpenHarmony](how-to/embed-on-openharmony.md) |
 | Desktop | `mathwright-viewer` | Local preview and export experiments | [Use the desktop viewer](how-to/use-desktop-viewer.md) |
 
-The npm package layout and publishing workflow are specified separately and are not yet published to the registry.
+Install npm packages with `npm install mathwright`, `npm install @mathwright/core` or `npm install @mathwright/wasm`.
+The bootstrap, trusted publishing and release order are documented in [Publish npm packages](how-to/publish-npm.md).
 
 ## Math capabilities and explicit limits
 
@@ -107,7 +108,7 @@ The virtual model and font metrics are available through `Inspection`.
 ### Browser WASM
 
 ```js
-import init, { MathwrightEngine } from "./pkg/mathwright_wasm.js";
+import init, { MathwrightEngine } from "@mathwright/wasm";
 
 await init();
 const engine = new MathwrightEngine();

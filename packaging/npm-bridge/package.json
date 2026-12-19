@@ -1,0 +1,38 @@
+{
+  "name": "mathwright",
+  "version": "0.1.0",
+  "description": "Unscoped Mathwright package forwarding to @mathwright/core",
+  "license": "MIT OR Apache-2.0",
+  "homepage": "https://lipen.github.io/mathwright/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lipen/mathwright.git",
+    "directory": "packaging/npm-bridge"
+  },
+  "keywords": [
+    "math",
+    "latex",
+    "tex",
+    "mathml",
+    "typesetting",
+    "svg",
+    "pdf",
+    "napi"
+  ],
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">= 18"
+  },
+  "dependencies": {
+    "@mathwright/core": "0.1.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

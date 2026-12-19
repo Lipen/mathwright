@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/mathwright.svg)](https://crates.io/crates/mathwright)
+[![npm mathwright](https://img.shields.io/npm/v/mathwright.svg)](https://www.npmjs.com/package/mathwright)
+[![npm @mathwright/core](https://img.shields.io/npm/v/%40mathwright%2Fcore.svg)](https://www.npmjs.com/package/@mathwright/core)
 [![docs.rs](https://img.shields.io/docsrs/mathwright)](https://docs.rs/mathwright)
 [![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
@@ -80,9 +82,22 @@ just report
 just web-demo
 ```
 
+## Использование из npm
+
+```sh
+npm install mathwright
+npm install @mathwright/core
+npm install @mathwright/wasm
+```
+
+`@mathwright/core` это основной нативный Node.js пакет с готовыми платформенными пакетами для `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` и `win32-x64-msvc`.
+`mathwright` это тонкий bridge без scope, который реэкспортирует ту же поверхность.
+`@mathwright/wasm` содержит браузерный WASM-пакет.
+Порядок публикации, bootstrap и настройки trusted publishing описан в [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/).
+
 ## Использование из Rust
 
-Фасадный крейт реэкспортирует парсер, провайдер шрифтов, движок layout, типы Scene и включённые рендереры.
+Фасадный крейт реэкспортирует парсер, провайдер шрифтов, движок layout, типы Scene и включённые рендеры.
 
 ```rust
 use std::sync::Arc;
@@ -106,7 +121,7 @@ Workspace держит каждую поверхность в отдельном
 | Цель | Крейт | Точка входа |
 | --- | --- | --- |
 | Входные фронтенды | `mathwright-input` | контракт `Frontend`, TeX, AST JSON, MathML, UnicodeMath, отчёт о потерях |
-| Node.js N-API | `mathwright-node` | Нативный addon, npm-метаданные, TypeScript-декларации |
+| Node.js N-API | крейт `mathwright-node` | npm `@mathwright/core`, платформенные пакеты и bridge `mathwright` |
 | Math IR | `mathwright-ir` | `MathIrDocument`, валидация, JSON-схема |
 | Виртуальная модель | `mathwright-model` | `VirtualModel`, метрики шрифтов и покрытие |
 | Scene | `mathwright-scene` | внутренний display list layout, postcard (`MWSC`) или JSON |
@@ -118,7 +133,7 @@ Workspace держит каждую поверхность в отдельном
 | Rust API | `mathwright` | тонкий фасад с реэкспортами core, font, scene и опциональных рендер-API |
 | Agent surface | `mathwright-agent` | конверты, артефакты, хэширование и общие операции с опциональными фичами `svg`, `pdf`, `raster` |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` и `libmathwright_ffi` |
-| Браузер | `mathwright-wasm` | `MathwrightEngine` на `wasm-bindgen` |
+| Браузер | крейт `mathwright-wasm` | npm `@mathwright/wasm` с `MathwrightEngine` на `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API-модуль и упаковка HAR |
 | Desktop | `mathwright-viewer` | просмотрщик на eframe с экспортом SVG, PNG и PDF |
 | CLI | `mathwright-cli` | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `report` |

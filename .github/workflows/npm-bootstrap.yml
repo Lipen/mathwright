@@ -1,0 +1,180 @@
+name: NPM Bootstrap
+
+# One-off manual bootstrap for the first npm publication. It uses a temporary
+# repository secret NPM_BOOTSTRAP_TOKEN because npm trusted publishing cannot
+# be configured for a package that does not exist yet. Remove the secret after
+# the first publication; normal releases use release.yml with OIDC only.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: npm-bootstrap
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    name: Build npm ${{ matrix.id }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: linux-x64-gnu
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - id: linux-arm64-gnu
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - id: darwin-x64
+            runner: macos-latest
+            target: x86_64-apple-darwin
+          - id: darwin-arm64
+            runner: macos-latest
+            target: aarch64-apple-darwin
+          - id: win32-x64-msvc
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crates/mathwright-node/package-lock.json
+      - name: Install Node dependencies
+        working-directory: crates/mathwright-node
+        shell: bash
+        run: npm ci --no-audit --no-fund
+      - name: Build native addon
+        working-directory: crates/mathwright-node
+        shell: bash
+        run: npm run build -- --target ${{ matrix.target }}
+      - name: Stage platform package
+        shell: bash
+        run: node tools/stage-npm.mjs platform "${{ matrix.id }}" "crates/mathwright-node/mathwright.${{ matrix.id }}.node" "target/npm/${{ matrix.id }}"
+      - name: Upload generated loader and declarations
+        if: matrix.id == 'linux-x64-gnu'
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-generated
+          path: |
+            crates/mathwright-node/binding.cjs
+            crates/mathwright-node/binding.d.ts
+          if-no-files-found: error
+      - name: Upload staged platform package
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-${{ matrix.id }}
+          path: target/npm/${{ matrix.id }}
+          if-no-files-found: error
+
+  wasm:
+    name: Build npm wasm package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: z
+      CARGO_PROFILE_RELEASE_LTO: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Build web package
+        run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+      - name: Stage @mathwright/wasm
+        run: node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
+      - name: Upload staged wasm package
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-wasm
+          path: target/npm/wasm
+          if-no-files-found: error
+
+  publish:
+    name: Publish 0.1.0 bootstrap packages
+    needs: [platform, wasm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+      - name: Download staged packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: npm-*
+          path: target/npm
+      - name: Download generated loader and declarations
+        uses: actions/download-artifact@v4
+        with:
+          name: main-generated
+          path: crates/mathwright-node
+      - name: Verify metadata
+        run: |
+          node tools/check-npm.mjs
+          node tools/check-node-dts.mjs
+          sh tools/check-bridge-surface.sh
+      - name: Stage @mathwright/core release manifest
+        run: node tools/stage-npm.mjs core target/npm/core --release
+      - name: Validate staged packages
+        run: |
+          node tools/check-npm-stage.mjs \
+            --core target/npm/core \
+            --wasm target/npm/npm-wasm \
+            --platform linux-x64-gnu=target/npm/npm-linux-x64-gnu \
+            --platform linux-arm64-gnu=target/npm/npm-linux-arm64-gnu \
+            --platform darwin-x64=target/npm/npm-darwin-x64 \
+            --platform darwin-arm64=target/npm/npm-darwin-arm64 \
+            --platform win32-x64-msvc=target/npm/npm-win32-x64-msvc
+      - name: Publish platform packages under next
+        env:
+          NPM_TAG: next
+          NPM_PROVENANCE: "0"
+        run: |
+          sh tools/npm-publish.sh \
+            target/npm/npm-linux-x64-gnu \
+            target/npm/npm-linux-arm64-gnu \
+            target/npm/npm-darwin-x64 \
+            target/npm/npm-darwin-arm64 \
+            target/npm/npm-win32-x64-msvc
+      - name: Publish @mathwright/core under next
+        env:
+          NPM_TAG: next
+          NPM_PROVENANCE: "0"
+        run: sh tools/npm-publish.sh target/npm/core
+      - name: Publish @mathwright/wasm under next
+        env:
+          NPM_TAG: next
+          NPM_PROVENANCE: "0"
+        run: sh tools/npm-publish.sh target/npm/npm-wasm
+      - name: Publish mathwright bridge under next
+        env:
+          NPM_TAG: next
+          NPM_PROVENANCE: "0"
+        run: sh tools/npm-publish.sh packaging/npm-bridge
+      - name: Verify published packages
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          sh tools/verify-npm-published.sh "$version"
+      - name: Promote to latest
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          sh tools/npm-promote.sh "$version"

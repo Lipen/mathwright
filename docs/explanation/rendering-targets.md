@@ -51,5 +51,5 @@ The desktop viewer uses the raster backend for preview and writes SVG, PNG and P
 
 OpenHarmony hosts use the N-API module and can display RGBA pixels through `PixelMap` or draw commands through `Path2D`.
 OpenHarmony pixel maps require straight RGBA input and a fresh object per rerender.
-Node.js hosts can use the native `mathwright-node` addon or the `mathwright-wasm` package built for the `nodejs` target.
+Node.js hosts can use the native `@mathwright/core` npm package or build `mathwright-wasm` for the `nodejs` target as a CI and smoke alternative.
 See [platform adapters](platform-adapters.md) for the host matrix and [the architecture](architecture.md) for layer boundaries and [the Scene format reference](../reference/scene-format.md) for field details.

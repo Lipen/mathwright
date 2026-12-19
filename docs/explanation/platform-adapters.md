@@ -12,9 +12,9 @@ Implementations may differ when a shared build would be lossy, heavy or awkward 
 | CLI | Native binary and WASI | shipped | SVG, PDF, PNG, RGBA, Canvas commands, JSON, MathML | golden, corpus, wasmtime hash, agent CLI tests |
 | MCP host | `mathwright-mcp` stdio JSON-RPC | shipped | Shared agent operations and envelopes | protocol tests |
 | C ABI | `mathwright-ffi` | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | C smoke, header check |
-| WASM browser | `mathwright-wasm` web target | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | headless Chrome, size gate |
+| WASM browser | `@mathwright/wasm` from `mathwright-wasm` web target | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | headless Chrome, size gate, npm staging |
 | Node.js WASM | `mathwright-wasm` nodejs target | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke |
-| Node.js N-API | `mathwright-node` native addon | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke |
+| Node.js N-API | `@mathwright/core` from `mathwright-node` | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke, npm staging, consumer verification |
 | OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | cross build, symbol check, HAR |
 | JVM | JNI or FFM over C ABI | planned | Thin wrapper over C ABI | planned smoke |
 | Android | JNI over C ABI | planned | Thin wrapper over C ABI | planned build and smoke |
@@ -57,11 +57,16 @@ Input parse errors use the `input` diagnostic stage and structured diagnostic re
 
 ## Node.js adapters
 
-The Node.js N-API adapter lives in `crates/mathwright-node` and uses `napi-rs`.
-It builds a separate `mathwright_node.node` addon with package metadata, TypeScript declarations and a Node smoke test.
+The Node.js N-API adapter lives in `crates/mathwright-node` and uses `@napi-rs/cli`.
+The published package is `@mathwright/core` with five platform packages under `@mathwright/core-<platform>`.
+The first slice supports `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` and `win32-x64-msvc`.
+The unscoped package `mathwright` is a thin bridge that re-exports every `@mathwright/core` export.
+The package has a manually maintained `index.d.ts` checked against the generated `binding.d.ts` in CI.
+The loader selects a local build first and then the matching platform package, and it reports an error with the current platform when none is available.
 The adapter is independent from the OpenHarmony N-API crate and must not pull OHOS code.
-The Node.js WASM path builds `mathwright-wasm` with `--target nodejs` and is a simpler option when native binaries are undesirable.
-Both Node paths are exercised in CI and return the same core error codes and limits.
+The browser package `@mathwright/wasm` is built from `crates/mathwright-wasm` with `--target web` and never falls back to another renderer.
+The Node.js WASM path with `--target nodejs` remains a CI smoke target and is not published as a separate package in the first slice.
+See [Publish npm packages](../how-to/publish-npm.md) for package layout, bootstrap and trusted publishing.
 
 ## Web fallback policy
 

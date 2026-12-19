@@ -23,9 +23,9 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP host | Thin JSON-RPC adapter exposing the same agent operations over stdio |
 | `mathwright-ffi` | C ABI | `libmathwright_ffi` and `include/mathwright.h` |
-| `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers |
+| `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers and npm package `@mathwright/wasm` |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
-| `mathwright-node` | Node.js N-API | `mathwright_node.node`, npm metadata and TypeScript declarations |
+| `mathwright-node` | Node.js N-API | npm package `@mathwright/core`, five platform packages and bridge `mathwright` |
 
 ## CLI commands
 
@@ -136,7 +136,10 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 
 ## Node.js N-API API
 
-The `mathwright-node` crate builds a native addon with `napi-rs` and ships package metadata, `index.js`, `index.d.ts` and a Node smoke test.
+The `mathwright-node` crate builds the native addon with `@napi-rs/cli` and publishes it as `@mathwright/core`.
+The package ships `index.js`, `index.d.ts`, generated `binding.cjs` and a README, while the native `index.node` binaries live in the five `@mathwright/core-<platform>` packages.
+The unscoped package `mathwright` re-exports the same surface.
+Install with `npm install mathwright` or `npm install @mathwright/core`.
 It is separate from the OpenHarmony N-API adapter and uses the same error codes and `MW:<code>:` message prefix.
 
 - `new MathwrightEngine({ cacheEntries? })` creates an engine.
@@ -148,3 +151,18 @@ It is separate from the OpenHarmony N-API adapter and uses the same error codes 
 - `clearCache()` clears the layout cache.
 
 The module also exports `version()` and `abiVersion()`.
+
+## npm packages
+
+| Package | Contents |
+|---|---|
+| `@mathwright/core` | Node.js loader, `index.js`, `index.d.ts`, generated `binding.cjs` and README, with optional platform dependencies in the release manifest |
+| `@mathwright/core-linux-x64-gnu` | `index.node` for Linux x64 glibc |
+| `@mathwright/core-linux-arm64-gnu` | `index.node` for Linux arm64 glibc |
+| `@mathwright/core-darwin-x64` | `index.node` for macOS x64 |
+| `@mathwright/core-darwin-arm64` | `index.node` for macOS arm64 |
+| `@mathwright/core-win32-x64-msvc` | `index.node` for Windows x64 MSVC |
+| `@mathwright/wasm` | Generated WASM module, `.wasm` binary, declarations and README |
+| `mathwright` | Unscoped bridge that re-exports `@mathwright/core` |
+
+See [Publish npm packages](../how-to/publish-npm.md) for bootstrap, trusted publishing and release order.

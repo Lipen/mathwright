@@ -1,9 +1,19 @@
 # How to render Mathwright formulas on the web
 
-The `mathwright-wasm` crate builds a browser package with wasm-bindgen.
+The `mathwright-wasm` crate builds a browser package with wasm-bindgen and publishes it as `@mathwright/wasm`.
 It exposes path draw commands for Canvas, self-contained SVG and straight RGBA pixels.
 
-## Build the package
+## Install or build the package
+
+```sh
+npm install @mathwright/wasm
+```
+
+```js
+import init, { MathwrightEngine } from "@mathwright/wasm";
+```
+
+For a local build run:
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
@@ -16,7 +26,7 @@ The measured size after wasm-opt is about 1.9 MiB raw and under 770 KiB gzip.
 ## Initialize and register a font
 
 ```js
-import init, { MathwrightEngine } from "./pkg/mathwright_wasm.js";
+import init, { MathwrightEngine } from "@mathwright/wasm";
 
 await init();
 const engine = new MathwrightEngine();
@@ -24,6 +34,9 @@ const fontBytes = new Uint8Array(await (await fetch("/fonts/latinmodern-math.otf
 const id = engine.registerFont("lm-math", fontBytes);
 engine.setDefaultMathFont(id);
 ```
+
+The package contains `mathwright_wasm.js`, `mathwright_wasm_bg.wasm`, both declaration files and a README.
+The staged package manifest has name `@mathwright/wasm` and version equal to the workspace version.
 
 The WASM build contains no font data.
 The host must fetch or bundle an OpenType MATH font and pass its bytes.

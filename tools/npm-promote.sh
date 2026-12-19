@@ -1,0 +1,43 @@
+#!/bin/sh
+# Promote every published Mathwright npm package from next to latest.
+#
+#   npm-promote.sh <version>
+#
+# Requires npm >= 11.21.0 and the Allow npm dist-tag permission on every
+# package's trusted publisher configuration.
+set -eu
+
+usage() {
+  echo "usage: npm-promote.sh <version>"
+  echo "  moves latest for all eight Mathwright npm packages to <version>"
+}
+usage_err() { usage >&2; exit 2; }
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+esac
+[ "$#" -eq 1 ] || usage_err
+version="$1"
+case "$version" in ''|*[!A-Za-z0-9._-]*) usage_err ;; esac
+
+packages="
+@mathwright/core-linux-x64-gnu
+@mathwright/core-linux-arm64-gnu
+@mathwright/core-darwin-x64
+@mathwright/core-darwin-arm64
+@mathwright/core-win32-x64-msvc
+@mathwright/core
+@mathwright/wasm
+mathwright
+"
+
+for name in $packages; do
+  npm dist-tag add "$name@$version" latest
+done
+for name in $packages; do
+  got="$(npm dist-tag ls "$name" | sed -n 's/^latest: //p')"
+  if [ "$got" != "$version" ]; then
+    echo "npm-promote: $name latest is $got, expected $version" >&2
+    exit 1
+  fi
+done
+echo "npm-promote: latest -> $version for all packages"

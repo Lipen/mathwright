@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/mathwright.svg)](https://crates.io/crates/mathwright)
+[![npm mathwright](https://img.shields.io/npm/v/mathwright.svg)](https://www.npmjs.com/package/mathwright)
+[![npm @mathwright/core](https://img.shields.io/npm/v/%40mathwright%2Fcore.svg)](https://www.npmjs.com/package/@mathwright/core)
 [![docs.rs](https://img.shields.io/docsrs/mathwright)](https://docs.rs/mathwright)
 [![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/)
 [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
@@ -80,6 +82,19 @@ just report
 just web-demo
 ```
 
+## Use from npm
+
+```sh
+npm install mathwright
+npm install @mathwright/core
+npm install @mathwright/wasm
+```
+
+`@mathwright/core` is the native Node.js package with prebuilt platform packages for `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` and `win32-x64-msvc`.
+`mathwright` is a thin unscoped bridge that re-exports the same surface.
+`@mathwright/wasm` contains the browser WASM package.
+See [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/) for the package matrix and release bootstrap.
+
 ## Use from Rust
 
 The facade crate re-exports the parser, font provider, layout engine, Scene types and enabled renderers.
@@ -106,7 +121,7 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 | Target | Crate | Entry point |
 | --- | --- | --- |
 | Input frontends | `mathwright-input` | `Frontend` contract, TeX, AST JSON, MathML, UnicodeMath, loss report |
-| Node.js N-API | `mathwright-node` | Native addon, npm metadata, TypeScript declarations |
+| Node.js N-API | `mathwright-node` crate | npm `@mathwright/core`, platform packages and unscoped bridge `mathwright` |
 | Math IR | `mathwright-ir` | `MathIrDocument`, validation, JSON schema |
 | Virtual model | `mathwright-model` | `VirtualModel`, font metrics and coverage |
 | Scene | `mathwright-scene` | internal layout display list, postcard (`MWSC`) or JSON |
@@ -118,7 +133,7 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 | Rust API | `mathwright` | thin facade re-exporting core, font, scene and optional render APIs |
 | Agent surface | `mathwright-agent` | envelopes, artifacts, hashing and shared operations with optional `svg`, `pdf`, `raster` features |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` and `libmathwright_ffi` |
-| Browser | `mathwright-wasm` | `MathwrightEngine` on `wasm-bindgen` |
+| Browser | `mathwright-wasm` crate | npm `@mathwright/wasm` with `MathwrightEngine` on `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API module and HAR staging |
 | Desktop | `mathwright-viewer` | eframe viewer with SVG, PNG and PDF export |
 | CLI | `mathwright-cli` | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `report` |

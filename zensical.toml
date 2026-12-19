@@ -29,6 +29,7 @@ nav = [
     { "Verify rendering" = "how-to/verify-rendering.md" },
     { "Publish the site" = "how-to/publish-the-site.md" },
     { "Publish crates" = "how-to/publish-crates.md" },
+    { "Publish npm" = "how-to/publish-npm.md" },
   ] },
   { "Reference" = [
     { "Input formats" = "reference/input-formats.md" },

@@ -63,11 +63,19 @@ TeX containing single quotes such as primes is safe without escaping.
 | `just viewer` | Run the desktop viewer |
 | `just viewer-check` | Compile-check the desktop viewer |
 
+## npm
+
+| Recipe | Purpose |
+|---|---|
+| `just node-build` | Install Node dependencies and build the N-API addon with `@napi-rs/cli` |
+| `just node-check` | Build the addon and run the declaration, bridge surface, metadata and Node smoke checks |
+| `just npm-check` | Check the npm manifests, bridge surface and workspace versions without building |
+
 ## Publishing
 
 | Recipe | Purpose |
 |---|---|
-| `just bump X.Y.Z` | Bump workspace versions, internal dependency versions, OHOS package versions and `Cargo.lock` |
+| `just bump X.Y.Z` | Bump workspace versions, internal dependency versions, OHOS package versions, npm manifests, the bridge dependency and `Cargo.lock` |
 | `just release --yes [VERSION]` | Run the full release flow, defaulting to the next minor version when `VERSION` is omitted |
 | `just publish-dry-run` | Run `cargo publish --dry-run` for every publishable workspace crate |
 

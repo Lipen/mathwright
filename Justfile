@@ -170,6 +170,25 @@ web-stage: web-build
 web-demo port="0": web-stage
     uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
+# Build the Node addon with @napi-rs/cli and generate binding.cjs and binding.d.ts.
+[group('npm')]
+node-build:
+    cd crates/mathwright-node && npm ci --no-audit --no-fund && npm run build
+
+# Run the Node addon smoke, declaration drift check and npm metadata checks.
+[group('npm')]
+node-check: node-build
+    node tools/check-node-dts.mjs
+    sh tools/check-bridge-surface.sh
+    node tools/check-npm.mjs
+    node crates/mathwright-node/test/smoke.cjs crates/mathwright-node/mathwright.linux-x64-gnu.node fonts/latinmodern-math.otf
+
+# Check npm versions, the bridge surface and staged-package gates without building.
+[group('npm')]
+npm-check:
+    sh tools/check-bridge-surface.sh
+    node tools/check-npm.mjs
+
 # Bump workspace versions, internal dependency versions and Cargo.lock.
 [group('publish')]
 bump version:
@@ -197,7 +216,11 @@ bump version:
     perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
         ohos-demo/entry/oh-package.json5 ohos/oh-package.json5
     perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
-        crates/mathwright-node/package.json
+        crates/mathwright-node/package.json packaging/npm-bridge/package.json
+    perl -pi -e 's/("@mathwright\/core"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
+        packaging/npm-bridge/package.json
+    perl -0pi -e 's/("name": "\@mathwright\/core",\n\s*"version": ")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/g' \
+        crates/mathwright-node/package-lock.json
     cargo update -w
     if ! grep -q "^## \[{{ version }}\]" CHANGELOG.md; then
         echo "warning: CHANGELOG.md has no [{{ version }}] heading" >&2
