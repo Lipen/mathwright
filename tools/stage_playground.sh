@@ -12,7 +12,7 @@ fi
 
 rm -rf "$dest"
 mkdir -p "$dest/pkg" "$dest/fonts"
-cp web-demo/index.html web-demo/demo.js web-demo/playground.css "$dest/"
+cp web-demo/index.html web-demo/demo.mjs web-demo/playground.css "$dest/"
 cp -R "$pkg/." "$dest/pkg/"
 cp fonts/latinmodern-math.otf fonts/STIXTwoMath-Regular.otf \
   fonts/GUST-FONT-LICENSE.txt fonts/OFL-STIX-Two-Math.txt fonts/PROVENANCE.md \

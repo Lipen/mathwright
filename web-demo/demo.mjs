@@ -544,4 +544,4 @@ document.getElementById("copy-mathml").addEventListener("click", async () => {
   }
 });
 
-render();
+await render();

@@ -210,7 +210,7 @@ jobs:
       - name: Node.js WASM smoke
         run: node crates/mathwright-wasm/node-smoke.cjs crates/mathwright-wasm/pkg-node fonts/latinmodern-math.otf
       - name: Playground syntax
-        run: node --check web-demo/demo.js
+        run: node --check web-demo/demo.mjs
 
   scene-hash:
     runs-on: ubuntu-latest
