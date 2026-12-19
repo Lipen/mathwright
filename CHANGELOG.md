@@ -33,6 +33,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The facade re-exports the leaf `Color` value type for constructing `RenderOptions` without exposing Scene types.
 - `FontMetricsEntry.fingerprint` is now a lowercase hex string so metrics stay JSON and JavaScript safe.
 - TeX parsing now lives in `mathwright-input` and produces canonical Math IR before layout, and the TeX-oriented expression tree remains internal to the TeX frontend.
 - MathML accents and braces now emit standard base-first operator order so exported MathML parses back into equivalent layout.

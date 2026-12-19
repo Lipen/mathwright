@@ -173,9 +173,27 @@ fn core_frontend_is_separated_from_public_ir_schema() {
 }
 
 #[test]
-fn public_facade_does_not_re_export_scene_types() {
+fn public_facade_re_exports_only_the_leaf_color_type_from_scene() {
     let facade = read("src/lib.rs");
-    assert!(!facade.contains("pub use mathwright_scene"));
+    for forbidden in [
+        "mathwright_scene::Scene",
+        "mathwright_scene::SceneItem",
+        "mathwright_scene::SceneGroup",
+        "mathwright_scene::GlyphItem",
+        "mathwright_scene::RuleItem",
+        "mathwright_scene::PathItem",
+        "mathwright_scene::PathCmd",
+        "mathwright_scene::SceneFormat",
+        "mathwright_scene::serialize",
+        "mathwright_scene::deserialize",
+        "mathwright_scene::{",
+    ] {
+        assert!(
+            !facade.contains(forbidden),
+            "facade must not export {forbidden}"
+        );
+    }
+    assert!(facade.contains("pub use mathwright_scene::Color"));
     assert!(facade.contains("MathIrDocument"));
     assert!(facade.contains("VirtualModel"));
 }

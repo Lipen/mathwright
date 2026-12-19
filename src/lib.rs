@@ -43,6 +43,7 @@ pub use mathwright_font::{
     AssemblyPart, FontData, FontSet, GlyphChoice, InkBox, MathConstant, MathFont, MathFontProvider,
     ResolvedGlyph, ShapedGlyph,
 };
+pub use mathwright_scene::Color;
 
 #[cfg(feature = "svg")]
 pub use mathwright_svg::{SvgBackend, SvgMode, SvgOptions};
