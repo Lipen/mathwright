@@ -1,7 +1,7 @@
 # How to publish the documentation site
 
 The documentation site is built with Zensical and published to GitHub Pages by the `deploy` job in `.github/workflows/ci.yml`.
-The job runs only on pushes to `master` or `main` and on manual `workflow_dispatch` runs after all CI jobs pass.
+The job runs only for `master` or `main` on pushes and manual `workflow_dispatch` runs, and only after all CI jobs pass.
 
 ## One-time repository setup
 
