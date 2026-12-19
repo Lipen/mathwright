@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, main]
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -207,7 +207,7 @@ jobs:
           test "$wasi" = "$NATIVE_HASH"
 
   deploy:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/master'
     needs: [lint, test, ffi, golden, pdf, docs, viewer, ohos, wasm, scene-hash]
     runs-on: ubuntu-latest
     permissions:

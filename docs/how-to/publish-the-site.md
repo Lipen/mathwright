@@ -1,7 +1,7 @@
 # How to publish the documentation site
 
 The documentation site is built with Zensical and published to GitHub Pages by the `deploy` job in `.github/workflows/ci.yml`.
-The job runs only for `master` or `main` on pushes and manual `workflow_dispatch` runs, and only after all CI jobs pass.
+The job runs on pushes to `master` and on manual `workflow_dispatch` runs, and only after all CI jobs pass.
 
 ## One-time repository setup
 
@@ -69,6 +69,23 @@ uv run --no-project python tools/check_site_links.py site/index.html site/404.ht
 
 Use the `Run workflow` button on the GitHub Actions page to trigger CI and deployment on demand.
 The same workflow runs every check before the deploy job starts.
+
+The same trigger is available from the GitHub CLI.
+
+```sh
+gh workflow run ci.yml --ref master
+gh run list --workflow ci.yml --limit 5
+gh run watch <run-id> --exit-status
+```
+
+Short Just recipes wrap the same commands.
+
+```sh
+just ci-run          # trigger CI on master
+just ci              # trigger CI on master and watch the new run
+just ci-runs         # list recent runs
+just ci-watch        # watch the latest run with exit status
+```
 
 ## Troubleshooting
 

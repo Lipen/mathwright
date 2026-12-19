@@ -105,6 +105,7 @@ bash ohos-demo/tools/build-ohos.sh
 Откройте [визуальный лендинг](docs/index.md) с примерами и возможностями.
 Запустите `just docs-serve`, чтобы собрать и открыть полный сайт документации на Zensical.
 Запустите `just docs-check`, чтобы собрать сайт в strict-режиме и проверить все внутренние ссылки.
+Запустите `just ci`, чтобы запустить CI на `master` и дождаться результата через GitHub CLI.
 Учебники, how-to руководства, справочник и объяснения лежат в `docs/` и следуют Diátaxis.
 Начните с `docs/tutorials/first-formula.md`, [руководства по CLI](docs/how-to/use-the-cli.md) и [проверки рендеринга](docs/how-to/verify-rendering.md).
 MathML для доступности доступен через `mathwright render 'E = mc^2' --mathml out.mml` или `to_math_ml`.

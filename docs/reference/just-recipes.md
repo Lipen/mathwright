@@ -61,6 +61,15 @@ TeX containing single quotes such as primes is safe without escaping.
 | `just viewer` | Run the desktop viewer |
 | `just viewer-check` | Compile-check the desktop viewer |
 
+## CI
+
+| Recipe | Purpose |
+|---|---|
+| `just ci-run [REF]` | Trigger `ci.yml` on a ref, default `master` |
+| `just ci` | Trigger CI on `master` and watch the new run |
+| `just ci-runs` | List recent CI runs |
+| `just ci-watch` | Watch the latest CI run with exit status |
+
 ## Docs
 
 | Recipe | Purpose |

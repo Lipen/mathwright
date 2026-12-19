@@ -173,6 +173,39 @@ web-stage: web-build
 web-demo port="0": web-stage
     uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
+# Trigger the CI workflow on a branch.
+[group('ci')]
+ci-run ref="master":
+    gh workflow run ci.yml --ref '{{ ref }}'
+
+# Trigger CI on master and watch the new run.
+[group('ci')]
+ci:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    before=$(gh run list --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+    gh workflow run ci.yml --ref master
+    for _ in $(seq 1 30); do
+        id=$(gh run list --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+        if [ -n "$id" ] && [ "$id" != "$before" ]; then
+            gh run watch "$id" --exit-status
+            exit $?
+        fi
+        sleep 1
+    done
+    echo "new CI run did not appear" >&2
+    exit 1
+
+# List recent CI runs.
+[group('ci')]
+ci-runs:
+    gh run list --workflow ci.yml --limit 10
+
+# Watch the latest CI run.
+[group('ci')]
+ci-watch:
+    gh run watch "$(gh run list --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
+
 # Build the Zensical documentation site into site/.
 [group('docs')]
 docs-build:
