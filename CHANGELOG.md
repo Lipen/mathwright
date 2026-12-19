@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
 ### Added
 
 - Cargo workspace skeleton with thirteen crates: core, font, scene, render, pdf, svg, raster, ffi, ohos, wasm, cli, fontgen, viewer and the `mathwright` facade.

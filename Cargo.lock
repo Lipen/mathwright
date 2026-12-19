@@ -1701,7 +1701,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "mathwright"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "mathwright-core",
  "mathwright-font",
@@ -1714,7 +1714,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-cli"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "insta",
@@ -1728,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "criterion",
  "insta",
@@ -1739,7 +1739,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-ffi"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "cbindgen",
  "mathwright-core",
@@ -1755,7 +1755,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-font"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "criterion",
  "harfrust",
@@ -1769,7 +1769,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-fontgen"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "read-fonts",
@@ -1780,7 +1780,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-ohos"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "mathwright-core",
  "mathwright-raster",
@@ -1793,7 +1793,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-pdf"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "mathwright-core",
  "mathwright-font",
@@ -1803,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-raster"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "criterion",
  "mathwright-core",
@@ -1816,7 +1816,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-render"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "mathwright-core",
  "mathwright-font",
@@ -1826,7 +1826,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-scene"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "criterion",
  "postcard",
@@ -1837,7 +1837,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-svg"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "criterion",
  "mathwright-core",
@@ -1848,7 +1848,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-viewer"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eframe",
  "mathwright",
@@ -1856,7 +1856,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-wasm"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "js-sys",
  "mathwright-core",
