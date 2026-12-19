@@ -1,6 +1,6 @@
 # How to publish crates
 
-The workspace publishes every crate except `mathwright-viewer`, which sets `publish = false`.
+The workspace publishes thirteen packages: the root `mathwright` crate plus twelve workspace crates, except `mathwright-viewer`, which sets `publish = false`.
 
 ## Dry run
 
@@ -11,24 +11,7 @@ just publish-dry-run
 ```
 
 The recipe runs `cargo publish --workspace --dry-run --exclude mathwright-viewer`.
-It packages and verifies all twelve publishable crates without uploading anything.
-
-## Reserving the `mathwright` name
-
-crates.io has no separate name reservation API, so reserve the name with a temporary `0.0.0` crate.
-Create a throwaway crate outside this repository with a minimal `Cargo.toml` and `src/lib.rs`.
-Publish it from a logged-in machine.
-
-```sh
-cargo publish --manifest-path /tmp/mathwright-reserve/Cargo.toml
-```
-
-Do not create placeholder crates for the other package names.
-After the real `mathwright` `0.1.0` release exists, yank the placeholder.
-
-```sh
-cargo yank --version 0.0.0 mathwright
-```
+It packages and verifies all thirteen publishable packages without uploading anything.
 
 ## Real release order
 
