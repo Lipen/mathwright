@@ -76,6 +76,8 @@ The `output.scene` value is a plain data structure that you can cache, serialize
 
 ## Where to go next
 
+- Need every CLI flag? Read the [CLI reference](../reference/cli.md).
+- Need to verify a change? Read [verify rendering](../how-to/verify-rendering.md).
 - Need SVG in a Rust service? Read [embed in Rust](../how-to/embed-in-rust.md).
 - Need a C header? Read [embed via C ABI](../how-to/embed-via-c-abi.md).
 - Need a browser widget? Read [render on the web](../how-to/render-on-the-web.md).

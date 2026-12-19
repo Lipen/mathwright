@@ -1,0 +1,72 @@
+# Just recipes reference
+
+The repository `Justfile` wraps common development commands.
+Run `just --list` to see all recipes with descriptions and groups.
+
+## Build
+
+| Recipe | Command |
+|---|---|
+| `just build` | `cargo build --locked` |
+| `just release` | `cargo build --locked --release` |
+| `just clean` | `cargo clean` |
+
+## Checks
+
+| Recipe | Command |
+|---|---|
+| `just fmt` | `cargo fmt --all` |
+| `just fmt-check` | `cargo fmt --all -- --check` |
+| `just clippy` | `cargo clippy --locked --all-targets -- -D warnings` |
+| `just clippy-viewer` | `cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings` |
+| `just test` | `cargo test --locked` |
+| `just doc` | `cargo doc --locked --no-deps` |
+| `just deny` | `cargo deny check licenses bans sources` |
+| `just check` | `fmt-check`, `clippy`, `test`, `doc` and `deny` |
+| `just check-all` | `check`, `clippy-viewer` and `pdf-smoke` |
+
+## Render
+
+| Recipe | Example |
+|---|---|
+| `just svg TEX [OUT] [FLAGS...]` | `just svg "f'(x)" /tmp/f.svg --display` |
+| `just png TEX [OUT] [FLAGS...]` | `just png '\frac{a}{b}' /tmp/f.png --display --size 32` |
+| `just pdf TEX [OUT] [FLAGS...]` | `just pdf '\sum_{i=1}^n i' /tmp/f.pdf --display` |
+| `just mathml TEX [OUT] [FLAGS...]` | `just mathml 'E = mc^2' /tmp/f.mml` |
+| `just pdf-smoke` | Render a sample formula to `target/pdf-smoke.pdf` and validate it with `qpdf` when available |
+
+The render recipes forward positional arguments through quoted shell variables.
+TeX containing single quotes such as primes is safe without escaping.
+
+## Corpus
+
+| Recipe | Purpose |
+|---|---|
+| `just golden` | Check insta snapshots for Scene JSON and SVG |
+| `just golden-update` | Rewrite insta snapshots |
+| `just hash` | Print the aggregate postcard Scene hash |
+| `just corpus` | Lay out the corpus in parallel |
+| `just report` | Write `target/mathwright-report.html` |
+| `just verify-font [FONT]` | Report `MATH` coverage for a font |
+| `just subset-check CANDIDATE [REFERENCE]` | Compare candidate and reference fonts over the corpus |
+
+## Web and desktop
+
+| Recipe | Purpose |
+|---|---|
+| `just web-build` | Build the browser WASM package with size-oriented release settings |
+| `just web-size` | Build WASM and enforce raw and gzip size gates |
+| `just web-demo` | Serve the repository root on port 8080 for the playground |
+| `just viewer` | Run the desktop viewer |
+| `just viewer-check` | Compile-check the desktop viewer |
+
+## FFI
+
+| Recipe | Purpose |
+|---|---|
+| `just ffi-smoke` | Build the C ABI library and run the C smoke program on Linux |
+
+## Formatting
+
+Run `just --fmt --check` to verify Justfile formatting.
+Run `just --fmt` to rewrite the Justfile with canonical spacing.

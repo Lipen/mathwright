@@ -102,8 +102,9 @@ bash ohos-demo/tools/build-ohos.sh
 
 ## Документация
 
+Откройте [визуальный лендинг](docs/index.html) с примерами и возможностями.
 Учебники, how-to руководства, справочник и объяснения лежат в `docs/` и следуют Diátaxis.
-Начните с `docs/tutorials/first-formula.md`.
+Начните с `docs/tutorials/first-formula.md`, [руководства по CLI](docs/how-to/use-the-cli.md) и [проверки рендеринга](docs/how-to/verify-rendering.md).
 MathML для доступности доступен через `mathwright render 'E = mc^2' --mathml out.mml` или `to_math_ml`.
 Проверка подмножеств шрифтов доступна через `mathwright verify-font subset.otf --corpus tests/corpus`.
 Экспорт PDF, web-playground, desktop-просмотрщик и HTML-отчёт по корпусу описаны в `docs/`.

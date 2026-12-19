@@ -103,8 +103,9 @@ See `ohos-demo/README.md` for rawfile fonts, PixelMap rendering, ImageSpan basel
 
 ## Documentation
 
+Open [the visual landing page](docs/index.html) for rendered examples and capabilities.
 Tutorials, how-to guides, reference and explanation live in `docs/` and follow Diátaxis.
-Start with `docs/tutorials/first-formula.md`.
+Start with `docs/tutorials/first-formula.md`, the [CLI guide](docs/how-to/use-the-cli.md) and the [verification guide](docs/how-to/verify-rendering.md).
 Accessibility MathML is available through `mathwright render 'E = mc^2' --mathml out.mml` or `to_math_ml`.
 Subset font verification is available through `mathwright verify-font subset.otf --corpus tests/corpus`.
 PDF export, the web playground, the desktop viewer and the HTML corpus report are covered in `docs/`.

@@ -1,24 +1,62 @@
 # Mathwright documentation
 
 This directory follows the Diátaxis documentation system.
-Pick the section that matches your goal.
-
-| Section | Use it when |
-|---|---|
-| [Tutorials](tutorials/first-formula.md) | You want a guided first result |
-| [How-to guides](how-to/embed-in-rust.md) | You know the goal and need steps for a specific job |
-| [Reference](reference/scene-format.md) | You need exact types, limits, errors or supported TeX |
-| [Explanation](explanation/architecture.md) | You want to understand why the system is shaped this way |
+Open the [visual landing page](index.html) for capabilities, rendered examples and quick links.
 
 ## Start here
 
-- New to Mathwright: follow [your first formula](tutorials/first-formula.md).
-- Embedding in Rust: read [embed in Rust](how-to/embed-in-rust.md).
-- Shipping a library or app: pick [C ABI](how-to/embed-via-c-abi.md), [WebAssembly](how-to/render-on-the-web.md) or [OpenHarmony](how-to/embed-on-openharmony.md).
-- Producing a PDF: follow [export a formula as PDF](how-to/export-pdf.md).
-- Trying the desktop app: follow [use the desktop viewer](how-to/use-desktop-viewer.md).
-- Reducing a font payload: follow [verify a subset font](how-to/verify-font-subsets.md).
-- Checking behavior guarantees: read [determinism and performance](explanation/determinism-and-performance.md).
+| Goal | Start with |
+|---|---|
+| Render your first formula | [Tutorial: your first Mathwright formula](tutorials/first-formula.md) |
+| Use the command line | [How to use the CLI](how-to/use-the-cli.md) |
+| Embed in Rust | [How to embed in a Rust application](how-to/embed-in-rust.md) |
+| Produce a PDF | [How to export a formula as vector PDF](how-to/export-pdf.md) |
+| Try the browser playground | [How to render on the web](how-to/render-on-the-web.md) |
+| Try the desktop app | [How to use the desktop viewer](how-to/use-desktop-viewer.md) |
+| Verify a change | [How to verify rendering](how-to/verify-rendering.md) |
+
+## The four quadrants
+
+### Tutorials
+
+Tutorials take you by the hand through a first result.
+
+- [Your first Mathwright formula](tutorials/first-formula.md)
+
+### How-to guides
+
+How-to guides solve a specific task with copy-pasteable steps.
+
+- [Use the CLI](how-to/use-the-cli.md)
+- [Embed in a Rust application](how-to/embed-in-rust.md)
+- [Embed through the C ABI](how-to/embed-via-c-abi.md)
+- [Render on the web](how-to/render-on-the-web.md)
+- [Embed on OpenHarmony](how-to/embed-on-openharmony.md)
+- [Export a formula as vector PDF](how-to/export-pdf.md)
+- [Use the desktop viewer](how-to/use-desktop-viewer.md)
+- [Verify a subset font](how-to/verify-font-subsets.md)
+- [Verify rendering](how-to/verify-rendering.md)
+
+### Reference
+
+Reference pages describe exact interfaces, formats and limits.
+
+- [Supported TeX subset](reference/tex-subset.md)
+- [CLI reference](reference/cli.md)
+- [Just recipes reference](reference/just-recipes.md)
+- [Scene format](reference/scene-format.md)
+- [Errors and limits](reference/errors-and-limits.md)
+- [Surfaces and API adapters](reference/surfaces.md)
+- [C API reference](reference/c-api.md)
+
+### Explanation
+
+Explanation pages describe why the system is shaped this way.
+
+- [Architecture](explanation/architecture.md)
+- [How math fonts drive layout](explanation/math-fonts-and-layout.md)
+- [Choosing a rendering target](explanation/rendering-targets.md)
+- [Determinism and performance](explanation/determinism-and-performance.md)
 
 ## Documentation rules for contributors
 
@@ -26,3 +64,4 @@ Every sentence goes on its own Markdown line.
 Avoid semicolons and em dashes in prose.
 Keep commands copy-pasteable from the repository root.
 Link to code paths with relative paths so docs stay valid offline.
+Confirm that every relative link resolves before committing.
