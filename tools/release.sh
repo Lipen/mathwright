@@ -150,12 +150,50 @@ wait_for_run() {
     return 1
 }
 
+wait_for_attempt() {
+    local run_id="$1"
+    local previous_attempt="$2"
+    local attempt=""
+    for _ in $(seq 1 30); do
+        attempt=$(gh run view "$run_id" --json attempt --jq '.attempt // 0' 2>/dev/null || true)
+        if [[ "$attempt" =~ ^[0-9]+$ ]] && (( attempt > previous_attempt )); then
+            printf '%s' "$attempt"
+            return 0
+        fi
+        sleep 2
+    done
+    return 1
+}
+
+wait_for_attempt_result() {
+    local run_id="$1"
+    local attempt="$2"
+    local result=""
+    local status=""
+    local conclusion=""
+    for _ in $(seq 1 120); do
+        result=$(gh run view "$run_id" --attempt "$attempt" --json status,conclusion \
+            --jq '[(.status // ""), (.conclusion // "")] | @tsv' 2>/dev/null || true)
+        IFS=$'\t' read -r status conclusion <<<"$result"
+        if [[ "$status" == "completed" ]]; then
+            [[ "$conclusion" == "success" ]]
+            return
+        fi
+        sleep 5
+    done
+    return 1
+}
+
 echo "release: waiting for ci.yml on $sha"
 ci_run=$(wait_for_run ci.yml "$sha") || fail "CI run did not appear for commit $sha"
-if ! gh run watch "$ci_run" --exit-status; then
+before_attempt=$(gh run view "$ci_run" --json attempt --jq .attempt) ||
+    fail "failed to inspect CI run $ci_run"
+if ! wait_for_attempt_result "$ci_run" "$before_attempt"; then
     echo "release: CI failed, retrying failed jobs once"
     gh run rerun "$ci_run" --failed
-    if ! gh run watch "$ci_run" --exit-status; then
+    next_attempt=$(wait_for_attempt "$ci_run" "$before_attempt") ||
+        fail "CI rerun did not start; tag $tag was not created"
+    if ! wait_for_attempt_result "$ci_run" "$next_attempt"; then
         url=$(gh run view "$ci_run" --json url --jq .url 2>/dev/null || true)
         fail "CI failed${url:+: $url}; tag $tag was not created"
     fi
