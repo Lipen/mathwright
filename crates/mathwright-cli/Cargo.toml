@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+homepage.workspace = true
+repository.workspace = true
 description = "CLI for Mathwright: render, golden, verify-font, corpus"
 
 [features]
@@ -16,7 +18,7 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-mathwright = { path = "../..", features = ["svg", "raster"] }
+mathwright = { path = "../..", version = "0.1.0", features = ["svg", "raster"] }
 clap = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }

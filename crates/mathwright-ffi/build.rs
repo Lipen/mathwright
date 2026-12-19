@@ -10,11 +10,18 @@ fn main() {
         Ok(value) => PathBuf::from(value),
         Err(_) => return,
     };
-    let header = crate_dir
-        .join("..")
-        .join("..")
-        .join("include")
-        .join("mathwright.h");
+    let workspace_root = crate_dir.join("..").join("..");
+    let headers = if workspace_root.join("Cargo.toml").exists() {
+        vec![
+            workspace_root.join("include").join("mathwright.h"),
+            crate_dir.join("include").join("mathwright.h"),
+        ]
+    } else {
+        let Some(out_dir) = env::var_os("OUT_DIR") else {
+            return;
+        };
+        vec![PathBuf::from(out_dir).join("mathwright.h")]
+    };
     let mut export = ExportConfig::default();
     export
         .rename
@@ -33,19 +40,21 @@ fn main() {
     };
     println!("cargo:rerun-if-changed=src/lib.rs");
     println!("cargo:rerun-if-changed=build.rs");
-    if let Some(parent) = header.parent()
-        && let Err(error) = std::fs::create_dir_all(parent)
-    {
-        println!("cargo:warning=cannot create include directory: {error}");
-        return;
-    }
     match cbindgen::Builder::new()
         .with_crate(crate_dir)
         .with_config(config)
         .generate()
     {
         Ok(bindings) => {
-            let _written = bindings.write_to_file(&header);
+            for header in headers {
+                if let Some(parent) = header.parent()
+                    && let Err(error) = std::fs::create_dir_all(parent)
+                {
+                    println!("cargo:warning=cannot create include directory: {error}");
+                    continue;
+                }
+                let _changed = bindings.write_to_file(&header);
+            }
         }
         Err(error) => {
             println!("cargo:warning=cbindgen failed: {error}");

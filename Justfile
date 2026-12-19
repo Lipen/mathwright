@@ -173,6 +173,11 @@ web-stage: web-build
 web-demo port="0": web-stage
     uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
+# Verify that every publishable crate passes cargo publish dry-run.
+[group('publish')]
+publish-dry-run:
+    cargo publish --workspace --dry-run --exclude mathwright-viewer
+
 # Trigger the CI workflow on a branch.
 [group('ci')]
 ci-run ref="master":

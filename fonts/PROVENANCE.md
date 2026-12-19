@@ -10,6 +10,7 @@ No glyphs were added, removed, renamed or subsetted.
 - Upstream description: `README-Latin-Modern-Math.txt` in this directory.
 - License: **GUST Font License (GFL)**, an instance of the LaTeX Project Public License.
 - License text: `GUST-FONT-LICENSE.txt`.
+- CLI package copy: `crates/mathwright-cli/fonts/latinmodern-math.otf` and `crates/mathwright-cli/fonts/GUST-FONT-LICENSE.txt` are byte-identical copies for the bundled CLI feature.
 - Size: 733 736 bytes.
 - SHA-256: `6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f`
 

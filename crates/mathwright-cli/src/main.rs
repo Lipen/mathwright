@@ -17,7 +17,7 @@ use mathwright::{
 use rayon::prelude::*;
 
 #[cfg(feature = "bundled-lm-math")]
-const BUNDLED_LM_MATH: &[u8] = include_bytes!("../../../fonts/latinmodern-math.otf");
+const BUNDLED_LM_MATH: &[u8] = include_bytes!("../fonts/latinmodern-math.otf");
 
 #[derive(Parser, Debug)]
 #[command(name = "mathwright", version, about = "Mathwright math rendering CLI")]

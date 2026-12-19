@@ -61,6 +61,12 @@ TeX containing single quotes such as primes is safe without escaping.
 | `just viewer` | Run the desktop viewer |
 | `just viewer-check` | Compile-check the desktop viewer |
 
+## Publishing
+
+| Recipe | Purpose |
+|---|---|
+| `just publish-dry-run` | Run `cargo publish --dry-run` for every publishable workspace crate |
+
 ## CI
 
 | Recipe | Purpose |

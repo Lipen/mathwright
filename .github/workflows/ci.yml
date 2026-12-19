@@ -52,7 +52,7 @@ jobs:
       - name: Build C ABI library
         run: cargo build --locked -p mathwright-ffi
       - name: Verify generated header
-        run: git diff --exit-code include/mathwright.h
+        run: git diff --exit-code include/mathwright.h crates/mathwright-ffi/include/mathwright.h
       - name: Compile C smoke
         run: |
           cc -std=gnu11 -Wall -Wextra -I include ffi-tests/main.c \

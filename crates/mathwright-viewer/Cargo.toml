@@ -4,14 +4,17 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+homepage.workspace = true
+repository.workspace = true
 description = "Desktop viewer and exporter for Mathwright"
+publish = false
 
 [[bin]]
 name = "mathwright-viewer"
 path = "src/main.rs"
 
 [dependencies]
-mathwright = { path = "../..", features = ["svg", "raster", "pdf"] }
+mathwright = { path = "../..", version = "0.1.0", features = ["svg", "raster", "pdf"] }
 eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
 
 [lints]
