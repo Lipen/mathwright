@@ -47,8 +47,8 @@ Pass an explicit port with `just docs-serve 8765` when needed.
 6. Upload the `site` directory with `actions/upload-pages-artifact`.
 7. Deploy with `actions/deploy-pages` inside the `github-pages` environment.
 
-The deploy job uses the `pages` concurrency group with `cancel-in-progress: false`.
-Two deployments never race and an in-progress release finishes before the next one starts.
+The deploy job uses the `pages` concurrency group with `cancel-in-progress: false` so deployments that reach GitHub Pages are serialized.
+The workflow-level `ci-${{ github.ref }}` group cancels superseded runs on the same ref, so rapid pushes keep only the latest run.
 
 ## Link checker
 
@@ -68,7 +68,7 @@ uv run --no-project python tools/check_site_links.py site/index.html site/404.ht
 
 ## Manual deployment
 
-Use the `Run workflow` button on the GitHub Actions page to trigger CI and deployment on demand.
+Use the `Run workflow` button on the GitHub Actions page with branch `master` to trigger CI and deployment on demand.
 The same workflow runs every check before the deploy job starts.
 
 The same trigger is available from the GitHub CLI.
@@ -91,6 +91,7 @@ just ci-watch        # watch the latest run with exit status
 ## Troubleshooting
 
 - A `Pages` deployment error means the repository Pages source is not set to `GitHub Actions`.
+- A skipped `deploy` job on a manual run means the selected ref is not `master`.
 - Broken root-relative links on a project site usually mean `site_url` is missing the repository base path.
 - A missing `index.html` in a directory link means the Markdown page was excluded or moved without updating navigation.
 - Local `just docs-check` failures should be fixed before pushing because the same command runs in CI.

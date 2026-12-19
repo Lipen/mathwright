@@ -1,6 +1,6 @@
 name: CI
 
-# Pull requests run CI checks only, while master pushes and manual dispatches also drive Pages deployment.
+# Pull requests and non-master dispatches run CI checks only, while master pushes and dispatches deploy Pages.
 on:
   push:
     branches: [master]
