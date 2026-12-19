@@ -81,8 +81,10 @@ let pdf = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
 ## Use the output without a reference backend
 
 A Scene is a plain list of glyphs, rules and paths in `em`.
-Use `mathwright::serialize` with `SceneFormat::Postcard` for storage and `SceneFormat::Json` for debugging.
-Use `mathwright::scene_to_commands` to get pixel-space path strings for `Path2D` or a custom canvas.
+The Scene is an internal engine seam without public compatibility guarantees.
+For application code use `Engine::inspect`, `Engine::measure` and standard SVG, PDF, PNG or MathML outputs.
+Backend authors can still use the `mathwright-scene` crate directly with `serialize` and `SceneFormat`.
+Use `mathwright_render::scene_to_commands` for pixel-space path strings when building a custom canvas backend.
 
 ## Tune limits and caches
 

@@ -149,3 +149,11 @@ fn core_frontend_is_separated_from_public_ir_schema() {
     let ir_manifest = crate_manifest("mathwright-ir");
     assert_no_dependency(&ir_manifest, "mathwright-core");
 }
+
+#[test]
+fn public_facade_does_not_re_export_scene_types() {
+    let facade = read("src/lib.rs");
+    assert!(!facade.contains("pub use mathwright_scene"));
+    assert!(facade.contains("MathIrDocument"));
+    assert!(facade.contains("VirtualModel"));
+}

@@ -1721,6 +1721,7 @@ dependencies = [
  "clap",
  "insta",
  "mathwright",
+ "mathwright-scene",
  "proptest",
  "rayon",
  "serde",
@@ -1876,6 +1877,7 @@ version = "0.1.0"
 dependencies = [
  "eframe",
  "mathwright",
+ "mathwright-scene",
 ]
 
 [[package]]

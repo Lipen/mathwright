@@ -36,11 +36,6 @@ pub use mathwright_font::{
     AssemblyPart, FontData, FontSet, GlyphChoice, InkBox, MathConstant, MathFont, MathFontProvider,
     ResolvedGlyph, ShapedGlyph,
 };
-pub use mathwright_scene::{
-    Color, FontId, GlyphItem, GroupKind, PathCmd, PathItem, RuleItem, SCENE_FORMAT_VERSION, Scene,
-    SceneError, SceneFormat, SceneGroup, SceneItem, Stroke, deserialize, serialize,
-    serialize_json_pretty,
-};
 
 #[cfg(feature = "svg")]
 pub use mathwright_svg::{SvgBackend, SvgMode, SvgOptions};

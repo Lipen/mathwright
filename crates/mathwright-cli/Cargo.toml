@@ -19,6 +19,7 @@ doc = false
 
 [dependencies]
 mathwright = { path = "../..", version = "0.1.0", features = ["svg", "raster"] }
+mathwright-scene = { workspace = true }
 clap = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }

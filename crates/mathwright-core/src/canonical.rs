@@ -173,7 +173,6 @@ fn check_node_limits(
 fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
     let id = *next_id;
     *next_id += 1;
-    let mut fraction_form: Option<&'static str> = None;
     let kind = match expr {
         Expr::Symbol { ch, class, style } => {
             let role = role_from_atom(*class);
@@ -204,11 +203,7 @@ fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
                 .map(|atom| expr_to_node(atom, next_id))
                 .collect(),
         },
-        Expr::Frac { num, den, kind } => {
-            let (node_kind, form) = fraction_to_kind(num, den, kind, next_id);
-            fraction_form = Some(form);
-            node_kind
-        }
+        Expr::Frac { num, den, kind } => fraction_to_kind(num, den, kind, next_id),
         Expr::Radical { degree, body } => NodeKind::Radical {
             radicand: Box::new(expr_to_node(body, next_id)),
             degree: degree
@@ -331,39 +326,18 @@ fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
             body: Box::new(expr_to_node(body, next_id)),
         },
     };
-    let mut node = IrNode::new(id, kind);
-    if let Some(form) = fraction_form {
-        node.extensions.insert(
-            "frontend.tex.fraction".to_string(),
-            serde_json::Value::String(form.to_string()),
-        );
-    }
-    node
+    IrNode::new(id, kind)
 }
 
-fn fraction_to_kind(
-    num: &Expr,
-    den: &Expr,
-    kind: &FracKind,
-    next_id: &mut NodeId,
-) -> (NodeKind, &'static str) {
-    let (bar, thickness, left, right, forced_display, form) = match kind {
-        FracKind::Normal => (true, None, None, None, None, "normal"),
-        FracKind::Above => (true, None, None, None, None, "above"),
-        FracKind::Display => (true, None, None, None, Some(true), "display"),
-        FracKind::Text => (true, None, None, None, Some(false), "text"),
-        FracKind::Atop => (false, None, None, None, None, "atop"),
-        FracKind::Choose => (false, None, Some('('), Some(')'), None, "choose"),
-        FracKind::Binom => (false, None, Some('('), Some(')'), None, "binom"),
-        FracKind::DisplayBinom => (
-            false,
-            None,
-            Some('('),
-            Some(')'),
-            Some(true),
-            "display_binom",
-        ),
-        FracKind::TextBinom => (false, None, Some('('), Some(')'), Some(false), "text_binom"),
+fn fraction_to_kind(num: &Expr, den: &Expr, kind: &FracKind, next_id: &mut NodeId) -> NodeKind {
+    let (bar, thickness, left, right, forced_display) = match kind {
+        FracKind::Normal | FracKind::Above => (true, None, None, None, None),
+        FracKind::Display => (true, None, None, None, Some(true)),
+        FracKind::Text => (true, None, None, None, Some(false)),
+        FracKind::Atop => (false, None, None, None, None),
+        FracKind::Choose | FracKind::Binom => (false, None, Some('('), Some(')'), None),
+        FracKind::DisplayBinom => (false, None, Some('('), Some(')'), Some(true)),
+        FracKind::TextBinom => (false, None, Some('('), Some(')'), Some(false)),
         FracKind::Genfrac {
             rule_thickness,
             left,
@@ -374,21 +348,17 @@ fn fraction_to_kind(
             *left,
             *right,
             None,
-            "genfrac",
         ),
     };
-    (
-        NodeKind::Fraction {
-            numerator: Box::new(expr_to_node(num, next_id)),
-            denominator: Box::new(expr_to_node(den, next_id)),
-            bar,
-            thickness,
-            left,
-            right,
-            forced_display,
-        },
-        form,
-    )
+    NodeKind::Fraction {
+        numerator: Box::new(expr_to_node(num, next_id)),
+        denominator: Box::new(expr_to_node(den, next_id)),
+        bar,
+        thickness,
+        left,
+        right,
+        forced_display,
+    }
 }
 
 struct LowerState {
@@ -447,12 +417,7 @@ fn lower_node(
         } => {
             let num = lower_node(numerator, limits, depth + 1, state)?;
             let den = lower_node(denominator, limits, depth + 1, state)?;
-            let form = node
-                .extensions
-                .get("frontend.tex.fraction")
-                .and_then(serde_json::Value::as_str);
-            let kind =
-                fraction_kind_from_ir(*bar, *thickness, *left, *right, *forced_display, form);
+            let kind = fraction_kind_from_ir(*bar, *thickness, *left, *right, *forced_display);
             Expr::Frac {
                 num: Box::new(num),
                 den: Box::new(den),
@@ -636,29 +601,7 @@ fn fraction_kind_from_ir(
     left: Option<char>,
     right: Option<char>,
     forced_display: Option<bool>,
-    form: Option<&str>,
 ) -> FracKind {
-    if let Some(form) = form {
-        match form {
-            "normal" => return FracKind::Normal,
-            "above" => return FracKind::Above,
-            "display" => return FracKind::Display,
-            "text" => return FracKind::Text,
-            "atop" => return FracKind::Atop,
-            "choose" => return FracKind::Choose,
-            "binom" => return FracKind::Binom,
-            "display_binom" => return FracKind::DisplayBinom,
-            "text_binom" => return FracKind::TextBinom,
-            "genfrac" => {
-                return FracKind::Genfrac {
-                    rule_thickness: thickness,
-                    left,
-                    right,
-                };
-            }
-            _ => {}
-        }
-    }
     if !bar {
         if left == Some('(') && right == Some(')') {
             return match forced_display {

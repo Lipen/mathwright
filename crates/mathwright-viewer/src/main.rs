@@ -8,9 +8,10 @@ use std::sync::Arc;
 
 use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
 use mathwright::{
-    Color, Engine, FontData, LayoutOptions, LayoutOutput, PdfOptions, RasterBackend, RasterOptions,
+    Engine, FontData, LayoutOptions, LayoutOutput, PdfOptions, RasterBackend, RasterOptions,
     RenderOptions, SvgBackend, SvgOptions, encode_png, render_pdf, render_scene,
 };
+use mathwright_scene::Color;
 
 const LATIN_MODERN: &[u8] = include_bytes!("../../../fonts/latinmodern-math.otf");
 const STIX_TWO: &[u8] = include_bytes!("../../../fonts/STIXTwoMath-Regular.otf");

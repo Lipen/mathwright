@@ -9,11 +9,11 @@ use std::sync::Arc;
 
 use clap::{Parser, Subcommand};
 use mathwright::{
-    Color, Engine, GlyphChoice, LayoutOptions, MathConstant, MathFontProvider, MathStyle,
-    MathwrightError, PdfOptions, RasterBackend, RasterOptions, RenderOptions, Scene, SceneFormat,
-    SvgBackend, SvgOptions, encode_png, parse_with_display, render_pdf, render_scene, serialize,
-    serialize_json_pretty, to_math_ml_document_with_display,
+    Engine, GlyphChoice, LayoutOptions, MathConstant, MathFontProvider, MathStyle, MathwrightError,
+    PdfOptions, RasterBackend, RasterOptions, RenderOptions, SvgBackend, SvgOptions, encode_png,
+    parse_with_display, render_pdf, render_scene, to_math_ml_document_with_display,
 };
+use mathwright_scene::{Color, Scene, SceneFormat, serialize, serialize_json_pretty};
 use rayon::prelude::*;
 
 #[cfg(feature = "bundled-lm-math")]
@@ -875,7 +875,7 @@ fn run_corpus(args: CorpusArgs) -> ExitCode {
                     .scene
                     .items
                     .iter()
-                    .filter(|item| matches!(item, mathwright::SceneItem::Rule(_)))
+                    .filter(|item| matches!(item, mathwright_scene::SceneItem::Rule(_)))
                     .count();
                 let paths = output.scene.items.len() - glyphs - rules;
                 Ok((glyphs, rules, paths))

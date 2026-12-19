@@ -104,39 +104,48 @@ fn parses_operator_classes_and_demotes_unary_bin() {
 
 #[test]
 fn parses_infix_fractions() {
-    let Expr::Row { atoms } = parse_ok(r"a \over b") else {
+    let document = parse(r"a \over b", &Limits::default()).unwrap();
+    let mathwright_core::NodeKind::Row { children } = &document.expression.kind else {
         panic!("expected row");
     };
     assert!(matches!(
-        &atoms[0],
-        Expr::Frac {
-            kind: FracKind::Above,
+        &children[0].kind,
+        mathwright_core::NodeKind::Fraction {
+            bar: true,
+            thickness: None,
+            left: None,
+            right: None,
+            forced_display: None,
             ..
         }
     ));
-    let Expr::Row { atoms } = parse_ok(r"n \choose k") else {
+
+    let document = parse(r"n \choose k", &Limits::default()).unwrap();
+    let mathwright_core::NodeKind::Row { children } = &document.expression.kind else {
         panic!("expected row");
     };
     assert!(matches!(
-        &atoms[0],
-        Expr::Frac {
-            kind: FracKind::Choose,
+        &children[0].kind,
+        mathwright_core::NodeKind::Fraction {
+            bar: false,
+            left: Some('('),
+            right: Some(')'),
+            forced_display: None,
             ..
         }
     ));
-    let Expr::Row { atoms } = parse_ok(r"{a \over b}") else {
+
+    let document = parse(r"{a \over b}", &Limits::default()).unwrap();
+    let mathwright_core::NodeKind::Row { children } = &document.expression.kind else {
         panic!("expected row");
     };
-    match &atoms[0] {
-        Expr::Row { atoms } => assert!(matches!(
-            &atoms[0],
-            Expr::Frac {
-                kind: FracKind::Above,
-                ..
-            }
-        )),
-        other => panic!("expected grouped fraction, got {other:?}"),
-    }
+    let mathwright_core::NodeKind::Row { children: inner } = &children[0].kind else {
+        panic!("expected grouped row");
+    };
+    assert!(matches!(
+        &inner[0].kind,
+        mathwright_core::NodeKind::Fraction { bar: true, .. }
+    ));
 }
 
 #[test]
