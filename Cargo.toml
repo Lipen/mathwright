@@ -9,6 +9,7 @@ default-members = [
     "crates/mathwright-render",
     "crates/mathwright-svg",
     "crates/mathwright-raster",
+    "crates/mathwright-pdf",
     "crates/mathwright-ffi",
     "crates/mathwright-wasm",
     "crates/mathwright-cli",
@@ -29,6 +30,7 @@ mathwright-scene = { path = "crates/mathwright-scene", version = "0.1.0" }
 mathwright-render = { path = "crates/mathwright-render", version = "0.1.0" }
 mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0" }
 mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0" }
+mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.1.0" }
 mathwright-ffi = { path = "crates/mathwright-ffi", version = "0.1.0" }
 mathwright-fontgen = { path = "crates/mathwright-fontgen", version = "0.1.0" }
 mathwright-cli = { path = "crates/mathwright-cli", version = "0.1.0" }
@@ -74,9 +76,10 @@ repository = "https://github.com/mathwright/mathwright"
 readme = "README.md"
 
 [features]
-default = ["svg", "serde"]
+default = ["svg", "serde", "pdf"]
 svg = ["dep:mathwright-svg", "dep:mathwright-render"]
 raster = ["dep:mathwright-raster", "mathwright-raster/png", "dep:mathwright-render"]
+pdf = ["dep:mathwright-pdf", "dep:mathwright-render"]
 serde = ["mathwright-scene/serde"]
 
 [dependencies]
@@ -86,6 +89,7 @@ mathwright-scene = { path = "crates/mathwright-scene", version = "0.1.0" }
 mathwright-render = { path = "crates/mathwright-render", version = "0.1.0", optional = true }
 mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0", optional = true }
 mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0", optional = true }
+mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.1.0", optional = true }
 
 [lints]
 workspace = true

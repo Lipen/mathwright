@@ -1,0 +1,18 @@
+[package]
+name = "mathwright-pdf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Vector PDF backend for Mathwright Scenes"
+
+[dependencies]
+mathwright-font = { workspace = true }
+mathwright-render = { workspace = true }
+mathwright-scene = { workspace = true }
+
+[dev-dependencies]
+mathwright-core = { workspace = true }
+
+[lints]
+workspace = true

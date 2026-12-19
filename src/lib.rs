@@ -17,6 +17,7 @@
 //! ```
 //!
 //! Rendering a Scene to SVG requires the `svg` feature (enabled by default).
+//! Vector PDF output is available through the `pdf` feature (enabled by default).
 
 #![deny(unsafe_code)]
 
@@ -38,8 +39,11 @@ pub use mathwright_scene::{
 #[cfg(feature = "svg")]
 pub use mathwright_svg::{SvgBackend, SvgMode, SvgOptions};
 
-#[cfg(any(feature = "svg", feature = "raster"))]
+#[cfg(any(feature = "svg", feature = "raster", feature = "pdf"))]
 pub use mathwright_render::{Rect, RenderBackend, RenderOptions, render_scene};
 
 #[cfg(feature = "raster")]
 pub use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf, encode_png};
+
+#[cfg(feature = "pdf")]
+pub use mathwright_pdf::{PdfBackend, PdfOptions, render_pdf};

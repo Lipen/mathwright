@@ -9,7 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- Cargo workspace skeleton with eleven crates: core, font, scene, render, svg, raster, ffi, ohos, wasm, cli, fontgen and the `mathwright` facade.
+- Cargo workspace skeleton with thirteen crates: core, font, scene, render, pdf, svg, raster, ffi, ohos, wasm, cli, fontgen, viewer and the `mathwright` facade.
 - Workspace-wide dependency pins for read-fonts, skrifa, harfrust, postcard, tiny-skia and cbindgen.
 - Workspace MSRV 1.88, edition 2024 and clippy lints denying `unwrap_used` and `expect_used` in libraries.
 - `mathwright-scene` Scene v1 schema with glyph, rule and path items in `em`, semantic groups and hex colors.
@@ -23,7 +23,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Independent fontgen JSON oracles for both bundled fonts plus oracle comparison tests.
 - Recursive descent TeX parser producing `Expr` IR with byte offsets, resource limits and `Unsupported` errors.
 - Parser support for literals, Greek, operators, scripts, primes, fractions, radicals, delimiters, accents, environments, text, font styles, spacing, colors and style switches.
-- Layout engine ported from original prototype into `em` with y-up boxes, runtime `MATH` metrics, variants and assemblies, ink centering and TeX spacing.
+- Layout engine in `em` with y-up boxes, runtime `MATH` metrics, variants and assemblies, ink centering and TeX spacing.
 - `Engine` facade with font registration, resource limits, LRU layout cache, deterministic Scene output and diagnostics.
 - `mathwright-render` driver with `RenderBackend`, `RenderOptions`, viewport and glyph outline transform.
 - Self-contained path-only SVG backend with `<title>`, `role="img"`, `aria-label`, currentColor support and deterministic number formatting.
@@ -53,5 +53,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - MathML Core accessibility serializer exposed as `to_math_ml` and `to_math_ml_with_display`, plus `render --mathml`.
 - `verify-font --corpus` and `--reference` for byte-identical Scene comparison of subset fonts against a reference font.
 - `deny.toml` license, ban and source policy checked with cargo deny.
+- Path-only vector PDF backend `mathwright-pdf` with fixed page sizes, background color, metadata and alpha ExtGState support.
+- `render --pdf`, the WASM `renderPdf` method and the facade `pdf` feature.
+- `renderMathMl` WASM method for MathML Core output.
+- Interactive `web-demo/` playground with SVG, Canvas, PNG, PDF and MathML tabs, font switching and downloads.
+- Desktop `mathwright-viewer` application on eframe with live raster preview and SVG, PNG and PDF export.
+- CLI `report` command generating a self-contained HTML corpus contact sheet.
 - Diátaxis documentation tree under `docs/` covering tutorials, how-to guides, reference and explanation.
-- Workspace version kept at 0.1.0 across all crates and OHOS package manifests.

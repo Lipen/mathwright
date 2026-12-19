@@ -1,0 +1,18 @@
+[package]
+name = "mathwright-viewer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Desktop viewer and exporter for Mathwright"
+
+[[bin]]
+name = "mathwright-viewer"
+path = "src/main.rs"
+
+[dependencies]
+mathwright = { path = "../..", features = ["svg", "raster", "pdf"] }
+eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+
+[lints]
+workspace = true

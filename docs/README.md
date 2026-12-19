@@ -15,6 +15,8 @@ Pick the section that matches your goal.
 - New to Mathwright: follow [your first formula](tutorials/first-formula.md).
 - Embedding in Rust: read [embed in Rust](how-to/embed-in-rust.md).
 - Shipping a library or app: pick [C ABI](how-to/embed-via-c-abi.md), [WebAssembly](how-to/render-on-the-web.md) or [OpenHarmony](how-to/embed-on-openharmony.md).
+- Producing a PDF: follow [export a formula as PDF](how-to/export-pdf.md).
+- Trying the desktop app: follow [use the desktop viewer](how-to/use-desktop-viewer.md).
 - Reducing a font payload: follow [verify a subset font](how-to/verify-font-subsets.md).
 - Checking behavior guarantees: read [determinism and performance](explanation/determinism-and-performance.md).
 

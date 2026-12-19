@@ -10,7 +10,10 @@
 use std::sync::Arc;
 
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
-use mathwright_core::{Engine, LayoutOptions, MathwrightError};
+use mathwright_core::{
+    Engine, LayoutOptions, MathwrightError, parse_with_display, to_math_ml_with_display,
+};
+use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
 use mathwright_render::{RenderOptions, scene_to_commands};
 use mathwright_scene::Color;
@@ -198,6 +201,35 @@ impl MathWrightEngine {
         let commands = scene_to_commands(&output.scene, self.engine.fonts(), &render_opts)
             .map_err(|error| throw_error(&error))?;
         to_js_value(&commands)
+    }
+
+    /// Lays out TeX and returns a MathML Core element for accessibility.
+    #[wasm_bindgen(js_name = renderMathMl)]
+    pub fn render_mathml(&self, tex: &str, opts: JsValue) -> Result<String, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let expr = parse_with_display(tex, self.engine.limits(), layout_options.display)
+            .map_err(|error| throw_error(&error))?;
+        Ok(to_math_ml_with_display(&expr, layout_options.display))
+    }
+
+    /// Lays out TeX and renders a complete vector PDF document.
+    #[wasm_bindgen(js_name = renderPdf)]
+    pub fn render_pdf(&self, tex: &str, opts: JsValue, pt_per_em: f64) -> Result<Vec<u8>, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
+            return Err(invalid_argument("ptPerEm must be finite and positive"));
+        }
+        let output = self
+            .engine
+            .layout(tex, layout_options)
+            .map_err(|error| throw_error(&error))?;
+        let pdf_options = PdfOptions {
+            pt_per_em,
+            default_color: Color::BLACK,
+            ..PdfOptions::default()
+        };
+        mathwright_pdf::render_pdf(&output.scene, self.engine.fonts(), &pdf_options)
+            .map_err(|error| throw_error(&error))
     }
 
     /// Lays out TeX and renders a self-contained SVG string.

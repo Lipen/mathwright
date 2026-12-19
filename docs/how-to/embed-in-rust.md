@@ -67,6 +67,17 @@ let image = render_scene(&output.scene, engine.fonts(), RasterBackend::new(Raste
 let png = encode_png(&image)?;
 ```
 
+For a vector PDF document use the `pdf` feature and `render_pdf`.
+
+```rust
+use mathwright::{PdfOptions, render_pdf};
+
+let pdf = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
+    pt_per_em: 24.0,
+    ..PdfOptions::default()
+})?;
+```
+
 ## Use the output without a reference backend
 
 A Scene is a plain list of glyphs, rules and paths in `em`.

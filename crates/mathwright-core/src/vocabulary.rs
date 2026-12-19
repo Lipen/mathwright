@@ -30,7 +30,7 @@ pub fn char_class(ch: char) -> AtomClass {
     }
 }
 
-/// Sorted command-to-glyph table, ported from the original prototype vocabulary.
+/// Sorted command-to-glyph table.
 pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("#", "#"),
     ("$", "$"),

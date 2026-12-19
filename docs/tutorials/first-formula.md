@@ -30,24 +30,28 @@ cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{
 The PNG is produced by tiny-skia through the raster backend.
 The same Scene can be rendered at any size without repeating layout.
 
-## 4. Export MathML and Scene data
+## 4. Export MathML, PDF and Scene data
 
 ```sh
-cargo run -p mathwright-cli -- render 'E = mc^2' --mathml /tmp/formula.mml --scene /tmp/formula.json
+cargo run -p mathwright-cli -- render 'E = mc^2' --mathml /tmp/formula.mml --pdf /tmp/formula.pdf --scene /tmp/formula.json
 ```
 
 The Scene JSON contains glyph ids, rules and paths in `em`.
 The MathML file is a MathML Core `<math>` element for accessibility.
+The PDF file is a self-contained vector document whose paths match the Scene geometry.
+Run `qpdf --check /tmp/formula.pdf` to validate its structure.
 
-## 5. Run the golden corpus
+## 5. Run the golden corpus and visual report
 
 ```sh
 cargo run -p mathwright-cli -- golden
 cargo run -p mathwright-cli -- corpus --parallel
+cargo run -p mathwright-cli -- report --out /tmp/mathwright-report.html
 ```
 
 `golden` compares Scene JSON and SVG snapshots under `tests/corpus/snapshots`.
 `corpus` lays out every formula and reports item counts.
+`report` writes a self-contained HTML contact sheet for visual inspection.
 
 ## 6. Embed the engine in Rust
 
@@ -75,4 +79,6 @@ The `output.scene` value is a plain data structure that you can cache, serialize
 - Need SVG in a Rust service? Read [embed in Rust](../how-to/embed-in-rust.md).
 - Need a C header? Read [embed via C ABI](../how-to/embed-via-c-abi.md).
 - Need a browser widget? Read [render on the web](../how-to/render-on-the-web.md).
+- Need a PDF? Read [export a formula as PDF](../how-to/export-pdf.md).
+- Need a desktop app? Read [use the desktop viewer](../how-to/use-desktop-viewer.md).
 - Need an OpenHarmony plugin? Read [embed on OpenHarmony](../how-to/embed-on-openharmony.md).

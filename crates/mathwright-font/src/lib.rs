@@ -281,7 +281,7 @@ impl MathConstant {
     }
 }
 
-/// The layout engine's single view of a math font (ported from original prototype `glyphs.rs`).
+/// The layout engine's single view of a math font.
 pub trait MathFontProvider {
     /// Resolves a character in a mathematical style, or `None` when the style has no
     /// mapping or the font has no glyph for it.

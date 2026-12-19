@@ -11,7 +11,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 ```
 
 The CI size gate requires raw size at most 2.5 MiB and gzip size at most 800 KiB.
-The measured size after wasm-opt is about 1.4 MiB raw and 565 KiB gzip.
+The measured size after wasm-opt is about 1.46 MiB raw and 590 KiB gzip.
 
 ## Initialize and register a font
 
@@ -74,6 +74,26 @@ canvas.getContext("2d").putImageData(imageData, 0, 0);
 The buffer is an `ArrayBuffer` of straight RGBA bytes.
 PNG encoding is intentionally left to the browser through `canvas.toBlob`.
 
+## Render vector PDF
+
+```js
+const pdf = engine.renderPdf("\\frac{a}{b}", { display: true }, 24);
+const blob = new Blob([pdf], { type: "application/pdf" });
+const url = URL.createObjectURL(blob);
+```
+
+`renderPdf` returns a `Uint8Array` containing a complete path-only PDF document.
+The third argument is points per `em`.
+
+## Render MathML for accessibility
+
+```js
+const mathml = engine.renderMathMl("\\frac{a}{b}", { display: true });
+document.getElementById("semantic").innerHTML = mathml;
+```
+
+The returned string is a MathML Core `<math>` element derived from the expression tree.
+
 ## Measure for inline layout
 
 ```js
@@ -102,11 +122,12 @@ try {
 Codes run from 1 to 9 in that order.
 The module also exports `version()` returning the package version string.
 
-## Try the demo
+## Try the playground
 
 ```sh
 python3 -m http.server 8080
 ```
 
 Open `http://localhost:8080/web-demo/index.html`.
-The demo loads the font with `fetch`, so serve the repository root over HTTP.
+The playground fetches Latin Modern Math and STIX Two Math from `fonts/`, so serve the repository root over HTTP.
+It exposes SVG, Canvas, PNG, PDF and MathML tabs plus download buttons backed by the same WASM engine.

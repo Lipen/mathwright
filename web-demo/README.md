@@ -1,4 +1,4 @@
-# Mathwright WASM demo
+# Mathwright Playground
 
 Build the browser package from the repository root.
 
@@ -13,6 +13,8 @@ Serve the repository root over HTTP and open `web-demo/index.html` through that 
 python3 -m http.server 8080
 ```
 
-The demo loads `fonts/latinmodern-math.otf` with `fetch`, so `file://` URLs will not work.
-The page renders a self-contained SVG preview and shows Scene metrics from `layout()`.
-Errors are shown with the thrown `MathWrightError` name, code and message.
+The page loads Latin Modern Math and STIX Two Math from `fonts/` with `fetch`, so `file://` URLs will not work.
+It renders the same Scene through SVG, Canvas `Path2D`, RGBA pixels, a vector PDF document and MathML Core.
+Use the tabs to switch output views and the action buttons to download SVG, PNG or PDF or copy MathML.
+Ctrl/Cmd + Enter re-renders the formula.
+Errors are shown with the thrown `MathWrightError` name, code, offset and message.

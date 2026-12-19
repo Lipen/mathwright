@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 mathwright-core = { workspace = true }
 mathwright-render = { workspace = true, features = ["serde"] }
+mathwright-pdf = { workspace = true }
 mathwright-scene = { workspace = true }
 mathwright-svg = { workspace = true }
 mathwright-raster = { workspace = true }

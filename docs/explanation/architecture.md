@@ -12,6 +12,7 @@ flowchart LR
   Layout --> Scene[Scene display list in em]
   Scene --> Svg[SVG backend]
   Scene --> Raster[tiny-skia raster backend]
+  Scene --> Pdf[vector PDF backend]
   Scene --> Commands[sceneToCommands for Canvas]
   Expr --> MathML[MathML Core]
   Scene --> Serialize[postcard / JSON]
@@ -53,9 +54,12 @@ The SVG backend emits only `<path>`, `<rect>` and `<svg>` elements and never use
 Glyph outlines are converted to cubic or quadratic path strings with a cached `em` outline.
 The raster backend rasterizes the same paths with tiny-skia and anti-aliases shapes before blending.
 The pixel golden test fixes anti-aliasing and scanline behavior so refactors remain visually stable.
+The PDF backend writes the same outline, rule and stroked path geometry into a path-only PDF content stream with a hand-built xref table.
+Its output embeds no fonts, so formula geometry is independent of viewer font availability.
 
 ## Adapters
 
 The C ABI, WASM and OHOS adapters are thin wrappers over the Rust engine.
 They share error codes, limits and Scene semantics while adapting ownership and memory rules to each host.
 The OHOS adapter adds ArkTS types, rawfile loading and PNG data URI helpers.
+The web playground and desktop viewer exercise the same Scene and backend APIs for manual and automated verification.

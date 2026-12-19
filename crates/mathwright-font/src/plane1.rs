@@ -1,7 +1,5 @@
 //! Mapping of ASCII letters and digits into the Unicode Mathematical Alphanumeric Symbols
 //! block (plane 1, U+1D400–U+1D7FF) and its letterlike-symbol exceptions.
-//!
-//! Ported from the original prototype vocabulary tables.
 
 /// Logical math alphabet style.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

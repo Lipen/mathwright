@@ -24,6 +24,8 @@ crates/
   mathwright-render    трейт RenderBackend и драйвер render_scene
   mathwright-svg       самодостаточный SVG backend
   mathwright-raster    растровый backend на tiny-skia с опциональным PNG
+  mathwright-pdf       векторный PDF backend
+  mathwright-viewer    desktop-просмотрщик и экспортёр на eframe
   mathwright-ffi       C ABI и сгенерированный include/mathwright.h
   mathwright-ohos      N-API адаптер для OpenHarmony
   mathwright-wasm      WASM адаптер на wasm-bindgen
@@ -40,9 +42,11 @@ docs/                  документация по Diátaxis
 ```sh
 cargo build
 cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --svg out.svg
+cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --pdf out.pdf
 cargo run -p mathwright-cli -- golden
 cargo run -p mathwright-cli -- corpus --parallel
 cargo run -p mathwright-cli -- verify-font fonts/latinmodern-math.otf
+cargo run -p mathwright-cli -- report --out mathwright-report.html
 ```
 
 Без флага `--font` CLI использует встроенный шрифт Latin Modern Math.
@@ -73,6 +77,15 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 Размер ограничен CI-гейтом 2.5 MiB raw и 800 KiB gzip.
 Инструкция по браузерному демо лежит в `web-demo/README.md`.
 
+## Desktop-просмотрщик
+
+```sh
+cargo run -p mathwright-viewer
+```
+
+Просмотрщик показывает формулу через растровый backend и экспортирует SVG, PNG и векторный PDF.
+Инструкции лежат в `docs/how-to/use-desktop-viewer.md`.
+
 ## OpenHarmony
 
 `mathwright-ohos` это N-API модуль, который экспортирует класс `MathWrightEngine` для ArkTS.
@@ -93,6 +106,7 @@ bash ohos-demo/tools/build-ohos.sh
 Начните с `docs/tutorials/first-formula.md`.
 MathML для доступности доступен через `mathwright render 'E = mc^2' --mathml out.mml` или `to_math_ml`.
 Проверка подмножеств шрифтов доступна через `mathwright verify-font subset.otf --corpus tests/corpus`.
+Экспорт PDF, web-playground, desktop-просмотрщик и HTML-отчёт по корпусу описаны в `docs/`.
 
 ## Статус
 

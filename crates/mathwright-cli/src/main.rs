@@ -10,9 +10,9 @@ use std::sync::Arc;
 use clap::{Parser, Subcommand};
 use mathwright::{
     Color, Engine, GlyphChoice, LayoutOptions, MathConstant, MathFontProvider, MathStyle,
-    MathwrightError, RasterBackend, RasterOptions, RenderOptions, Scene, SceneFormat, SvgBackend,
-    SvgOptions, encode_png, parse_with_display, render_scene, serialize, serialize_json_pretty,
-    to_math_ml_with_display,
+    MathwrightError, PdfOptions, RasterBackend, RasterOptions, RenderOptions, Scene, SceneFormat,
+    SvgBackend, SvgOptions, encode_png, parse_with_display, render_pdf, render_scene, serialize,
+    serialize_json_pretty, to_math_ml_with_display,
 };
 use rayon::prelude::*;
 
@@ -28,7 +28,7 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Render a TeX formula to SVG, Scene or metrics.
+    /// Render a TeX formula to SVG, PNG, PDF, Scene, MathML or metrics.
     Render(RenderArgs),
     /// Run the golden corpus through insta snapshots.
     Golden(GoldenArgs),
@@ -36,6 +36,8 @@ enum Command {
     VerifyFont(VerifyFontArgs),
     /// Lay out the golden corpus and print statistics.
     Corpus(CorpusArgs),
+    /// Generate a self-contained HTML contact sheet of the corpus.
+    Report(ReportArgs),
 }
 
 #[derive(Parser, Debug)]
@@ -60,6 +62,9 @@ struct RenderArgs {
     /// Write a PNG raster to this path.
     #[arg(long)]
     png: Option<PathBuf>,
+    /// Write a vector PDF document to this path.
+    #[arg(long)]
+    pdf: Option<PathBuf>,
     /// Write accessibility MathML to this path.
     #[arg(long)]
     mathml: Option<PathBuf>,
@@ -113,6 +118,25 @@ struct CorpusArgs {
     /// Lay out formulas in parallel with rayon.
     #[arg(long)]
     parallel: bool,
+}
+
+#[derive(Parser, Debug)]
+struct ReportArgs {
+    /// Path to an OpenType math font.
+    #[arg(long)]
+    font: Option<PathBuf>,
+    /// Corpus directory (defaults to tests/corpus).
+    #[arg(long)]
+    dir: Option<PathBuf>,
+    /// Output HTML report path.
+    #[arg(long, default_value = "mathwright-report.html")]
+    out: PathBuf,
+    /// Raster scale in pixels per em used for the inline SVG previews.
+    #[arg(long, default_value_t = 28.0)]
+    size: f64,
+    /// Limit the number of formulas included.
+    #[arg(long)]
+    limit: Option<usize>,
 }
 
 fn load_font(font: &Option<PathBuf>) -> Result<Arc<[u8]>, String> {
@@ -296,6 +320,25 @@ fn run_render(args: RenderArgs) -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    if let Some(path) = &args.pdf {
+        let options = PdfOptions {
+            pt_per_em: args.size,
+            default_color: color.unwrap_or(Color::BLACK),
+            ..PdfOptions::default()
+        };
+        match render_pdf(&output.scene, engine.fonts(), &options) {
+            Ok(bytes) => {
+                if let Err(error) = std::fs::write(path, bytes) {
+                    eprintln!("mathwright: cannot write {}: {error}", path.display());
+                    return ExitCode::from(2);
+                }
+            }
+            Err(error) => {
+                print_error_json(&error);
+                return ExitCode::from(1);
+            }
+        }
+    }
     if let Some(path) = &args.scene {
         let json = path
             .extension()
@@ -333,6 +376,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
         println!("{metrics}");
     } else if args.svg.is_none()
         && args.png.is_none()
+        && args.pdf.is_none()
         && args.scene.is_none()
         && args.mathml.is_none()
     {
@@ -908,6 +952,132 @@ fn run_corpus(args: CorpusArgs) -> ExitCode {
     }
 }
 
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn run_report(args: ReportArgs) -> ExitCode {
+    let engine = match build_engine(&args.font) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let dir = corpus_dir(&args.dir);
+    let mut files = match corpus_files(&dir) {
+        Ok(files) => files,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    if let Some(limit) = args.limit {
+        files.truncate(limit);
+    }
+    let render_opts = match render_options(None, args.size) {
+        Ok(opts) => opts,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let render_svg_opts = SvgOptions {
+        inherit_color: true,
+        ..SvgOptions::default()
+    };
+    let mut cards = String::new();
+    let mut rendered = 0usize;
+    let mut failed = 0usize;
+    for path in &files {
+        let formula = match load_formula(path) {
+            Ok(formula) => formula,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let layout = engine.layout(
+            &formula.tex,
+            LayoutOptions {
+                display: formula.display,
+            },
+        );
+        match layout {
+            Ok(output) => {
+                let svg = match render_scene(
+                    &output.scene,
+                    engine.fonts(),
+                    SvgBackend::new(render_svg_opts.clone()),
+                    &render_opts,
+                ) {
+                    Ok(svg) => svg,
+                    Err(error) => {
+                        eprintln!("mathwright: {}: {error}", path.display());
+                        failed += 1;
+                        continue;
+                    }
+                };
+                rendered += 1;
+                cards.push_str(&format!(
+                    "<article class=\"card\"><header><h2>{stem}</h2><span class=\"mode\">{mode}</span></header><pre class=\"tex\">{tex}</pre><div class=\"formula\">{svg}</div><footer>{width:.3} em × {height:.3} em · {items} items · {warnings} warnings</footer></article>\n",
+                    stem = escape_html(&formula.stem),
+                    mode = if formula.display { "display" } else { "inline" },
+                    tex = escape_html(&formula.tex),
+                    svg = svg,
+                    width = output.scene.width,
+                    height = output.scene.ascent + output.scene.descent,
+                    items = output.scene.items.len(),
+                    warnings = output.warnings.len(),
+                ));
+            }
+            Err(error) => {
+                failed += 1;
+                eprintln!("mathwright: {}: {error}", path.display());
+                cards.push_str(&format!(
+                    "<article class=\"card error\"><header><h2>{stem}</h2></header><pre class=\"tex\">{tex}</pre><p>{error}</p></article>\n",
+                    stem = escape_html(&formula.stem),
+                    tex = escape_html(&formula.tex),
+                    error = escape_html(&error.message()),
+                ));
+            }
+        }
+    }
+    let html = format!(
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Mathwright corpus report</title>\n<style>\n:root {{ color-scheme: light dark; --bg: #f6f8fa; --panel: #fff; --ink: #1f2328; --muted: #57606a; --border: #d0d7de; --danger: #cf222e; }}\n@media (prefers-color-scheme: dark) {{ :root {{ --bg: #0d1117; --panel: #161b22; --ink: #e6edf3; --muted: #8d96a0; --border: #30363d; --danger: #ff7b72; }} }}\nbody {{ margin: 0; padding: 24px; background: var(--bg); color: var(--ink); font: 14px/1.45 ui-sans-serif, system-ui, sans-serif; }}\n.meta {{ color: var(--muted); margin-bottom: 20px; }}\n.grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }}\n.card {{ background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; break-inside: avoid; }}\n.card header {{ display: flex; justify-content: space-between; align-items: baseline; }}\n.card h2 {{ margin: 0; font-size: 13px; font-family: ui-monospace, monospace; }}\n.mode, footer {{ color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }}\n.tex {{ margin: 0; padding: 8px; border-radius: 6px; background: var(--bg); font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; }}\n.formula {{ min-height: 74px; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 8px 0; }}\n.formula svg {{ max-width: 100%; height: auto; }}\n.card.error {{ border-color: var(--danger); }}\n.card.error p {{ color: var(--danger); margin: 0; font-family: ui-monospace, monospace; }}\n</style>\n</head>\n<body>\n<h1>Mathwright corpus report</h1>\n<p class=\"meta\">{rendered} rendered, {failed} failed · source: {source}</p>\n<div class=\"grid\">\n{cards}</div>\n</body>\n</html>\n",
+        rendered = rendered,
+        failed = failed,
+        source = escape_html(&dir.display().to_string()),
+        cards = cards,
+    );
+    if let Err(error) = std::fs::write(&args.out, html) {
+        eprintln!("mathwright: cannot write {}: {error}", args.out.display());
+        return ExitCode::from(2);
+    }
+    println!(
+        "report: {} rendered, {} failed -> {}",
+        rendered,
+        failed,
+        args.out.display()
+    );
+    if failed > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
@@ -915,5 +1085,6 @@ fn main() -> ExitCode {
         Command::Golden(args) => run_golden(args),
         Command::VerifyFont(args) => run_verify_font(args),
         Command::Corpus(args) => run_corpus(args),
+        Command::Report(args) => run_report(args),
     }
 }

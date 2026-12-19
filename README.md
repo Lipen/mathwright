@@ -13,7 +13,7 @@ Reference backends turn a Scene into SVG, RGBA pixels or canvas draw commands.
 - **Embeddable everywhere**: Rust API, C ABI, OpenHarmony N-API module and a WASM package share one core.
 - **Affordable**: a typical formula is a handful of glyph ids and rules in `em`.
 - **Scale independent**: a Scene can be cached independently of scale and color.
-- **Accessible**: export MathML Core alongside SVG and raster output.
+- **Accessible**: export MathML Core alongside SVG, raster and vector PDF output.
 
 ## Workspace layout
 
@@ -25,6 +25,8 @@ crates/
   mathwright-render    RenderBackend trait and render_scene driver
   mathwright-svg       self-contained SVG backend
   mathwright-raster    tiny-skia raster backend with optional PNG
+  mathwright-pdf       path-only vector PDF backend
+  mathwright-viewer    desktop viewer and exporter on eframe
   mathwright-ffi       C ABI and generated include/mathwright.h
   mathwright-ohos      OpenHarmony N-API adapter
   mathwright-wasm      WASM adapter on wasm-bindgen
@@ -41,9 +43,11 @@ docs/                  Diátaxis documentation tree
 ```sh
 cargo build
 cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --svg out.svg
+cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --pdf out.pdf
 cargo run -p mathwright-cli -- golden
 cargo run -p mathwright-cli -- corpus --parallel
 cargo run -p mathwright-cli -- verify-font fonts/latinmodern-math.otf
+cargo run -p mathwright-cli -- report --out mathwright-report.html
 ```
 
 Without `--font` the CLI uses the embedded Latin Modern Math font.
@@ -70,9 +74,18 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
-The package exposes `MathWrightEngine` with `registerFont`, `layout`, `sceneToCommands`, `renderSvg` and `renderRgba`.
+The package exposes `MathWrightEngine` with `registerFont`, `layout`, `sceneToCommands`, `renderSvg`, `renderRgba`, `renderPdf` and `renderMathMl`.
 Sizes stay within the CI gate of 2.5 MiB raw and 800 KiB gzip.
-See `web-demo/README.md` for the browser demo instructions.
+See `web-demo/README.md` for the interactive playground instructions.
+
+## Desktop viewer
+
+```sh
+cargo run -p mathwright-viewer
+```
+
+The desktop viewer previews formulas through the raster backend and exports SVG, PNG and vector PDF files.
+See `docs/how-to/use-desktop-viewer.md` for controls and headless notes.
 
 ## OpenHarmony
 
@@ -94,6 +107,7 @@ Tutorials, how-to guides, reference and explanation live in `docs/` and follow D
 Start with `docs/tutorials/first-formula.md`.
 Accessibility MathML is available through `mathwright render 'E = mc^2' --mathml out.mml` or `to_math_ml`.
 Subset font verification is available through `mathwright verify-font subset.otf --corpus tests/corpus`.
+PDF export, the web playground, the desktop viewer and the HTML corpus report are covered in `docs/`.
 
 ## Status
 

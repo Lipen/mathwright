@@ -12,9 +12,11 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, shaped text |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
 | `mathwright-render` | Rust library | Backend driver and `scene_to_commands` |
+| `mathwright-pdf` | Rust library | Path-only vector PDF backend |
 | `mathwright-svg` | Rust library and CLI binary | Path-only SVG backend |
 | `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |
-| `mathwright-cli` | CLI and test crate | `render`, `golden`, `verify-font`, `corpus` |
+| `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
+| `mathwright-cli` | CLI and test crate | `render`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-ffi` | C ABI | `libmathwright_ffi` and `include/mathwright.h` |
 | `mathwright-wasm` | WebAssembly | `MathWrightEngine` for browsers |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
@@ -23,16 +25,18 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 
 | Command | Purpose |
 |---|---|
-| `render` | Render TeX to SVG, PNG, Scene or MathML, or print metrics |
+| `render` | Render TeX to SVG, PNG, PDF, Scene or MathML, or print metrics |
 | `golden` | Assert Scene JSON and SVG snapshots with insta, or print a scene hash |
 | `corpus` | Lay out all corpus formulas and print statistics |
 | `verify-font` | Report font coverage and optionally compare subset fonts over the corpus |
+| `report` | Generate an HTML contact sheet with inline SVG for the corpus |
 
-Useful `render` flags are `--display`, `--size`, `--color`, `--svg`, `--png`, `--mathml`, `--scene`, `--json` and `--font`.
+Useful `render` flags are `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag prints SVG to stdout.
 `golden` accepts `--update`, `--hash`, `--font` and `--dir`.
 `corpus` accepts `--font`, `--dir` and `--parallel`.
 `verify-font` accepts `--json`, `--corpus` and `--reference`.
+`report` accepts `--font`, `--dir`, `--out`, `--size` and `--limit`.
 
 ## C ABI functions
 
@@ -52,6 +56,14 @@ Core groups are engine lifecycle, font registration, layout, Scene query, SVG re
 Option structs begin with `struct_size` and are append-only for forward compatibility.
 `mw_render_options_t` carries `px_per_em` and `rgba_color` as `0xRRGGBBAA`.
 
+## PDF API
+
+`mathwright-pdf` exposes `PdfOptions`, `PdfBackend` and `render_pdf(scene, fonts, options) -> Result<Vec<u8>, MathwrightError>`.
+`PdfOptions` fields are `pt_per_em`, `padding_pt`, `default_color`, `background`, `page_size`, `title` and `precision_digits`.
+The page wraps the formula when `page_size` is `None` and uses a fixed MediaBox otherwise.
+`PdfBackend` implements `RenderBackend`, so it shares glyph outline transformation and validation with SVG and raster backends.
+The facade re-exports the API under the `pdf` feature, enabled by default.
+
 ## WebAssembly API
 
 `MathWrightEngine` is a wasm-bindgen class with these methods.
@@ -64,6 +76,8 @@ Option structs begin with `struct_size` and are append-only for forward compatib
 - `sceneToCommands(tex, { display }, pxPerEm)` returns `{ width, height, items }`.
 - `renderSvg(tex, { display }, pxPerEm)` returns a complete SVG string.
 - `renderRgba(tex, { display }, pxPerEm)` returns `{ width, height, data }` with an `ArrayBuffer` of straight RGBA bytes.
+- `renderPdf(tex, { display }, ptPerEm)` returns a `Uint8Array` containing a vector PDF document.
+- `renderMathMl(tex, { display })` returns a MathML Core `<math>` string.
 
 The module also exports `version()` returning the crate version.
 Commands items have `d`, `fill`, `stroke` and optional `strokeWidth`.

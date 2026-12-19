@@ -6,7 +6,8 @@ Given the same TeX input, display flag, font bytes and `LAYOUT_VERSION`, layout 
 Scene items are emitted in stable layout order and do not depend on hash iteration order.
 Font selection uses registration order, never pointer values or hash order.
 Serialization with postcard produces equal bytes for equal Scenes.
-SVG output depends only on the Scene, font outlines, px-per-em and color options.
+SVG and PDF output depend only on the Scene, font outlines, scale and color options.
+The PDF writer emits objects in fixed order and omits creation timestamps, so equal inputs produce equal PDF bytes.
 
 Floating-point results use f64 in layout and f32 only at the render boundary.
 Layout and serialization rely on IEEE-754 arithmetic and ordered operations without hash-order dependence.

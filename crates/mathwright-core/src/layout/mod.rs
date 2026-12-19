@@ -1,8 +1,8 @@
 //! Layout engine: turns the [`Expr`] IR into a Scene v1 display list in `em`.
 //!
-//! The box model is ported from original prototype with two substrate changes.
 //! Metrics come from the runtime [`MathFontProvider`] and all coordinates are in `em` with
 //! the y axis pointing up.
+//! Boxes keep explicit ink bounds, script reach and italic correction metadata.
 
 mod accent;
 mod delim;
@@ -107,7 +107,7 @@ impl BuildCtx {
     }
 }
 
-/// TeX inter-atom spacing table, ported from original prototype (matches KaTeX `spacingData`).
+/// TeX inter-atom spacing table (matches KaTeX `spacingData`).
 /// Row and column indices follow [`AtomClass`] order with index 8 for explicit spaces.
 pub(crate) const SPACING_TABLE: [[u8; 9]; 9] = [
     [0, 1, 2, 3, 0, 0, 0, 1, 0],
