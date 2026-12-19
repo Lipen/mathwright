@@ -12,6 +12,7 @@ use crate::{
     ResolvedGlyph, ShapedGlyph, TextStyle,
 };
 
+#[derive(Clone)]
 pub(crate) struct TextFont {
     pub(crate) face: Face,
     pub(crate) data_digest: [u8; 32],
@@ -28,6 +29,7 @@ impl TextFont {
     }
 }
 
+#[derive(Clone)]
 pub(crate) enum FontEntry {
     Math {
         font: Box<MathFont>,
@@ -56,6 +58,7 @@ impl FontEntry {
 ///
 /// Font ids are indices in registration order. The fingerprint covers registered font bytes,
 /// names and default selections, so any change invalidates layout caches automatically.
+#[derive(Clone)]
 pub struct FontSet {
     entries: Vec<FontEntry>,
     default_math: Option<FontId>,

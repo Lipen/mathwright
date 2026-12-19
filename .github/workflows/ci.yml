@@ -38,6 +38,23 @@ jobs:
       - name: Test
         run: cargo test --locked
 
+  ffi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build C ABI library
+        run: cargo build --locked -p mathwright-ffi
+      - name: Verify generated header
+        run: git diff --exit-code include/mathwright.h
+      - name: Compile C smoke
+        run: |
+          cc -std=gnu11 -Wall -Wextra -I include ffi-tests/main.c \
+            -L target/debug -lmathwright_ffi -Wl,-rpath,"$PWD/target/debug" \
+            -lm -ldl -lpthread -o ffi-smoke
+      - name: Run C smoke
+        run: ./ffi-smoke fonts/latinmodern-math.otf
+
   golden:
     runs-on: ubuntu-latest
     steps:

@@ -1,3 +1,54 @@
-//! Build script placeholder for the Mathwright C ABI crate.
+//! Build script generating the C header for the Mathwright C ABI.
 
-fn main() {}
+use std::env;
+use std::path::PathBuf;
+
+use cbindgen::{Config, ExportConfig, Language, Style};
+
+fn main() {
+    let crate_dir = match env::var("CARGO_MANIFEST_DIR") {
+        Ok(value) => PathBuf::from(value),
+        Err(_) => return,
+    };
+    let header = crate_dir
+        .join("..")
+        .join("..")
+        .join("include")
+        .join("mathwright.h");
+    let mut export = ExportConfig::default();
+    export
+        .rename
+        .insert("mw_engine".to_string(), "mw_engine_t".to_string());
+    export
+        .rename
+        .insert("mw_scene".to_string(), "mw_scene_t".to_string());
+    let config = Config {
+        language: Language::C,
+        style: Style::Both,
+        include_guard: Some("MATHWRIGHT_H".to_string()),
+        cpp_compat: true,
+        usize_is_size_t: true,
+        export,
+        ..Config::default()
+    };
+    println!("cargo:rerun-if-changed=src/lib.rs");
+    println!("cargo:rerun-if-changed=build.rs");
+    if let Some(parent) = header.parent()
+        && let Err(error) = std::fs::create_dir_all(parent)
+    {
+        println!("cargo:warning=cannot create include directory: {error}");
+        return;
+    }
+    match cbindgen::Builder::new()
+        .with_crate(crate_dir)
+        .with_config(config)
+        .generate()
+    {
+        Ok(bindings) => {
+            let _written = bindings.write_to_file(&header);
+        }
+        Err(error) => {
+            println!("cargo:warning=cbindgen failed: {error}");
+        }
+    }
+}

@@ -217,9 +217,10 @@ impl Face {
 }
 
 /// A registered OpenType math font (must contain `MATH` and `cmap` tables).
+#[derive(Clone)]
 pub struct MathFont {
     pub(crate) face: Face,
-    pub(crate) cmap: BTreeMap<u32, u32>,
+    pub(crate) cmap: Arc<BTreeMap<u32, u32>>,
     pub(crate) constants: [f64; MathConstant::COUNT],
 }
 
@@ -277,7 +278,7 @@ impl MathFont {
         }
         Ok(Self {
             face,
-            cmap,
+            cmap: Arc::new(cmap),
             constants,
         })
     }

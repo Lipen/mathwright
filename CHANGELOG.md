@@ -39,3 +39,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - tiny-skia raster backend with straight and premultiplied RGBA output, optional PNG encoding and raster resource limits.
 - Raster pixel golden tests and a raster performance benchmark.
 - `mathwright render --png` output flag in the CLI.
+- C ABI in `mathwright-ffi` with opaque engine and scene handles, struct-size versioned options, thread-local errors and panic capture.
+- cbindgen generated `include/mathwright.h` plus C smoke test covering layout, SVG, RGBA, commands, serialization and error statuses.
+- Scene to draw commands conversion in `mathwright-render` for canvas and Path2D hosts.

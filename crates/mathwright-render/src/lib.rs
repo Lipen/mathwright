@@ -7,6 +7,10 @@
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+mod commands;
+
+pub use commands::{DrawCommand, DrawCommands, scene_to_commands};
+
 use mathwright_font::{FontSet, MathwrightError};
 use mathwright_scene::{Color, GlyphItem, PathCmd, PathItem, RuleItem, Scene, SceneItem};
 

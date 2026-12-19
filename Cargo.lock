@@ -922,8 +922,10 @@ dependencies = [
 name = "mathwright-render"
 version = "0.1.0"
 dependencies = [
+ "mathwright-core",
  "mathwright-font",
  "mathwright-scene",
+ "serde",
 ]
 
 [[package]]
