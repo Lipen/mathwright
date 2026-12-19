@@ -43,6 +43,11 @@ check(metrics.width > 0 && metrics.ascent > 0, 'layout metrics');
 const svg = engine.renderSvg('x^2', null, 24);
 check(svg.includes('<svg') && svg.includes('<path'), 'svg render');
 
+const defaultCommands = engine.sceneToCommands('x^2', null, 24);
+check(
+  defaultCommands.items.some((item) => item.fill === '#000000'),
+  'canvas default color',
+);
 const colored = engine.sceneToCommands('x^2', { color: '#ff0000' }, 24);
 check(
   colored.items.some((item) => item.fill === '#ff0000'),
