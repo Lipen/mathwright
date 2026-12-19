@@ -293,6 +293,57 @@ impl MathFont {
         self.cmap.len()
     }
 
+    /// Units per em of the font.
+    pub fn units_per_em(&self) -> f64 {
+        self.face.units_per_em
+    }
+
+    /// Number of glyphs in the font.
+    pub fn glyph_count(&self) -> u32 {
+        self.face.num_glyphs
+    }
+
+    /// Returns one `MATH` constant in `em` or percent units.
+    pub fn math_constant(&self, constant: MathConstant) -> f64 {
+        self.constants
+            .get(constant as usize)
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    /// Returns the number of `MATH` glyph size variants.
+    pub fn variant_count(&self) -> u64 {
+        self.variant_counts().0
+    }
+
+    /// Returns the number of `MATH` glyph assemblies.
+    pub fn assembly_count(&self) -> u64 {
+        self.variant_counts().1
+    }
+
+    fn variant_counts(&self) -> (u64, u64) {
+        let Some(math) = self.face.math() else {
+            return (0, 0);
+        };
+        let Ok(variants) = math.math_variants() else {
+            return (0, 0);
+        };
+        let mut variant_count = 0u64;
+        let mut assembly_count = 0u64;
+        for construction in variants
+            .vert_glyph_constructions()
+            .iter()
+            .chain(variants.horiz_glyph_constructions().iter())
+            .flatten()
+        {
+            variant_count += construction.math_glyph_variant_records().len() as u64;
+            if matches!(construction.glyph_assembly(), Some(Ok(_))) {
+                assembly_count += 1;
+            }
+        }
+        (variant_count, assembly_count)
+    }
+
     /// Whether the font maps a code point to a glyph.
     pub fn has_code_point(&self, cp: u32) -> bool {
         self.cmap.contains_key(&cp)

@@ -94,12 +94,14 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 
 | Target | Crate | Entry point |
 | --- | --- | --- |
-| Scene v1 | `mathwright-scene` | `Engine::layout`, postcard (`MWSC`) or JSON |
+| Math IR | `mathwright-ir` | `MathIrDocument`, validation, JSON schema |
+| Virtual model | `mathwright-model` | `VirtualModel`, font metrics and coverage |
+| Scene v1 | `mathwright-scene` | internal layout display list, postcard (`MWSC`) or JSON |
 | SVG | `mathwright-svg` | `render_scene` with `SvgBackend`, CLI `--svg` |
 | RGBA and PNG | `mathwright-raster` | `RasterBackend`, `encode_png`, CLI `--png` |
 | Vector PDF | `mathwright-pdf` | `render_pdf`, CLI `--pdf` |
 | Canvas and Path2D | `mathwright-render` | `scene_to_commands`, WASM `sceneToCommands`, C `mw_scene_to_commands` |
-| MathML Core | `mathwright-core` | `to_math_ml`, CLI `--mathml` |
+| MathML Core | `mathwright-core` | `to_math_ml_document`, CLI `--mathml` |
 | Rust API | `mathwright` | facade with `svg`, `raster`, `pdf` and `serde` features |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` and `libmathwright_ffi` |
 | Browser | `mathwright-wasm` | `MathwrightEngine` on `wasm-bindgen` |

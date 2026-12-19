@@ -13,6 +13,7 @@ default = []
 bundled-lm-math = []
 
 [dependencies]
+mathwright-ir = { workspace = true }
 mathwright-scene = { workspace = true }
 read-fonts = { workspace = true }
 skrifa = { workspace = true }

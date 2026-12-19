@@ -6,11 +6,15 @@ rust-version.workspace = true
 license.workspace = true
 homepage.workspace = true
 repository.workspace = true
-description = "TeX parser, Expr IR, layout engine and Engine facade for Mathwright"
+description = "TeX parser, canonical Math IR integration, layout engine and Engine facade for Mathwright"
 
 [dependencies]
+mathwright-ir = { workspace = true }
+mathwright-model = { workspace = true }
 mathwright-font = { workspace = true }
 mathwright-scene = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 insta = { workspace = true }

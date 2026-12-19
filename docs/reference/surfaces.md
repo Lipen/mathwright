@@ -8,7 +8,9 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | Crate | Type | Artifact |
 |---|---|---|
 | `mathwright` | Rust facade | Library re-exporting the public API |
-| `mathwright-core` | Rust library | Parser, IR, layout engine, limits, cache, MathML |
+| `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
+| `mathwright-model` | Rust library | Public virtual model, block geometry and font metrics report |
+| `mathwright-core` | Rust library | TeX frontend, layout engine, limits, cache, inspection and MathML |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, shaped text |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
 | `mathwright-render` | Rust library | Backend driver and `scene_to_commands` |

@@ -22,9 +22,15 @@
 #![deny(unsafe_code)]
 
 pub use mathwright_core::{
-    Diagnostic, Engine, GlyphRef, LAYOUT_VERSION, LayoutOptions, LayoutOutput, LimitKind, Limits,
-    MathStyle, MathwrightError, TextStyle, layout_expr, parse, parse_with_display, to_math_ml,
-    to_math_ml_with_display,
+    AccentSpec, Alignment, BlockRole, CoverageEntry, CoverageRequest, Diagnostic,
+    DiagnosticSeverity, DiagnosticStage, Engine, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,
+    FontMetricsReport, Geometry, GlyphRef, GridKind, InkBounds, Inspection, IrColor, IrNode,
+    LAYOUT_VERSION, LayoutOptions, LayoutOutput, LimitKind, Limits, LimitsPlacement,
+    MATH_IR_SCHEMA_VERSION, MODEL_SCHEMA_VERSION, MathIrDocument, MathRole, MathStyle, MathVariant,
+    MathwrightError, Measurements, ModelBlock, ModelBounds, NodeKind, Presentation, SourceSpan,
+    TextStyle, VirtualModel, build_font_metrics_report, collect_coverage_requests, layout_ir,
+    parse, parse_ir_json, parse_with_display, to_math_ml_document,
+    to_math_ml_document_with_display, try_to_math_ml_document,
 };
 pub use mathwright_font::{
     AssemblyPart, FontData, FontSet, GlyphChoice, InkBox, MathConstant, MathFont, MathFontProvider,

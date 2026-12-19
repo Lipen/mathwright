@@ -7,8 +7,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `mathwright-ir` crate with versioned canonical Math IR, neutral nodes and roles, presentation hints, source map, diagnostics, validation and JSON roundtrip.
+- `mathwright-model` crate with the public virtual model, block geometry, font metrics report and glyph coverage.
+- `Engine::parse`, `layout_ir`, `inspect`, `measure`, `font_metrics`, JSON IR entrypoints and canonical MathML document conversion.
+- Structured diagnostic contract with stable codes, stages, severity and source spans plus expanded resource limits for IR, grids, fonts and output.
+- Automatic dependency-boundary tests for core contracts and canonical IR layers.
+
 ### Changed
 
+- TeX parsing now produces canonical Math IR before layout, and the TeX-oriented expression tree remains internal to the TeX frontend.
+- `LayoutOutput` now includes the public virtual model and structured diagnostics, and layout lowering validates canonical IR before building Scene.
+- FFI status codes add `MW_ERR_IR` for canonical IR validation and conversion errors.
 - The release workflow obtains short-lived crates.io tokens through Trusted Publishing and no longer requires a repository `CARGO_REGISTRY_TOKEN` secret.
 
 ## [0.1.0] - 2026-12-19

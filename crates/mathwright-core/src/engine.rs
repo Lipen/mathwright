@@ -3,11 +3,16 @@
 use std::sync::{Arc, Mutex};
 
 use mathwright_font::{FontData, FontSet, MathwrightError};
+use mathwright_ir::MathIrDocument;
+use mathwright_model::{CoverageRequest, FontMetricsReport};
 use mathwright_scene::FontId;
 
-use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_expr};
+use crate::canonical::{parse_tex_ir, parse_with_display};
+use crate::inspect::{
+    Inspection, Measurements, build_font_metrics_report, collect_coverage_requests,
+};
+use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
 use crate::limits::Limits;
-use crate::parser::parse_with_display;
 
 /// Options for a layout call.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -88,6 +93,7 @@ impl Engine {
         name: &str,
         data: FontData,
     ) -> Result<FontId, MathwrightError> {
+        self.check_font_limits(data.len())?;
         let id = self.fonts.register_math_font(name, data)?;
         self.sync_cache_fingerprint();
         Ok(id)
@@ -99,9 +105,26 @@ impl Engine {
         name: &str,
         data: FontData,
     ) -> Result<FontId, MathwrightError> {
+        self.check_font_limits(data.len())?;
         let id = self.fonts.register_text_font(name, data)?;
         self.sync_cache_fingerprint();
         Ok(id)
+    }
+
+    fn check_font_limits(&self, bytes: usize) -> Result<(), MathwrightError> {
+        if self.fonts.len() as u64 >= self.limits.max_fonts {
+            return Err(MathwrightError::ResourceLimit {
+                kind: mathwright_font::LimitKind::Fonts,
+                limit: self.limits.max_fonts,
+            });
+        }
+        if bytes as u64 > self.limits.max_font_bytes {
+            return Err(MathwrightError::ResourceLimit {
+                kind: mathwright_font::LimitKind::FontBytes,
+                limit: self.limits.max_font_bytes,
+            });
+        }
+        Ok(())
     }
 
     /// Sets the default math font.
@@ -143,7 +166,43 @@ impl Engine {
         }
     }
 
-    /// Parses and lays out a TeX formula, returning a Scene and diagnostics.
+    /// Parses a TeX formula into canonical Math IR.
+    pub fn parse(
+        &self,
+        tex: &str,
+        options: LayoutOptions,
+    ) -> Result<MathIrDocument, MathwrightError> {
+        parse_with_display(tex, &self.limits, options.display)
+    }
+
+    /// Parses a serialized canonical Math IR document from JSON.
+    pub fn parse_ir_json(&self, text: &str) -> Result<MathIrDocument, MathwrightError> {
+        crate::canonical::parse_ir_json(text)
+    }
+
+    /// Lays out a serialized canonical Math IR document from JSON.
+    pub fn layout_ir_json(
+        &self,
+        text: &str,
+        options: LayoutOptions,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        let document = self.parse_ir_json(text)?;
+        self.layout_ir(&document, options)
+    }
+
+    /// Lays out an existing canonical Math IR document.
+    pub fn layout_ir(
+        &self,
+        document: &MathIrDocument,
+        options: LayoutOptions,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        if self.fonts.default_math().is_none() {
+            return Err(MathwrightError::font("no default math font registered"));
+        }
+        layout_ir(document, &self.fonts, &self.limits, options.display)
+    }
+
+    /// Lays out a TeX formula and returns a Scene, model and diagnostics.
     pub fn layout(
         &self,
         tex: &str,
@@ -177,8 +236,8 @@ impl Engine {
                 return Ok(entry.output.clone());
             }
         }
-        let expr = parse_with_display(tex, &self.limits, options.display)?;
-        let mut output = layout_expr(&expr, &self.fonts, &self.limits, options.display)?;
+        let document = parse_tex_ir(tex, &self.limits, options.display)?;
+        let mut output = layout_ir(&document, &self.fonts, &self.limits, options.display)?;
         let tex_arc: Arc<str> = Arc::from(tex);
         if let Some(group) = output.scene.groups.first_mut() {
             group.tex = Some(tex_arc.clone());
@@ -216,6 +275,73 @@ impl Engine {
             }
         }
         Ok(output)
+    }
+
+    /// Inspects a TeX formula without rendering: IR, model, font metrics and diagnostics.
+    pub fn inspect(
+        &self,
+        tex: &str,
+        options: LayoutOptions,
+    ) -> Result<Inspection, MathwrightError> {
+        let document = parse_with_display(tex, &self.limits, options.display)?;
+        self.inspect_ir(&document, options)
+    }
+
+    /// Inspects an existing canonical Math IR document without rendering.
+    pub fn inspect_ir(
+        &self,
+        document: &MathIrDocument,
+        options: LayoutOptions,
+    ) -> Result<Inspection, MathwrightError> {
+        let output = self.layout_ir(document, options)?;
+        let requests = collect_coverage_requests(document);
+        let font_metrics = build_font_metrics_report(&self.fonts, &requests);
+        let mut diagnostics = document.diagnostics.clone();
+        diagnostics.extend(output.diagnostics);
+        Ok(Inspection {
+            document: document.clone(),
+            model: output.model,
+            font_metrics,
+            diagnostics,
+        })
+    }
+
+    /// Measures a TeX formula without rendering.
+    pub fn measure(
+        &self,
+        tex: &str,
+        options: LayoutOptions,
+    ) -> Result<Measurements, MathwrightError> {
+        let document = parse_with_display(tex, &self.limits, options.display)?;
+        self.measure_ir(&document, options)
+    }
+
+    /// Measures an existing canonical Math IR document without rendering.
+    pub fn measure_ir(
+        &self,
+        document: &MathIrDocument,
+        options: LayoutOptions,
+    ) -> Result<Measurements, MathwrightError> {
+        let output = self.layout_ir(document, options)?;
+        let root = output.model.root_block();
+        let geometry = root.map(|block| block.geometry);
+        Ok(Measurements {
+            width: geometry.map(|g| g.width).unwrap_or(output.scene.width),
+            ascent: geometry.map(|g| g.ascent).unwrap_or(output.scene.ascent),
+            descent: geometry.map(|g| g.descent).unwrap_or(output.scene.descent),
+            height: geometry
+                .map(|g| g.height)
+                .unwrap_or(output.scene.ascent + output.scene.descent),
+            baseline: output.model.baseline,
+            ink_bounds: geometry.and_then(|g| g.ink_bounds),
+            layout_version: LAYOUT_VERSION,
+            layout_fingerprint: output.model.layout_fingerprint,
+        })
+    }
+
+    /// Returns public font metrics and coverage for the registered font set.
+    pub fn font_metrics(&self, requests: &[CoverageRequest]) -> FontMetricsReport {
+        build_font_metrics_report(&self.fonts, requests)
     }
 
     /// Returns the number of cached layouts (diagnostics helper).

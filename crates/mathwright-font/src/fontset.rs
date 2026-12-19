@@ -241,6 +241,66 @@ impl FontSet {
         Some(self.entries.get(id as usize)?.face().name.as_str())
     }
 
+    /// Returns a deterministic fingerprint for one registered font.
+    pub fn font_fingerprint(&self, id: FontId) -> Option<u64> {
+        let digest = self.entries.get(id as usize)?.data_digest();
+        Some(u64::from_le_bytes([
+            digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
+        ]))
+    }
+
+    /// Returns the default text font id, if set.
+    pub fn default_text_font_id(&self) -> Option<FontId> {
+        self.default_text
+    }
+
+    /// Returns the units per em of a registered font.
+    pub fn units_per_em(&self, id: FontId) -> Option<f64> {
+        Some(self.entries.get(id as usize)?.face().units_per_em)
+    }
+
+    /// Returns the glyph count of a registered font.
+    pub fn glyph_count(&self, id: FontId) -> Option<u32> {
+        Some(self.entries.get(id as usize)?.face().num_glyphs)
+    }
+
+    /// Returns the number of Unicode code points mapped by a registered math font.
+    pub fn code_point_count(&self, id: FontId) -> usize {
+        match self.entries.get(id as usize) {
+            Some(FontEntry::Math { font, .. }) => font.charmap_len(),
+            _ => 0,
+        }
+    }
+
+    /// Returns variant and assembly counts for a registered math font.
+    pub fn variant_counts(&self, id: FontId) -> (u64, u64) {
+        match self.entries.get(id as usize) {
+            Some(FontEntry::Math { font, .. }) => (font.variant_count(), font.assembly_count()),
+            _ => (0, 0),
+        }
+    }
+
+    /// Returns all `MATH` constants for a registered math font.
+    pub fn math_constants(&self, id: FontId) -> Option<Vec<(MathConstant, f64)>> {
+        match self.entries.get(id as usize) {
+            Some(FontEntry::Math { font, .. }) => Some(
+                MathConstant::ALL
+                    .iter()
+                    .map(|constant| (*constant, font.math_constant(*constant)))
+                    .collect(),
+            ),
+            _ => None,
+        }
+    }
+
+    /// Resolves a character in a math font for coverage queries.
+    pub fn glyph_in_font(&self, id: FontId, ch: char, style: MathStyle) -> Option<ResolvedGlyph> {
+        match self.entries.get(id as usize) {
+            Some(FontEntry::Math { font, .. }) => font.glyph(ch, style),
+            _ => None,
+        }
+    }
+
     fn refresh(&mut self) {
         self.version = self.version.wrapping_add(1);
         let mut hasher = Sha256::new();

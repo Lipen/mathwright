@@ -61,6 +61,10 @@ typedef enum mw_status {
    * Internal error or caught panic.
    */
   MW_ERR_INTERNAL = 9,
+  /**
+   * Math IR validation or conversion error.
+   */
+  MW_ERR_IR = 10,
 } mw_status;
 
 /**

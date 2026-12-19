@@ -1705,6 +1705,8 @@ version = "0.1.0"
 dependencies = [
  "mathwright-core",
  "mathwright-font",
+ "mathwright-ir",
+ "mathwright-model",
  "mathwright-pdf",
  "mathwright-raster",
  "mathwright-render",
@@ -1733,8 +1735,12 @@ dependencies = [
  "criterion",
  "insta",
  "mathwright-font",
+ "mathwright-ir",
+ "mathwright-model",
  "mathwright-scene",
  "proptest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1760,6 +1766,7 @@ dependencies = [
  "criterion",
  "harfrust",
  "mathwright-fontgen",
+ "mathwright-ir",
  "mathwright-scene",
  "read-fonts",
  "serde_json",
@@ -1776,6 +1783,23 @@ dependencies = [
  "serde",
  "serde_json",
  "skrifa",
+]
+
+[[package]]
+name = "mathwright-ir"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mathwright-model"
+version = "0.1.0"
+dependencies = [
+ "mathwright-ir",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

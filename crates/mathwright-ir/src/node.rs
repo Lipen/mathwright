@@ -1,0 +1,653 @@
+//! Canonical semantic nodes for Math IR.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// Stable identifier of a node inside one Math IR document.
+pub type NodeId = u32;
+
+/// Named extension attributes attached to a node or document.
+pub type Extensions = BTreeMap<String, serde_json::Value>;
+
+/// Range of bytes in the original input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct SourceSpan {
+    /// Inclusive start byte offset.
+    pub start: usize,
+    /// Exclusive end byte offset.
+    pub end: usize,
+}
+
+impl SourceSpan {
+    /// Creates a span, rejecting reversed ranges.
+    pub fn new(start: usize, end: usize) -> Option<Self> {
+        (start <= end).then_some(Self { start, end })
+    }
+}
+
+/// Neutral spacing and semantic role of a mathematical token.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MathRole {
+    /// Ordinary atom.
+    Ordinary,
+    /// Operator or function name.
+    Operator,
+    /// Binary operator.
+    Binary,
+    /// Relation.
+    Relation,
+    /// Opening delimiter.
+    Opening,
+    /// Closing delimiter.
+    Closing,
+    /// Punctuation.
+    Punctuation,
+    /// Fence or stretchable delimiter.
+    Fence,
+    /// Inner expression.
+    Inner,
+}
+
+/// Neutral mathematical alphabet variant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MathVariant {
+    /// Normal upright or default math style.
+    Normal,
+    /// Italic math style.
+    Italic,
+    /// Bold.
+    Bold,
+    /// Bold italic.
+    BoldItalic,
+    /// Script.
+    Script,
+    /// Bold script.
+    BoldScript,
+    /// Fraktur.
+    Fraktur,
+    /// Bold fraktur.
+    BoldFraktur,
+    /// Double struck.
+    DoubleStruck,
+    /// Sans serif.
+    SansSerif,
+    /// Bold sans serif.
+    SansSerifBold,
+    /// Monospace.
+    Monospace,
+}
+
+/// Neutral style of a text run inside a formula.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct TextStyle {
+    /// Bold text requested.
+    pub bold: bool,
+    /// Italic text requested.
+    pub italic: bool,
+    /// Monospace text requested.
+    pub mono: bool,
+}
+
+/// Explicitness of limits placement on scripts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LimitsPlacement {
+    /// Decide from the base and display style.
+    #[default]
+    Auto,
+    /// Always place limits above and below.
+    Forced,
+    /// Always place limits as superscript and subscript.
+    Suppressed,
+}
+
+/// Delimiter size selection.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DelimiterSize {
+    /// Stretch to fit the body.
+    Auto,
+    /// Fixed scale relative to the base size.
+    Fixed(f64),
+}
+
+/// Delimiter specification in a fenced expression.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DelimiterSpec {
+    /// Delimiter glyph, or `None` for an invisible delimiter.
+    pub glyph: Option<char>,
+    /// Size selection.
+    pub size: DelimiterSize,
+}
+
+impl DelimiterSpec {
+    /// Creates an automatic delimiter.
+    pub fn auto(glyph: Option<char>) -> Self {
+        Self {
+            glyph,
+            size: DelimiterSize::Auto,
+        }
+    }
+
+    /// Creates a fixed-size delimiter.
+    pub fn fixed(glyph: char, scale: f64) -> Self {
+        Self {
+            glyph: Some(glyph),
+            size: DelimiterSize::Fixed(scale),
+        }
+    }
+}
+
+/// Accent, overline, underline or brace decoration.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AccentSpec {
+    /// Accent glyph above the base.
+    Above(char),
+    /// Accent glyph below the base.
+    Below(char),
+    /// Stretched accent glyph above the base.
+    StretchAbove(char),
+    /// Stretched accent glyph below the base.
+    StretchBelow(char),
+    /// Full-width rule above the base.
+    Overline,
+    /// Full-width rule below the base.
+    Underline,
+    /// Short rule above the base.
+    Bar,
+    /// Vector arrow above the base.
+    ArrowAbove,
+    /// One, two or three dots above the base.
+    Dots {
+        /// Number of dots in `1..=3`.
+        count: u8,
+    },
+}
+
+/// Column alignment in grid-like structures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Alignment {
+    /// Left aligned.
+    Left,
+    /// Centered.
+    Center,
+    /// Right aligned.
+    Right,
+}
+
+/// Grid or environment kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GridKind {
+    /// Matrix with optional surrounding delimiters.
+    Matrix {
+        /// Left delimiter.
+        left: Option<char>,
+        /// Right delimiter.
+        right: Option<char>,
+    },
+    /// Array with explicit column specification.
+    Array,
+    /// Cases with optional display style.
+    Cases {
+        /// Whether display style is forced.
+        display: bool,
+    },
+    /// Aligned or split expression.
+    Aligned,
+    /// Aligned with a fixed number of column pairs.
+    AlignedAt {
+        /// Number of column pairs.
+        columns: usize,
+    },
+    /// Gathered expression.
+    Gathered,
+    /// Substacks.
+    Substack,
+}
+
+/// Phantom visibility mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PhantomMode {
+    /// Hide width and height.
+    Full,
+    /// Hide width only.
+    Horizontal,
+    /// Hide height only.
+    Vertical,
+}
+
+/// Smash mode.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SmashMode {
+    /// Smash ascent and descent.
+    Both,
+    /// Smash ascent only.
+    Top,
+    /// Smash descent only.
+    Bottom,
+}
+
+/// Color in the IR, independent of rendering backends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct IrColor {
+    /// Red channel.
+    pub r: u8,
+    /// Green channel.
+    pub g: u8,
+    /// Blue channel.
+    pub b: u8,
+    /// Alpha channel.
+    pub a: u8,
+}
+
+/// Non-structural presentation hints attached to any node.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Presentation {
+    /// Display style hint.
+    pub display: Option<bool>,
+    /// Script level hint.
+    pub script_level: Option<u8>,
+    /// Explicit color hint.
+    pub color: Option<IrColor>,
+    /// Explicit size multiplier hint.
+    pub size: Option<f64>,
+    /// Stretchability hint for delimiters and accents.
+    pub stretch: Option<bool>,
+    /// Limits placement hint.
+    pub limits: Option<LimitsPlacement>,
+    /// Fraction rule hint.
+    pub bar: Option<bool>,
+    /// Alignment hint.
+    pub align: Option<Alignment>,
+    /// Alphabet variant hint.
+    pub variant: Option<MathVariant>,
+}
+
+/// Semantics of one Math IR node.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum NodeKind {
+    /// Horizontal sequence of nodes.
+    Row {
+        /// Children in order.
+        children: Vec<IrNode>,
+    },
+    /// Variable, function or symbolic identifier.
+    Identifier {
+        /// Identifier text.
+        text: String,
+        /// Alphabet variant.
+        variant: MathVariant,
+        /// Spacing role.
+        role: MathRole,
+    },
+    /// Numeric literal.
+    Number {
+        /// Number text.
+        text: String,
+        /// Alphabet variant.
+        variant: MathVariant,
+        /// Spacing role.
+        role: MathRole,
+    },
+    /// Operator, punctuation or other mathematical token.
+    Operator {
+        /// Token text.
+        symbol: String,
+        /// Alphabet variant.
+        variant: MathVariant,
+        /// Spacing role.
+        role: MathRole,
+    },
+    /// Fraction or stacked expression.
+    Fraction {
+        /// Numerator.
+        numerator: Box<IrNode>,
+        /// Denominator.
+        denominator: Box<IrNode>,
+        /// Whether a fraction rule is drawn.
+        bar: bool,
+        /// Explicit rule thickness in `em`.
+        thickness: Option<f64>,
+        /// Optional left delimiter around a binomial-style fraction.
+        left: Option<char>,
+        /// Optional right delimiter around a binomial-style fraction.
+        right: Option<char>,
+        /// Forced root display mode for this fraction.
+        forced_display: Option<bool>,
+    },
+    /// Radical with optional degree.
+    Radical {
+        /// Radicand.
+        radicand: Box<IrNode>,
+        /// Optional degree.
+        degree: Option<Box<IrNode>>,
+    },
+    /// Base with superscript and/or subscript.
+    Scripts {
+        /// Base node.
+        base: Box<IrNode>,
+        /// Superscript.
+        superscript: Option<Box<IrNode>>,
+        /// Subscript.
+        subscript: Option<Box<IrNode>>,
+        /// Limits placement override.
+        limits: LimitsPlacement,
+    },
+    /// Large operator such as a sum or integral.
+    LargeOperator {
+        /// Operator glyph.
+        symbol: char,
+        /// Whether limits are placed above and below in display style by default.
+        limits_default: bool,
+    },
+    /// Named upright operator.
+    OperatorName {
+        /// Operator name.
+        name: String,
+        /// Whether limits are placed above and below in display style by default.
+        limits_default: bool,
+        /// Spacing role.
+        role: MathRole,
+    },
+    /// Stretchable delimiter pair around a body.
+    Fenced {
+        /// Left delimiter.
+        left: DelimiterSpec,
+        /// Body.
+        body: Box<IrNode>,
+        /// Right delimiter.
+        right: DelimiterSpec,
+    },
+    /// Standalone delimiter with fixed scale.
+    Delimiter {
+        /// Delimiter glyph.
+        glyph: char,
+        /// Scale relative to base size.
+        scale: f64,
+        /// Spacing role.
+        role: MathRole,
+    },
+    /// Accent, overline or underline over a base.
+    Accent {
+        /// Base expression.
+        base: Box<IrNode>,
+        /// Accent kind.
+        accent: AccentSpec,
+    },
+    /// Overbrace or underbrace with optional annotation.
+    Brace {
+        /// Braced body.
+        body: Box<IrNode>,
+        /// Optional annotation.
+        annotation: Option<Box<IrNode>>,
+        /// Whether the brace is above the body.
+        over: bool,
+    },
+    /// Text run shaped inside a formula.
+    Text {
+        /// Text content.
+        text: String,
+        /// Text style.
+        style: TextStyle,
+    },
+    /// Explicit alphabet style applied to a subtree.
+    Style {
+        /// Body.
+        body: Box<IrNode>,
+        /// Alphabet variant.
+        variant: MathVariant,
+    },
+    /// Explicit display and script level switch.
+    SizeMode {
+        /// Body.
+        body: Box<IrNode>,
+        /// Whether display style is active.
+        display: bool,
+        /// Script level (`0`, `1` or `2`).
+        script_level: u8,
+    },
+    /// Explicit horizontal space in `em`.
+    Space {
+        /// Width in `em`.
+        em: f64,
+    },
+    /// Matrix-like grid.
+    Grid {
+        /// Grid kind.
+        kind: GridKind,
+        /// Column alignments.
+        columns: Vec<Alignment>,
+        /// Rows of cells.
+        rows: Vec<Vec<IrNode>>,
+    },
+    /// Annotation above a base.
+    Over {
+        /// Annotation.
+        annotation: Box<IrNode>,
+        /// Base.
+        base: Box<IrNode>,
+        /// Spacing role.
+        role: MathRole,
+    },
+    /// Annotation below a base.
+    Under {
+        /// Annotation.
+        annotation: Box<IrNode>,
+        /// Base.
+        base: Box<IrNode>,
+        /// Spacing role.
+        role: MathRole,
+    },
+    /// Frame around an expression.
+    Frame {
+        /// Framed expression.
+        body: Box<IrNode>,
+    },
+    /// Diagonal strike through an expression.
+    Strike {
+        /// Struck expression.
+        body: Box<IrNode>,
+    },
+    /// Invisible box preserving dimensions.
+    Phantom {
+        /// Hidden expression.
+        body: Box<IrNode>,
+        /// Visibility mode.
+        mode: PhantomMode,
+    },
+    /// Zeroed ascent or descent.
+    Smash {
+        /// Body expression.
+        body: Box<IrNode>,
+        /// Smash mode.
+        mode: SmashMode,
+    },
+    /// Explicit color applied to a subtree.
+    Color {
+        /// Color.
+        color: IrColor,
+        /// Body.
+        body: Box<IrNode>,
+    },
+    /// Explicit spacing role override.
+    RoleOverride {
+        /// Forced spacing role.
+        role: MathRole,
+        /// Body.
+        body: Box<IrNode>,
+    },
+    /// Semantic grouping without geometry.
+    Group {
+        /// Group body.
+        body: Box<IrNode>,
+    },
+}
+
+/// One node with metadata and presentation hints.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct IrNode {
+    /// Stable node identifier within the document.
+    pub id: NodeId,
+    /// Semantic node kind.
+    pub kind: NodeKind,
+    /// Presentation hints.
+    pub presentation: Presentation,
+    /// Original source span, when available.
+    pub span: Option<SourceSpan>,
+    /// Extension attributes.
+    pub extensions: Extensions,
+}
+
+impl IrNode {
+    /// Creates a node with no presentation hints, span or extensions.
+    pub fn new(id: NodeId, kind: NodeKind) -> Self {
+        Self {
+            id,
+            kind,
+            presentation: Presentation::default(),
+            span: None,
+            extensions: Extensions::new(),
+        }
+    }
+
+    /// Returns the semantic spacing role of this node.
+    pub fn role(&self) -> MathRole {
+        match &self.kind {
+            NodeKind::Identifier { role, .. }
+            | NodeKind::Number { role, .. }
+            | NodeKind::Operator { role, .. }
+            | NodeKind::OperatorName { role, .. }
+            | NodeKind::Over { role, .. }
+            | NodeKind::Under { role, .. }
+            | NodeKind::RoleOverride { role, .. } => *role,
+            NodeKind::LargeOperator { .. } => MathRole::Operator,
+            NodeKind::Fraction { .. } | NodeKind::Fenced { .. } => MathRole::Inner,
+            NodeKind::Delimiter { role, .. } => *role,
+            NodeKind::Scripts { base, .. } => base.role(),
+            NodeKind::Style { body, .. }
+            | NodeKind::SizeMode { body, .. }
+            | NodeKind::Color { body, .. }
+            | NodeKind::Group { body } => body.role(),
+            _ => MathRole::Ordinary,
+        }
+    }
+
+    /// Returns whether limits default to above/below placement in display style.
+    pub fn default_limits(&self) -> bool {
+        match &self.kind {
+            NodeKind::LargeOperator { limits_default, .. } => *limits_default,
+            NodeKind::OperatorName {
+                limits_default,
+                role: MathRole::Operator,
+                ..
+            } => *limits_default,
+            NodeKind::Brace { .. } => true,
+            NodeKind::Style { body, .. }
+            | NodeKind::SizeMode { body, .. }
+            | NodeKind::RoleOverride { body, .. } => body.default_limits(),
+            _ => false,
+        }
+    }
+
+    /// Returns true when this node is an explicit space.
+    pub fn is_space(&self) -> bool {
+        matches!(self.kind, NodeKind::Space { .. })
+    }
+
+    /// Visits this node and all descendants in preorder.
+    pub fn visit<'a>(&'a self, visitor: &mut impl FnMut(&'a IrNode)) {
+        visitor(self);
+        self.visit_children(&mut |child| child.visit(visitor));
+    }
+
+    /// Visits direct children in order.
+    pub fn visit_children<'a>(&'a self, visitor: &mut impl FnMut(&'a IrNode)) {
+        match &self.kind {
+            NodeKind::Row { children } => {
+                for child in children {
+                    visitor(child);
+                }
+            }
+            NodeKind::Fraction {
+                numerator,
+                denominator,
+                ..
+            } => {
+                visitor(numerator);
+                visitor(denominator);
+            }
+            NodeKind::Radical { radicand, degree } => {
+                visitor(radicand);
+                if let Some(degree) = degree {
+                    visitor(degree);
+                }
+            }
+            NodeKind::Scripts {
+                base,
+                superscript,
+                subscript,
+                ..
+            } => {
+                visitor(base);
+                if let Some(superscript) = superscript {
+                    visitor(superscript);
+                }
+                if let Some(subscript) = subscript {
+                    visitor(subscript);
+                }
+            }
+            NodeKind::Fenced { body, .. }
+            | NodeKind::Accent { base: body, .. }
+            | NodeKind::Style { body, .. }
+            | NodeKind::SizeMode { body, .. }
+            | NodeKind::Frame { body }
+            | NodeKind::Strike { body }
+            | NodeKind::Phantom { body, .. }
+            | NodeKind::Smash { body, .. }
+            | NodeKind::Color { body, .. }
+            | NodeKind::RoleOverride { body, .. }
+            | NodeKind::Group { body } => visitor(body),
+            NodeKind::Brace {
+                body, annotation, ..
+            } => {
+                visitor(body);
+                if let Some(annotation) = annotation {
+                    visitor(annotation);
+                }
+            }
+            NodeKind::Grid { rows, .. } => {
+                for row in rows {
+                    for cell in row {
+                        visitor(cell);
+                    }
+                }
+            }
+            NodeKind::Over {
+                annotation, base, ..
+            }
+            | NodeKind::Under {
+                annotation, base, ..
+            } => {
+                visitor(annotation);
+                visitor(base);
+            }
+            NodeKind::Identifier { .. }
+            | NodeKind::Number { .. }
+            | NodeKind::Operator { .. }
+            | NodeKind::LargeOperator { .. }
+            | NodeKind::OperatorName { .. }
+            | NodeKind::Delimiter { .. }
+            | NodeKind::Text { .. }
+            | NodeKind::Space { .. } => {}
+        }
+    }
+}

@@ -4,11 +4,13 @@
 use mathwright_core::ir::{
     AccentKind, AtomClass, EnvKind, Expr, FracKind, LimitsMode, PhantomMode, SmashMode,
 };
-use mathwright_core::{Limits, MathStyle, MathwrightError, parse};
+use mathwright_core::{Limits, MathStyle, MathwrightError, lower_ir_to_expr, parse};
 
 fn parse_ok(tex: &str) -> Expr {
-    parse(tex, &Limits::default())
-        .unwrap_or_else(|error| panic!("parse failed for {tex:?}: {error}"))
+    let document = parse(tex, &Limits::default())
+        .unwrap_or_else(|error| panic!("parse failed for {tex:?}: {error}"));
+    lower_ir_to_expr(&document, &Limits::default())
+        .unwrap_or_else(|error| panic!("IR lowering failed for {tex:?}: {error}"))
 }
 
 fn row(atoms: Vec<Expr>) -> Expr {

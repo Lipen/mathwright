@@ -94,12 +94,14 @@ Workspace держит каждую поверхность в отдельном
 
 | Цель | Крейт | Точка входа |
 | --- | --- | --- |
-| Scene v1 | `mathwright-scene` | `Engine::layout`, postcard (`MWSC`) или JSON |
+| Math IR | `mathwright-ir` | `MathIrDocument`, валидация, JSON-схема |
+| Виртуальная модель | `mathwright-model` | `VirtualModel`, метрики шрифтов и покрытие |
+| Scene v1 | `mathwright-scene` | внутренний display list layout, postcard (`MWSC`) или JSON |
 | SVG | `mathwright-svg` | `render_scene` с `SvgBackend`, флаг CLI `--svg` |
 | RGBA и PNG | `mathwright-raster` | `RasterBackend`, `encode_png`, флаг CLI `--png` |
 | Векторный PDF | `mathwright-pdf` | `render_pdf`, флаг CLI `--pdf` |
 | Canvas и Path2D | `mathwright-render` | `scene_to_commands`, WASM `sceneToCommands`, C `mw_scene_to_commands` |
-| MathML Core | `mathwright-core` | `to_math_ml`, флаг CLI `--mathml` |
+| MathML Core | `mathwright-core` | `to_math_ml_document`, флаг CLI `--mathml` |
 | Rust API | `mathwright` | фасад с фичами `svg`, `raster`, `pdf` и `serde` |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` и `libmathwright_ffi` |
 | Браузер | `mathwright-wasm` | `MathwrightEngine` на `wasm-bindgen` |

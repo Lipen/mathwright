@@ -5,18 +5,35 @@
 
 use std::fmt::Write as _;
 
-use mathwright_font::MathStyle;
+use mathwright_font::{MathStyle, MathwrightError};
+use mathwright_ir::MathIrDocument;
 use mathwright_scene::Color;
 
 use crate::ir::{AccentKind, EnvKind, Expr, FracKind, LimitsMode, SmashMode};
+use crate::limits::Limits;
 
-/// Converts an expression tree to a MathML Core `<math>` element for inline math.
-pub fn to_math_ml(expr: &Expr) -> String {
-    to_math_ml_with_display(expr, false)
+/// Converts a canonical Math IR document to MathML Core.
+pub fn try_to_math_ml_document(
+    document: &MathIrDocument,
+    display: bool,
+) -> Result<String, MathwrightError> {
+    let expr = crate::canonical::lower_ir_to_expr(document, &Limits::default())?;
+    Ok(to_math_ml_with_display(&expr, display))
 }
 
-/// Converts an expression tree to a MathML Core `<math>` element.
-pub fn to_math_ml_with_display(expr: &Expr, display: bool) -> String {
+/// Converts a canonical Math IR document to MathML Core using document display metadata.
+pub fn to_math_ml_document(document: &MathIrDocument) -> String {
+    let display = document.metadata.display;
+    try_to_math_ml_document(document, display).unwrap_or_else(|_| String::new())
+}
+
+/// Converts a canonical Math IR document to MathML Core with an explicit display flag.
+pub fn to_math_ml_document_with_display(document: &MathIrDocument, display: bool) -> String {
+    try_to_math_ml_document(document, display).unwrap_or_else(|_| String::new())
+}
+
+/// Converts an internal expression tree to a MathML Core `<math>` element.
+pub(crate) fn to_math_ml_with_display(expr: &Expr, display: bool) -> String {
     let mut writer = Writer {
         out: String::new(),
         style: None,

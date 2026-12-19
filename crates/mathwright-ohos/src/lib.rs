@@ -28,6 +28,7 @@ fn error_code(error: &MathwrightError) -> (u32, Option<usize>) {
         MathwrightError::MissingGlyph { .. } => (4, None),
         MathwrightError::Font { .. } => (5, None),
         MathwrightError::ResourceLimit { .. } => (6, None),
+        MathwrightError::Ir { .. } => (10, None),
         MathwrightError::Scene { .. } => (7, None),
         MathwrightError::Render { .. } => (8, None),
         MathwrightError::Internal { .. } => (9, None),

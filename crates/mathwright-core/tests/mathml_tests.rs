@@ -1,11 +1,11 @@
 //! MathML Core serialization tests.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use mathwright_core::{Limits, parse, to_math_ml, to_math_ml_with_display};
+use mathwright_core::{Limits, parse, to_math_ml_document, to_math_ml_document_with_display};
 
 fn mathml(tex: &str) -> String {
-    let expr = parse(tex, &Limits::default()).unwrap();
-    to_math_ml(&expr)
+    let document = parse(tex, &Limits::default()).unwrap();
+    to_math_ml_document(&document)
 }
 
 #[test]
@@ -16,7 +16,7 @@ fn emits_math_root_and_tokens() {
     assert!(output.contains("<mi>x</mi>"));
     assert!(output.contains("<mn>2</mn>"));
     assert!(output.contains("<mo>+</mo>"));
-    let display = to_math_ml_with_display(&parse("x", &Limits::default()).unwrap(), true);
+    let display = to_math_ml_document_with_display(&parse("x", &Limits::default()).unwrap(), true);
     assert!(display.contains("display=\"block\""));
 }
 

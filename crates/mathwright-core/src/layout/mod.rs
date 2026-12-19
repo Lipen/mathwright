@@ -9,12 +9,15 @@ mod delim;
 mod environment;
 mod fraction;
 mod misc;
+pub(crate) mod model;
 mod radical;
 
 use mathwright_font::{
     Diagnostic, FontSet, GlyphChoice, GlyphRef, MathConstant, MathFont, MathFontProvider,
     MathStyle, MathwrightError, ResolvedGlyph, ShapedGlyph, TextStyle,
 };
+use mathwright_ir::MathIrDocument;
+use mathwright_model::VirtualModel;
 use mathwright_scene::{
     Color, FontId, GlyphItem, PathCmd, PathItem, RuleItem, SCENE_FORMAT_VERSION, Scene, SceneGroup,
     SceneItem, Stroke,
@@ -29,9 +32,20 @@ pub const LAYOUT_VERSION: u32 = 1;
 /// Output of a layout pass.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutOutput {
-    /// Device-independent display list.
+    /// Device-independent display list, kept internal to the engine and backends.
     pub scene: Scene,
+    /// Public virtual model and metrics.
+    pub model: VirtualModel,
     /// Non-fatal warnings collected during layout.
+    pub warnings: Vec<Diagnostic>,
+    /// Structured diagnostics collected during layout.
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+/// Raw scene output used before the virtual model is assembled.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct RawLayoutOutput {
+    pub scene: Scene,
     pub warnings: Vec<Diagnostic>,
 }
 
@@ -151,10 +165,11 @@ pub(crate) struct Layout<'a> {
 
 impl<'a> Layout<'a> {
     pub(crate) fn warn(&mut self, message: impl Into<String>) {
-        self.warnings.push(Diagnostic {
-            message: message.into(),
-            offset: None,
-        });
+        self.warnings.push(Diagnostic::warning(
+            "layout_warning",
+            mathwright_ir::DiagnosticStage::Layout,
+            message,
+        ));
     }
 
     pub(crate) fn constant(&self, constant: MathConstant, size: f64, fallback_em: f64) -> f64 {
@@ -544,13 +559,13 @@ impl<'a> Layout<'a> {
     }
 }
 
-/// Builds a Scene from an expression IR.
-pub fn layout_expr(
+/// Builds a raw Scene from an internal expression AST.
+pub(crate) fn layout_scene(
     expr: &Expr,
     fonts: &FontSet,
     limits: &Limits,
     display: bool,
-) -> Result<LayoutOutput, MathwrightError> {
+) -> Result<RawLayoutOutput, MathwrightError> {
     let provider = fonts
         .default_math()
         .ok_or_else(|| MathwrightError::font("no default math font registered"))?;
@@ -598,9 +613,28 @@ pub fn layout_expr(
     scene
         .validate()
         .map_err(|error| MathwrightError::scene(error.message().to_string()))?;
-    Ok(LayoutOutput {
+    Ok(RawLayoutOutput {
         scene,
         warnings: layout.warnings,
+    })
+}
+
+/// Lays out a canonical Math IR document into a Scene and public virtual model.
+pub fn layout_ir(
+    document: &MathIrDocument,
+    fonts: &FontSet,
+    limits: &Limits,
+    display: bool,
+) -> Result<LayoutOutput, MathwrightError> {
+    let expr = crate::canonical::lower_ir_to_expr(document, limits)?;
+    let raw = layout_scene(&expr, fonts, limits, display)?;
+    let model = model::build_virtual_model(document, fonts, limits, display, &raw.warnings)?;
+    let diagnostics = raw.warnings.clone();
+    Ok(LayoutOutput {
+        scene: raw.scene,
+        model,
+        warnings: raw.warnings,
+        diagnostics,
     })
 }
 

@@ -3,8 +3,10 @@
 
 use std::sync::Arc;
 
-use mathwright_core::ir::{AtomClass, Expr};
-use mathwright_core::{Engine, LayoutOptions, Limits, MathStyle, MathwrightError, layout_expr};
+use mathwright_core::{
+    Engine, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant, MathwrightError,
+    NodeKind, layout_ir,
+};
 use mathwright_font::FontData;
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
 
@@ -346,12 +348,16 @@ fn boxed_cancel_phantom_smash_and_colors() {
 #[test]
 fn missing_math_glyph_is_an_error() {
     let engine = engine_with_lm();
-    let expr = Expr::Symbol {
-        ch: '中',
-        class: AtomClass::Ord,
-        style: MathStyle::Roman,
-    };
-    match layout_expr(&expr, engine.fonts(), &Limits::default(), false) {
+    let node = IrNode::new(
+        0,
+        NodeKind::Operator {
+            symbol: "中".to_string(),
+            variant: MathVariant::Normal,
+            role: MathRole::Ordinary,
+        },
+    );
+    let document = MathIrDocument::new(node);
+    match layout_ir(&document, engine.fonts(), &Limits::default(), false) {
         Err(MathwrightError::MissingGlyph { what, .. }) => {
             assert_eq!(format!("{what}"), "U+4E2D '中'");
         }

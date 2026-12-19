@@ -1,0 +1,255 @@
+//! First-spec contract tests: canonical IR, diagnostics, limits, model and metrics.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use mathwright_core::{
+    BlockRole, DiagnosticSeverity, DiagnosticStage, Engine, LayoutOptions, Limits,
+    MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant, MathwrightError, NodeKind,
+    layout_ir, parse, to_math_ml_document, try_to_math_ml_document,
+};
+use mathwright_font::FontData;
+
+fn engine_with_lm() -> Engine {
+    let path: PathBuf = [
+        env!("CARGO_MANIFEST_DIR"),
+        "..",
+        "..",
+        "fonts",
+        "latinmodern-math.otf",
+    ]
+    .iter()
+    .collect();
+    let data: FontData = Arc::from(std::fs::read(path).unwrap());
+    let mut engine = Engine::new();
+    let id = engine.register_math_font("lm-math", data).unwrap();
+    engine.set_default_math_font(id).unwrap();
+    engine
+}
+
+#[test]
+fn parse_returns_canonical_ir_with_schema_and_source_map() {
+    let document = parse(r"\frac{a+b}{c}", &Limits::default()).unwrap();
+    assert_eq!(document.schema_version, MATH_IR_SCHEMA_VERSION);
+    assert_eq!(document.metadata.input_format.as_deref(), Some("tex"));
+    assert!(!document.source_map.is_empty());
+    let root_span = document.expression.span.unwrap();
+    assert_eq!(root_span.start, 0);
+    assert_eq!(root_span.end, r"\frac{a+b}{c}".len());
+    document.validate().unwrap();
+    let json = document.to_json_pretty().unwrap();
+    let decoded = MathIrDocument::from_json(&json).unwrap();
+    assert_eq!(decoded, document);
+    let NodeKind::Row { children } = &decoded.expression.kind else {
+        panic!("root must be a row");
+    };
+    assert!(matches!(children[0].kind, NodeKind::Fraction { .. }));
+}
+
+#[test]
+fn layout_ir_builds_model_and_agrees_with_scene_geometry() {
+    let engine = engine_with_lm();
+    let document = engine
+        .parse(r"\frac{a+b}{c}", LayoutOptions { display: true })
+        .unwrap();
+    let output = engine
+        .layout_ir(&document, LayoutOptions { display: true })
+        .unwrap();
+    output.model.validate().unwrap();
+    assert!(output.diagnostics.is_empty());
+    assert_eq!(output.warnings, output.diagnostics);
+    let root = output.model.root_block().unwrap();
+    assert_eq!(root.role, BlockRole::Row);
+    assert!((root.geometry.width - output.scene.width).abs() < 1e-9);
+    assert!((root.geometry.ascent - output.scene.ascent).abs() < 1e-9);
+    assert!((root.geometry.descent - output.scene.descent).abs() < 1e-9);
+    assert_eq!(output.model.bounds.width, output.scene.width);
+    assert!(!output.model.blocks.is_empty());
+    assert!(
+        output
+            .model
+            .blocks
+            .iter()
+            .any(|block| block.role == BlockRole::Fraction)
+    );
+    assert!(output.model.layout_fingerprint.contains("layout/"));
+}
+
+#[test]
+fn inspect_and_measure_work_without_renderer() {
+    let engine = engine_with_lm();
+    let inspection = engine.inspect(r"x_i^2", LayoutOptions::default()).unwrap();
+    assert_eq!(inspection.document.schema_version, MATH_IR_SCHEMA_VERSION);
+    inspection.model.validate().unwrap();
+    inspection.font_metrics.validate().unwrap();
+    let font = inspection.font_metrics.font("lm-math").unwrap();
+    assert!(font.units_per_em > 0.0);
+    assert!(font.math_constants.contains_key("AxisHeight"));
+    assert!(font.variant_count > 0);
+    assert!(
+        font.coverage
+            .iter()
+            .any(|entry| entry.ch == 'x' && entry.covered)
+    );
+    let measurements = engine.measure(r"x_i^2", LayoutOptions::default()).unwrap();
+    assert!(measurements.width > 0.0);
+    assert!(measurements.ascent > 0.0);
+    assert_eq!(measurements.layout_version, mathwright_core::LAYOUT_VERSION);
+    assert!(measurements.to_json_pretty().unwrap().contains("\"width\""));
+}
+
+#[test]
+fn errors_have_stable_code_stage_and_span() {
+    let error = parse(r"\unknowncommand{x}", &Limits::default()).unwrap_err();
+    assert_eq!(error.code(), "unsupported");
+    assert_eq!(error.stage(), DiagnosticStage::Input);
+    let diagnostic = error.to_diagnostic(Some("tex"));
+    assert_eq!(diagnostic.code, "unsupported");
+    assert_eq!(diagnostic.stage, DiagnosticStage::Input);
+    assert_eq!(diagnostic.severity, DiagnosticSeverity::Error);
+    assert_eq!(diagnostic.span.unwrap().start, 0);
+
+    let parse_error = parse(r"\frac{a}{b", &Limits::default()).unwrap_err();
+    assert_eq!(parse_error.code(), "parse");
+    assert_eq!(
+        parse_error.to_diagnostic(Some("tex")).span.unwrap().start,
+        8
+    );
+}
+
+#[test]
+fn invalid_ir_is_rejected_with_ir_stage() {
+    let engine = engine_with_lm();
+    let mut document = parse("x", &Limits::default()).unwrap();
+    document.schema_version = "math-ir/999".to_string();
+    let error = engine
+        .layout_ir(&document, LayoutOptions::default())
+        .unwrap_err();
+    assert_eq!(error.code(), "ir");
+    assert_eq!(error.stage(), DiagnosticStage::Ir);
+    assert!(matches!(error, MathwrightError::Ir { .. }));
+}
+
+#[test]
+fn limits_apply_to_canonical_ir_and_layout() {
+    let limits = Limits {
+        max_nodes: 2,
+        ..Limits::default()
+    };
+    let error = parse(r"\frac{a+b}{c}", &limits).unwrap_err();
+    assert!(matches!(
+        error,
+        MathwrightError::ResourceLimit {
+            kind: mathwright_font::LimitKind::Nodes,
+            ..
+        }
+    ));
+
+    let limits = Limits {
+        max_depth: 2,
+        ..Limits::default()
+    };
+    let error = parse(r"\frac{a+b}{c}", &limits).unwrap_err();
+    assert!(matches!(
+        error,
+        MathwrightError::ResourceLimit {
+            kind: mathwright_font::LimitKind::Depth,
+            ..
+        }
+    ));
+
+    let limits = Limits {
+        max_grid_columns: 1,
+        ..Limits::default()
+    };
+    let error = parse(r"\begin{pmatrix} a & b \end{pmatrix}", &limits).unwrap_err();
+    assert!(matches!(
+        error,
+        MathwrightError::ResourceLimit {
+            kind: mathwright_font::LimitKind::GridColumns,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn mathml_exporter_consumes_canonical_ir() {
+    let document = parse(r"\frac{a}{b}", &Limits::default()).unwrap();
+    let mathml = to_math_ml_document(&document);
+    assert!(mathml.contains("<mfrac>"));
+    let fallible = try_to_math_ml_document(&document, true).unwrap();
+    assert!(fallible.contains("display=\"block\""));
+}
+
+#[test]
+fn layout_accepts_deserialized_ir() {
+    let engine = engine_with_lm();
+    let document = parse(r"\sqrt{x^2 + y^2}", &Limits::default()).unwrap();
+    let json = document.to_json().unwrap();
+    let decoded = MathIrDocument::from_json(&json).unwrap();
+    let output = layout_ir(&decoded, engine.fonts(), &Limits::default(), false).unwrap();
+    assert!(output.scene.width > 0.0);
+    assert!(!output.model.blocks.is_empty());
+}
+
+#[test]
+fn engine_accepts_serialized_ir_and_enforces_font_limits() {
+    let engine = engine_with_lm();
+    let document = engine
+        .parse(r"\frac{a}{b}", LayoutOptions::default())
+        .unwrap();
+    let json = document.to_json().unwrap();
+    let output = engine
+        .layout_ir_json(&json, LayoutOptions::default())
+        .unwrap();
+    assert_eq!(output.scene.width, output.model.bounds.width);
+
+    let mut limited = Engine::new();
+    limited.set_limits(Limits {
+        max_fonts: 0,
+        ..Limits::default()
+    });
+    let path: PathBuf = [
+        env!("CARGO_MANIFEST_DIR"),
+        "..",
+        "..",
+        "fonts",
+        "latinmodern-math.otf",
+    ]
+    .iter()
+    .collect();
+    let data: FontData = Arc::from(std::fs::read(path).unwrap());
+    let error = limited.register_math_font("lm-math", data).unwrap_err();
+    assert!(matches!(
+        error,
+        MathwrightError::ResourceLimit {
+            kind: mathwright_font::LimitKind::Fonts,
+            ..
+        }
+    ));
+}
+
+#[test]
+fn ir_nodes_use_neutral_roles_and_variants() {
+    let document = parse("x + 2", &Limits::default()).unwrap();
+    let NodeKind::Row { children } = &document.expression.kind else {
+        panic!("root must be a row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Identifier {
+            variant: MathVariant::Italic,
+            role: MathRole::Ordinary,
+            ..
+        }
+    ));
+    assert!(matches!(
+        &children[1].kind,
+        NodeKind::Operator {
+            role: MathRole::Binary,
+            ..
+        }
+    ));
+    assert!(matches!(&children[2].kind, NodeKind::Number { .. }));
+}

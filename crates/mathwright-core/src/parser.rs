@@ -1,6 +1,6 @@
 //! Recursive descent parser for the supported TeX math subset.
 //!
-//! The parser consumes pure TeX math without `$` delimiters and produces the [`Expr`] IR.
+//! The parser consumes pure TeX math without `$` delimiters and produces an internal TeX AST.
 //! Every error carries a byte offset into the original input.
 
 use mathwright_font::{MathStyle, TextStyle};
@@ -14,13 +14,8 @@ use crate::limits::Limits;
 use crate::vocabulary;
 use mathwright_font::{LimitKind, MathwrightError};
 
-/// Parses a TeX math string into the expression IR.
-pub fn parse(tex: &str, limits: &Limits) -> Result<Expr, MathwrightError> {
-    parse_with_display(tex, limits, false)
-}
-
-/// Parses a TeX math string with an initial display style flag.
-pub fn parse_with_display(
+/// Parses a TeX math string into the internal TeX frontend AST.
+pub(crate) fn parse_tex_with_display(
     tex: &str,
     limits: &Limits,
     display: bool,

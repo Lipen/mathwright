@@ -1,0 +1,175 @@
+//! Contract tests for canonical Math IR schema, validation and JSON roundtrip.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use mathwright_ir::{
+    AccentSpec, Diagnostic, DiagnosticSeverity, DiagnosticStage, IrNode, LimitsPlacement,
+    MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant, NodeKind, Presentation,
+    SourceMapEntry, SourceSpan,
+};
+
+fn sample_document() -> MathIrDocument {
+    let expression = IrNode::new(
+        0,
+        NodeKind::Fraction {
+            numerator: Box::new(IrNode::new(
+                1,
+                NodeKind::Identifier {
+                    text: "a".to_string(),
+                    variant: MathVariant::Italic,
+                    role: MathRole::Ordinary,
+                },
+            )),
+            denominator: Box::new(IrNode::new(
+                2,
+                NodeKind::Row {
+                    children: vec![
+                        IrNode::new(
+                            3,
+                            NodeKind::Number {
+                                text: "2".to_string(),
+                                variant: MathVariant::Normal,
+                                role: MathRole::Ordinary,
+                            },
+                        ),
+                        IrNode::new(
+                            4,
+                            NodeKind::Operator {
+                                symbol: "+".to_string(),
+                                variant: MathVariant::Normal,
+                                role: MathRole::Binary,
+                            },
+                        ),
+                    ],
+                },
+            )),
+            bar: true,
+            thickness: Some(0.06),
+            left: None,
+            right: None,
+            forced_display: Some(true),
+        },
+    );
+    let mut document = MathIrDocument::new(expression)
+        .with_input_format("tex")
+        .with_display(true)
+        .with_source_map_entry(SourceMapEntry {
+            node_id: 0,
+            span: SourceSpan::new(0, 11).unwrap(),
+            input_format: Some("tex".to_string()),
+        });
+    document.diagnostics.push(
+        Diagnostic::warning("style_fallback", DiagnosticStage::Input, "test warning")
+            .with_span(SourceSpan::new(1, 2).unwrap())
+            .with_input_format("tex"),
+    );
+    document
+}
+
+#[test]
+fn document_roundtrips_json_and_validates() {
+    let document = sample_document();
+    document.validate().unwrap();
+    let json = document.to_json_pretty().unwrap();
+    assert!(json.contains("\"schema_version\": \"math-ir/1\""));
+    let decoded = MathIrDocument::from_json(&json).unwrap();
+    assert_eq!(decoded, document);
+    assert_eq!(decoded.expression.id, 0);
+    assert_eq!(decoded.source_map.len(), 1);
+    assert_eq!(decoded.diagnostics[0].severity, DiagnosticSeverity::Warning);
+    assert_eq!(
+        decoded.diagnostics[0].span,
+        Some(SourceSpan::new(1, 2).unwrap())
+    );
+    assert_eq!(decoded.diagnostics[0].offset(), Some(1));
+}
+
+#[test]
+fn document_rejects_bad_schema_and_duplicate_ids() {
+    let mut document = sample_document();
+    document.schema_version = "math-ir/999".to_string();
+    assert!(document.validate().is_err());
+
+    let mut document = sample_document();
+    document.expression.kind = NodeKind::Row {
+        children: vec![IrNode::new(0, NodeKind::Space { em: 1.0 })],
+    };
+    assert!(document.validate().is_err());
+}
+
+#[test]
+fn document_rejects_invalid_spans_and_numeric_values() {
+    let mut document = sample_document();
+    document.expression.span = Some(SourceSpan { start: 4, end: 2 });
+    assert!(document.validate().is_err());
+
+    let mut document = sample_document();
+    document.expression.kind = NodeKind::Delimiter {
+        glyph: '(',
+        scale: -1.0,
+        role: MathRole::Fence,
+    };
+    assert!(document.validate().is_err());
+
+    let mut document = sample_document();
+    document.expression.kind = NodeKind::Space { em: f64::NAN };
+    assert!(document.validate().is_err());
+}
+
+#[test]
+fn node_helpers_expose_role_and_limits() {
+    let mut node = IrNode::new(
+        0,
+        NodeKind::LargeOperator {
+            symbol: '∑',
+            limits_default: true,
+        },
+    );
+    node.presentation = Presentation {
+        display: Some(true),
+        script_level: Some(0),
+        ..Presentation::default()
+    };
+    assert_eq!(node.role(), MathRole::Operator);
+    assert!(node.default_limits());
+    assert!(!node.is_space());
+    assert_eq!(node.presentation.display, Some(true));
+
+    let accent = IrNode::new(
+        1,
+        NodeKind::Accent {
+            base: Box::new(IrNode::new(2, NodeKind::Space { em: 0.25 })),
+            accent: AccentSpec::Dots { count: 3 },
+        },
+    );
+    assert_eq!(accent.role(), MathRole::Ordinary);
+    assert!(!accent.default_limits());
+    assert!(!accent.is_space());
+
+    let scripts = IrNode::new(
+        3,
+        NodeKind::Scripts {
+            base: Box::new(IrNode::new(4, NodeKind::Space { em: 1.0 })),
+            superscript: None,
+            subscript: None,
+            limits: LimitsPlacement::Forced,
+        },
+    );
+    assert!(!scripts.is_space());
+    let space = IrNode::new(5, NodeKind::Space { em: 1.0 });
+    assert!(space.is_space());
+}
+
+#[test]
+fn schema_exposes_versioned_envelope() {
+    let schema = MathIrDocument::json_schema();
+    assert_eq!(
+        schema["properties"]["schema_version"]["const"],
+        MATH_IR_SCHEMA_VERSION
+    );
+    assert_eq!(schema["type"], "object");
+    assert!(
+        schema["required"]
+            .as_array()
+            .is_some_and(|values| values.len() >= 2)
+    );
+}

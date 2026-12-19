@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use mathwright_core::{Engine, LayoutOptions, Limits, layout_expr, parse_with_display};
+use mathwright_core::{Engine, LayoutOptions, Limits, layout_ir, parse_with_display};
 use mathwright_font::FontData;
 
 fn engine_with_lm() -> Engine {
@@ -34,8 +34,8 @@ fn bench_layout(c: &mut Criterion) {
     let limits = Limits::default();
 
     let uncached = |tex: &str, display: bool| -> mathwright_core::LayoutOutput {
-        let expr = parse_with_display(tex, &limits, display).unwrap();
-        layout_expr(&expr, engine.fonts(), &limits, display).unwrap()
+        let document = parse_with_display(tex, &limits, display).unwrap();
+        layout_ir(&document, engine.fonts(), &limits, display).unwrap()
     };
 
     let quadratic = r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}";

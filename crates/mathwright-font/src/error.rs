@@ -5,6 +5,8 @@
 
 use std::fmt;
 
+pub use mathwright_ir::Diagnostic;
+use mathwright_ir::{DiagnosticSeverity, DiagnosticStage, SourceSpan};
 use mathwright_scene::{FontId, SceneError};
 
 /// Reference to a glyph that could not be resolved.
@@ -45,6 +47,22 @@ pub enum LimitKind {
     Pixels,
     /// Font size in pixels.
     FontSize,
+    /// Total Math IR nodes.
+    Nodes,
+    /// Maximum IR tree depth.
+    Depth,
+    /// Maximum source-map entries.
+    SourceMapEntries,
+    /// Maximum registered fonts.
+    Fonts,
+    /// Maximum total font bytes.
+    FontBytes,
+    /// Maximum grid rows.
+    GridRows,
+    /// Maximum grid columns.
+    GridColumns,
+    /// Maximum output bytes.
+    OutputBytes,
     /// Background task cancelled by a font generation change.
     Cancelled,
 }
@@ -60,6 +78,14 @@ impl LimitKind {
             LimitKind::Dimension => "dimension",
             LimitKind::Pixels => "pixels",
             LimitKind::FontSize => "font_size",
+            LimitKind::Nodes => "nodes",
+            LimitKind::Depth => "depth",
+            LimitKind::SourceMapEntries => "source_map_entries",
+            LimitKind::Fonts => "fonts",
+            LimitKind::FontBytes => "font_bytes",
+            LimitKind::GridRows => "grid_rows",
+            LimitKind::GridColumns => "grid_columns",
+            LimitKind::OutputBytes => "output_bytes",
             LimitKind::Cancelled => "cancelled",
         }
     }
@@ -107,6 +133,11 @@ pub enum MathwrightError {
         /// Configured limit value.
         limit: u64,
     },
+    /// Math IR validation or conversion error.
+    Ir {
+        /// Description of the problem.
+        message: String,
+    },
     /// Scene serialization or validation error.
     Scene {
         /// Description of the problem.
@@ -146,6 +177,13 @@ impl MathwrightError {
         }
     }
 
+    /// Creates a [`MathwrightError::Ir`] error.
+    pub fn ir(message: impl Into<String>) -> Self {
+        MathwrightError::Ir {
+            message: message.into(),
+        }
+    }
+
     /// Creates a [`MathwrightError::Scene`] error.
     pub fn scene(message: impl Into<String>) -> Self {
         MathwrightError::Scene {
@@ -177,6 +215,60 @@ impl MathwrightError {
         }
     }
 
+    /// Returns the stable machine-readable error code.
+    pub fn code(&self) -> &'static str {
+        match self {
+            MathwrightError::Parse { .. } => "parse",
+            MathwrightError::Unsupported { .. } => "unsupported",
+            MathwrightError::MissingGlyph { .. } => "missing_glyph",
+            MathwrightError::Font { .. } => "font",
+            MathwrightError::ResourceLimit { .. } => "resource_limit",
+            MathwrightError::Ir { .. } => "ir",
+            MathwrightError::Scene { .. } => "scene",
+            MathwrightError::Render { .. } => "render",
+            MathwrightError::Internal { .. } => "internal",
+        }
+    }
+
+    /// Returns the processing stage that produced this error.
+    pub fn stage(&self) -> DiagnosticStage {
+        match self {
+            MathwrightError::Parse { .. } | MathwrightError::Unsupported { .. } => {
+                DiagnosticStage::Input
+            }
+            MathwrightError::MissingGlyph { .. } | MathwrightError::Font { .. } => {
+                DiagnosticStage::Font
+            }
+            MathwrightError::ResourceLimit { .. } => DiagnosticStage::Layout,
+            MathwrightError::Ir { .. } => DiagnosticStage::Ir,
+            MathwrightError::Scene { .. } => DiagnosticStage::Scene,
+            MathwrightError::Render { .. } => DiagnosticStage::Render,
+            MathwrightError::Internal { .. } => DiagnosticStage::Host,
+        }
+    }
+
+    /// Converts this error into the common structured diagnostic contract.
+    pub fn to_diagnostic(&self, input_format: Option<&str>) -> Diagnostic {
+        let span = match self {
+            MathwrightError::Parse { offset, .. } | MathwrightError::Unsupported { offset, .. } => {
+                Some(SourceSpan {
+                    start: *offset,
+                    end: *offset,
+                })
+            }
+            _ => None,
+        };
+        Diagnostic {
+            code: self.code().to_string(),
+            stage: self.stage(),
+            severity: DiagnosticSeverity::Error,
+            message: self.message(),
+            span,
+            input_format: input_format.map(str::to_string),
+            details: None,
+        }
+    }
+
     /// Returns the stable English message with its prefix.
     pub fn message(&self) -> String {
         match self {
@@ -193,6 +285,7 @@ impl MathwrightError {
             MathwrightError::ResourceLimit { kind, limit } => {
                 format!("resource limit exceeded: {} ({limit})", kind.as_str())
             }
+            MathwrightError::Ir { message } => format!("ir error: {message}"),
             MathwrightError::Scene { message } => format!("scene error: {message}"),
             MathwrightError::Render { message } => format!("render error: {message}"),
             MathwrightError::Internal { message } => format!("internal error: {message}"),
@@ -216,11 +309,12 @@ impl From<SceneError> for MathwrightError {
     }
 }
 
-/// Non-fatal warning produced during layout.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Diagnostic {
-    /// Human-readable message.
-    pub message: String,
-    /// Byte offset in the original source, when applicable.
-    pub offset: Option<usize>,
+impl From<mathwright_ir::IrError> for MathwrightError {
+    fn from(error: mathwright_ir::IrError) -> Self {
+        MathwrightError::Ir {
+            message: error.message().to_string(),
+        }
+    }
 }
+
+// Diagnostic is re-exported from mathwright-ir so all layers share one structured contract.

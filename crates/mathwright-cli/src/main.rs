@@ -12,7 +12,7 @@ use mathwright::{
     Color, Engine, GlyphChoice, LayoutOptions, MathConstant, MathFontProvider, MathStyle,
     MathwrightError, PdfOptions, RasterBackend, RasterOptions, RenderOptions, Scene, SceneFormat,
     SvgBackend, SvgOptions, encode_png, parse_with_display, render_pdf, render_scene, serialize,
-    serialize_json_pretty, to_math_ml_with_display,
+    serialize_json_pretty, to_math_ml_document_with_display,
 };
 use rayon::prelude::*;
 
@@ -177,6 +177,7 @@ fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
         MathwrightError::MissingGlyph { .. } => ("missing_glyph", 4, None),
         MathwrightError::Font { .. } => ("font", 5, None),
         MathwrightError::ResourceLimit { .. } => ("resource_limit", 6, None),
+        MathwrightError::Ir { .. } => ("ir", 10, None),
         MathwrightError::Scene { .. } => ("scene", 7, None),
         MathwrightError::Render { .. } => ("render", 8, None),
         MathwrightError::Internal { .. } => ("internal", 9, None),
@@ -188,6 +189,8 @@ fn print_error_json(error: &MathwrightError) {
     let value = serde_json::json!({
         "error": kind,
         "code": code,
+        "code_name": error.code(),
+        "stage": error.stage().as_str(),
         "message": error.message(),
         "offset": offset,
     });
@@ -294,7 +297,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
                 return ExitCode::from(1);
             }
         };
-        let mathml = to_math_ml_with_display(&expr, args.display);
+        let mathml = to_math_ml_document_with_display(&expr, args.display);
         if let Err(error) = std::fs::write(path, mathml) {
             eprintln!("mathwright: cannot write {}: {error}", path.display());
             return ExitCode::from(2);
@@ -368,9 +371,13 @@ fn run_render(args: RenderArgs) -> ExitCode {
             "ascent": output.scene.ascent,
             "descent": output.scene.descent,
             "items": output.scene.items.len(),
-            "warnings": output.warnings.iter().map(|warning| serde_json::json!({
+            "warnings": output.diagnostics.iter().map(|warning| serde_json::json!({
+                "code": warning.code,
+                "stage": warning.stage.as_str(),
+                "severity": warning.severity.as_str(),
                 "message": warning.message,
-                "offset": warning.offset,
+                "offset": warning.offset(),
+                "span": warning.span,
             })).collect::<Vec<_>>(),
         });
         println!("{metrics}");

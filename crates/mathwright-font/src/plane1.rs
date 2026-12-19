@@ -1,6 +1,8 @@
 //! Mapping of ASCII letters and digits into the Unicode Mathematical Alphanumeric Symbols
 //! block (plane 1, U+1D400–U+1D7FF) and its letterlike-symbol exceptions.
 
+use mathwright_ir::MathVariant;
+
 /// Logical math alphabet style.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum MathStyle {
@@ -25,6 +27,28 @@ pub enum MathStyle {
     SansSerif,
     /// Typewriter (`\mathtt`).
     Typewriter,
+}
+
+impl MathStyle {
+    /// Converts a canonical IR alphabet variant into the font-layer style.
+    pub fn from_variant(variant: MathVariant) -> MathStyle {
+        match variant {
+            MathVariant::Normal => MathStyle::Roman,
+            MathVariant::Italic => MathStyle::Italic,
+            MathVariant::Bold
+            | MathVariant::BoldItalic
+            | MathVariant::BoldScript
+            | MathVariant::SansSerifBold => match variant {
+                MathVariant::SansSerifBold => MathStyle::SansSerif,
+                _ => MathStyle::Bold,
+            },
+            MathVariant::Script => MathStyle::Calligraphic,
+            MathVariant::Fraktur | MathVariant::BoldFraktur => MathStyle::Fraktur,
+            MathVariant::DoubleStruck => MathStyle::Blackboard,
+            MathVariant::SansSerif => MathStyle::SansSerif,
+            MathVariant::Monospace => MathStyle::Typewriter,
+        }
+    }
 }
 
 /// Maps a character into the styled Unicode code point.

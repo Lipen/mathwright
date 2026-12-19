@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
-    Engine, LayoutOptions, MathwrightError, parse_with_display, to_math_ml_with_display,
+    Engine, LayoutOptions, MathwrightError, parse_with_display, to_math_ml_document_with_display,
 };
 use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -41,6 +41,7 @@ fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
         MathwrightError::MissingGlyph { .. } => ("missing_glyph", 4, None),
         MathwrightError::Font { .. } => ("font", 5, None),
         MathwrightError::ResourceLimit { .. } => ("resource_limit", 6, None),
+        MathwrightError::Ir { .. } => ("ir", 10, None),
         MathwrightError::Scene { .. } => ("scene", 7, None),
         MathwrightError::Render { .. } => ("render", 8, None),
         MathwrightError::Internal { .. } => ("internal", 9, None),
@@ -209,7 +210,10 @@ impl MathwrightEngine {
         let layout_options = parse_layout_options(opts)?;
         let expr = parse_with_display(tex, self.engine.limits(), layout_options.display)
             .map_err(|error| throw_error(&error))?;
-        Ok(to_math_ml_with_display(&expr, layout_options.display))
+        Ok(to_math_ml_document_with_display(
+            &expr,
+            layout_options.display,
+        ))
     }
 
     /// Lays out TeX and renders a complete vector PDF document.

@@ -60,6 +60,7 @@ fn status_for(error: &MathwrightError) -> mw_status {
         MathwrightError::MissingGlyph { .. } => mw_status::MW_ERR_MISSING_GLYPH,
         MathwrightError::Font { .. } => mw_status::MW_ERR_FONT,
         MathwrightError::ResourceLimit { .. } => mw_status::MW_ERR_RESOURCE_LIMIT,
+        MathwrightError::Ir { .. } => mw_status::MW_ERR_IR,
         MathwrightError::Scene { .. } => mw_status::MW_ERR_SCENE,
         MathwrightError::Render { .. } => mw_status::MW_ERR_RENDER,
         MathwrightError::Internal { .. } => mw_status::MW_ERR_INTERNAL,
@@ -126,6 +127,8 @@ pub enum mw_status {
     MW_ERR_RENDER = 8,
     /// Internal error or caught panic.
     MW_ERR_INTERNAL = 9,
+    /// Math IR validation or conversion error.
+    MW_ERR_IR = 10,
 }
 
 /// Engine options struct, append-only with `struct_size`.
