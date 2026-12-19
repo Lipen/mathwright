@@ -1,124 +1,173 @@
 # Mathwright
 
-Cross-platform math formula rendering engine (a TeX subset) written in Rust.
+**English** | [Русский](README.ru.md)
 
-Mathwright parses TeX math into an immutable expression IR and lays it out with the OpenType `MATH` table of registered fonts.
-Layout produces a device-independent **Scene v1** display list in `em` units.
-Reference backends turn a Scene into SVG, RGBA pixels or canvas draw commands.
+[![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](Cargo.toml)
+[![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
-## Why
+**TeX math in, deterministic Scene out.** Mathwright is a Rust engine that turns a practical TeX math subset into a device-independent **Scene v1** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
 
-- **Deterministic**: the same TeX input produces a bit-identical Scene on every platform and architecture.
-- **Real math fonts**: glyph metrics, size variants, assemblies, italic corrections and constants come from the font's `MATH` table at runtime.
-- **Embeddable everywhere**: Rust API, C ABI, OpenHarmony N-API module and a WASM package share one core.
-- **Affordable**: a typical formula is a handful of glyph ids and rules in `em`.
-- **Scale independent**: a Scene can be cached independently of scale and color.
-- **Accessible**: export MathML Core alongside SVG, raster and vector PDF output.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme/formula-light.svg">
+  <img src="docs/assets/readme/formula-light.svg" alt="Rendered formula: sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6" width="420">
+</picture>
 
-## Workspace layout
+## Why Mathwright
 
+- **One layout, every target**: layout emits Scene v1 once, and SVG, PNG, vector PDF, Canvas commands and MathML all consume the same result.
+- **Real OpenType MATH**: axis height, rule thickness, script scaling, glyph variants, assemblies and italic corrections come from the registered font at runtime.
+- **Deterministic by construction**: equal TeX input and fonts produce bit-identical postcard Scene bytes on every platform and architecture.
+- **Path-only vector output**: SVG and PDF embed no fonts and no text objects, so viewers cannot substitute glyphs.
+- **Small and embeddable**: the core ships as a Rust API, C ABI, WASM package and OpenHarmony N-API module, with the browser bundle under the CI size gate.
+- **Accessible by default**: MathML Core is emitted from the expression tree, while SVG carries a title, `role="img"` and `aria-label`.
+- **Verified against a corpus**: 218 formulas and 32 expected error cases run through golden Scene and SVG snapshots, pixel goldens, PDF checks and subset font verification.
+
+## Pipeline
+
+Layout reads the font's OpenType `MATH` table and writes Scene v1 in `em`, while renderers only apply scale, color and backend-specific options.
+
+```mermaid
+flowchart LR
+    TeX["TeX subset"] --> Parser["Parser"]
+    Parser --> IR["Expr IR"]
+    IR --> Layout["Layout + OpenType MATH"]
+    Layout --> Scene["Scene v1 in em"]
+    Scene --> SVG["SVG"]
+    Scene --> PNG["PNG / RGBA"]
+    Scene --> PDF["Vector PDF"]
+    Scene --> Commands["Canvas / Path2D"]
+    IR --> MathML["MathML Core"]
 ```
-crates/
-  mathwright-core      parser, Expr IR, layout engine, Engine, limits
-  mathwright-font      FontSet and MathFontProvider on read-fonts, skrifa, harfrust
-  mathwright-scene     Scene v1 schema, postcard and JSON serialization
-  mathwright-render    RenderBackend trait and render_scene driver
-  mathwright-svg       self-contained SVG backend
-  mathwright-raster    tiny-skia raster backend with optional PNG
-  mathwright-pdf       path-only vector PDF backend
-  mathwright-viewer    desktop viewer and exporter on eframe
-  mathwright-ffi       C ABI and generated include/mathwright.h
-  mathwright-ohos      OpenHarmony N-API adapter
-  mathwright-wasm      WASM adapter on wasm-bindgen
-  mathwright-cli       command-line renderer, golden tests, font verification
-  mathwright-fontgen   static table generator and test oracle
-fonts/                 bundled math fonts with provenance and licenses
-tests/corpus/          golden test formulas and error cases
-include/               generated C header
-docs/                  Diátaxis documentation tree
-```
 
-## Quickstart
+## Quick start
+
+Install a recent Rust toolchain (MSRV 1.88) and run the CLI from the repository root.
 
 ```sh
 cargo build
-cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --svg out.svg
-cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --pdf out.pdf
-cargo run -p mathwright-cli -- golden
-cargo run -p mathwright-cli -- corpus --parallel
-cargo run -p mathwright-cli -- verify-font fonts/latinmodern-math.otf
-cargo run -p mathwright-cli -- report --out mathwright-report.html
+cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --display --svg out.svg
+cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2' --display --pdf out.pdf
+cargo run -p mathwright-cli -- render '\int_0^1 x^2\,dx' --display --png out.png
+cargo run -p mathwright-cli -- render 'E = mc^2' --mathml out.mml
 ```
 
-Without `--font` the CLI uses the embedded Latin Modern Math font.
-Corpus files live in `tests/corpus` with expected failures in `tests/corpus/errors`.
-Golden snapshots live in `tests/corpus/snapshots` and are updated with `mathwright golden --update`.
+The CLI embeds Latin Modern Math, so the first render needs no external font.
+Pass `--font fonts/STIXTwoMath-Regular.otf` to switch to STIX Two Math.
+Common checks and demos are wrapped in the Justfile.
 
-From Rust:
+```sh
+just check-all
+just svg '\frac{a+b}{c}' out.svg --display
+just pdf '\sum_{i=1}^{n} i^2' out.pdf --display
+just report
+just web-demo
+```
+
+## Use from Rust
+
+The facade crate re-exports the parser, font provider, layout engine, Scene types and enabled renderers.
 
 ```rust
 use std::sync::Arc;
 use mathwright::{Engine, LayoutOptions};
 
-let mut engine = Engine::new();
-let data: Arc<[u8]> = Arc::from(std::fs::read("fonts/latinmodern-math.otf").unwrap());
-let font = engine.register_math_font("lm-math", data).unwrap();
-engine.set_default_math_font(font).unwrap();
-let out = engine.layout(r"\frac{a+b}{c}", LayoutOptions::default()).unwrap();
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut engine = Engine::new();
+    let data: Arc<[u8]> = Arc::from(std::fs::read("fonts/latinmodern-math.otf")?);
+    let font = engine.register_math_font("latin-modern", data)?;
+    engine.set_default_math_font(font)?;
+    let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
+    println!("width = {} em", output.scene.width);
+    Ok(())
+}
 ```
 
-## WebAssembly package
+## Outputs and adapters
+
+The workspace keeps each surface in its own crate, with layout and font work shared by `mathwright-core` and `mathwright-font`.
+
+| Target | Crate | Entry point |
+| --- | --- | --- |
+| Scene v1 | `mathwright-scene` | `Engine::layout`, postcard (`MWSC`) or JSON |
+| SVG | `mathwright-svg` | `render_scene` with `SvgBackend`, CLI `--svg` |
+| RGBA and PNG | `mathwright-raster` | `RasterBackend`, `encode_png`, CLI `--png` |
+| Vector PDF | `mathwright-pdf` | `render_pdf`, CLI `--pdf` |
+| Canvas and Path2D | `mathwright-render` | `scene_to_commands`, WASM `sceneToCommands`, C `mw_scene_to_commands` |
+| MathML Core | `mathwright-core` | `to_math_ml`, CLI `--mathml` |
+| Rust API | `mathwright` | facade with `svg`, `raster`, `pdf` and `serde` features |
+| C ABI | `mathwright-ffi` | `include/mathwright.h` and `libmathwright_ffi` |
+| Browser | `mathwright-wasm` | `MathWrightEngine` on `wasm-bindgen` |
+| OpenHarmony | `mathwright-ohos` | N-API module and HAR staging |
+| Desktop | `mathwright-viewer` | eframe viewer with SVG, PNG and PDF export |
+| CLI | `mathwright-cli` | `render`, `golden`, `verify-font`, `corpus`, `report` |
+| Font oracle | `mathwright-fontgen` | static table generator and test oracle |
+
+## TeX subset
+
+Mathwright targets math-mode TeX, not a full TeX distribution.
+It supports fractions, roots, scripts, limits, stretchy delimiters, accents, matrix and alignment environments, `\text{}` shaping, font styles, colors and sizing.
+Unsupported commands return `MathwrightError::Unsupported` with the command name and byte offset instead of producing a broken formula.
+Macros, TikZ, numbering and file or URL commands are intentionally outside the subset.
+See the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) for the exact list.
+
+## Integrations
+
+### WebAssembly
+
+`mathwright-wasm` exposes `MathWrightEngine` with font registration, layout, SVG, RGBA, PDF, MathML and draw commands.
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
-The package exposes `MathWrightEngine` with `registerFont`, `layout`, `sceneToCommands`, `renderSvg`, `renderRgba`, `renderPdf` and `renderMathMl`.
-Sizes stay within the CI gate of 2.5 MiB raw and 800 KiB gzip.
-See `web-demo/README.md` for the interactive playground instructions.
+The browser bundle stays within the CI gate of 2.5 MiB raw and 800 KiB gzip.
+Run `just web-demo` for the interactive playground.
+See [render on the web](https://lipen.github.io/mathwright/how-to/render-on-the-web/) for API details.
 
-## Desktop viewer
+### Desktop viewer
 
-```sh
-cargo run -p mathwright-viewer
-```
+`cargo run -p mathwright-viewer` opens a live raster preview and exports SVG, PNG and vector PDF files.
+See [use the desktop viewer](https://lipen.github.io/mathwright/how-to/use-desktop-viewer/) for controls and headless notes.
 
-The desktop viewer previews formulas through the raster backend and exports SVG, PNG and vector PDF files.
-See `docs/how-to/use-desktop-viewer.md` for controls and headless notes.
+### OpenHarmony
 
-## OpenHarmony
-
-`mathwright-ohos` is an N-API module exposing `MathWrightEngine` to ArkTS.
+`mathwright-ohos` exposes `MathWrightEngine` to ArkTS through N-API.
 Build both architectures and package the HAR with the demo script.
 
 ```sh
-cargo install cargo-ohos --locked
+cargo install cargo-ohos --version 0.3.7 --locked
 export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
 bash ohos-demo/tools/build-ohos.sh
 ```
 
 The output is `dist/mathwright-ohos.har` with `arm64-v8a` and `x86_64` libraries.
-See `ohos-demo/README.md` for rawfile fonts, PixelMap rendering, ImageSpan baselines and error codes.
+See [embed on OpenHarmony](https://lipen.github.io/mathwright/how-to/embed-on-openharmony/) for rawfile fonts, PixelMap rendering, ImageSpan baselines and error codes.
 
 ## Documentation
 
-Open [the visual landing page](docs/index.md) for rendered examples and capabilities.
-Run `just docs-serve` to build and preview the full Zensical documentation site locally.
-Run `just docs-check` to build in strict mode and validate all internal links.
-Run `just ci` to trigger CI on `master` and watch the new run through the GitHub CLI.
-Tutorials, how-to guides, reference and explanation live in `docs/` and follow Diátaxis.
-Start with `docs/tutorials/first-formula.md`, the [CLI guide](docs/how-to/use-the-cli.md) and the [verification guide](docs/how-to/verify-rendering.md).
-Accessibility MathML is available through `mathwright render 'E = mc^2' --mathml out.mml` or `to_math_ml`.
-Subset font verification is available through `mathwright verify-font subset.otf --corpus tests/corpus`.
-PDF export, the web playground, the desktop viewer and the HTML corpus report are covered in `docs/`.
+The full documentation is published at [lipen.github.io/mathwright](https://lipen.github.io/mathwright/).
+It follows Diátaxis and includes tutorials, how-to guides, reference and explanation.
+Start with [Your first formula](https://lipen.github.io/mathwright/tutorials/first-formula/), the [CLI guide](https://lipen.github.io/mathwright/how-to/use-the-cli/) or the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/).
+Local checks and documentation builds are wrapped in Just.
+
+```sh
+just docs-serve
+just docs-check
+just check-all
+```
+
+Run `just ci` to trigger CI on `master` and watch the run through the GitHub CLI.
 
 ## Status
 
-The project is under active development.
-See `CHANGELOG.md` for landed changes and `AGENTS.md` for architecture rules and contributor workflow.
+The project is in active 0.1.0 development.
+See [CHANGELOG.md](CHANGELOG.md) for landed changes and [AGENTS.md](AGENTS.md) for architecture rules and contributor workflow.
 
 ## License
 
 Dual-licensed under MIT OR Apache-2.0.
-Bundled fonts carry their own licenses, see `fonts/PROVENANCE.md`.
+Bundled fonts keep their own licenses, see [fonts/PROVENANCE.md](fonts/PROVENANCE.md).
