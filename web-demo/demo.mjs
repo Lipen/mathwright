@@ -115,6 +115,8 @@ let activeCanvas = null;
 let canvasInkMode = "theme";
 let canvasCustomInk = "#1b2330";
 let canvasInkRaf = 0;
+let pngBackgroundMode = "white";
+let pngCustomBackground = "#f5f3ff";
 const previewCache = new Map();
 
 function readLayoutPreference() {
@@ -495,22 +497,120 @@ function renderSvgStage(svg) {
   stage.innerHTML = svg;
 }
 
-function renderPngStage(image) {
+function backgroundLuminance(color) {
+  const match = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!match) {
+    return 1;
+  }
+  const value = Number.parseInt(match[1], 16);
+  const linear = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map((channel) => {
+    const srgb = channel / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function resolvePngBackground() {
+  if (pngBackgroundMode === "transparent") {
+    return null;
+  }
+  if (pngBackgroundMode === "dark") {
+    return "#0f172a";
+  }
+  if (pngBackgroundMode === "custom") {
+    return /^#[0-9a-f]{6}$/i.test(pngCustomBackground) ? pngCustomBackground : "#f5f3ff";
+  }
+  return "#ffffff";
+}
+
+function pngInkFor(background) {
+  if (background === null) {
+    return "#000000";
+  }
+  return backgroundLuminance(background) < 0.179 ? "#ffffff" : "#000000";
+}
+
+function createPngBackgroundControls(onChange) {
+  const group = document.createElement("div");
+  group.className = "tool-group";
+  const label = document.createElement("label");
+  label.className = "select-inline";
+  const text = document.createElement("span");
+  text.textContent = "Background";
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", "PNG background");
+  select.title = "Opaque dark backgrounds switch the default ink to white";
+  for (const [value, optionLabel] of [
+    ["transparent", "Transparent"],
+    ["white", "White"],
+    ["dark", "Dark"],
+    ["custom", "Custom"],
+  ]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = optionLabel;
+    select.append(option);
+  }
+  select.value = pngBackgroundMode;
+  const colorInput = document.createElement("input");
+  colorInput.type = "color";
+  colorInput.className = "color-input";
+  colorInput.value = /^#[0-9a-f]{6}$/i.test(pngCustomBackground) ? pngCustomBackground : "#f5f3ff";
+  colorInput.setAttribute("aria-label", "Custom PNG background color");
+  colorInput.classList.toggle("hidden", pngBackgroundMode !== "custom");
+  select.addEventListener("change", () => {
+    pngBackgroundMode = select.value;
+    colorInput.classList.toggle("hidden", pngBackgroundMode !== "custom");
+    if (pngBackgroundMode === "custom" && /^#[0-9a-f]{6}$/i.test(pngCustomBackground)) {
+      colorInput.value = pngCustomBackground;
+    }
+    onChange();
+  });
+  colorInput.addEventListener("input", () => {
+    pngCustomBackground = colorInput.value;
+    onChange();
+  });
+  label.append(text, select);
+  group.append(label, colorInput);
+  return group;
+}
+
+function renderPngStage(result, image) {
   resetStage();
   stage.classList.add("png-stage");
-  const canvas = document.createElement("canvas");
-  canvas.width = image.width;
-  canvas.height = image.height;
-  const ctx = canvas.getContext("2d");
-  const pixels = new Uint8ClampedArray(image.data);
-  ctx.putImageData(new ImageData(pixels, image.width, image.height), 0, 0);
   const img = document.createElement("img");
-  img.src = canvas.toDataURL("image/png");
   img.alt = "Rasterized formula";
   const paper = document.createElement("div");
   paper.className = "png-paper";
   paper.append(img);
   stage.append(paper);
+
+  let paintSequence = 0;
+
+  function paint(bitmap, background) {
+    paper.classList.toggle("is-transparent", background === null);
+    paper.style.background = background ?? "";
+    img.src = toCanvas(bitmap, background).toDataURL("image/png");
+  }
+
+  async function refresh() {
+    const sequence = ++paintSequence;
+    const background = resolvePngBackground();
+    try {
+      const bitmap = await ensurePngFor(result, background);
+      if (sequence !== paintSequence || currentResult() !== result || !img.isConnected || !bitmap) {
+        return;
+      }
+      paint(bitmap, background);
+    } catch (error) {
+      if (currentResult() === result) {
+        setError(error);
+      }
+    }
+  }
+
+  setStageTools([createPngBackgroundControls(refresh)]);
+  paint(image, resolvePngBackground());
 }
 
 function renderJsonStage(value, fallback, label) {
@@ -943,18 +1043,27 @@ async function artifactMeta(bytes) {
   return { bytes: bytes.length, sha256: await sha256Hex(bytes) };
 }
 
-async function ensurePngFor(result) {
+async function ensurePngFor(result, background = resolvePngBackground()) {
   if (!result || result.error) {
     return null;
   }
-  if (!result.rgba) {
-    const currentEngine = await ensureEngine();
-    if (result.font && fontIds[result.font]) {
-      currentEngine.setDefaultMathFont(fontIds[result.font]);
-    }
-    result.rgba = currentEngine.renderRgba(result.source, result.opts, result.px);
+  const ink = pngInkFor(background);
+  if (!result.pngRasters) {
+    result.pngRasters = new Map();
   }
-  return result.rgba;
+  if (result.pngRasters.has(ink)) {
+    result.rgba = result.pngRasters.get(ink);
+    return result.rgba;
+  }
+  const currentEngine = await ensureEngine();
+  if (result.font && fontIds[result.font]) {
+    currentEngine.setDefaultMathFont(fontIds[result.font]);
+  }
+  const opts = ink === "#000000" ? result.opts : { ...result.opts, color: ink };
+  const image = currentEngine.renderRgba(result.source, opts, result.px);
+  result.pngRasters.set(ink, image);
+  result.rgba = image;
+  return image;
 }
 
 async function ensurePdfFor(result) {
@@ -1137,16 +1246,18 @@ async function updateStage() {
   } else if (tab === "canvas") {
     await renderCanvasStage(result, sequence);
   } else if (tab === "png") {
-    if (result.rgba) {
-      renderPngStage(result.rgba);
+    const background = resolvePngBackground();
+    const cached = result.pngRasters?.get(pngInkFor(background));
+    if (cached) {
+      renderPngStage(result, cached);
     } else {
       renderMessageStage("Rendering PNG…");
-      const image = await ensurePngFor(result);
+      const image = await ensurePngFor(result, background);
       if (sequence !== stageSequence || activeTab !== "png" || currentResult() !== result) {
         return;
       }
       if (image) {
-        renderPngStage(image);
+        renderPngStage(result, image);
       }
     }
   } else if (tab === "mathml") {
@@ -1187,6 +1298,7 @@ async function render() {
         measure,
         rgba: null,
         pdf: null,
+        pngRasters: null,
       };
     } catch (error) {
       result.error = error;
@@ -1227,12 +1339,23 @@ async function render() {
   }
 }
 
-function toCanvas(image) {
+function toCanvas(image, background = null) {
+  const source = document.createElement("canvas");
+  source.width = image.width;
+  source.height = image.height;
+  source
+    .getContext("2d")
+    .putImageData(new ImageData(new Uint8ClampedArray(image.data), image.width, image.height), 0, 0);
+  if (!background) {
+    return source;
+  }
   const canvas = document.createElement("canvas");
   canvas.width = image.width;
   canvas.height = image.height;
   const ctx = canvas.getContext("2d");
-  ctx.putImageData(new ImageData(new Uint8ClampedArray(image.data), image.width, image.height), 0, 0);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, image.width, image.height);
+  ctx.drawImage(source, 0, 0);
   return canvas;
 }
 
@@ -1279,11 +1402,12 @@ downloadPngButton.addEventListener("click", async () => {
     return;
   }
   try {
-    const image = await ensurePngFor(result);
+    const background = resolvePngBackground();
+    const image = await ensurePngFor(result, background);
     if (!image) {
       return;
     }
-    const canvas = toCanvas(image);
+    const canvas = toCanvas(image, background);
     canvas.toBlob((blob) => {
       if (blob) {
         download("formula.png", blob);

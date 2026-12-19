@@ -24,6 +24,7 @@ If the embedded playground does not fit your window, open the [standalone playgr
 - In Render mode switch between SVG, Canvas, PNG and MathML views.
 - Drag the Canvas to pan, zoom with the controls or plus and minus keys, and reset with the button, double click or the `0` key.
 - Pick the Canvas ink color from Theme, Black, White or Custom so dark themes stay readable.
+- Choose the PNG background from Transparent, White, Dark or Custom with a color picker.
 - Click MathML or any JSON output to select it, then use Copy or the platform copy shortcut.
 - Download SVG, PNG or vector PDF from the action row below the stage.
 - In Inspect mode open Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports to see the same data returned by the Rust, C ABI, Node.js and OpenHarmony APIs.
@@ -39,7 +40,7 @@ PDF output is exported on demand instead of displayed inline.
 |---|---|
 | SVG | Self-contained path-only SVG with currentColor inheritance |
 | Canvas | Pixel-space `Path2D` commands from `sceneToCommands` with pan, zoom and ink color |
-| PNG | Straight RGBA raster rendered from the same Scene on a white preview paper |
+| PNG | Straight RGBA raster from the same Scene with Transparent, White, Dark or custom background and contrast-aware default ink |
 | MathML | MathML Core generated from the parsed document with click-to-select and copy |
 | Parse | `ParsedInput` with canonical Math IR, diagnostics and losses |
 | Inspect | `Inspection` with Math IR, virtual model, font metrics, coverage and diagnostics |

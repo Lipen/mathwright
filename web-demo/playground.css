@@ -865,6 +865,13 @@ textarea:focus {
   box-shadow: 0 6px 18px rgba(15, 30, 55, 0.1);
 }
 
+.png-paper.is-transparent {
+  background:
+    repeating-conic-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 0% 25%, transparent 0% 50%)
+      0 0 / 16px 16px,
+    var(--panel);
+}
+
 .png-paper img {
   display: block;
   max-width: 100%;
