@@ -38,47 +38,60 @@ Confirm that the npm account owns the `@mathwright` scope before claiming or pub
 The unscoped name `mathwright` is claimed only by publishing a package with that exact name.
 The registry check for the names on 2026-12-20 returned HTTP 404 for `mathwright` and `@mathwright/core`.
 
-The optional reservation script publishes real 0.0.0 wrapper packages under dist-tag `next` without changing the repository version.
+### Empty 0.0.0 claims
 
-```sh
-npm login
-just node-build
-sh tools/npm-claim.sh --yes
-```
-
-The script checks `npm whoami` first and then publishes `@mathwright/core@0.0.0` and `mathwright@0.0.0`.
-It contains the real `index.js`, `binding.cjs`, `index.d.ts` and README files, not empty packages.
+The repository keeps the normal release pipeline only.
+The one-off claim and bootstrap commands are run manually, and no bootstrap script or static npm token is committed.
+The claim packages are empty placeholders that contain only `package.json`, use version `0.0.0` and are published under dist-tag `next`.
+`@mathwright/core@0.0.0` claims the `@mathwright` scope, and `mathwright@0.0.0` claims the unscoped name.
 The platform packages and `@mathwright/wasm` do not need separate 0.0.0 claims because the scope is already owned.
-If you prefer to avoid any 0.0.0 residue, skip this script and bootstrap the real 0.1.0 packages directly.
+The claim packages never become `latest`.
+
+The manual staged flow is:
+1. Run `npm login` and confirm `npm whoami`.
+2. Stage `@mathwright/core@0.0.0` and `mathwright@0.0.0` with `npm stage publish --tag next --access public`.
+3. Approve the staged entries with `npm stage approve <stage-id>` and complete the browser 2FA confirmation.
+4. Confirm the empty packages with `npm view @mathwright/core@0.0.0 version` and `npm view mathwright@0.0.0 version`.
 
 ## Manual 0.1.0 bootstrap
 
-The first real release needs a temporary npm token because trusted publishing cannot be configured before a package exists.
-Do not commit the token or leave it in GitHub Secrets after bootstrap.
+The first real release is also manual because trusted publishing cannot be configured before a package exists.
+Prepare all five native platform packages and `@mathwright/wasm` locally or from a temporary artifact build on CI.
+Stage the release manifests with `tools/stage-npm.mjs` and check them with `tools/check-npm-stage.mjs` and `tools/check-npm-pack.mjs`.
+Run the local checks, staging, approval, verification and promotion steps manually from a maintainer machine.
 
-1. Create a granular or automation npm token with publish rights for the `@mathwright` scope and the unscoped `mathwright` package.
-2. Add it as a repository secret named `NPM_BOOTSTRAP_TOKEN` with `gh secret set NPM_BOOTSTRAP_TOKEN`.
-3. Run the one-off bootstrap workflow with `gh workflow run npm-bootstrap.yml --ref master`.
-4. Watch the run with `gh run watch`.
-5. Confirm `npm view @mathwright/core@0.1.0 version`, `npm view mathwright@0.1.0 version` and the other six package versions.
-6. Delete the temporary secret with `gh secret delete NPM_BOOTSTRAP_TOKEN`.
-7. Revoke the temporary npm token in the npm account settings.
+1. Build `@mathwright/core` and `@mathwright/wasm`, and collect `index.node` for all five platform packages.
+2. Stage platform packages first, then `@mathwright/core`, `@mathwright/wasm` and the `mathwright` bridge with `npm stage publish --tag next --access public`.
+3. Approve the staged platform packages, then core, wasm and the bridge in that order with `npm stage approve <stage-id>`.
+4. Verify the installed registry packages with `tools/verify-npm-published.sh 0.1.0`.
+5. Promote every package from `next` to `latest` with `tools/npm-promote.sh 0.1.0` and complete the browser 2FA confirmation if prompted.
+6. Do not publish a static npm token to the repository or to GitHub Secrets.
+7. Confirm `npm view @mathwright/core@0.1.0 version`, `npm view mathwright@0.1.0 version` and the other six package versions.
 
-The bootstrap workflow builds the five native platform packages and the WASM package, stages the release manifests, publishes all eight packages under `next`, verifies the installed registry packages, and promotes `latest` after the verification passes.
-It publishes without provenance because it uses a static bootstrap token.
-The regular `release.yml` workflow publishes through npm trusted publishing with provenance and never reads `NPM_BOOTSTRAP_TOKEN`.
+`npm stage publish` does not require 2FA and makes the version visible only after `npm stage approve`.
+The approval step prompts for 2FA and may open the npm website in a browser.
+Re-running a failed staging or promotion script skips versions already published or already staged.
+The regular `release.yml` workflow publishes future releases through npm trusted publishing with provenance.
 
 ## Configure trusted publishing
 
-After the 0.1.0 packages exist, configure a trusted publisher for every one of the eight packages in the npm package settings.
+After the 0.1.0 packages exist, configure a trusted publisher for every one of the eight packages.
+The npm CLI command for one package is:
+
+```sh
+npm trust github PACKAGE --repo Lipen/mathwright --file release.yml --env release --allow-publish --yes
+```
+
 Use these values for each package.
 - GitHub owner: `Lipen`
 - Repository: `mathwright`
 - Workflow filename: `release.yml`
 - Environment: `release`
 
-Enable **Allow npm dist-tag** for every package.
-The promotion from `next` to `latest` uses `npm dist-tag add` through OIDC and requires that separate permission.
+The first `npm trust` call prompts for 2FA in the browser.
+The npm website may offer a five-minute skip option so the remaining trust commands can finish without another prompt.
+After the trust relationships exist, open every package's settings in the npm website and enable **Allow npm dist-tag**.
+The npm CLI does not expose that separate permission yet, and the promotion from `next` to `latest` through OIDC fails without it.
 The release workflows use Node 24.0 and install npm 11.21.0 for dist-tag trusted publishing.
 The publish jobs must not use `actions/setup-node` with `registry-url`, because that writes an auth token and prevents the OIDC exchange.
 

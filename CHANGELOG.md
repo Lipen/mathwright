@@ -40,7 +40,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `mathwright-node` crate with a `napi-rs` Node.js N-API adapter, package metadata, TypeScript declarations and Node smoke test.
 - npm packages `@mathwright/core`, five `@mathwright/core-<platform>` binaries, `@mathwright/wasm` and the unscoped `mathwright` bridge with exact version pins.
 - `@napi-rs/cli` build pipeline, generated loader/declaration checks, npm staging scripts, `npm pack` gates and Node/WASM consumer verification.
-- npm bootstrap workflow, trusted-publishing release jobs with `next` verification and `latest` promotion, plus claim script for optional 0.0.0 name reservation.
+- Manual staged npm bootstrap flow with empty 0.0.0 claims, separate platform/core/wasm/bridge staging, verification and `latest` promotion, plus trusted-publishing release jobs.
 - `just node-build`, `just node-check`, `just npm-check` recipes and npm version updates in `just bump`.
 - npm publishing guide and updated platform, surfaces, web and examples documentation.
 - Host capability and validation tests plus platform adapter documentation with the host matrix and plugin boundaries.
