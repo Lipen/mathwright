@@ -703,9 +703,9 @@ mod tests {
         let overlaps = compressed_overlaps(&parts, min_overlap, excess).expect("overlaps");
         assert_eq!(overlaps.len(), parts.len());
         assert_eq!(overlaps[0], 0.0);
-        for index in 1..parts.len() {
-            assert!(overlaps[index] >= min_overlap);
-            assert!(overlaps[index] <= 0.3);
+        for overlap in overlaps.iter().skip(1) {
+            assert!(*overlap >= min_overlap);
+            assert!(*overlap <= 0.3);
         }
         let compressed = default_height(Some(&overlaps));
         assert!((full_height - compressed - excess).abs() < 1e-9);
