@@ -13,19 +13,16 @@ just publish-dry-run
 The recipe runs `cargo publish --workspace --dry-run --exclude mathwright-viewer`.
 It packages and verifies all thirteen publishable packages without uploading anything.
 
-## Real release order
+## Real release
 
-Publish dependent crates only after the previous group appears in the crates.io index.
+Bump the workspace version and update `CHANGELOG.md` in a normal commit first.
+Tag the commit as `vX.Y.Z` and push the tag to start `.github/workflows/release.yml`.
+The workflow checks that the tag matches the workspace version, runs the publish dry run and then runs `cargo publish --workspace --locked --exclude mathwright-viewer`.
+Cargo publishes workspace members in dependency order and waits for the crates.io index between uploads.
 
-1. `mathwright-scene` and `mathwright-fontgen`.
-2. `mathwright-font`.
-3. `mathwright-core` and `mathwright-render`.
-4. `mathwright-svg`, `mathwright-raster` and `mathwright-pdf`.
-5. `mathwright`.
-6. `mathwright-ffi`, `mathwright-wasm`, `mathwright-ohos` and `mathwright-cli`.
-
-Use `cargo publish -p <crate>` from a clean worktree with `CARGO_REGISTRY_TOKEN` set in CI.
-Verify each release with `cargo search` or the crates.io API before publishing dependencies that require it.
+The first publish of every crate uses the `CARGO_REGISTRY_TOKEN` repository secret.
+Trusted Publishing appears in each crate's settings only after that crate has been published at least once.
+After the first release, configure Trusted Publishing for each crate and replace the token step with `rust-lang/crates-io-auth-action@v1` when OIDC publishing is desired.
 
 ## Packaged assets
 
