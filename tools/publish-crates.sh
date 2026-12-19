@@ -56,6 +56,46 @@ wait_for_version() {
     return 1
 }
 
+publish_with_retry() {
+    local crate="$1"
+    local log
+    local retry_after
+    local target
+    local now
+    local wait_secs
+    while true; do
+        log=$(mktemp)
+        echo "publish: publishing $crate $version"
+        if cargo publish --locked -p "$crate" >"$log" 2>&1; then
+            cat "$log"
+            rm -f "$log"
+            return 0
+        fi
+        cat "$log" >&2
+        retry_after=$(sed -n 's/.*try again after \(.*\) and see.*/\1/p' "$log" | tail -1 || true)
+        rm -f "$log"
+        if [[ -z "$retry_after" ]]; then
+            echo "publish: failed to publish $crate $version" >&2
+            return 1
+        fi
+        target=$(date -u -d "$retry_after" +%s 2>/dev/null || true)
+        now=$(date -u +%s)
+        if [[ -z "$target" ]]; then
+            wait_secs="${PUBLISH_RATE_LIMIT_FALLBACK:-60}"
+            echo "publish: rate limited, waiting ${wait_secs}s before retrying $crate" >&2
+        elif (( target > now )); then
+            wait_secs=$((target - now + 5))
+            echo "publish: rate limited, waiting ${wait_secs}s until $retry_after" >&2
+        else
+            wait_secs=0
+            echo "publish: rate limit expired, retrying $crate" >&2
+        fi
+        if (( wait_secs > 0 )); then
+            sleep "$wait_secs"
+        fi
+    done
+}
+
 for crate in "${crates[@]}"; do
     if version_published "$crate"; then
         echo "publish: $crate $version already exists, skipping"
@@ -65,8 +105,7 @@ for crate in "${crates[@]}"; do
         echo "publish: would publish $crate $version"
         continue
     fi
-    echo "publish: publishing $crate $version"
-    cargo publish --locked -p "$crate"
+    publish_with_retry "$crate"
     if ! wait_for_version "$crate"; then
         echo "publish: $crate $version did not appear on crates.io" >&2
         exit 1
