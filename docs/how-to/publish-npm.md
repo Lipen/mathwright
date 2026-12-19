@@ -56,7 +56,11 @@ The manual staged flow is:
 ## Manual 0.1.0 bootstrap
 
 The first real release is also manual because trusted publishing cannot be configured before a package exists.
-Prepare all five native platform packages and `@mathwright/wasm` locally or from a temporary artifact build on CI.
+Prepare all five native platform packages and `@mathwright/wasm` locally or from a temporary artifact-only CI workflow.
+Build each foreign platform on a matching machine and place its `index.node` under `target/npm/<id>/index.node`, or run a temporary artifact-only workflow that builds the same matrix and uploads the packages without publishing.
+Do not use the normal tagged `release.yml` flow for the manual 0.1.0 bootstrap.
+Its npm build jobs are tied to a version tag, and the crate job would fail because crates.io already has an older 0.1.0 publication.
+All five platform packages are required for the default 0.1.0 promotion because `tools/npm-promote.sh` verifies all eight packages.
 Stage the release manifests with `tools/stage-npm.mjs` and check them with `tools/check-npm-stage.mjs` and `tools/check-npm-pack.mjs`.
 Run the local checks, staging, approval, verification and promotion steps manually from a maintainer machine.
 
@@ -70,6 +74,8 @@ Run the local checks, staging, approval, verification and promotion steps manual
 
 `npm stage publish` does not require 2FA and makes the version visible only after `npm stage approve`.
 The approval step prompts for 2FA and may open the npm website in a browser.
+If staged publishing is not enabled for the account and `npm publish` is required as a fallback, run plain `npm publish --tag next --access public` per package directory and confirm the OTP or browser prompt it opens.
+For local bootstrap without provenance use `NPM_PROVENANCE=0 NPM_TAG=next tools/npm-publish.sh <package-dir>...`.
 Re-running a failed staging or promotion script skips versions already published or already staged.
 The regular `release.yml` workflow publishes future releases through npm trusted publishing with provenance.
 
