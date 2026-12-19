@@ -97,7 +97,7 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
         .unwrap();
     let model = property(&inspected, "model");
     let blocks = property(&model, "blocks");
-    assert!(!js_sys::Array::from(&blocks).is_empty());
+    assert!(js_sys::Array::from(&blocks).length() > 0);
 
     let measured = engine.measure("x^2", "tex", JsValue::UNDEFINED).unwrap();
     assert!(property(&measured, "width").as_f64().unwrap() > 0.0);
