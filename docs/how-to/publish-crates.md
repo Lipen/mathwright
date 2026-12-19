@@ -15,7 +15,7 @@ It packages and verifies all thirteen publishable packages without uploading any
 
 ## Real release
 
-Run the full release flow from a clean `master` checkout with `gh` authentication and the `CARGO_REGISTRY_TOKEN` repository secret:
+Run the full release flow from a clean `master` checkout with `gh` authentication and Trusted Publishing configured for every crate:
 
 ```sh
 just release --yes
@@ -30,12 +30,13 @@ The recipe promotes `CHANGELOG.md` `[Unreleased]` to `[X.Y.Z] - date`, runs `jus
 Use `just release --dry-run` or `DRY_RUN=1` to validate the preconditions and print the plan without changing files or pushing.
 `SKIP_CHECKS=1` skips the local `just check-all` step for diagnostics only.
 
-The release workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run and then runs `tools/publish-crates.sh`.
+The release workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run, obtains a short-lived crates.io token with `rust-lang/crates-io-auth-action@v1` via OIDC and then runs `tools/publish-crates.sh`.
 The script publishes workspace crates in dependency order, skips versions already present on crates.io, waits out crates.io `429` rate-limit responses and waits for each version to appear before continuing, so one job can finish the whole release and a failed publish run can be rerun safely.
 
-The first publish of every crate uses the `CARGO_REGISTRY_TOKEN` repository secret.
-Trusted Publishing appears in each crate's settings only after that crate has been published at least once.
-After the first release, configure Trusted Publishing for each crate and replace the token step with `rust-lang/crates-io-auth-action@v1` when OIDC publishing is desired.
+The initial publish of every crate still requires an API token because crates.io allows Trusted Publishing only after a crate exists.
+Configure Trusted Publishing for owner `Lipen`, repository `mathwright`, workflow `release.yml` and environment `release` on every crate; `tools/configure-trustpub.sh` automates the configuration through the crates.io API when the token has the `trusted-publishing` scope.
+After configuration, the release workflow needs no `CARGO_REGISTRY_TOKEN` repository secret.
+Run the `Release` workflow manually once to verify OIDC token exchange before removing the old secret.
 
 ## Packaged assets
 

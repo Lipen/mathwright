@@ -93,11 +93,6 @@ if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
     fail "tag $tag already exists on origin"
 fi
 
-secrets=$(gh secret list --json name --jq '.[].name' 2>/dev/null || true)
-if ! grep -qx 'CARGO_REGISTRY_TOKEN' <<<"$secrets"; then
-    fail "GitHub secret CARGO_REGISTRY_TOKEN is missing"
-fi
-
 [[ -f CHANGELOG.md ]] || fail "CHANGELOG.md is missing"
 if grep -q "^## \[$requested\]" CHANGELOG.md; then
     fail "CHANGELOG.md already has a [$requested] section"

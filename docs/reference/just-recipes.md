@@ -69,7 +69,7 @@ TeX containing single quotes such as primes is safe without escaping.
 | `just release --yes [VERSION]` | Run the full release flow, defaulting to the next minor version when `VERSION` is omitted |
 | `just publish-dry-run` | Run `cargo publish --dry-run` for every publishable workspace crate |
 
-`just release` requires a clean `master` worktree, `gh` authentication and the `CARGO_REGISTRY_TOKEN` repository secret.
+`just release` requires a clean `master` worktree, `gh` authentication and Trusted Publishing configured for every crate.
 It refuses to modify files, push or publish without `--yes`.
 It promotes `CHANGELOG.md` `[Unreleased]` to the target version, runs `just check-all`, commits, pushes `master`, waits for CI, creates and pushes the version tag and waits for the release workflow.
 Use `--dry-run` or `DRY_RUN=1` to validate without changing files or pushing, and `SKIP_CHECKS=1` only for local diagnostics.
