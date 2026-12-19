@@ -11,17 +11,13 @@ fn main() {
         Err(_) => return,
     };
     let workspace_root = crate_dir.join("..").join("..");
-    let headers = if workspace_root.join("Cargo.toml").exists() {
-        vec![
-            workspace_root.join("include").join("mathwright.h"),
-            crate_dir.join("include").join("mathwright.h"),
-        ]
-    } else {
-        let Some(out_dir) = env::var_os("OUT_DIR") else {
-            return;
-        };
-        vec![PathBuf::from(out_dir).join("mathwright.h")]
-    };
+    if !workspace_root.join("Cargo.toml").exists() {
+        return;
+    }
+    let headers = [
+        workspace_root.join("include").join("mathwright.h"),
+        crate_dir.join("include").join("mathwright.h"),
+    ];
     let mut export = ExportConfig::default();
     export
         .rename

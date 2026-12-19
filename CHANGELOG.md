@@ -7,6 +7,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- MIT and Apache-2.0 license files linked from both READMEs.
+- Publish metadata, bundled CLI font assets, packaged FFI header and `just publish-dry-run` for crates.io readiness.
+
+### Changed
+
+- CI runs on master pushes, pull requests and manual dispatches with per-ref concurrency, while Pages deploys only from the master ref.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

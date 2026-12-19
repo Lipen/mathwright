@@ -23,6 +23,7 @@ nav = [
     { "Verify font subsets" = "how-to/verify-font-subsets.md" },
     { "Verify rendering" = "how-to/verify-rendering.md" },
     { "Publish the site" = "how-to/publish-the-site.md" },
+    { "Publish crates" = "how-to/publish-crates.md" },
   ] },
   { "Reference" = [
     { "TeX subset" = "reference/tex-subset.md" },
