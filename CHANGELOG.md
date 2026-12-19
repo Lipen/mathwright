@@ -37,6 +37,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Refreshed direct Rust dependencies to `napi 3.17.0`, `napi-derive 3.8.0`, `napi-build 2.7.0`, `sha2 0.11.3` and `smallvec 1.16.7` within the Rust 1.88 MSRV.
 - Scene format version 2 makes `Stroke.color` optional so stroked paths inherit the host default or `currentColor` instead of hardcoding black.
 - Layout version 2 reflects the Scene stroke color change, and v1 postcard payloads are upgraded on decode.
 - Layout version 3 aligns radical overbars with the actual top of the selected radical glyph so tall variants never protrude above the vinculum.

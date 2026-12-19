@@ -46,7 +46,7 @@ postcard = { version = "=1.2.0", default-features = false, features = ["alloc"] 
 read-fonts = "=0.47.0"
 skrifa = "=0.50.0"
 harfrust = "=0.16.2"
-sha2 = "0.10"
+sha2 = "0.11"
 tiny-skia = { version = "=0.12.0", default-features = false, features = ["std", "simd"] }
 png = "0.18"
 cbindgen = "=0.29.4"
@@ -60,9 +60,9 @@ js-sys = "0.3"
 serde-wasm-bindgen = "0.6"
 napi-ohos = { version = "=1.2.0", features = ["async"] }
 napi-derive-ohos = "=1.2.0"
-napi = { version = "=3.15.0", features = ["serde-json"] }
-napi-derive = "=3.6.13"
-napi-build = "=2.6.0"
+napi = { version = "=3.17.0", features = ["serde-json"] }
+napi-derive = "=3.8.0"
+napi-build = "=2.7.0"
 
 [workspace.lints.rust]
 missing_docs = "warn"
