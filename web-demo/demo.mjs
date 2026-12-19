@@ -40,25 +40,95 @@ function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
 }
 
-const AST_SAMPLE = JSON.stringify(
-  {
-    input_schema: "ast-json/1",
-    display: true,
-    expression: {
-      id: 0,
-      kind: {
-        type: "row",
-        children: [
-          { id: 1, kind: { type: "identifier", text: "x", variant: "italic", role: "ordinary" } },
-          { id: 2, kind: { type: "operator", symbol: "+", variant: "normal", role: "binary" } },
-          { id: 3, kind: { type: "number", text: "1", variant: "normal", role: "ordinary" } },
-        ],
-      },
+function astNode(id, kind) {
+  return { id, kind };
+}
+
+function astIdentifier(id, text) {
+  return astNode(id, { type: "identifier", text, variant: "italic", role: "ordinary" });
+}
+
+function astNumber(id, text) {
+  return astNode(id, { type: "number", text, variant: "normal", role: "ordinary" });
+}
+
+function astOperator(id, symbol, role = "binary") {
+  return astNode(id, { type: "operator", symbol, variant: "normal", role });
+}
+
+function astRow(id, children) {
+  return astNode(id, { type: "row", children });
+}
+
+function astDocument(expression) {
+  return JSON.stringify(
+    {
+      input_schema: "ast-json/1",
+      display: true,
+      expression,
+      metadata: { display: true },
     },
-    metadata: { display: true },
-  },
-  null,
-  2,
+    null,
+    2,
+  );
+}
+
+const AST_SAMPLE = astDocument(
+  astRow(0, [astIdentifier(1, "x"), astOperator(2, "+"), astNumber(3, "1")]),
+);
+
+const AST_FRACTION_SAMPLE = astDocument(
+  astRow(0, [
+    astNode(1, {
+      type: "fraction",
+      numerator: astRow(2, [astIdentifier(3, "a"), astOperator(4, "+"), astIdentifier(5, "b")]),
+      denominator: astIdentifier(6, "c"),
+      bar: true,
+      thickness: null,
+      left: null,
+      right: null,
+      forced_display: null,
+    }),
+    astOperator(7, "=", "relation"),
+    astIdentifier(8, "d"),
+  ]),
+);
+
+const AST_RADICAL_SAMPLE = astDocument(
+  astNode(0, {
+    type: "radical",
+    radicand: astRow(1, [
+      astNode(2, {
+        type: "scripts",
+        base: astIdentifier(3, "x"),
+        superscript: astNumber(4, "2"),
+        subscript: null,
+        limits: "auto",
+      }),
+      astOperator(5, "+"),
+      astNode(6, {
+        type: "scripts",
+        base: astIdentifier(7, "y"),
+        superscript: astNumber(8, "2"),
+        subscript: null,
+        limits: "auto",
+      }),
+    ]),
+    degree: null,
+  }),
+);
+
+const AST_SUM_SAMPLE = astDocument(
+  astRow(0, [
+    astNode(1, {
+      type: "scripts",
+      base: astNode(2, { type: "large_operator", symbol: "∑", limits_default: true }),
+      superscript: astIdentifier(3, "n"),
+      subscript: astRow(4, [astIdentifier(5, "i"), astOperator(6, "=", "relation"), astNumber(7, "1")]),
+      limits: "auto",
+    }),
+    astIdentifier(8, "i"),
+  ]),
 );
 
 const FORMAT_BADGES = {
@@ -96,6 +166,9 @@ const SAMPLES = [
   { id: "mathml-root", format: "mathml", label: "Radical with power", input: "<math><msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></msqrt></math>" },
   { id: "mathml-quadratic", format: "mathml", label: "Quadratic formula", input: "<math><mi>x</mi><mo>=</mo><mfrac><mrow><mo>-</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>-</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>" },
   { id: "ast-json", format: "ast-json", label: "Row plus number", input: AST_SAMPLE },
+  { id: "ast-json-fraction", format: "ast-json", label: "Fraction", input: AST_FRACTION_SAMPLE },
+  { id: "ast-json-radical", format: "ast-json", label: "Radical with powers", input: AST_RADICAL_SAMPLE },
+  { id: "ast-json-sum", format: "ast-json", label: "Sum with limits", input: AST_SUM_SAMPLE },
 ];
 
 const DATA_TABS = new Set(["parse", "inspect", "measure", "validate", "capabilities", "fonts", "exports"]);
