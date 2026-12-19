@@ -205,6 +205,7 @@ impl RenderBackend for RasterBackend {
             self.fail(MathwrightError::ResourceLimit {
                 kind: LimitKind::FontSize,
                 limit: self.options.max_font_size_px as u64,
+                actual: px_per_em.ceil() as u64,
             });
             return;
         }
@@ -220,6 +221,7 @@ impl RenderBackend for RasterBackend {
             self.fail(MathwrightError::ResourceLimit {
                 kind: LimitKind::Dimension,
                 limit: self.options.max_dimension_px as u64,
+                actual: u64::from(width.max(height)),
             });
             return;
         }
@@ -227,6 +229,7 @@ impl RenderBackend for RasterBackend {
             self.fail(MathwrightError::ResourceLimit {
                 kind: LimitKind::Pixels,
                 limit: self.options.max_pixels,
+                actual: u64::from(width) * u64::from(height),
             });
             return;
         }

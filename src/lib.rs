@@ -21,22 +21,25 @@
 
 #![deny(unsafe_code)]
 
+pub mod agent;
+
 pub use mathwright_core::{
     AST_JSON_SCHEMA_VERSION, AccentSpec, Alignment, AstJsonFrontend, BlockRole,
     CAPABILITIES_SCHEMA_VERSION, Capabilities, CapabilityDeviation, CapabilityLimits,
-    CoverageEntry, CoverageRequest, Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine,
-    FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry, FontMetricsReport, Frontend,
-    FrontendCapabilities, Geometry, GlyphRef, GridKind, InkBounds, InputError, InputFormat,
-    InputLimitKind, InputLimits, Inspection, IrColor, IrNode, LAYOUT_VERSION, LayoutOptions,
-    LayoutOutput, LimitKind, Limits, LimitsPlacement, Loss, LossKind, MATH_IR_SCHEMA_VERSION,
-    MATHML_INPUT_VERSION, MODEL_SCHEMA_VERSION, MathIrDocument, MathMlFrontend, MathRole,
-    MathStyle, MathVariant, MathwrightError, Measurements, ModelBlock, ModelBounds, NodeKind,
-    ParseOptions, ParsedInput, Presentation, SchemaVersions, SourceSpan, TEX_INPUT_VERSION,
-    TexFrontend, TextStyle, ThreadModel, UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend,
-    ValidationReport, VirtualModel, build_font_metrics_report, collect_coverage_requests, frontend,
-    frontends, input_limits, layout_ir, map_input_error, parse, parse_auto, parse_input,
-    parse_input_format, parse_input_text, parse_ir_json, parse_tex_ir, parse_tex_parsed,
-    parse_with_display, parse_with_format, to_math_ml_document, to_math_ml_document_with_display,
+    CoverageEntry, CoverageRequest, DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticSeverity,
+    DiagnosticStage, Engine, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry, FontMetricsReport,
+    Frontend, FrontendCapabilities, Geometry, GlyphRef, GridKind, InkBounds, InputError,
+    InputFormat, InputLimitKind, InputLimits, Inspection, IrColor, IrNode, LAYOUT_VERSION,
+    LayoutOptions, LayoutOutput, LimitKind, Limits, LimitsPlacement, Loss, LossKind,
+    MATH_IR_SCHEMA_VERSION, MATHML_INPUT_VERSION, MEASUREMENTS_SCHEMA_VERSION,
+    MODEL_SCHEMA_VERSION, MathIrDocument, MathMlFrontend, MathRole, MathStyle, MathVariant,
+    MathwrightError, Measurements, ModelBlock, ModelBounds, NodeKind, ParseOptions, ParsedInput,
+    Presentation, SchemaVersions, SourceSpan, TEX_INPUT_VERSION, TexFrontend, TextStyle,
+    ThreadModel, UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, ValidationReport, VirtualModel,
+    build_font_metrics_report, collect_coverage_requests, frontend, frontends, input_limits,
+    layout_ir, map_input_error, parse, parse_auto, parse_input, parse_input_format,
+    parse_input_text, parse_ir_json, parse_tex_ir, parse_tex_parsed, parse_with_display,
+    parse_with_format, to_math_ml_document, to_math_ml_document_with_display,
     try_to_math_ml_document, validate_input,
 };
 pub use mathwright_font::{
@@ -49,7 +52,9 @@ pub use mathwright_scene::Color;
 pub use mathwright_svg::{SvgBackend, SvgMode, SvgOptions};
 
 #[cfg(any(feature = "svg", feature = "raster", feature = "pdf"))]
-pub use mathwright_render::{Rect, RenderBackend, RenderOptions, render_scene};
+pub use mathwright_render::{
+    DrawCommand, DrawCommands, Rect, RenderBackend, RenderOptions, render_scene, scene_to_commands,
+};
 
 #[cfg(feature = "raster")]
 pub use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf, encode_png};

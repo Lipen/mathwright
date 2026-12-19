@@ -364,9 +364,14 @@ fn enforces_input_and_depth_limits() {
         ..Limits::default()
     };
     match parse("x+y+z", &limits) {
-        Err(MathwrightError::ResourceLimit { kind, limit }) => {
+        Err(MathwrightError::ResourceLimit {
+            kind,
+            limit,
+            actual,
+        }) => {
             assert!(format!("{kind:?}").contains("InputBytes"));
             assert_eq!(limit, 4);
+            assert_eq!(actual, 5);
         }
         other => panic!("expected input limit, got {other:?}"),
     }

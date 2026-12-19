@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/measurements-1.json",
+  "title": "Mathwright measurements",
+  "description": "Em-based inline layout measurements, schema measurements/1.",
+  "type": "object",
+  "required": ["units", "width", "ascent", "descent", "height", "baseline", "layout_version", "layout_fingerprint"],
+  "properties": {
+    "units": { "const": "em" },
+    "width": { "type": "number", "minimum": 0 },
+    "ascent": { "type": "number", "minimum": 0 },
+    "descent": { "type": "number", "minimum": 0 },
+    "height": { "type": "number", "minimum": 0 },
+    "baseline": { "type": "number" },
+    "ink_bounds": { "type": ["object", "null"] },
+    "layout_version": { "type": "integer", "minimum": 0 },
+    "layout_fingerprint": { "type": "string" },
+    "pixels": {
+      "type": "object",
+      "required": ["units", "px_per_em", "width", "ascent", "descent", "height", "baseline"],
+      "properties": {
+        "units": { "const": "px" },
+        "px_per_em": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

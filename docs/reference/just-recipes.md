@@ -91,6 +91,7 @@ Use `--dry-run` or `DRY_RUN=1` to validate without changing files or pushing, an
 |---|---|
 | `just docs-build` | Stage the playground and build the Zensical site into `site/` in strict mode |
 | `just docs-check` | Build docs and validate all internal links and assets |
+| `just check-agent-examples` | Run documented agent CLI examples and validate published JSON schemas |
 | `just docs-serve` | Serve docs on a free loopback port |
 | `just docs` | Shortcut for `docs-serve` |
 

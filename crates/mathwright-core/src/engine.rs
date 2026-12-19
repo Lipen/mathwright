@@ -133,12 +133,14 @@ impl Engine {
             return Err(MathwrightError::ResourceLimit {
                 kind: mathwright_font::LimitKind::Fonts,
                 limit: self.limits.max_fonts,
+                actual: self.fonts.len() as u64 + 1,
             });
         }
         if bytes as u64 > self.limits.max_font_bytes {
             return Err(MathwrightError::ResourceLimit {
                 kind: mathwright_font::LimitKind::FontBytes,
                 limit: self.limits.max_font_bytes,
+                actual: bytes as u64,
             });
         }
         Ok(())
@@ -343,6 +345,7 @@ impl Engine {
             return Err(MathwrightError::ResourceLimit {
                 kind: mathwright_font::LimitKind::InputBytes,
                 limit: self.limits.max_input_bytes,
+                actual: tex.len() as u64,
             });
         }
         if self.fonts.default_math().is_none() {
@@ -458,6 +461,7 @@ impl Engine {
         let root = output.model.root_block();
         let geometry = root.map(|block| block.geometry);
         Ok(Measurements {
+            units: "em".to_string(),
             width: geometry.map(|g| g.width).unwrap_or(output.scene.width),
             ascent: geometry.map(|g| g.ascent).unwrap_or(output.scene.ascent),
             descent: geometry.map(|g| g.descent).unwrap_or(output.scene.descent),

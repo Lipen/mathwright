@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/capabilities-1.json",
+  "title": "Mathwright host capabilities",
+  "description": "Machine-readable capabilities document, schema capabilities/1.",
+  "type": "object",
+  "required": ["schema_version", "host", "engine_version", "schemas", "inputs", "outputs", "operations", "features", "limits", "thread_model", "deterministic", "deviations"],
+  "properties": {
+    "schema_version": { "const": "capabilities/1" },
+    "host": { "type": "string" },
+    "engine_version": { "type": "string" },
+    "schemas": { "type": "object" },
+    "inputs": { "type": "array" },
+    "outputs": { "type": "array", "items": { "type": "string" } },
+    "operations": { "type": "array", "items": { "type": "string" } },
+    "features": { "type": "array", "items": { "type": "string" } },
+    "limits": { "type": "object" },
+    "thread_model": { "type": "object" },
+    "deterministic": { "type": "boolean" },
+    "deviations": { "type": "array" }
+  }
+}

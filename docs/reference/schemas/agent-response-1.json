@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/agent-response-1.json",
+  "title": "Mathwright agent response envelope",
+  "description": "Common JSON envelope for CLI and MCP operations, schema agent-response/1.",
+  "type": "object",
+  "required": ["schema_version", "ok", "result", "diagnostics", "artifacts", "engine"],
+  "properties": {
+    "schema_version": { "const": "agent-response/1" },
+    "ok": { "type": "boolean" },
+    "result": {},
+    "diagnostics": { "type": "array", "items": { "$ref": "diagnostic-1.json" } },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "format", "size", "sha256", "engine_version"],
+        "properties": {
+          "kind": { "type": "string" },
+          "format": { "type": "string" },
+          "size": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "engine_version": { "type": "string" },
+          "width": { "type": "integer", "minimum": 0 },
+          "height": { "type": "integer", "minimum": 0 },
+          "path": { "type": "string" }
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "required": ["version", "build_hash", "schemas"],
+      "properties": {
+        "version": { "type": "string" },
+        "build_hash": { "type": "string" },
+        "schemas": { "type": "object" }
+      }
+    }
+  }
+}

@@ -75,9 +75,10 @@ impl InputLimits {
     /// Checks the raw input length before format-specific parsing.
     pub fn check_input_bytes(&self, len: usize) -> Result<(), InputError> {
         if len as u64 > self.max_input_bytes {
-            return Err(InputError::limit(
+            return Err(InputError::limit_actual(
                 InputLimitKind::InputBytes,
                 self.max_input_bytes,
+                len as u64,
             ));
         }
         Ok(())
@@ -90,9 +91,10 @@ pub fn validate_ir_limits(
     limits: &InputLimits,
 ) -> Result<(), InputError> {
     if document.source_map.len() as u64 > limits.max_source_map_entries {
-        return Err(InputError::limit(
+        return Err(InputError::limit_actual(
             InputLimitKind::SourceMapEntries,
             limits.max_source_map_entries,
+            document.source_map.len() as u64,
         ));
     }
     let mut nodes = 0u64;
@@ -107,23 +109,33 @@ fn check_node(
 ) -> Result<(), InputError> {
     *nodes += 1;
     if *nodes > limits.max_nodes {
-        return Err(InputError::limit(InputLimitKind::Nodes, limits.max_nodes));
+        return Err(InputError::limit_actual(
+            InputLimitKind::Nodes,
+            limits.max_nodes,
+            *nodes,
+        ));
     }
     if depth > limits.max_depth {
-        return Err(InputError::limit(InputLimitKind::Depth, limits.max_depth));
+        return Err(InputError::limit_actual(
+            InputLimitKind::Depth,
+            limits.max_depth,
+            depth,
+        ));
     }
     if let NodeKind::Grid { rows, .. } = &node.kind {
         if rows.len() as u64 > limits.max_grid_rows {
-            return Err(InputError::limit(
+            return Err(InputError::limit_actual(
                 InputLimitKind::GridRows,
                 limits.max_grid_rows,
+                rows.len() as u64,
             ));
         }
         let columns = rows.iter().map(Vec::len).max().unwrap_or(0) as u64;
         if columns > limits.max_grid_columns {
-            return Err(InputError::limit(
+            return Err(InputError::limit_actual(
                 InputLimitKind::GridColumns,
                 limits.max_grid_columns,
+                columns,
             ));
         }
     }

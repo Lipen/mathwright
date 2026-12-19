@@ -588,6 +588,7 @@ pub(crate) fn layout_scene(
         return Err(MathwrightError::ResourceLimit {
             kind: mathwright_font::LimitKind::SceneItems,
             limit: limits.max_scene_items,
+            actual: items.len() as u64,
         });
     }
     let width = boxed.width.max(0.0);

@@ -11,6 +11,9 @@ use mathwright_model::{
 };
 use serde::{Deserialize, Serialize};
 
+/// Schema identifier for em and pixel measurements.
+pub const MEASUREMENTS_SCHEMA_VERSION: &str = "measurements/1";
+
 /// Combined inspection result for one expression.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Inspection {
@@ -36,6 +39,8 @@ impl Inspection {
 /// Inline layout measurements for an expression.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Measurements {
+    /// Unit of all measurement fields in this payload.
+    pub units: String,
     /// Advance width in `em`.
     pub width: f64,
     /// Height above baseline in `em`.

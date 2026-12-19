@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/math-model-1.json",
+  "title": "Mathwright virtual model",
+  "description": "Public virtual model, schema math-model/1.",
+  "type": "object",
+  "required": ["schema_version", "root", "bounds", "baseline", "blocks", "source_spans", "diagnostics", "layout_fingerprint"],
+  "properties": {
+    "schema_version": { "const": "math-model/1" },
+    "root": { "type": "integer", "minimum": 0 },
+    "bounds": {
+      "type": "object",
+      "required": ["width", "ascent", "descent", "height"],
+      "properties": {
+        "width": { "type": "number", "minimum": 0 },
+        "ascent": { "type": "number", "minimum": 0 },
+        "descent": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "baseline": { "type": "number" },
+    "blocks": { "type": "array", "items": { "type": "object", "required": ["id", "role", "geometry", "baseline", "children"] } },
+    "source_spans": { "type": "array", "items": { "type": "object" } },
+    "diagnostics": { "type": "array", "items": { "$ref": "diagnostic-1.json" } },
+    "layout_fingerprint": { "type": "string" }
+  }
+}

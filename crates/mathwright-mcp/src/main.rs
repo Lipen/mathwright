@@ -1,0 +1,1016 @@
+//! Thin MCP stdio host for the Mathwright agent-first operations.
+//!
+//! The adapter owns only JSON-RPC framing, tool schemas and path confinement.
+//! Parsing, layout, rendering, validation and envelope construction stay in `mathwright`.
+
+#![deny(unsafe_code)]
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+
+use std::io::{self, BufRead, Write};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use mathwright::agent::{
+    AgentRenderOptions, Artifact, ArtifactKind, EngineInfo, InspectionFilter, ResponseEnvelope,
+    capabilities_for_host, error_diagnostics, filter_inspection, render_artifacts,
+    scale_measurements, verify_bytes,
+};
+use mathwright::{
+    Color, Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, InputFormat, LayoutOptions,
+    Limits, MathwrightError, ParseOptions,
+};
+use mathwright_scene::{SceneFormat, serialize};
+use serde_json::{Map, Value, json};
+
+const BUNDLED_LM_MATH: &[u8] = include_bytes!("../../../fonts/latinmodern-math.otf");
+
+fn main() {
+    let root = std::env::var_os("MATHWRIGHT_MCP_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")));
+    let root = root.canonicalize().unwrap_or(root);
+    let stdin = io::stdin();
+    let mut stdout = io::stdout();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else {
+            break;
+        };
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let request: Value = match serde_json::from_str(trimmed) {
+            Ok(value) => value,
+            Err(error) => {
+                let response = json!({
+                    "jsonrpc": "2.0",
+                    "id": null,
+                    "error": { "code": -32700, "message": format!("parse error: {error}") }
+                });
+                let _ = writeln!(stdout, "{response}");
+                let _ = stdout.flush();
+                continue;
+            }
+        };
+        if let Some(response) = handle_request(request, &root)
+            && writeln!(stdout, "{response}").is_err()
+        {
+            break;
+        }
+        let _ = stdout.flush();
+    }
+}
+
+fn handle_request(request: Value, root: &Path) -> Option<Value> {
+    let id = request.get("id").cloned();
+    let method = request.get("method").and_then(Value::as_str).unwrap_or("");
+    if method.starts_with("notifications/") && id.is_none() {
+        return None;
+    }
+    if method == "notifications/initialized" {
+        return None;
+    }
+    let response = match method {
+        "initialize" => {
+            let protocol = request
+                .pointer("/params/protocolVersion")
+                .and_then(Value::as_str)
+                .unwrap_or("2024-11-05");
+            json!({
+                "protocolVersion": protocol,
+                "capabilities": { "tools": {} },
+                "serverInfo": {
+                    "name": "mathwright-mcp",
+                    "version": EngineInfo::current().version
+                }
+            })
+        }
+        "ping" => json!({}),
+        "tools/list" => json!({ "tools": tool_definitions() }),
+        "tools/call" => {
+            let name = request
+                .pointer("/params/name")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let args = request
+                .pointer("/params/arguments")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            let envelope = call_tool(name, &args, root);
+            let is_error = !envelope.ok;
+            let text = serde_json::to_string_pretty(&envelope)
+                .unwrap_or_else(|error| format!("{{\"ok\":false,\"error\":\"{error}\"}}"));
+            json!({
+                "content": [{ "type": "text", "text": text }],
+                "isError": is_error
+            })
+        }
+        other => {
+            return Some(json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "error": { "code": -32601, "message": format!("method not found: {other}") }
+            }));
+        }
+    };
+    Some(json!({"jsonrpc": "2.0", "id": id, "result": response}))
+}
+
+fn tool_definitions() -> Value {
+    let input_schema = json!({
+        "type": "object",
+        "properties": {
+            "input": { "type": "string", "description": "Formula or document source text" },
+            "input_file": { "type": "string", "description": "Input file path inside the allowed root" },
+            "format": { "type": "string", "description": "tex, ast-json, mathml, unicodemath or auto" },
+            "display": { "type": "boolean", "description": "Use display style at the root" },
+            "font": { "type": "string", "description": "Optional OpenType math font path inside the allowed root" },
+            "limits": { "type": "object", "description": "Tightened resource limits keyed by limit field name" }
+        }
+    });
+    json!([
+        {
+            "name": "version",
+            "description": "Return engine version, build hash and schema versions.",
+            "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "capabilities",
+            "description": "Return the MCP host capabilities document.",
+            "inputSchema": input_schema
+        },
+        {
+            "name": "parse",
+            "description": "Parse input into canonical Math IR with diagnostics and source map.",
+            "inputSchema": input_schema
+        },
+        {
+            "name": "validate",
+            "description": "Validate an input document without layout.",
+            "inputSchema": input_schema
+        },
+        {
+            "name": "inspect",
+            "description": "Inspect Math IR, virtual model, metrics, coverage and diagnostics.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "input": { "type": "string" },
+                    "input_file": { "type": "string" },
+                    "format": { "type": "string" },
+                    "display": { "type": "boolean" },
+                    "font": { "type": "string" },
+                    "sections": { "type": "array", "items": { "type": "string" } },
+                    "depth": { "type": "integer", "minimum": 0 },
+                    "limit": { "type": "integer", "minimum": 0 },
+                    "offset": { "type": "integer", "minimum": 0 },
+                    "limits": { "type": "object" }
+                }
+            }
+        },
+        {
+            "name": "measure",
+            "description": "Measure an expression without rendering it.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "input": { "type": "string" },
+                    "input_file": { "type": "string" },
+                    "format": { "type": "string" },
+                    "display": { "type": "boolean" },
+                    "font": { "type": "string" },
+                    "size": { "type": "number", "minimum": 0 },
+                    "limits": { "type": "object" }
+                }
+            }
+        },
+        {
+            "name": "render",
+            "description": "Render an expression to an artifact and return deterministic metadata.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["input"],
+                "properties": {
+                    "input": { "type": "string" },
+                    "input_file": { "type": "string" },
+                    "format": { "type": "string" },
+                    "display": { "type": "boolean" },
+                    "font": { "type": "string" },
+                    "size": { "type": "number", "minimum": 0 },
+                    "color": { "type": "string" },
+                    "artifact": { "type": "string" },
+                    "artifacts": { "type": "array", "items": { "type": "string" } },
+                    "output_path": { "type": "string" },
+                    "output_paths": { "type": "object" },
+                    "limits": { "type": "object" }
+                }
+            }
+        },
+        {
+            "name": "hash",
+            "description": "Compute the SHA-256 of one deterministic rendered artifact.",
+            "inputSchema": {
+                "type": "object",
+                "required": ["input"],
+                "properties": {
+                    "input": { "type": "string" },
+                    "input_file": { "type": "string" },
+                    "format": { "type": "string" },
+                    "display": { "type": "boolean" },
+                    "font": { "type": "string" },
+                    "size": { "type": "number", "minimum": 0 },
+                    "color": { "type": "string" },
+                    "artifact": { "type": "string" },
+                    "limits": { "type": "object" }
+                }
+            }
+        },
+        {
+            "name": "verify",
+            "description": "Verify a single input or corpus for validity and determinism.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "input": { "type": "string" },
+                    "file": { "type": "string" },
+                    "dir": { "type": "string" },
+                    "format": { "type": "string" },
+                    "display": { "type": "boolean" },
+                    "expect_error": { "type": "boolean" },
+                    "font": { "type": "string" },
+                    "limits": { "type": "object" }
+                }
+            }
+        }
+    ])
+}
+
+fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    match name {
+        "version" => match serde_json::to_value(EngineInfo::current()) {
+            Ok(value) => ResponseEnvelope::success(value, Vec::new(), Vec::new()),
+            Err(error) => invalid_envelope(format!("version serialization failed: {error}")),
+        },
+        "capabilities" => match make_engine(args, root, false) {
+            Ok(engine) => {
+                let capabilities = capabilities_for_host(&engine, "mcp", true);
+                match serde_json::to_value(capabilities) {
+                    Ok(value) => ResponseEnvelope::success(value, Vec::new(), Vec::new()),
+                    Err(error) => {
+                        invalid_envelope(format!("capabilities serialization failed: {error}"))
+                    }
+                }
+            }
+            Err(message) => invalid_envelope(message),
+        },
+        "parse" => tool_parse(args, root),
+        "validate" => tool_validate(args, root),
+        "inspect" => tool_inspect(args, root),
+        "measure" => tool_measure(args, root),
+        "render" => tool_render(args, root),
+        "hash" => tool_hash(args, root),
+        "verify" => tool_verify(args, root),
+        other => invalid_envelope(format!("unknown tool {other:?}")),
+    }
+}
+
+fn invalid_envelope(message: impl Into<String>) -> ResponseEnvelope<Value> {
+    ResponseEnvelope::failure(
+        vec![Diagnostic {
+            code: "invalid_argument".to_string(),
+            stage: DiagnosticStage::Host,
+            severity: DiagnosticSeverity::Error,
+            message: message.into(),
+            span: None,
+            input_format: None,
+            details: None,
+        }],
+        Vec::new(),
+    )
+}
+
+fn error_envelope(error: &MathwrightError, format: Option<&str>) -> ResponseEnvelope<Value> {
+    ResponseEnvelope::failure(error_diagnostics(error, format), Vec::new())
+}
+
+fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, String> {
+    serde_json::to_value(value).map_err(|error| format!("JSON serialization failed: {error}"))
+}
+
+fn optional_str<'a>(args: &'a Map<String, Value>, key: &str) -> Result<Option<&'a str>, String> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_str()
+            .map(Some)
+            .ok_or_else(|| format!("argument {key:?} must be a string")),
+    }
+}
+
+fn optional_bool(args: &Map<String, Value>, key: &str, default: bool) -> Result<bool, String> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(default),
+        Some(value) => value
+            .as_bool()
+            .ok_or_else(|| format!("argument {key:?} must be a boolean")),
+    }
+}
+
+fn optional_u64(args: &Map<String, Value>, key: &str) -> Result<Option<u64>, String> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_u64()
+            .map(Some)
+            .ok_or_else(|| format!("argument {key:?} must be a non-negative integer")),
+    }
+}
+
+fn optional_f64(args: &Map<String, Value>, key: &str) -> Result<Option<f64>, String> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => value
+            .as_f64()
+            .map(Some)
+            .ok_or_else(|| format!("argument {key:?} must be a number")),
+    }
+}
+
+fn apply_limits(args: &Map<String, Value>, limits: &mut Limits) -> Result<(), String> {
+    let Some(raw) = args.get("limits") else {
+        return Ok(());
+    };
+    if raw.is_null() {
+        return Ok(());
+    }
+    let Some(object) = raw.as_object() else {
+        return Err("limits must be an object".to_string());
+    };
+    let defaults = Limits::default();
+    for (key, value) in object {
+        let number = value
+            .as_u64()
+            .ok_or_else(|| format!("limits.{key} must be a non-negative integer"))?;
+        if number == 0 {
+            return Err(format!("limits.{key} must be positive"));
+        }
+        macro_rules! tighten {
+            ($field:ident) => {{
+                let default = defaults.$field;
+                if number > default {
+                    return Err(format!(
+                        "limits.{key} cannot exceed the default {default}, got {number}"
+                    ));
+                }
+                limits.$field = number;
+            }};
+        }
+        match key.as_str() {
+            "max_input_bytes" => tighten!(max_input_bytes),
+            "max_scene_items" => tighten!(max_scene_items),
+            "max_recursion_depth" => tighten!(max_recursion_depth),
+            "max_depth" => tighten!(max_depth),
+            "max_nodes" => tighten!(max_nodes),
+            "max_source_map_entries" => tighten!(max_source_map_entries),
+            "max_fonts" => tighten!(max_fonts),
+            "max_font_bytes" => tighten!(max_font_bytes),
+            "max_grid_rows" => tighten!(max_grid_rows),
+            "max_grid_columns" => tighten!(max_grid_columns),
+            "max_output_bytes" => tighten!(max_output_bytes),
+            "max_assembly_extenders" => tighten!(max_assembly_extenders),
+            "max_dimension_px" => tighten!(max_dimension_px),
+            "max_pixels" => tighten!(max_pixels),
+            "max_font_size_px" => tighten!(max_font_size_px),
+            "max_cache_entries" => tighten!(max_cache_entries),
+            other => return Err(format!("unknown limit {other:?}")),
+        }
+    }
+    Ok(())
+}
+
+fn allowed_path(root: &Path, raw: &str, for_write: bool) -> Result<PathBuf, String> {
+    let candidate = Path::new(raw);
+    let joined = if candidate.is_absolute() {
+        candidate.to_path_buf()
+    } else {
+        root.join(candidate)
+    };
+    if joined.exists() {
+        let resolved = joined
+            .canonicalize()
+            .map_err(|error| format!("cannot resolve path {}: {error}", joined.display()))?;
+        if resolved.starts_with(root) {
+            return Ok(resolved);
+        }
+        return Err(format!(
+            "path {} is outside the allowed root {}",
+            joined.display(),
+            root.display()
+        ));
+    }
+    if !for_write {
+        return Err(format!("path {} does not exist", joined.display()));
+    }
+    let parent = joined
+        .parent()
+        .ok_or_else(|| format!("path {} has no parent directory", joined.display()))?;
+    let parent = parent
+        .canonicalize()
+        .map_err(|error| format!("cannot resolve parent {}: {error}", parent.display()))?;
+    let name = joined
+        .file_name()
+        .ok_or_else(|| format!("path {} has no file name", joined.display()))?;
+    let resolved = parent.join(name);
+    if resolved.starts_with(root) {
+        Ok(resolved)
+    } else {
+        Err(format!(
+            "path {} is outside the allowed root {}",
+            joined.display(),
+            root.display()
+        ))
+    }
+}
+
+fn load_font(args: &Map<String, Value>, root: &Path) -> Result<Arc<[u8]>, String> {
+    if let Some(raw) = optional_str(args, "font")? {
+        let path = allowed_path(root, raw, false)?;
+        std::fs::read(&path)
+            .map(Arc::from)
+            .map_err(|error| format!("cannot read font {}: {error}", path.display()))
+    } else {
+        Ok(Arc::from(BUNDLED_LM_MATH))
+    }
+}
+
+fn make_engine(args: &Map<String, Value>, root: &Path, with_font: bool) -> Result<Engine, String> {
+    let mut engine = Engine::new();
+    let mut limits = engine.limits().clone();
+    apply_limits(args, &mut limits)?;
+    engine.set_limits(limits);
+    if with_font {
+        let data = load_font(args, root)?;
+        let id = engine
+            .register_math_font("mcp-math", data)
+            .map_err(|error| format!("font registration failed: {error}"))?;
+        engine
+            .set_default_math_font(id)
+            .map_err(|error| format!("font selection failed: {error}"))?;
+    }
+    Ok(engine)
+}
+
+fn parse_format(args: &Map<String, Value>) -> Result<InputFormat, String> {
+    let value = optional_str(args, "format")?.unwrap_or("tex");
+    InputFormat::parse(value).ok_or_else(|| {
+        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath or auto")
+    })
+}
+
+fn read_input(args: &Map<String, Value>, root: &Path) -> Result<Vec<u8>, String> {
+    if let Some(text) = args.get("input").and_then(Value::as_str) {
+        return Ok(text.as_bytes().to_vec());
+    }
+    if let Some(raw) = optional_str(args, "input_file")? {
+        let path = allowed_path(root, raw, false)?;
+        return std::fs::read(&path)
+            .map_err(|error| format!("cannot read input {}: {error}", path.display()));
+    }
+    Err("missing input; provide input or input_file".to_string())
+}
+
+fn parse_color(args: &Map<String, Value>) -> Result<Option<Color>, String> {
+    let Some(raw) = optional_str(args, "color")? else {
+        return Ok(None);
+    };
+    if let Some(color) = Color::parse_hex(raw) {
+        return Ok(Some(color));
+    }
+    let color = match raw.to_ascii_lowercase().as_str() {
+        "black" => Color::BLACK,
+        "white" => Color::rgb(255, 255, 255),
+        "red" => Color::rgb(255, 0, 0),
+        "green" => Color::rgb(0, 128, 0),
+        "blue" => Color::rgb(0, 0, 255),
+        _ => return Err(format!("invalid color {raw:?}")),
+    };
+    Ok(Some(color))
+}
+
+fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let engine = match make_engine(args, root, false) {
+        Ok(engine) => engine,
+        Err(message) => return invalid_envelope(message),
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(message) => return invalid_envelope(message),
+    };
+    let format = match parse_format(args) {
+        Ok(format) => format,
+        Err(message) => return invalid_envelope(message),
+    };
+    let display = match optional_bool(args, "display", false) {
+        Ok(display) => display,
+        Err(message) => return invalid_envelope(message),
+    };
+    match engine.parse_input(&bytes, format, ParseOptions { display }) {
+        Ok(parsed) => {
+            let diagnostics = parsed.diagnostics.clone();
+            match to_value(&parsed) {
+                Ok(value) => ResponseEnvelope::success(value, diagnostics, Vec::new()),
+                Err(message) => invalid_envelope(message),
+            }
+        }
+        Err(error) => error_envelope(&error, Some(format.as_str())),
+    }
+}
+
+fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let engine = match make_engine(args, root, false) {
+        Ok(engine) => engine,
+        Err(message) => return invalid_envelope(message),
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(message) => return invalid_envelope(message),
+    };
+    let format = match parse_format(args) {
+        Ok(format) => format,
+        Err(message) => return invalid_envelope(message),
+    };
+    let report = engine.validate_input(&bytes, format);
+    let diagnostics = report.diagnostics.clone();
+    let value = match to_value(&report) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    if report.valid {
+        ResponseEnvelope::success(value, diagnostics, Vec::new())
+    } else {
+        ResponseEnvelope::failure_with_result(value, diagnostics, Vec::new())
+    }
+}
+
+fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let engine = match make_engine(args, root, true) {
+        Ok(engine) => engine,
+        Err(message) => return invalid_envelope(message),
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(message) => return invalid_envelope(message),
+    };
+    let format = match parse_format(args) {
+        Ok(format) => format,
+        Err(message) => return invalid_envelope(message),
+    };
+    let display = match optional_bool(args, "display", false) {
+        Ok(display) => display,
+        Err(message) => return invalid_envelope(message),
+    };
+    let inspection = match engine.inspect_input(&bytes, format, LayoutOptions { display }) {
+        Ok(inspection) => inspection,
+        Err(error) => return error_envelope(&error, Some(format.as_str())),
+    };
+    let sections = match args.get("sections") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(items)) => {
+            let mut sections = Vec::new();
+            for item in items {
+                let Some(section) = item.as_str() else {
+                    return invalid_envelope("sections must contain strings");
+                };
+                sections.push(section.to_string());
+            }
+            sections
+        }
+        Some(Value::String(text)) => text
+            .split(',')
+            .filter(|part| !part.is_empty())
+            .map(str::to_string)
+            .collect(),
+        Some(_) => return invalid_envelope("sections must be an array or comma-separated string"),
+    };
+    let depth = match optional_u64(args, "depth") {
+        Ok(value) => value.map(|value| value as usize),
+        Err(message) => return invalid_envelope(message),
+    };
+    let limit = match optional_u64(args, "limit") {
+        Ok(value) => value.map(|value| value as usize),
+        Err(message) => return invalid_envelope(message),
+    };
+    let offset = match optional_u64(args, "offset") {
+        Ok(value) => value.unwrap_or(0) as usize,
+        Err(message) => return invalid_envelope(message),
+    };
+    let filter = InspectionFilter {
+        sections,
+        depth,
+        limit,
+        offset,
+    };
+    let value = match filter_inspection(&inspection, &filter) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    ResponseEnvelope::success(value, inspection.diagnostics.clone(), Vec::new())
+}
+
+fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let engine = match make_engine(args, root, true) {
+        Ok(engine) => engine,
+        Err(message) => return invalid_envelope(message),
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(message) => return invalid_envelope(message),
+    };
+    let format = match parse_format(args) {
+        Ok(format) => format,
+        Err(message) => return invalid_envelope(message),
+    };
+    let display = match optional_bool(args, "display", false) {
+        Ok(display) => display,
+        Err(message) => return invalid_envelope(message),
+    };
+    let measurements = match engine.measure_input(&bytes, format, LayoutOptions { display }) {
+        Ok(measurements) => measurements,
+        Err(error) => return error_envelope(&error, Some(format.as_str())),
+    };
+    let mut value = match to_value(&measurements) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    if let Some(size) = match optional_f64(args, "size") {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    } {
+        let pixels = match scale_measurements(&measurements, size) {
+            Ok(pixels) => pixels,
+            Err(error) => return error_envelope(&error, Some(format.as_str())),
+        };
+        let pixels = match to_value(&pixels) {
+            Ok(value) => value,
+            Err(message) => return invalid_envelope(message),
+        };
+        if let Some(object) = value.as_object_mut() {
+            object.insert("pixels".to_string(), pixels);
+        }
+    }
+    ResponseEnvelope::success(value, Vec::new(), Vec::new())
+}
+
+fn render_options(
+    args: &Map<String, Value>,
+) -> Result<(AgentRenderOptions, Vec<ArtifactKind>), String> {
+    let format = parse_format(args)?;
+    let display = optional_bool(args, "display", false)?;
+    let px_per_em = optional_f64(args, "size")?.unwrap_or(24.0);
+    let color = parse_color(args)?;
+    let mut kinds = Vec::new();
+    if let Some(artifact) = optional_str(args, "artifact")? {
+        kinds.push(artifact.parse::<ArtifactKind>()?);
+    } else if let Some(Value::Array(items)) = args.get("artifacts") {
+        for item in items {
+            let Some(raw) = item.as_str() else {
+                return Err("artifacts must contain strings".to_string());
+            };
+            kinds.push(raw.parse::<ArtifactKind>()?);
+        }
+    } else {
+        kinds.push(ArtifactKind::Svg);
+    }
+    if kinds.is_empty() {
+        kinds.push(ArtifactKind::Svg);
+    }
+    Ok((
+        AgentRenderOptions {
+            format,
+            display,
+            px_per_em,
+            color,
+        },
+        kinds,
+    ))
+}
+
+fn write_render_artifacts(
+    args: &Map<String, Value>,
+    root: &Path,
+    artifacts: &mut [mathwright::agent::AgentArtifact],
+) -> Result<(), String> {
+    let single_path = optional_str(args, "output_path")?;
+    let paths = match args.get("output_paths") {
+        None | Some(Value::Null) => None,
+        Some(Value::Object(map)) => Some(map),
+        Some(_) => return Err("output_paths must be an object".to_string()),
+    };
+    if single_path.is_some() && artifacts.len() != 1 {
+        return Err("output_path requires exactly one artifact".to_string());
+    }
+    for rendered in artifacts {
+        let raw_path = if let Some(path) = single_path {
+            Some(path)
+        } else {
+            paths
+                .and_then(|map| map.get(rendered.artifact.kind.as_str()))
+                .and_then(Value::as_str)
+        };
+        let Some(raw_path) = raw_path else {
+            continue;
+        };
+        let path = allowed_path(root, raw_path, true)?;
+        std::fs::write(&path, &rendered.bytes)
+            .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
+        rendered.artifact.path = Some(path.display().to_string());
+    }
+    Ok(())
+}
+
+fn tool_render(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let engine = match make_engine(args, root, true) {
+        Ok(engine) => engine,
+        Err(message) => return invalid_envelope(message),
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(message) => return invalid_envelope(message),
+    };
+    let (options, kinds) = match render_options(args) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    let mut output = match render_artifacts(&engine, &bytes, &options, &kinds) {
+        Ok(output) => output,
+        Err(error) => return error_envelope(&error, Some(options.format.as_str())),
+    };
+    if let Err(message) = write_render_artifacts(args, root, &mut output.artifacts) {
+        return invalid_envelope(message);
+    }
+    let artifacts: Vec<Artifact> = output
+        .artifacts
+        .iter()
+        .map(|rendered| rendered.artifact.clone())
+        .collect();
+    let result = json!({
+        "format": output.input_format.as_str(),
+        "display": output.display,
+        "width": output.width,
+        "ascent": output.ascent,
+        "descent": output.descent,
+        "items": output.items,
+        "losses": output.losses,
+    });
+    ResponseEnvelope::success(result, output.diagnostics, artifacts)
+}
+
+fn tool_hash(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let engine = match make_engine(args, root, true) {
+        Ok(engine) => engine,
+        Err(message) => return invalid_envelope(message),
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(message) => return invalid_envelope(message),
+    };
+    let (options, kinds) = match render_options(args) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    if kinds.len() != 1 {
+        return invalid_envelope("hash requires a single artifact kind");
+    }
+    let output = match render_artifacts(&engine, &bytes, &options, &kinds) {
+        Ok(output) => output,
+        Err(error) => return error_envelope(&error, Some(options.format.as_str())),
+    };
+    let Some(rendered) = output.artifacts.first() else {
+        return invalid_envelope("hash produced no artifact");
+    };
+    let result = match to_value(&rendered.artifact) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    ResponseEnvelope::success(result, output.diagnostics, vec![rendered.artifact.clone()])
+}
+
+fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let engine = match make_engine(args, root, true) {
+        Ok(engine) => engine,
+        Err(message) => return invalid_envelope(message),
+    };
+    let format = match parse_format(args) {
+        Ok(format) => format,
+        Err(message) => return invalid_envelope(message),
+    };
+    let display = match optional_bool(args, "display", false) {
+        Ok(display) => display,
+        Err(message) => return invalid_envelope(message),
+    };
+    let expect_error = match optional_bool(args, "expect_error", false) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    let file = match optional_str(args, "file") {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    if let Some(file) = file {
+        let path = match allowed_path(root, file, false) {
+            Ok(path) => path,
+            Err(message) => return invalid_envelope(message),
+        };
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                return invalid_envelope(format!("cannot read {}: {error}", path.display()));
+            }
+        };
+        let report = verify_bytes(&engine, &bytes, format, display, expect_error);
+        let result = json!({
+            "file": path.display().to_string(),
+            "format": format.as_str(),
+            "expect_error": expect_error,
+            "matched": report.matched,
+            "valid": report.valid,
+            "deterministic": report.deterministic,
+        });
+        let ok = report.ok();
+        return if ok {
+            ResponseEnvelope::success(result, report.diagnostics, Vec::new())
+        } else {
+            ResponseEnvelope::failure_with_result(result, report.diagnostics, Vec::new())
+        };
+    }
+    if let Some(text) = args.get("input").and_then(Value::as_str) {
+        let report = verify_bytes(&engine, text.as_bytes(), format, display, expect_error);
+        let result = json!({
+            "format": format.as_str(),
+            "expect_error": expect_error,
+            "matched": report.matched,
+            "valid": report.valid,
+            "deterministic": report.deterministic,
+        });
+        let ok = report.ok();
+        return if ok {
+            ResponseEnvelope::success(result, report.diagnostics, Vec::new())
+        } else {
+            ResponseEnvelope::failure_with_result(result, report.diagnostics, Vec::new())
+        };
+    }
+    let dir = match optional_str(args, "dir") {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    if let Some(dir) = dir {
+        let dir = match allowed_path(root, dir, false) {
+            Ok(path) => path,
+            Err(message) => return invalid_envelope(message),
+        };
+        return verify_corpus(&engine, &dir);
+    }
+    invalid_envelope("verify requires input, file or dir")
+}
+
+fn verify_corpus(engine: &Engine, dir: &Path) -> ResponseEnvelope<Value> {
+    let mut formulas = 0usize;
+    let mut failed = 0usize;
+    let mut deterministic = true;
+    let mut diagnostics = Vec::new();
+    let collect = |dir: &Path| -> Result<Vec<PathBuf>, String> {
+        let entries = std::fs::read_dir(dir)
+            .map_err(|error| format!("cannot list {}: {error}", dir.display()))?;
+        let mut files = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|error| error.to_string())?;
+            let path = entry.path();
+            if path.is_file() && path.extension().and_then(|value| value.to_str()) == Some("tex") {
+                files.push(path);
+            }
+        }
+        files.sort();
+        Ok(files)
+    };
+    let files = match collect(dir) {
+        Ok(files) => files,
+        Err(message) => return invalid_envelope(message),
+    };
+    let error_files = collect(&dir.join("errors")).unwrap_or_default();
+    for path in &files {
+        formulas += 1;
+        let Ok(raw) = std::fs::read_to_string(path) else {
+            failed += 1;
+            diagnostics.push(Diagnostic {
+                code: "verify_read".to_string(),
+                stage: DiagnosticStage::Host,
+                severity: DiagnosticSeverity::Error,
+                message: format!("cannot read {}", path.display()),
+                span: None,
+                input_format: Some("tex".to_string()),
+                details: None,
+            });
+            continue;
+        };
+        let (display, tex) = if let Some(rest) = raw.strip_prefix("% inline\n") {
+            (false, rest)
+        } else if let Some(rest) = raw.strip_prefix("% display\n") {
+            (true, rest)
+        } else {
+            (true, raw.as_str())
+        };
+        let options = LayoutOptions { display };
+        let first = engine.layout(tex.trim(), options);
+        let second = engine.layout(tex.trim(), options);
+        match (first, second) {
+            (Ok(first), Ok(second)) => {
+                if first.scene.validate().is_err() {
+                    failed += 1;
+                    diagnostics.push(Diagnostic {
+                        code: "verify_invalid_scene".to_string(),
+                        stage: DiagnosticStage::Scene,
+                        severity: DiagnosticSeverity::Error,
+                        message: format!("{}: invalid Scene", path.display()),
+                        span: None,
+                        input_format: Some("tex".to_string()),
+                        details: None,
+                    });
+                    continue;
+                }
+                match (
+                    serialize(&first.scene, SceneFormat::Postcard),
+                    serialize(&second.scene, SceneFormat::Postcard),
+                ) {
+                    (Ok(first_bytes), Ok(second_bytes)) if first_bytes != second_bytes => {
+                        deterministic = false;
+                        diagnostics.push(Diagnostic {
+                            code: "verify_non_deterministic".to_string(),
+                            stage: DiagnosticStage::Layout,
+                            severity: DiagnosticSeverity::Error,
+                            message: format!("{}: repeated layout differs", path.display()),
+                            span: None,
+                            input_format: Some("tex".to_string()),
+                            details: None,
+                        });
+                    }
+                    (Err(_), _) | (_, Err(_)) => {
+                        failed += 1;
+                        diagnostics.push(Diagnostic {
+                            code: "verify_serialize".to_string(),
+                            stage: DiagnosticStage::Scene,
+                            severity: DiagnosticSeverity::Error,
+                            message: format!("{}: Scene serialization failed", path.display()),
+                            span: None,
+                            input_format: Some("tex".to_string()),
+                            details: None,
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            (Err(error), _) | (_, Err(error)) => {
+                failed += 1;
+                diagnostics.push(error.to_diagnostic(Some("tex")));
+            }
+        }
+    }
+    for path in &error_files {
+        let Ok(raw) = std::fs::read_to_string(path) else {
+            failed += 1;
+            continue;
+        };
+        let (display, tex) = if let Some(rest) = raw.strip_prefix("% inline\n") {
+            (false, rest)
+        } else if let Some(rest) = raw.strip_prefix("% display\n") {
+            (true, rest)
+        } else {
+            (true, raw.as_str())
+        };
+        if engine.layout(tex.trim(), LayoutOptions { display }).is_ok() {
+            failed += 1;
+            diagnostics.push(Diagnostic {
+                code: "verify_unexpected_success".to_string(),
+                stage: DiagnosticStage::Layout,
+                severity: DiagnosticSeverity::Error,
+                message: format!("{}: expected an error", path.display()),
+                span: None,
+                input_format: Some("tex".to_string()),
+                details: None,
+            });
+        }
+    }
+    let ok = failed == 0 && deterministic;
+    let result = json!({
+        "corpus": dir.display().to_string(),
+        "formulas": formulas,
+        "expected_errors": error_files.len(),
+        "failed": failed,
+        "deterministic": deterministic,
+    });
+    if ok {
+        ResponseEnvelope::success(result, diagnostics, Vec::new())
+    } else {
+        ResponseEnvelope::failure_with_result(result, diagnostics, Vec::new())
+    }
+}

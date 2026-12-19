@@ -33,6 +33,29 @@ pub struct SchemaVersions {
     pub scene_internal: u32,
     /// Layout algorithm version.
     pub layout: u32,
+    /// Shared diagnostic schema.
+    pub diagnostic: String,
+    /// Inline measurement schema.
+    pub measurements: String,
+}
+
+impl SchemaVersions {
+    /// Returns the set of schema versions implemented by this build.
+    pub fn current() -> Self {
+        Self {
+            math_ir: mathwright_ir::MATH_IR_SCHEMA_VERSION.to_string(),
+            model: mathwright_model::MODEL_SCHEMA_VERSION.to_string(),
+            font_metrics: FONT_METRICS_SCHEMA_VERSION.to_string(),
+            tex: mathwright_input::TEX_INPUT_VERSION.to_string(),
+            ast_json: mathwright_input::AST_JSON_SCHEMA_VERSION.to_string(),
+            mathml: mathwright_input::MATHML_INPUT_VERSION.to_string(),
+            unicode_math: mathwright_input::UNICODEMATH_INPUT_VERSION.to_string(),
+            scene_internal: mathwright_scene::SCENE_FORMAT_VERSION,
+            layout: crate::layout::LAYOUT_VERSION,
+            diagnostic: mathwright_ir::DIAGNOSTIC_SCHEMA_VERSION.to_string(),
+            measurements: crate::inspect::MEASUREMENTS_SCHEMA_VERSION.to_string(),
+        }
+    }
 }
 
 /// Static capability declaration of one input frontend.
@@ -198,17 +221,7 @@ impl Capabilities {
             schema_version: CAPABILITIES_SCHEMA_VERSION.to_string(),
             host: host.to_string(),
             engine_version: env!("CARGO_PKG_VERSION").to_string(),
-            schemas: SchemaVersions {
-                math_ir: mathwright_ir::MATH_IR_SCHEMA_VERSION.to_string(),
-                model: mathwright_model::MODEL_SCHEMA_VERSION.to_string(),
-                font_metrics: FONT_METRICS_SCHEMA_VERSION.to_string(),
-                tex: mathwright_input::TEX_INPUT_VERSION.to_string(),
-                ast_json: mathwright_input::AST_JSON_SCHEMA_VERSION.to_string(),
-                mathml: mathwright_input::MATHML_INPUT_VERSION.to_string(),
-                unicode_math: mathwright_input::UNICODEMATH_INPUT_VERSION.to_string(),
-                scene_internal: mathwright_scene::SCENE_FORMAT_VERSION,
-                layout: crate::layout::LAYOUT_VERSION,
-            },
+            schemas: SchemaVersions::current(),
             inputs,
             outputs: vec!["mathml".to_string()],
             operations: vec![
@@ -308,12 +321,15 @@ pub fn validate_input(engine: &Engine, input: &[u8], format: InputFormat) -> Val
             format: Some(parsed.format.as_str().to_string()),
             diagnostics: parsed.diagnostics,
         },
-        Err(error) => ValidationReport {
-            valid: false,
-            format: error
+        Err(error) => {
+            let format = error
                 .format_identifier()
-                .or_else(|| (format != InputFormat::Auto).then(|| format.as_str().to_string())),
-            diagnostics: vec![error.to_diagnostic(None)],
-        },
+                .or_else(|| (format != InputFormat::Auto).then(|| format.as_str().to_string()));
+            ValidationReport {
+                valid: false,
+                format: format.clone(),
+                diagnostics: vec![error.to_diagnostic(format.as_deref())],
+            }
+        }
     }
 }

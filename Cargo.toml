@@ -17,6 +17,7 @@ default-members = [
     "crates/mathwright-wasm",
     "crates/mathwright-cli",
     "crates/mathwright-fontgen",
+    "crates/mathwright-mcp",
 ]
 
 [workspace.package]
@@ -87,9 +88,9 @@ include = ["src/**", "Cargo.toml", "README.md", "README.ru.md", "LICENSE-MIT", "
 
 [features]
 default = ["svg", "serde", "pdf"]
-svg = ["dep:mathwright-svg", "dep:mathwright-render"]
-raster = ["dep:mathwright-raster", "mathwright-raster/png", "dep:mathwright-render"]
-pdf = ["dep:mathwright-pdf", "dep:mathwright-render"]
+svg = ["dep:mathwright-svg", "dep:mathwright-render", "mathwright-render?/serde"]
+raster = ["dep:mathwright-raster", "mathwright-raster/png", "dep:mathwright-render", "mathwright-render?/serde"]
+pdf = ["dep:mathwright-pdf", "dep:mathwright-render", "mathwright-render?/serde"]
 serde = ["mathwright-scene/serde"]
 
 [dependencies]
@@ -102,6 +103,9 @@ mathwright-render = { path = "crates/mathwright-render", version = "0.1.0", opti
 mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0", optional = true }
 mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0", optional = true }
 mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.1.0", optional = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
 
 [lints]
 workspace = true

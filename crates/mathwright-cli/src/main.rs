@@ -7,20 +7,31 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
+use mathwright::agent::{
+    AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, ArtifactKind, EngineInfo, InspectionFilter,
+    ResponseEnvelope, capabilities_for_host, error_diagnostics, filter_inspection,
+    render_artifacts, scale_measurements, verify_bytes,
+};
 use mathwright::{
-    Engine, GlyphChoice, InputFormat, LayoutOptions, MathConstant, MathFontProvider, MathStyle,
-    MathwrightError, ParseOptions, PdfOptions, RasterBackend, RasterOptions, RenderOptions,
-    SvgBackend, SvgOptions, encode_png, render_pdf, render_scene, to_math_ml_document_with_display,
+    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, GlyphChoice, InputFormat,
+    LayoutOptions, Limits, MathConstant, MathFontProvider, MathStyle, MathwrightError,
+    ParseOptions, RenderOptions, SvgBackend, SvgOptions, render_scene,
 };
 use mathwright_scene::{Color, Scene, SceneFormat, serialize, serialize_json_pretty};
 use rayon::prelude::*;
+use serde::Serialize;
 
 #[cfg(feature = "bundled-lm-math")]
 const BUNDLED_LM_MATH: &[u8] = include_bytes!("../fonts/latinmodern-math.otf");
 
 #[derive(Parser, Debug)]
-#[command(name = "mathwright", version, about = "Mathwright math rendering CLI")]
+#[command(
+    name = "mathwright",
+    version,
+    about = "Mathwright math rendering CLI",
+    after_help = "Machine-readable JSON mode uses --json with the agent-response/1 envelope.\nExit codes: 0 success, 1 input or operation failure, 2 usage, I/O or environment failure.\nResource limit flags only tighten the defaults shown by `mathwright capabilities`."
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -28,8 +39,24 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Render a formula in any supported input format to SVG, PNG, PDF, Scene, MathML or metrics.
+    /// Print engine version, build hash and schema versions.
+    Version(VersionArgs),
+    /// Print machine-readable host capabilities as JSON.
+    Capabilities(CapabilitiesArgs),
+    /// Parse input into canonical Math IR with diagnostics and source map.
+    Parse(ParseArgs),
+    /// Validate an input document without layout.
+    Validate(ValidateArgs),
+    /// Inspect Math IR, virtual model, metrics, coverage and diagnostics.
+    Inspect(InspectArgs),
+    /// Measure an expression without rendering it.
+    Measure(MeasureArgs),
+    /// Render an expression to SVG, PNG, PDF, RGBA, Canvas commands or MathML.
     Render(RenderArgs),
+    /// Verify a corpus or a single input file.
+    Verify(VerifyArgs),
+    /// Compute the deterministic SHA-256 of a standard rendered artifact.
+    Hash(HashArgs),
     /// Run the golden corpus through insta snapshots.
     Golden(GoldenArgs),
     /// Report MATH table coverage and stretchy constructions of a font.
@@ -38,8 +65,358 @@ enum Command {
     Corpus(CorpusArgs),
     /// Generate a self-contained HTML contact sheet of the corpus.
     Report(ReportArgs),
-    /// Print machine-readable host capabilities as JSON.
-    Capabilities,
+}
+
+/// Resource limit overrides that may only tighten the compiled defaults.
+#[derive(Args, Debug, Clone, Default)]
+struct LimitArgs {
+    /// Maximum input bytes.
+    #[arg(long)]
+    max_input_bytes: Option<u64>,
+    /// Maximum Scene items.
+    #[arg(long)]
+    max_scene_items: Option<u64>,
+    /// Maximum parser recursion depth.
+    #[arg(long)]
+    max_recursion_depth: Option<u64>,
+    /// Maximum Math IR depth.
+    #[arg(long)]
+    max_depth: Option<u64>,
+    /// Maximum Math IR nodes.
+    #[arg(long)]
+    max_nodes: Option<u64>,
+    /// Maximum source map entries.
+    #[arg(long)]
+    max_source_map_entries: Option<u64>,
+    /// Maximum registered fonts.
+    #[arg(long)]
+    max_fonts: Option<u64>,
+    /// Maximum registered font bytes.
+    #[arg(long)]
+    max_font_bytes: Option<u64>,
+    /// Maximum grid rows.
+    #[arg(long)]
+    max_grid_rows: Option<u64>,
+    /// Maximum grid columns.
+    #[arg(long)]
+    max_grid_columns: Option<u64>,
+    /// Maximum output artifact bytes.
+    #[arg(long)]
+    max_output_bytes: Option<u64>,
+    /// Maximum assembly extenders.
+    #[arg(long)]
+    max_assembly_extenders: Option<u64>,
+    /// Maximum raster dimension in pixels.
+    #[arg(long)]
+    max_dimension_px: Option<u64>,
+    /// Maximum raster pixels.
+    #[arg(long)]
+    max_pixels: Option<u64>,
+    /// Maximum raster font size in pixels per em.
+    #[arg(long)]
+    max_font_size_px: Option<u64>,
+    /// Maximum layout cache entries.
+    #[arg(long)]
+    max_cache_entries: Option<u64>,
+}
+
+impl LimitArgs {
+    fn apply(&self, limits: &mut Limits) -> Result<(), String> {
+        let defaults = Limits::default();
+        let at_most = |name: &str,
+                       value: Option<u64>,
+                       default: u64,
+                       target: &mut u64|
+         -> Result<(), String> {
+            if let Some(value) = value {
+                if value == 0 {
+                    return Err(format!("{name} must be positive"));
+                }
+                if value > default {
+                    return Err(format!(
+                        "{name} cannot exceed the default {default}, got {value}"
+                    ));
+                }
+                *target = value;
+            }
+            Ok(())
+        };
+        at_most(
+            "--max-input-bytes",
+            self.max_input_bytes,
+            defaults.max_input_bytes,
+            &mut limits.max_input_bytes,
+        )?;
+        at_most(
+            "--max-scene-items",
+            self.max_scene_items,
+            defaults.max_scene_items,
+            &mut limits.max_scene_items,
+        )?;
+        at_most(
+            "--max-recursion-depth",
+            self.max_recursion_depth,
+            defaults.max_recursion_depth,
+            &mut limits.max_recursion_depth,
+        )?;
+        at_most(
+            "--max-depth",
+            self.max_depth,
+            defaults.max_depth,
+            &mut limits.max_depth,
+        )?;
+        at_most(
+            "--max-nodes",
+            self.max_nodes,
+            defaults.max_nodes,
+            &mut limits.max_nodes,
+        )?;
+        at_most(
+            "--max-source-map-entries",
+            self.max_source_map_entries,
+            defaults.max_source_map_entries,
+            &mut limits.max_source_map_entries,
+        )?;
+        at_most(
+            "--max-fonts",
+            self.max_fonts,
+            defaults.max_fonts,
+            &mut limits.max_fonts,
+        )?;
+        at_most(
+            "--max-font-bytes",
+            self.max_font_bytes,
+            defaults.max_font_bytes,
+            &mut limits.max_font_bytes,
+        )?;
+        at_most(
+            "--max-grid-rows",
+            self.max_grid_rows,
+            defaults.max_grid_rows,
+            &mut limits.max_grid_rows,
+        )?;
+        at_most(
+            "--max-grid-columns",
+            self.max_grid_columns,
+            defaults.max_grid_columns,
+            &mut limits.max_grid_columns,
+        )?;
+        at_most(
+            "--max-output-bytes",
+            self.max_output_bytes,
+            defaults.max_output_bytes,
+            &mut limits.max_output_bytes,
+        )?;
+        at_most(
+            "--max-assembly-extenders",
+            self.max_assembly_extenders,
+            defaults.max_assembly_extenders,
+            &mut limits.max_assembly_extenders,
+        )?;
+        at_most(
+            "--max-dimension-px",
+            self.max_dimension_px,
+            defaults.max_dimension_px,
+            &mut limits.max_dimension_px,
+        )?;
+        at_most(
+            "--max-pixels",
+            self.max_pixels,
+            defaults.max_pixels,
+            &mut limits.max_pixels,
+        )?;
+        at_most(
+            "--max-font-size-px",
+            self.max_font_size_px,
+            defaults.max_font_size_px,
+            &mut limits.max_font_size_px,
+        )?;
+        at_most(
+            "--max-cache-entries",
+            self.max_cache_entries,
+            defaults.max_cache_entries,
+            &mut limits.max_cache_entries,
+        )?;
+        Ok(())
+    }
+}
+
+#[derive(Parser, Debug)]
+struct VersionArgs {
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Parser, Debug)]
+struct CapabilitiesArgs {
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+}
+
+#[derive(Parser, Debug)]
+struct ParseArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath or auto.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Use display style at the root.
+    #[arg(long)]
+    display: bool,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+}
+
+#[derive(Parser, Debug)]
+struct ValidateArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath or auto.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+}
+
+#[derive(Parser, Debug)]
+struct InspectArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath or auto.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Use display style at the root.
+    #[arg(long)]
+    display: bool,
+    /// Path to an OpenType math font.
+    #[arg(long)]
+    font: Option<PathBuf>,
+    /// Sections to retain: document, model, font_metrics, diagnostics or losses.
+    #[arg(long = "section", value_delimiter = ',')]
+    sections: Vec<String>,
+    /// Maximum virtual-model tree depth.
+    #[arg(long)]
+    depth: Option<usize>,
+    /// Maximum number of entries retained in each list.
+    #[arg(long)]
+    limit: Option<usize>,
+    /// Number of entries skipped in each list.
+    #[arg(long, default_value_t = 0)]
+    offset: usize,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+}
+
+#[derive(Parser, Debug)]
+struct MeasureArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath or auto.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Use display style at the root.
+    #[arg(long)]
+    display: bool,
+    /// Path to an OpenType math font.
+    #[arg(long)]
+    font: Option<PathBuf>,
+    /// Optional pixel scale for an additional pixel-space measurement payload.
+    #[arg(long)]
+    size: Option<f64>,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+}
+
+#[derive(Parser, Debug)]
+struct HashArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath or auto.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Artifact to hash: svg, pdf, png, rgba, canvas-commands or mathml.
+    #[arg(long, default_value = "svg")]
+    artifact: String,
+    /// Path to an OpenType math font.
+    #[arg(long)]
+    font: Option<PathBuf>,
+    /// Use display style at the root.
+    #[arg(long)]
+    display: bool,
+    /// Font size in pixels per em.
+    #[arg(long, default_value_t = 24.0)]
+    size: f64,
+    /// Default color as #RGB, #RRGGBB or #RRGGBBAA.
+    #[arg(long)]
+    color: Option<String>,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+}
+
+#[derive(Parser, Debug)]
+struct VerifyArgs {
+    /// Single input file to verify instead of the corpus.
+    #[arg(long)]
+    file: Option<PathBuf>,
+    /// Corpus directory (defaults to tests/corpus when --corpus is passed without a path).
+    #[arg(
+        long = "corpus",
+        visible_alias = "dir",
+        num_args = 0..=1,
+        default_missing_value = "tests/corpus"
+    )]
+    dir: Option<PathBuf>,
+    /// Input format for --file.
+    #[arg(long, default_value = "tex")]
+    format: String,
+    /// Use display style for --file.
+    #[arg(long)]
+    display: bool,
+    /// Require --file to fail parsing or layout.
+    #[arg(long)]
+    expect_error: bool,
+    /// Path to an OpenType math font.
+    #[arg(long)]
+    font: Option<PathBuf>,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -76,12 +453,20 @@ struct RenderArgs {
     /// Write accessibility MathML to this path.
     #[arg(long)]
     mathml: Option<PathBuf>,
+    /// Write raw straight RGBA bytes to this path.
+    #[arg(long)]
+    rgba: Option<PathBuf>,
+    /// Write Canvas draw commands as JSON to this path.
+    #[arg(long, visible_alias = "canvas")]
+    commands: Option<PathBuf>,
     /// Write the Scene to this path (postcard, or JSON when the extension is .json).
     #[arg(long)]
     scene: Option<PathBuf>,
-    /// Print scene metrics as JSON instead of SVG.
+    /// Emit the agent response envelope as JSON instead of SVG.
     #[arg(long)]
     json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -178,6 +563,108 @@ fn build_engine(font: &Option<PathBuf>) -> Result<Engine, String> {
     Ok(engine)
 }
 
+fn build_engine_with_limits(font: &Option<PathBuf>, limits: &LimitArgs) -> Result<Engine, String> {
+    let mut engine = build_engine(font)?;
+    let mut active = engine.limits().clone();
+    limits.apply(&mut active)?;
+    engine.set_limits(active);
+    Ok(engine)
+}
+
+fn empty_engine_with_limits(limits: &LimitArgs) -> Result<Engine, String> {
+    let mut engine = Engine::new();
+    let mut active = engine.limits().clone();
+    limits.apply(&mut active)?;
+    engine.set_limits(active);
+    Ok(engine)
+}
+
+fn read_input_bytes(
+    input: &Option<String>,
+    input_file: &Option<PathBuf>,
+) -> Result<Vec<u8>, String> {
+    match (input, input_file) {
+        (Some(text), None) => Ok(text.as_bytes().to_vec()),
+        (None, Some(path)) => std::fs::read(path)
+            .map_err(|error| format!("cannot read input file {}: {error}", path.display())),
+        (Some(_), Some(_)) => Err("provide either INPUT or --input-file, not both".to_string()),
+        (None, None) => Err("missing input; pass INPUT or --input-file PATH".to_string()),
+    }
+}
+
+fn parse_format_arg(value: &str) -> Result<InputFormat, String> {
+    InputFormat::parse(value).ok_or_else(|| {
+        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath or auto")
+    })
+}
+
+fn to_json_value<T: Serialize>(value: &T) -> Result<serde_json::Value, String> {
+    serde_json::to_value(value).map_err(|error| format!("JSON serialization failed: {error}"))
+}
+
+fn print_json_stdout<T: Serialize>(value: &T) -> ExitCode {
+    match serde_json::to_string_pretty(value) {
+        Ok(text) => {
+            println!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("mathwright: JSON serialization failed: {error}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn fail_agent(error: &MathwrightError, format: Option<&str>, json: bool) -> ExitCode {
+    let diagnostics = error_diagnostics(error, format);
+    if json {
+        let envelope = ResponseEnvelope::<serde_json::Value>::failure(diagnostics, Vec::new());
+        match envelope.to_json_pretty() {
+            Ok(text) => println!("{text}"),
+            Err(serialization) => {
+                eprintln!("mathwright: JSON serialization failed: {serialization}");
+                return ExitCode::from(2);
+            }
+        }
+    } else {
+        for diagnostic in &diagnostics {
+            match serde_json::to_string(diagnostic) {
+                Ok(text) => eprintln!("{text}"),
+                Err(serialization) => {
+                    eprintln!("mathwright: JSON serialization failed: {serialization}");
+                    return ExitCode::from(2);
+                }
+            }
+        }
+    }
+    ExitCode::from(1)
+}
+
+fn emit_success<T: Serialize>(
+    result: T,
+    diagnostics: Vec<Diagnostic>,
+    artifacts: Vec<mathwright::agent::Artifact>,
+    json: bool,
+) -> ExitCode {
+    if json {
+        let envelope = ResponseEnvelope::success(result, diagnostics, artifacts);
+        return print_json_stdout(&envelope);
+    }
+    print_json_stdout(&result)
+}
+
+fn diagnostic_error(code: &str, stage: DiagnosticStage, message: impl Into<String>) -> Diagnostic {
+    Diagnostic {
+        code: code.to_string(),
+        stage,
+        severity: DiagnosticSeverity::Error,
+        message: message.into(),
+        span: None,
+        input_format: None,
+        details: None,
+    }
+}
+
 fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
     match error {
         MathwrightError::Parse { offset, .. } => ("parse", 2, Some(*offset)),
@@ -259,33 +746,507 @@ fn render_svg(
     mathwright::render_scene(scene, engine.fonts(), SvgBackend::new(options), opts)
 }
 
-fn run_capabilities() -> ExitCode {
-    let engine = Engine::new();
-    let capabilities = engine
-        .host_capabilities("cli")
-        .with_output("svg")
-        .with_output("pdf")
-        .with_output("png")
-        .with_output("rgba")
-        .with_output("canvas-commands")
-        .with_output("scene")
-        .with_output("json")
-        .with_operation("render")
-        .with_feature("bundled-lm-math");
-    match serde_json::to_string_pretty(&capabilities) {
-        Ok(text) => {
-            println!("{text}");
-            ExitCode::SUCCESS
+fn run_version(args: VersionArgs) -> ExitCode {
+    let info = EngineInfo::current();
+    if args.json {
+        let result = match to_json_value(&info) {
+            Ok(value) => value,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let envelope = ResponseEnvelope::success(result, Vec::new(), Vec::new());
+        return print_json_stdout(&envelope);
+    }
+    println!("mathwright {}", info.version);
+    println!("build_hash: {}", info.build_hash);
+    println!("schema.math_ir: {}", info.schemas.math_ir);
+    println!("schema.model: {}", info.schemas.model);
+    println!("schema.font_metrics: {}", info.schemas.font_metrics);
+    println!("schema.tex: {}", info.schemas.tex);
+    println!("schema.ast_json: {}", info.schemas.ast_json);
+    println!("schema.mathml: {}", info.schemas.mathml);
+    println!("schema.unicode_math: {}", info.schemas.unicode_math);
+    println!("schema.scene_internal: {}", info.schemas.scene_internal);
+    println!("schema.layout: {}", info.schemas.layout);
+    println!("schema.response: {AGENT_RESPONSE_SCHEMA_VERSION}");
+    ExitCode::SUCCESS
+}
+
+fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
+    let engine = match empty_engine_with_limits(&args.limits) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
         }
-        Err(error) => {
-            eprintln!("mathwright: cannot serialize capabilities: {error}");
-            ExitCode::from(2)
+    };
+    let capabilities = capabilities_for_host(&engine, "cli", cfg!(feature = "bundled-lm-math"));
+    if args.json {
+        let result = match to_json_value(&capabilities) {
+            Ok(value) => value,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let envelope = ResponseEnvelope::success(result, Vec::new(), Vec::new());
+        return print_json_stdout(&envelope);
+    }
+    print_json_stdout(&capabilities)
+}
+
+fn run_parse(args: ParseArgs) -> ExitCode {
+    let engine = match empty_engine_with_limits(&args.limits) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    match engine.parse_input(
+        &bytes,
+        format,
+        ParseOptions {
+            display: args.display,
+        },
+    ) {
+        Ok(parsed) => {
+            let diagnostics = parsed.diagnostics.clone();
+            let result = match to_json_value(&parsed) {
+                Ok(value) => value,
+                Err(message) => {
+                    eprintln!("mathwright: {message}");
+                    return ExitCode::from(2);
+                }
+            };
+            emit_success(result, diagnostics, Vec::new(), args.json)
+        }
+        Err(error) => fail_agent(&error, Some(format.as_str()), args.json),
+    }
+}
+
+fn run_validate(args: ValidateArgs) -> ExitCode {
+    let engine = match empty_engine_with_limits(&args.limits) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let report = engine.validate_input(&bytes, format);
+    let diagnostics = report.diagnostics.clone();
+    let result = match to_json_value(&report) {
+        Ok(value) => value,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    if args.json {
+        let envelope = if report.valid {
+            ResponseEnvelope::success(result, diagnostics, Vec::new())
+        } else {
+            ResponseEnvelope::failure_with_result(result, diagnostics, Vec::new())
+        };
+        let code = print_json_stdout(&envelope);
+        if report.valid {
+            code
+        } else {
+            ExitCode::from(1)
+        }
+    } else {
+        let code = print_json_stdout(&result);
+        if report.valid {
+            code
+        } else {
+            ExitCode::from(1)
         }
     }
 }
 
+fn run_inspect(args: InspectArgs) -> ExitCode {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let inspection = match engine.inspect_input(
+        &bytes,
+        format,
+        LayoutOptions {
+            display: args.display,
+        },
+    ) {
+        Ok(inspection) => inspection,
+        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+    };
+    let filter = InspectionFilter {
+        sections: args.sections.clone(),
+        depth: args.depth,
+        limit: args.limit,
+        offset: args.offset,
+    };
+    let result = match filter_inspection(&inspection, &filter) {
+        Ok(value) => value,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let diagnostics = inspection.diagnostics.clone();
+    emit_success(result, diagnostics, Vec::new(), args.json)
+}
+
+fn run_measure(args: MeasureArgs) -> ExitCode {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let measurements = match engine.measure_input(
+        &bytes,
+        format,
+        LayoutOptions {
+            display: args.display,
+        },
+    ) {
+        Ok(measurements) => measurements,
+        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+    };
+    let mut result = match to_json_value(&measurements) {
+        Ok(value) => value,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    if let Some(size) = args.size {
+        let pixels = match scale_measurements(&measurements, size) {
+            Ok(pixels) => pixels,
+            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+        };
+        let pixels = match to_json_value(&pixels) {
+            Ok(value) => value,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        if let Some(object) = result.as_object_mut() {
+            object.insert("pixels".to_string(), pixels);
+        }
+    }
+    emit_success(result, Vec::new(), Vec::new(), args.json)
+}
+
+fn run_hash(args: HashArgs) -> ExitCode {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let kind = match args.artifact.parse::<ArtifactKind>() {
+        Ok(kind) => kind,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let color = match parse_color_arg(&args.color) {
+        Ok(color) => color,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let options = AgentRenderOptions {
+        format,
+        display: args.display,
+        px_per_em: args.size,
+        color,
+    };
+    let output = match render_artifacts(&engine, &bytes, &options, &[kind]) {
+        Ok(output) => output,
+        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+    };
+    let Some(rendered) = output.artifacts.first() else {
+        eprintln!("mathwright: hash produced no artifact");
+        return ExitCode::from(2);
+    };
+    let result = match to_json_value(&rendered.artifact) {
+        Ok(value) => value,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    if args.json {
+        let envelope =
+            ResponseEnvelope::success(result, output.diagnostics, vec![rendered.artifact.clone()]);
+        print_json_stdout(&envelope)
+    } else {
+        println!("{}", rendered.artifact.sha256);
+        ExitCode::SUCCESS
+    }
+}
+
+fn run_verify(args: VerifyArgs) -> ExitCode {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+        Ok(engine) => engine,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    if let Some(file) = &args.file {
+        let bytes = match std::fs::read(file) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                eprintln!("mathwright: cannot read {}: {error}", file.display());
+                return ExitCode::from(2);
+            }
+        };
+        let format = match parse_format_arg(&args.format) {
+            Ok(format) => format,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let report = verify_bytes(&engine, &bytes, format, args.display, args.expect_error);
+        let result = serde_json::json!({
+            "file": file.display().to_string(),
+            "format": format.as_str(),
+            "expect_error": args.expect_error,
+            "valid": report.valid,
+            "matched": report.matched,
+            "deterministic": report.deterministic,
+        });
+        let ok = report.ok();
+        if args.json {
+            let envelope = if ok {
+                ResponseEnvelope::success(result, report.diagnostics, Vec::new())
+            } else {
+                ResponseEnvelope::failure_with_result(result, report.diagnostics, Vec::new())
+            };
+            let _ = print_json_stdout(&envelope);
+        } else {
+            let _ = print_json_stdout(&result);
+        }
+        return ExitCode::from(if ok { 0 } else { 1 });
+    }
+
+    let dir = corpus_dir(&args.dir);
+    let files = match corpus_files(&dir) {
+        Ok(files) => files,
+        Err(message) => {
+            eprintln!("mathwright: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    let errors_dir = dir.join("errors");
+    let error_files = if errors_dir.is_dir() {
+        corpus_files(&errors_dir).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let mut failed = 0usize;
+    let mut deterministic = true;
+    let mut diagnostics = Vec::new();
+    for path in &files {
+        let formula = match load_formula(path) {
+            Ok(formula) => formula,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let options = LayoutOptions {
+            display: formula.display,
+        };
+        let first = engine.layout(&formula.tex, options);
+        let second = engine.layout(&formula.tex, options);
+        match (first, second) {
+            (Ok(first), Ok(second)) => {
+                if let Err(error) = first.scene.validate() {
+                    failed += 1;
+                    diagnostics.push(diagnostic_error(
+                        "verify_invalid_scene",
+                        DiagnosticStage::Scene,
+                        format!("{}: {error}", path.display()),
+                    ));
+                    continue;
+                }
+                let first_bytes = match serialize(&first.scene, SceneFormat::Postcard) {
+                    Ok(bytes) => bytes,
+                    Err(error) => {
+                        failed += 1;
+                        diagnostics.push(diagnostic_error(
+                            "verify_serialize",
+                            DiagnosticStage::Scene,
+                            format!("{}: {error}", path.display()),
+                        ));
+                        continue;
+                    }
+                };
+                let second_bytes = match serialize(&second.scene, SceneFormat::Postcard) {
+                    Ok(bytes) => bytes,
+                    Err(error) => {
+                        failed += 1;
+                        diagnostics.push(diagnostic_error(
+                            "verify_serialize",
+                            DiagnosticStage::Scene,
+                            format!("{}: {error}", path.display()),
+                        ));
+                        continue;
+                    }
+                };
+                if first_bytes != second_bytes {
+                    deterministic = false;
+                    diagnostics.push(diagnostic_error(
+                        "verify_non_deterministic",
+                        DiagnosticStage::Layout,
+                        format!(
+                            "{}: repeated layout produced different Scene bytes",
+                            path.display()
+                        ),
+                    ));
+                }
+            }
+            (Err(error), _) | (_, Err(error)) => {
+                failed += 1;
+                let mut diagnostic = error.to_diagnostic(Some("tex"));
+                diagnostic.message = format!("{}: {}", path.display(), diagnostic.message);
+                diagnostics.push(diagnostic);
+            }
+        }
+    }
+    for path in &error_files {
+        let formula = match load_formula(path) {
+            Ok(formula) => formula,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        match engine.layout(
+            &formula.tex,
+            LayoutOptions {
+                display: formula.display,
+            },
+        ) {
+            Err(_) => {}
+            Ok(_) => {
+                failed += 1;
+                diagnostics.push(diagnostic_error(
+                    "verify_unexpected_success",
+                    DiagnosticStage::Layout,
+                    format!("{}: expected an error but layout succeeded", path.display()),
+                ));
+            }
+        }
+    }
+    let ok = failed == 0 && deterministic;
+    let result = serde_json::json!({
+        "corpus": dir.display().to_string(),
+        "formulas": files.len(),
+        "expected_errors": error_files.len(),
+        "failed": failed,
+        "deterministic": deterministic,
+    });
+    if args.json {
+        let envelope = if ok {
+            ResponseEnvelope::success(result, diagnostics, Vec::new())
+        } else {
+            ResponseEnvelope::failure_with_result(result, diagnostics, Vec::new())
+        };
+        let _ = print_json_stdout(&envelope);
+    } else {
+        let _ = print_json_stdout(&result);
+    }
+    ExitCode::from(if ok { 0 } else { 1 })
+}
+
 fn run_render(args: RenderArgs) -> ExitCode {
-    let engine = match build_engine(&args.font) {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -299,133 +1260,136 @@ fn run_render(args: RenderArgs) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let opts = match render_options(color, args.size) {
-        Ok(opts) => opts,
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
         Err(message) => {
             eprintln!("mathwright: {message}");
             return ExitCode::from(2);
         }
     };
-    let Some(format) = InputFormat::parse(&args.format) else {
-        eprintln!("mathwright: unsupported input format {:?}", args.format);
-        return ExitCode::from(2);
-    };
-    let layout_options = LayoutOptions {
-        display: args.display,
-    };
-    let parsed = match engine.parse_input_text(
-        &args.input,
-        format,
-        ParseOptions {
-            display: args.display,
-        },
-    ) {
-        Ok(parsed) => parsed,
-        Err(error) => {
-            print_error_json(&error);
-            return ExitCode::from(1);
-        }
-    };
     if args.inspect {
-        let inspection = match engine.inspect_ir(&parsed.document, layout_options) {
+        let parsed = match engine.parse_input_text(
+            &args.input,
+            format,
+            ParseOptions {
+                display: args.display,
+            },
+        ) {
+            Ok(parsed) => parsed,
+            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+        };
+        let inspection = match engine.inspect_ir(
+            &parsed.document,
+            LayoutOptions {
+                display: args.display,
+            },
+        ) {
             Ok(mut inspection) => {
                 inspection.losses = parsed.losses.clone();
                 inspection
             }
-            Err(error) => {
-                print_error_json(&error);
-                return ExitCode::from(1);
-            }
+            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
         };
-        match serde_json::to_string_pretty(&inspection) {
-            Ok(text) => println!("{text}"),
-            Err(error) => {
-                eprintln!("mathwright: cannot serialize inspection: {error}");
+        let diagnostics = inspection.diagnostics.clone();
+        let result = match to_json_value(&inspection) {
+            Ok(value) => value,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
                 return ExitCode::from(2);
             }
-        }
-        return ExitCode::SUCCESS;
+        };
+        return emit_success(result, diagnostics, Vec::new(), args.json);
     }
-    let mut output = match engine.layout_ir(&parsed.document, layout_options) {
+    let explicit_outputs = args.svg.is_some()
+        || args.png.is_some()
+        || args.pdf.is_some()
+        || args.mathml.is_some()
+        || args.rgba.is_some()
+        || args.commands.is_some()
+        || args.scene.is_some();
+    let mut requested = Vec::new();
+    if args.svg.is_some() || !explicit_outputs {
+        requested.push(ArtifactKind::Svg);
+    }
+    if args.pdf.is_some() {
+        requested.push(ArtifactKind::Pdf);
+    }
+    if args.png.is_some() {
+        requested.push(ArtifactKind::Png);
+    }
+    if args.rgba.is_some() {
+        requested.push(ArtifactKind::Rgba);
+    }
+    if args.commands.is_some() {
+        requested.push(ArtifactKind::CanvasCommands);
+    }
+    if args.mathml.is_some() {
+        requested.push(ArtifactKind::Mathml);
+    }
+    let options = AgentRenderOptions {
+        format,
+        display: args.display,
+        px_per_em: args.size,
+        color,
+    };
+    let output = match render_artifacts(&engine, args.input.as_bytes(), &options, &requested) {
         Ok(output) => output,
-        Err(error) => {
-            print_error_json(&error);
-            return ExitCode::from(1);
+        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+    };
+    let path_for = |kind: &str| -> Option<&PathBuf> {
+        match kind {
+            "svg" => args.svg.as_ref(),
+            "pdf" => args.pdf.as_ref(),
+            "png" => args.png.as_ref(),
+            "rgba" => args.rgba.as_ref(),
+            "canvas-commands" => args.commands.as_ref(),
+            "mathml" => args.mathml.as_ref(),
+            _ => None,
         }
     };
-    if let Some(group) = output.scene.groups.first_mut() {
-        group.tex = Some(Arc::from(args.input.as_str()));
-    }
-    output.warnings.extend(parsed.diagnostics.clone());
-    output.diagnostics.extend(parsed.diagnostics);
-    let svg = match render_svg(&output.scene, &engine, &opts, args.color.is_none()) {
-        Ok(svg) => svg,
-        Err(error) => {
-            print_error_json(&error);
-            return ExitCode::from(1);
-        }
-    };
-    if let Some(path) = &args.svg
-        && let Err(error) = std::fs::write(path, &svg)
-    {
-        eprintln!("mathwright: cannot write {}: {error}", path.display());
-        return ExitCode::from(2);
-    }
-    if let Some(path) = &args.mathml {
-        let mathml = to_math_ml_document_with_display(&parsed.document, args.display);
-        if let Err(error) = std::fs::write(path, mathml) {
-            eprintln!("mathwright: cannot write {}: {error}", path.display());
-            return ExitCode::from(2);
-        }
-    }
-    if let Some(path) = &args.png {
-        let image = match render_scene(
-            &output.scene,
-            engine.fonts(),
-            RasterBackend::new(RasterOptions::default()),
-            &opts,
-        )
-        .and_then(|image| encode_png(&image))
-        {
-            Ok(bytes) => bytes,
-            Err(error) => {
-                print_error_json(&error);
-                return ExitCode::from(1);
+    let mut artifact_metadata = Vec::with_capacity(output.artifacts.len());
+    for rendered in &output.artifacts {
+        let mut artifact = rendered.artifact.clone();
+        if let Some(path) = path_for(rendered.artifact.kind.as_str()) {
+            if let Err(error) = std::fs::write(path, &rendered.bytes) {
+                eprintln!("mathwright: cannot write {}: {error}", path.display());
+                return ExitCode::from(2);
             }
-        };
-        if let Err(error) = std::fs::write(path, image) {
-            eprintln!("mathwright: cannot write {}: {error}", path.display());
-            return ExitCode::from(2);
+            artifact.path = Some(path.display().to_string());
         }
-    }
-    if let Some(path) = &args.pdf {
-        let options = PdfOptions {
-            pt_per_em: args.size,
-            default_color: color.unwrap_or(Color::BLACK),
-            ..PdfOptions::default()
-        };
-        match render_pdf(&output.scene, engine.fonts(), &options) {
-            Ok(bytes) => {
-                if let Err(error) = std::fs::write(path, bytes) {
-                    eprintln!("mathwright: cannot write {}: {error}", path.display());
-                    return ExitCode::from(2);
-                }
-            }
-            Err(error) => {
-                print_error_json(&error);
-                return ExitCode::from(1);
-            }
-        }
+        artifact_metadata.push(artifact);
     }
     if let Some(path) = &args.scene {
+        let parsed = match engine.parse_input_text(
+            &args.input,
+            format,
+            ParseOptions {
+                display: args.display,
+            },
+        ) {
+            Ok(parsed) => parsed,
+            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+        };
+        let mut scene_output = match engine.layout_ir(
+            &parsed.document,
+            LayoutOptions {
+                display: args.display,
+            },
+        ) {
+            Ok(output) => output,
+            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+        };
+        if let Some(group) = scene_output.scene.groups.first_mut() {
+            group.tex = Some(Arc::from(args.input.as_str()));
+        }
         let json = path
             .extension()
             .and_then(|value| value.to_str())
             .is_some_and(|ext| ext.eq_ignore_ascii_case("json"));
         let result = if json {
-            serialize_json_pretty(&output.scene).map(|text| text.into_bytes())
+            serialize_json_pretty(&scene_output.scene).map(|text| text.into_bytes())
         } else {
-            serialize(&output.scene, SceneFormat::Postcard)
+            serialize(&scene_output.scene, SceneFormat::Postcard)
         };
         match result {
             Ok(bytes) => {
@@ -441,33 +1405,37 @@ fn run_render(args: RenderArgs) -> ExitCode {
         }
     }
     if args.json {
-        let metrics = serde_json::json!({
-            "format": parsed.format.as_str(),
-            "width": output.scene.width,
-            "ascent": output.scene.ascent,
-            "descent": output.scene.descent,
-            "items": output.scene.items.len(),
-            "warnings": output.diagnostics.iter().map(|warning| serde_json::json!({
-                "code": warning.code,
-                "stage": warning.stage.as_str(),
-                "severity": warning.severity.as_str(),
-                "message": warning.message,
-                "offset": warning.offset(),
-                "span": warning.span,
-                "details": warning.details,
-            })).collect::<Vec<_>>(),
-            "losses": parsed.losses,
+        let result = serde_json::json!({
+            "format": output.input_format.as_str(),
+            "display": output.display,
+            "width": output.width,
+            "ascent": output.ascent,
+            "descent": output.descent,
+            "items": output.items,
+            "losses": output.losses,
         });
-        println!("{metrics}");
-    } else if args.svg.is_none()
-        && args.png.is_none()
-        && args.pdf.is_none()
-        && args.scene.is_none()
-        && args.mathml.is_none()
-    {
-        print!("{svg}");
+        let envelope = ResponseEnvelope::success(result, output.diagnostics, artifact_metadata);
+        print_json_stdout(&envelope)
+    } else if !explicit_outputs {
+        let svg = output
+            .artifacts
+            .iter()
+            .find(|rendered| rendered.artifact.kind == "svg")
+            .map(|rendered| rendered.bytes.as_slice())
+            .unwrap_or_default();
+        match std::str::from_utf8(svg) {
+            Ok(text) => {
+                print!("{text}");
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("mathwright: SVG output is not UTF-8: {error}");
+                ExitCode::from(2)
+            }
+        }
+    } else {
+        ExitCode::SUCCESS
     }
-    ExitCode::SUCCESS
 }
 
 struct CorpusFormula {
@@ -1172,11 +2140,18 @@ fn run_report(args: ReportArgs) -> ExitCode {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
+        Command::Version(args) => run_version(args),
+        Command::Capabilities(args) => run_capabilities(args),
+        Command::Parse(args) => run_parse(args),
+        Command::Validate(args) => run_validate(args),
+        Command::Inspect(args) => run_inspect(args),
+        Command::Measure(args) => run_measure(args),
         Command::Render(args) => run_render(args),
+        Command::Verify(args) => run_verify(args),
+        Command::Hash(args) => run_hash(args),
         Command::Golden(args) => run_golden(args),
         Command::VerifyFont(args) => run_verify_font(args),
         Command::Corpus(args) => run_corpus(args),
         Command::Report(args) => run_report(args),
-        Command::Capabilities => run_capabilities(),
     }
 }

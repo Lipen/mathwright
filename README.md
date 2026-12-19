@@ -60,8 +60,14 @@ cargo run -p mathwright-cli -- render '\int_0^1 x^2\,dx' --display --png out.png
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml out.mml
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --inspect
 cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml
+cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
+cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' --json --section model,diagnostics
+cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
+cargo run -p mathwright-cli -- verify --corpus --json
 ```
 
+JSON commands use the `agent-response/1` envelope with artifacts, hashes and structured diagnostics.
+The thin `mathwright-mcp` stdio host exposes the same operations to MCP clients.
 The CLI embeds Latin Modern Math, so the first render needs no external font.
 Pass `--font fonts/STIXTwoMath-Regular.otf` to switch to STIX Two Math.
 Common checks and demos are wrapped in the Justfile.
@@ -114,7 +120,8 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 | Browser | `mathwright-wasm` | `MathwrightEngine` on `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API module and HAR staging |
 | Desktop | `mathwright-viewer` | eframe viewer with SVG, PNG and PDF export |
-| CLI | `mathwright-cli` | `render`, `golden`, `verify-font`, `corpus`, `report` |
+| CLI | `mathwright-cli` | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `report` |
+| MCP host | `mathwright-mcp` | thin stdio JSON-RPC adapter over the shared agent operations |
 | Font oracle | `mathwright-fontgen` | static table generator and test oracle |
 
 ## TeX subset

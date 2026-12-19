@@ -9,7 +9,8 @@ Implementations may differ when a shared build would be lossy, heavy or awkward 
 | Host | Transport | Status | Outputs | CI |
 |---|---|---|---|---|
 | Rust API | Facade crate | shipped | SVG, PDF, PNG, RGBA, Canvas commands, MathML | workspace tests |
-| CLI | Native binary and WASI | shipped | SVG, PDF, PNG, Scene, JSON, MathML | golden, corpus, wasmtime hash |
+| CLI | Native binary and WASI | shipped | SVG, PDF, PNG, RGBA, Canvas commands, JSON, MathML | golden, corpus, wasmtime hash, agent CLI tests |
+| MCP host | `mathwright-mcp` stdio JSON-RPC | shipped | Shared agent operations and envelopes | protocol tests |
 | C ABI | `mathwright-ffi` | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | C smoke, header check |
 | WASM browser | `mathwright-wasm` web target | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | headless Chrome, size gate |
 | Node.js WASM | `mathwright-wasm` nodejs target | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke |

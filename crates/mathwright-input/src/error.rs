@@ -68,15 +68,24 @@ impl InputError {
             .with_details(serde_json::json!({ "command": command }))
     }
 
-    /// Creates a resource-limit error.
+    /// Creates a resource-limit error with the default actual value equal to the limit.
     pub fn limit(kind: InputLimitKind, limit: u64) -> Self {
+        Self::limit_actual(kind, limit, limit)
+    }
+
+    /// Creates a resource-limit error with the observed value.
+    pub fn limit_actual(kind: InputLimitKind, limit: u64, actual: u64) -> Self {
         Self::new(
             "resource_limit",
-            format!("resource limit exceeded: {} ({limit})", kind.as_str()),
+            format!(
+                "resource limit exceeded: {} (limit {limit}, actual {actual})",
+                kind.as_str()
+            ),
         )
         .with_details(serde_json::json!({
             "limit_kind": kind.as_str(),
             "limit": limit,
+            "actual": actual,
         }))
     }
 

@@ -214,7 +214,7 @@ release *args:
 # Verify that every publishable crate passes cargo publish dry-run.
 [group('publish')]
 publish-dry-run:
-    cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node
+    cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp
 
 # Trigger the CI workflow on a branch.
 [group('ci')]
@@ -263,6 +263,12 @@ docs-build: docs-stage-playground
 [group('docs')]
 docs-check: docs-build
     uv run --no-project python tools/check_site_links.py site
+
+# Run the documented agent workflow examples and validate published schemas.
+[group('docs')]
+check-agent-examples:
+    cargo build --locked -q -p mathwright-cli
+    uv run --no-project python tools/check_agent_examples.py target/debug/mathwright
 
 # Serve the documentation site on a free loopback port.
 [group('docs')]

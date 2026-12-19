@@ -50,16 +50,20 @@ Each operation is deterministic for the same input, font and limits.
 ```sh
 cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --svg out.svg --png out.png --pdf out.pdf --mathml out.mml
 cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --json
-cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --inspect
+cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
+cargo run -p mathwright-cli -- validate '\frac{a+b}{c}' --json
+cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' --json --section model,diagnostics --depth 2 --limit 20
+cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
+cargo run -p mathwright-cli -- hash '\frac{a+b}{c}' --display --artifact svg --json
+cargo run -p mathwright-cli -- verify --corpus --json
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
-cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml --inspect
-cargo run -p mathwright-cli -- capabilities
+cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```
 
-`--json` prints layout metrics, diagnostics and losses.
-`--inspect` prints canonical Math IR, virtual model, font metrics, diagnostics and losses without rendering.
-`capabilities` prints the same `capabilities/1` structure used by other hosts.
+`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` and `capabilities --json` use the `agent-response/1` envelope.
+`render --inspect` remains available for legacy inspection without rendering.
+`capabilities` without `--json` prints the raw `capabilities/1` document used by other hosts.
 `golden --hash` provides a deterministic Scene hash for regression checks.
 
 ### Rust
@@ -166,19 +170,19 @@ See [Embed on OpenHarmony](how-to/embed-on-openharmony.md) and [Platform adapter
 
 Use `inspect` or `measure` to get geometry without loading a render backend.
 `Inspection` includes Math IR, virtual model blocks, font metrics, coverage and diagnostics.
-`Measurements` includes width, ascent, descent, height, baseline, ink bounds, layout version and layout fingerprint.
-Units are `em` by default and pixels after multiplying by `pxPerEm`.
+`Measurements` includes explicit `units`, width, ascent, descent, height, baseline, ink bounds, layout version and layout fingerprint.
+`measure --size 24` adds a `pixels` object with `units: "px"` and scaled geometry.
 
 ### Debugging a failure
 
-A failure returns a structured code instead of a human-only string.
+A failure returns a structured diagnostic instead of a human-only string.
 
 | Failure | Where to look |
 |---|---|
-| TeX syntax or unsupported command | `code`, `stage`, `offset`, `message` in CLI `--json` or error JSON |
-| Format schema or unknown field | `code`, `path`, `format` in `MathwrightError::Frontend` |
-| Limit exceeded | `LimitKind` and configured value in `ResourceLimit` |
-| Missing glyph | `MissingGlyph` with font id, glyph reference and context |
+| TeX syntax or unsupported command | `code`, `stage`, `span`, `message` in envelope `diagnostics` |
+| Format schema or unknown field | `code`, `path`, `format` in `MathwrightError::Frontend` or diagnostic `details` |
+| Limit exceeded | `limit_name`, `limit`, `actual` in diagnostic `details` |
+| Missing glyph | `font`, `glyph`, `context` and `required_capability` in diagnostic `details` |
 | Validation only | `ValidationReport` with `valid` and diagnostics |
 
 `capabilities` reports all active limits and schema versions.
@@ -186,6 +190,8 @@ Add `--format auto` only when automatic detection is acceptable because ambiguou
 
 ### Agent-ready workflow
 
-The current CLI already provides deterministic rendering, `--inspect`, `--json`, `--hash` through `golden --hash` and `capabilities`.
-The full agent-first surface with stable JSON envelopes, dedicated `parse`, `validate`, `inspect`, `measure`, `verify`, `hash` commands and an MCP adapter is specified separately and is not yet implemented.
-Agents can already use the Playground data tabs, CLI JSON output, Rust API and N-API JSON methods as the shared engine contract.
+Every operation accepts `--json` and returns one `agent-response/1` envelope with `ok`, `result`, `diagnostics`, `artifacts` and `engine`.
+An agent can parse, validate, inspect, measure, render, hash and verify without interactive questions.
+`verify` checks a file or the full corpus for expected errors and deterministic output.
+`mathwright-mcp` is a thin stdio MCP host over the same operations and schemas.
+See [Use Mathwright from agents](how-to/use-mathwright-from-agents.md) and the [agent surface reference](reference/agent-surface.md).

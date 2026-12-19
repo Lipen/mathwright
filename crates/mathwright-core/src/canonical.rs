@@ -79,6 +79,12 @@ pub fn map_input_error(
             MathwrightError::ResourceLimit {
                 kind: limit_kind_from_name(kind_name),
                 limit,
+                actual: error
+                    .details
+                    .as_ref()
+                    .and_then(|details| details.get("actual"))
+                    .and_then(serde_json::Value::as_u64)
+                    .unwrap_or(limit),
             }
         }
         _ => MathwrightError::Frontend {
@@ -179,6 +185,7 @@ fn validate_limits(document: &MathIrDocument, limits: &Limits) -> Result<(), Mat
         return Err(MathwrightError::ResourceLimit {
             kind: LimitKind::SourceMapEntries,
             limit: limits.max_source_map_entries,
+            actual: document.source_map.len() as u64,
         });
     }
     let mut state = LimitState { nodes: 0 };
@@ -200,12 +207,14 @@ fn check_node_limits(
         return Err(MathwrightError::ResourceLimit {
             kind: LimitKind::Nodes,
             limit: limits.max_nodes,
+            actual: state.nodes,
         });
     }
     if depth > limits.max_depth {
         return Err(MathwrightError::ResourceLimit {
             kind: LimitKind::Depth,
             limit: limits.max_depth,
+            actual: depth,
         });
     }
     if let NodeKind::Grid { rows, .. } = &node.kind {
@@ -213,6 +222,7 @@ fn check_node_limits(
             return Err(MathwrightError::ResourceLimit {
                 kind: LimitKind::GridRows,
                 limit: limits.max_grid_rows,
+                actual: rows.len() as u64,
             });
         }
         let columns = rows.iter().map(Vec::len).max().unwrap_or(0) as u64;
@@ -220,6 +230,7 @@ fn check_node_limits(
             return Err(MathwrightError::ResourceLimit {
                 kind: LimitKind::GridColumns,
                 limit: limits.max_grid_columns,
+                actual: columns,
             });
         }
     }
@@ -251,12 +262,14 @@ fn lower_node(
         return Err(MathwrightError::ResourceLimit {
             kind: LimitKind::Nodes,
             limit: limits.max_nodes,
+            actual: state.nodes,
         });
     }
     if depth > limits.max_depth {
         return Err(MathwrightError::ResourceLimit {
             kind: LimitKind::Depth,
             limit: limits.max_depth,
+            actual: depth,
         });
     }
     let mut expr = match &node.kind {

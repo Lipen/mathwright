@@ -132,6 +132,8 @@ pub enum MathwrightError {
         kind: LimitKind,
         /// Configured limit value.
         limit: u64,
+        /// Observed value that exceeded the limit.
+        actual: u64,
     },
     /// Input frontend error with a stable format-specific code.
     Frontend {
@@ -302,6 +304,35 @@ impl MathwrightError {
             MathwrightError::Frontend { path, .. } if path.is_some() => {
                 Some(serde_json::json!({ "path": path }))
             }
+            MathwrightError::ResourceLimit {
+                kind,
+                limit,
+                actual,
+            } => Some(serde_json::json!({
+                "limit_name": kind.as_str(),
+                "limit": limit,
+                "actual": actual,
+            })),
+            MathwrightError::MissingGlyph {
+                font,
+                what,
+                context,
+            } => {
+                let glyph = match what {
+                    GlyphRef::Char(ch) => serde_json::json!({
+                        "char": ch.to_string(),
+                        "code_point": *ch as u32,
+                    }),
+                    GlyphRef::Glyph(id) => serde_json::json!({ "glyph_id": id }),
+                    GlyphRef::Name(name) => serde_json::json!({ "name": name }),
+                };
+                Some(serde_json::json!({
+                    "font": font,
+                    "glyph": glyph,
+                    "context": context,
+                    "required_capability": "math_glyph",
+                }))
+            }
             _ => None,
         };
         Diagnostic {
@@ -336,9 +367,14 @@ impl MathwrightError {
                 format!("missing glyph: {what} in {context}")
             }
             MathwrightError::Font { message } => format!("font error: {message}"),
-            MathwrightError::ResourceLimit { kind, limit } => {
-                format!("resource limit exceeded: {} ({limit})", kind.as_str())
-            }
+            MathwrightError::ResourceLimit {
+                kind,
+                limit,
+                actual,
+            } => format!(
+                "resource limit exceeded: {} (limit {limit}, actual {actual})",
+                kind.as_str()
+            ),
             MathwrightError::Frontend { message, .. } => message.clone(),
             MathwrightError::Ir { message } => format!("ir error: {message}"),
             MathwrightError::Scene { message } => format!("scene error: {message}"),

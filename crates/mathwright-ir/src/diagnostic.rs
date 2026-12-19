@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::node::{NodeId, SourceSpan};
 
+/// Schema identifier for the shared diagnostic payload.
+pub const DIAGNOSTIC_SCHEMA_VERSION: &str = "diagnostic/1";
+
 /// Processing stage that produced a diagnostic.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

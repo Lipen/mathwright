@@ -1,7 +1,7 @@
 # CLI reference
 
 The `mathwright-cli` crate builds the `mathwright` binary.
-It provides rendering, golden snapshots, corpus statistics, font inspection and HTML reporting.
+It provides deterministic rendering, agent operations, golden snapshots, corpus statistics, font inspection and HTML reporting.
 
 The embedded Latin Modern Math font is used when `--font` is omitted and the `bundled-lm-math` feature is enabled.
 The feature is enabled by default for CLI builds.
@@ -13,6 +13,115 @@ The feature is enabled by default for CLI builds.
 | `-h`, `--help` | Print help for the binary or a subcommand |
 | `-V`, `--version` | Print the package version |
 
+All JSON commands accept `--json` for the `agent-response/1` envelope.
+See the [agent surface reference](agent-surface.md) for envelope fields, artifacts, diagnostics, limits and schemas.
+Resource limit flags only tighten defaults and appear in every engine command table below.
+
+## Common options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath` or `auto` |
+| `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
+| `--display` | off | Use display style at the root |
+| `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
+| `--json` | off | Emit one `agent-response/1` envelope |
+
+Input commands accept either a positional input or `--input-file`, not both.
+The input is read as bytes, so non-UTF-8 input fails with a structured diagnostic.
+
+## Limit flags
+
+| Flag | Field |
+|---|---|
+| `--max-input-bytes` | `max_input_bytes` |
+| `--max-scene-items` | `max_scene_items` |
+| `--max-recursion-depth` | `max_recursion_depth` |
+| `--max-depth` | `max_depth` |
+| `--max-nodes` | `max_nodes` |
+| `--max-source-map-entries` | `max_source_map_entries` |
+| `--max-fonts` | `max_fonts` |
+| `--max-font-bytes` | `max_font_bytes` |
+| `--max-grid-rows` | `max_grid_rows` |
+| `--max-grid-columns` | `max_grid_columns` |
+| `--max-output-bytes` | `max_output_bytes` |
+| `--max-assembly-extenders` | `max_assembly_extenders` |
+| `--max-dimension-px` | `max_dimension_px` |
+| `--max-pixels` | `max_pixels` |
+| `--max-font-size-px` | `max_font_size_px` |
+| `--max-cache-entries` | `max_cache_entries` |
+
+A value above the default is rejected instead of loosening protection.
+
+## `version`
+
+```text
+mathwright version [--json]
+```
+
+Prints `mathwright` version, build hash, schema versions and layout version.
+With `--json` the payload is the same `engine` object used in every response envelope.
+
+## `capabilities`
+
+```text
+mathwright capabilities [--json]
+```
+
+Without `--json` the command prints the raw `capabilities/1` host document as pretty JSON.
+With `--json` the document is wrapped in the common envelope.
+It lists schema versions, supported input formats, outputs, operations, features, active limits, thread model and deviations.
+
+## `parse`
+
+```text
+mathwright parse [OPTIONS] [INPUT]
+```
+
+Parses input into canonical Math IR with source map, diagnostics and loss list.
+The result is `ParsedInput` with the `MathIrDocument`, selected format, diagnostics and losses.
+The `--format auto` option uses deterministic detection and fails with `auto_format_ambiguous` when detection is ambiguous.
+Parse failures return `ok: false` and diagnostics with `code`, `stage`, `span` and `message`.
+
+## `validate`
+
+```text
+mathwright validate [OPTIONS] [INPUT]
+```
+
+Validates input without layout or rendering.
+The result is `ValidationReport` with `valid`, `format` and `diagnostics`.
+An invalid input returns `ok: false`, keeps the report in `result` and exits with code 1.
+
+## `inspect`
+
+```text
+mathwright inspect [OPTIONS] [INPUT]
+```
+
+Inspects canonical IR, virtual model, font metrics, diagnostics and losses without a render backend.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--section <SECTION>` | all | Restrict output to one or more of `document`, `model`, `font_metrics`, `diagnostics`, `losses` |
+| `--depth <DEPTH>` | unlimited | Limit the virtual-model block tree depth |
+| `--limit <LIMIT>` | unlimited | Slice known lists and add pagination metadata |
+| `--offset <OFFSET>` | `0` | Start offset for list pagination |
+| `--font <FONT>` | embedded Latin Modern Math | Font used for metrics and coverage |
+
+`--section` accepts repeated values or a comma-separated list.
+Pagination metadata contains `offset`, `limit`, `truncated` and optional `depth`.
+
+## `measure`
+
+```text
+mathwright measure [OPTIONS] [INPUT]
+```
+
+Measures inline layout geometry without rendering.
+The result contains explicit `units: "em"`, width, ascent, descent, height, baseline, optional ink bounds, layout version and layout fingerprint.
+With `--size <SIZE>` the result also contains `pixels` with `units: "px"`, `px_per_em` and scaled geometry.
+
 ## `render`
 
 ```text
@@ -20,48 +129,73 @@ mathwright render [OPTIONS] <INPUT>
 ```
 
 `<INPUT>` is a formula in the format selected by `--format`.
-The default format is `tex` and TeX input has no `$` delimiters.
+When `--format` is omitted, TeX input has no `$` delimiters.
 Shell quoting protects backslashes and primes.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath` or `auto` |
-| `--inspect` | off | Print canonical IR, diagnostics, losses and metrics as JSON without rendering |
-| `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
-| `--display` | off | Use display style at the root |
+| `--inspect` | off | Legacy inspection output without rendering |
 | `--size <SIZE>` | `24` | Font size in pixels per `em`, or points per `em` for PDF |
 | `--color <COLOR>` | host default | Named color or `#RGB`, `#RRGGBB`, `#RRGGBBAA` |
 | `--svg <SVG>` | none | Write a self-contained SVG file |
 | `--png <PNG>` | none | Write an RGBA PNG file through tiny-skia |
 | `--pdf <PDF>` | none | Write a path-only vector PDF document |
+| `--rgba <RGBA>` | none | Write raw straight RGBA bytes |
+| `--commands <COMMANDS>` | none | Write Canvas and Path2D draw commands as JSON |
 | `--mathml <MATHML>` | none | Write a MathML Core element |
 | `--scene <SCENE>` | none | Write Scene data as `.json` or postcard bytes |
-| `--json` | off | Print Scene metrics as JSON instead of SVG |
+| `--json` | off | Emit the agent response envelope |
 
 Named colors accepted by `--color` are `black`, `white`, `red`, `green` and `blue`.
 Hex colors accept three, four, six or eight digits, with or without a leading `#`.
-
 When `--color` is omitted, SVG output uses `currentColor` so it inherits the host text color.
 When `--color` is given, SVG output embeds the explicit color.
 `--size` must be finite and in `(0, 512]`.
 
 Multiple output flags can be combined in one invocation and share a single layout pass.
+The envelope `artifacts` array contains kind, format, size, SHA-256 and engine version for every rendered artifact.
+Raster artifacts also contain `width` and `height`.
+When an output path is given, the artifact record includes `path`.
+
 When no file output flag and no `--json` flag is given, the SVG string is printed to stdout.
-`--json` includes the selected format, layout metrics, diagnostics and frontend losses.
-`--inspect` includes the `MathIrDocument`, virtual model, font metrics, diagnostics and losses.
+`--inspect` without `--json` prints the `Inspection` payload, while `--inspect --json` wraps it in the envelope.
 Loss entries carry a class such as `approximated_hint` or `dropped_attribute`, a stable code, a message and an optional source span or path.
 
 The `.json` extension selects pretty JSON for `--scene`.
 Other extensions write the deterministic postcard wire format with the `MWSC` magic prefix.
+Scene output remains a legacy debugging path and is not part of the agent artifact contract.
 
-## `capabilities`
+## `hash`
 
 ```text
-mathwright capabilities
+mathwright hash [OPTIONS] [INPUT]
 ```
 
-The command prints the CLI host capabilities document as pretty JSON.
-It lists schema versions, supported input formats, outputs, operations, features, active limits, thread model and deviations.
+Hashes one deterministic artifact for an input.
+The default artifact is `svg` and `--artifact` accepts `svg`, `pdf`, `png`, `rgba`, `canvas-commands` and `mathml`.
+With `--json` the result is one `Artifact` record and the same record appears in `artifacts`.
+Without `--json` the command prints only the lowercase SHA-256 hex digest.
+
+## `verify`
+
+```text
+mathwright verify [OPTIONS]
+```
+
+Verifies a single file or the corpus for valid layout, expected errors and deterministic output.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--file <FILE>` | none | Verify one input file instead of the corpus |
+| `--corpus [DIR]` | `tests/corpus` | Verify the corpus directory, alias `--dir` |
+| `--format <FORMAT>` | `tex` | Input format for `--file` |
+| `--display` | off | Use display style for `--file` |
+| `--expect-error` | off | Require `--file` to fail parsing or layout |
+| `--font <FONT>` | embedded Latin Modern Math | Font used for verification |
+
+File verification reports `file`, `format`, `expect_error`, `valid`, `matched` and `deterministic`.
+Corpus verification reports `corpus`, `formulas`, `expected_errors`, `failed` and `deterministic`.
+A mismatch exits with code 1 and returns `ok: false` with diagnostics.
 
 ## `golden`
 
@@ -138,21 +272,17 @@ Error cases live in `<dir>/errors` and are expected to fail layout.
 
 ## Error output
 
-Parse, layout, rendering and serialization failures print a single JSON object to stderr.
+With `--json`, parse, layout, rendering, limit and serialization failures keep stdout as one `agent-response/1` envelope with `ok: false` and structured diagnostics.
+Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
+Without `--json`, new agent commands print structured diagnostic JSON to stderr while `render --inspect` keeps its legacy error JSON.
 
-```json
-{
-  "error": "parse",
-  "code": 2,
-  "message": "parse error at 1:5: expected command",
-  "offset": 4
-}
-```
+Resource-limit diagnostics include `limit_name`, `limit` and `actual`.
+Missing-glyph diagnostics include `font`, `glyph`, `context` and `required_capability`.
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Success |
-| 1 | Formula error, test mismatch, expected error that succeeded or report failure |
+| 0 | Success with `ok: true` in JSON mode |
+| 1 | Formula error, failed validation or verification mismatch |
 | 2 | CLI usage, environment, font path or file I/O error |

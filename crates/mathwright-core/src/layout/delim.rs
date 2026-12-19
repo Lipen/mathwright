@@ -168,6 +168,7 @@ impl Layout<'_> {
                     return Err(MathwrightError::ResourceLimit {
                         kind: LimitKind::AssemblyExtenders,
                         limit: self.limits.max_assembly_extenders,
+                        actual: copies as u64,
                     });
                 }
                 sequence = repeat_extenders(&base_parts, copies);

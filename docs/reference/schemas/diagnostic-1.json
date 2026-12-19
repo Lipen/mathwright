@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/diagnostic-1.json",
+  "title": "Mathwright diagnostic",
+  "description": "Structured diagnostic shared by all Mathwright layers.",
+  "type": "object",
+  "required": ["code", "stage", "severity", "message", "span", "input_format", "details"],
+  "properties": {
+    "code": { "type": "string" },
+    "stage": { "enum": ["input", "ir", "font", "layout", "scene", "render", "host"] },
+    "severity": { "enum": ["warning", "info", "error"] },
+    "message": { "type": "string" },
+    "span": {
+      "type": ["object", "null"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "input_format": { "type": ["string", "null"] },
+    "details": { "type": ["object", "null"] }
+  }
+}

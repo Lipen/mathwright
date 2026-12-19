@@ -10,6 +10,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - `Capabilities` and `ValidationReport` contract with versioned schemas, input capabilities, outputs, operations, active limits, thread model and explicit platform deviations.
+- Agent-first CLI commands `version`, `parse`, `validate`, `inspect`, `measure`, `verify` and `hash`, plus JSON envelopes, artifact SHA-256 metadata, filtered inspection and shared limit flags.
+- `mathwright::agent` contracts for `agent-response/1` envelopes, artifacts, engine identity, measurement scaling, inspection filters and shared render operations.
+- Thin stdio MCP host `mathwright-mcp` exposing the same agent operations through JSON-RPC tools with confined file paths.
+- Published JSON schemas for the response envelope, Math IR, virtual model, font metrics, measurements, diagnostics and capabilities.
+- Structured diagnostic details for resource limits with `limit_name`, `limit` and `actual`, and for missing glyphs with font, glyph, context and required capability.
+- Public documentation for agent workflows plus automated CLI, MCP and documentation example checks.
 - CLI `capabilities` command and FFI `mw_engine_capabilities_json`, `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` entry points.
 - WASM `capabilities`, `parse`, `inspect`, `measure` and `validate` methods plus Node.js WASM smoke test.
 - WASM render options accept any supported input format through the optional `format` field.

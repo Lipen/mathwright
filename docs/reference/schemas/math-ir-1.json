@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/math-ir-1.json",
+  "title": "Mathwright canonical Math IR",
+  "description": "Canonical semantic Math IR document, schema math-ir/1.",
+  "type": "object",
+  "required": ["schema_version", "expression", "source_map", "diagnostics", "metadata", "extensions"],
+  "properties": {
+    "schema_version": { "const": "math-ir/1" },
+    "expression": { "type": "object", "required": ["id", "kind"] },
+    "source_map": { "type": "array", "items": { "type": "object" } },
+    "diagnostics": { "type": "array", "items": { "$ref": "diagnostic-1.json" } },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "input_format": { "type": ["string", "null"] },
+        "display": { "type": "boolean" }
+      }
+    },
+    "extensions": { "type": "object" }
+  }
+}

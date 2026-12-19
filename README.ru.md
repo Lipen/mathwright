@@ -59,9 +59,16 @@ cargo run -p mathwright-cli -- render '\int_0^1 x^2\,dx' --display --png out.png
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml out.mml
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --inspect
 cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml
+cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
+cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' --json --section model,diagnostics
+cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
+cargo run -p mathwright-cli -- verify --corpus --json
 ```
 
+JSON-команды используют конверт `agent-response/1` с артефактами, хэшами и структурированной диагностикой.
+Тонкий stdio-хост `mathwright-mcp` открывает те же операции MCP-клиентам.
 CLI содержит встроенный Latin Modern Math, поэтому первый рендер не требует внешнего шрифта.
+См. [руководство для агентов](https://lipen.github.io/mathwright/how-to/use-mathwright-from-agents/) и [справочник agent surface](https://lipen.github.io/mathwright/reference/agent-surface/).
 Передайте `--font fonts/STIXTwoMath-Regular.otf`, чтобы переключиться на STIX Two Math.
 Основные проверки и демо собраны в Justfile.
 
@@ -113,7 +120,8 @@ Workspace держит каждую поверхность в отдельном
 | Браузер | `mathwright-wasm` | `MathwrightEngine` на `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API-модуль и упаковка HAR |
 | Desktop | `mathwright-viewer` | просмотрщик на eframe с экспортом SVG, PNG и PDF |
-| CLI | `mathwright-cli` | `render`, `golden`, `verify-font`, `corpus`, `report` |
+| CLI | `mathwright-cli` | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `report` |
+| MCP-хост | `mathwright-mcp` | тонкий stdio JSON-RPC адаптер над общими agent-операциями |
 | Оракул шрифтов | `mathwright-fontgen` | генератор статических таблиц и тестовый оракул |
 
 ## Подмножество TeX

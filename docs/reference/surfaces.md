@@ -7,7 +7,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 
 | Crate | Type | Artifact |
 |---|---|---|
-| `mathwright` | Rust facade | Library re-exporting the public API |
+| `mathwright` | Rust facade | Public API, agent envelopes, artifacts, filters and shared render operation |
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
 | `mathwright-input` | Rust library | `Frontend` contract, TeX, AST JSON, MathML and UnicodeMath adapters, loss model |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and font metrics report |
@@ -19,7 +19,8 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `mathwright-svg` | Rust library and CLI binary | Path-only SVG backend |
 | `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |
 | `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
-| `mathwright-cli` | CLI and test crate | `render`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-mcp` | Stdio MCP host | Thin JSON-RPC adapter exposing the same agent operations over stdio |
 | `mathwright-ffi` | C ABI | `libmathwright_ffi` and `include/mathwright.h` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
@@ -29,19 +30,36 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 
 | Command | Purpose |
 |---|---|
-| `render` | Render TeX to SVG, PNG, PDF, Scene or MathML, or print metrics |
+| `version` | Print engine version, build hash and schema versions |
+| `capabilities` | Print host capabilities as JSON |
+| `parse` | Parse input into canonical Math IR with source map and diagnostics |
+| `validate` | Validate input without layout |
+| `inspect` | Inspect IR, virtual model, metrics, coverage and diagnostics with filters |
+| `measure` | Measure layout geometry without rendering |
+| `render` | Render to SVG, PNG, PDF, RGBA, Canvas commands, MathML or Scene |
+| `verify` | Verify a file or corpus for expected errors and deterministic output |
+| `hash` | Hash one standard artifact with SHA-256 |
 | `golden` | Assert Scene JSON and SVG snapshots with insta, or print a scene hash |
 | `corpus` | Lay out all corpus formulas and print statistics |
 | `verify-font` | Report font coverage and optionally compare subset fonts over the corpus |
 | `report` | Generate an HTML contact sheet with inline SVG for the corpus |
-| `capabilities` | Print host capabilities as JSON |
 
-Useful `render` flags are `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--mathml`, `--scene`, `--json` and `--font`.
-Passing no output flag prints SVG to stdout.
+Agent commands accept `--json` for the `agent-response/1` envelope and shared limit flags.
+Useful `render` flags are `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
+Passing no output flag and no `--json` prints SVG to stdout.
+`inspect` accepts `--section`, `--depth`, `--limit` and `--offset`.
+`verify` accepts `--file`, `--corpus`, `--format`, `--display` and `--expect-error`.
 `golden` accepts `--update`, `--hash`, `--font` and `--dir`.
 `corpus` accepts `--font`, `--dir` and `--parallel`.
 `verify-font` accepts `--json`, `--corpus` and `--reference`.
 `report` accepts `--font`, `--dir`, `--out`, `--size` and `--limit`.
+
+## Agent surface and MCP
+
+The facade exposes `mathwright::agent` with `ResponseEnvelope`, `Artifact`, `ArtifactKind`, `EngineInfo`, `InspectionFilter`, `filter_inspection`, `render_artifacts`, `verify_bytes`, `scale_measurements` and `capabilities_for_host`.
+The CLI and `mathwright-mcp` call the same agent operations and emit the same JSON envelope.
+The MCP host speaks JSON-RPC over stdio, exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`, and confines file paths to the working directory or `MATHWRIGHT_MCP_ROOT`.
+Published JSON schemas live in `docs/reference/schemas/` and are listed in the [agent surface reference](agent-surface.md).
 
 ## C ABI functions
 

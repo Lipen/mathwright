@@ -72,6 +72,10 @@ jobs:
         run: cargo run --locked -p mathwright-cli -- corpus --parallel
       - name: HTML contact sheet
         run: cargo run --locked -p mathwright-cli -- report --out /tmp/mathwright-report.html --limit 24
+      - name: Agent documentation examples
+        run: |
+          cargo build --locked -q -p mathwright-cli
+          python3 tools/check_agent_examples.py target/debug/mathwright
 
   pdf:
     runs-on: ubuntu-latest

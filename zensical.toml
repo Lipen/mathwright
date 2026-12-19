@@ -18,6 +18,7 @@ nav = [
   ] },
   { "How-to" = [
     { "Use the CLI" = "how-to/use-the-cli.md" },
+    { "Use from agents" = "how-to/use-mathwright-from-agents.md" },
     { "Embed in Rust" = "how-to/embed-in-rust.md" },
     { "Embed via C ABI" = "how-to/embed-via-c-abi.md" },
     { "Render on the web" = "how-to/render-on-the-web.md" },
@@ -33,6 +34,7 @@ nav = [
     { "Input formats" = "reference/input-formats.md" },
     { "TeX subset" = "reference/tex-subset.md" },
     { "CLI" = "reference/cli.md" },
+    { "Agent surface" = "reference/agent-surface.md" },
     { "Scene format" = "reference/scene-format.md" },
     { "Errors and limits" = "reference/errors-and-limits.md" },
     { "Surfaces" = "reference/surfaces.md" },

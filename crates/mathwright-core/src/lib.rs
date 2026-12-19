@@ -23,7 +23,10 @@ pub use capabilities::{
     validate_input,
 };
 pub use engine::{Engine, LayoutOptions};
-pub use inspect::{Inspection, Measurements, build_font_metrics_report, collect_coverage_requests};
+pub use inspect::{
+    Inspection, MEASUREMENTS_SCHEMA_VERSION, Measurements, build_font_metrics_report,
+    collect_coverage_requests,
+};
 pub use layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
 pub use limits::Limits;
 pub use mathml::{to_math_ml_document, to_math_ml_document_with_display, try_to_math_ml_document};
@@ -37,9 +40,9 @@ pub use mathwright_input::{
     UnicodeMathFrontend, frontend, frontends, parse_auto, parse_with_format,
 };
 pub use mathwright_ir::{
-    AccentSpec, Alignment, DiagnosticSeverity, DiagnosticStage, GridKind, IrColor, IrNode,
-    LimitsPlacement, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant, NodeKind,
-    Presentation, SourceSpan,
+    AccentSpec, Alignment, DIAGNOSTIC_SCHEMA_VERSION, DiagnosticSeverity, DiagnosticStage,
+    GridKind, IrColor, IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole,
+    MathVariant, NodeKind, Presentation, SourceSpan,
 };
 pub use mathwright_model::{
     BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,

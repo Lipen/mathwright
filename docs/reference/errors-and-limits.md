@@ -11,7 +11,7 @@ It lives in `mathwright-font` so the font layer, core, adapters and FFI share on
 | `Unsupported` | `command`, `offset` | `unsupported command: \` + command |
 | `MissingGlyph` | `font`, `what: GlyphRef`, `context` | `missing glyph:` |
 | `Font` | `message` | `font error:` |
-| `ResourceLimit` | `kind: LimitKind`, `limit` | `resource limit exceeded:` |
+| `ResourceLimit` | `kind: LimitKind`, `limit`, `actual` | `resource limit exceeded:` |
 | `Frontend` | `code`, `message`, `offset`, `path`, `format` | format-specific message |
 | `Scene` | `message` | `scene error:` |
 | `Render` | `message` | `render error:` |
@@ -24,10 +24,16 @@ It lives in `mathwright-font` so the font layer, core, adapters and FFI share on
 
 ## Warnings
 
-Diagnostics use `Diagnostic { code, stage, severity, message, span, input_format, details }`.
-They are returned in `LayoutOutput.diagnostics` and `Inspection.diagnostics` and do not fail layout.
+Diagnostics use `Diagnostic { code, stage, severity, message, span, input_format, details }` with schema `diagnostic/1`.
+They are returned in `LayoutOutput.diagnostics`, `Inspection.diagnostics`, validation reports and agent response envelopes.
 Frontend losses become warning diagnostics with stage `input`, severity `warning` and the selected input format.
 Typical warnings cover explicit frontend approximations, fallback of styled glyphs and missing `\text{}` glyphs rendered as `.notdef`.
+
+Resource-limit diagnostics include `details.limit_name`, `details.limit` and `details.actual`.
+Missing-glyph diagnostics include `details.font`, `details.glyph`, `details.context` and `details.required_capability`.
+For `GlyphRef::Char`, `details.glyph` contains `char` and `code_point`.
+For `GlyphRef::Glyph`, it contains `glyph_id`.
+For `GlyphRef::Name`, it contains `name`.
 
 ## Resource limits
 
@@ -44,15 +50,19 @@ Defaults live in `mathwright_core::limits::Limits::default`.
 | `max_source_map_entries` | 4096 | `SourceMapEntries` | Rejects larger source maps |
 | `max_grid_rows` | 128 | `GridRows` | Rejects grids with more rows |
 | `max_grid_columns` | 128 | `GridColumns` | Rejects grids with more columns |
+| `max_fonts` | 32 | `Fonts` | Rejects more registered fonts |
+| `max_font_bytes` | 16777216 | `FontBytes` | Rejects larger registered font data |
+| `max_output_bytes` | 16777216 | `OutputBytes` | Rejects larger rendered artifacts |
 | `max_assembly_extenders` | 64 | `AssemblyExtenders` | Rejects huge stretchy glyph assemblies |
 | `max_dimension_px` | 8192 | `Dimension` | Rejects raster images with a larger side |
 | `max_pixels` | 16777216 | `Pixels` | Rejects raster images with more pixels |
 | `max_font_size_px` | 512 | `FontSize` | Rejects larger render scale |
 | `max_cache_entries` | 256 | none | Layout cache entry capacity |
 
-`LimitKind::as_str` returns stable names: `input_bytes`, `scene_items`, `recursion_depth`, `assembly_extenders`, `dimension`, `pixels`, `font_size` and `cancelled`.
+`LimitKind::as_str` returns stable names: `input_bytes`, `scene_items`, `recursion_depth`, `assembly_extenders`, `dimension`, `pixels`, `font_size`, `nodes`, `depth`, `source_map_entries`, `fonts`, `font_bytes`, `grid_rows`, `grid_columns`, `output_bytes` and `cancelled`.
 `Cancelled` reports an OHOS background task cancelled by a font generation change.
 The engine enforces input, cache and parse limits, while the raster backend enforces pixel, dimension and font-size limits.
+CLI limit flags only tighten the defaults and are listed in the [CLI reference](cli.md).
 
 ## Font and glyph errors
 
@@ -97,5 +107,7 @@ Frontend errors preserve a stable machine code, a source span or structured path
 | 1 | Formula parse, layout, verification failure or mismatched corpus |
 | 2 | CLI usage, file I/O or environment error |
 
-`render` writes structured error JSON to stderr with `error`, `code`, `message` and `offset` when parsing or layout fails.
+With `--json`, parse, layout, rendering limit and verification failures write one `agent-response/1` envelope to stdout with `ok: false` and structured diagnostics.
+Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
+Without `--json`, new agent commands write structured diagnostic JSON to stderr while `render --inspect` keeps its legacy error JSON.
 `verify-font --corpus` exits 1 when any corpus formula differs from the reference font.
