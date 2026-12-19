@@ -7,3 +7,11 @@
 /fuzz/coverage
 /crates/mathwright-wasm/pkg
 /crates/mathwright-wasm/pkg-node
+/dist
+/ohos-demo/libs
+/ohos-demo/entry/build
+/ohos-demo/entry/.cxx
+/ohos-demo/entry/oh_modules
+/ohos-demo/oh_modules
+/ohos-demo/.hvigor
+/ohos-demo/entry/src/main/resources/rawfile/fonts/*.otf

@@ -12,14 +12,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 mathwright-core = { workspace = true }
-mathwright-font = { workspace = true }
 mathwright-render = { workspace = true }
 mathwright-scene = { workspace = true }
 mathwright-svg = { workspace = true }
 mathwright-raster = { workspace = true, features = ["png"] }
 napi-ohos = { workspace = true }
 napi-derive-ohos = { workspace = true }
-serde = { workspace = true }
 
 [lints]
 workspace = true

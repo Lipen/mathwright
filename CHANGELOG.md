@@ -46,3 +46,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Static browser demo in `web-demo/` with SVG preview and error display.
 - `align`, `align*`, `gather`, `gather*` and `split` environments covered by the corpus and colors covered by parser tests.
 - WASI build of the CLI producing the same scene hash as native builds.
+- `mathwright-ohos` N-API module with `MathWrightEngine`, font registration, layout, draw commands, SVG, RGBA, async RGBA with generation cancellation, PNG data URI and `dispose`.
+- OHOS HAR staging script building `arm64-v8a` and `x86_64` libraries plus `index.ets` and `index.d.ts`.
+- `ohos-demo/` ArkTS application with rawfile font loading, PixelMap display formula and inline ImageSpan plus integration guide.
+- OHOS cross-build, symbol verification and HAR artifact job in CI.

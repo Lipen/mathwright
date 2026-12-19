@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "Mathwright"
+    },
+    {
+      "name": "module_desc",
+      "value": "Mathwright demo entry module"
+    },
+    {
+      "name": "ability_desc",
+      "value": "Mathwright formula rendering demo"
+    }
+  ]
+}

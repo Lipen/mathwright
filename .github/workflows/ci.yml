@@ -65,6 +65,34 @@ jobs:
       - name: Corpus
         run: cargo run --locked -p mathwright-cli -- corpus --parallel
 
+  ohos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-ohos, x86_64-unknown-linux-ohos
+      - name: Install cargo-ohos
+        run: cargo install cargo-ohos --locked
+      - name: Install OpenHarmony SDK
+        run: cargo ohos init sdk
+      - name: Cross clippy
+        run: cargo ohos clippy --target aarch64-unknown-linux-ohos -p mathwright-ohos -- -D warnings
+      - name: Cross build arm64
+        run: cargo ohos build --release -p mathwright-ohos --target aarch64-unknown-linux-ohos
+      - name: Cross build x86_64
+        run: cargo ohos build --release -p mathwright-ohos --target x86_64-unknown-linux-ohos
+      - name: Verify module symbol
+        run: nm -D target/aarch64-unknown-linux-ohos/release/libmathwright_ohos.so | grep -q napi_register_module_v1
+      - name: Package HAR
+        run: |
+          sdk=$(cargo ohos env --target aarch64-unknown-linux-ohos 2>/dev/null | sed -n '/^{/,$p' | jq -r '.env.CARGO_OHOS_SDK_NATIVE')
+          OHOS_SDK_NATIVE="$sdk" bash ohos-demo/tools/build-ohos.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mathwright-ohos-har
+          path: dist/mathwright-ohos.har
+
   wasm:
     runs-on: ubuntu-latest
     env:

@@ -895,14 +895,12 @@ name = "mathwright-ohos"
 version = "0.1.0"
 dependencies = [
  "mathwright-core",
- "mathwright-font",
  "mathwright-raster",
  "mathwright-render",
  "mathwright-scene",
  "mathwright-svg",
  "napi-derive-ohos",
  "napi-ohos",
- "serde",
 ]
 
 [[package]]

@@ -72,6 +72,20 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 Размер ограничен CI-гейтом 2.5 MiB raw и 800 KiB gzip.
 Инструкция по браузерному демо лежит в `web-demo/README.md`.
 
+## OpenHarmony
+
+`mathwright-ohos` это N-API модуль, который экспортирует класс `MathWrightEngine` для ArkTS.
+Сборка обеих архитектур и упаковка HAR выполняются скриптом демо.
+
+```sh
+cargo install cargo-ohos --locked
+export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+bash ohos-demo/tools/build-ohos.sh
+```
+
+Результат лежит в `dist/mathwright-ohos.har` с библиотеками для `arm64-v8a` и `x86_64`.
+Инструкции по шрифтам из rawfile, PixelMap, базовой линии ImageSpan и кодам ошибок лежат в `ohos-demo/README.md`.
+
 ## Статус
 
 Проект в активной разработке.

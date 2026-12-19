@@ -72,6 +72,20 @@ The package exposes `MathWrightEngine` with `registerFont`, `layout`, `sceneToCo
 Sizes stay within the CI gate of 2.5 MiB raw and 800 KiB gzip.
 See `web-demo/README.md` for the browser demo instructions.
 
+## OpenHarmony
+
+`mathwright-ohos` is an N-API module exposing `MathWrightEngine` to ArkTS.
+Build both architectures and package the HAR with the demo script.
+
+```sh
+cargo install cargo-ohos --locked
+export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+bash ohos-demo/tools/build-ohos.sh
+```
+
+The output is `dist/mathwright-ohos.har` with `arm64-v8a` and `x86_64` libraries.
+See `ohos-demo/README.md` for rawfile fonts, PixelMap rendering, ImageSpan baselines and error codes.
+
 ## Status
 
 The project is under active development.
