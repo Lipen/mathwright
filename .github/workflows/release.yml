@@ -22,7 +22,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Verify tag matches workspace version
         run: |
@@ -65,11 +65,11 @@ jobs:
             runner: windows-latest
             target: x86_64-pc-windows-msvc
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -87,7 +87,7 @@ jobs:
         run: node tools/stage-npm.mjs platform "${{ matrix.id }}" "crates/mathwright-node/mathwright.${{ matrix.id }}.node" "target/npm/${{ matrix.id }}"
       - name: Upload generated loader and declarations
         if: matrix.id == 'linux-x64-gnu'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: main-generated
           path: |
@@ -95,7 +95,7 @@ jobs:
             crates/mathwright-node/binding.d.ts
           if-no-files-found: error
       - name: Upload staged platform package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-${{ matrix.id }}
           path: target/npm/${{ matrix.id }}
@@ -110,11 +110,11 @@ jobs:
       CARGO_PROFILE_RELEASE_OPT_LEVEL: z
       CARGO_PROFILE_RELEASE_LTO: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install wasm-pack
@@ -124,7 +124,7 @@ jobs:
       - name: Stage @mathwright/wasm
         run: node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
       - name: Upload staged wasm package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-wasm
           path: target/npm/wasm
@@ -141,19 +141,19 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install npm with dist-tag trusted publishing support
         run: npm install -g npm@11.21.0
       - name: Download staged packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: npm-*
           path: target/npm
       - name: Download generated loader and declarations
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: main-generated
           path: crates/mathwright-node
@@ -210,8 +210,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Verify installed packages from registry
@@ -230,8 +230,8 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install npm with dist-tag trusted publishing support

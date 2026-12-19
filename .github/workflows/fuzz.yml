@@ -16,7 +16,7 @@ jobs:
       matrix:
         target: [fuzz_parse, fuzz_parse_ast_json, fuzz_parse_mathml, fuzz_parse_unicodemath, fuzz_layout, fuzz_font, fuzz_scene]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@nightly
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz
