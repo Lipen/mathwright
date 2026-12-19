@@ -86,7 +86,7 @@ description = "Cross-platform math formula rendering engine (TeX subset -> Scene
 homepage.workspace = true
 repository.workspace = true
 readme = "README.md"
-include = ["src/**", "Cargo.toml", "README.md", "README.ru.md", "LICENSE-MIT", "LICENSE-APACHE"]
+include = ["/src/**", "/Cargo.toml", "/README.md", "/README.ru.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 [features]
 default = ["svg", "serde", "pdf"]
