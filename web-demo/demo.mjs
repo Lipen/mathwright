@@ -94,42 +94,10 @@ const AST_FRACTION_SAMPLE = astDocument(
   ]),
 );
 
-const AST_RADICAL_SAMPLE = astDocument(
-  astNode(0, {
-    type: "radical",
-    radicand: astRow(1, [
-      astNode(2, {
-        type: "scripts",
-        base: astIdentifier(3, "x"),
-        superscript: astNumber(4, "2"),
-        subscript: null,
-        limits: "auto",
-      }),
-      astOperator(5, "+"),
-      astNode(6, {
-        type: "scripts",
-        base: astIdentifier(7, "y"),
-        superscript: astNumber(8, "2"),
-        subscript: null,
-        limits: "auto",
-      }),
-    ]),
-    degree: null,
-  }),
-);
-
-const AST_SUM_SAMPLE = astDocument(
-  astRow(0, [
-    astNode(1, {
-      type: "scripts",
-      base: astNode(2, { type: "large_operator", symbol: "∑", limits_default: true }),
-      superscript: astIdentifier(3, "n"),
-      subscript: astRow(4, [astIdentifier(5, "i"), astOperator(6, "=", "relation"), astNumber(7, "1")]),
-      limits: "auto",
-    }),
-    astIdentifier(8, "i"),
-  ]),
-);
+const AST_PRESENTATION_SAMPLE = astDocument({
+  ...astRow(0, [astIdentifier(1, "a"), astOperator(2, "+"), astIdentifier(3, "b")]),
+  presentation: { color: { r: 37, g: 99, b: 235, a: 255 } },
+});
 
 const FORMAT_BADGES = {
   tex: "TeX",
@@ -156,6 +124,9 @@ const SAMPLES = [
   { id: "tex-binomial", format: "tex", label: "Binomial coefficient", input: "\\binom{n}{k} = \\frac{n!}{k!(n-k)!}" },
   { id: "tex-aligned", format: "tex", label: "Aligned equations", input: "\\begin{aligned} (a+b)^2 &= a^2 + 2ab + b^2 \\\\ (a-b)^2 &= a^2 - 2ab + b^2 \\end{aligned}" },
   { id: "tex-color", format: "tex", label: "Colored identity", input: "\\boxed{\\textcolor{#2563eb}{a^2} + \\textcolor{#dc2626}{b^2} = \\textcolor{#16a34a}{c^2}}" },
+  { id: "tex-delimiters", format: "tex", label: "Stretchy delimiters", input: "\\left\\lfloor \\frac{n}{2} \\right\\rfloor + \\left\\lceil \\frac{n}{2} \\right\\rceil = n" },
+  { id: "tex-underbrace", format: "tex", label: "Underbrace annotation", input: "\\underbrace{1+2+\\cdots+n}_{n} = \\frac{n(n+1)}{2}" },
+  { id: "tex-text", format: "tex", label: "Text and operator names", input: "\\text{if } x > 0 \\text{ then } \\operatorname{sgn}(x) = 1" },
   { id: "tex-error", format: "tex", label: "Invalid input", input: "\\frac{" },
   { id: "unicodemath-root", format: "unicodemath", label: "Square root", input: "√(x² + y²)" },
   { id: "unicodemath-fraction", format: "unicodemath", label: "Fraction", input: "{a+b}/c = d" },
@@ -167,8 +138,7 @@ const SAMPLES = [
   { id: "mathml-quadratic", format: "mathml", label: "Quadratic formula", input: "<math><mi>x</mi><mo>=</mo><mfrac><mrow><mo>-</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>-</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>" },
   { id: "ast-json", format: "ast-json", label: "Row plus number", input: AST_SAMPLE },
   { id: "ast-json-fraction", format: "ast-json", label: "Fraction", input: AST_FRACTION_SAMPLE },
-  { id: "ast-json-radical", format: "ast-json", label: "Radical with powers", input: AST_RADICAL_SAMPLE },
-  { id: "ast-json-sum", format: "ast-json", label: "Sum with limits", input: AST_SUM_SAMPLE },
+  { id: "ast-json-presentation", format: "ast-json", label: "Presentation color", input: AST_PRESENTATION_SAMPLE },
 ];
 
 const DATA_TABS = new Set(["parse", "inspect", "measure", "validate", "capabilities", "fonts", "exports"]);

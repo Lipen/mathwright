@@ -16,10 +16,9 @@ This page lists supported constructs and the exact rendering choices for edge ca
 
 ## Fractions and roots
 
-- `\frac{a}{b}`, `\dfrac{a}{b}`, `\tfrac{a}{b}` and `\cfrac{a}{b}`.
+- `\frac{a}{b}`, `\dfrac{a}{b}` and `\tfrac{a}{b}`.
 - `\binom{n}{k}` renders a barless fraction with parentheses.
 - `{n \choose k}` and `{n \atop k}` infix forms.
-- `\genfrac{[}{]}{0pt}{}{a}{b}` supports delimiters, thickness and style.
 - `\sqrt{x}` and `\sqrt[n]{x}`.
 - A zero width bar, zero rule thickness and empty delimiters are handled as valid inputs.
 
@@ -33,8 +32,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 
 ## Delimiters and matrix-like environments
 
-- `\left` and `\right` with parentheses, brackets, braces, `|`, `\|`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil`, `\lang`, `\rang` and `\setminus`.
-- `\middle` inside `\left...\right`.
+- `\left` and `\right` with parentheses, brackets, braces, `|`, `\|`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil` and `\setminus`.
 - Missing delimiters use `.` and render nothing.
 - Stretchy glyph selection consults `MATH` variants and assemblies, with prebuilt sizes preferred first.
 - Environments `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `cases` and `array` with column alignment.
@@ -46,12 +44,12 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - `\hat`, `\widehat`, `\tilde`, `\widetilde`, `\bar`, `\vec`, `\dot`, `\ddot`, `\check`, `\breve`, `\acute`, `\grave`.
 - `\overline`, `\underline`, `\overbrace` and `\underbrace` with optional labels.
 - `\overrightarrow` and `\overleftarrow` using stretchy horizontal arrows.
-- `\cancel`, `\bcancel`, `\xcancel` draw diagonal strokes over the body.
+- `\cancel` draws a diagonal stroke over the body.
 - `\boxed` draws a border around the body.
 
 ## Font styles
 
-- `\mathrm`, `\mathbf`, `\mathit`, `\mathsf`, `\mathtt`, `\mathbb`, `\mathcal`, `\mathfrak`, `\boldsymbol`.
+- `\mathrm`, `\mathbf`, `\mathit`, `\mathsf`, `\mathtt`, `\mathbb`, `\mathcal` and `\mathfrak`.
 - Style letters map to Unicode plane-1 mathematical alphanumerics.
 - Fallback to plain letters applies when the font lacks a styled glyph, with a warning where documented.
 
@@ -76,5 +74,6 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - TikZ, `\begin{picture}` and arbitrary drawing commands.
 - `\includegraphics`, `\href` and file or URL commands.
 - `\mathchoice` and dynamic TeX programming primitives.
+- `\fbox`, `\colorbox`, `\bcancel`, `\xcancel`, `\middle`, `\boldsymbol`, `\cfrac`, `\genfrac`, `\lang` and `\rang` are not implemented.
 
 Unsupported commands produce `MathwrightError::Unsupported` with the command name and byte offset, and the message `unsupported command: \name`.

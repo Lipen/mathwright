@@ -24,7 +24,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Live browser Playground on the documentation site with TeX, UnicodeMath, MathML and AST JSON inputs, reactive live rendering, Render and Inspect data modes, render tabs, Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.
 - Playground toolbar with input, font, size, display, live and Right/Below layout controls plus a persisted layout preference.
 - Playground keeps the last valid render visible with a corner error badge and structured diagnostics when the current input fails.
-- Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary, covering functions, matrices, cases, aligned equations, colors, UnicodeMath sums and roots, MathML formulas and AST JSON fraction, radical and sum nodes.
+- Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary, covering TeX functions, matrices, cases, aligned equations, colors, delimiters, braces and text, UnicodeMath sums and roots, MathML formulas and AST JSON envelopes, nested nodes and presentation hints.
 - Playground Canvas pan and zoom controls with reset shortcuts and Theme, Black, White and Custom ink colors.
 - Playground PNG background presets and custom color picker with contrast-aware default ink.
 - Playground partial text selection, Select all and selection-aware Copy for MathML and JSON output plus on-demand PDF download in the action row.
@@ -74,7 +74,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- The TeX subset reference no longer claims unsupported `\fbox` and `\colorbox` commands and documents supported `\textcolor` instead.
+- The TeX subset reference now lists only verified commands, removing claims for `\fbox`, `\colorbox`, `\bcancel`, `\xcancel`, `\middle`, `\boldsymbol`, `\cfrac`, `\genfrac`, `\lang` and `\rang` and documenting supported `\textcolor` instead.
 - Radical signs now meet the underside of the radical overbar instead of leaving a protruding glyph tip above the bar.
 
 ## [0.1.0] - 2026-12-19
