@@ -18,15 +18,16 @@ It packages and verifies all thirteen publishable packages without uploading any
 Run the full release flow from a clean `master` checkout with `gh` authentication and the `CARGO_REGISTRY_TOKEN` repository secret:
 
 ```sh
-just release
+just release --yes
 ```
 
+Without `--yes` the recipe only runs preflight checks and refuses to modify files, push or publish.
 Without an argument it bumps the next minor version (`0.1.0` becomes `0.2.0`).
-Pass an explicit version such as `just release 0.1.1` when a patch or custom version is required.
+Pass an explicit version such as `just release --yes 0.1.1` when a patch or custom version is required.
 The recipe rejects versions that are not greater than the current workspace version, checks that the tag does not exist locally or remotely and validates the `[Unreleased]` changelog section.
 
 The recipe promotes `CHANGELOG.md` `[Unreleased]` to `[X.Y.Z] - date`, runs `just bump`, runs `just check-all`, commits `chore(release): X.Y.Z`, pushes `master`, waits for `ci.yml` to pass, creates and pushes the `vX.Y.Z` tag and waits for `release.yml` to finish.
-Set `DRY_RUN=1` to validate the preconditions and print the plan without changing files or pushing.
+Use `just release --dry-run` or `DRY_RUN=1` to validate the preconditions and print the plan without changing files or pushing.
 `SKIP_CHECKS=1` skips the local `just check-all` step for diagnostics only.
 
 The release workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run and then runs `tools/publish-crates.sh`.

@@ -4,8 +4,9 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: just release [VERSION]" >&2
+    echo "usage: just release --yes [VERSION]" >&2
     echo "VERSION defaults to the next minor version (X.(Y+1).0)." >&2
+    echo "Use --dry-run to validate and print the plan without changing anything." >&2
 }
 
 fail() {
@@ -13,11 +14,36 @@ fail() {
     exit 1
 }
 
-if (( $# > 1 )); then
-    usage
-    exit 2
-fi
-requested="${1:-}"
+confirmed=0
+dry_run="${DRY_RUN:-0}"
+requested=""
+while (( $# > 0 )); do
+    case "$1" in
+        --yes|-y)
+            confirmed=1
+            ;;
+        --dry-run)
+            dry_run=1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --*)
+            echo "release: unknown option: $1" >&2
+            usage
+            exit 2
+            ;;
+        *)
+            if [[ -n "$requested" ]]; then
+                usage
+                exit 2
+            fi
+            requested="$1"
+            ;;
+    esac
+    shift
+done
 
 repo_root=$(git rev-parse --show-toplevel)
 cd "$repo_root"
@@ -84,7 +110,7 @@ if ! grep -q '^- ' <<<"$unreleased_body"; then
     fail "CHANGELOG.md [Unreleased] section has no entries"
 fi
 
-if [[ "${DRY_RUN:-0}" == "1" ]]; then
+if [[ "$dry_run" == "1" ]]; then
     echo "release: dry run; would bump $current -> $requested"
     echo "release: would promote CHANGELOG [Unreleased] to [$requested]"
     if [[ "${SKIP_CHECKS:-0}" == "1" ]]; then
@@ -94,6 +120,13 @@ if [[ "${DRY_RUN:-0}" == "1" ]]; then
     fi
     echo "release: would commit, push master, wait for CI, tag $tag, push tag and wait for release workflow"
     exit 0
+fi
+
+if [[ "$confirmed" != "1" ]]; then
+    echo "release: refusing to modify files, push or publish without --yes" >&2
+    echo "release: would bump $current -> $requested and publish $tag" >&2
+    echo "release: re-run with --yes to proceed" >&2
+    exit 1
 fi
 
 start_sha=$(git rev-parse HEAD)

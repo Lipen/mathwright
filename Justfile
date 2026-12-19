@@ -204,10 +204,10 @@ bump version:
         echo "warning: CHANGELOG.md has no [{{ version }}] heading" >&2
     fi
 
-# Run a full release: bump, update changelog, commit, push, wait for CI, tag and publish.
+# Run a full release after --yes: bump, update changelog, commit, push, wait for CI, tag and publish.
 [group('publish')]
 [positional-arguments]
-release version="":
+release *args:
     #!/usr/bin/env bash
     set -euo pipefail
     exec tools/release.sh "$@"
