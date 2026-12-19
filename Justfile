@@ -282,14 +282,19 @@ docs-stage-playground: web-build
 docs-render-assets:
     bash tools/render_docs_assets.sh
 
+# Verify the committed README and landing renders match the current layout.
+[group('docs')]
+docs-check-assets:
+    bash tools/render_docs_assets.sh --check
+
 # Build the Zensical documentation site into site/.
 [group('docs')]
 docs-build: docs-stage-playground
     uvx --from 'zensical==0.1.7' zensical build --clean --strict
 
-# Build the documentation site and check all internal links.
+# Build the documentation site and check assets and internal links.
 [group('docs')]
-docs-check: docs-build
+docs-check: docs-check-assets docs-build
     uv run --no-project python tools/check_site_links.py site
 
 # Run the documented agent workflow examples and validate published schemas.
