@@ -15,9 +15,9 @@ It packages and verifies all thirteen publishable packages without uploading any
 
 ## Real release
 
-Bump the workspace version and update `CHANGELOG.md` in a normal commit first.
-Tag the commit as `vX.Y.Z` and push the tag to start `.github/workflows/release.yml`.
-The workflow checks that the tag matches the workspace version, runs the publish dry run and then runs `cargo publish --workspace --locked --exclude mathwright-viewer`.
+Bump the workspace version with `just bump X.Y.Z` and update `CHANGELOG.md` in a normal commit first.
+Push the commit to `master`, wait for CI, then tag the commit as `vX.Y.Z` and push the tag to start `.github/workflows/release.yml`.
+The workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run and then runs `cargo publish --workspace --locked --exclude mathwright-viewer`.
 Cargo publishes workspace members in dependency order and waits for the crates.io index between uploads.
 
 The first publish of every crate uses the `CARGO_REGISTRY_TOKEN` repository secret.

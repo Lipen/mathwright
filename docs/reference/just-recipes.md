@@ -65,6 +65,7 @@ TeX containing single quotes such as primes is safe without escaping.
 
 | Recipe | Purpose |
 |---|---|
+| `just bump X.Y.Z` | Bump workspace versions, internal dependency versions and `Cargo.lock` |
 | `just publish-dry-run` | Run `cargo publish --dry-run` for every publishable workspace crate |
 
 ## CI

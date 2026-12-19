@@ -173,6 +173,30 @@ web-stage: web-build
 web-demo port="0": web-stage
     uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
+# Bump workspace versions, internal dependency versions and Cargo.lock.
+[group('publish')]
+bump version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ ! "{{ version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "version must have X.Y.Z form: {{ version }}" >&2
+        exit 1
+    fi
+    old=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "mathwright") | .version')
+    if [[ "{{ version }}" == "$old" ]]; then
+        echo "workspace version is already $old" >&2
+        exit 1
+    fi
+    perl -0pi -e 's/(\[workspace\.package\]\nversion = ")[^"]+(")/${1}{{ version }}$2/' Cargo.toml
+    perl -0pi -e 's/(mathwright(?:-[a-z]+)?\s*=\s*\{[^}\n]*\bversion\s*=\s*")[^"]+(")/${1}{{ version }}$2/g' Cargo.toml crates/*/Cargo.toml
+    perl -pi -e 's/in active [0-9]+\.[0-9]+\.[0-9]+ development/in active {{ version }} development/' README.md
+    perl -pi -e 's/версии [0-9]+\.[0-9]+\.[0-9]+\./версии {{ version }}./' README.ru.md
+    perl -pi -e 's/Mathwright [0-9]+\.[0-9]+\.[0-9]+ ·/Mathwright {{ version }} ·/' docs/index.md
+    cargo update -w
+    if ! grep -q "^## \[{{ version }}\]" CHANGELOG.md; then
+        echo "warning: CHANGELOG.md has no [{{ version }}] heading" >&2
+    fi
+
 # Verify that every publishable crate passes cargo publish dry-run.
 [group('publish')]
 publish-dry-run:
