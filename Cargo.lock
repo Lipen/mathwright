@@ -1717,6 +1717,9 @@ dependencies = [
  "mathwright-render",
  "mathwright-scene",
  "mathwright-svg",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -1806,6 +1809,16 @@ dependencies = [
 name = "mathwright-ir"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mathwright-mcp"
+version = "0.1.0"
+dependencies = [
+ "mathwright",
+ "mathwright-scene",
  "serde",
  "serde_json",
 ]
