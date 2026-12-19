@@ -1,9 +1,9 @@
 # Choosing a rendering target
 
-Mathwright separates layout from painting through Scene v1.
+Mathwright separates layout from painting through Scene.
 Every target consumes the same layout result, so choosing a target is about host needs rather than formula behavior.
 
-## Scene v1 is the contract
+## Scene is the contract
 
 A Scene contains glyph ids, rule rectangles and typed path commands in `em`.
 It also carries semantic groups and optional colors.

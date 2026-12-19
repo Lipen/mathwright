@@ -1,7 +1,7 @@
 //! Boxed, cancel, phantom and smash layout.
 
 use mathwright_font::MathwrightError;
-use mathwright_scene::{Color, PathCmd};
+use mathwright_scene::PathCmd;
 
 use super::{BuildCtx, Layout, stroke_item};
 use crate::ir::{Expr, PhantomMode, SmashMode};
@@ -33,7 +33,6 @@ impl Layout<'_> {
             ],
             0.06 * size,
             ctx.color,
-            Color::BLACK,
         ));
         Ok(super::Box {
             width,
@@ -73,7 +72,6 @@ impl Layout<'_> {
             ],
             0.06 * size,
             ctx.color,
-            Color::BLACK,
         ));
         Ok(super::Box {
             width,

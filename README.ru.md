@@ -10,7 +10,7 @@
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **Математика на входе, детерминированная Scene на выходе.**
-Mathwright это движок на Rust, который разбирает TeX, AST JSON, MathML Core или UnicodeMath в канонический Math IR, выполняет layout по OpenType MATH в независимую от устройства **Scene v1** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
+Mathwright это движок на Rust, который разбирает TeX, AST JSON, MathML Core или UnicodeMath в канонический Math IR, выполняет layout по OpenType MATH в независимую от устройства **Scene** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
@@ -21,7 +21,7 @@ Mathwright это движок на Rust, который разбирает TeX,
 ## Зачем
 
 - **Четыре входа, один IR**: TeX, AST JSON, MathML Core и UnicodeMath делят один канонический Math IR и общий conformance-корпус с явными потерями и стабильными ошибками.
-- **Один layout, много целей**: layout один раз собирает Scene v1, а SVG, PNG, векторный PDF, команды Canvas и MathML используют один результат.
+- **Один layout, много целей**: layout один раз собирает Scene, а SVG, PNG, векторный PDF, команды Canvas и MathML используют один результат.
 - **Настоящая OpenType MATH**: высота оси, толщина линеек, масштаб скриптов, варианты глифов, сборки и italic corrections берутся из таблицы `MATH` выбранного шрифта в рантайме.
 - **Детерминизм по построению**: одинаковый TeX и одинаковые шрифты дают побайтово одинаковую postcard-Scene на любой платформе и архитектуре.
 - **Векторный вывод без подстановки шрифтов**: SVG и PDF содержат только пути, без встроенных шрифтов и текстовых объектов, поэтому просмотрщик не заменит глифы.
@@ -31,14 +31,14 @@ Mathwright это движок на Rust, который разбирает TeX,
 
 ## Конвейер
 
-Layout читает таблицу OpenType `MATH` шрифта и записывает Scene v1 в `em`, а рендереры применяют только масштаб, цвет и параметры бэкенда.
+Layout читает таблицу OpenType `MATH` шрифта и записывает Scene в `em`, а рендереры применяют только масштаб, цвет и параметры бэкенда.
 
 ```mermaid
 flowchart LR
     Inputs["TeX, AST JSON, MathML, UnicodeMath"] --> Frontends["Входные фронтенды"]
     Frontends --> IR["Канонический Math IR"]
     IR --> Layout["Layout и OpenType MATH"]
-    Layout --> Scene["Scene v1 в em"]
+    Layout --> Scene["Scene в em"]
     Layout --> Model["Виртуальная модель и метрики"]
     Scene --> SVG["SVG"]
     Scene --> PNG["PNG и RGBA"]
@@ -102,7 +102,7 @@ Workspace держит каждую поверхность в отдельном
 | Node.js N-API | `mathwright-node` | Нативный addon, npm-метаданные, TypeScript-декларации |
 | Math IR | `mathwright-ir` | `MathIrDocument`, валидация, JSON-схема |
 | Виртуальная модель | `mathwright-model` | `VirtualModel`, метрики шрифтов и покрытие |
-| Scene v1 | `mathwright-scene` | внутренний display list layout, postcard (`MWSC`) или JSON |
+| Scene | `mathwright-scene` | внутренний display list layout, postcard (`MWSC`) или JSON |
 | SVG | `mathwright-svg` | `render_scene` с `SvgBackend`, флаг CLI `--svg` |
 | RGBA и PNG | `mathwright-raster` | `RasterBackend`, `encode_png`, флаг CLI `--png` |
 | Векторный PDF | `mathwright-pdf` | `render_pdf`, флаг CLI `--pdf` |

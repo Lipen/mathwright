@@ -119,7 +119,6 @@ impl Layout<'_> {
                             ],
                             thickness,
                             ctx.color,
-                            Color::BLACK,
                         ));
                         ascent = ascent.max(top + 0.18 * size);
                     }
@@ -148,7 +147,6 @@ impl Layout<'_> {
                             ],
                             thickness,
                             ctx.color,
-                            Color::BLACK,
                         ));
                         ascent = ascent.max(top + 0.18 * size);
                     }
@@ -203,14 +201,7 @@ impl Layout<'_> {
             }
             AccentKind::Vec => {
                 let half = (0.08 * size).max((0.16 * size).min(base.width * 0.18));
-                items.push(line_stroke(
-                    0.0,
-                    base.width,
-                    top,
-                    thickness,
-                    ctx.color,
-                    Color::BLACK,
-                ));
+                items.push(line_stroke(0.0, base.width, top, thickness, ctx.color));
                 items.push(stroke_item(
                     vec![
                         PathCmd::M(base.width - half, top + half * 0.7),
@@ -219,7 +210,6 @@ impl Layout<'_> {
                     ],
                     thickness,
                     ctx.color,
-                    Color::BLACK,
                 ));
                 ascent = ascent.max(top + half * 0.8);
             }
@@ -324,7 +314,6 @@ impl Layout<'_> {
             ],
             thickness,
             ctx.color,
-            Color::BLACK,
         ));
     }
 
@@ -338,14 +327,7 @@ impl Layout<'_> {
         ctx: &BuildCtx,
     ) {
         let half = (0.08 * size).max((0.16 * size).min(base.width * 0.18));
-        items.push(line_stroke(
-            0.0,
-            base.width,
-            top,
-            thickness,
-            ctx.color,
-            Color::BLACK,
-        ));
+        items.push(line_stroke(0.0, base.width, top, thickness, ctx.color));
         items.push(stroke_item(
             vec![
                 PathCmd::M(base.width - half, top + half * 0.7),
@@ -354,7 +336,6 @@ impl Layout<'_> {
             ],
             thickness,
             ctx.color,
-            Color::BLACK,
         ));
     }
 
@@ -368,14 +349,7 @@ impl Layout<'_> {
     ) {
         let size = ctx.scale;
         let thickness = 0.06 * size;
-        items.push(line_stroke(
-            0.0,
-            base.width,
-            top,
-            thickness,
-            ctx.color,
-            Color::BLACK,
-        ));
+        items.push(line_stroke(0.0, base.width, top, thickness, ctx.color));
         let head = (0.12 * size).max((0.16 * size).min(base.width * 0.14));
         if matches!(character, '\u{2192}' | '\u{2194}') {
             items.push(stroke_item(
@@ -386,7 +360,6 @@ impl Layout<'_> {
                 ],
                 thickness,
                 ctx.color,
-                Color::BLACK,
             ));
         }
         if matches!(character, '\u{2190}' | '\u{2194}') {
@@ -398,7 +371,6 @@ impl Layout<'_> {
                 ],
                 thickness,
                 ctx.color,
-                Color::BLACK,
             ));
         }
     }
@@ -498,7 +470,7 @@ impl Layout<'_> {
             PathCmd::C([w * 0.74, y_outer, w * 0.86, y_outer, w, y_edge]),
         ];
         let mut items = super::shifted(content, pad, 0.0);
-        items.push(stroke_item(d, 0.06 * size, ctx.color, Color::BLACK));
+        items.push(stroke_item(d, 0.06 * size, ctx.color));
         super::Box {
             width,
             advance: Some(width),

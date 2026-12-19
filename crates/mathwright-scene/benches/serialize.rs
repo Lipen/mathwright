@@ -38,7 +38,7 @@ fn sample_scene(glyphs: usize) -> Scene {
         fill: None,
         stroke: Some(Stroke {
             width: 0.06,
-            color: Color::BLACK,
+            color: Some(Color::BLACK),
         }),
     }));
     let len = items.len();

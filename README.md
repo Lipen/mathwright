@@ -10,7 +10,7 @@
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **Math in, deterministic Scene out.**
-Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath into canonical Math IR, lays it out with OpenType MATH into a device-independent **Scene v1** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
+Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath into canonical Math IR, lays it out with OpenType MATH into a device-independent **Scene** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/formula-dark.svg">
@@ -22,7 +22,7 @@ Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath
 
 - **Four inputs, one IR**: TeX, AST JSON, MathML Core and UnicodeMath share one canonical Math IR and one conformance corpus, with explicit losses and stable errors.
 - **Embeddable anywhere**: Rust, C ABI, CLI, WASI, browser WASM, Node.js WASM, Node.js N-API and OpenHarmony N-API share the same engine and error codes.
-- **One layout, every target**: layout emits Scene v1 once, and SVG, PNG, vector PDF, Canvas commands and MathML all consume the same result.
+- **One layout, every target**: layout emits one Scene, and SVG, PNG, vector PDF, Canvas commands and MathML all consume the same result.
 - **Real OpenType MATH**: axis height, rule thickness, script scaling, glyph variants, assemblies and italic corrections come from the registered font at runtime.
 - **Deterministic by construction**: equal TeX input and fonts produce bit-identical postcard Scene bytes on every platform and architecture.
 - **Path-only vector output**: SVG and PDF embed no fonts and no text objects, so viewers cannot substitute glyphs.
@@ -32,14 +32,14 @@ Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath
 
 ## Pipeline
 
-Layout reads the font's OpenType `MATH` table and writes Scene v1 in `em`, while renderers only apply scale, color and backend-specific options.
+Layout reads the font's OpenType `MATH` table and writes Scene in `em`, while renderers only apply scale, color and backend-specific options.
 
 ```mermaid
 flowchart LR
     Inputs["TeX, AST JSON, MathML, UnicodeMath"] --> Frontends["Input frontends"]
     Frontends --> IR["Canonical Math IR"]
     IR --> Layout["Layout + OpenType MATH"]
-    Layout --> Scene["Scene v1 in em"]
+    Layout --> Scene["Scene in em"]
     Layout --> Model["Virtual model and metrics"]
     Scene --> SVG["SVG"]
     Scene --> PNG["PNG / RGBA"]
@@ -103,7 +103,7 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 | Node.js N-API | `mathwright-node` | Native addon, npm metadata, TypeScript declarations |
 | Math IR | `mathwright-ir` | `MathIrDocument`, validation, JSON schema |
 | Virtual model | `mathwright-model` | `VirtualModel`, font metrics and coverage |
-| Scene v1 | `mathwright-scene` | internal layout display list, postcard (`MWSC`) or JSON |
+| Scene | `mathwright-scene` | internal layout display list, postcard (`MWSC`) or JSON |
 | SVG | `mathwright-svg` | `render_scene` with `SvgBackend`, CLI `--svg` |
 | RGBA and PNG | `mathwright-raster` | `RasterBackend`, `encode_png`, CLI `--png` |
 | Vector PDF | `mathwright-pdf` | `render_pdf`, CLI `--pdf` |

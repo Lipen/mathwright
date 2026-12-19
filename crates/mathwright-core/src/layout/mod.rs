@@ -27,7 +27,7 @@ use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 
 /// Version of the visual layout rules, bumped on any visible layout change.
-pub const LAYOUT_VERSION: u32 = 1;
+pub const LAYOUT_VERSION: u32 = 2;
 
 /// Output of a layout pass.
 #[derive(Clone, Debug, PartialEq)]
@@ -685,36 +685,16 @@ pub(crate) fn shift_cmds(cmds: &[PathCmd], dx: f64, dy: f64) -> Vec<PathCmd> {
         .collect()
 }
 
-pub(crate) fn stroke_item(
-    cmds: Vec<PathCmd>,
-    width: f64,
-    color: Option<Color>,
-    fallback: Color,
-) -> SceneItem {
+pub(crate) fn stroke_item(cmds: Vec<PathCmd>, width: f64, color: Option<Color>) -> SceneItem {
     SceneItem::Path(PathItem {
         cmds,
         fill: None,
-        stroke: Some(Stroke {
-            width,
-            color: color.unwrap_or(fallback),
-        }),
+        stroke: Some(Stroke { width, color }),
     })
 }
 
-pub(crate) fn line_stroke(
-    x1: f64,
-    x2: f64,
-    y: f64,
-    width: f64,
-    color: Option<Color>,
-    fallback: Color,
-) -> SceneItem {
-    stroke_item(
-        vec![PathCmd::M(x1, y), PathCmd::L(x2, y)],
-        width,
-        color,
-        fallback,
-    )
+pub(crate) fn line_stroke(x1: f64, x2: f64, y: f64, width: f64, color: Option<Color>) -> SceneItem {
+    stroke_item(vec![PathCmd::M(x1, y), PathCmd::L(x2, y)], width, color)
 }
 
 /// Horizontal row with uniform gaps.

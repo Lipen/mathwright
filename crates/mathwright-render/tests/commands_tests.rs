@@ -61,7 +61,7 @@ fn stroke_paths_keep_stroke_width_in_pixels() {
         .unwrap();
     let opts = RenderOptions {
         px_per_em: 10.0,
-        default_color: Color::BLACK,
+        default_color: Color::rgb(0x11, 0x22, 0x33),
         viewport: None,
     };
     let commands = scene_to_commands(&output.scene, engine.fonts(), &opts).unwrap();
@@ -78,6 +78,7 @@ fn stroke_paths_keep_stroke_width_in_pixels() {
         .unwrap();
     let width = stroke_item.stroke_width.unwrap();
     assert!(width > 0.2 && width < 2.0, "stroke width = {width}");
+    assert_eq!(stroke_item.stroke.as_deref(), Some("#112233"));
 }
 
 #[test]

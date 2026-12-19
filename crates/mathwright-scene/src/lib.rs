@@ -23,7 +23,7 @@ use std::sync::Arc;
 pub const SCENE_MAGIC: [u8; 4] = *b"MWSC";
 
 /// Current Scene schema version.
-pub const SCENE_FORMAT_VERSION: u32 = 1;
+pub const SCENE_FORMAT_VERSION: u32 = 2;
 
 /// Opaque font identifier assigned by the owning engine's font set.
 pub type FontId = u32;
@@ -369,8 +369,8 @@ impl PathCmd {
 pub struct Stroke {
     /// Stroke width in `em`.
     pub width: f64,
-    /// Stroke color.
-    pub color: Color,
+    /// Explicit stroke color, where `None` means the backend default or inherited color.
+    pub color: Option<Color>,
 }
 
 /// Semantic grouping of a contiguous item range.
@@ -501,14 +501,79 @@ mod wire {
         Ok(scene)
     }
 
+    #[derive(serde::Deserialize)]
+    struct SceneV1 {
+        version: u32,
+        width: f64,
+        ascent: f64,
+        descent: f64,
+        items: Vec<SceneItemV1>,
+        groups: Vec<SceneGroup>,
+    }
+
+    #[derive(serde::Deserialize)]
+    enum SceneItemV1 {
+        Glyph(GlyphItem),
+        Rule(RuleItem),
+        Path(PathItemV1),
+    }
+
+    #[derive(serde::Deserialize)]
+    struct PathItemV1 {
+        cmds: Vec<PathCmd>,
+        fill: Option<Color>,
+        stroke: Option<StrokeV1>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct StrokeV1 {
+        width: f64,
+        color: Color,
+    }
+
+    fn upgrade_v1(payload: &[u8]) -> Result<Vec<u8>, SceneError> {
+        let legacy: SceneV1 = postcard::from_bytes(payload)
+            .map_err(|error| SceneError::new(format!("postcard v1 decode: {error}")))?;
+        if legacy.version != 1 {
+            return Err(SceneError::new(format!(
+                "scene v1 payload declares version {}",
+                legacy.version
+            )));
+        }
+        let items = legacy
+            .items
+            .into_iter()
+            .map(|item| match item {
+                SceneItemV1::Glyph(glyph) => SceneItem::Glyph(glyph),
+                SceneItemV1::Rule(rule) => SceneItem::Rule(rule),
+                SceneItemV1::Path(path) => SceneItem::Path(PathItem {
+                    cmds: path.cmds,
+                    fill: path.fill,
+                    stroke: path.stroke.map(|stroke| Stroke {
+                        width: stroke.width,
+                        color: Some(stroke.color),
+                    }),
+                }),
+            })
+            .collect();
+        let scene = Scene {
+            version: SCENE_FORMAT_VERSION,
+            width: legacy.width,
+            ascent: legacy.ascent,
+            descent: legacy.descent,
+            items,
+            groups: legacy.groups,
+        };
+        postcard::to_allocvec(&scene)
+            .map_err(|error| SceneError::new(format!("postcard v2 encode: {error}")))
+    }
+
     /// Upgrades a postcard payload from `version` to [`SCENE_FORMAT_VERSION`].
-    ///
-    /// Version 1 is current, so the payload is returned unchanged. Future incompatible schema
-    /// versions add conversion steps here.
     pub fn upgrade(payload: &[u8], version: u32) -> Result<Vec<u8>, SceneError> {
         match version {
             0 => Err(SceneError::new("unsupported scene version 0")),
-            1 => Ok(payload.to_vec()),
+            1 => upgrade_v1(payload),
+            2 => Ok(payload.to_vec()),
             other => Err(SceneError::new(format!(
                 "unsupported future scene version {other}"
             ))),
@@ -557,7 +622,7 @@ mod tests {
                     fill: Some(Color::BLACK),
                     stroke: Some(Stroke {
                         width: 0.06,
-                        color: Color::rgba(0, 0, 0, 128),
+                        color: Some(Color::rgba(0, 0, 0, 128)),
                     }),
                 }),
             ],
@@ -581,7 +646,7 @@ mod tests {
         let scene = sample_scene();
         let bytes = serialize(&scene, SceneFormat::Postcard).unwrap();
         assert_eq!(&bytes[0..4], b"MWSC");
-        assert_eq!(&bytes[4..8], &1u32.to_le_bytes());
+        assert_eq!(&bytes[4..8], &SCENE_FORMAT_VERSION.to_le_bytes());
         let decoded = deserialize(&bytes).unwrap();
         assert_eq!(decoded, scene);
         let bytes_again = serialize(&decoded, SceneFormat::Postcard).unwrap();
@@ -626,6 +691,70 @@ mod tests {
         let mut scene = sample_scene();
         scene.groups[0].range = 0..10;
         assert!(scene.validate().is_err());
+    }
+
+    #[derive(serde::Serialize)]
+    struct LegacyStroke {
+        width: f64,
+        color: Color,
+    }
+
+    #[derive(serde::Serialize)]
+    struct LegacyPathItem {
+        cmds: Vec<PathCmd>,
+        fill: Option<Color>,
+        stroke: Option<LegacyStroke>,
+    }
+
+    #[derive(serde::Serialize)]
+    #[allow(dead_code)]
+    enum LegacySceneItem {
+        Glyph(GlyphItem),
+        Rule(RuleItem),
+        Path(LegacyPathItem),
+    }
+
+    #[derive(serde::Serialize)]
+    struct LegacyScene {
+        version: u32,
+        width: f64,
+        ascent: f64,
+        descent: f64,
+        items: Vec<LegacySceneItem>,
+        groups: Vec<SceneGroup>,
+    }
+
+    #[test]
+    fn upgrades_v1_scene_stroke_colors() {
+        let legacy = LegacyScene {
+            version: 1,
+            width: 1.0,
+            ascent: 1.0,
+            descent: 0.0,
+            items: vec![LegacySceneItem::Path(LegacyPathItem {
+                cmds: vec![PathCmd::M(0.0, 0.0), PathCmd::L(1.0, 1.0)],
+                fill: None,
+                stroke: Some(LegacyStroke {
+                    width: 0.1,
+                    color: Color::BLACK,
+                }),
+            })],
+            groups: Vec::new(),
+        };
+        let payload = postcard::to_allocvec(&legacy).unwrap();
+        let mut bytes = Vec::from(SCENE_MAGIC);
+        bytes.extend_from_slice(&1u32.to_le_bytes());
+        bytes.extend_from_slice(&payload);
+        let scene = deserialize(&bytes).unwrap();
+        assert_eq!(scene.version, SCENE_FORMAT_VERSION);
+        match &scene.items[0] {
+            SceneItem::Path(path) => {
+                let stroke = path.stroke.as_ref().unwrap();
+                assert_eq!(stroke.width, 0.1);
+                assert_eq!(stroke.color, Some(Color::BLACK));
+            }
+            _ => panic!("expected path item"),
+        }
     }
 
     #[test]

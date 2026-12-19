@@ -206,7 +206,7 @@ pub fn scene_to_commands(
                 let fill: Option<String> = path.fill.map(|color: Color| color.to_css_hex());
                 let (stroke, stroke_width) = match path.stroke {
                     Some(style) => (
-                        Some(style.color.to_css_hex()),
+                        Some(style.color.unwrap_or(opts.default_color).to_css_hex()),
                         Some(style.width * px_per_em),
                     ),
                     None => (None, None),

@@ -238,3 +238,55 @@ fn premultiplied_output_and_png_encoding() {
     let png = encode_png(&straight).unwrap();
     assert_eq!(&png[..8], &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
 }
+
+#[test]
+fn stroked_path_without_color_uses_render_default() {
+    use mathwright_scene::{
+        GroupKind, PathCmd, PathItem, SCENE_FORMAT_VERSION, Scene, SceneGroup, SceneItem, Stroke,
+    };
+
+    let scene = Scene {
+        version: SCENE_FORMAT_VERSION,
+        width: 1.0,
+        ascent: 1.0,
+        descent: 0.0,
+        items: vec![SceneItem::Path(PathItem {
+            cmds: vec![PathCmd::M(0.0, 0.5), PathCmd::L(1.0, 0.5)],
+            fill: None,
+            stroke: Some(Stroke {
+                width: 0.5,
+                color: None,
+            }),
+        })],
+        groups: vec![SceneGroup {
+            range: 0..1,
+            kind: GroupKind::Row,
+            tex: None,
+        }],
+    };
+    let fonts = mathwright_font::FontSet::new();
+    let opts = RenderOptions {
+        px_per_em: 10.0,
+        default_color: Color::rgb(0, 200, 0),
+        viewport: None,
+    };
+    let image = render_scene(
+        &scene,
+        &fonts,
+        RasterBackend::new(RasterOptions::default()),
+        &opts,
+    )
+    .unwrap();
+    let painted = image
+        .data
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .find(|pixel| pixel[3] > 0)
+        .unwrap();
+    assert!(painted[1] > 100, "green channel = {}", painted[1]);
+    assert!(
+        painted[0] < 20 && painted[2] < 20,
+        "unexpected stroke color {painted:?}"
+    );
+}

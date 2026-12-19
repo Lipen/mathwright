@@ -33,6 +33,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Scene format version 2 makes `Stroke.color` optional so stroked paths inherit the host default or `currentColor` instead of hardcoding black.
+- Layout version 2 reflects the Scene stroke color change, and v1 postcard payloads are upgraded on decode.
 - The facade re-exports the leaf `Color` value type for constructing `RenderOptions` without exposing Scene types.
 - `FontMetricsEntry.fingerprint` is now a lowercase hex string so metrics stay JSON and JavaScript safe.
 - TeX parsing now lives in `mathwright-input` and produces canonical Math IR before layout, and the TeX-oriented expression tree remains internal to the TeX frontend.

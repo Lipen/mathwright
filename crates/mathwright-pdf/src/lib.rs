@@ -366,8 +366,9 @@ impl RenderBackend for PdfBackend {
             self.content.push_str("f\nQ\n");
         }
         if let Some(stroke) = item.stroke {
+            let color = stroke.color.unwrap_or(self.options.default_color);
             self.content.push_str("q\n");
-            self.emit_state(None, Some(stroke.color));
+            self.emit_state(None, Some(color));
             let _ = writeln!(self.content, "{} w", self.fmt(stroke.width * scale));
             self.content.push_str("1 J\n1 j\n");
             self.emit_path_scaled(&item.cmds, scale);
@@ -615,7 +616,7 @@ mod tests {
                     fill: None,
                     stroke: Some(Stroke {
                         width: 0.1,
-                        color: Color::rgba(0xAA, 0x00, 0x00, 0x80),
+                        color: Some(Color::rgba(0xAA, 0x00, 0x00, 0x80)),
                     }),
                 }),
             ]),

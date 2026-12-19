@@ -258,7 +258,7 @@ impl RenderBackend for SvgBackend {
         if let Some(stroke) = item.stroke {
             attrs.push_str(&format!(
                 " stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"",
-                stroke.color.to_css_hex(),
+                self.fill_color(stroke.color),
                 self.fmt(stroke.width * px_per_em)
             ));
         }
@@ -348,7 +348,7 @@ mod tests {
                 fill: None,
                 stroke: Some(Stroke {
                     width: 0.1,
-                    color: Color::rgb(0xAA, 0x00, 0x00),
+                    color: Some(Color::rgb(0xAA, 0x00, 0x00)),
                 }),
             }),
         ]);
@@ -363,6 +363,28 @@ mod tests {
         assert!(svg.contains("M0 10 L10 0"));
         assert!(svg.contains("Q2 8 5 5"));
         assert!(svg.contains("Z"));
+    }
+
+    #[test]
+    fn stroked_path_without_color_inherits_or_uses_default() {
+        let scene = base_scene(vec![SceneItem::Path(PathItem {
+            cmds: vec![PathCmd::M(0.0, 0.0), PathCmd::L(1.0, 1.0)],
+            fill: None,
+            stroke: Some(Stroke {
+                width: 0.1,
+                color: None,
+            }),
+        })]);
+        let inherited = render(&scene, SvgOptions::default());
+        assert!(inherited.contains("stroke=\"currentColor\""));
+        let explicit = render(
+            &scene,
+            SvgOptions {
+                inherit_color: false,
+                ..SvgOptions::default()
+            },
+        );
+        assert!(explicit.contains("stroke=\"#112233\""));
     }
 
     #[test]

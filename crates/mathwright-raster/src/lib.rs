@@ -124,6 +124,7 @@ impl RasterBackend {
         stroke: Option<mathwright_scene::Stroke>,
         stroke_width: f32,
     ) {
+        let default_color = self.opts.default_color;
         let Some(pixmap) = self.pixmap.as_mut() else {
             return;
         };
@@ -138,7 +139,7 @@ impl RasterBackend {
             );
         }
         if let Some(stroke) = stroke {
-            let paint = Self::paint(stroke.color);
+            let paint = Self::paint(stroke.color.unwrap_or(default_color));
             let style = Stroke {
                 width: stroke_width.max(0.0),
                 line_cap: LineCap::Round,

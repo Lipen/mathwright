@@ -7,8 +7,10 @@ Extents satisfy `width >= 0`, `ascent >= 0` and `descent >= 0`.
 
 ## Schema version
 
-`SCENE_FORMAT_VERSION` is `1` and is stored in `Scene.version`.
+`SCENE_FORMAT_VERSION` is `2` and is stored in `Scene.version`.
 Every serialized Scene carries the version so readers can reject incompatible data.
+Postcard payloads from version 1 are upgraded on decode by materializing explicit stroke colors.
+JSON scenes do not carry legacy migration and must use the current version.
 
 ## Structs and enums
 
@@ -18,7 +20,7 @@ Every serialized Scene carries the version so readers can reject incompatible da
 | `GlyphItem` | `font: FontId`, `glyph: u32`, `x`, `y`, `size: f64`, `color: Option<Color>` |
 | `RuleItem` | `x`, `y_top`, `width`, `thickness: f64`, `color: Option<Color>` |
 | `PathItem` | `cmds: Vec<PathCmd>`, `fill: Option<Color>`, `stroke: Option<Stroke>` |
-| `Stroke` | `width: f64`, `color: Color` |
+| `Stroke` | `width: f64`, `color: Option<Color>` |
 | `SceneGroup` | `range: Range<usize>`, `kind: GroupKind`, `tex: Option<Arc<str>>` |
 | `Color` | `r`, `g`, `b`, `a: u8` |
 
@@ -26,7 +28,8 @@ Every serialized Scene carries the version so readers can reject incompatible da
 `GlyphItem.y` is the baseline position in `em`, with y pointing down.
 `GlyphItem.size` is the glyph em size, normally `1.0` with script levels smaller than `1.0`.
 `RuleItem.y_top` is the top edge and the rule extends downward by `thickness`.
-A `None` color means the renderer's `default_color`.
+A `None` color means the renderer's `default_color`, or `currentColor` for SVG when `inherit_color` is enabled.
+For a stroked path with `color: None`, SVG emits `currentColor` when `inherit_color` is enabled and otherwise uses `RenderOptions.default_color`.
 
 ## Paint items
 
