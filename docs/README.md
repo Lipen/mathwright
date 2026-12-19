@@ -1,7 +1,7 @@
 # Mathwright documentation
 
 This directory follows the Diátaxis documentation system.
-Open the [visual landing page](index.html) for capabilities, rendered examples and quick links.
+Open the [visual landing page](index.md) for capabilities, rendered examples and quick links.
 
 ## Start here
 

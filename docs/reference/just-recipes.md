@@ -61,6 +61,14 @@ TeX containing single quotes such as primes is safe without escaping.
 | `just viewer` | Run the desktop viewer |
 | `just viewer-check` | Compile-check the desktop viewer |
 
+## Docs
+
+| Recipe | Purpose |
+|---|---|
+| `just docs-build` | Build the Zensical site into `site/` in strict mode |
+| `just docs-serve` | Serve docs on a free loopback port |
+| `just docs` | Shortcut for `docs-serve` |
+
 ## FFI
 
 | Recipe | Purpose |

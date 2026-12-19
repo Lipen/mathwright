@@ -102,6 +102,15 @@ cargo fuzz run fuzz_scene
 
 Fuzz targets must never panic and must return structured errors for invalid input.
 
+## Check the documentation site
+
+```sh
+just docs-build
+```
+
+The command runs Zensical with strict mode and writes the static site into `site/`.
+Open the site locally with `just docs-serve`, which binds a free loopback port.
+
 ## Check the C ABI smoke
 
 ```sh

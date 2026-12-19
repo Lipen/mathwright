@@ -173,6 +173,20 @@ web-stage: web-build
 web-demo port="0": web-stage
     uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
+# Build the Zensical documentation site into site/.
+[group('docs')]
+docs-build:
+    uvx --from 'zensical==0.1.7' zensical build --clean --strict
+
+# Serve the documentation site on a free loopback port.
+[group('docs')]
+docs-serve:
+    uvx --from 'zensical==0.1.7' zensical serve --dev-addr 127.0.0.1:0
+
+# Build and serve the documentation site.
+[group('docs')]
+docs: docs-serve
+
 # Run the desktop viewer.
 [group('desktop')]
 viewer:
