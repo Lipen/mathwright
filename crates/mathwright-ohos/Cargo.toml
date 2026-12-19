@@ -1,0 +1,25 @@
+[package]
+name = "mathwright-ohos"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "OpenHarmony N-API adapter for Mathwright"
+
+[lib]
+name = "mathwright_ohos"
+crate-type = ["cdylib"]
+
+[dependencies]
+mathwright-core = { workspace = true }
+mathwright-font = { workspace = true }
+mathwright-render = { workspace = true }
+mathwright-scene = { workspace = true }
+mathwright-svg = { workspace = true }
+mathwright-raster = { workspace = true, features = ["png"] }
+napi-ohos = { workspace = true }
+napi-derive-ohos = { workspace = true }
+serde = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,22 @@
+[package]
+name = "mathwright-scene"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Scene v1 — device-independent math layout contract"
+
+[features]
+default = ["serde"]
+serde = ["dep:serde", "dep:serde_json", "dep:postcard"]
+
+[dependencies]
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+postcard = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

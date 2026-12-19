@@ -1,0 +1,18 @@
+[package]
+name = "mathwright-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "TeX parser, Expr IR, layout engine and Engine facade for Mathwright"
+
+[dependencies]
+mathwright-font = { workspace = true }
+mathwright-scene = { workspace = true }
+
+[dev-dependencies]
+insta = { workspace = true }
+proptest = { workspace = true }
+
+[lints]
+workspace = true

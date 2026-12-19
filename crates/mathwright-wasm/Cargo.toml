@@ -1,0 +1,27 @@
+[package]
+name = "mathwright-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "WASM adapter for Mathwright"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mathwright-core = { workspace = true }
+mathwright-font = { workspace = true }
+mathwright-render = { workspace = true }
+mathwright-scene = { workspace = true }
+mathwright-svg = { workspace = true }
+mathwright-raster = { workspace = true }
+wasm-bindgen = { workspace = true }
+serde-wasm-bindgen = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
+
+[lints]
+workspace = true

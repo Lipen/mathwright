@@ -1,0 +1,20 @@
+[package]
+name = "mathwright-raster"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "tiny-skia raster backend for Mathwright"
+
+[features]
+default = []
+png = ["dep:png"]
+
+[dependencies]
+mathwright-render = { workspace = true }
+mathwright-scene = { workspace = true }
+tiny-skia = { workspace = true }
+png = { workspace = true, optional = true }
+
+[lints]
+workspace = true

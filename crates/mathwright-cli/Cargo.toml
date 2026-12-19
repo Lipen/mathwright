@@ -1,0 +1,32 @@
+[package]
+name = "mathwright-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "CLI for Mathwright: render, golden, verify-font, corpus"
+
+[features]
+default = []
+bundled-lm-math = ["mathwright-font/bundled-lm-math"]
+
+[dependencies]
+mathwright = { path = "../..", features = ["svg", "raster"] }
+mathwright-core = { workspace = true }
+mathwright-font = { workspace = true }
+mathwright-render = { workspace = true }
+mathwright-scene = { workspace = true }
+mathwright-svg = { workspace = true }
+mathwright-raster = { workspace = true, features = ["png"] }
+clap = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+postcard = { workspace = true }
+insta = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true
