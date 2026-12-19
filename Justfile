@@ -212,40 +212,11 @@ npm-check:
 
 # Bump workspace versions, internal dependency versions and Cargo.lock.
 [group('publish')]
+[positional-arguments]
 bump version:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [[ ! "{{ version }}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "version must have X.Y.Z form: {{ version }}" >&2
-        exit 1
-    fi
-    old=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "mathwright") | .version')
-    if [[ "{{ version }}" == "$old" ]]; then
-        echo "workspace version is already $old" >&2
-        exit 1
-    fi
-    perl -0pi -e 's/(\[workspace\.package\]\nversion = ")[^"]+(")/${1}{{ version }}$2/' Cargo.toml
-    perl -0pi -e 's/(mathwright(?:-[a-z]+)?\s*=\s*\{[^}\n]*\bversion\s*=\s*")[^"]+(")/${1}{{ version }}$2/g' Cargo.toml crates/*/Cargo.toml
-    perl -pi -e 's/in active [0-9]+\.[0-9]+\.[0-9]+ development/in active {{ version }} development/' README.md
-    perl -pi -e 's/версии [0-9]+\.[0-9]+\.[0-9]+\./версии {{ version }}./' README.ru.md
-    perl -pi -e 's/Mathwright [0-9]+\.[0-9]+\.[0-9]+ ·/Mathwright {{ version }} ·/' docs/index.md
-    perl -0pi -e 's/(\[package\]\nname = "mathwright-fuzz"\nversion = ")[^"]+(")/${1}{{ version }}$2/' fuzz/Cargo.toml
-    IFS=. read -r major minor patch <<< "{{ version }}"
-    version_code=$((major * 1000000000 + minor * 1000000 + patch * 1000))
-    perl -pi -e 's/"versionName": "[^"]+"/"versionName": "{{ version }}"/' ohos-demo/AppScope/app.json5
-    perl -pi -e "s/\"versionCode\": [0-9]+/\"versionCode\": $version_code/" ohos-demo/AppScope/app.json5
-    perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
-        ohos-demo/entry/oh-package.json5 ohos/oh-package.json5
-    perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
-        crates/mathwright-node/package.json packaging/npm-bridge/package.json
-    perl -pi -e 's/("@mathwright\/core"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
-        packaging/npm-bridge/package.json
-    perl -0pi -e 's/("name": "\@mathwright\/core",\n\s*"version": ")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/g' \
-        crates/mathwright-node/package-lock.json
-    cargo update -w
-    if ! grep -q "^## \[{{ version }}\]" CHANGELOG.md; then
-        echo "warning: CHANGELOG.md has no [{{ version }}] heading" >&2
-    fi
+    exec tools/bump.sh "$1"
 
 # Run a full release after --yes: bump, update changelog, commit, push, wait for CI, tag and publish.
 [group('publish')]
@@ -268,20 +239,7 @@ ci-run ref="master":
 # Trigger CI on master and watch the new run.
 [group('ci')]
 ci:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    before=$(gh run list --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-    gh workflow run ci.yml --ref master
-    for _ in $(seq 1 30); do
-        id=$(gh run list --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-        if [ -n "$id" ] && [ "$id" != "$before" ]; then
-            gh run watch "$id" --exit-status
-            exit $?
-        fi
-        sleep 1
-    done
-    echo "new CI run did not appear" >&2
-    exit 1
+    tools/ci.sh
 
 # List recent CI runs.
 [group('ci')]
