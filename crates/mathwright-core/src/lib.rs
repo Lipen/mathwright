@@ -1,1 +1,16 @@
-//! TeX parser, Expr IR, layout engine and Engine facade.
+//! TeX parser, expression IR, layout engine and [`Engine`] facade.
+
+#![deny(unsafe_code)]
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+
+pub mod ir;
+pub mod limits;
+pub mod parser;
+pub mod vocabulary;
+
+pub use ir::*;
+pub use limits::Limits;
+pub use mathwright_font::{
+    Diagnostic, GlyphRef, LimitKind, MathStyle, MathwrightError, TextStyle, styled_code_point,
+};
+pub use parser::{parse, parse_with_display};

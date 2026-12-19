@@ -1,0 +1,1531 @@
+//! Recursive descent parser for the supported TeX math subset.
+//!
+//! The parser consumes pure TeX math without `$` delimiters and produces the [`Expr`] IR.
+//! Every error carries a byte offset into the original input.
+
+use mathwright_font::{MathStyle, TextStyle};
+use mathwright_scene::Color;
+
+use crate::ir::{
+    AccentKind, Align, AtomClass, DelimSpec, EnvKind, Expr, FracKind, LimitsMode, PhantomMode,
+    SmashMode,
+};
+use crate::limits::Limits;
+use crate::vocabulary;
+use mathwright_font::{LimitKind, MathwrightError};
+
+/// Parses a TeX math string into the expression IR.
+pub fn parse(tex: &str, limits: &Limits) -> Result<Expr, MathwrightError> {
+    parse_with_display(tex, limits, false)
+}
+
+/// Parses a TeX math string with an initial display style flag.
+pub fn parse_with_display(
+    tex: &str,
+    limits: &Limits,
+    display: bool,
+) -> Result<Expr, MathwrightError> {
+    if tex.len() as u64 > limits.max_input_bytes {
+        return Err(MathwrightError::ResourceLimit {
+            kind: LimitKind::InputBytes,
+            limit: limits.max_input_bytes,
+        });
+    }
+    let mut parser = Parser::new(
+        tex,
+        tex,
+        0,
+        limits,
+        ParseCtx {
+            display,
+            script_level: 0,
+        },
+    );
+    let expr = parser.parse_sequence(None, false, true, 0)?;
+    if parser.at < parser.src.len() {
+        let ch = parser.peek().unwrap_or('?');
+        if ch == '}' {
+            return Err(parser.err("unexpected \"}\"", parser.at));
+        }
+        return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
+    }
+    Ok(expr)
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ParseCtx {
+    display: bool,
+    script_level: u8,
+}
+
+#[derive(Debug)]
+struct ParsedAtom {
+    expr: Expr,
+    class: AtomClass,
+}
+
+enum Step {
+    None,
+    Style { display: bool, script_level: u8 },
+    ColorSwitch(Color),
+    Atom(Option<ParsedAtom>),
+}
+
+struct Parser<'a> {
+    full: &'a str,
+    src: &'a str,
+    base: usize,
+    at: usize,
+    limits: &'a Limits,
+    ctx: ParseCtx,
+}
+
+impl<'a> Parser<'a> {
+    fn new(full: &'a str, src: &'a str, base: usize, limits: &'a Limits, ctx: ParseCtx) -> Self {
+        Self {
+            full,
+            src,
+            base,
+            at: 0,
+            limits,
+            ctx,
+        }
+    }
+
+    fn peek(&self) -> Option<char> {
+        self.src[self.at..].chars().next()
+    }
+
+    fn bump(&mut self) -> Option<char> {
+        let ch = self.peek()?;
+        self.at += ch.len_utf8();
+        Some(ch)
+    }
+
+    fn skip_spaces(&mut self) {
+        while let Some(ch) = self.peek() {
+            if ch.is_ascii_whitespace() {
+                self.at += 1;
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn err(&self, message: impl Into<String>, local_at: usize) -> MathwrightError {
+        MathwrightError::parse(message, self.base + local_at, self.full)
+    }
+
+    fn unsupported(&self, command: &str, local_at: usize) -> MathwrightError {
+        MathwrightError::Unsupported {
+            command: command.to_string(),
+            offset: self.base + local_at,
+        }
+    }
+
+    fn resource(&self, kind: LimitKind, limit: u64) -> MathwrightError {
+        MathwrightError::ResourceLimit { kind, limit }
+    }
+
+    fn at_command(&self, name: &str) -> bool {
+        if self.peek() != Some('\\') {
+            return false;
+        }
+        let rest = &self.src[self.at + 1..];
+        if !rest.starts_with(name) {
+            return false;
+        }
+        !matches!(
+            rest[name.len()..].chars().next(),
+            Some(ch) if ch.is_ascii_alphabetic()
+        )
+    }
+
+    fn at_right_command(&self) -> bool {
+        self.at_command("right")
+    }
+
+    fn at_infix_command(&self) -> Option<&'static str> {
+        if self.peek() != Some('\\') {
+            return None;
+        }
+        for name in ["over", "choose", "atop"] {
+            if self.at_command(name) {
+                return Some(match name {
+                    "over" => "over",
+                    "choose" => "choose",
+                    _ => "atop",
+                });
+            }
+        }
+        None
+    }
+
+    fn read_command(&mut self) -> Result<String, MathwrightError> {
+        let start = self.at;
+        if self.bump() != Some('\\') {
+            return Err(self.err("expected command", start));
+        }
+        if self.at >= self.src.len() {
+            return Err(self.err("trailing backslash", start));
+        }
+        let ch = self.peek().unwrap_or('?');
+        if ch.is_ascii_alphabetic() {
+            let begin = self.at;
+            while let Some(next) = self.peek() {
+                if next.is_ascii_alphabetic() {
+                    self.at += 1;
+                } else {
+                    break;
+                }
+            }
+            Ok(self.src[begin..self.at].to_string())
+        } else {
+            self.bump();
+            Ok(ch.to_string())
+        }
+    }
+
+    fn with_ctx<T>(
+        &mut self,
+        ctx: ParseCtx,
+        action: impl FnOnce(&mut Self) -> Result<T, MathwrightError>,
+    ) -> Result<T, MathwrightError> {
+        let saved = self.ctx;
+        self.ctx = ctx;
+        let result = action(self);
+        self.ctx = saved;
+        result
+    }
+
+    fn parse_sequence(
+        &mut self,
+        stop: Option<char>,
+        stop_right: bool,
+        allow_infix: bool,
+        depth: usize,
+    ) -> Result<Expr, MathwrightError> {
+        if depth as u64 > self.limits.max_recursion_depth {
+            return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
+        }
+        let mut atoms: Vec<ParsedAtom> = Vec::new();
+        while self.at < self.src.len() {
+            if stop_right && self.at_right_command() {
+                break;
+            }
+            let Some(ch) = self.peek() else { break };
+            if let Some(stop_ch) = stop
+                && ch == stop_ch
+            {
+                break;
+            }
+            if ch == '}' {
+                return Err(self.err("unexpected \"}\"", self.at));
+            }
+            if ch.is_ascii_whitespace() {
+                self.skip_spaces();
+                continue;
+            }
+            if ch == '^' || ch == '_' {
+                return Err(self.err(format!("\"{ch}\" has no base"), self.at));
+            }
+            if let Some(infix) = self.at_infix_command() {
+                if !allow_infix {
+                    return Err(self.err("only one infix fraction operator per group", self.at));
+                }
+                self.at += 1 + infix.len();
+                settle_bin_classes(&mut atoms);
+                let left = finish_row(std::mem::take(&mut atoms));
+                let right = self.parse_sequence(stop, stop_right, false, depth)?;
+                let kind = match infix {
+                    "over" => FracKind::Above,
+                    "choose" => FracKind::Choose,
+                    _ => FracKind::Atop,
+                };
+                let frac = Expr::Frac {
+                    num: Box::new(left),
+                    den: Box::new(right),
+                    kind,
+                };
+                atoms.push(ParsedAtom {
+                    expr: frac,
+                    class: AtomClass::Inner,
+                });
+                continue;
+            }
+            match self.parse_atom(depth)? {
+                Step::None => continue,
+                Step::Style {
+                    display,
+                    script_level,
+                } => {
+                    let previous = self.ctx;
+                    self.ctx = ParseCtx {
+                        display,
+                        script_level,
+                    };
+                    let rest = self.parse_sequence(stop, stop_right, allow_infix, depth)?;
+                    self.ctx = previous;
+                    atoms.push(ParsedAtom {
+                        expr: Expr::SizeMode {
+                            body: Box::new(rest),
+                            display,
+                            script_level,
+                        },
+                        class: AtomClass::Ord,
+                    });
+                    break;
+                }
+                Step::ColorSwitch(color) => {
+                    let rest = self.parse_sequence(stop, stop_right, allow_infix, depth)?;
+                    let class = rest.class();
+                    atoms.push(ParsedAtom {
+                        expr: Expr::Color {
+                            color,
+                            body: Box::new(rest),
+                        },
+                        class,
+                    });
+                    break;
+                }
+                Step::Atom(None) => continue,
+                Step::Atom(Some(mut atom)) => {
+                    let limits_override = self.read_limits();
+                    let (sup, sub) = self.read_scripts(depth)?;
+                    if sup.is_some() || sub.is_some() {
+                        atom.expr = Expr::Scripts {
+                            base: Box::new(atom.expr),
+                            sup: sup.map(Box::new),
+                            sub: sub.map(Box::new),
+                            limits: limits_override,
+                        };
+                    }
+                    atoms.push(atom);
+                }
+            }
+        }
+        settle_bin_classes(&mut atoms);
+        Ok(finish_row(atoms))
+    }
+
+    fn read_limits(&mut self) -> LimitsMode {
+        let mut mode = LimitsMode::Auto;
+        loop {
+            self.skip_spaces();
+            if self.at_command("limits") {
+                self.at += 7;
+                mode = LimitsMode::Forced;
+                continue;
+            }
+            if self.at_command("nolimits") {
+                self.at += 9;
+                mode = LimitsMode::Suppressed;
+                continue;
+            }
+            return mode;
+        }
+    }
+
+    fn read_scripts(
+        &mut self,
+        depth: usize,
+    ) -> Result<(Option<Expr>, Option<Expr>), MathwrightError> {
+        let mut sup: Option<Expr> = None;
+        let mut sub: Option<Expr> = None;
+        loop {
+            self.skip_spaces();
+            match self.peek() {
+                Some('\'') => {
+                    let mut count = 0usize;
+                    while self.peek() == Some('\'') {
+                        self.bump();
+                        count += 1;
+                    }
+                    let prime = Expr::Symbol {
+                        ch: '′',
+                        class: AtomClass::Ord,
+                        style: MathStyle::Roman,
+                    };
+                    let primes = if count == 1 {
+                        prime
+                    } else {
+                        Expr::Row {
+                            atoms: vec![prime; count],
+                        }
+                    };
+                    sup = Some(match sup {
+                        Some(existing) => Expr::Row {
+                            atoms: vec![existing, primes],
+                        },
+                        None => primes,
+                    });
+                }
+                Some('^') => {
+                    let marker = self.at;
+                    self.bump();
+                    if sup.is_some() {
+                        return Err(self.err("double superscript", marker));
+                    }
+                    sup = Some(self.parse_script_arg(depth + 1)?);
+                }
+                Some('_') => {
+                    let marker = self.at;
+                    self.bump();
+                    if sub.is_some() {
+                        return Err(self.err("double subscript", marker));
+                    }
+                    sub = Some(self.parse_script_arg(depth + 1)?);
+                }
+                _ => break,
+            }
+        }
+        Ok((sup, sub))
+    }
+
+    fn script_ctx(&self) -> ParseCtx {
+        ParseCtx {
+            display: false,
+            script_level: (self.ctx.script_level + 1).min(2),
+        }
+    }
+
+    fn parse_script_arg(&mut self, depth: usize) -> Result<Expr, MathwrightError> {
+        let ctx = self.script_ctx();
+        self.parse_argument(ctx, depth)
+    }
+
+    fn parse_argument(&mut self, ctx: ParseCtx, depth: usize) -> Result<Expr, MathwrightError> {
+        self.skip_spaces();
+        if self.at >= self.src.len() {
+            return Err(self.err("missing argument", self.at));
+        }
+        let ch = self.peek().unwrap_or('?');
+        if ch == '{' {
+            return self.with_ctx(ctx, |parser| parser.parse_group(depth + 1));
+        }
+        if matches!(ch, '}' | '^' | '_' | '&') {
+            return Err(self.err(format!("unexpected \"{ch}\""), self.at));
+        }
+        if ch == '\\' {
+            let start = self.at;
+            return self.with_ctx(ctx, |parser| match parser.parse_atom(depth)? {
+                Step::Atom(Some(atom)) => Ok(atom.expr),
+                Step::Atom(None) | Step::None => Err(parser.err("missing argument", start)),
+                Step::Style { .. } | Step::ColorSwitch(_) => {
+                    Err(parser.err("style command is not an argument", start))
+                }
+            });
+        }
+        self.bump();
+        if !ch.is_ascii() {
+            return Err(self.err(
+                "Unicode input is only supported inside \\text{}",
+                self.at - ch.len_utf8(),
+            ));
+        }
+        Ok(symbol_expr(ch))
+    }
+
+    fn parse_group(&mut self, depth: usize) -> Result<Expr, MathwrightError> {
+        self.skip_spaces();
+        let open_at = self.at;
+        if self.peek() != Some('{') {
+            return Err(self.err("expected \"{\"", self.at));
+        }
+        self.bump();
+        let expr = self.parse_sequence(Some('}'), false, true, depth)?;
+        if self.peek() != Some('}') {
+            return Err(self.err("unclosed \"{\"", open_at));
+        }
+        self.bump();
+        Ok(expr)
+    }
+
+    fn parse_raw_group(&mut self) -> Result<String, MathwrightError> {
+        self.skip_spaces();
+        let open_at = self.at;
+        if self.peek() != Some('{') {
+            return Err(self.err("expected \"{\"", self.at));
+        }
+        self.at += 1;
+        let mut depth = 1i32;
+        let mut out = String::new();
+        while let Some(ch) = self.peek() {
+            self.at += ch.len_utf8();
+            match ch {
+                '\\' => {
+                    let Some(next) = self.peek() else {
+                        return Err(self.err("trailing backslash", self.at));
+                    };
+                    self.at += next.len_utf8();
+                    if "{}%$&_#\\".contains(next) {
+                        out.push(next);
+                    } else {
+                        out.push('\\');
+                        out.push(next);
+                    }
+                }
+                '{' => {
+                    depth += 1;
+                    out.push(ch);
+                }
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Ok(out);
+                    }
+                    out.push(ch);
+                }
+                _ => out.push(ch),
+            }
+        }
+        Err(self.err("unclosed \"{\"", open_at))
+    }
+
+    fn parse_verbatim_group(&mut self) -> Result<String, MathwrightError> {
+        self.skip_spaces();
+        let open_at = self.at;
+        if self.peek() != Some('{') {
+            return Err(self.err("expected \"{\"", self.at));
+        }
+        self.at += 1;
+        let content_start = self.at;
+        let mut depth = 1i32;
+        while let Some(ch) = self.peek() {
+            match ch {
+                '\\' => {
+                    self.at += 1;
+                    if self.at < self.src.len() {
+                        let next = self.peek().unwrap_or(' ');
+                        self.at += next.len_utf8();
+                    }
+                }
+                '{' => {
+                    depth += 1;
+                    self.at += 1;
+                }
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        let value = self.src[content_start..self.at].to_string();
+                        self.at += 1;
+                        return Ok(value);
+                    }
+                    self.at += 1;
+                }
+                _ => self.at += ch.len_utf8(),
+            }
+        }
+        Err(self.err("unclosed \"{\"", open_at))
+    }
+
+    fn read_delimiter(&mut self, command: &str) -> Result<Option<char>, MathwrightError> {
+        self.skip_spaces();
+        let Some(ch) = self.peek() else {
+            return Err(self.err(format!("\\{command} has no delimiter"), self.at));
+        };
+        if ch == '\\' {
+            let start = self.at;
+            let name = self.read_command()?;
+            let Some(symbol) = vocabulary::symbol(&name) else {
+                return Err(self.err(format!("unknown delimiter \\{name}"), start));
+            };
+            let mut chars = symbol.chars();
+            let first = chars
+                .next()
+                .ok_or_else(|| self.err(format!("unknown delimiter \\{name}"), start))?;
+            if chars.next().is_some() {
+                return Err(self.err(format!("unknown delimiter \\{name}"), start));
+            }
+            return Ok(Some(first));
+        }
+        self.bump();
+        if ch == '.' {
+            Ok(None)
+        } else if ch.is_ascii() {
+            Ok(Some(ch))
+        } else {
+            Err(self.err(
+                format!("unknown delimiter \"{ch}\""),
+                self.at - ch.len_utf8(),
+            ))
+        }
+    }
+
+    fn parse_atom(&mut self, depth: usize) -> Result<Step, MathwrightError> {
+        if self.at >= self.src.len() {
+            return Err(self.err("missing atom", self.at));
+        }
+        let ch = self.peek().unwrap_or('?');
+        if ch == '{' {
+            let body = self.parse_group(depth + 1)?;
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: body,
+                class: AtomClass::Ord,
+            })));
+        }
+        if ch == '~' {
+            self.bump();
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::Space { em: 1.0 / 3.0 },
+                class: AtomClass::Ord,
+            })));
+        }
+        if ch == '\\' {
+            return self.parse_command(depth);
+        }
+        if !ch.is_ascii() {
+            return Err(self.err("Unicode input is only supported inside \\text{}", self.at));
+        }
+        self.bump();
+        if matches!(ch, '}' | '^' | '_' | '&' | '\\') {
+            return Err(self.err(format!("unexpected \"{ch}\""), self.at - 1));
+        }
+        let expr = symbol_expr(ch);
+        let class = expr.class();
+        Ok(Step::Atom(Some(ParsedAtom { expr, class })))
+    }
+
+    fn parse_command(&mut self, depth: usize) -> Result<Step, MathwrightError> {
+        let command_start = self.at;
+        let command = self.read_command()?;
+        let command_str = command.as_str();
+        if let Some((display, script_level)) = parse_style_command(command_str, self.ctx) {
+            return Ok(Step::Style {
+                display,
+                script_level,
+            });
+        }
+        if let Some(factor) = vocabulary::spacing_factor(command_str) {
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::Space { em: factor },
+                class: AtomClass::Ord,
+            })));
+        }
+        if command_str == "limits" || command_str == "nolimits" {
+            return Ok(Step::None);
+        }
+        let big = if vocabulary::big_delimiter_scale(command_str).is_some() {
+            Some((command_str.to_string(), None))
+        } else if let Some(base) = command_str
+            .strip_suffix('l')
+            .or_else(|| command_str.strip_suffix('r'))
+            .or_else(|| command_str.strip_suffix('m'))
+        {
+            if vocabulary::big_delimiter_scale(base).is_some() {
+                let modifier = command_str.chars().last();
+                Some((base.to_string(), modifier))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        if let Some((base, modifier)) = big {
+            let Some(delimiter) = self.read_delimiter(&base)? else {
+                return Err(self.err(format!("\\{base} needs a delimiter"), command_start));
+            };
+            let scale = vocabulary::big_delimiter_scale(&base).unwrap_or(1.0);
+            let class = match modifier {
+                Some('l') => AtomClass::Open,
+                Some('r') => AtomClass::Close,
+                Some('m') => AtomClass::Rel,
+                _ => vocabulary::char_class(delimiter),
+            };
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::FixedDelim {
+                    glyph: delimiter,
+                    scale,
+                    class,
+                },
+                class,
+            })));
+        }
+        match command_str {
+            "frac" | "dfrac" | "tfrac" => {
+                let kind = match command_str {
+                    "dfrac" => FracKind::Display,
+                    "tfrac" => FracKind::Text,
+                    _ => FracKind::Normal,
+                };
+                let child = ParseCtx {
+                    display: false,
+                    script_level: self.ctx.script_level,
+                };
+                let num = self.parse_argument(child, depth + 1)?;
+                let den = self.parse_argument(child, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Frac {
+                        num: Box::new(num),
+                        den: Box::new(den),
+                        kind,
+                    },
+                    class: AtomClass::Inner,
+                })));
+            }
+            "binom" | "dbinom" | "tbinom" => {
+                let kind = match command_str {
+                    "dbinom" => FracKind::DisplayBinom,
+                    "tbinom" => FracKind::TextBinom,
+                    _ => FracKind::Binom,
+                };
+                let child = ParseCtx {
+                    display: false,
+                    script_level: self.ctx.script_level,
+                };
+                let num = self.parse_argument(child, depth + 1)?;
+                let den = self.parse_argument(child, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Frac {
+                        num: Box::new(num),
+                        den: Box::new(den),
+                        kind,
+                    },
+                    class: AtomClass::Inner,
+                })));
+            }
+            "sqrt" => {
+                self.skip_spaces();
+                let mut degree: Option<Box<Expr>> = None;
+                if self.peek() == Some('[') {
+                    let open_at = self.at;
+                    self.at += 1;
+                    let degree_ctx = ParseCtx {
+                        display: false,
+                        script_level: (self.ctx.script_level + 1).min(2),
+                    };
+                    let parsed = self.with_ctx(degree_ctx, |parser| {
+                        parser.parse_sequence(Some(']'), false, true, depth + 1)
+                    })?;
+                    if self.peek() != Some(']') {
+                        return Err(self.err("unclosed \"[\"", open_at));
+                    }
+                    self.at += 1;
+                    degree = Some(Box::new(parsed));
+                }
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Radical {
+                        degree,
+                        body: Box::new(body),
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "begin" => {
+                let body = self.parse_environment(depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: body,
+                    class: AtomClass::Ord,
+                })));
+            }
+            "end" => {
+                return Err(self.err("\\end without \\begin", command_start));
+            }
+            "operator" | "operatorname" => {
+                let raw = self.parse_raw_group()?;
+                let name = raw.trim().to_string();
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::OpName {
+                        name,
+                        default_limits: false,
+                        class: AtomClass::Op,
+                    },
+                    class: AtomClass::Op,
+                })));
+            }
+            "text" | "textrm" | "textnormal" | "mbox" | "textup" => {
+                let raw = self.parse_raw_group()?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Text {
+                        value: raw,
+                        style: TextStyle::NORMAL,
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "textbf" => {
+                let raw = self.parse_raw_group()?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Text {
+                        value: raw,
+                        style: TextStyle {
+                            bold: true,
+                            ..TextStyle::NORMAL
+                        },
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "textit" => {
+                let raw = self.parse_raw_group()?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Text {
+                        value: raw,
+                        style: TextStyle {
+                            italic: true,
+                            ..TextStyle::NORMAL
+                        },
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "texttt" => {
+                let raw = self.parse_raw_group()?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Text {
+                        value: raw,
+                        style: TextStyle {
+                            mono: true,
+                            ..TextStyle::NORMAL
+                        },
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "mathrm" | "mathbf" | "mathit" | "mathsf" | "mathtt" | "mathbb" | "mathcal"
+            | "mathscr" | "mathfrak" => {
+                let style = match command_str {
+                    "mathrm" => MathStyle::Roman,
+                    "mathbf" => MathStyle::Bold,
+                    "mathit" => MathStyle::Italic,
+                    "mathsf" => MathStyle::SansSerif,
+                    "mathtt" => MathStyle::Typewriter,
+                    "mathbb" => MathStyle::Blackboard,
+                    "mathfrak" => MathStyle::Fraktur,
+                    _ => MathStyle::Calligraphic,
+                };
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let class = body.class();
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::FontStyle {
+                        body: Box::new(body),
+                        style,
+                    },
+                    class,
+                })));
+            }
+            "left" => {
+                let left = self.read_delimiter("left")?;
+                let body = self.parse_sequence(None, true, true, depth + 1)?;
+                if !self.at_right_command() {
+                    return Err(self.err("\\left has no matching \\right", command_start));
+                }
+                self.read_command()?;
+                let right = self.read_delimiter("right")?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Delim {
+                        left: DelimSpec::auto(left),
+                        body: Box::new(body),
+                        right: DelimSpec::auto(right),
+                    },
+                    class: AtomClass::Inner,
+                })));
+            }
+            "right" => {
+                return Err(self.err("\\right without \\left", command_start));
+            }
+            "overline" => return self.parse_accent(AccentKind::Overline, depth),
+            "underline" => return self.parse_accent(AccentKind::Underline, depth),
+            "bar" => return self.parse_accent(AccentKind::Bar, depth),
+            "vec" => return self.parse_accent(AccentKind::Vec, depth),
+            "dot" => return self.parse_accent(AccentKind::Dot { count: 1 }, depth),
+            "ddot" => return self.parse_accent(AccentKind::Dot { count: 2 }, depth),
+            "dddot" => return self.parse_accent(AccentKind::Dot { count: 3 }, depth),
+            "hat" | "widehat" | "tilde" | "widetilde" | "acute" | "grave" | "breve" | "check"
+            | "mathring" => {
+                let canonical = match command_str {
+                    "widehat" => "hat",
+                    "widetilde" => "tilde",
+                    other => other,
+                };
+                let Some(glyph) = vocabulary::accent_glyph(canonical) else {
+                    return Err(self.unsupported(command_str, command_start));
+                };
+                let wide = matches!(command_str, "widehat" | "widetilde");
+                let kind = if wide {
+                    AccentKind::StretchAbove(glyph)
+                } else {
+                    AccentKind::Above(glyph)
+                };
+                return self.parse_accent(kind, depth);
+            }
+            "overrightarrow" => return self.parse_accent(AccentKind::StretchAbove('→'), depth),
+            "overleftarrow" => return self.parse_accent(AccentKind::StretchAbove('←'), depth),
+            "overleftrightarrow" => {
+                return self.parse_accent(AccentKind::StretchAbove('↔'), depth);
+            }
+            "overbrace" | "underbrace" => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let over = command_str == "overbrace";
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Brace {
+                        body: Box::new(body),
+                        annotation: None,
+                        over,
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "overset" | "underset" | "stackrel" => {
+                let annotation_ctx = ParseCtx {
+                    display: false,
+                    script_level: (self.ctx.script_level + 1).min(2),
+                };
+                let annotation = self.parse_argument(annotation_ctx, depth + 1)?;
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let class = if command_str == "stackrel" {
+                    AtomClass::Rel
+                } else {
+                    AtomClass::Ord
+                };
+                let expr = if command_str == "underset" {
+                    Expr::Underset {
+                        under: Box::new(annotation),
+                        body: Box::new(body),
+                        class,
+                    }
+                } else {
+                    Expr::Overset {
+                        over: Box::new(annotation),
+                        body: Box::new(body),
+                        class,
+                    }
+                };
+                return Ok(Step::Atom(Some(ParsedAtom { expr, class })));
+            }
+            "boxed" => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Boxed {
+                        body: Box::new(body),
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "cancel" => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Cancel {
+                        body: Box::new(body),
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "phantom" | "hphantom" | "vphantom" => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let mode = match command_str {
+                    "hphantom" => PhantomMode::Horizontal,
+                    "vphantom" => PhantomMode::Vertical,
+                    _ => PhantomMode::Full,
+                };
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Phantom {
+                        body: Box::new(body),
+                        mode,
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "smash" => {
+                self.skip_spaces();
+                let mut mode = SmashMode::Both;
+                if self.peek() == Some('[') {
+                    let open_at = self.at;
+                    self.at += 1;
+                    let Some(close) = self.src[self.at..].find(']') else {
+                        return Err(self.err("unclosed \"[\" after \\smash", open_at));
+                    };
+                    let raw = self.src[self.at..self.at + close].trim().to_string();
+                    self.at += close + 1;
+                    mode = match raw.as_str() {
+                        "t" => SmashMode::Top,
+                        "b" => SmashMode::Bottom,
+                        _ => return Err(self.err("\\smash accepts [t] or [b]", open_at)),
+                    };
+                }
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Smash {
+                        body: Box::new(body),
+                        mode,
+                    },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "pmod" => {
+                let inner = self.parse_argument(self.ctx, depth + 1)?;
+                let atoms = vec![
+                    Expr::Space { em: 0.5 },
+                    Expr::Symbol {
+                        ch: '(',
+                        class: AtomClass::Ord,
+                        style: MathStyle::Roman,
+                    },
+                    Expr::OpName {
+                        name: "mod".to_string(),
+                        default_limits: false,
+                        class: AtomClass::Ord,
+                    },
+                    Expr::Space { em: 0.22 },
+                    inner,
+                    Expr::Symbol {
+                        ch: ')',
+                        class: AtomClass::Ord,
+                        style: MathStyle::Roman,
+                    },
+                ];
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Row { atoms },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "bmod" => {
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::OpName {
+                        name: "mod".to_string(),
+                        default_limits: false,
+                        class: AtomClass::Bin,
+                    },
+                    class: AtomClass::Bin,
+                })));
+            }
+            "substack" => {
+                let raw = self.parse_verbatim_group()?;
+                let expr = self.parse_substack_rows(&raw, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Ord,
+                })));
+            }
+            "mathord" | "mathbin" | "mathrel" | "mathopen" | "mathclose" | "mathpunct"
+            | "mathinner" => {
+                let class = match command_str {
+                    "mathord" => AtomClass::Ord,
+                    "mathbin" => AtomClass::Bin,
+                    "mathrel" => AtomClass::Rel,
+                    "mathopen" => AtomClass::Open,
+                    "mathclose" => AtomClass::Close,
+                    "mathpunct" => AtomClass::Punct,
+                    _ => AtomClass::Inner,
+                };
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Class {
+                        class,
+                        body: Box::new(body),
+                    },
+                    class,
+                })));
+            }
+            "color" => {
+                let spec = self.parse_raw_group()?;
+                let Some(color) = vocabulary::parse_color(&spec) else {
+                    return Err(
+                        self.err(format!("unknown color \"{}\"", spec.trim()), command_start)
+                    );
+                };
+                return Ok(Step::ColorSwitch(color));
+            }
+            "textcolor" => {
+                let spec = self.parse_raw_group()?;
+                let Some(color) = vocabulary::parse_color(&spec) else {
+                    return Err(
+                        self.err(format!("unknown color \"{}\"", spec.trim()), command_start)
+                    );
+                };
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let class = body.class();
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: Expr::Color {
+                        color,
+                        body: Box::new(body),
+                    },
+                    class,
+                })));
+            }
+            _ => {}
+        }
+        if vocabulary::is_large_operator(command_str) {
+            let Some(symbol) = vocabulary::symbol(command_str) else {
+                return Err(self.unsupported(command_str, command_start));
+            };
+            let Some(op) = single_char(symbol) else {
+                return Err(self.unsupported(command_str, command_start));
+            };
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::BigOp {
+                    op,
+                    default_limits: true,
+                },
+                class: AtomClass::Op,
+            })));
+        }
+        if let Some(symbol) = vocabulary::integral_operator(command_str) {
+            let Some(op) = single_char(symbol) else {
+                return Err(self.unsupported(command_str, command_start));
+            };
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::BigOp {
+                    op,
+                    default_limits: false,
+                },
+                class: AtomClass::Op,
+            })));
+        }
+        if let Some(text) = vocabulary::limit_operator(command_str) {
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::OpName {
+                    name: text.to_string(),
+                    default_limits: true,
+                    class: AtomClass::Op,
+                },
+                class: AtomClass::Op,
+            })));
+        }
+        if let Some(text) = vocabulary::function_operator(command_str) {
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::OpName {
+                    name: text.to_string(),
+                    default_limits: false,
+                    class: AtomClass::Op,
+                },
+                class: AtomClass::Op,
+            })));
+        }
+        let Some(symbol) = vocabulary::symbol(command_str) else {
+            return Err(self.unsupported(command_str, command_start));
+        };
+        let Some(glyph) = single_char(symbol) else {
+            return Err(self.unsupported(command_str, command_start));
+        };
+        let class = vocabulary::char_class(glyph);
+        Ok(Step::Atom(Some(ParsedAtom {
+            expr: Expr::Symbol {
+                ch: glyph,
+                class,
+                style: MathStyle::Roman,
+            },
+            class,
+        })))
+    }
+
+    fn parse_accent(&mut self, kind: AccentKind, depth: usize) -> Result<Step, MathwrightError> {
+        let body = self.parse_argument(self.ctx, depth + 1)?;
+        Ok(Step::Atom(Some(ParsedAtom {
+            expr: Expr::Accent {
+                base: Box::new(body),
+                kind,
+            },
+            class: AtomClass::Ord,
+        })))
+    }
+
+    fn parse_substack_rows(&mut self, raw: &str, depth: usize) -> Result<Expr, MathwrightError> {
+        let rows = split_environment_source(raw);
+        let mut parsed_rows = Vec::new();
+        for row in rows {
+            let mut cells = Vec::new();
+            for cell in row {
+                let trimmed = cell.text.trim();
+                if trimmed.is_empty() {
+                    cells.push(Expr::Row { atoms: Vec::new() });
+                    continue;
+                }
+                let ctx = ParseCtx {
+                    display: false,
+                    script_level: self.ctx.script_level,
+                };
+                let expr =
+                    self.parse_cell(trimmed, self.base + self.at + cell.offset, ctx, depth)?;
+                cells.push(expr);
+            }
+            if !cells.is_empty() {
+                parsed_rows.push(cells);
+            }
+        }
+        Ok(Expr::Environment {
+            kind: EnvKind::Substack,
+            cols: Vec::new(),
+            rows: parsed_rows,
+        })
+    }
+
+    fn parse_cell(
+        &self,
+        cell: &str,
+        base: usize,
+        ctx: ParseCtx,
+        depth: usize,
+    ) -> Result<Expr, MathwrightError> {
+        if depth as u64 > self.limits.max_recursion_depth {
+            return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
+        }
+        let mut parser = Parser::new(self.full, cell, base, self.limits, ctx);
+        let expr = parser.parse_sequence(None, false, true, depth)?;
+        if parser.at < parser.src.len() {
+            let ch = parser.peek().unwrap_or('?');
+            return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
+        }
+        Ok(expr)
+    }
+
+    fn parse_environment(&mut self, depth: usize) -> Result<Expr, MathwrightError> {
+        let name = self.parse_raw_group()?.trim().to_string();
+        if name.is_empty() {
+            return Err(self.err("empty environment name", self.at));
+        }
+        let mut alignments: Vec<Align> = Vec::new();
+        let mut aligned_at_columns: Option<usize> = None;
+        let kind = match name.as_str() {
+            "matrix" => EnvKind::Matrix {
+                left: None,
+                right: None,
+            },
+            "pmatrix" => EnvKind::Matrix {
+                left: Some('('),
+                right: Some(')'),
+            },
+            "bmatrix" => EnvKind::Matrix {
+                left: Some('['),
+                right: Some(']'),
+            },
+            "Bmatrix" => EnvKind::Matrix {
+                left: Some('{'),
+                right: Some('}'),
+            },
+            "vmatrix" => EnvKind::Matrix {
+                left: Some('|'),
+                right: Some('|'),
+            },
+            "Vmatrix" => EnvKind::Matrix {
+                left: Some('‖'),
+                right: Some('‖'),
+            },
+            "array" => {
+                let spec = self.parse_raw_group()?;
+                alignments =
+                    parse_array_spec(&spec).map_err(|message| self.err(message, self.at))?;
+                EnvKind::Array
+            }
+            "cases" => EnvKind::Cases { display: false },
+            "dcases" => EnvKind::Cases { display: true },
+            "aligned" | "align" | "align*" | "split" => EnvKind::Aligned,
+            "alignedat" => {
+                let raw = self.parse_raw_group()?.trim().to_string();
+                let columns: i32 = raw
+                    .parse()
+                    .map_err(|_| self.err("\\begin{alignedat} expects a column count", self.at))?;
+                if !(1..=32).contains(&columns) {
+                    return Err(self.err("\\begin{alignedat} expects a column count", self.at));
+                }
+                aligned_at_columns = Some(columns as usize);
+                EnvKind::AlignedAt {
+                    columns: columns as usize,
+                }
+            }
+            "gathered" | "gather" | "gather*" => EnvKind::Gathered,
+            other => {
+                return Err(self.err(format!("unsupported environment: {other}"), self.at));
+            }
+        };
+        let body_start = self.at;
+        let Some((body_end, after_end)) = self.scan_environment(&name, body_start)? else {
+            return Err(self.err(format!("unclosed \\begin{{{name}}}"), body_start));
+        };
+        let content = &self.src[body_start..body_end];
+        self.at = after_end;
+        let row_sources = split_environment_source(content);
+        let aligned = matches!(kind, EnvKind::Aligned | EnvKind::AlignedAt { .. });
+        let gathered = matches!(kind, EnvKind::Gathered);
+        let display_cases = matches!(kind, EnvKind::Cases { display: true });
+        let cell_ctx = ParseCtx {
+            display: self.ctx.display && (aligned || gathered || display_cases),
+            script_level: self.ctx.script_level,
+        };
+        let mut rows: Vec<Vec<Expr>> = Vec::new();
+        for row in row_sources {
+            let mut cells = Vec::new();
+            for cell in row {
+                let trimmed = cell.text.trim();
+                if trimmed.is_empty() {
+                    cells.push(Expr::Row { atoms: Vec::new() });
+                    continue;
+                }
+                let leading = cell.text.len() - cell.text.trim_start().len();
+                let base = self.base + body_start + cell.offset + leading;
+                let expr = self.parse_cell(trimmed, base, cell_ctx, depth)?;
+                cells.push(expr);
+            }
+            rows.push(cells);
+        }
+        let columns = rows.iter().map(|row| row.len()).max().unwrap_or(0);
+        if let EnvKind::Array = kind
+            && columns > alignments.len()
+        {
+            return Err(self.err("array column spec has fewer columns than a row", body_start));
+        }
+        if let Some(limit) = aligned_at_columns
+            && columns > limit * 2
+        {
+            return Err(self.err(
+                "alignedat row has more columns than its column count",
+                body_start,
+            ));
+        }
+        Ok(Expr::Environment {
+            kind,
+            cols: alignments,
+            rows,
+        })
+    }
+
+    fn scan_environment(
+        &self,
+        name: &str,
+        from: usize,
+    ) -> Result<Option<(usize, usize)>, MathwrightError> {
+        let bytes = self.src.as_bytes();
+        let mut at = from;
+        let mut nested = 0usize;
+        while at < bytes.len() {
+            if bytes[at] == b'\\' {
+                if let Some(close) = command_group_end(self.src, at, "\\begin") {
+                    let nested_name = self.src[at + 7..close].trim();
+                    if nested_name.is_empty() {
+                        return Err(self.err("empty environment name", at));
+                    }
+                    nested += 1;
+                    at = close + 1;
+                    continue;
+                }
+                if let Some(close) = command_group_end(self.src, at, "\\end") {
+                    let end_name = self.src[at + 5..close].trim();
+                    if nested == 0 {
+                        if end_name != name {
+                            return Err(self.err(
+                                format!("\\begin{{{name}}} ended by \\end{{{end_name}}}"),
+                                at,
+                            ));
+                        }
+                        return Ok(Some((at, close + 1)));
+                    }
+                    nested -= 1;
+                    at = close + 1;
+                    continue;
+                }
+                at += 1;
+                if at < bytes.len() {
+                    let ch = self.src[at..].chars().next().unwrap_or(' ');
+                    at += ch.len_utf8();
+                }
+                continue;
+            }
+            at += self.src[at..].chars().next().map_or(1, char::len_utf8);
+        }
+        Ok(None)
+    }
+}
+
+struct Cell {
+    text: String,
+    offset: usize,
+}
+
+fn command_group_end(src: &str, at: usize, command: &str) -> Option<usize> {
+    if !src[at..].starts_with(command) {
+        return None;
+    }
+    if at > 0 {
+        let mut slashes = 0usize;
+        let mut index = at;
+        while index > 0 && src.as_bytes()[index - 1] == b'\\' {
+            slashes += 1;
+            index -= 1;
+        }
+        if slashes % 2 == 1 {
+            return None;
+        }
+    }
+    let open = at + command.len();
+    if src.as_bytes().get(open) != Some(&b'{') {
+        return None;
+    }
+    src[open + 1..].find('}').map(|offset| open + 1 + offset)
+}
+
+fn split_environment_source(source: &str) -> Vec<Vec<Cell>> {
+    let mut rows: Vec<Vec<Cell>> = Vec::new();
+    let mut row: Vec<Cell> = Vec::new();
+    let mut cell_start = 0usize;
+    let mut braces = 0i32;
+    let mut nested = 0usize;
+    let mut at = 0usize;
+    let bytes = source.as_bytes();
+    while at < bytes.len() {
+        if bytes[at] == b'\\' {
+            if source[at..].starts_with("\\\\") && braces == 0 && nested == 0 {
+                row.push(Cell {
+                    text: source[cell_start..at].to_string(),
+                    offset: cell_start,
+                });
+                rows.push(std::mem::take(&mut row));
+                at += 2;
+                if at < bytes.len()
+                    && source.as_bytes()[at] == b'['
+                    && let Some(offset) = source[at..].find(']')
+                {
+                    at += offset + 1;
+                }
+                cell_start = at;
+                continue;
+            }
+            if braces == 0 && source[at..].starts_with("\\begin") {
+                nested += 1;
+                at += 6;
+                continue;
+            }
+            if braces == 0 && source[at..].starts_with("\\end") {
+                nested = nested.saturating_sub(1);
+                at += 4;
+                continue;
+            }
+            at += 1;
+            if at < bytes.len() {
+                let ch = source[at..].chars().next().unwrap_or(' ');
+                at += ch.len_utf8();
+            }
+            continue;
+        }
+        let ch = source[at..].chars().next().unwrap_or(' ');
+        if ch == '{' {
+            braces += 1;
+        } else if ch == '}' {
+            braces = (braces - 1).max(0);
+        } else if ch == '&' && braces == 0 && nested == 0 {
+            row.push(Cell {
+                text: source[cell_start..at].to_string(),
+                offset: cell_start,
+            });
+            at += 1;
+            cell_start = at;
+            continue;
+        }
+        at += ch.len_utf8();
+    }
+    row.push(Cell {
+        text: source[cell_start..].to_string(),
+        offset: cell_start,
+    });
+    rows.push(row);
+    while rows.len() > 1
+        && rows
+            .last()
+            .is_some_and(|last| last.iter().all(|cell| cell.text.trim().is_empty()))
+    {
+        rows.pop();
+    }
+    rows
+}
+
+fn parse_array_spec(spec: &str) -> Result<Vec<Align>, String> {
+    let mut alignments = Vec::new();
+    for ch in spec.chars().filter(|ch| !ch.is_whitespace()) {
+        match ch {
+            '|' | ':' => {}
+            'l' => alignments.push(Align::Left),
+            'c' => alignments.push(Align::Center),
+            'r' => alignments.push(Align::Right),
+            _ => return Err(format!("unsupported array column spec \"{spec}\"")),
+        }
+    }
+    if alignments.is_empty() {
+        return Err(format!("array column spec \"{spec}\" has no columns"));
+    }
+    Ok(alignments)
+}
+
+fn parse_style_command(command: &str, ctx: ParseCtx) -> Option<(bool, u8)> {
+    match command {
+        "displaystyle" => Some((true, ctx.script_level)),
+        "textstyle" => Some((false, ctx.script_level)),
+        "scriptstyle" => Some((false, ctx.script_level.max(1))),
+        "scriptscriptstyle" => Some((false, ctx.script_level.max(2))),
+        _ => None,
+    }
+}
+
+fn single_char(symbol: &str) -> Option<char> {
+    let mut chars = symbol.chars();
+    let first = chars.next()?;
+    if chars.next().is_some() {
+        None
+    } else {
+        Some(first)
+    }
+}
+
+fn symbol_expr(ch: char) -> Expr {
+    let mapped = if ch == '-' { '−' } else { ch };
+    let style = if mapped.is_ascii_alphabetic() {
+        MathStyle::Italic
+    } else {
+        MathStyle::Roman
+    };
+    Expr::Symbol {
+        ch: mapped,
+        class: vocabulary::char_class(mapped),
+        style,
+    }
+}
+
+fn settle_bin_classes(atoms: &mut [ParsedAtom]) {
+    let neighbour = |from: usize, step: isize, atoms: &[ParsedAtom]| -> Option<AtomClass> {
+        let mut index = from as isize;
+        while index >= 0 && (index as usize) < atoms.len() {
+            let atom = &atoms[index as usize];
+            if !atom.expr.is_space() {
+                return Some(atom.class);
+            }
+            index += step;
+        }
+        None
+    };
+    for index in 0..atoms.len() {
+        if atoms[index].class != AtomClass::Bin || atoms[index].expr.is_space() {
+            continue;
+        }
+        let before = neighbour(index.wrapping_sub(1), -1, atoms);
+        let after = neighbour(index + 1, 1, atoms);
+        let unary = matches!(
+            before,
+            None | Some(AtomClass::Bin)
+                | Some(AtomClass::Op)
+                | Some(AtomClass::Rel)
+                | Some(AtomClass::Open)
+                | Some(AtomClass::Punct)
+        );
+        let dangling = matches!(
+            after,
+            None | Some(AtomClass::Rel) | Some(AtomClass::Close) | Some(AtomClass::Punct)
+        );
+        if unary || dangling {
+            atoms[index].class = AtomClass::Ord;
+        }
+    }
+}
+
+fn finish_row(atoms: Vec<ParsedAtom>) -> Expr {
+    let mut out = Vec::with_capacity(atoms.len());
+    for atom in atoms {
+        if atom.expr.class() != atom.class {
+            out.push(Expr::Class {
+                class: atom.class,
+                body: Box::new(atom.expr),
+            });
+        } else {
+            out.push(atom.expr);
+        }
+    }
+    Expr::Row { atoms: out }
+}

@@ -1,0 +1,364 @@
+//! TeX command vocabulary: symbol table, atom classes, accent glyphs and color names.
+
+use mathwright_scene::Color;
+
+use crate::ir::AtomClass;
+
+/// Binary operator characters (spacing class `Bin`).
+pub const BIN_CHARS: &str = "+−-±∓×÷·∗⋆∘∪∩∧∨⊕⊗∖";
+/// Relation characters (spacing class `Rel`).
+pub const REL_CHARS: &str = "=<>≤≥≈≠≡∼≃≅∝≪≫→←↔⇒⇐⇔⟶⟵⟷⟸⟹⟺↦↑↓↕⇑⇓↪↩⇌∈∉∋⊂⊆⊃⊇⊊⊋∣∥⊥⊢⊨";
+/// Punctuation characters (spacing class `Punct`).
+pub const PUNCT_CHARS: &str = ",;:";
+/// Opening delimiter characters (spacing class `Open`).
+pub const OPEN_CHARS: &str = "([{⟨⌊⌈";
+/// Closing delimiter characters (spacing class `Close`).
+pub const CLOSE_CHARS: &str = ")]}⟩⌋⌉";
+
+/// Classifies a rendered character.
+pub fn char_class(ch: char) -> AtomClass {
+    match ch {
+        '−' => AtomClass::Bin,
+        ':' | ';' | ',' => AtomClass::Punct,
+        '|' => AtomClass::Ord,
+        _ if REL_CHARS.contains(ch) => AtomClass::Rel,
+        _ if BIN_CHARS.contains(ch) => AtomClass::Bin,
+        _ if PUNCT_CHARS.contains(ch) => AtomClass::Punct,
+        _ if OPEN_CHARS.contains(ch) => AtomClass::Open,
+        _ if CLOSE_CHARS.contains(ch) => AtomClass::Close,
+        _ => AtomClass::Ord,
+    }
+}
+
+/// Sorted command-to-glyph table, ported from the original prototype vocabulary.
+pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
+    ("#", "#"),
+    ("$", "$"),
+    ("%", "%"),
+    ("&", "&"),
+    ("Delta", "Δ"),
+    ("Downarrow", "⇓"),
+    ("Gamma", "Γ"),
+    ("Lambda", "Λ"),
+    ("Leftarrow", "⇐"),
+    ("Leftrightarrow", "⇔"),
+    ("Longleftarrow", "⟸"),
+    ("Longleftrightarrow", "⟺"),
+    ("Longrightarrow", "⟹"),
+    ("Omega", "Ω"),
+    ("Phi", "Φ"),
+    ("Pi", "Π"),
+    ("Psi", "Ψ"),
+    ("Rightarrow", "⇒"),
+    ("Sigma", "Σ"),
+    ("Theta", "Θ"),
+    ("Uparrow", "⇑"),
+    ("Upsilon", "Υ"),
+    ("Vert", "‖"),
+    ("Xi", "Ξ"),
+    ("_", "_"),
+    ("alpha", "α"),
+    ("angle", "∠"),
+    ("approx", "≈"),
+    ("ast", "∗"),
+    ("backslash", "\\"),
+    ("because", "∵"),
+    ("beta", "β"),
+    ("bigcap", "⋂"),
+    ("bigcup", "⋃"),
+    ("bigoplus", "⨁"),
+    ("bigotimes", "⨂"),
+    ("bigsqcup", "⨆"),
+    ("biguplus", "⨄"),
+    ("bigvee", "⋁"),
+    ("bigwedge", "⋀"),
+    ("bullet", "•"),
+    ("cap", "∩"),
+    ("cdot", "·"),
+    ("cdots", "⋯"),
+    ("chi", "χ"),
+    ("circ", "∘"),
+    ("cong", "≅"),
+    ("coprod", "∐"),
+    ("cup", "∪"),
+    ("ddots", "⋱"),
+    ("degree", "°"),
+    ("delta", "δ"),
+    ("div", "÷"),
+    ("dots", "…"),
+    ("downarrow", "↓"),
+    ("ell", "ℓ"),
+    ("emptyset", "∅"),
+    ("epsilon", "ϵ"),
+    ("equiv", "≡"),
+    ("eta", "η"),
+    ("exists", "∃"),
+    ("forall", "∀"),
+    ("gamma", "γ"),
+    ("ge", "≥"),
+    ("geq", "≥"),
+    ("gets", "←"),
+    ("gg", "≫"),
+    ("hbar", "ℏ"),
+    ("hookleftarrow", "↩"),
+    ("hookrightarrow", "↪"),
+    ("iff", "⇔"),
+    ("iiint", "∭"),
+    ("iint", "∬"),
+    ("implies", "⇒"),
+    ("in", "∈"),
+    ("infty", "∞"),
+    ("int", "∫"),
+    ("iota", "ι"),
+    ("kappa", "κ"),
+    ("lVert", "‖"),
+    ("lambda", "λ"),
+    ("land", "∧"),
+    ("langle", "⟨"),
+    ("lbrace", "{"),
+    ("lceil", "⌈"),
+    ("ldots", "…"),
+    ("le", "≤"),
+    ("leftarrow", "←"),
+    ("leftrightarrow", "↔"),
+    ("leq", "≤"),
+    ("lfloor", "⌊"),
+    ("ll", "≪"),
+    ("lnot", "¬"),
+    ("longleftarrow", "⟵"),
+    ("longleftrightarrow", "⟷"),
+    ("longrightarrow", "⟶"),
+    ("lor", "∨"),
+    ("lvert", "|"),
+    ("mapsto", "↦"),
+    ("mid", "|"),
+    ("mp", "∓"),
+    ("mu", "μ"),
+    ("nabla", "∇"),
+    ("ne", "≠"),
+    ("neg", "¬"),
+    ("neq", "≠"),
+    ("ni", "∋"),
+    ("notin", "∉"),
+    ("nu", "ν"),
+    ("oint", "∮"),
+    ("omega", "ω"),
+    ("omicron", "ο"),
+    ("oplus", "⊕"),
+    ("otimes", "⊗"),
+    ("parallel", "∥"),
+    ("partial", "∂"),
+    ("perp", "⊥"),
+    ("phi", "ϕ"),
+    ("pi", "π"),
+    ("pm", "±"),
+    ("prime", "′"),
+    ("prod", "∏"),
+    ("propto", "∝"),
+    ("psi", "ψ"),
+    ("rVert", "‖"),
+    ("rangle", "⟩"),
+    ("rbrace", "}"),
+    ("rceil", "⌉"),
+    ("rfloor", "⌋"),
+    ("rho", "ρ"),
+    ("rightarrow", "→"),
+    ("rightleftharpoons", "⇌"),
+    ("rvert", "|"),
+    ("sigma", "σ"),
+    ("sim", "∼"),
+    ("simeq", "≃"),
+    ("star", "⋆"),
+    ("subset", "⊂"),
+    ("subseteq", "⊆"),
+    ("subsetneq", "⊊"),
+    ("sum", "∑"),
+    ("supset", "⊃"),
+    ("supseteq", "⊇"),
+    ("supsetneq", "⊋"),
+    ("tau", "τ"),
+    ("therefore", "∴"),
+    ("theta", "θ"),
+    ("times", "×"),
+    ("to", "→"),
+    ("uparrow", "↑"),
+    ("updownarrow", "↕"),
+    ("upsilon", "υ"),
+    ("varepsilon", "ε"),
+    ("varnothing", "∅"),
+    ("varphi", "φ"),
+    ("varpi", "ϖ"),
+    ("varrho", "ϱ"),
+    ("varsigma", "ς"),
+    ("vartheta", "ϑ"),
+    ("vdots", "⋮"),
+    ("vee", "∨"),
+    ("vert", "|"),
+    ("wedge", "∧"),
+    ("xi", "ξ"),
+    ("zeta", "ζ"),
+    ("{", "{"),
+    ("|", "‖"),
+    ("}", "}"),
+];
+
+/// Looks up a command name in the symbol table.
+pub fn symbol(name: &str) -> Option<&'static str> {
+    SYMBOLS_TABLE
+        .binary_search_by(|(key, _)| (*key).cmp(name))
+        .ok()
+        .map(|index| SYMBOLS_TABLE[index].1)
+}
+
+/// Large operators displayed above and below their limits in display style.
+pub fn is_large_operator(name: &str) -> bool {
+    matches!(
+        name,
+        "sum"
+            | "prod"
+            | "coprod"
+            | "bigcup"
+            | "bigcap"
+            | "bigoplus"
+            | "bigotimes"
+            | "bigvee"
+            | "bigwedge"
+            | "biguplus"
+            | "bigsqcup"
+    )
+}
+
+/// Integral operators (limits suppressed by default) mapped to their glyph.
+pub fn integral_operator(name: &str) -> Option<&'static str> {
+    match name {
+        "int" => Some("∫"),
+        "iint" => Some("∬"),
+        "iiint" => Some("∭"),
+        "oint" => Some("∮"),
+        _ => None,
+    }
+}
+
+/// Limit-style operators with default limits in display style mapped to display text.
+pub fn limit_operator(name: &str) -> Option<&'static str> {
+    match name {
+        "lim" => Some("lim"),
+        "limsup" => Some("lim sup"),
+        "liminf" => Some("lim inf"),
+        "max" => Some("max"),
+        "min" => Some("min"),
+        "sup" => Some("sup"),
+        "inf" => Some("inf"),
+        "det" => Some("det"),
+        "gcd" => Some("gcd"),
+        "ker" => Some("ker"),
+        _ => None,
+    }
+}
+
+/// Function names rendered upright with class `Op`.
+pub fn function_operator(name: &str) -> Option<&'static str> {
+    match name {
+        "sin" => Some("sin"),
+        "cos" => Some("cos"),
+        "tan" => Some("tan"),
+        "cot" => Some("cot"),
+        "sec" => Some("sec"),
+        "csc" => Some("csc"),
+        "arcsin" => Some("arcsin"),
+        "arccos" => Some("arccos"),
+        "arctan" => Some("arctan"),
+        "sinh" => Some("sinh"),
+        "cosh" => Some("cosh"),
+        "tanh" => Some("tanh"),
+        "coth" => Some("coth"),
+        "log" => Some("log"),
+        "ln" => Some("ln"),
+        "lg" => Some("lg"),
+        "exp" => Some("exp"),
+        "arg" => Some("arg"),
+        "dim" => Some("dim"),
+        "deg" => Some("deg"),
+        "hom" => Some("hom"),
+        "Pr" => Some("Pr"),
+        _ => None,
+    }
+}
+
+/// Accent glyph characters keyed by canonical accent name.
+pub fn accent_glyph(name: &str) -> Option<char> {
+    match name {
+        "hat" => Some('\u{0302}'),
+        "tilde" => Some('\u{0303}'),
+        "vec" => Some('\u{20D7}'),
+        "overbrace" => Some('\u{23DE}'),
+        "underbrace" => Some('\u{23DF}'),
+        "acute" => Some('\u{0301}'),
+        "grave" => Some('\u{0300}'),
+        "breve" => Some('\u{0306}'),
+        "check" => Some('\u{030C}'),
+        "mathring" => Some('\u{030A}'),
+        _ => None,
+    }
+}
+
+/// Parses a KaTeX-style color name or hex literal.
+pub fn parse_color(spec: &str) -> Option<Color> {
+    let text = spec.trim();
+    let named = match text.to_ascii_lowercase().as_str() {
+        "black" => Some(Color::rgb(0x00, 0x00, 0x00)),
+        "white" => Some(Color::rgb(0xFF, 0xFF, 0xFF)),
+        "red" => Some(Color::rgb(0xFF, 0x00, 0x00)),
+        "green" => Some(Color::rgb(0x00, 0x80, 0x00)),
+        "blue" => Some(Color::rgb(0x00, 0x00, 0xFF)),
+        "cyan" => Some(Color::rgb(0x00, 0xFF, 0xFF)),
+        "magenta" => Some(Color::rgb(0xFF, 0x00, 0xFF)),
+        "yellow" => Some(Color::rgb(0xFF, 0xFF, 0x00)),
+        "gray" | "grey" => Some(Color::rgb(0x80, 0x80, 0x80)),
+        "darkgray" => Some(Color::rgb(0xA9, 0xA9, 0xA9)),
+        "lightgray" => Some(Color::rgb(0xD3, 0xD3, 0xD3)),
+        "orange" => Some(Color::rgb(0xFF, 0xA5, 0x00)),
+        "purple" => Some(Color::rgb(0x80, 0x00, 0x80)),
+        "brown" => Some(Color::rgb(0xA5, 0x2A, 0x2A)),
+        "lime" => Some(Color::rgb(0x00, 0xFF, 0x00)),
+        "olive" => Some(Color::rgb(0x80, 0x80, 0x00)),
+        "navy" => Some(Color::rgb(0x00, 0x00, 0x80)),
+        "teal" => Some(Color::rgb(0x00, 0x80, 0x80)),
+        "maroon" => Some(Color::rgb(0x80, 0x00, 0x00)),
+        "pink" => Some(Color::rgb(0xFF, 0xC0, 0xCB)),
+        "violet" => Some(Color::rgb(0xEE, 0x82, 0xEE)),
+        "indigo" => Some(Color::rgb(0x4B, 0x00, 0x82)),
+        "gold" => Some(Color::rgb(0xFF, 0xD7, 0x00)),
+        "silver" => Some(Color::rgb(0xC0, 0xC0, 0xC0)),
+        "aqua" => Some(Color::rgb(0x00, 0xFF, 0xFF)),
+        "fuchsia" => Some(Color::rgb(0xFF, 0x00, 0xFF)),
+        _ => None,
+    };
+    named.or_else(|| Color::parse_hex(text))
+}
+
+/// Horizontal spacing factor in `em` for spacing commands and control symbols.
+pub fn spacing_factor(command: &str) -> Option<f64> {
+    match command {
+        "," => Some(3.0 / 18.0),
+        ":" => Some(4.0 / 18.0),
+        ";" => Some(5.0 / 18.0),
+        "!" => Some(-3.0 / 18.0),
+        " " => Some(1.0 / 3.0),
+        "quad" => Some(1.0),
+        "qquad" => Some(2.0),
+        "~" => Some(1.0 / 3.0),
+        _ => None,
+    }
+}
+
+/// Scale factor for `\big` family commands.
+pub fn big_delimiter_scale(base: &str) -> Option<f64> {
+    match base {
+        "big" => Some(1.2),
+        "Big" => Some(1.8),
+        "bigg" => Some(2.4),
+        "Bigg" => Some(3.0),
+        _ => None,
+    }
+}

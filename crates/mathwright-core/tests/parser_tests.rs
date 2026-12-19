@@ -1,0 +1,403 @@
+//! Parser tests for the supported TeX subset and error model.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use mathwright_core::ir::{
+    AccentKind, AtomClass, EnvKind, Expr, FracKind, LimitsMode, PhantomMode, SmashMode,
+};
+use mathwright_core::{Limits, MathStyle, MathwrightError, parse};
+
+fn parse_ok(tex: &str) -> Expr {
+    parse(tex, &Limits::default())
+        .unwrap_or_else(|error| panic!("parse failed for {tex:?}: {error}"))
+}
+
+fn row(atoms: Vec<Expr>) -> Expr {
+    Expr::Row { atoms }
+}
+
+#[test]
+fn parses_empty_and_single_letter() {
+    assert_eq!(parse_ok(""), row(vec![]));
+    assert_eq!(
+        parse_ok("x"),
+        row(vec![Expr::Symbol {
+            ch: 'x',
+            class: AtomClass::Ord,
+            style: MathStyle::Italic,
+        }])
+    );
+}
+
+#[test]
+fn parses_fraction_and_scripts() {
+    let expr = parse_ok(r"\frac{a+b}{c}");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    assert_eq!(atoms.len(), 1);
+    match &atoms[0] {
+        Expr::Frac { num, den, kind } => {
+            assert_eq!(*kind, FracKind::Normal);
+            assert!(matches!(**num, Expr::Row { .. }));
+            assert!(matches!(**den, Expr::Row { .. }));
+        }
+        other => panic!("expected frac, got {other:?}"),
+    }
+
+    let expr = parse_ok("x_i^2");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    match &atoms[0] {
+        Expr::Scripts {
+            sup, sub, limits, ..
+        } => {
+            assert!(sup.is_some());
+            assert!(sub.is_some());
+            assert_eq!(*limits, LimitsMode::Auto);
+        }
+        other => panic!("expected scripts, got {other:?}"),
+    }
+}
+
+#[test]
+fn parses_primes_and_limits_override() {
+    let expr = parse_ok("f''(x)");
+    let text = format!("{expr:?}");
+    assert!(text.contains("Scripts"), "{text}");
+    assert!(text.contains('\u{2032}'), "{text}");
+
+    let expr = parse_ok(r"\sum\limits_{i=1}^{n} i");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    let Expr::Scripts { base, limits, .. } = &atoms[0] else {
+        panic!("expected scripts, got {:?}", atoms[0]);
+    };
+    assert_eq!(*limits, LimitsMode::Forced);
+    assert!(matches!(
+        **base,
+        Expr::BigOp {
+            op: '∑',
+            default_limits: true
+        }
+    ));
+}
+
+#[test]
+fn parses_operator_classes_and_demotes_unary_bin() {
+    let expr = parse_ok("-x");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    assert_eq!(atoms[0].class(), AtomClass::Ord);
+
+    let expr = parse_ok(r"\sin x \le y");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    assert_eq!(atoms[0].class(), AtomClass::Op);
+    assert_eq!(atoms[2].class(), AtomClass::Rel);
+}
+
+#[test]
+fn parses_infix_fractions() {
+    let Expr::Row { atoms } = parse_ok(r"a \over b") else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &atoms[0],
+        Expr::Frac {
+            kind: FracKind::Above,
+            ..
+        }
+    ));
+    let Expr::Row { atoms } = parse_ok(r"n \choose k") else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &atoms[0],
+        Expr::Frac {
+            kind: FracKind::Choose,
+            ..
+        }
+    ));
+    let Expr::Row { atoms } = parse_ok(r"{a \over b}") else {
+        panic!("expected row");
+    };
+    match &atoms[0] {
+        Expr::Row { atoms } => assert!(matches!(
+            &atoms[0],
+            Expr::Frac {
+                kind: FracKind::Above,
+                ..
+            }
+        )),
+        other => panic!("expected grouped fraction, got {other:?}"),
+    }
+}
+
+#[test]
+fn parses_radicals_delimiters_and_accents() {
+    let expr = parse_ok(r"\sqrt[3]{x^3}");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &atoms[0],
+        Expr::Radical {
+            degree: Some(_),
+            ..
+        }
+    ));
+
+    let Expr::Row { atoms } = parse_ok(r"\left(\frac{a}{b}\right)^2") else {
+        panic!("expected row");
+    };
+    assert!(
+        matches!(&atoms[0], Expr::Scripts { base, .. } if matches!(**base, Expr::Delim { .. }))
+    );
+
+    let Expr::Row { atoms } = parse_ok(r"\widehat{abc}") else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &atoms[0],
+        Expr::Accent {
+            kind: AccentKind::StretchAbove(_),
+            ..
+        }
+    ));
+
+    let Expr::Row { atoms } = parse_ok(r"\Biggl\{ x \biggr\}") else {
+        panic!("expected row");
+    };
+    assert!(matches!(atoms[0], Expr::FixedDelim { scale, .. } if (scale - 3.0).abs() < 1e-9));
+}
+
+#[test]
+fn parses_environments() {
+    let expr = parse_ok(r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    match &atoms[0] {
+        Expr::Environment { kind, rows, .. } => {
+            assert_eq!(
+                *kind,
+                EnvKind::Matrix {
+                    left: Some('('),
+                    right: Some(')')
+                }
+            );
+            assert_eq!(rows.len(), 2);
+            assert_eq!(rows[0].len(), 2);
+        }
+        other => panic!("expected environment, got {other:?}"),
+    }
+
+    let expr = parse_ok(r"\begin{array}{lcr} a & b & c \\ d & e & f \end{array}");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    assert!(
+        matches!(&atoms[0], Expr::Environment { kind: EnvKind::Array, rows, .. } if rows.len() == 2)
+    );
+
+    let expr = parse_ok(r"\begin{alignedat}{2} a &= b & c &= d \\ e &= f & g &= h \end{alignedat}");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &atoms[0],
+        Expr::Environment {
+            kind: EnvKind::AlignedAt { columns: 2 },
+            rows,
+            ..
+        } if rows.len() == 2 && rows[0].len() == 4
+    ));
+
+    let expr = parse_ok(r"\substack{a \\ b \\ c}");
+    let Expr::Row { atoms } = expr else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &atoms[0],
+        Expr::Environment {
+            kind: EnvKind::Substack,
+            rows,
+            ..
+        } if rows.len() == 3
+    ));
+}
+
+#[test]
+fn parses_text_font_styles_and_misc_commands() {
+    let Expr::Row { atoms } = parse_ok(r"\text{hello \alpha} + \mathbf{x}") else {
+        panic!("expected row");
+    };
+    match &atoms[0] {
+        Expr::Text { value, .. } => assert_eq!(value, "hello \\alpha"),
+        other => panic!("expected text, got {other:?}"),
+    }
+    assert!(matches!(
+        &atoms[2],
+        Expr::FontStyle {
+            style: MathStyle::Bold,
+            ..
+        }
+    ));
+
+    let Expr::Row { atoms } = parse_ok(r"\phantom{x}\smash[t]{y}") else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &atoms[0],
+        Expr::Phantom {
+            mode: PhantomMode::Full,
+            ..
+        }
+    ));
+    assert!(matches!(
+        &atoms[1],
+        Expr::Smash {
+            mode: SmashMode::Top,
+            ..
+        }
+    ));
+
+    let Expr::Row { atoms } = parse_ok(r"\boxed{x}\cancel{y}\textcolor{red}{z}") else {
+        panic!("expected row");
+    };
+    assert!(matches!(&atoms[0], Expr::Boxed { .. }));
+    assert!(matches!(&atoms[1], Expr::Cancel { .. }));
+    assert!(matches!(&atoms[2], Expr::Color { .. }));
+}
+
+#[test]
+fn parses_style_switches_as_boundaries() {
+    let Expr::Row { atoms } = parse_ok(r"\displaystyle \frac{a}{b}") else {
+        panic!("expected row");
+    };
+    let Expr::SizeMode { body, display, .. } = &atoms[0] else {
+        panic!("expected size mode, got {:?}", atoms[0]);
+    };
+    assert!(*display);
+    assert!(matches!(**body, Expr::Row { .. }));
+
+    let Expr::Row { atoms } = parse_ok(r"x^{\scriptstyle y}") else {
+        panic!("expected row");
+    };
+    assert!(matches!(&atoms[0], Expr::Scripts { .. }));
+}
+
+#[test]
+fn error_offsets_and_codes_are_precise() {
+    match parse(r"\frac{a}{b", &Limits::default()) {
+        Err(MathwrightError::Parse { offset, .. }) => assert_eq!(offset, 8),
+        other => panic!("expected unclosed group parse error, got {other:?}"),
+    }
+    match parse("x}", &Limits::default()) {
+        Err(MathwrightError::Parse { offset, .. }) => assert_eq!(offset, 1),
+        other => panic!("expected unexpected brace error, got {other:?}"),
+    }
+    match parse(r"\unknowncommand{x}", &Limits::default()) {
+        Err(MathwrightError::Unsupported { command, offset }) => {
+            assert_eq!(command, "unknowncommand");
+            assert_eq!(offset, 0);
+        }
+        other => panic!("expected unsupported command error, got {other:?}"),
+    }
+    match parse(r"x^\frac{1}{2}^", &Limits::default()) {
+        Err(MathwrightError::Parse { message, .. }) => {
+            assert!(message.contains("double superscript"), "{message}");
+        }
+        other => panic!("expected double superscript, got {other:?}"),
+    }
+    match parse("a^", &Limits::default()) {
+        Err(MathwrightError::Parse { message, .. }) => {
+            assert!(message.contains("missing argument"), "{message}");
+        }
+        other => panic!("expected missing argument, got {other:?}"),
+    }
+    match parse(r"\left( a", &Limits::default()) {
+        Err(MathwrightError::Parse { message, .. }) => {
+            assert!(message.contains("matching \\right"), "{message}");
+        }
+        other => panic!("expected unmatched left, got {other:?}"),
+    }
+    match parse(r"\begin{matrix} a", &Limits::default()) {
+        Err(MathwrightError::Parse { message, .. }) => {
+            assert!(message.contains("unclosed"), "{message}");
+        }
+        other => panic!("expected unclosed environment, got {other:?}"),
+    }
+    match parse(r"\begin{matrix} a \end{pmatrix}", &Limits::default()) {
+        Err(MathwrightError::Parse { message, .. }) => {
+            assert!(message.contains("ended by"), "{message}");
+        }
+        other => panic!("expected mismatched environment, got {other:?}"),
+    }
+    match parse("α", &Limits::default()) {
+        Err(MathwrightError::Parse { message, .. }) => {
+            assert!(message.contains("Unicode"), "{message}");
+        }
+        other => panic!("expected unicode rejection, got {other:?}"),
+    }
+}
+
+#[test]
+fn enforces_input_and_depth_limits() {
+    let limits = Limits {
+        max_input_bytes: 4,
+        ..Limits::default()
+    };
+    match parse("x+y+z", &limits) {
+        Err(MathwrightError::ResourceLimit { kind, limit }) => {
+            assert!(format!("{kind:?}").contains("InputBytes"));
+            assert_eq!(limit, 4);
+        }
+        other => panic!("expected input limit, got {other:?}"),
+    }
+
+    let limits = Limits {
+        max_recursion_depth: 4,
+        ..Limits::default()
+    };
+    let deep = format!("{}x{}", "{".repeat(10), "}".repeat(10));
+    match parse(&deep, &limits) {
+        Err(MathwrightError::ResourceLimit { kind, .. }) => {
+            assert!(format!("{kind:?}").contains("RecursionDepth"));
+        }
+        other => panic!("expected depth limit, got {other:?}"),
+    }
+}
+
+#[test]
+fn parses_corpus_showcase_formulas() {
+    let formulas = [
+        r"e^{i\pi} + 1 = 0",
+        r"\frac{a}{b} = \sqrt{x^2 + y^2}",
+        r"\lim_{x \to 0} \frac{\sin x}{x} = 1",
+        r"\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}",
+        r"\prod_{k=1}^{n} k = n! \quad \int_0^1 x^2 \, dx = \frac{1}{3} \quad \oint_C \mathbf{F} \cdot d\mathbf{r}",
+        r"\left(\frac{a}{b}\right)^2 = \frac{a^2}{b^2} \quad \left[\frac{1}{x}\right]_{x=2}^{4} \quad \left\{\frac{x}{y}\right\}",
+        r"\Bigl(\frac{a}{b}\Bigr) \quad \biggl\{ x \biggr\} \quad \left\langle x \right\rangle \quad \left\| v \right\|",
+        r"\sqrt[3]{x^3} \quad \binom{n}{k} = \frac{n!}{k!(n-k)!} \quad {a \choose b}",
+        r"\boxed{x+1} \quad \cancel{x} \quad \phantom{x}y \quad f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}",
+        r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
+        r"\begin{array}{lcr} a & b & c \\ d & e & f \end{array}",
+        r"\begin{aligned} a &= b + c \\ d &= e \end{aligned}",
+        r"\overbrace{a+b+c}^{\text{sum}} \quad \underbrace{x+y+z}_{\text{three}}",
+        r"\overset{!}{=} \quad \underset{x}{\max} \quad \stackrel{\text{def}}{=} \quad \overline{a+b+c} \quad \underline{a+b+c}",
+        r"\hat{x} \quad \widehat{abc} \quad \tilde{a} \quad \widetilde{abc} \quad \vec{v} \quad \dot{x} \quad \ddot{x}",
+        r"\mathbb{R} \subseteq \mathbb{C} \quad \mathcal{F}(x) \quad \mathfrak{g}(x) \quad \mathrm{d}x \quad \mathbf{v} \quad \mathit{x}",
+        r"\operatorname{rank}(A) \quad \sin x \quad \cos y \quad \tan z \quad \log_2 n \quad \bmod \quad \pmod{n}",
+        r"\displaystyle \frac{a}{b} \quad \textstyle \frac{a}{b} \quad \text{distance} = v \cdot t \quad a \, b \; c \quad d \quad e",
+        r"\sum\limits_{i=1}^{n} x_i \quad \sum\nolimits_{i=1}^{n} x_i \quad \int\limits_0^1 x\,dx \quad \int\nolimits_0^1 x\,dx",
+    ];
+    for formula in formulas {
+        let expr = parse_ok(formula);
+        assert!(format!("{expr:?}").starts_with("Row") || matches!(expr, Expr::Row { .. }));
+    }
+}
