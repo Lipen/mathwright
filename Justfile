@@ -1,5 +1,7 @@
 # Mathwright developer commands.
 
+cli := "cargo run --locked -q -p mathwright-cli --"
+
 # List available recipes.
 [default]
 default:
@@ -35,6 +37,12 @@ clippy:
 clippy-viewer:
     cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
 
+# Check backend-independent facade and agent crates.
+[group('check')]
+check-facade:
+    cargo check --locked -p mathwright --no-default-features
+    cargo check --locked -p mathwright-agent --no-default-features
+
 # Run workspace tests.
 [group('check')]
 test:
@@ -52,7 +60,7 @@ deny:
 
 # Run the standard non-GUI checks.
 [group('check')]
-check: fmt-check clippy test doc deny
+check: fmt-check clippy check-facade test doc deny
 
 # Run every local check including the viewer and PDF smoke.
 [group('check')]
@@ -65,7 +73,7 @@ check-all: check clippy-viewer pdf-smoke
 svg tex out="formula.svg" *flags:
     #!/usr/bin/env bash
     set -euo pipefail
-    exec cargo run --locked -q -p mathwright-cli -- render "$1" --svg "$2" "${@:3}"
+    exec {{ cli }} render "$1" --svg "$2" "${@:3}"
 
 # Render TeX to PNG.
 [group('render')]
@@ -73,7 +81,7 @@ svg tex out="formula.svg" *flags:
 png tex out="formula.png" *flags:
     #!/usr/bin/env bash
     set -euo pipefail
-    exec cargo run --locked -q -p mathwright-cli -- render "$1" --png "$2" "${@:3}"
+    exec {{ cli }} render "$1" --png "$2" "${@:3}"
 
 # Render TeX to vector PDF.
 [group('render')]
@@ -81,7 +89,7 @@ png tex out="formula.png" *flags:
 pdf tex out="formula.pdf" *flags:
     #!/usr/bin/env bash
     set -euo pipefail
-    exec cargo run --locked -q -p mathwright-cli -- render "$1" --pdf "$2" "${@:3}"
+    exec {{ cli }} render "$1" --pdf "$2" "${@:3}"
 
 # Render TeX to MathML.
 [group('render')]
@@ -89,54 +97,59 @@ pdf tex out="formula.pdf" *flags:
 mathml tex out="formula.mml" *flags:
     #!/usr/bin/env bash
     set -euo pipefail
-    exec cargo run --locked -q -p mathwright-cli -- render "$1" --mathml "$2" "${@:3}"
+    exec {{ cli }} render "$1" --mathml "$2" "${@:3}"
 
 # Render a sample formula to PDF and validate it with qpdf.
 [group('render')]
 pdf-smoke:
     #!/usr/bin/env bash
     set -euo pipefail
-    cargo run --locked -q -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2}' --display --size 32 --pdf target/pdf-smoke.pdf
+    {{ cli }} render '\frac{a+b}{c} = \sqrt{x^2}' --display --size 32 --pdf target/pdf-smoke.pdf
     if command -v qpdf >/dev/null 2>&1; then
         qpdf --check target/pdf-smoke.pdf
     else
         echo "qpdf not found, skipped structural check"
     fi
+    if command -v pdfinfo >/dev/null 2>&1; then
+        pdfinfo target/pdf-smoke.pdf | grep -q 'Pages:           1'
+    else
+        echo "pdfinfo not found, skipped page count check"
+    fi
 
 # Run the corpus golden snapshots.
 [group('corpus')]
 golden:
-    cargo run --locked -p mathwright-cli -- golden
+    {{ cli }} golden
 
 # Update corpus golden snapshots.
 [group('corpus')]
 golden-update:
-    cargo run --locked -p mathwright-cli -- golden --update
+    {{ cli }} golden --update
 
 # Print the aggregate postcard Scene hash.
 [group('corpus')]
 hash:
-    cargo run --locked -p mathwright-cli -- golden --hash
+    {{ cli }} golden --hash
 
 # Lay out the corpus in parallel.
 [group('corpus')]
 corpus:
-    cargo run --locked -p mathwright-cli -- corpus --parallel
+    {{ cli }} corpus --parallel
 
 # Generate the HTML corpus report.
 [group('corpus')]
 report:
-    cargo run --locked -p mathwright-cli -- report --out target/mathwright-report.html
+    {{ cli }} report --out target/mathwright-report.html
 
 # Report MATH table coverage for a font.
 [group('corpus')]
 verify-font font="fonts/latinmodern-math.otf":
-    cargo run --locked -p mathwright-cli -- verify-font '{{ font }}'
+    {{ cli }} verify-font '{{ font }}'
 
 # Compare a subset font against a reference over the corpus.
 [group('corpus')]
 subset-check candidate reference="fonts/latinmodern-math.otf":
-    cargo run --locked -p mathwright-cli -- verify-font '{{ candidate }}' --corpus tests/corpus --reference '{{ reference }}'
+    {{ cli }} verify-font '{{ candidate }}' --corpus tests/corpus --reference '{{ reference }}'
 
 # Type-check WASM-only tests without launching a browser.
 [group('web')]
@@ -175,15 +188,23 @@ web-demo port="0": web-stage
 node-build:
     cd crates/mathwright-node && npm ci --no-audit --no-fund && npm run build
 
-# Run the Node addon smoke, declaration drift check and npm metadata checks.
+# Run the Node addon smoke, declaration drift, metadata, staging and pack checks.
 [group('npm')]
 node-check: node-build
     node tools/check-node-dts.mjs
+    node crates/mathwright-node/test/smoke.cjs crates/mathwright-node/mathwright.linux-x64-gnu.node fonts/latinmodern-math.otf
     sh tools/check-bridge-surface.sh
     node tools/check-npm.mjs
-    node crates/mathwright-node/test/smoke.cjs crates/mathwright-node/mathwright.linux-x64-gnu.node fonts/latinmodern-math.otf
+    node tools/stage-npm.mjs core target/npm/core --release
+    node tools/stage-npm.mjs platform linux-x64-gnu crates/mathwright-node/mathwright.linux-x64-gnu.node target/npm/linux-x64-gnu
+    node tools/check-npm-stage.mjs --core target/npm/core --platform linux-x64-gnu=target/npm/linux-x64-gnu
+    node tools/check-npm-pack.mjs crates/mathwright-node index.js,index.d.ts,binding.cjs,README.md,package.json
+    node tools/check-npm-pack.mjs target/npm/core index.js,index.d.ts,binding.cjs,README.md,package.json
+    node tools/check-npm-pack.mjs target/npm/linux-x64-gnu index.node,package.json
+    node tools/check-npm-pack.mjs packaging/npm-bridge index.js,index.d.ts,README.md,package.json
+    node --check crates/mathwright-node/index.js
 
-# Check npm versions, the bridge surface and staged-package gates without building.
+# Check npm versions and the bridge surface without building.
 [group('npm')]
 npm-check:
     sh tools/check-bridge-surface.sh
@@ -237,7 +258,7 @@ release *args:
 # Verify that every publishable crate passes cargo publish dry-run.
 [group('publish')]
 publish-dry-run:
-    cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp
+    cargo publish --workspace --locked --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp
 
 # Trigger the CI workflow on a branch.
 [group('ci')]
@@ -328,6 +349,7 @@ ffi-smoke:
     #!/usr/bin/env bash
     set -euo pipefail
     cargo build --locked -p mathwright-ffi
+    git diff --exit-code include/mathwright.h crates/mathwright-ffi/include/mathwright.h
     cc -std=gnu11 -Wall -Wextra -I include ffi-tests/main.c \
       -L target/debug -lmathwright_ffi -Wl,-rpath,"$PWD/target/debug" \
       -lm -ldl -lpthread -o target/ffi-smoke

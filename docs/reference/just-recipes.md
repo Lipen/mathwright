@@ -19,10 +19,11 @@ Run `just --list` to see all recipes with descriptions and groups.
 | `just fmt-check` | `cargo fmt --all -- --check` |
 | `just clippy` | `cargo clippy --locked --all-targets -- -D warnings` |
 | `just clippy-viewer` | `cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings` |
+| `just check-facade` | Check `mathwright` and `mathwright-agent` with `--no-default-features` |
 | `just test` | `cargo test --locked` |
 | `just doc` | `cargo doc --locked --no-deps` |
 | `just deny` | `cargo deny check licenses bans sources` |
-| `just check` | `fmt-check`, `clippy`, `test`, `doc` and `deny` |
+| `just check` | `fmt-check`, `clippy`, `check-facade`, `test`, `doc` and `deny` |
 | `just check-all` | `check`, `clippy-viewer` and `pdf-smoke` |
 
 ## Render
@@ -33,7 +34,7 @@ Run `just --list` to see all recipes with descriptions and groups.
 | `just png TEX [OUT] [FLAGS...]` | `just png '\frac{a}{b}' /tmp/f.png --display --size 32` |
 | `just pdf TEX [OUT] [FLAGS...]` | `just pdf '\sum_{i=1}^n i' /tmp/f.pdf --display` |
 | `just mathml TEX [OUT] [FLAGS...]` | `just mathml 'E = mc^2' /tmp/f.mml` |
-| `just pdf-smoke` | Render a sample formula to `target/pdf-smoke.pdf` and validate it with `qpdf` when available |
+| `just pdf-smoke` | Render a sample formula to `target/pdf-smoke.pdf` and validate it with `qpdf` and `pdfinfo` when available |
 
 The render recipes forward positional arguments through quoted shell variables.
 TeX containing single quotes such as primes is safe without escaping.
@@ -68,8 +69,8 @@ TeX containing single quotes such as primes is safe without escaping.
 | Recipe | Purpose |
 |---|---|
 | `just node-build` | Install Node dependencies and build the N-API addon with `@napi-rs/cli` |
-| `just node-check` | Build the addon and run the declaration, bridge surface, metadata and Node smoke checks |
-| `just npm-check` | Check the npm manifests, bridge surface and workspace versions without building |
+| `just node-check` | Build the addon and run the declaration, smoke, metadata, staging and pack checks |
+| `just npm-check` | Check the npm manifests, workspace versions and bridge surface without building |
 
 ## Publishing
 
@@ -109,7 +110,7 @@ Use `--dry-run` or `DRY_RUN=1` to validate without changing files or pushing, an
 
 | Recipe | Purpose |
 |---|---|
-| `just ffi-smoke` | Build the C ABI library and run the C smoke program on Linux |
+| `just ffi-smoke` | Build the C ABI library, verify the generated headers and run the C smoke program on Linux |
 
 ## Formatting
 
