@@ -141,6 +141,43 @@ fn radical_has_bar_rule_and_glyph_sign() {
 }
 
 #[test]
+fn radical_degree_is_scriptscript_and_sign_excess_is_balanced() {
+    for engine in [engine_with_lm(), engine_with_stix()] {
+        let small = layout_display(&engine, r"\sqrt[3]{x}").scene;
+        let glyphs: Vec<_> = small.glyphs().collect();
+        let degree = glyphs.first().copied().expect("radical degree glyph");
+        let content = glyphs.last().copied().expect("radical content glyph");
+        assert!(
+            degree.size < content.size * 0.65,
+            "radical degree must use scriptscript size: {} vs {}",
+            degree.size,
+            content.size
+        );
+        assert!(
+            (0.18..0.45).contains(&degree.y),
+            "radical degree baseline must be raised: {}",
+            degree.y
+        );
+        let rule = small
+            .items
+            .iter()
+            .find_map(|item| match item {
+                SceneItem::Rule(rule) => Some(rule),
+                _ => None,
+            })
+            .expect("radical must contain a rule");
+        assert!(degree.y < rule.y_top);
+
+        let tall = layout_display(&engine, r"\sqrt[3]{x^3 + y^3}").scene;
+        assert!(
+            tall.descent < 0.65,
+            "tall radical sign excess must not hang below the formula: {}",
+            tall.descent
+        );
+    }
+}
+
+#[test]
 fn radical_rule_meets_sign_top_across_fonts_and_styles() {
     for engine in [engine_with_lm(), engine_with_stix()] {
         for (tex, display) in [
