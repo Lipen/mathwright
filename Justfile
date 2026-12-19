@@ -277,10 +277,10 @@ ci-watch:
 docs-stage-playground: web-build
     bash tools/stage_playground.sh docs/assets/playground
 
-# Regenerate the README formula renders into docs/assets/readme/.
+# Regenerate the README formula pairs and landing examples under docs/assets/.
 [group('docs')]
-docs-readme-assets:
-    bash tools/readme_assets.sh
+docs-render-assets:
+    bash tools/render_docs_assets.sh
 
 # Build the Zensical documentation site into site/.
 [group('docs')]

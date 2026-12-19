@@ -97,7 +97,7 @@ Use `--dry-run` or `DRY_RUN=1` to validate without changing files or pushing, an
 
 | Recipe | Purpose |
 |---|---|
-| `just docs-readme-assets` | Regenerate the light and dark README formula renders into `docs/assets/readme/` |
+| `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs under `docs/assets/` |
 | `just docs-build` | Stage the playground and build the Zensical site into `site/` in strict mode |
 | `just docs-check` | Build docs and validate all internal links and assets |
 | `just check-agent-examples` | Run documented agent CLI examples and validate published JSON schemas |
