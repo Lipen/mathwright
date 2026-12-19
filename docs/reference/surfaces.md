@@ -165,4 +165,4 @@ The module also exports `version()` and `abiVersion()`.
 | `@mathwright/wasm` | Generated WASM module, `.wasm` binary, declarations and README |
 | `mathwright` | Unscoped bridge that re-exports `@mathwright/core` |
 
-See [Publish npm packages](../how-to/publish-npm.md) for bootstrap, trusted publishing and release order.
+See [Publish npm packages](../how-to/publish-npm.md) for trusted publishing and release order.

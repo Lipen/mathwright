@@ -66,7 +66,7 @@ The loader selects a local build first and then the matching platform package, a
 The adapter is independent from the OpenHarmony N-API crate and must not pull OHOS code.
 The browser package `@mathwright/wasm` is built from `crates/mathwright-wasm` with `--target web` and never falls back to another renderer.
 The Node.js WASM path with `--target nodejs` remains a CI smoke target and is not published as a separate package in the first slice.
-See [Publish npm packages](../how-to/publish-npm.md) for package layout, bootstrap and trusted publishing.
+See [Publish npm packages](../how-to/publish-npm.md) for package layout and trusted publishing.
 
 ## Web fallback policy
 

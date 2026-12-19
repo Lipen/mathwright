@@ -23,7 +23,7 @@ For interactive checks use the [Playground](playground.md).
 | Desktop | `mathwright-viewer` | Local preview and export experiments | [Use the desktop viewer](how-to/use-desktop-viewer.md) |
 
 Install npm packages with `npm install mathwright`, `npm install @mathwright/core` or `npm install @mathwright/wasm`.
-The bootstrap, trusted publishing and release order are documented in [Publish npm packages](how-to/publish-npm.md).
+The npm publishing flow, trusted publishing and release order are documented in [Publish npm packages](how-to/publish-npm.md).
 
 ## Math capabilities and explicit limits
 

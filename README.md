@@ -106,7 +106,7 @@ npm install @mathwright/wasm
 `@mathwright/core` is the native Node.js package with prebuilt platform packages for `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` and `win32-x64-msvc`.
 `mathwright` is a thin unscoped bridge that re-exports the same surface.
 `@mathwright/wasm` contains the browser WASM package.
-See [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/) for the package matrix and release bootstrap.
+See [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/) for the package matrix and release flow.
 
 ## Use from Rust
 

@@ -106,7 +106,7 @@ npm install @mathwright/wasm
 `@mathwright/core` это основной нативный Node.js пакет с готовыми платформенными пакетами для `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` и `win32-x64-msvc`.
 `mathwright` это тонкий bridge без scope, который реэкспортирует ту же поверхность.
 `@mathwright/wasm` содержит браузерный WASM-пакет.
-Порядок публикации, bootstrap и настройки trusted publishing описан в [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/).
+Порядок публикации и настройки trusted publishing описан в [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/).
 
 ## Использование из Rust
 
