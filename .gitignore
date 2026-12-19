@@ -5,3 +5,5 @@
 /fuzz/artifacts
 /fuzz/corpus
 /fuzz/coverage
+/crates/mathwright-wasm/pkg
+/crates/mathwright-wasm/pkg-node

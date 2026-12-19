@@ -1,0 +1,129 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 5.1240000000000006,
+  "ascent": 1.48,
+  "descent": 0.7999999999999998,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4178,
+        "x": 0.18549999999999994,
+        "y": 0.5910000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 0.2,
+        "y_top": 0.37250000000000005,
+        "width": 0.6409999999999999,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4179,
+        "x": 0.2355,
+        "y": -0.6059999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2624,
+        "x": 1.2632222222222222,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4179,
+        "x": 1.9714444444444446,
+        "y": 0.774,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 1.9634444444444445,
+        "y_top": 0.37250000000000005,
+        "width": 0.586,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4180,
+        "x": 1.9869444444444446,
+        "y": -0.34199999999999997,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 3.027222222222222,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4178,
+        "x": 4.2685,
+        "y": 0.5910000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 4.283,
+        "y_top": 0.37250000000000005,
+        "width": 0.6409999999999999,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4180,
+        "x": 4.3340000000000005,
+        "y": -0.34199999999999997,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 11
+      },
+      "kind": "Row",
+      "tex": "\\frac{\\alpha}{\\beta} \\cdot \\frac{\\beta}{\\gamma} = \\frac{\\alpha}{\\gamma}"
+    }
+  ]
+}

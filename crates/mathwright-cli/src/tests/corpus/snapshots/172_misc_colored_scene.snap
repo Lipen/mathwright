@@ -1,0 +1,91 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 3.3761111111111113,
+  "ascent": 1.246,
+  "descent": 0.5660000000000001,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 18,
+        "x": 0.196,
+        "y": 0.5800000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Rule": {
+        "x": 0.2,
+        "y_top": 0.37250000000000005,
+        "width": 0.5,
+        "thickness": 0.065,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 0.2005,
+        "y": -0.5660000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1296,
+        "x": 1.0666666666666667,
+        "y": 0.0,
+        "size": 1.0,
+        "color": {
+          "r": 255,
+          "g": 0,
+          "b": 0,
+          "a": 255
+        }
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 12,
+        "x": 1.817888888888889,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4179,
+        "x": 2.8181111111111115,
+        "y": 0.0,
+        "size": 1.0,
+        "color": {
+          "r": 0,
+          "g": 0,
+          "b": 255,
+          "a": 255
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 6
+      },
+      "kind": "Row",
+      "tex": "\\frac{1}{2} \\textcolor{red}{a} + \\textcolor{blue}{\\beta}"
+    }
+  ]
+}

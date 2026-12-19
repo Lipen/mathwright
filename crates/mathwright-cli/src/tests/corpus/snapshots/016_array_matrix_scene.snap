@@ -1,0 +1,122 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 5.197,
+  "ascent": 0.9774999999999999,
+  "descent": 0.9774999999999999,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1296,
+        "x": 0.0,
+        "y": 0.2835,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1297,
+        "x": 1.0810000000000004,
+        "y": 0.2835,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1298,
+        "x": 2.2140000000000004,
+        "y": 0.2835,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1299,
+        "x": 0.0,
+        "y": -0.7725,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1300,
+        "x": 1.0740000000000003,
+        "y": -0.7725,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1301,
+        "x": 2.095,
+        "y": -0.7725,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 18,
+        "x": 3.6430000000000002,
+        "y": 0.1865000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 4.6975,
+        "y": 0.1865000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 20,
+        "x": 3.6475000000000004,
+        "y": -0.8304999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 21,
+        "x": 4.6975,
+        "y": -0.8304999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 10
+      },
+      "kind": "Row",
+      "tex": "\\begin{array}{lcr} a & b & c \\\\ d & e & f \\end{array} \\quad \\begin{matrix} 1 & 2 \\\\ 3 & 4 \\end{matrix}"
+    }
+  ]
+}

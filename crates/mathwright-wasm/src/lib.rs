@@ -1,1 +1,269 @@
-//! WASM adapter for Mathwright.
+//! WASM adapter for Mathwright built with wasm-bindgen.
+//!
+//! The JavaScript class [`MathWrightEngine`] wraps the Rust engine for browser and SSR
+//! hosts. Errors are thrown as `Error` instances named `MathWrightError` carrying `code`,
+//! `kind` and optional `offset` properties.
+
+#![deny(unsafe_code)]
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+
+use std::sync::Arc;
+
+use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
+use mathwright_core::{Engine, LayoutOptions, MathwrightError};
+use mathwright_raster::{RasterBackend, RasterOptions};
+use mathwright_render::{RenderOptions, scene_to_commands};
+use mathwright_scene::Color;
+use mathwright_svg::{SvgBackend, SvgOptions};
+use serde::{Deserialize, Serialize};
+use wasm_bindgen::prelude::*;
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct LayoutOpts {
+    display: bool,
+}
+
+#[derive(Serialize)]
+struct SceneInfo {
+    width: f64,
+    ascent: f64,
+    descent: f64,
+}
+
+fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
+    match error {
+        MathwrightError::Parse { offset, .. } => ("parse", 2, Some(*offset)),
+        MathwrightError::Unsupported { offset, .. } => ("unsupported", 3, Some(*offset)),
+        MathwrightError::MissingGlyph { .. } => ("missing_glyph", 4, None),
+        MathwrightError::Font { .. } => ("font", 5, None),
+        MathwrightError::ResourceLimit { .. } => ("resource_limit", 6, None),
+        MathwrightError::Scene { .. } => ("scene", 7, None),
+        MathwrightError::Render { .. } => ("render", 8, None),
+        MathwrightError::Internal { .. } => ("internal", 9, None),
+    }
+}
+
+fn throw_error(error: &MathwrightError) -> JsValue {
+    let (kind, code, offset) = error_code(error);
+    let js_error = Error::new(&error.message());
+    let base: JsValue = js_error.into();
+    let _ = Reflect::set(
+        &base,
+        &JsValue::from_str("name"),
+        &JsValue::from_str("MathWrightError"),
+    );
+    let _ = Reflect::set(&base, &JsValue::from_str("kind"), &JsValue::from_str(kind));
+    let _ = Reflect::set(
+        &base,
+        &JsValue::from_str("code"),
+        &JsValue::from_f64(f64::from(code)),
+    );
+    if let Some(offset) = offset {
+        let _ = Reflect::set(
+            &base,
+            &JsValue::from_str("offset"),
+            &JsValue::from_f64(offset as f64),
+        );
+    }
+    base
+}
+
+fn invalid_argument(message: &str) -> JsValue {
+    let js_error = Error::new(message);
+    let base: JsValue = js_error.into();
+    let _ = Reflect::set(
+        &base,
+        &JsValue::from_str("name"),
+        &JsValue::from_str("MathWrightError"),
+    );
+    let _ = Reflect::set(
+        &base,
+        &JsValue::from_str("kind"),
+        &JsValue::from_str("invalid_argument"),
+    );
+    let _ = Reflect::set(&base, &JsValue::from_str("code"), &JsValue::from_f64(1.0));
+    base
+}
+
+fn parse_layout_options(opts: JsValue) -> Result<LayoutOptions, JsValue> {
+    if opts.is_undefined() || opts.is_null() {
+        return Ok(LayoutOptions::default());
+    }
+    let parsed: LayoutOpts = serde_wasm_bindgen::from_value(opts)
+        .map_err(|error| invalid_argument(&error.to_string()))?;
+    Ok(LayoutOptions {
+        display: parsed.display,
+    })
+}
+
+fn to_js_value<T: Serialize>(value: &T) -> Result<JsValue, JsValue> {
+    serde_wasm_bindgen::to_value(value).map_err(|error| invalid_argument(&error.to_string()))
+}
+
+fn render_options(px_per_em: f64) -> Result<RenderOptions, JsValue> {
+    if !(px_per_em.is_finite() && px_per_em > 0.0) {
+        return Err(invalid_argument("pxPerEm must be finite and positive"));
+    }
+    Ok(RenderOptions {
+        px_per_em,
+        default_color: Color::BLACK,
+        viewport: None,
+    })
+}
+
+fn bytes_to_array_buffer(data: &[u8]) -> ArrayBuffer {
+    let array = Uint8Array::new_with_length(data.len() as u32);
+    array.copy_from(data);
+    array.buffer()
+}
+
+/// JavaScript engine wrapper.
+#[wasm_bindgen]
+pub struct MathWrightEngine {
+    engine: Engine,
+}
+
+#[wasm_bindgen]
+impl MathWrightEngine {
+    /// Creates an empty engine with default limits.
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> MathWrightEngine {
+        MathWrightEngine {
+            engine: Engine::new(),
+        }
+    }
+
+    /// Registers an OpenType math font and returns its font id.
+    #[wasm_bindgen(js_name = registerFont)]
+    pub fn register_font(&mut self, name: &str, data: &[u8]) -> Result<u32, JsValue> {
+        let bytes: Arc<[u8]> = Arc::from(data);
+        let id = self
+            .engine
+            .register_math_font(name, bytes)
+            .map_err(|error| throw_error(&error))?;
+        if self.engine.fonts().default_math_id().is_none() {
+            self.engine
+                .set_default_math_font(id)
+                .map_err(|error| throw_error(&error))?;
+        }
+        Ok(id)
+    }
+
+    /// Registers a text font used for `\text{}` shaping and returns its font id.
+    #[wasm_bindgen(js_name = registerTextFont)]
+    pub fn register_text_font(&mut self, name: &str, data: &[u8]) -> Result<u32, JsValue> {
+        let bytes: Arc<[u8]> = Arc::from(data);
+        self.engine
+            .register_text_font(name, bytes)
+            .map_err(|error| throw_error(&error))
+    }
+
+    /// Sets the default math font by id.
+    #[wasm_bindgen(js_name = setDefaultMathFont)]
+    pub fn set_default_math_font(&mut self, id: u32) -> Result<(), JsValue> {
+        self.engine
+            .set_default_math_font(id)
+            .map_err(|error| throw_error(&error))
+    }
+
+    /// Lays out TeX and returns Scene metrics in em.
+    pub fn layout(&self, tex: &str, opts: JsValue) -> Result<JsValue, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let output = self
+            .engine
+            .layout(tex, layout_options)
+            .map_err(|error| throw_error(&error))?;
+        to_js_value(&SceneInfo {
+            width: output.scene.width,
+            ascent: output.scene.ascent,
+            descent: output.scene.descent,
+        })
+    }
+
+    /// Lays out TeX and returns canvas draw commands in pixels.
+    #[wasm_bindgen(js_name = sceneToCommands)]
+    pub fn scene_to_commands(
+        &self,
+        tex: &str,
+        opts: JsValue,
+        px_per_em: f64,
+    ) -> Result<JsValue, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let render_opts = render_options(px_per_em)?;
+        let output = self
+            .engine
+            .layout(tex, layout_options)
+            .map_err(|error| throw_error(&error))?;
+        let commands = scene_to_commands(&output.scene, self.engine.fonts(), &render_opts)
+            .map_err(|error| throw_error(&error))?;
+        to_js_value(&commands)
+    }
+
+    /// Lays out TeX and renders a self-contained SVG string.
+    #[wasm_bindgen(js_name = renderSvg)]
+    pub fn render_svg(&self, tex: &str, opts: JsValue, px_per_em: f64) -> Result<String, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let render_opts = render_options(px_per_em)?;
+        let output = self
+            .engine
+            .layout(tex, layout_options)
+            .map_err(|error| throw_error(&error))?;
+        mathwright_render::render_scene(
+            &output.scene,
+            self.engine.fonts(),
+            SvgBackend::new(SvgOptions::default()),
+            &render_opts,
+        )
+        .map_err(|error| throw_error(&error))
+    }
+
+    /// Lays out TeX and renders straight RGBA pixels into an object with an `ArrayBuffer`.
+    #[wasm_bindgen(js_name = renderRgba)]
+    pub fn render_rgba(
+        &self,
+        tex: &str,
+        opts: JsValue,
+        px_per_em: f64,
+    ) -> Result<JsValue, JsValue> {
+        let layout_options = parse_layout_options(opts)?;
+        let render_opts = render_options(px_per_em)?;
+        let output = self
+            .engine
+            .layout(tex, layout_options)
+            .map_err(|error| throw_error(&error))?;
+        let image = mathwright_render::render_scene(
+            &output.scene,
+            self.engine.fonts(),
+            RasterBackend::new(RasterOptions::default()),
+            &render_opts,
+        )
+        .map_err(|error| throw_error(&error))?;
+        let object = js_sys::Object::new();
+        let _ = Reflect::set(
+            &object,
+            &JsValue::from_str("width"),
+            &JsValue::from_f64(f64::from(image.width)),
+        );
+        let _ = Reflect::set(
+            &object,
+            &JsValue::from_str("height"),
+            &JsValue::from_f64(f64::from(image.height)),
+        );
+        let buffer: JsValue = bytes_to_array_buffer(&image.data).into();
+        let _ = Reflect::set(&object, &JsValue::from_str("data"), &buffer);
+        Ok(object.into())
+    }
+}
+
+impl Default for MathWrightEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Returns the adapter version string.
+#[wasm_bindgen(js_name = version)]
+pub fn version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}

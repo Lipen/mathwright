@@ -954,8 +954,8 @@ dependencies = [
 name = "mathwright-wasm"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "mathwright-core",
- "mathwright-font",
  "mathwright-raster",
  "mathwright-render",
  "mathwright-scene",

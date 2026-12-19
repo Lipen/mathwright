@@ -1,0 +1,112 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 4.394555555555556,
+  "ascent": 1.2,
+  "descent": 1.2,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2481,
+        "x": 0.0,
+        "y": -0.25,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 18,
+        "x": 0.8,
+        "y": 0.3134999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 1.85,
+        "y": 0.3134999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2926,
+        "x": 2.699777777777778,
+        "y": 0.3134999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1270,
+        "x": 3.6445555555555558,
+        "y": 0.3134999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 17,
+        "x": 0.8,
+        "y": -0.7995000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 1.85,
+        "y": -0.7995000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2928,
+        "x": 2.699777777777778,
+        "y": -0.7995000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1270,
+        "x": 3.6445555555555558,
+        "y": -0.7995000000000001,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 9
+      },
+      "kind": "Row",
+      "tex": "\\begin{cases} 1 & x \\in A \\\\ 0 & x \\notin A \\end{cases}"
+    }
+  ]
+}

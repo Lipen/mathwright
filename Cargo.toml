@@ -76,6 +76,7 @@ insta = { version = "1", features = ["json"] }
 criterion = { version = "0.8", features = ["html_reports"] }
 proptest = "1"
 wasm-bindgen = "0.2"
+js-sys = "0.3"
 serde-wasm-bindgen = "0.6"
 napi-ohos = { version = "=1.2.0", features = ["async"] }
 napi-derive-ohos = "=1.2.0"

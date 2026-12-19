@@ -1,0 +1,132 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 7.665000000000001,
+  "ascent": 0.95,
+  "descent": 0.8419999999999999,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2433,
+        "x": 0.0,
+        "y": -0.1959999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1309,
+        "x": 0.847,
+        "y": 0.29100000000000004,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1306,
+        "x": 0.8654999999999999,
+        "y": -0.614,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2434,
+        "x": 1.697,
+        "y": -0.1959999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 30,
+        "x": 2.571777777777778,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2433,
+        "x": 3.627555555555556,
+        "y": -0.1959999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1309,
+        "x": 5.346277777777778,
+        "y": 0.29100000000000004,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1309,
+        "x": 4.466555555555556,
+        "y": -0.614,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2615,
+        "x": 5.288777777777778,
+        "y": -0.614,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1306,
+        "x": 6.289,
+        "y": -0.614,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 2434,
+        "x": 7.068,
+        "y": -0.1959999999999999,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 11
+      },
+      "kind": "Row",
+      "tex": "\\dbinom{n}{k} = \\dbinom{n}{n-k}"
+    }
+  ]
+}

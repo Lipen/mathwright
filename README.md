@@ -61,6 +61,17 @@ engine.set_default_math_font(font).unwrap();
 let out = engine.layout(r"\frac{a+b}{c}", LayoutOptions::default()).unwrap();
 ```
 
+## WebAssembly package
+
+```sh
+CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
+  wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+```
+
+The package exposes `MathWrightEngine` with `registerFont`, `layout`, `sceneToCommands`, `renderSvg` and `renderRgba`.
+Sizes stay within the CI gate of 2.5 MiB raw and 800 KiB gzip.
+See `web-demo/README.md` for the browser demo instructions.
+
 ## Status
 
 The project is under active development.

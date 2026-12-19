@@ -1,0 +1,102 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 3.248155555555556,
+  "ascent": 0.95,
+  "descent": 1.1962000000000002,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 3074,
+        "x": 0.014244444444444504,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1304,
+        "x": -0.004899999999999904,
+        "y": -1.0527000000000002,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 29,
+        "x": 0.4310444444444445,
+        "y": -1.0527000000000002,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1305,
+        "x": 1.179188888888889,
+        "y": -1.0527000000000002,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1296,
+        "x": 1.6391555555555557,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1304,
+        "x": 2.224155555555556,
+        "y": -0.247,
+        "size": 0.7,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1297,
+        "x": 2.4656555555555557,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1305,
+        "x": 2.9597555555555557,
+        "y": -0.247,
+        "size": 0.7,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 8
+      },
+      "kind": "Row",
+      "tex": "\\sum_{i<j} a_i b_j"
+    }
+  ]
+}

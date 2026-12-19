@@ -1,0 +1,117 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 2.791,
+  "ascent": 1.0171999999999999,
+  "descent": 0.25,
+  "items": [
+    {
+      "Path": {
+        "cmds": [
+          {
+            "M": [
+              0.0,
+              -0.12
+            ]
+          },
+          {
+            "L": [
+              0.12,
+              -0.12
+            ]
+          },
+          {
+            "L": [
+              0.3,
+              -0.25
+            ]
+          },
+          {
+            "L": [
+              0.217,
+              1.0171999999999999
+            ]
+          },
+          {
+            "L": [
+              0.72,
+              1.0171999999999999
+            ]
+          }
+        ],
+        "fill": null,
+        "stroke": {
+          "width": 0.04,
+          "color": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 255
+          }
+        }
+      }
+    },
+    {
+      "Rule": {
+        "x": 0.62,
+        "y_top": 1.0372,
+        "width": 2.171,
+        "thickness": 0.04,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 0.6599999999999999,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4193,
+        "x": 1.16,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4195,
+        "x": 1.7459999999999998,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 19,
+        "x": 2.401,
+        "y": 0.363,
+        "size": 0.7,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 6
+      },
+      "kind": "Row",
+      "tex": "\\sqrt{2\\pi \\sigma^2}"
+    }
+  ]
+}

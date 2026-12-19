@@ -1,0 +1,12 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 0.929,
+  "ascent": 1.0330000000000001,
+  "descent": 0.6049999999999999,
+  "items": [],
+  "groups": []
+}

@@ -401,3 +401,37 @@ fn parses_corpus_showcase_formulas() {
         assert!(format!("{expr:?}").starts_with("Row") || matches!(expr, Expr::Row { .. }));
     }
 }
+
+#[test]
+fn parses_named_and_hex_colors() {
+    use mathwright_scene::Color;
+    let Expr::Row { atoms } = parse_ok(r"\textcolor{#abc}{x}") else {
+        panic!("expected row");
+    };
+    match &atoms[0] {
+        Expr::Color { color, .. } => assert_eq!(*color, Color::rgb(0xAA, 0xBB, 0xCC)),
+        other => panic!("expected color, got {other:?}"),
+    }
+    let Expr::Row { atoms } = parse_ok(r"\textcolor{#11223344}{x}") else {
+        panic!("expected row");
+    };
+    match &atoms[0] {
+        Expr::Color { color, .. } => {
+            assert_eq!(*color, Color::rgba(0x11, 0x22, 0x33, 0x44));
+        }
+        other => panic!("expected color, got {other:?}"),
+    }
+    let Expr::Row { atoms } = parse_ok(r"\textcolor{teal}{x}") else {
+        panic!("expected row");
+    };
+    match &atoms[0] {
+        Expr::Color { color, .. } => assert_eq!(*color, Color::rgb(0x00, 0x80, 0x80)),
+        other => panic!("expected color, got {other:?}"),
+    }
+    match parse(r"\textcolor{nope}{x}", &Limits::default()) {
+        Err(MathwrightError::Parse { message, .. }) => {
+            assert!(message.contains("unknown color"), "{message}");
+        }
+        other => panic!("expected unknown color error, got {other:?}"),
+    }
+}

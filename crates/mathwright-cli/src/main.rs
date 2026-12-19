@@ -105,10 +105,6 @@ struct CorpusArgs {
     parallel: bool,
 }
 
-fn workspace_root() -> PathBuf {
-    [env!("CARGO_MANIFEST_DIR"), "..", ".."].iter().collect()
-}
-
 fn load_font(font: &Option<PathBuf>) -> Result<Arc<[u8]>, String> {
     match font {
         Some(path) => std::fs::read(path)
@@ -324,8 +320,7 @@ struct CorpusFormula {
 }
 
 fn corpus_dir(dir: &Option<PathBuf>) -> PathBuf {
-    dir.clone()
-        .unwrap_or_else(|| workspace_root().join("tests/corpus"))
+    dir.clone().unwrap_or_else(|| PathBuf::from("tests/corpus"))
 }
 
 fn load_formula(path: &Path) -> Result<CorpusFormula, String> {

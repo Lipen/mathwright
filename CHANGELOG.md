@@ -42,3 +42,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - C ABI in `mathwright-ffi` with opaque engine and scene handles, struct-size versioned options, thread-local errors and panic capture.
 - cbindgen generated `include/mathwright.h` plus C smoke test covering layout, SVG, RGBA, commands, serialization and error statuses.
 - Scene to draw commands conversion in `mathwright-render` for canvas and Path2D hosts.
+- `mathwright-wasm` adapter class with font registration, layout, draw commands, SVG and RGBA output plus browser tests and size gate.
+- Static browser demo in `web-demo/` with SVG preview and error display.
+- `align`, `align*`, `gather`, `gather*` and `split` environments covered by the corpus and colors covered by parser tests.
+- WASI build of the CLI producing the same scene hash as native builds.

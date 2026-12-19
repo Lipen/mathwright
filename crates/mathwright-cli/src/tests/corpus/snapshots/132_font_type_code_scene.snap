@@ -1,0 +1,62 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 1,
+  "width": 2.1,
+  "ascent": 0.611,
+  "descent": 0.006,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4038,
+        "x": 0.0,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4066,
+        "x": 0.525,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4040,
+        "x": 1.05,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 4044,
+        "x": 1.5750000000000002,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 4
+      },
+      "kind": "Row",
+      "tex": "\\mathtt{code}"
+    }
+  ]
+}

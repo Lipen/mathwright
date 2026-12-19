@@ -11,12 +11,12 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 mathwright-core = { workspace = true }
-mathwright-font = { workspace = true }
-mathwright-render = { workspace = true }
+mathwright-render = { workspace = true, features = ["serde"] }
 mathwright-scene = { workspace = true }
 mathwright-svg = { workspace = true }
 mathwright-raster = { workspace = true }
 wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
 serde-wasm-bindgen = { workspace = true }
 serde = { workspace = true }
 
