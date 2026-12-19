@@ -28,36 +28,21 @@ dest="${dest:-docs/assets}"
 
 cargo build --locked -q -p mathwright-cli
 bin=target/debug/mathwright
+manifest=docs/assets/formulas.tsv
 
 # The Playground screenshot readme/playground.png is a manual browser capture and is not regenerated here.
-names=(formula quadratic binomial matrix integral limit styles)
-texs=(
-  '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}'
-  '\frac{a+b}{c} = \sqrt{x^2 + y^2}'
-  '\binom{n}{k} = \frac{n!}{k!(n-k)!}'
-  '\begin{pmatrix} a & b \\ c & d \end{pmatrix}'
-  '\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}'
-  '\lim_{x \to 0} \frac{\sin x}{x} = 1'
-  '\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}'
-)
-
 render_all() {
   local out="$1"
-  local i name tex landing
+  local name tex example
   mkdir -p "$out/readme" "$out/examples"
-  for i in "${!names[@]}"; do
-    name="${names[$i]}"
-    tex="${texs[$i]}"
+  while IFS=$'\t' read -r name tex example || [[ -n "$name" ]]; do
+    [[ -z "$name" || "$name" == \#* ]] && continue
     "$bin" render "$tex" --display --size 40 --color '#111827' --svg "$out/readme/$name-light.svg"
     "$bin" render "$tex" --display --size 40 --color '#e6edf3' --svg "$out/readme/$name-dark.svg"
-
-    case "$name" in
-      formula) landing="sum" ;;
-      binomial) continue ;;
-      *) landing="$name" ;;
-    esac
-    "$bin" render "$tex" --display --size 28 --color '#e6edf3' --svg "$out/examples/$landing-v2.svg"
-  done
+    if [[ -n "$example" ]]; then
+      "$bin" render "$tex" --display --size 28 --color '#e6edf3' --svg "$out/examples/$example.svg"
+    fi
+  done < "$manifest"
 }
 
 if ((check)); then
@@ -81,5 +66,5 @@ if ((check)); then
   echo "docs assets match the current layout"
 else
   render_all "$dest"
-  echo "rendered ${#names[@]} README pairs and $((${#names[@]} - 1)) landing examples into $dest"
+  echo "rendered README pairs and landing examples from $manifest into $dest"
 fi

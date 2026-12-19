@@ -97,7 +97,7 @@ Use `--dry-run` or `DRY_RUN=1` to validate without changing files or pushing, an
 
 | Recipe | Purpose |
 |---|---|
-| `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs under `docs/assets/` |
+| `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs from `docs/assets/formulas.tsv` |
 | `just docs-check-assets` | Verify committed README and landing renders match the current layout |
 | `just docs-build` | Stage the playground and build the Zensical site into `site/` in strict mode |
 | `just docs-check` | Build docs, verify generated formula assets and validate all internal links |

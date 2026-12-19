@@ -1,0 +1,8 @@
+# README name	TeX source	Landing example name (optional)
+formula	\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}	sum-v2
+quadratic	\frac{a+b}{c} = \sqrt{x^2 + y^2}	quadratic-v2
+binomial	\binom{n}{k} = \frac{n!}{k!(n-k)!}
+matrix	\begin{pmatrix} a & b \\ c & d \end{pmatrix}	matrix-v2
+integral	\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}	integral-v2
+limit	\lim_{x \to 0} \frac{\sin x}{x} = 1	limit-v2
+styles	\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}	styles-v2
