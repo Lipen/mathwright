@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml)
 [![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/)
-[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](Cargo.toml)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **TeX на входе, детерминированная Scene на выходе.**
@@ -166,9 +166,9 @@ just check-all
 ## Статус
 
 Проект в активной разработке версии 0.1.0.
-Что уже сделано, см. в [CHANGELOG.md](CHANGELOG.md), а правила архитектуры и процесса в [AGENTS.md](AGENTS.md).
+Что уже сделано, см. в [CHANGELOG.md](CHANGELOG.md), а заметки об архитектуре в [docs/explanation/architecture.md](docs/explanation/architecture.md).
 
 ## Лицензия
 
-Двойное лицензирование: MIT OR Apache-2.0.
+Двойное лицензирование: [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE).
 Поставляемые шрифты распространяются по своим лицензиям, см. [fonts/PROVENANCE.md](fonts/PROVENANCE.md).

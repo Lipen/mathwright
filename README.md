@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml)
 [![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/)
-[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](Cargo.toml)
+[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **TeX math in, deterministic Scene out.**
@@ -166,9 +166,9 @@ Run `just ci` to trigger CI on `master` and watch the run through the GitHub CLI
 ## Status
 
 The project is in active 0.1.0 development.
-See [CHANGELOG.md](CHANGELOG.md) for landed changes and [AGENTS.md](AGENTS.md) for architecture rules and contributor workflow.
+See [CHANGELOG.md](CHANGELOG.md) for landed changes and [architecture notes](docs/explanation/architecture.md) for design details.
 
 ## License
 
-Dual-licensed under MIT OR Apache-2.0.
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
 Bundled fonts keep their own licenses, see [fonts/PROVENANCE.md](fonts/PROVENANCE.md).
