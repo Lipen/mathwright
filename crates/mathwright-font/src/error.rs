@@ -253,7 +253,23 @@ impl MathwrightError {
             MathwrightError::MissingGlyph { .. } | MathwrightError::Font { .. } => {
                 DiagnosticStage::Font
             }
-            MathwrightError::ResourceLimit { .. } => DiagnosticStage::Layout,
+            MathwrightError::ResourceLimit { kind, .. } => match kind {
+                LimitKind::InputBytes
+                | LimitKind::RecursionDepth
+                | LimitKind::Nodes
+                | LimitKind::Depth
+                | LimitKind::SourceMapEntries
+                | LimitKind::GridRows
+                | LimitKind::GridColumns => DiagnosticStage::Input,
+                LimitKind::Fonts | LimitKind::FontBytes => DiagnosticStage::Font,
+                LimitKind::SceneItems => DiagnosticStage::Scene,
+                LimitKind::AssemblyExtenders => DiagnosticStage::Layout,
+                LimitKind::Dimension
+                | LimitKind::Pixels
+                | LimitKind::FontSize
+                | LimitKind::OutputBytes => DiagnosticStage::Render,
+                LimitKind::Cancelled => DiagnosticStage::Host,
+            },
             MathwrightError::Ir { .. } => DiagnosticStage::Ir,
             MathwrightError::Scene { .. } => DiagnosticStage::Scene,
             MathwrightError::Render { .. } => DiagnosticStage::Render,

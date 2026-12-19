@@ -110,6 +110,22 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
     let diagnostic = error.to_diagnostic(None);
     assert_eq!(diagnostic.code, "auto_format_ambiguous");
     assert_eq!(diagnostic.input_format.as_deref(), Some("auto"));
+
+    let limits = mathwright_core::Limits {
+        max_input_bytes: 4,
+        ..mathwright_core::Limits::default()
+    };
+    let error = mathwright_core::parse_input_text(
+        "{\"input_schema\":\"ast-json/1\",\"expression\":{}}",
+        InputFormat::AstJson,
+        ParseOptions::default(),
+        &limits,
+    )
+    .unwrap_err();
+    assert_eq!(error.code(), "resource_limit");
+    assert_eq!(error.stage(), mathwright_core::DiagnosticStage::Input);
+    let diagnostic = error.to_diagnostic(None);
+    assert_eq!(diagnostic.stage, mathwright_core::DiagnosticStage::Input);
 }
 
 #[test]
