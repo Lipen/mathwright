@@ -32,3 +32,5 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Golden corpus of 60 formulas with insta snapshots for Scene JSON and SVG, plus 32 expected-error cases.
 - `golden --hash` aggregate SHA-256 over postcard scenes for cross-platform determinism checks.
 - GitHub Actions CI with lint, cross-platform test matrix, golden and scene-hash jobs.
+- Criterion benchmarks for layout, cached fraction hits, font registration, Scene serialization and SVG rendering.
+- Fuzz targets for parse, layout, font registration and Scene decoding with a scheduled fuzz workflow.

@@ -11,5 +11,13 @@ mathwright-font = { workspace = true }
 mathwright-render = { workspace = true }
 mathwright-scene = { workspace = true }
 
+[dev-dependencies]
+mathwright-core = { workspace = true }
+criterion = { workspace = true }
+
+[[bench]]
+name = "svg"
+harness = false
+
 [lints]
 workspace = true

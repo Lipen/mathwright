@@ -1,0 +1,32 @@
+name: Fuzz
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [fuzz_parse, fuzz_layout, fuzz_font, fuzz_scene]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz
+      - name: Seed layout corpus
+        if: matrix.target == 'fuzz_layout'
+        run: |
+          mkdir -p fuzz/corpus/fuzz_layout
+          for file in tests/corpus/*.tex; do
+            { printf '\001'; cat "$file"; } > "fuzz/corpus/fuzz_layout/$(basename "$file")"
+          done
+      - name: Run fuzz target
+        working-directory: fuzz
+        run: cargo fuzz run ${{ matrix.target }} -- -max_total_time=60 -timeout=10

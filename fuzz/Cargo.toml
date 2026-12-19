@@ -1,0 +1,41 @@
+[package]
+name = "mathwright-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+mathwright-core = { path = "../crates/mathwright-core" }
+mathwright-font = { path = "../crates/mathwright-font" }
+mathwright-scene = { path = "../crates/mathwright-scene" }
+
+[[bin]]
+name = "fuzz_parse"
+path = "fuzz_targets/fuzz_parse.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_layout"
+path = "fuzz_targets/fuzz_layout.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_font"
+path = "fuzz_targets/fuzz_font.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_scene"
+path = "fuzz_targets/fuzz_scene.rs"
+test = false
+doc = false
+
+[workspace]
+members = ["."]

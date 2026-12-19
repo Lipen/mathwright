@@ -20,6 +20,11 @@ sha2 = { workspace = true }
 [dev-dependencies]
 serde_json = { workspace = true }
 mathwright-fontgen = { workspace = true }
+criterion = { workspace = true }
+
+[[bench]]
+name = "font"
+harness = false
 
 [lints]
 workspace = true
