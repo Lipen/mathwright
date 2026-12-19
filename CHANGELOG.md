@@ -53,6 +53,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - MathML Core accessibility serializer exposed as `to_math_ml` and `to_math_ml_with_display`, plus `render --mathml`.
 - `verify-font --corpus` and `--reference` for byte-identical Scene comparison of subset fonts against a reference font.
 - `deny.toml` license, ban and source policy checked with cargo deny.
+- Radical signs now use OpenType MATH glyph variants and assemblies from the registered font, fixing shape and color inheritance in SVG and raster output.
 - Path-only vector PDF backend `mathwright-pdf` with fixed page sizes, background color, metadata and alpha ExtGState support.
 - `render --pdf`, the WASM `renderPdf` method and the facade `pdf` feature.
 - `renderMathMl` WASM method for MathML Core output.

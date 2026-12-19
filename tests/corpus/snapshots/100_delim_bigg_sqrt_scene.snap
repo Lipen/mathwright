@@ -4,7 +4,7 @@ expression: scene_json
 ---
 {
   "version": 1,
-  "width": 2.606,
+  "width": 2.7989999999999995,
   "ascent": 1.75,
   "descent": 1.25,
   "items": [
@@ -19,54 +19,18 @@ expression: scene_json
       }
     },
     {
-      "Path": {
-        "cmds": [
-          {
-            "M": [
-              0.667,
-              -0.12
-            ]
-          },
-          {
-            "L": [
-              0.787,
-              -0.12
-            ]
-          },
-          {
-            "L": [
-              0.9670000000000001,
-              -0.25
-            ]
-          },
-          {
-            "L": [
-              0.884,
-              0.72
-            ]
-          },
-          {
-            "L": [
-              1.387,
-              0.72
-            ]
-          }
-        ],
-        "fill": null,
-        "stroke": {
-          "width": 0.04,
-          "color": {
-            "r": 0,
-            "g": 0,
-            "b": 0,
-            "a": 255
-          }
-        }
+      "Glyph": {
+        "font": 0,
+        "glyph": 3077,
+        "x": 0.667,
+        "y": 0.705,
+        "size": 1.0,
+        "color": null
       }
     },
     {
       "Rule": {
-        "x": 1.287,
+        "x": 1.48,
         "y_top": 0.74,
         "width": 0.6519999999999999,
         "thickness": 0.04,
@@ -77,7 +41,7 @@ expression: scene_json
       "Glyph": {
         "font": 0,
         "glyph": 1319,
-        "x": 1.335,
+        "x": 1.5279999999999998,
         "y": 0.0,
         "size": 1.0,
         "color": null
@@ -87,7 +51,7 @@ expression: scene_json
       "Glyph": {
         "font": 0,
         "glyph": 2526,
-        "x": 1.9389999999999998,
+        "x": 2.1319999999999997,
         "y": 0.0,
         "size": 1.0,
         "color": null

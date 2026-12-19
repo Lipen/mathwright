@@ -586,7 +586,13 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
         };
         prepared.push((formula.stem, scene_json, svg));
     }
-    let snapshots = dir.join("snapshots");
+    let snapshots = match std::path::absolute(dir.join("snapshots")) {
+        Ok(path) => path,
+        Err(error) => {
+            eprintln!("mathwright: cannot resolve snapshot path: {error}");
+            return ExitCode::from(2);
+        }
+    };
     let mut settings = insta::Settings::clone_current();
     settings.set_snapshot_path(snapshots);
     settings.set_prepend_module_to_snapshot(false);

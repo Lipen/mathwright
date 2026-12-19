@@ -1,9 +1,9 @@
 //! Radical layout (`\sqrt`, `\sqrt[n]`).
 
 use mathwright_font::{MathConstant, MathwrightError};
-use mathwright_scene::{PathCmd, RuleItem, SceneItem};
+use mathwright_scene::{RuleItem, SceneItem};
 
-use super::{BuildCtx, Layout, stroke_item};
+use super::{BuildCtx, Layout};
 use crate::ir::Expr;
 
 impl Layout<'_> {
@@ -19,28 +19,20 @@ impl Layout<'_> {
             Some(expr) => Some(self.build(expr, &self.script_ctx(ctx))?),
             None => None,
         };
-        Ok(self.sqrt_box(&content, index_box.as_ref(), ctx, size))
+        self.sqrt_box(&content, index_box.as_ref(), ctx, size)
     }
 
     fn sqrt_box(
-        &self,
+        &mut self,
         content: &super::Box,
         index: Option<&super::Box>,
         ctx: &BuildCtx,
         size: f64,
-    ) -> super::Box {
-        let radical_width = 0.62 * size;
+    ) -> Result<super::Box, MathwrightError> {
         let index_width = index
             .map(|value| value.width * 0.75 + 0.06 * size)
             .unwrap_or(0.0);
         let start_x = index_width;
-        let bar_start = start_x + radical_width;
-        let bar_width = content.width + 0.08 * size;
-        let bar_end = bar_start + bar_width;
-        let content_ink_left = content.ink_left.unwrap_or(0.0);
-        let content_ink_right = content.ink_right.unwrap_or(content.width);
-        let content_ink_center = (content_ink_left + content_ink_right) / 2.0;
-        let content_x = bar_start + bar_width / 2.0 - content_ink_center;
         let gap_constant = if ctx.display {
             MathConstant::RadicalDisplayStyleVerticalGap
         } else {
@@ -53,28 +45,33 @@ impl Layout<'_> {
             .max(0.02 * size);
         let top = (content.ascent + gap + extra).max(0.72 * size);
         let bottom = content.descent.max(0.25 * size);
+        let bar_top = top + rule / 2.0;
+        let target_height = bar_top + bottom;
+        let center_y = (bar_top - bottom) / 2.0;
+        let sign_box = self.delimiter_box(
+            Some('\u{221A}'),
+            &super::Box::empty(),
+            ctx,
+            Some(target_height),
+            Some(center_y),
+        )?;
+        let sign_width = sign_box.width.max(0.0);
+        let bar_start = start_x + (sign_width - 0.04 * size).max(0.0);
+        let bar_width = content.width + 0.08 * size;
+        let bar_end = bar_start + bar_width;
+        let content_ink_left = content.ink_left.unwrap_or(0.0);
+        let content_ink_right = content.ink_right.unwrap_or(content.width);
+        let content_ink_center = (content_ink_left + content_ink_right) / 2.0;
+        let content_x = bar_start + bar_width / 2.0 - content_ink_center;
         let mut items = Vec::new();
         if let Some(index) = index {
             let baseline = top - index.ascent - 0.12 * size;
             items.extend(super::shifted(index, 0.0, baseline));
         }
-        let stem = start_x + (0.55 * size).min(radical_width * 0.35);
-        let sign_width = radical_width + 0.1 * size;
-        items.push(stroke_item(
-            vec![
-                PathCmd::M(start_x, -0.12 * size),
-                PathCmd::L(start_x + 0.12 * size, -0.12 * size),
-                PathCmd::L(start_x + 0.3 * size, -bottom),
-                PathCmd::L(stem, top),
-                PathCmd::L(start_x + sign_width, top),
-            ],
-            rule,
-            ctx.color,
-            mathwright_scene::Color::BLACK,
-        ));
+        items.extend(super::shifted(&sign_box, start_x, 0.0));
         items.push(SceneItem::Rule(RuleItem {
             x: bar_start,
-            y_top: top + rule / 2.0,
+            y_top: bar_top,
             width: bar_width,
             thickness: rule,
             color: ctx.color,
@@ -88,11 +85,11 @@ impl Layout<'_> {
         let ink_right = bar_end
             .max(content_x + content_ink_right)
             .max(start_x + sign_width);
-        super::Box {
+        Ok(super::Box {
             width,
             advance: None,
-            ascent: top.max(content.ascent),
-            descent: bottom.max(content.descent),
+            ascent: content.ascent.max(bar_top).max(sign_box.ascent),
+            descent: content.descent.max(bottom).max(sign_box.descent),
             ink_top: None,
             ink_bottom: None,
             ink_left: Some(ink_left),
@@ -100,6 +97,6 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
-        }
+        })
     }
 }

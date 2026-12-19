@@ -8,21 +8,23 @@ use mathwright_core::{Engine, LayoutOptions, Limits, MathStyle, MathwrightError,
 use mathwright_font::FontData;
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
 
-fn engine_with_lm() -> Engine {
-    let path: std::path::PathBuf = [
-        env!("CARGO_MANIFEST_DIR"),
-        "..",
-        "..",
-        "fonts",
-        "latinmodern-math.otf",
-    ]
-    .iter()
-    .collect();
+fn engine_with_font(name: &str, file: &str) -> Engine {
+    let path: std::path::PathBuf = [env!("CARGO_MANIFEST_DIR"), "..", "..", "fonts", file]
+        .iter()
+        .collect();
     let data: FontData = Arc::from(std::fs::read(path).unwrap());
     let mut engine = Engine::new();
-    let id = engine.register_math_font("lm-math", data).unwrap();
+    let id = engine.register_math_font(name, data).unwrap();
     engine.set_default_math_font(id).unwrap();
     engine
+}
+
+fn engine_with_lm() -> Engine {
+    engine_with_font("lm-math", "latinmodern-math.otf")
+}
+
+fn engine_with_stix() -> Engine {
+    engine_with_font("stix-math", "STIXTwoMath-Regular.otf")
 }
 
 fn layout(engine: &Engine, tex: &str) -> mathwright_core::LayoutOutput {
@@ -119,20 +121,49 @@ fn scripts_extend_ascent_and_width() {
 }
 
 #[test]
-fn radical_has_bar_rule_and_stroke() {
+fn radical_has_bar_rule_and_glyph_sign() {
     let engine = engine_with_lm();
     let output = layout(&engine, r"\sqrt{x^2 + y^2}");
     let scene = output.scene;
     assert!(count_rules(&scene) >= 1, "radical bar must be a rule");
-    assert!(
-        count_paths(&scene) >= 1,
-        "radical sign must be a stroke path"
+    assert_eq!(
+        count_paths(&scene),
+        0,
+        "radical sign must come from the font"
     );
     assert!(scene.ascent > 0.7);
     scene.validate().unwrap();
 
     let with_degree = layout(&engine, r"\sqrt[3]{x^3}").scene;
     assert!(with_degree.width > layout(&engine, r"\sqrt{x^3}").scene.width);
+}
+
+#[test]
+fn radical_uses_font_glyphs_in_both_bundled_fonts() {
+    for engine in [engine_with_lm(), engine_with_stix()] {
+        let scene = layout_display(&engine, r"\sqrt{x^2 + y^2}").scene;
+        assert_eq!(count_paths(&scene), 0);
+        assert_eq!(count_rules(&scene), 1);
+        let sign = scene
+            .glyphs()
+            .find(|glyph| glyph.color.is_none())
+            .expect("radical and content glyphs inherit color");
+        assert!(sign.size > 0.0);
+        scene.validate().unwrap();
+    }
+    let stix = engine_with_stix();
+    let tall = layout_display(
+        &stix,
+        r"\sqrt{\begin{pmatrix} a & b \\ c & d \end{pmatrix}}",
+    )
+    .scene;
+    assert_eq!(
+        count_paths(&tall),
+        0,
+        "tall STIX radical must use assembly glyphs"
+    );
+    assert!(count_glyphs(&tall) >= 6);
+    tall.validate().unwrap();
 }
 
 #[test]
