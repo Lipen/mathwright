@@ -1,0 +1,33 @@
+# mathwright-ffi
+
+C ABI for Mathwright.
+
+The crate builds `staticlib` and `cdylib` targets and ships the generated header at `include/mathwright.h`.
+Every entry point catches Rust panics and reports failures through `mw_status` plus the thread-local `mw_last_error()` message.
+Opaque handles own their Rust memory, and option structs start with `struct_size` so fields can be appended without breaking older callers.
+
+## Build
+
+```sh
+cargo build --release -p mathwright-ffi
+```
+
+The artifacts are `libmathwright_ffi.so` and `libmathwright_ffi.a` on Linux and `mathwright_ffi.dll` or `.lib` on Windows.
+
+## Example
+
+```c
+#include <mathwright.h>
+
+mw_engine_options_t engine_opts = { sizeof(engine_opts), 0, 0 };
+mw_engine_t *engine = mw_engine_create(&engine_opts);
+mw_status status = mw_engine_register_font(engine, "lm-math", font_bytes, len, &font_id);
+if (status != MW_OK) {
+    fprintf(stderr, "%s\n", mw_last_error());
+}
+```
+
+Buffers returned by the library are released with `mw_buf_free`, Scenes with `mw_scene_destroy` and engines with `mw_engine_destroy`.
+Status codes are shared with every other Mathwright host, including `MW_ERR_PARSE`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_IR` and `MW_ERR_FRONTEND`.
+
+See the [C API reference](https://lipen.github.io/mathwright/reference/c-api/) and [embed via C ABI](https://lipen.github.io/mathwright/how-to/embed-via-c-abi/).

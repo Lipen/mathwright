@@ -1,0 +1,35 @@
+# mathwright-ohos
+
+OpenHarmony N-API adapter for Mathwright.
+
+The module name is `mathwright_ohos` and the built shared library is `libmathwright_ohos.so`.
+`MathwrightEngine` exposes font registration, layout, SVG, straight RGBA, PNG data URI, Canvas commands, parsing, inspection, measurement, validation and capabilities to ArkTS.
+Errors are returned as N-API errors whose message starts with `MW:<code>:` and may include `@<offset>` before the colon.
+The module stays loaded for the whole process because OpenHarmony emulated TLS makes `dlclose` of a Rust library crash, and `dispose()` only clears caches.
+
+## Build the HAR
+
+```sh
+cargo install cargo-ohos --version 0.3.7 --locked
+export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+bash ohos-demo/tools/build-ohos.sh
+```
+
+The script builds `arm64-v8a` and `x86_64` libraries, stages the package and zips `dist/mathwright-ohos.har`.
+
+## Example
+
+```ts
+import { MathwrightEngine } from 'mathwright-ohos';
+
+const engine = new MathwrightEngine({ cacheEntries: 256 });
+const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-math.otf');
+const id = engine.registerFont('lm-math', font);
+engine.setDefaultMathFont(id);
+const svg = engine.renderSvg('\\frac{a+b}{c}', { display: true }, vp2px(24));
+```
+
+`renderRgba` returns straight RGBA bytes in a `Uint8Array`.
+Pass `result.data.buffer` to `image.createPixelMap` with `PixelMapPixelFormat.RGBA_8888` and `AlphaType.UNPREMUL`.
+
+See [embed on OpenHarmony](https://lipen.github.io/mathwright/how-to/embed-on-openharmony/) and [platform adapters](https://lipen.github.io/mathwright/explanation/platform-adapters/).

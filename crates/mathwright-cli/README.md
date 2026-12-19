@@ -1,0 +1,30 @@
+# mathwright-cli
+
+Command-line interface for Mathwright.
+
+The `mathwright` binary provides `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `verify-font` and `report`.
+Agent commands accept `--json` for the `agent-response/1` envelope with artifacts, hashes and structured diagnostics.
+The default `bundled-lm-math` feature embeds Latin Modern Math so the first render needs no external font, and `--font` switches to any OpenType math font.
+
+## Install
+
+```sh
+cargo install mathwright-cli --locked
+```
+
+## Examples
+
+```sh
+mathwright render '\frac{a+b}{c}' --display --svg out.svg
+mathwright render '\sum_{i=1}^{n} i^2' --display --pdf out.pdf
+mathwright render '\int_0^1 x^2\,dx' --display --png out.png
+mathwright render 'E = mc^2' --mathml out.mml
+mathwright parse '\frac{a+b}{c}' --json
+mathwright measure '\frac{a+b}{c}' --json --size 24
+mathwright verify --corpus --json
+```
+
+Passing no output flag and no `--json` prints SVG to stdout.
+JSON commands use the same envelope as `mathwright-mcp` and every other agent host.
+
+See the [CLI reference](https://lipen.github.io/mathwright/reference/cli/) and [use the CLI](https://lipen.github.io/mathwright/how-to/use-the-cli/).

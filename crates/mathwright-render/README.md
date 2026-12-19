@@ -1,0 +1,28 @@
+# mathwright-render
+
+RenderBackend driver for Mathwright Scene v1.
+
+`render_scene` validates a Scene, resolves glyph outlines through `FontSet`, transforms glyph coordinates into target pixel units and dispatches glyphs, rules and paths to a `RenderBackend`.
+`scene_to_commands` converts a Scene into device-pixel Canvas draw commands with y growing down from the top left.
+Implement `RenderBackend` to target a custom canvas, or use the ready backends in `mathwright-svg`, `mathwright-raster` and `mathwright-pdf`.
+
+## Usage
+
+```sh
+cargo add mathwright-render
+```
+
+```rust
+use mathwright_render::{DrawCommands, RenderOptions, scene_to_commands};
+
+let options = RenderOptions {
+    px_per_em: 24.0,
+    ..RenderOptions::default()
+};
+let commands: DrawCommands = scene_to_commands(&scene, &fonts, &options)?;
+```
+
+The driver is deterministic: equal Scene, font set and options produce equal output.
+Use the optional `serde` feature to make draw commands serializable for host bridges.
+
+See [rendering targets](https://lipen.github.io/mathwright/explanation/rendering-targets/) and the [Scene format reference](https://lipen.github.io/mathwright/reference/scene-format/).

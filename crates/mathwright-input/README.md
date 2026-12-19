@@ -1,0 +1,32 @@
+# mathwright-input
+
+Input frontends and the shared frontend contract for Mathwright.
+
+The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core and UnicodeMath.
+Every adapter lowers input to the canonical `MathIrDocument` and reports explicit losses without touching fonts, layout, Scene or platform hosts.
+
+## Usage
+
+```sh
+cargo add mathwright-input
+```
+
+```rust
+use mathwright_input::{InputFormat, InputLimits, ParseOptions, parse_with_format};
+
+let parsed = parse_with_format(
+    input,
+    InputFormat::Tex,
+    &ParseOptions { display: true },
+    &InputLimits::default(),
+)?;
+let document = parsed.document;
+for loss in &parsed.losses {
+    eprintln!("loss: {loss:?}");
+}
+```
+
+Use `parse_auto` to auto-detect the input format or `frontend` and `frontends` to work with the `Frontend` trait directly.
+Unsupported syntax returns a structured error with a message and byte offset instead of a partial tree.
+
+See the [input formats reference](https://lipen.github.io/mathwright/reference/input-formats/), the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) and [errors and limits](https://lipen.github.io/mathwright/reference/errors-and-limits/).

@@ -1,0 +1,25 @@
+# mathwright-model
+
+Public virtual model, block geometry and font metrics contract for Mathwright.
+
+`VirtualModel` describes layout blocks and their geometry in `em` without exposing glyph ids, pixels or the internal Scene.
+`FontMetricsReport` reports public font capabilities and coverage independently of rendering backends.
+Both types validate their invariants and support JSON serialization for inspection and tooling.
+
+## Usage
+
+```sh
+cargo add mathwright-model
+```
+
+```rust
+use mathwright_model::VirtualModel;
+
+let model = VirtualModel::from_json(json)?;
+model.validate()?;
+let pretty = model.to_json_pretty()?;
+```
+
+The model schema version is `math-model/1` and the font metrics schema version is `font-metrics/1`.
+
+See [math fonts and layout](https://lipen.github.io/mathwright/explanation/math-fonts-and-layout/) and the [surfaces reference](https://lipen.github.io/mathwright/reference/surfaces/).

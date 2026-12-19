@@ -1,0 +1,30 @@
+# mathwright-core
+
+Input frontend integration, layout engine and `Engine` facade for Mathwright.
+
+This crate parses input into canonical Math IR, lays it out with OpenType MATH through `mathwright-font` and produces a Scene in `em`.
+It also owns resource limits, the layout cache, inspection, measurements, verification, capabilities and MathML Core export.
+
+## Usage
+
+```sh
+cargo add mathwright-core
+```
+
+```rust
+use std::sync::Arc;
+use mathwright_core::{Engine, LayoutOptions};
+
+let mut engine = Engine::new();
+let bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/latinmodern-math.otf")?);
+let font = engine.register_math_font("lm-math", bytes)?;
+engine.set_default_math_font(font)?;
+let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
+println!("width = {} em", output.scene.width);
+```
+
+`Engine::layout` returns a `LayoutOutput` with the Scene and warnings.
+The cache key is the input text, display flag, font fingerprint and layout version, and `set_limits` clears the cache.
+For most applications prefer the [`mathwright`](https://crates.io/crates/mathwright) facade crate.
+
+See [embed in Rust](https://lipen.github.io/mathwright/how-to/embed-in-rust/) and the [architecture notes](https://lipen.github.io/mathwright/explanation/architecture/).
