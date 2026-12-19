@@ -54,6 +54,7 @@ TeX containing single quotes such as primes is safe without escaping.
 
 | Recipe | Purpose |
 |---|---|
+| `just wasm-check` | Type-check WASM-only tests without launching a browser |
 | `just web-build` | Build the browser WASM package with size-oriented release settings |
 | `just web-size` | Build WASM and enforce raw and gzip size gates |
 | `just web-stage` | Build WASM and stage the playground into `target/web-demo` with its fonts |

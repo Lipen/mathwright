@@ -138,6 +138,11 @@ verify-font font="fonts/latinmodern-math.otf":
 subset-check candidate reference="fonts/latinmodern-math.otf":
     cargo run --locked -p mathwright-cli -- verify-font '{{ candidate }}' --corpus tests/corpus --reference '{{ reference }}'
 
+# Type-check WASM-only tests without launching a browser.
+[group('web')]
+wasm-check:
+    cargo check --locked --target wasm32-unknown-unknown --tests -p mathwright-wasm
+
 # Build the browser WASM package.
 [group('web')]
 web-build:

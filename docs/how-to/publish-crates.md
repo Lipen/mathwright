@@ -34,6 +34,7 @@ The release workflow runs in the `release` environment, checks that the tag matc
 The script publishes workspace crates in dependency order, skips versions already present on crates.io, waits out crates.io `429` rate-limit responses and waits for each version to appear before continuing, so one job can finish the whole release and a failed publish run can be rerun safely.
 
 The initial publish of every crate still requires an API token because crates.io allows Trusted Publishing only after a crate exists.
+New crates added after the initial release need one local first publish with a scoped token, or a temporary repository token, before Trusted Publishing settings appear for them.
 Configure Trusted Publishing for owner `Lipen`, repository `mathwright`, workflow `release.yml` and environment `release` on every crate; `tools/configure-trustpub.sh` automates the configuration through the crates.io API when the token has the `trusted-publishing` scope.
 After configuration, the release workflow needs no `CARGO_REGISTRY_TOKEN` repository secret.
 Run the `Release` workflow manually once to verify OIDC token exchange before removing the old secret.
