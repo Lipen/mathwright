@@ -55,6 +55,8 @@ impl Layout<'_> {
             Some(target_height),
             Some(center_y),
         )?;
+        let bar_bottom = bar_top - rule;
+        let sign_shift = bar_bottom - sign_box.ascent;
         let sign_width = sign_box.width.max(0.0);
         let bar_start = start_x + (sign_width - 0.04 * size).max(0.0);
         let bar_width = content.width + 0.08 * size;
@@ -68,7 +70,7 @@ impl Layout<'_> {
             let baseline = top - index.ascent - 0.12 * size;
             items.extend(super::shifted(index, 0.0, baseline));
         }
-        items.extend(super::shifted(&sign_box, start_x, 0.0));
+        items.extend(super::shifted(&sign_box, start_x, sign_shift));
         items.push(SceneItem::Rule(RuleItem {
             x: bar_start,
             y_top: bar_top,
@@ -85,11 +87,13 @@ impl Layout<'_> {
         let ink_right = bar_end
             .max(content_x + content_ink_right)
             .max(start_x + sign_width);
+        let sign_ascent = (sign_box.ascent + sign_shift).max(0.0);
+        let sign_descent = (sign_box.descent - sign_shift).max(0.0);
         Ok(super::Box {
             width,
             advance: None,
-            ascent: content.ascent.max(bar_top).max(sign_box.ascent),
-            descent: content.descent.max(bottom).max(sign_box.descent),
+            ascent: content.ascent.max(bar_top).max(sign_ascent),
+            descent: content.descent.max(bottom).max(sign_descent),
             ink_top: None,
             ink_bottom: None,
             ink_left: Some(ink_left),

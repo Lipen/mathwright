@@ -5,8 +5,8 @@ expression: scene_json
 {
   "version": 2,
   "width": 3.6635555555555555,
-  "ascent": 0.745,
-  "descent": 0.255,
+  "ascent": 0.74,
+  "descent": 0.30000000000000004,
   "items": [
     {
       "Glyph": {
@@ -43,7 +43,7 @@ expression: scene_json
         "font": 0,
         "glyph": 3077,
         "x": 2.2805555555555554,
-        "y": 0.705,
+        "y": 0.6599999999999999,
         "size": 1.0,
         "color": null
       }

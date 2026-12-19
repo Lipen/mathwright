@@ -35,6 +35,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Scene format version 2 makes `Stroke.color` optional so stroked paths inherit the host default or `currentColor` instead of hardcoding black.
 - Layout version 2 reflects the Scene stroke color change, and v1 postcard payloads are upgraded on decode.
+- Layout version 3 aligns radical overbars with the actual top of the selected radical glyph so tall variants never protrude above the vinculum.
 - The facade re-exports the leaf `Color` value type for constructing `RenderOptions` without exposing Scene types.
 - `FontMetricsEntry.fingerprint` is now a lowercase hex string so metrics stay JSON and JavaScript safe.
 - TeX parsing now lives in `mathwright-input` and produces canonical Math IR before layout, and the TeX-oriented expression tree remains internal to the TeX frontend.
@@ -44,6 +45,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `LayoutOutput` now includes the public virtual model and structured diagnostics, and layout lowering validates canonical IR before building Scene.
 - FFI status codes add `MW_ERR_IR` for canonical IR validation and conversion errors.
 - The release workflow obtains short-lived crates.io tokens through Trusted Publishing and no longer requires a repository `CARGO_REGISTRY_TOKEN` secret.
+
+### Fixed
+
+- Radical signs now meet the underside of the radical overbar instead of leaving a protruding glyph tip above the bar.
 
 ## [0.1.0] - 2026-12-19
 

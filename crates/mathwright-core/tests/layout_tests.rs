@@ -141,6 +141,45 @@ fn radical_has_bar_rule_and_glyph_sign() {
 }
 
 #[test]
+fn radical_rule_meets_sign_top_across_fonts_and_styles() {
+    for engine in [engine_with_lm(), engine_with_stix()] {
+        for (tex, display) in [
+            (r"\sqrt{x}", false),
+            (r"\sqrt{x^2 + y^2}", true),
+            (r"\sqrt{\frac{a}{b}}", false),
+            (r"\sqrt{\frac{a}{b}}", true),
+            (r"\scriptstyle\sqrt{y}", false),
+            (r"\sqrt{\begin{pmatrix} a & b \\ c & d \end{pmatrix}}", true),
+        ] {
+            let scene = engine
+                .layout(tex, LayoutOptions { display })
+                .unwrap_or_else(|error| panic!("layout failed for {tex:?}: {error}"))
+                .scene;
+            let rule = scene
+                .items
+                .iter()
+                .find_map(|item| match item {
+                    SceneItem::Rule(rule) => Some(rule),
+                    _ => None,
+                })
+                .expect("radical must contain a rule");
+            let rule_bottom = rule.y_top - rule.thickness;
+            let topmost_glyph = scene
+                .glyphs()
+                .filter_map(|glyph| {
+                    let ink = engine.fonts().metrics(glyph.font, glyph.glyph)?.ink?;
+                    Some(glyph.y + ink.top * glyph.size)
+                })
+                .fold(f64::NEG_INFINITY, f64::max);
+            assert!(
+                (topmost_glyph - rule_bottom).abs() < 1e-5,
+                "{tex:?} display={display}: radical top {topmost_glyph} != rule bottom {rule_bottom}"
+            );
+        }
+    }
+}
+
+#[test]
 fn radical_uses_font_glyphs_in_both_bundled_fonts() {
     for engine in [engine_with_lm(), engine_with_stix()] {
         let scene = layout_display(&engine, r"\sqrt{x^2 + y^2}").scene;
