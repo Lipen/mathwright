@@ -7,17 +7,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-### Added
-
-- MIT and Apache-2.0 license files linked from both READMEs.
-- Publish metadata, bundled CLI font assets, packaged FFI header and `just publish-dry-run` for crates.io readiness.
-- Tag-triggered crates.io release workflow validating the version tag and publishing the workspace with `CARGO_REGISTRY_TOKEN`, a resumable dependency-ordered publish script, plus the `just bump` and `just release --yes` recipes.
-
-### Changed
-
-- CI runs on master pushes, pull requests and manual dispatches with per-ref concurrency, while Pages deploys only from the master ref.
-- Exported JavaScript and ArkTS identifiers now use the canonical Mathwright capitalization: `MathwrightEngine`, `MathwrightError` and `parseMathwrightError`.
-
 ## [0.1.0] - 2026-12-19
 
 ### Added
@@ -74,3 +63,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Desktop `mathwright-viewer` application on eframe with live raster preview and SVG, PNG and PDF export.
 - CLI `report` command generating a self-contained HTML corpus contact sheet.
 - Diátaxis documentation tree under `docs/` covering tutorials, how-to guides, reference and explanation.
+- MIT and Apache-2.0 license files linked from both READMEs.
+- Publish metadata, bundled CLI font assets, packaged FFI header and `just publish-dry-run` for crates.io readiness.
+- Tag-triggered crates.io release workflow validating the version tag and publishing the workspace with `CARGO_REGISTRY_TOKEN`, a resumable dependency-ordered publish script, plus the `just bump` and `just release --yes` recipes.
+
+### Changed
+
+- CI runs on master pushes, pull requests and manual dispatches with per-ref concurrency, while Pages deploys only from the master ref.
+- Exported JavaScript and ArkTS identifiers now use the canonical Mathwright capitalization: `MathwrightEngine`, `MathwrightError` and `parseMathwrightError`.
