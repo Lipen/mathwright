@@ -23,6 +23,7 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 
 - Input formats: TeX subset, UnicodeMath, MathML Core, AST JSON and automatic detection.
 - Live reactive rendering with debounce plus immediate Ctrl/Cmd + Enter and explicit Render button.
+- Top toolbar with input format, font, size, display, live and Right/Below render layout controls.
 - Samples for fractions, roots, sums, matrices, limits, integrals, font styles and an intentional error.
 - Render mode with SVG, Canvas `Path2D`, RGBA PNG, vector PDF and MathML Core tabs.
 - Inspect & data mode with Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.

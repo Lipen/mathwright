@@ -7,18 +7,18 @@
     <link rel="stylesheet" href="./playground.css" />
   </head>
   <body>
-    <main>
-      <header>
+    <main class="app" data-layout="side">
+      <header class="app-header">
         <div>
           <h1>Mathwright Playground</h1>
           <p>TeX, UnicodeMath, MathML and AST JSON to Math IR in WASM. Render, inspect, measure, validate and debug from one page.</p>
         </div>
-        <a href="https://github.com/Lipen/mathwright/tree/master/web-demo" style="color: var(--muted); font-size: 13px;">Source</a>
+        <a class="source-link" href="https://github.com/Lipen/mathwright/tree/master/web-demo">Source</a>
       </header>
 
-      <div class="layout">
-        <section class="panel">
-          <label class="field" for="format">Input format</label>
+      <section class="toolbar" aria-label="Playground controls">
+        <label class="control">
+          <span>Input format</span>
           <select id="format">
             <option value="tex">TeX subset</option>
             <option value="unicodemath">UnicodeMath</option>
@@ -26,50 +26,68 @@
             <option value="ast-json">AST JSON</option>
             <option value="auto">Auto-detect</option>
           </select>
+        </label>
 
-          <label class="field" for="source" style="margin-top: 12px;">Source</label>
+        <label class="control">
+          <span>Font</span>
+          <select id="font">
+            <option value="latinmodern">Latin Modern Math</option>
+            <option value="stix">STIX Two Math</option>
+          </select>
+        </label>
+
+        <label class="control control-size">
+          <span>Size</span>
+          <span class="number-field">
+            <input id="size" type="number" value="32" min="8" max="160" />
+            <span>px</span>
+          </span>
+        </label>
+
+        <div class="toggles">
+          <label class="check"><input id="display" type="checkbox" checked /> display</label>
+          <label class="check"><input id="live" type="checkbox" checked /> live</label>
+        </div>
+
+        <div class="layout-switch" id="layout-switch" role="group" aria-label="Render position">
+          <button type="button" data-layout="side" aria-pressed="true" title="Render to the right">Right</button>
+          <button type="button" data-layout="stack" aria-pressed="false" title="Render below">Below</button>
+        </div>
+
+        <button id="render" class="primary" type="button">Render</button>
+      </section>
+
+      <div class="workspace" id="workspace">
+        <section class="panel input-panel" aria-labelledby="input-heading">
+          <div class="panel-head">
+            <h2 id="input-heading">Input</h2>
+            <span class="hint">Ctrl/Cmd + Enter renders</span>
+          </div>
+          <div class="samples" id="samples" aria-label="Sample inputs"></div>
           <textarea id="source" spellcheck="false">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
-
-          <div class="samples" id="samples"></div>
-
-          <div class="row">
-            <label><input id="display" type="checkbox" checked /> display</label>
-            <label>size <input id="size" type="number" value="32" min="8" max="160" /> px</label>
-            <label><input id="live" type="checkbox" checked /> live</label>
-          </div>
-          <div class="row">
-            <label>font
-              <select id="font">
-                <option value="latinmodern">Latin Modern Math</option>
-                <option value="stix">STIX Two Math</option>
-              </select>
-            </label>
-            <button id="render" class="primary" type="button">Render</button>
-          </div>
-          <p style="color: var(--muted); font-size: 12px; margin: 10px 0 0;">
-            Live mode renders shortly after typing or pasting. Ctrl/Cmd + Enter renders immediately. Parse, inspect, measure and validate run without a render backend.
-          </p>
         </section>
 
-        <section class="panel">
-          <div class="mode-switch" id="modes" role="tablist" aria-label="Playground mode">
-            <button type="button" role="tab" data-mode="render" aria-selected="true">Render</button>
-            <button type="button" role="tab" data-mode="data" aria-selected="false">Inspect &amp; data</button>
-          </div>
-
-          <div class="tabs" id="tabs" role="tablist">
-            <button type="button" role="tab" data-mode="render" data-tab="svg" aria-selected="true">SVG</button>
-            <button type="button" role="tab" data-mode="render" data-tab="canvas" aria-selected="false">Canvas</button>
-            <button type="button" role="tab" data-mode="render" data-tab="png" aria-selected="false">PNG</button>
-            <button type="button" role="tab" data-mode="render" data-tab="pdf" aria-selected="false">PDF</button>
-            <button type="button" role="tab" data-mode="render" data-tab="mathml" aria-selected="false">MathML</button>
-            <button type="button" role="tab" data-mode="data" data-tab="parse" aria-selected="false" class="hidden">Parse</button>
-            <button type="button" role="tab" data-mode="data" data-tab="inspect" aria-selected="false" class="hidden">Inspect</button>
-            <button type="button" role="tab" data-mode="data" data-tab="measure" aria-selected="false" class="hidden">Measure</button>
-            <button type="button" role="tab" data-mode="data" data-tab="validate" aria-selected="false" class="hidden">Validate</button>
-            <button type="button" role="tab" data-mode="data" data-tab="capabilities" aria-selected="false" class="hidden">Capabilities</button>
-            <button type="button" role="tab" data-mode="data" data-tab="fonts" aria-selected="false" class="hidden">Fonts</button>
-            <button type="button" role="tab" data-mode="data" data-tab="exports" aria-selected="false" class="hidden">Exports</button>
+        <section class="panel output-panel" aria-labelledby="output-heading">
+          <div class="panel-head output-head">
+            <h2 id="output-heading" class="visually-hidden">Output</h2>
+            <div class="mode-switch" id="modes" role="tablist" aria-label="Playground mode">
+              <button type="button" role="tab" data-mode="render" aria-selected="true">Render</button>
+              <button type="button" role="tab" data-mode="data" aria-selected="false">Inspect &amp; data</button>
+            </div>
+            <div class="tabs" id="tabs" role="tablist" aria-label="Output tab">
+              <button type="button" role="tab" data-mode="render" data-tab="svg" aria-selected="true">SVG</button>
+              <button type="button" role="tab" data-mode="render" data-tab="canvas" aria-selected="false">Canvas</button>
+              <button type="button" role="tab" data-mode="render" data-tab="png" aria-selected="false">PNG</button>
+              <button type="button" role="tab" data-mode="render" data-tab="pdf" aria-selected="false">PDF</button>
+              <button type="button" role="tab" data-mode="render" data-tab="mathml" aria-selected="false">MathML</button>
+              <button type="button" role="tab" data-mode="data" data-tab="parse" aria-selected="false" class="hidden">Parse</button>
+              <button type="button" role="tab" data-mode="data" data-tab="inspect" aria-selected="false" class="hidden">Inspect</button>
+              <button type="button" role="tab" data-mode="data" data-tab="measure" aria-selected="false" class="hidden">Measure</button>
+              <button type="button" role="tab" data-mode="data" data-tab="validate" aria-selected="false" class="hidden">Validate</button>
+              <button type="button" role="tab" data-mode="data" data-tab="capabilities" aria-selected="false" class="hidden">Capabilities</button>
+              <button type="button" role="tab" data-mode="data" data-tab="fonts" aria-selected="false" class="hidden">Fonts</button>
+              <button type="button" role="tab" data-mode="data" data-tab="exports" aria-selected="false" class="hidden">Exports</button>
+            </div>
           </div>
 
           <div id="stage" class="stage"></div>
@@ -83,6 +101,8 @@
           </div>
         </section>
       </div>
+
+      <p class="footnote">Live mode renders shortly after typing or pasting. Parse, inspect, measure and validate run without a render backend.</p>
     </main>
     <script type="module" src="./demo.mjs"></script>
   </body>

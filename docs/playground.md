@@ -1,21 +1,23 @@
 ---
 title: Playground
 description: Run Mathwright in the browser with TeX, UnicodeMath, MathML and AST JSON inputs, rendering tabs and inspection tools.
+playground: true
+hide:
+  - toc
+  - path
+  - footer
 ---
 
-# Playground
+<iframe class="mw-playground-frame" src="assets/playground/" title="Mathwright interactive playground" loading="lazy"></iframe>
 
-The live playground runs entirely in your browser through the Mathwright WASM build and the bundled fonts.
-No formula, font or result is sent to a server.
-Use it to compare output targets, test input formats, inspect Math IR and metrics, and see structured errors without installing anything.
-
-<iframe class="mw-playground-frame" src="assets/playground/" title="Mathwright interactive playground" loading="lazy" style="width: 100%; min-height: 1120px; border: 1px solid var(--md-default-fg-color--lightest); border-radius: 12px;"></iframe>
-
+The page hides the right outline, collapses the documentation navigation on desktop and gives the playground the full content width.
+Use the navigation toggle in the header to reopen the sidebar when needed.
 If the embedded playground does not fit your window, open the [standalone playground](assets/playground/) in a new tab.
 
 ## What to try
 
 - Choose TeX, UnicodeMath, MathML, AST JSON or automatic detection in the input format selector.
+- Use the Right and Below buttons in the toolbar to place the render beside the input or under it.
 - Type or paste a formula and watch it re-render reactively with live mode enabled.
 - Use the sample buttons for fractions, roots, sums, matrices, limits, integrals, styles and an intentional error.
 - Switch between the Render mode and the Inspect & data mode.

@@ -24,10 +24,10 @@ hide:
 <h1>Typeset math once.<br><span>Paint it anywhere.</span></h1>
 <p class="mw-lead">Mathwright parses TeX, AST JSON, MathML and UnicodeMath into canonical Math IR, builds a deterministic virtual model and Scene in <code>em</code> units, and renders SVG, PNG, vector PDF, Canvas commands and MathML across Rust, C, WASM, Node.js and OpenHarmony hosts.</p>
 <div class="mw-actions">
-<a class="mw-button mw-primary" href="#quickstart">Quick start</a>
-<a class="mw-button" href="tutorials/first-formula/">Read the tutorial</a>
-<a class="mw-button" href="playground/">Open live playground</a>
-<a class="mw-button" href="examples/">Browse examples</a>
+<a class="mw-button mw-primary" href="playground/">Open playground</a>
+<a class="mw-button" href="#quickstart">Quick start</a>
+<a class="mw-button" href="tutorials/first-formula/">Tutorial</a>
+<a class="mw-button" href="examples/">Examples</a>
 </div>
 </div>
 <div class="mw-hero-stage" aria-label="Rendered formula example">

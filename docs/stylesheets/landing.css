@@ -58,18 +58,32 @@
 }
 .mw-landing a { color: inherit; }
 .mw-topbar {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  padding: 14px 0 0;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 4px;
+  border: 1px solid var(--mw-border);
+  border-radius: 999px;
+  background: var(--mw-panel);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--mw-ink) 5%, transparent);
   color: var(--mw-muted);
-  font-size: 13.5px;
+  font-size: 13px;
 }
 .mw-topbar a {
+  padding: 5px 11px;
+  border-radius: 999px;
   text-decoration: none;
   color: var(--mw-muted);
+  transition: background 140ms ease, color 140ms ease;
 }
-.mw-topbar a:hover { color: var(--mw-ink); }
+.mw-topbar a:hover,
+.mw-topbar a:focus-visible {
+  background: var(--mw-accent-soft);
+  color: var(--mw-accent);
+}
 
 .mw-hero {
   position: relative;
@@ -113,31 +127,42 @@
   font-size: 17.5px;
   max-width: 58ch;
 }
-.mw-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.mw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 26px; }
 .mw-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 18px;
+  min-height: 40px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--mw-border);
   background: var(--mw-panel);
   color: var(--mw-ink);
-  font-weight: 650;
-  font-size: 14.5px;
+  font-weight: 600;
+  font-size: 13.5px;
   text-decoration: none;
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  white-space: nowrap;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
 }
 .mw-button:hover {
   transform: translateY(-1px);
   border-color: var(--mw-accent);
+  background: var(--mw-panel-soft);
   box-shadow: 0 10px 24px color-mix(in srgb, var(--mw-accent) 15%, transparent);
+}
+.mw-button:focus-visible {
+  outline: 2px solid var(--mw-accent);
+  outline-offset: 2px;
 }
 .mw-button.mw-primary {
   border-color: transparent;
   background: linear-gradient(120deg, var(--mw-accent), var(--mw-accent-2));
   color: #ffffff;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--mw-accent) 28%, transparent);
+}
+.mw-button.mw-primary:hover {
+  background: linear-gradient(120deg, var(--mw-accent-2), var(--mw-accent));
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--mw-accent) 34%, transparent);
 }
 .mw-hero-stage {
   background: var(--mw-stage);

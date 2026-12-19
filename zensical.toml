@@ -1,6 +1,8 @@
 [project]
 site_name = "Mathwright"
 site_description = "Deterministic TeX math rendering in Rust with OpenType MATH layout, SVG, PNG, PDF, WebAssembly, C ABI and MathML."
+repo_url = "https://github.com/Lipen/mathwright"
+repo_name = "Lipen/mathwright"
 site_url = "https://lipen.github.io/mathwright/"
 docs_dir = "docs"
 site_dir = "site"
@@ -46,10 +48,12 @@ nav = [
   ] },
 ]
 
-extra_css = ["stylesheets/landing.css"]
+extra_css = ["stylesheets/landing.css", "stylesheets/site.css"]
+extra_javascript = ["javascripts/site.js"]
 
 [project.theme]
 language = "en"
+custom_dir = "overrides"
 features = [
   "content.code.copy",
   "content.code.select",
@@ -66,10 +70,8 @@ features = [
   "toc.follow",
 ]
 
-[[project.theme.palette]]
-media = "(prefers-color-scheme)"
-toggle.icon = "lucide/sun-moon"
-toggle.name = "Switch to light mode"
+[project.theme.icon]
+repo = "fontawesome/brands/github"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
@@ -81,7 +83,7 @@ toggle.name = "Switch to dark mode"
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
 toggle.icon = "lucide/moon"
-toggle.name = "Switch to system preference"
+toggle.name = "Switch to light mode"
 
 [project.markdown_extensions]
 admonition = {}

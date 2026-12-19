@@ -15,6 +15,8 @@ const liveInput = document.getElementById("live");
 const actionsBox = document.getElementById("actions");
 const tabs = Array.from(document.querySelectorAll("#tabs button"));
 const modes = Array.from(document.querySelectorAll("#modes button"));
+const app = document.querySelector("main.app");
+const layoutButtons = Array.from(document.querySelectorAll("#layout-switch button"));
 
 const AST_SAMPLE = JSON.stringify(
   {
@@ -62,6 +64,43 @@ let last = null;
 let renderSequence = 0;
 let stageSequence = 0;
 let liveTimer = null;
+
+function readLayoutPreference() {
+  try {
+    return window.localStorage.getItem("mw-playground-layout");
+  } catch (_error) {
+    return null;
+  }
+}
+
+function writeLayoutPreference(layout) {
+  try {
+    window.localStorage.setItem("mw-playground-layout", layout);
+  } catch (_error) {
+    // Storage can be unavailable in private or embedded contexts.
+  }
+}
+
+function setLayout(layout, persist = true) {
+  const value = layout === "stack" ? "stack" : "side";
+  if (app) {
+    app.dataset.layout = value;
+  }
+  layoutButtons.forEach((button) =>
+    button.setAttribute("aria-pressed", String(button.dataset.layout === value)),
+  );
+  if (persist) {
+    writeLayoutPreference(value);
+  }
+}
+
+setLayout(readLayoutPreference() === "stack" ? "stack" : "side", false);
+
+window.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "mw-theme") {
+    document.documentElement.dataset.theme = event.data.scheme === "dark" ? "dark" : "light";
+  }
+});
 
 for (const sample of SAMPLES) {
   const button = document.createElement("button");
@@ -503,6 +542,9 @@ displayInput.addEventListener("change", scheduleRenderNow);
 sizeInput.addEventListener("change", scheduleRenderNow);
 modes.forEach((button) => {
   button.addEventListener("click", () => setMode(button.dataset.mode || "render"));
+});
+layoutButtons.forEach((button) => {
+  button.addEventListener("click", () => setLayout(button.dataset.layout || "side"));
 });
 tabs.forEach((button) => {
   button.addEventListener("click", () => {
