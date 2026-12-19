@@ -34,7 +34,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - GitHub Actions CI with lint, cross-platform test matrix, golden and scene-hash jobs.
 - Criterion benchmarks for layout, cached fraction hits, font registration, Scene serialization and SVG rendering.
 - Fuzz targets for parse, layout, font registration and Scene decoding with a scheduled fuzz workflow.
-- Golden corpus expanded to 214 formulas covering the full TeX subset plus 32 expected-error cases.
+- Golden corpus expanded to 218 formulas covering the full TeX subset plus 32 expected-error cases.
 - Glyph assembly unit tests for extender repetition and MathML Core overlap compression rules.
 - tiny-skia raster backend with straight and premultiplied RGBA output, optional PNG encoding and raster resource limits.
 - Raster pixel golden tests and a raster performance benchmark.
