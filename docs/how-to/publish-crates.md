@@ -15,9 +15,21 @@ It packages and verifies all thirteen publishable packages without uploading any
 
 ## Real release
 
-Bump the workspace version with `just bump X.Y.Z` and update `CHANGELOG.md` in a normal commit first.
-Push the commit to `master`, wait for CI, then tag the commit as `vX.Y.Z` and push the tag to start `.github/workflows/release.yml`.
-The workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run and then runs `cargo publish --workspace --locked --exclude mathwright-viewer`.
+Run the full release flow from a clean `master` checkout with `gh` authentication and the `CARGO_REGISTRY_TOKEN` repository secret:
+
+```sh
+just release
+```
+
+Without an argument it bumps the next minor version (`0.1.0` becomes `0.2.0`).
+Pass an explicit version such as `just release 0.1.1` when a patch or custom version is required.
+The recipe rejects versions that are not greater than the current workspace version, checks that the tag does not exist locally or remotely and validates the `[Unreleased]` changelog section.
+
+The recipe promotes `CHANGELOG.md` `[Unreleased]` to `[X.Y.Z] - date`, runs `just bump`, runs `just check-all`, commits `chore(release): X.Y.Z`, pushes `master`, waits for `ci.yml` to pass, creates and pushes the `vX.Y.Z` tag and waits for `release.yml` to finish.
+Set `DRY_RUN=1` to validate the preconditions and print the plan without changing files or pushing.
+`SKIP_CHECKS=1` skips the local `just check-all` step for diagnostics only.
+
+The release workflow runs in the `release` environment, checks that the tag matches the workspace version, runs the publish dry run and then runs `cargo publish --workspace --locked --exclude mathwright-viewer`.
 Cargo publishes workspace members in dependency order and waits for the crates.io index between uploads.
 
 The first publish of every crate uses the `CARGO_REGISTRY_TOKEN` repository secret.

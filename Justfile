@@ -12,7 +12,7 @@ build:
 
 # Build the workspace release artifacts.
 [group('build')]
-release:
+build-release:
     cargo build --locked --release
 
 # Format Rust sources.
@@ -192,10 +192,25 @@ bump version:
     perl -pi -e 's/in active [0-9]+\.[0-9]+\.[0-9]+ development/in active {{ version }} development/' README.md
     perl -pi -e 's/версии [0-9]+\.[0-9]+\.[0-9]+\./версии {{ version }}./' README.ru.md
     perl -pi -e 's/Mathwright [0-9]+\.[0-9]+\.[0-9]+ ·/Mathwright {{ version }} ·/' docs/index.md
+    perl -0pi -e 's/(\[package\]\nname = "mathwright-fuzz"\nversion = ")[^"]+(")/${1}{{ version }}$2/' fuzz/Cargo.toml
+    IFS=. read -r major minor patch <<< "{{ version }}"
+    version_code=$((major * 1000000000 + minor * 1000000 + patch * 1000))
+    perl -pi -e 's/"versionName": "[^"]+"/"versionName": "{{ version }}"/' ohos-demo/AppScope/app.json5
+    perl -pi -e "s/\"versionCode\": [0-9]+/\"versionCode\": $version_code/" ohos-demo/AppScope/app.json5
+    perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}{{ version }}$2/' \
+        ohos-demo/entry/oh-package.json5 ohos/oh-package.json5
     cargo update -w
     if ! grep -q "^## \[{{ version }}\]" CHANGELOG.md; then
         echo "warning: CHANGELOG.md has no [{{ version }}] heading" >&2
     fi
+
+# Run a full release: bump, update changelog, commit, push, wait for CI, tag and publish.
+[group('publish')]
+[positional-arguments]
+release version="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec tools/release.sh "$@"
 
 # Verify that every publishable crate passes cargo publish dry-run.
 [group('publish')]
