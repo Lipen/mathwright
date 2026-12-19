@@ -32,7 +32,7 @@ hide:
 </div>
 <div class="mw-hero-stage" aria-label="Rendered formula example">
 <div class="mw-stage-top"><span class="mw-dots" aria-hidden="true"><span></span><span></span><span></span></span><span>scene v1 · em units</span><span class="mw-stage-pill">path-only</span></div>
-<div class="mw-stage-formula"><img src="assets/examples/quadratic.svg?v=2" alt="Rendered formula: the fraction a plus b over c equals the square root of x squared plus y squared"></div>
+<div class="mw-stage-formula"><img src="assets/examples/quadratic-v2.svg" alt="Rendered formula: the fraction a plus b over c equals the square root of x squared plus y squared"></div>
 <div class="mw-stage-foot"><span>\frac{a+b}{c} = \sqrt{x^2 + y^2}</span><span>same bytes on every platform</span></div>
 </div>
 </section>
@@ -58,12 +58,12 @@ hide:
 <section id="examples" class="mw-section">
 <div class="mw-section-head"><p class="mw-eyebrow">Examples</p><h2>Rendered by Mathwright, not a mockup.</h2><p class="mw-lead">These are real path-only SVG files generated from the bundled Latin Modern Math font.</p></div>
 <div class="mw-examples-grid">
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/quadratic.svg?v=2" alt="Fraction a plus b over c equals square root of x squared plus y squared"></div><figcaption><h3>Fractions and radicals</h3><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/sum.svg?v=2" alt="Sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6"></div><figcaption><h3>Display limits</h3><code>\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/matrix.svg?v=2" alt="Two by two matrix with entries a, b, c, d in parentheses"></div><figcaption><h3>Environments</h3><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/integral.svg?v=2" alt="Integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2"></div><figcaption><h3>Integrals and spacing</h3><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/limit.svg?v=2" alt="Limit as x approaches 0 of sin x over x equals 1"></div><figcaption><h3>Operator limits</h3><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></figcaption></figure>
-<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/styles.svg?v=2" alt="R to the n maps to C and f hat equals vector v"></div><figcaption><h3>Plane-1 styles and accents</h3><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/quadratic-v2.svg" alt="Fraction a plus b over c equals square root of x squared plus y squared"></div><figcaption><h3>Fractions and radicals</h3><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/sum-v2.svg" alt="Sum of i squared from i equals 1 to n equals n times n plus 1 times 2n plus 1 over 6"></div><figcaption><h3>Display limits</h3><code>\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}</code></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/matrix-v2.svg" alt="Two by two matrix with entries a, b, c, d in parentheses"></div><figcaption><h3>Environments</h3><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/integral-v2.svg" alt="Integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2"></div><figcaption><h3>Integrals and spacing</h3><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/limit-v2.svg" alt="Limit as x approaches 0 of sin x over x equals 1"></div><figcaption><h3>Operator limits</h3><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></figcaption></figure>
+<figure class="mw-example-card"><div class="mw-example-stage"><img src="assets/examples/styles-v2.svg" alt="R to the n maps to C and f hat equals vector v"></div><figcaption><h3>Plane-1 styles and accents</h3><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></figcaption></figure>
 </div>
 </section>
 <section id="pipeline" class="mw-section">
