@@ -155,10 +155,10 @@ web-size: web-build
     test "$raw" -le 2621440
     test "$gz" -le 819200
 
-# Serve the repository root for the web playground.
+# Serve the repository root for the web playground on a free loopback port.
 [group('web')]
-web-demo:
-    python3 -m http.server 8080
+web-demo port="0":
+    python3 -u -m http.server {{ port }} --bind 127.0.0.1
 
 # Run the desktop viewer.
 [group('desktop')]

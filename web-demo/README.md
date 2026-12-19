@@ -7,10 +7,18 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
-Serve the repository root over HTTP and open `web-demo/index.html` through that server.
+Serve the repository root over HTTP with `just web-demo` and open the printed loopback URL followed by `/web-demo/index.html`.
 
 ```sh
-python3 -m http.server 8080
+just web-demo
+```
+
+The recipe binds `127.0.0.1` on a free port chosen by the operating system.
+Pass an explicit port when you need a stable URL such as `just web-demo 8765`.
+A manual server works the same way.
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
 The page loads Latin Modern Math and STIX Two Math from `fonts/` with `fetch`, so `file://` URLs will not work.

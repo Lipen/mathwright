@@ -125,9 +125,17 @@ The module also exports `version()` returning the package version string.
 ## Try the playground
 
 ```sh
-python3 -m http.server 8080
+just web-demo
 ```
 
-Open `http://localhost:8080/web-demo/index.html`.
+The recipe binds `127.0.0.1` on a free port chosen by the operating system and prints the URL.
+Open that URL followed by `/web-demo/index.html`.
+Pass an explicit port with `just web-demo 8765` when you need a stable address.
+A manual server works the same way.
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
 The playground fetches Latin Modern Math and STIX Two Math from `fonts/`, so serve the repository root over HTTP.
 It exposes SVG, Canvas, PNG, PDF and MathML tabs plus download buttons backed by the same WASM engine.
