@@ -1,4 +1,4 @@
-import init, { MathWrightEngine } from "./pkg/mathwright_wasm.js";
+import init, { MathwrightEngine } from "./pkg/mathwright_wasm.js";
 
 const texInput = document.getElementById("tex");
 const displayInput = document.getElementById("display");
@@ -21,7 +21,7 @@ async function ensureEngine() {
     return engine;
   }
   await init();
-  const instance = new MathWrightEngine();
+  const instance = new MathwrightEngine();
   const fonts = [
     ["latinmodern", "LM Math", "./fonts/latinmodern-math.otf"],
     ["stix", "STIX Two Math", "./fonts/STIXTwoMath-Regular.otf"],

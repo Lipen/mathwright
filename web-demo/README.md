@@ -28,4 +28,4 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 It renders the same Scene through SVG, Canvas `Path2D`, RGBA pixels, a vector PDF document and MathML Core.
 Use the tabs to switch output views and the action buttons to download SVG, PNG or PDF or copy MathML.
 Ctrl/Cmd + Enter re-renders the formula.
-Errors are shown with the thrown `MathWrightError` name, code, offset and message.
+Errors are shown with the thrown `MathwrightError` name, code, offset and message.

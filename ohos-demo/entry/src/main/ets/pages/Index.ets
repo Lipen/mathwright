@@ -1,6 +1,6 @@
 import image from '@ohos.multimedia.image';
 import common from '@ohos.app.ability.common';
-import { MathWrightEngine, parseMathWrightError } from 'mathwright-ohos';
+import { MathwrightEngine, parseMathwrightError } from 'mathwright-ohos';
 
 interface RasterPreview {
   pixels: image.PixelMap;
@@ -15,7 +15,7 @@ const FONT_FILE = 'fonts/latinmodern-math.otf';
 @Entry
 @Component
 struct Index {
-  private engine: MathWrightEngine | undefined = undefined;
+  private engine: MathwrightEngine | undefined = undefined;
   @State ready: boolean = false;
   @State statusText: string = 'Loading font...';
   @State displayPreview: RasterPreview | undefined = undefined;
@@ -24,7 +24,7 @@ struct Index {
   async aboutToAppear(): Promise<void> {
     try {
       const context = getContext(this) as common.UIAbilityContext;
-      const engine = new MathWrightEngine({ cacheEntries: 256 });
+      const engine = new MathwrightEngine({ cacheEntries: 256 });
       const font = await context.resourceManager.getRawFileContent(FONT_FILE);
       const fontId = engine.registerFont('lm-math', font);
       engine.setDefaultMathFont(fontId);
@@ -44,13 +44,13 @@ struct Index {
       this.ready = true;
       this.statusText = 'Rendered by Mathwright N-API';
     } catch (error) {
-      const parsed = parseMathWrightError(error as Error);
-      this.statusText = `MathWrightError ${parsed.code}: ${parsed.message}`;
+      const parsed = parseMathwrightError(error as Error);
+      this.statusText = `MathwrightError ${parsed.code}: ${parsed.message}`;
     }
   }
 
   async renderPreview(
-    engine: MathWrightEngine,
+    engine: MathwrightEngine,
     tex: string,
     display: boolean,
     fontSize: number,

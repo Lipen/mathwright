@@ -74,9 +74,9 @@ Adapters map these categories to numeric codes.
 | `render` | 8 | no |
 | `internal` | 9 | no |
 
-WASM throws `Error` with `name = "MathWrightError"`, `kind`, `code` and optional `offset`.
+WASM throws `Error` with `name = "MathwrightError"`, `kind`, `code` and optional `offset`.
 OHOS throws native errors with message `<message>` or `MW:<code>:<message>` and `MW:<code>@<offset>:<message>`.
-The OHOS helper `parseMathWrightError(error)` returns `{ code, offset?, message }` and defaults to code 9 for unknown messages.
+The OHOS helper `parseMathwrightError(error)` returns `{ code, offset?, message }` and defaults to code 9 for unknown messages.
 The C ABI returns `mw_status` values such as `MW_OK`, `MW_ERR_PARSE`, `MW_ERR_UNSUPPORTED`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_FONT`, `MW_ERR_RESOURCE_LIMIT`, `MW_ERR_SCENE` and `MW_ERR_RENDER`.
 
 ## CLI exit codes

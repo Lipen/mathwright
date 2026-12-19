@@ -1,12 +1,12 @@
 import native from 'libmathwright_ohos.so';
 
-export interface MathWrightNativeError {
+export interface MathwrightNativeError {
   code: number;
   offset?: number;
   message: string;
 }
 
-export function parseMathWrightError(error: Error): MathWrightNativeError {
+export function parseMathwrightError(error: Error): MathwrightNativeError {
   const message = error.message ?? '';
   const match = /^MW:(\d+)(?:@(\d+))?:(.*)$/s.exec(message);
   if (!match) {
@@ -17,6 +17,6 @@ export function parseMathWrightError(error: Error): MathWrightNativeError {
   return { code, offset, message: match[3] };
 }
 
-export const MathWrightEngine = native.MathWrightEngine;
+export const MathwrightEngine = native.MathwrightEngine;
 export const abiVersion = native.abiVersion;
 export default native;

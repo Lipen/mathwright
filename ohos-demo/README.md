@@ -23,7 +23,7 @@ Read them once at startup and register them on the engine.
 
 ```ts
 const context = getContext(this) as common.UIAbilityContext;
-const engine = new MathWrightEngine({ cacheEntries: 256 });
+const engine = new MathwrightEngine({ cacheEntries: 256 });
 const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-math.otf');
 const id = engine.registerFont('lm-math', font);
 engine.setDefaultMathFont(id);
@@ -51,7 +51,7 @@ Changing the font set invalidates the generation token so stale tasks reject wit
 ## Errors
 
 N-API errors carry a message prefix `MW:<code>:` or `MW:<code>@<offset>:`.
-The HAR entry point exports `parseMathWrightError(error)` which turns the prefix into `{ code, offset, message }`.
+The HAR entry point exports `parseMathwrightError(error)` which turns the prefix into `{ code, offset, message }`.
 
 | Code | Meaning |
 |---|---|

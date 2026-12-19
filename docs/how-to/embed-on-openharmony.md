@@ -43,10 +43,10 @@ Read it once at startup with `getRawFileContent`.
 
 ```ts
 import common from '@ohos.app.ability.common';
-import { MathWrightEngine } from 'mathwright-ohos';
+import { MathwrightEngine } from 'mathwright-ohos';
 
 const context = getContext(this) as common.UIAbilityContext;
-const engine = new MathWrightEngine({ cacheEntries: 256 });
+const engine = new MathwrightEngine({ cacheEntries: 256 });
 const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-math.otf');
 const id = engine.registerFont('lm-math', font);
 engine.setDefaultMathFont(id);
@@ -131,12 +131,12 @@ Native errors carry a message prefix `MW:<code>:` or `MW:<code>@<offset>:`.
 Use the helper exported by the HAR entry point.
 
 ```ts
-import { parseMathWrightError } from 'mathwright-ohos';
+import { parseMathwrightError } from 'mathwright-ohos';
 
 try {
   engine.layout('\\unknowncommand{x}', {});
 } catch (error) {
-  const parsed = parseMathWrightError(error as Error);
+  const parsed = parseMathwrightError(error as Error);
   console.error(parsed.code, parsed.offset, parsed.message);
 }
 ```

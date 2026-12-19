@@ -229,12 +229,12 @@ impl Task for RenderRgbaTask {
 
 /// OpenHarmony engine wrapper exposed to ArkTS.
 #[napi]
-pub struct MathWrightEngine {
+pub struct MathwrightEngine {
     engine: Arc<Mutex<Engine>>,
 }
 
 #[napi]
-impl MathWrightEngine {
+impl MathwrightEngine {
     /// Creates an engine with the given options.
     #[napi(constructor)]
     pub fn new(opts: EngineOptions) -> Self {
@@ -246,7 +246,7 @@ impl MathWrightEngine {
             };
             engine.set_limits(limits);
         }
-        MathWrightEngine {
+        MathwrightEngine {
             engine: Arc::new(Mutex::new(engine)),
         }
     }

@@ -15,6 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - CI runs on master pushes, pull requests and manual dispatches with per-ref concurrency, while Pages deploys only from the master ref.
+- Exported JavaScript and ArkTS identifiers now use the canonical Mathwright capitalization: `MathwrightEngine`, `MathwrightError` and `parseMathwrightError`.
 
 ## [0.1.0] - 2026-12-19
 
@@ -57,7 +58,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Static browser demo in `web-demo/` with SVG preview and error display.
 - `align`, `align*`, `gather`, `gather*` and `split` environments covered by the corpus and colors covered by parser tests.
 - WASI build of the CLI producing the same scene hash as native builds.
-- `mathwright-ohos` N-API module with `MathWrightEngine`, font registration, layout, draw commands, SVG, RGBA, async RGBA with generation cancellation, PNG data URI and `dispose`.
+- `mathwright-ohos` N-API module with `MathwrightEngine`, font registration, layout, draw commands, SVG, RGBA, async RGBA with generation cancellation, PNG data URI and `dispose`.
 - OHOS HAR staging script building `arm64-v8a` and `x86_64` libraries plus `index.ets` and `index.d.ts`.
 - `ohos-demo/` ArkTS application with rawfile font loading, PixelMap display formula and inline ImageSpan plus integration guide.
 - OHOS cross-build, symbol verification and HAR artifact job in CI.

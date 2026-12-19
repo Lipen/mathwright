@@ -1,7 +1,7 @@
 //! WASM adapter for Mathwright built with wasm-bindgen.
 //!
-//! The JavaScript class [`MathWrightEngine`] wraps the Rust engine for browser and SSR
-//! hosts. Errors are thrown as `Error` instances named `MathWrightError` carrying `code`,
+//! The JavaScript class [`MathwrightEngine`] wraps the Rust engine for browser and SSR
+//! hosts. Errors are thrown as `Error` instances named `MathwrightError` carrying `code`,
 //! `kind` and optional `offset` properties.
 
 #![deny(unsafe_code)]
@@ -54,7 +54,7 @@ fn throw_error(error: &MathwrightError) -> JsValue {
     let _ = Reflect::set(
         &base,
         &JsValue::from_str("name"),
-        &JsValue::from_str("MathWrightError"),
+        &JsValue::from_str("MathwrightError"),
     );
     let _ = Reflect::set(&base, &JsValue::from_str("kind"), &JsValue::from_str(kind));
     let _ = Reflect::set(
@@ -78,7 +78,7 @@ fn invalid_argument(message: &str) -> JsValue {
     let _ = Reflect::set(
         &base,
         &JsValue::from_str("name"),
-        &JsValue::from_str("MathWrightError"),
+        &JsValue::from_str("MathwrightError"),
     );
     let _ = Reflect::set(
         &base,
@@ -123,16 +123,16 @@ fn bytes_to_array_buffer(data: &[u8]) -> ArrayBuffer {
 
 /// JavaScript engine wrapper.
 #[wasm_bindgen]
-pub struct MathWrightEngine {
+pub struct MathwrightEngine {
     engine: Engine,
 }
 
 #[wasm_bindgen]
-impl MathWrightEngine {
+impl MathwrightEngine {
     /// Creates an empty engine with default limits.
     #[wasm_bindgen(constructor)]
-    pub fn new() -> MathWrightEngine {
-        MathWrightEngine {
+    pub fn new() -> MathwrightEngine {
+        MathwrightEngine {
             engine: Engine::new(),
         }
     }
@@ -288,7 +288,7 @@ impl MathWrightEngine {
     }
 }
 
-impl Default for MathWrightEngine {
+impl Default for MathwrightEngine {
     fn default() -> Self {
         Self::new()
     }

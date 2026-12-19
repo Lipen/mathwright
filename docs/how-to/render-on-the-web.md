@@ -16,10 +16,10 @@ The measured size after wasm-opt is about 1.46 MiB raw and 590 KiB gzip.
 ## Initialize and register a font
 
 ```js
-import init, { MathWrightEngine } from "./pkg/mathwright_wasm.js";
+import init, { MathwrightEngine } from "./pkg/mathwright_wasm.js";
 
 await init();
-const engine = new MathWrightEngine();
+const engine = new MathwrightEngine();
 const fontBytes = new Uint8Array(await (await fetch("/fonts/latinmodern-math.otf")).arrayBuffer());
 const id = engine.registerFont("lm-math", fontBytes);
 engine.setDefaultMathFont(id);
@@ -108,7 +108,7 @@ Multiply by `pxPerEm` to size an inline canvas or image.
 
 ## Errors
 
-Failures throw an `Error` named `MathWrightError` with `code`, `kind` and optional `offset` properties.
+Failures throw an `Error` named `MathwrightError` with `code`, `kind` and optional `offset` properties.
 
 ```js
 try {

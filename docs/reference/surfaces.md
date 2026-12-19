@@ -18,7 +18,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
 | `mathwright-cli` | CLI and test crate | `render`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-ffi` | C ABI | `libmathwright_ffi` and `include/mathwright.h` |
-| `mathwright-wasm` | WebAssembly | `MathWrightEngine` for browsers |
+| `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
 
 ## CLI commands
@@ -66,7 +66,7 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 
 ## WebAssembly API
 
-`MathWrightEngine` is a wasm-bindgen class with these methods.
+`MathwrightEngine` is a wasm-bindgen class with these methods.
 
 - `new()` creates an engine with default limits.
 - `registerFont(name, bytes)` returns a font id and selects it as default when none is set.
@@ -85,9 +85,9 @@ Commands items have `d`, `fill`, `stroke` and optional `strokeWidth`.
 ## OpenHarmony API
 
 The ArkTS entry point `ohos/index.ets` wraps the N-API module `mathwright_ohos`.
-Exports are `MathWrightEngine`, `parseMathWrightError`, `abiVersion` and a default export.
+Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a default export.
 
-- `new MathWrightEngine({ cacheEntries? })` creates a native engine.
+- `new MathwrightEngine({ cacheEntries? })` creates a native engine.
 - `registerFont(name, bytes)` registers a font and returns its id and selects it as default when none is set.
 - `setDefaultMathFont(id)` selects the default math font.
 - `layout(tex, { display? })` returns `{ width, ascent, descent }`.
@@ -98,5 +98,5 @@ Exports are `MathWrightEngine`, `parseMathWrightError`, `abiVersion` and a defau
 - `renderPngDataUri(tex, opts, pxPerEm)` returns a base64 PNG data URI.
 - `dispose()` clears caches and releases the native handle without unloading the library.
 
-`parseMathWrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages.
+`parseMathwrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages.
 `abiVersion()` returns the native ABI version.

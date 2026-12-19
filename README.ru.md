@@ -100,7 +100,7 @@ Workspace держит каждую поверхность в отдельном
 | MathML Core | `mathwright-core` | `to_math_ml`, флаг CLI `--mathml` |
 | Rust API | `mathwright` | фасад с фичами `svg`, `raster`, `pdf` и `serde` |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` и `libmathwright_ffi` |
-| Браузер | `mathwright-wasm` | `MathWrightEngine` на `wasm-bindgen` |
+| Браузер | `mathwright-wasm` | `MathwrightEngine` на `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API-модуль и упаковка HAR |
 | Desktop | `mathwright-viewer` | просмотрщик на eframe с экспортом SVG, PNG и PDF |
 | CLI | `mathwright-cli` | `render`, `golden`, `verify-font`, `corpus`, `report` |
@@ -118,7 +118,7 @@ Mathwright работает с math-mode TeX, а не с полной TeX-дис
 
 ### WebAssembly
 
-`mathwright-wasm` экспортирует `MathWrightEngine` с регистрацией шрифтов, layout, SVG, RGBA, PDF, MathML и командами отрисовки.
+`mathwright-wasm` экспортирует `MathwrightEngine` с регистрацией шрифтов, layout, SVG, RGBA, PDF, MathML и командами отрисовки.
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
@@ -136,7 +136,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 
 ### OpenHarmony
 
-`mathwright-ohos` экспортирует `MathWrightEngine` в ArkTS через N-API.
+`mathwright-ohos` экспортирует `MathwrightEngine` в ArkTS через N-API.
 Соберите обе архитектуры и упакуйте HAR скриптом демо.
 
 ```sh

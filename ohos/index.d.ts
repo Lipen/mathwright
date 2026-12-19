@@ -35,7 +35,7 @@ export interface RgbaResult {
  * Native Mathwright engine wrapper.
  * Errors carry a message prefixed with MW:<code>: or MW:<code>@<offset>:.
  */
-export class MathWrightEngine {
+export class MathwrightEngine {
   constructor(opts: EngineOptions);
   registerFont(name: string, data: Uint8Array | ArrayBuffer): number;
   setDefaultMathFont(id: number): void;

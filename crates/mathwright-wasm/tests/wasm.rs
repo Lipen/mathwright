@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use js_sys::Reflect;
-use mathwright_wasm::MathWrightEngine;
+use mathwright_wasm::MathwrightEngine;
 use wasm_bindgen::JsValue;
 use wasm_bindgen_test::*;
 
@@ -17,7 +17,7 @@ fn property(value: &JsValue, key: &str) -> JsValue {
 
 #[wasm_bindgen_test]
 fn layout_svg_commands_and_rgba_smoke() {
-    let mut engine = MathWrightEngine::new();
+    let mut engine = MathwrightEngine::new();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
 
@@ -52,7 +52,7 @@ fn layout_svg_commands_and_rgba_smoke() {
 
 #[wasm_bindgen_test]
 fn errors_throw_mathwright_error_properties() {
-    let mut engine = MathWrightEngine::new();
+    let mut engine = MathwrightEngine::new();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
     let error = engine
@@ -60,7 +60,7 @@ fn errors_throw_mathwright_error_properties() {
         .unwrap_err();
     assert_eq!(
         property(&error, "name").as_string().unwrap(),
-        "MathWrightError"
+        "MathwrightError"
     );
     assert_eq!(property(&error, "code").as_f64().unwrap(), 3.0);
     assert_eq!(property(&error, "kind").as_string().unwrap(), "unsupported");

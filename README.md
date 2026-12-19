@@ -100,7 +100,7 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 | MathML Core | `mathwright-core` | `to_math_ml`, CLI `--mathml` |
 | Rust API | `mathwright` | facade with `svg`, `raster`, `pdf` and `serde` features |
 | C ABI | `mathwright-ffi` | `include/mathwright.h` and `libmathwright_ffi` |
-| Browser | `mathwright-wasm` | `MathWrightEngine` on `wasm-bindgen` |
+| Browser | `mathwright-wasm` | `MathwrightEngine` on `wasm-bindgen` |
 | OpenHarmony | `mathwright-ohos` | N-API module and HAR staging |
 | Desktop | `mathwright-viewer` | eframe viewer with SVG, PNG and PDF export |
 | CLI | `mathwright-cli` | `render`, `golden`, `verify-font`, `corpus`, `report` |
@@ -118,7 +118,7 @@ See the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-
 
 ### WebAssembly
 
-`mathwright-wasm` exposes `MathWrightEngine` with font registration, layout, SVG, RGBA, PDF, MathML and draw commands.
+`mathwright-wasm` exposes `MathwrightEngine` with font registration, layout, SVG, RGBA, PDF, MathML and draw commands.
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
@@ -136,7 +136,7 @@ See [use the desktop viewer](https://lipen.github.io/mathwright/how-to/use-deskt
 
 ### OpenHarmony
 
-`mathwright-ohos` exposes `MathWrightEngine` to ArkTS through N-API.
+`mathwright-ohos` exposes `MathwrightEngine` to ArkTS through N-API.
 Build both architectures and package the HAR with the demo script.
 
 ```sh
