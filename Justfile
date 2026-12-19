@@ -1,0 +1,175 @@
+# Mathwright developer commands.
+
+# List available recipes.
+[default]
+default:
+    @just --list
+
+# Build the workspace debug artifacts.
+[group('build')]
+build:
+    cargo build --locked
+
+# Build the workspace release artifacts.
+[group('build')]
+release:
+    cargo build --locked --release
+
+# Format Rust sources.
+[group('check')]
+fmt:
+    cargo fmt --all
+
+# Verify formatting without rewriting files.
+[group('check')]
+fmt-check:
+    cargo fmt --all -- --check
+
+# Lint default workspace members.
+[group('check')]
+clippy:
+    cargo clippy --locked --all-targets -- -D warnings
+
+# Lint the desktop viewer separately.
+[group('check')]
+clippy-viewer:
+    cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
+
+# Run workspace tests.
+[group('check')]
+test:
+    cargo test --locked
+
+# Build documentation without dependencies.
+[group('check')]
+doc:
+    cargo doc --locked --no-deps
+
+# Check dependency licenses, bans and sources.
+[group('check')]
+deny:
+    cargo deny check licenses bans sources
+
+# Run the standard non-GUI checks.
+[group('check')]
+check: fmt-check clippy test doc deny
+
+# Run every local check including the viewer and PDF smoke.
+[group('check')]
+check-all: check clippy-viewer pdf-smoke
+    @echo "all checks passed"
+
+# Render TeX to SVG.
+[group('render')]
+svg tex out="formula.svg" *flags:
+    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --svg '{{ out }}' {{ flags }}
+
+# Render TeX to PNG.
+[group('render')]
+png tex out="formula.png" *flags:
+    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --png '{{ out }}' {{ flags }}
+
+# Render TeX to vector PDF.
+[group('render')]
+pdf tex out="formula.pdf" *flags:
+    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --pdf '{{ out }}' {{ flags }}
+
+# Render TeX to MathML.
+[group('render')]
+mathml tex out="formula.mml" *flags:
+    cargo run --locked -p mathwright-cli -- render '{{ tex }}' --mathml '{{ out }}' {{ flags }}
+
+# Render a sample formula to PDF and validate it with qpdf.
+[group('render')]
+pdf-smoke:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo run --locked -q -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2}' --display --size 32 --pdf target/pdf-smoke.pdf
+    if command -v qpdf >/dev/null 2>&1; then
+        qpdf --check target/pdf-smoke.pdf
+    else
+        echo "qpdf not found, skipped structural check"
+    fi
+
+# Run the corpus golden snapshots.
+[group('corpus')]
+golden:
+    cargo run --locked -p mathwright-cli -- golden
+
+# Update corpus golden snapshots.
+[group('corpus')]
+golden-update:
+    cargo run --locked -p mathwright-cli -- golden --update
+
+# Print the aggregate postcard Scene hash.
+[group('corpus')]
+hash:
+    cargo run --locked -p mathwright-cli -- golden --hash
+
+# Lay out the corpus in parallel.
+[group('corpus')]
+corpus:
+    cargo run --locked -p mathwright-cli -- corpus --parallel
+
+# Generate the HTML corpus report.
+[group('corpus')]
+report:
+    cargo run --locked -p mathwright-cli -- report --out target/mathwright-report.html
+
+# Report MATH table coverage for a font.
+[group('corpus')]
+verify-font font="fonts/latinmodern-math.otf":
+    cargo run --locked -p mathwright-cli -- verify-font '{{ font }}'
+
+# Compare a subset font against a reference over the corpus.
+[group('corpus')]
+subset-check candidate reference="fonts/latinmodern-math.otf":
+    cargo run --locked -p mathwright-cli -- verify-font '{{ candidate }}' --corpus tests/corpus --reference '{{ reference }}'
+
+# Build the browser WASM package.
+[group('web')]
+web-build:
+    CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+
+# Build the WASM package and enforce CI size gates.
+[group('web')]
+web-size: web-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    wasm="crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm"
+    raw=$(stat -c%s "$wasm")
+    gz=$(gzip -c "$wasm" | wc -c | tr -d ' ')
+    echo "raw=$raw gzip=$gz"
+    test "$raw" -le 2621440
+    test "$gz" -le 819200
+
+# Serve the repository root for the web playground.
+[group('web')]
+web-demo:
+    python3 -m http.server 8080
+
+# Run the desktop viewer.
+[group('desktop')]
+viewer:
+    cargo run --locked -p mathwright-viewer
+
+# Compile-check the desktop viewer.
+[group('desktop')]
+viewer-check:
+    cargo check --locked -p mathwright-viewer --all-targets
+
+# Build the C ABI library and run the C smoke program on Linux.
+[group('ffi')]
+ffi-smoke:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo build --locked -p mathwright-ffi
+    cc -std=gnu11 -Wall -Wextra -I include ffi-tests/main.c \
+      -L target/debug -lmathwright_ffi -Wl,-rpath,"$PWD/target/debug" \
+      -lm -ldl -lpthread -o target/ffi-smoke
+    ./target/ffi-smoke fonts/latinmodern-math.otf > /dev/null
+
+# Remove build artifacts.
+[group('build')]
+clean:
+    cargo clean
