@@ -1,4 +1,4 @@
-//! Mathwright — cross-platform math formula rendering engine.
+//! Mathwright: cross-platform math formula rendering engine.
 //!
 //! This facade crate re-exports the stable public API of the workspace:
 //! [`Engine`], the Scene v1 types and the reference render backends.

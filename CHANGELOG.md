@@ -1,15 +1,22 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to this project are documented in this file.
 
-The format is based on [Keep a Changelog 2.0](https://keepachangelog.com/en/2.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog 2.0](https://keepachangelog.com/en/2.0.0/).
+This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ### Added
 
-- Cargo workspace skeleton with eleven crates: core, font, scene, render, svg, raster, ffi,
-  ohos, wasm, cli, fontgen, plus the `mathwright` facade crate.
-- Workspace-wide dependency pins (read-fonts, skrifa, harfrust, postcard, tiny-skia, cbindgen),
-  MSRV 1.88, edition 2024, and clippy lints denying `unwrap_used` / `expect_used` in libraries.
+- Cargo workspace skeleton with eleven crates: core, font, scene, render, svg, raster, ffi, ohos, wasm, cli, fontgen and the `mathwright` facade.
+- Workspace-wide dependency pins for read-fonts, skrifa, harfrust, postcard, tiny-skia and cbindgen.
+- Workspace MSRV 1.88, edition 2024 and clippy lints denying `unwrap_used` and `expect_used` in libraries.
+- `mathwright-scene` Scene v1 schema with glyph, rule and path items in `em`, semantic groups and hex colors.
+- Versioned postcard wire format with `MWSC` magic and JSON serialization for golden tests.
+- Scene invariant validation and property roundtrip tests.
+- `mathwright-font` runtime `MATH` reader with `MATH` constants, cmap plus plane-1 style mapping, glyph metrics, italics corrections, variants and assemblies.
+- Skrifa outline extraction into typed `PathCmd` lists in `em`.
+- HarfRust text shaping for `\text{}`.
+- `FontSet` registry with math and text fonts, default selection and SHA-256 based cache fingerprint.
+- Bundled Latin Modern Math 1.959 and STIX Two Math fonts with provenance and licenses.

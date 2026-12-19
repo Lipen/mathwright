@@ -1,0 +1,226 @@
+//! Error and diagnostic model shared by all Mathwright crates.
+//!
+//! The enum lives in `mathwright-font` (the lowest crate that needs it) so that the font layer
+//! can return the same error type as layout and FFI. `mathwright-core` re-exports it.
+
+use std::fmt;
+
+use mathwright_scene::{FontId, SceneError};
+
+/// Reference to a glyph that could not be resolved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GlyphRef {
+    /// A character that had no glyph in the font.
+    Char(char),
+    /// A raw glyph id.
+    Glyph(u32),
+    /// A named entity (command or font resource).
+    Name(String),
+}
+
+impl fmt::Display for GlyphRef {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            GlyphRef::Char(ch) => write!(formatter, "U+{:04X} '{}'", *ch as u32, ch),
+            GlyphRef::Glyph(id) => write!(formatter, "glyph #{id}"),
+            GlyphRef::Name(name) => write!(formatter, "{name}"),
+        }
+    }
+}
+
+/// Category of an exceeded resource limit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LimitKind {
+    /// Input source length in bytes.
+    InputBytes,
+    /// Total Scene items.
+    SceneItems,
+    /// Parser recursion depth.
+    RecursionDepth,
+    /// Glyph assembly extenders.
+    AssemblyExtenders,
+    /// Raster dimension in pixels.
+    Dimension,
+    /// Raster pixel count.
+    Pixels,
+    /// Font size in pixels.
+    FontSize,
+    /// Background task cancelled by a font generation change.
+    Cancelled,
+}
+
+impl LimitKind {
+    /// Returns the stable machine-readable name used in FFI messages.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LimitKind::InputBytes => "input_bytes",
+            LimitKind::SceneItems => "scene_items",
+            LimitKind::RecursionDepth => "recursion_depth",
+            LimitKind::AssemblyExtenders => "assembly_extenders",
+            LimitKind::Dimension => "dimension",
+            LimitKind::Pixels => "pixels",
+            LimitKind::FontSize => "font_size",
+            LimitKind::Cancelled => "cancelled",
+        }
+    }
+}
+
+/// Unified error type for Mathwright.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MathwrightError {
+    /// TeX syntax error at a byte offset.
+    Parse {
+        /// Human-readable message with a stable prefix.
+        message: String,
+        /// Byte offset into the original input.
+        offset: usize,
+        /// 1-based line (lazily computed for display).
+        line: u32,
+        /// 1-based column in characters (lazily computed for display).
+        col: u32,
+    },
+    /// Syntactically valid TeX that names an unsupported command.
+    Unsupported {
+        /// Command name without the backslash.
+        command: String,
+        /// Byte offset of the backslash.
+        offset: usize,
+    },
+    /// A math-mode glyph is missing from the registered font.
+    MissingGlyph {
+        /// Font in which the glyph was looked up.
+        font: FontId,
+        /// What was missing.
+        what: GlyphRef,
+        /// Layout context (for example `"script base"`).
+        context: String,
+    },
+    /// Font loading or table error.
+    Font {
+        /// Description of the problem.
+        message: String,
+    },
+    /// A resource limit was exceeded.
+    ResourceLimit {
+        /// Which limit.
+        kind: LimitKind,
+        /// Configured limit value.
+        limit: u64,
+    },
+    /// Scene serialization or validation error.
+    Scene {
+        /// Description of the problem.
+        message: String,
+    },
+    /// Backend render error.
+    Render {
+        /// Description of the problem.
+        message: String,
+    },
+    /// Internal invariant violation or caught panic.
+    Internal {
+        /// Description of the problem.
+        message: String,
+    },
+}
+
+impl MathwrightError {
+    /// Creates a [`MathwrightError::Font`] error.
+    pub fn font(message: impl Into<String>) -> Self {
+        MathwrightError::Font {
+            message: message.into(),
+        }
+    }
+
+    /// Creates a [`MathwrightError::Internal`] error.
+    pub fn internal(message: impl Into<String>) -> Self {
+        MathwrightError::Internal {
+            message: message.into(),
+        }
+    }
+
+    /// Creates a [`MathwrightError::Render`] error.
+    pub fn render(message: impl Into<String>) -> Self {
+        MathwrightError::Render {
+            message: message.into(),
+        }
+    }
+
+    /// Creates a [`MathwrightError::Scene`] error.
+    pub fn scene(message: impl Into<String>) -> Self {
+        MathwrightError::Scene {
+            message: message.into(),
+        }
+    }
+
+    /// Creates a [`MathwrightError::Parse`] error, computing line and column from the input.
+    pub fn parse(message: impl Into<String>, offset: usize, source: &str) -> Self {
+        let clamped = offset.min(source.len());
+        let mut line = 1u32;
+        let mut col = 1u32;
+        for (index, ch) in source.char_indices() {
+            if index >= clamped {
+                break;
+            }
+            if ch == '\n' {
+                line += 1;
+                col = 1;
+            } else {
+                col += 1;
+            }
+        }
+        MathwrightError::Parse {
+            message: message.into(),
+            offset: clamped,
+            line,
+            col,
+        }
+    }
+
+    /// Returns the stable English message with its prefix.
+    pub fn message(&self) -> String {
+        match self {
+            MathwrightError::Parse {
+                message, line, col, ..
+            } => format!("parse error at {line}:{col}: {message}"),
+            MathwrightError::Unsupported { command, .. } => {
+                format!("unsupported command: \\{command}")
+            }
+            MathwrightError::MissingGlyph { what, context, .. } => {
+                format!("missing glyph: {what} in {context}")
+            }
+            MathwrightError::Font { message } => format!("font error: {message}"),
+            MathwrightError::ResourceLimit { kind, limit } => {
+                format!("resource limit exceeded: {} ({limit})", kind.as_str())
+            }
+            MathwrightError::Scene { message } => format!("scene error: {message}"),
+            MathwrightError::Render { message } => format!("render error: {message}"),
+            MathwrightError::Internal { message } => format!("internal error: {message}"),
+        }
+    }
+}
+
+impl fmt::Display for MathwrightError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message())
+    }
+}
+
+impl std::error::Error for MathwrightError {}
+
+impl From<SceneError> for MathwrightError {
+    fn from(error: SceneError) -> Self {
+        MathwrightError::Scene {
+            message: error.message().to_string(),
+        }
+    }
+}
+
+/// Non-fatal warning produced during layout.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnostic {
+    /// Human-readable message.
+    pub message: String,
+    /// Byte offset in the original source, when applicable.
+    pub offset: Option<usize>,
+}

@@ -1,4 +1,4 @@
-//! Scene v1 — device-independent math layout contract.
+//! Scene v1, the device-independent math layout contract.
 //!
 //! A [`Scene`] is the only interface between layout (`mathwright-core`) and render backends.
 //! It carries glyph ids (opaque to this crate), rules and vector paths in `em` units of the
@@ -131,10 +131,7 @@ impl Color {
         if self.a == 255 {
             format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
         } else {
-            format!(
-                "#{:02x}{:02x}{:02x}{:02x}",
-                self.r, self.g, self.b, self.a
-            )
+            format!("#{:02x}{:02x}{:02x}{:02x}", self.r, self.g, self.b, self.a)
         }
     }
 }
@@ -145,15 +142,16 @@ impl Color {
 pub struct Scene {
     /// Schema version, always [`SCENE_FORMAT_VERSION`] for freshly laid-out scenes.
     pub version: u32,
-    /// Total advance width in `em`; always `>= 0`.
+    /// Total advance width in `em`, always `>= 0`.
     pub width: f64,
-    /// Height above the baseline in `em`; always `>= 0`.
+    /// Height above the baseline in `em`, always `>= 0`.
     pub ascent: f64,
-    /// Depth below the baseline in `em`; always `>= 0`.
+    /// Depth below the baseline in `em`, always `>= 0`.
     pub descent: f64,
     /// Paint items in stable layout order (left-to-right, bottom-up within a node).
     pub items: Vec<SceneItem>,
-    /// Semantic groups; each range indexes `items`.
+    /// Semantic groups.
+    /// Each range indexes `items`.
     pub groups: Vec<SceneGroup>,
 }
 
@@ -187,8 +185,8 @@ impl Scene {
     /// Validates the backend-independent schema invariants (finite numbers, non-negative
     /// extents, glyph sizes in `(0, 8]`, group ranges within `items`).
     ///
-    /// Glyph ids against a font cannot be checked here; backends validate them against their
-    /// [`FontSet`] and return a render error instead of panicking.
+    /// Glyph ids cannot be checked without a font.
+    /// Backends validate them against their font set and return an error instead of panicking.
     pub fn validate(&self) -> Result<(), SceneError> {
         let finite = |name: &str, value: f64| -> Result<(), SceneError> {
             if value.is_finite() {
@@ -290,11 +288,11 @@ pub struct GlyphItem {
     pub glyph: u32,
     /// Glyph origin x in `em` from the left edge of the scene.
     pub x: f64,
-    /// Glyph origin y in `em` from the baseline; up is positive.
+    /// Glyph origin y in `em` from the baseline with up positive.
     pub y: f64,
     /// Glyph scale relative to the base size (`1.0` base, `0.8` script, ...).
     pub size: f64,
-    /// Explicit color; `None` means "use the backend's default color".
+    /// Explicit color, where `None` means the backend default color.
     pub color: Option<Color>,
 }
 
@@ -310,7 +308,7 @@ pub struct RuleItem {
     pub width: f64,
     /// Thickness in `em`.
     pub thickness: f64,
-    /// Explicit color; `None` means "use the backend's default color".
+    /// Explicit color, where `None` means the backend default color.
     pub color: Option<Color>,
 }
 
@@ -320,7 +318,8 @@ pub struct RuleItem {
 pub struct PathItem {
     /// Typed path commands (not strings).
     pub cmds: Vec<PathCmd>,
-    /// Fill color; `None` leaves the path unfilled unless a stroke is present.
+    /// Fill color.
+    /// `None` leaves the path unfilled unless a stroke is present.
     pub fill: Option<Color>,
     /// Optional stroke.
     pub stroke: Option<Stroke>,
@@ -364,7 +363,7 @@ impl PathCmd {
     }
 }
 
-/// Stroke style; caps and joins are always round.
+/// Stroke style with round caps and joins.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stroke {
@@ -586,7 +585,10 @@ mod tests {
         let decoded = deserialize(&bytes).unwrap();
         assert_eq!(decoded, scene);
         let bytes_again = serialize(&decoded, SceneFormat::Postcard).unwrap();
-        assert_eq!(bytes, bytes_again, "postcard roundtrip must be bit-identical");
+        assert_eq!(
+            bytes, bytes_again,
+            "postcard roundtrip must be bit-identical"
+        );
     }
 
     #[test]
@@ -646,7 +648,10 @@ mod tests {
             Some(Color::rgba(0x11, 0x22, 0x33, 0x44))
         );
         assert_eq!(Color::parse_hex("#12"), None);
-        assert_eq!(Color::from_u32(0x11223344), Color::rgba(0x11, 0x22, 0x33, 0x44));
+        assert_eq!(
+            Color::from_u32(0x11223344),
+            Color::rgba(0x11, 0x22, 0x33, 0x44)
+        );
         assert_eq!(Color::rgba(0x11, 0x22, 0x33, 0x44).to_u32(), 0x11223344);
     }
 
@@ -655,16 +660,30 @@ mod tests {
     }
 
     fn arbitrary_scene() -> impl Strategy<Value = Scene> {
-        let glyph = (0u32..10, finite(), finite(), 0.01f64..8.0, prop::option::of(Just(Color::BLACK)))
-            .prop_map(|(glyph, x, y, size, color)| SceneItem::Glyph(GlyphItem {
-                font: 0,
-                glyph,
-                x,
-                y,
-                size,
-                color,
-            }));
-        let rule = (finite(), finite(), 0.0f64..10.0, 0.0f64..1.0, prop::option::of(Just(Color::BLACK)))
+        let glyph = (
+            0u32..10,
+            finite(),
+            finite(),
+            0.01f64..8.0,
+            prop::option::of(Just(Color::BLACK)),
+        )
+            .prop_map(|(glyph, x, y, size, color)| {
+                SceneItem::Glyph(GlyphItem {
+                    font: 0,
+                    glyph,
+                    x,
+                    y,
+                    size,
+                    color,
+                })
+            });
+        let rule = (
+            finite(),
+            finite(),
+            0.0f64..10.0,
+            0.0f64..1.0,
+            prop::option::of(Just(Color::BLACK)),
+        )
             .prop_map(|(x, y_top, width, thickness, color)| {
                 SceneItem::Rule(RuleItem {
                     x,
@@ -674,17 +693,21 @@ mod tests {
                     color,
                 })
             });
-        let path = (0.0f64..5.0, finite(), finite())
-            .prop_map(|(a, b, c)| {
-                SceneItem::Path(PathItem {
-                    cmds: vec![PathCmd::M(a, b), PathCmd::L(b, c), PathCmd::Z],
-                    fill: Some(Color::BLACK),
-                    stroke: None,
-                })
-            });
+        let path = (0.0f64..5.0, finite(), finite()).prop_map(|(a, b, c)| {
+            SceneItem::Path(PathItem {
+                cmds: vec![PathCmd::M(a, b), PathCmd::L(b, c), PathCmd::Z],
+                fill: Some(Color::BLACK),
+                stroke: None,
+            })
+        });
         let item = prop_oneof![glyph, rule, path];
-        (0.0f64..10.0, 0.0f64..10.0, 0.0f64..10.0, prop::collection::vec(item, 0..12)).prop_map(
-            |(width, ascent, descent, items)| {
+        (
+            0.0f64..10.0,
+            0.0f64..10.0,
+            0.0f64..10.0,
+            prop::collection::vec(item, 0..12),
+        )
+            .prop_map(|(width, ascent, descent, items)| {
                 let groups = if items.is_empty() {
                     Vec::new()
                 } else {
@@ -702,8 +725,7 @@ mod tests {
                     items,
                     groups,
                 }
-            },
-        )
+            })
     }
 
     proptest! {
