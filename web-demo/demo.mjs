@@ -7,7 +7,9 @@ const formatSelect = document.getElementById("format");
 const displayInput = document.getElementById("display");
 const sizeInput = document.getElementById("size");
 const fontSelect = document.getElementById("font");
+const stageWrap = document.getElementById("stage-wrap");
 const stage = document.getElementById("stage");
+const stageBadge = document.getElementById("stage-badge");
 const metricsBox = document.getElementById("metrics");
 const errorBox = document.getElementById("error");
 const samplesBox = document.getElementById("samples");
@@ -64,6 +66,7 @@ let last = null;
 let renderSequence = 0;
 let stageSequence = 0;
 let liveTimer = null;
+let lastGood = null;
 
 function readLayoutPreference() {
   try {
@@ -363,23 +366,57 @@ function setMode(mode) {
   updateStage();
 }
 
+function currentResult() {
+  return last && last.error && lastGood ? lastGood : last;
+}
+
+function updateStaleIndicator() {
+  const failed = Boolean(last?.error);
+  stageWrap?.classList.toggle("is-stale", failed);
+  if (!stageBadge) {
+    return;
+  }
+  if (!failed) {
+    stageBadge.classList.add("hidden");
+    stageBadge.textContent = "";
+    stageBadge.removeAttribute("title");
+    return;
+  }
+  const rawKind = String(last.error?.kind || "Input").replace(/_/g, " ");
+  const kind = rawKind.charAt(0).toUpperCase() + rawKind.slice(1);
+  stageBadge.textContent = lastGood
+    ? `${kind} error · showing last valid result`
+    : `${kind} error · no valid result yet`;
+  stageBadge.title = last.error?.message || String(last.error);
+  stageBadge.classList.remove("hidden");
+}
+
 function updateMetrics(result) {
-  const parts = [`format ${result.validate?.format || result.format}`];
-  if (result.info) {
+  const display = currentResult();
+  if (!display) {
+    metricsBox.textContent = "";
+    return;
+  }
+  const parts = [];
+  if (result?.error) {
+    parts.push(lastGood ? "last valid result" : "input error");
+  }
+  parts.push(`format ${display.validate?.format || display.format}`);
+  if (display.info) {
     parts.push(
-      `width ${result.info.width.toFixed(3)} em`,
-      `ascent ${result.info.ascent.toFixed(3)} em`,
-      `descent ${result.info.descent.toFixed(3)} em`,
+      `width ${display.info.width.toFixed(3)} em`,
+      `ascent ${display.info.ascent.toFixed(3)} em`,
+      `descent ${display.info.descent.toFixed(3)} em`,
     );
   }
-  if (result.commands) {
-    parts.push(`${result.commands.items.length} draw commands`);
+  if (display.commands) {
+    parts.push(`${display.commands.items.length} draw commands`);
   }
-  if (result.inspect?.losses?.length) {
-    parts.push(`${result.inspect.losses.length} losses`);
+  if (display.inspect?.losses?.length) {
+    parts.push(`${display.inspect.losses.length} losses`);
   }
-  if (result.validate?.diagnostics?.length) {
-    parts.push(`${result.validate.diagnostics.length} diagnostics`);
+  if (display.validate?.diagnostics?.length) {
+    parts.push(`${display.validate.diagnostics.length} diagnostics`);
   }
   metricsBox.textContent = parts.join(" · ");
 }
@@ -390,60 +427,67 @@ async function updateStage() {
   }
   const sequence = ++stageSequence;
   const tab = activeTab;
+  const result = currentResult();
+  if (!result) {
+    return;
+  }
   if (DATA_TABS.has(tab)) {
     if (tab === "capabilities") {
-      renderJsonStage(last.capabilities, "No capabilities available");
+      renderJsonStage(result.capabilities, "No capabilities available");
     } else if (tab === "validate") {
-      renderJsonStage(last.validate, "No validation report");
+      renderJsonStage(result.validate, "No validation report");
     } else if (tab === "fonts") {
-      renderFontsStage(last.inspect);
+      renderFontsStage(result.inspect);
     } else if (tab === "exports") {
-      if (!last.exports) {
-        const currentLast = last;
+      if (!result.exports) {
         renderTextStage("Computing exports and hashes...", true);
-        const exportsData = await computeExports(currentLast);
-        if (last === currentLast && sequence === stageSequence && activeTab === "exports") {
-          currentLast.exports = exportsData;
+        const exportsData = await computeExports(result);
+        if (sequence === stageSequence && activeTab === "exports" && currentResult() === result) {
+          result.exports = exportsData;
           renderJsonStage(exportsData, "No exports available");
         }
       } else {
-        renderJsonStage(last.exports, "No exports available");
+        renderJsonStage(result.exports, "No exports available");
       }
     } else if (tab === "parse") {
-      renderJsonStage(last.parse, "Parse did not produce IR for this input");
+      renderJsonStage(result.parse, "Parse did not produce IR for this input");
     } else if (tab === "inspect") {
-      renderJsonStage(last.inspect, "Inspect did not produce a model for this input");
+      renderJsonStage(result.inspect, "Inspect did not produce a model for this input");
     } else if (tab === "measure") {
-      renderJsonStage(last.measure, "Measure did not produce metrics for this input");
+      renderJsonStage(result.measure, "Measure did not produce metrics for this input");
     }
     return;
   }
-  if (last.error) {
+  if (last.error && !lastGood) {
     stage.classList.remove("json-stage", "table-stage");
     stage.replaceChildren();
     return;
   }
   if (tab === "svg") {
-    renderSvgStage(last.svg);
+    renderSvgStage(result.svg);
   } else if (tab === "canvas") {
-    renderCanvasStage(last.commands);
+    renderCanvasStage(result.commands);
   } else if (tab === "png") {
-    if (last.rgba) {
-      renderPngStage(last.rgba);
+    if (result.rgba) {
+      renderPngStage(result.rgba);
     } else {
       renderTextStage("Rendering PNG...");
       const currentEngine = await ensureEngine();
-      last.rgba = currentEngine.renderRgba(sourceInput.value, options(), pxPerEm());
-      if (sequence === stageSequence && activeTab === "png") {
-        renderPngStage(last.rgba);
+      if (sequence !== stageSequence || activeTab !== "png" || currentResult() !== result) {
+        return;
       }
+      if (result.font && fontIds[result.font]) {
+        currentEngine.setDefaultMathFont(fontIds[result.font]);
+      }
+      result.rgba = currentEngine.renderRgba(result.source, result.opts, result.px);
+      renderPngStage(result.rgba);
     }
   } else if (tab === "pdf") {
     renderTextStage(
-      `Vector PDF ready: ${last.pdf.length} bytes, ${last.pdf.length >= 1024 ? (last.pdf.length / 1024).toFixed(1) + " KiB" : last.pdf.length + " B"}.\nUse "Download PDF" to save it.`,
+      `Vector PDF ready: ${result.pdf.length} bytes, ${result.pdf.length >= 1024 ? (result.pdf.length / 1024).toFixed(1) + " KiB" : result.pdf.length + " B"}.\nUse "Download PDF" to save it.`,
     );
   } else if (tab === "mathml") {
-    renderTextStage(last.mathml);
+    renderTextStage(result.mathml);
   }
 }
 
@@ -454,12 +498,13 @@ async function render() {
     const currentEngine = await ensureEngine();
     const opts = options();
     const px = pxPerEm();
-    currentEngine.setDefaultMathFont(fontIds[fontSelect.value] ?? fontIds.latinmodern);
+    const font = fontSelect.value;
+    currentEngine.setDefaultMathFont(fontIds[font] ?? fontIds.latinmodern);
     const source = sourceInput.value;
     const format = formatSelect.value;
     const validate = currentEngine.validate(source, format);
     const capabilities = currentEngine.capabilities();
-    let result = { format, validate, capabilities, error: null, source, opts, px };
+    let result = { format, validate, capabilities, error: null, source, opts, px, font };
     try {
       const info = currentEngine.layout(source, opts);
       const svg = currentEngine.renderSvg(source, opts, px);
@@ -488,6 +533,10 @@ async function render() {
       return;
     }
     last = result;
+    if (!result.error) {
+      lastGood = result;
+    }
+    updateStaleIndicator();
     updateMetrics(last);
     if (last.error) {
       setError(last.error);
@@ -497,22 +546,36 @@ async function render() {
     if (sequence !== renderSequence) {
       return;
     }
-    last = null;
-    stage.replaceChildren();
-    metricsBox.textContent = "";
+    last = {
+      format: formatSelect.value,
+      error,
+      validate: null,
+      capabilities: null,
+      source: sourceInput.value,
+      opts: options(),
+      px: pxPerEm(),
+      font: fontSelect.value,
+    };
+    updateStaleIndicator();
+    updateMetrics(last);
     setError(error);
+    await updateStage();
   }
 }
 
 async function ensurePng() {
-  if (!last || last.error) {
+  const result = currentResult();
+  if (!result || result.error) {
     return null;
   }
-  if (!last.rgba) {
+  if (!result.rgba) {
     const currentEngine = await ensureEngine();
-    last.rgba = currentEngine.renderRgba(sourceInput.value, options(), pxPerEm());
+    if (result.font && fontIds[result.font]) {
+      currentEngine.setDefaultMathFont(fontIds[result.font]);
+    }
+    result.rgba = currentEngine.renderRgba(result.source, result.opts, result.px);
   }
-  return last.rgba;
+  return result.rgba;
 }
 
 function toCanvas(image) {
@@ -555,11 +618,13 @@ tabs.forEach((button) => {
 });
 
 document.getElementById("download-svg").addEventListener("click", () => {
-  if (!last || !last.svg) return;
-  download("formula.svg", new Blob([last.svg], { type: "image/svg+xml" }));
+  const result = currentResult();
+  if (!result || result.error || !result.svg) return;
+  download("formula.svg", new Blob([result.svg], { type: "image/svg+xml" }));
 });
 document.getElementById("download-png").addEventListener("click", async () => {
-  if (!last || last.error) return;
+  const result = currentResult();
+  if (!result || result.error) return;
   try {
     const image = await ensurePng();
     if (!image) return;
@@ -572,13 +637,15 @@ document.getElementById("download-png").addEventListener("click", async () => {
   }
 });
 document.getElementById("download-pdf").addEventListener("click", () => {
-  if (!last || !last.pdf) return;
-  download("formula.pdf", new Blob([last.pdf], { type: "application/pdf" }));
+  const result = currentResult();
+  if (!result || result.error || !result.pdf) return;
+  download("formula.pdf", new Blob([result.pdf], { type: "application/pdf" }));
 });
 document.getElementById("copy-mathml").addEventListener("click", async () => {
-  if (!last || !last.mathml) return;
+  const result = currentResult();
+  if (!result || result.error || !result.mathml) return;
   try {
-    await navigator.clipboard.writeText(last.mathml);
+    await navigator.clipboard.writeText(result.mathml);
   } catch {
     activeTab = "mathml";
     tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.tab === "mathml")));

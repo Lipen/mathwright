@@ -26,6 +26,7 @@ If the embedded playground does not fit your window, open the [standalone playgr
 - Change the font between Latin Modern Math and STIX Two Math and compare metrics and glyph shapes.
 - Read font metrics and coverage in the Fonts tab and deterministic export sizes and SHA-256 hashes in the Exports tab.
 - Trigger the error sample and read the structured `MathwrightError` code, kind, offset and message.
+- When the current input fails, the previous successful result stays visible with an error badge and the failed input is described below the stage.
 
 ## What the tabs show
 

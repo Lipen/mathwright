@@ -32,5 +32,6 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 - Font switch between Latin Modern Math and STIX Two Math.
 - Download SVG, PNG and PDF or copy MathML.
 - Errors show the `MathwrightError` name, code, kind, offset and message.
+- Failed inputs keep the last valid render visible with an error badge in the stage corner.
 
 The same files are staged into the documentation site by `just docs-stage-playground` and shown on the Playground page.
