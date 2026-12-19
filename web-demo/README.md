@@ -22,9 +22,12 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 ## Features
 
 - Input formats: TeX subset, UnicodeMath, MathML Core, AST JSON and automatic detection.
+- Live reactive rendering with debounce plus immediate Ctrl/Cmd + Enter and explicit Render button.
 - Samples for fractions, roots, sums, matrices, limits, integrals, font styles and an intentional error.
-- Render tabs: SVG, Canvas `Path2D`, RGBA PNG, vector PDF and MathML Core.
-- Data tabs: Parse, Inspect, Measure, Validate and Capabilities JSON without rendering.
+- Render mode with SVG, Canvas `Path2D`, RGBA PNG, vector PDF and MathML Core tabs.
+- Inspect & data mode with Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.
+- Font metrics and coverage table in the Fonts tab.
+- Export sizes and SHA-256 hashes for SVG, PDF, MathML and Canvas commands in the Exports tab.
 - Font switch between Latin Modern Math and STIX Two Math.
 - Download SVG, PNG and PDF or copy MathML.
 - Errors show the `MathwrightError` name, code, kind, offset and message.

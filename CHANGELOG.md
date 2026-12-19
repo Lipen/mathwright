@@ -13,7 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - CLI `capabilities` command and FFI `mw_engine_capabilities_json`, `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` entry points.
 - WASM `capabilities`, `parse`, `inspect`, `measure` and `validate` methods plus Node.js WASM smoke test.
 - WASM render options accept any supported input format through the optional `format` field.
-- Live browser Playground on the documentation site with TeX, UnicodeMath, MathML and AST JSON inputs, render tabs and Parse, Inspect, Measure, Validate and Capabilities tabs.
+- Live browser Playground on the documentation site with TeX, UnicodeMath, MathML and AST JSON inputs, reactive live rendering, Render and Inspect data modes, render tabs, Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.
 - Examples page covering the CLI, Rust facade, C ABI, browser WASM, Node.js adapters, OpenHarmony, metrics, debugging and agent workflows.
 - Documentation staging for the playground through the `wasm-pkg` CI artifact and `tools/stage_playground.sh`.
 - OHOS `capabilitiesJson`, `parseJson`, `inspectJson`, `measureJson` and `validateJson` methods.

@@ -119,6 +119,27 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 4px 8px;
   border-radius: 999px;
 }
+.mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+}
+.mode-switch button {
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  padding: 5px 12px;
+  background: transparent;
+}
+.mode-switch button[aria-selected="true"] {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -169,6 +190,32 @@ button:disabled { opacity: 0.5; cursor: default; }
   max-height: 620px;
   overflow: auto;
 }
+.stage.table-stage {
+  align-items: flex-start;
+  justify-content: stretch;
+  padding: 12px;
+  background: var(--panel);
+}
+.fonts-report {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.fonts-report p { margin: 0; color: var(--muted); }
+.fonts-report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.fonts-report th, .fonts-report td {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.fonts-report th { color: var(--muted); font-weight: 600; }
+.fonts-report td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .meta {
   display: flex;
   flex-wrap: wrap;

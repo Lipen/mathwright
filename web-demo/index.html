@@ -35,6 +35,7 @@
           <div class="row">
             <label><input id="display" type="checkbox" checked /> display</label>
             <label>size <input id="size" type="number" value="32" min="8" max="160" /> px</label>
+            <label><input id="live" type="checkbox" checked /> live</label>
           </div>
           <div class="row">
             <label>font
@@ -46,28 +47,35 @@
             <button id="render" class="primary" type="button">Render</button>
           </div>
           <p style="color: var(--muted); font-size: 12px; margin: 10px 0 0;">
-            Ctrl/Cmd + Enter renders. Parse, inspect, measure and validate run without a render backend.
+            Live mode renders shortly after typing or pasting. Ctrl/Cmd + Enter renders immediately. Parse, inspect, measure and validate run without a render backend.
           </p>
         </section>
 
         <section class="panel">
+          <div class="mode-switch" id="modes" role="tablist" aria-label="Playground mode">
+            <button type="button" role="tab" data-mode="render" aria-selected="true">Render</button>
+            <button type="button" role="tab" data-mode="data" aria-selected="false">Inspect &amp; data</button>
+          </div>
+
           <div class="tabs" id="tabs" role="tablist">
-            <button type="button" role="tab" data-tab="svg" aria-selected="true">SVG</button>
-            <button type="button" role="tab" data-tab="canvas" aria-selected="false">Canvas</button>
-            <button type="button" role="tab" data-tab="png" aria-selected="false">PNG</button>
-            <button type="button" role="tab" data-tab="pdf" aria-selected="false">PDF</button>
-            <button type="button" role="tab" data-tab="mathml" aria-selected="false">MathML</button>
-            <button type="button" role="tab" data-tab="parse" aria-selected="false">Parse</button>
-            <button type="button" role="tab" data-tab="inspect" aria-selected="false">Inspect</button>
-            <button type="button" role="tab" data-tab="measure" aria-selected="false">Measure</button>
-            <button type="button" role="tab" data-tab="validate" aria-selected="false">Validate</button>
-            <button type="button" role="tab" data-tab="capabilities" aria-selected="false">Capabilities</button>
+            <button type="button" role="tab" data-mode="render" data-tab="svg" aria-selected="true">SVG</button>
+            <button type="button" role="tab" data-mode="render" data-tab="canvas" aria-selected="false">Canvas</button>
+            <button type="button" role="tab" data-mode="render" data-tab="png" aria-selected="false">PNG</button>
+            <button type="button" role="tab" data-mode="render" data-tab="pdf" aria-selected="false">PDF</button>
+            <button type="button" role="tab" data-mode="render" data-tab="mathml" aria-selected="false">MathML</button>
+            <button type="button" role="tab" data-mode="data" data-tab="parse" aria-selected="false" class="hidden">Parse</button>
+            <button type="button" role="tab" data-mode="data" data-tab="inspect" aria-selected="false" class="hidden">Inspect</button>
+            <button type="button" role="tab" data-mode="data" data-tab="measure" aria-selected="false" class="hidden">Measure</button>
+            <button type="button" role="tab" data-mode="data" data-tab="validate" aria-selected="false" class="hidden">Validate</button>
+            <button type="button" role="tab" data-mode="data" data-tab="capabilities" aria-selected="false" class="hidden">Capabilities</button>
+            <button type="button" role="tab" data-mode="data" data-tab="fonts" aria-selected="false" class="hidden">Fonts</button>
+            <button type="button" role="tab" data-mode="data" data-tab="exports" aria-selected="false" class="hidden">Exports</button>
           </div>
 
           <div id="stage" class="stage"></div>
           <div id="metrics" class="meta"></div>
           <div id="error" class="error"></div>
-          <div class="actions">
+          <div class="actions" id="actions">
             <button id="download-svg" type="button">Download SVG</button>
             <button id="download-png" type="button">Download PNG</button>
             <button id="download-pdf" type="button">Download PDF</button>

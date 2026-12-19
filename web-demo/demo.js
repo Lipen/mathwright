@@ -11,7 +11,10 @@ const stage = document.getElementById("stage");
 const metricsBox = document.getElementById("metrics");
 const errorBox = document.getElementById("error");
 const samplesBox = document.getElementById("samples");
+const liveInput = document.getElementById("live");
+const actionsBox = document.getElementById("actions");
 const tabs = Array.from(document.querySelectorAll("#tabs button"));
+const modes = Array.from(document.querySelectorAll("#modes button"));
 
 const AST_SAMPLE = JSON.stringify(
   {
@@ -49,14 +52,16 @@ const SAMPLES = [
   { label: "Error sample", format: "tex", input: "\\frac{" },
 ];
 
-const DATA_TABS = new Set(["parse", "inspect", "measure", "validate", "capabilities"]);
+const DATA_TABS = new Set(["parse", "inspect", "measure", "validate", "capabilities", "fonts", "exports"]);
 
 let engine = null;
 let fontIds = {};
+let activeMode = "render";
 let activeTab = "svg";
 let last = null;
 let renderSequence = 0;
 let stageSequence = 0;
+let liveTimer = null;
 
 for (const sample of SAMPLES) {
   const button = document.createElement("button");
@@ -65,7 +70,7 @@ for (const sample of SAMPLES) {
   button.addEventListener("click", () => {
     formatSelect.value = sample.format;
     sourceInput.value = sample.input;
-    render();
+    scheduleRenderNow();
   });
   samplesBox.appendChild(button);
 }
@@ -136,13 +141,13 @@ function download(name, blob) {
 }
 
 function renderSvgStage(svg) {
-  stage.classList.remove("json-stage");
+  stage.classList.remove("json-stage", "table-stage");
   stage.innerHTML = svg;
   stage.style.color = "var(--ink)";
 }
 
 function renderCanvasStage(commands) {
-  stage.classList.remove("json-stage");
+  stage.classList.remove("json-stage", "table-stage");
   const canvas = document.createElement("canvas");
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.max(1, Math.ceil(commands.width * dpr));
@@ -168,7 +173,7 @@ function renderCanvasStage(commands) {
 }
 
 function renderPngStage(image) {
-  stage.classList.remove("json-stage");
+  stage.classList.remove("json-stage", "table-stage");
   const canvas = document.createElement("canvas");
   canvas.width = image.width;
   canvas.height = image.height;
@@ -184,6 +189,7 @@ function renderPngStage(image) {
 }
 
 function renderTextStage(text, json = false) {
+  stage.classList.remove("table-stage");
   stage.classList.toggle("json-stage", json);
   const pre = document.createElement("pre");
   pre.textContent = text;
@@ -196,6 +202,126 @@ function renderJsonStage(value, fallback) {
     return;
   }
   renderTextStage(JSON.stringify(value, null, 2), true);
+}
+
+function renderFontsStage(inspection) {
+  const report = inspection?.font_metrics;
+  if (!report) {
+    renderTextStage("No font metrics available for this input", true);
+    return;
+  }
+  stage.classList.remove("json-stage");
+  stage.classList.add("table-stage");
+  const wrap = document.createElement("div");
+  wrap.className = "fonts-report";
+  const summary = document.createElement("p");
+  summary.textContent =
+    `schema ${report.schema_version} · default math ${report.default_math_font ?? "none"} · ` +
+    `default text ${report.default_text_font ?? "none"} · ${report.fonts.length} font(s)`;
+  const table = document.createElement("table");
+  const header = document.createElement("tr");
+  for (const label of [
+    "font",
+    "fingerprint",
+    "upem",
+    "glyphs",
+    "code points",
+    "variants",
+    "assemblies",
+    "covered / requested",
+  ]) {
+    const th = document.createElement("th");
+    th.textContent = label;
+    header.appendChild(th);
+  }
+  table.appendChild(header);
+  for (const font of report.fonts) {
+    const coverage = font.coverage ?? [];
+    const covered = coverage.filter((entry) => entry.covered).length;
+    const row = document.createElement("tr");
+    for (const value of [
+      font.name,
+      font.fingerprint,
+      font.units_per_em,
+      font.glyph_count,
+      font.code_point_count,
+      font.variant_count,
+      font.assembly_count,
+      `${covered} / ${coverage.length}`,
+    ]) {
+      const td = document.createElement("td");
+      td.textContent = String(value);
+      row.appendChild(td);
+    }
+    table.appendChild(row);
+  }
+  wrap.replaceChildren(summary, table);
+  stage.replaceChildren(wrap);
+}
+
+async function sha256Hex(bytes) {
+  if (!globalThis.crypto?.subtle) {
+    return null;
+  }
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function artifactMeta(bytes) {
+  return { bytes: bytes.length, sha256: await sha256Hex(bytes) };
+}
+
+async function computeExports(result) {
+  const encoder = new TextEncoder();
+  const exportsData = {};
+  exportsData.svg = await artifactMeta(encoder.encode(result.svg));
+  exportsData.pdf = await artifactMeta(new Uint8Array(result.pdf));
+  exportsData.mathml = await artifactMeta(encoder.encode(result.mathml));
+  exportsData.commands = {
+    items: result.commands.items.length,
+    ...(await artifactMeta(encoder.encode(JSON.stringify(result.commands)))),
+  };
+  if (result.rgba) {
+    exportsData.png = {
+      width: result.rgba.width,
+      height: result.rgba.height,
+      bytes: result.rgba.data.byteLength ?? result.rgba.data.length ?? 0,
+    };
+  }
+  return exportsData;
+}
+
+function scheduleRender() {
+  if (!liveInput.checked) {
+    return;
+  }
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => {
+    liveTimer = null;
+    render();
+  }, 180);
+}
+
+function scheduleRenderNow() {
+  clearTimeout(liveTimer);
+  liveTimer = null;
+  render();
+}
+
+function setMode(mode) {
+  activeMode = mode;
+  modes.forEach((button) =>
+    button.setAttribute("aria-selected", String(button.dataset.mode === mode)),
+  );
+  tabs.forEach((tab) => tab.classList.toggle("hidden", tab.dataset.mode !== mode));
+  actionsBox.classList.toggle("hidden", mode !== "render");
+  if (!tabs.some((tab) => tab.dataset.mode === mode && tab.dataset.tab === activeTab)) {
+    activeTab = mode === "render" ? "svg" : "parse";
+  }
+  tabs.forEach((tab) =>
+    tab.setAttribute("aria-selected", String(tab.dataset.tab === activeTab)),
+  );
+  updateStage();
 }
 
 function updateMetrics(result) {
@@ -230,6 +356,20 @@ async function updateStage() {
       renderJsonStage(last.capabilities, "No capabilities available");
     } else if (tab === "validate") {
       renderJsonStage(last.validate, "No validation report");
+    } else if (tab === "fonts") {
+      renderFontsStage(last.inspect);
+    } else if (tab === "exports") {
+      if (!last.exports) {
+        const currentLast = last;
+        renderTextStage("Computing exports and hashes...", true);
+        const exportsData = await computeExports(currentLast);
+        if (last === currentLast && sequence === stageSequence && activeTab === "exports") {
+          currentLast.exports = exportsData;
+          renderJsonStage(exportsData, "No exports available");
+        }
+      } else {
+        renderJsonStage(last.exports, "No exports available");
+      }
     } else if (tab === "parse") {
       renderJsonStage(last.parse, "Parse did not produce IR for this input");
     } else if (tab === "inspect") {
@@ -240,7 +380,7 @@ async function updateStage() {
     return;
   }
   if (last.error) {
-    stage.classList.remove("json-stage");
+    stage.classList.remove("json-stage", "table-stage");
     stage.replaceChildren();
     return;
   }
@@ -280,7 +420,7 @@ async function render() {
     const format = formatSelect.value;
     const validate = currentEngine.validate(source, format);
     const capabilities = currentEngine.capabilities();
-    let result = { format, validate, capabilities, error: null };
+    let result = { format, validate, capabilities, error: null, source, opts, px };
     try {
       const info = currentEngine.layout(source, opts);
       const svg = currentEngine.renderSvg(source, opts, px);
@@ -345,16 +485,25 @@ function toCanvas(image) {
   return canvas;
 }
 
-document.getElementById("render").addEventListener("click", render);
+document.getElementById("render").addEventListener("click", scheduleRenderNow);
+sourceInput.addEventListener("input", scheduleRender);
 sourceInput.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-    render();
+    scheduleRenderNow();
   }
 });
-formatSelect.addEventListener("change", render);
-fontSelect.addEventListener("change", render);
-displayInput.addEventListener("change", render);
-sizeInput.addEventListener("change", render);
+liveInput.addEventListener("change", () => {
+  if (liveInput.checked) {
+    scheduleRenderNow();
+  }
+});
+formatSelect.addEventListener("change", scheduleRenderNow);
+fontSelect.addEventListener("change", scheduleRenderNow);
+displayInput.addEventListener("change", scheduleRenderNow);
+sizeInput.addEventListener("change", scheduleRenderNow);
+modes.forEach((button) => {
+  button.addEventListener("click", () => setMode(button.dataset.mode || "render"));
+});
 tabs.forEach((button) => {
   button.addEventListener("click", () => {
     activeTab = button.dataset.tab || "svg";

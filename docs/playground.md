@@ -16,10 +16,13 @@ If the embedded playground does not fit your window, open the [standalone playgr
 ## What to try
 
 - Choose TeX, UnicodeMath, MathML, AST JSON or automatic detection in the input format selector.
+- Type or paste a formula and watch it re-render reactively with live mode enabled.
 - Use the sample buttons for fractions, roots, sums, matrices, limits, integrals, styles and an intentional error.
-- Switch between SVG, Canvas, PNG, PDF and MathML render tabs.
-- Open Parse, Inspect, Measure, Validate and Capabilities tabs to see the same data returned by the Rust, C ABI, Node.js and OpenHarmony APIs.
+- Switch between the Render mode and the Inspect & data mode.
+- In Render mode switch between SVG, Canvas, PNG, PDF and MathML tabs.
+- In Inspect & data mode open Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs to see the same data returned by the Rust, C ABI, Node.js and OpenHarmony APIs.
 - Change the font between Latin Modern Math and STIX Two Math and compare metrics and glyph shapes.
+- Read font metrics and coverage in the Fonts tab and deterministic export sizes and SHA-256 hashes in the Exports tab.
 - Trigger the error sample and read the structured `MathwrightError` code, kind, offset and message.
 
 ## What the tabs show
@@ -36,6 +39,8 @@ If the embedded playground does not fit your window, open the [standalone playgr
 | Measure | `Measurements` with width, ascent, descent, height, baseline and fingerprints |
 | Validate | `ValidationReport` without throwing on invalid input |
 | Capabilities | `capabilities/1` document for the WASM host |
+| Fonts | Font metrics, `MATH` metadata, glyph counts and requested coverage for registered fonts |
+| Exports | Sizes and SHA-256 hashes for SVG, PDF, MathML and Canvas commands plus PNG dimensions when rasterized |
 
 ## Run it locally
 
