@@ -53,7 +53,7 @@ impl Default for SvgOptions {
 pub struct SvgBackend {
     options: SvgOptions,
     out: String,
-    height_px: f64,
+    ascent_px: f64,
     inherited_opts: RenderOptions,
 }
 
@@ -63,7 +63,7 @@ impl SvgBackend {
         Self {
             options,
             out: String::new(),
-            height_px: 0.0,
+            ascent_px: 0.0,
             inherited_opts: RenderOptions::default(),
         }
     }
@@ -176,7 +176,7 @@ impl RenderBackend for SvgBackend {
         let px_per_em = opts.px_per_em;
         let width_px = scene.width * px_per_em;
         let height_px = (scene.ascent + scene.descent) * px_per_em;
-        self.height_px = height_px;
+        self.ascent_px = scene.ascent * px_per_em;
         let width_text = self.fmt(width_px);
         let height_text = self.fmt(height_px);
         let tex = scene
@@ -214,8 +214,8 @@ impl RenderBackend for SvgBackend {
         if outline.is_empty() {
             return;
         }
-        let height_px = self.height_px;
-        let d = self.path_d(outline, |x, y| (x, height_px - y));
+        let ascent_px = self.ascent_px;
+        let d = self.path_d(outline, |x, y| (x, ascent_px - y));
         let fill = self.fill_color(item.color);
         self.out
             .push_str(&format!("<path d=\"{d}\" fill=\"{fill}\"/>\n"));
@@ -227,7 +227,7 @@ impl RenderBackend for SvgBackend {
         let top = item.y_top * px_per_em;
         let height = item.thickness * px_per_em;
         let width = item.width * px_per_em;
-        let y = self.height_px - top;
+        let y = self.ascent_px - top;
         let fill = self.fill_color(item.color);
         self.out.push_str(&format!(
             "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"{fill}\"/>\n",
@@ -243,9 +243,9 @@ impl RenderBackend for SvgBackend {
             return;
         }
         let px_per_em = self.inherited_opts.px_per_em;
-        let height_px = self.height_px;
+        let ascent_px = self.ascent_px;
         let d = self.path_d(&item.cmds, |x, y| {
-            (x * px_per_em, height_px - y * px_per_em)
+            (x * px_per_em, ascent_px - y * px_per_em)
         });
         if d.is_empty() {
             return;
@@ -354,16 +354,14 @@ mod tests {
         ]);
         let svg = render(&scene, SvgOptions::default());
         assert!(
-            svg.contains(
-                "<rect x=\"5\" y=\"10\" width=\"10\" height=\"1\" fill=\"currentColor\"/>"
-            )
+            svg.contains("<rect x=\"5\" y=\"5\" width=\"10\" height=\"1\" fill=\"currentColor\"/>")
         );
         assert!(svg.contains("fill=\"none\""));
         assert!(svg.contains("stroke=\"#aa0000\""));
         assert!(svg.contains("stroke-width=\"1\""));
         assert!(svg.contains("stroke-linecap=\"round\""));
-        assert!(svg.contains("M0 15 L10 5"));
-        assert!(svg.contains("Q2 13 5 10"));
+        assert!(svg.contains("M0 10 L10 0"));
+        assert!(svg.contains("Q2 8 5 5"));
         assert!(svg.contains("Z"));
     }
 

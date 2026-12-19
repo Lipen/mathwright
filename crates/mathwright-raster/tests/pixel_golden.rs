@@ -83,7 +83,13 @@ fn raster_matches_pixel_golden_within_tolerance() {
         let allowed = ((total_pixels as f64) * 0.001).floor() as u64;
         let allowed = allowed.max(1);
         let mut differing_pixels = 0u64;
-        for (actual, expected) in image.data.chunks_exact(4).zip(golden.chunks_exact(4)) {
+        for (actual, expected) in image
+            .data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(golden.as_chunks::<4>().0.iter())
+        {
             let channel_diff = actual
                 .iter()
                 .zip(expected.iter())
@@ -100,7 +106,14 @@ fn raster_matches_pixel_golden_within_tolerance() {
         );
         // Also verify no pixel exceeds the per-channel delta of 2 by more than the
         // allowed fraction, and that the image is non-empty.
-        assert!(image.data.chunks_exact(4).any(|pixel| pixel[3] > 0));
+        assert!(
+            image
+                .data
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|pixel| pixel[3] > 0)
+        );
     }
 }
 
@@ -156,6 +169,7 @@ fn raster_respects_dimension_and_pixel_limits() {
 }
 
 #[test]
+#[cfg(feature = "png")]
 fn premultiplied_output_and_png_encoding() {
     use mathwright_raster::encode_png;
     use mathwright_scene::GroupKind;
@@ -206,14 +220,18 @@ fn premultiplied_output_and_png_encoding() {
     assert_eq!(straight.height, 2);
     let opaque_color = straight
         .data
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .find(|pixel| pixel[3] > 0)
         .unwrap();
     assert_eq!(u32::from(opaque_color[3]), 128);
     assert_eq!(opaque_color[0], 255);
     let premul = premultiplied
         .data
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .find(|pixel| pixel[3] > 0)
         .unwrap();
     assert!((u32::from(premul[0]) as i32 - 128).abs() <= 1);

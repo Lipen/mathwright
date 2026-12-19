@@ -289,7 +289,7 @@ impl RenderBackend for RasterBackend {
         }) else {
             return;
         };
-        let fill = item.fill.map(|color| color);
+        let fill = item.fill;
         let stroke = item.stroke;
         let stroke_width = stroke
             .map(|style| (style.width * px_per_em) as f32)
@@ -310,7 +310,7 @@ impl RenderBackend for RasterBackend {
         let height = pixmap.height();
         let mut data = pixmap.data().to_vec();
         if !self.options.premultiplied {
-            for pixel in data.chunks_exact_mut(4) {
+            for pixel in data.as_chunks_mut::<4>().0 {
                 let alpha = u32::from(pixel[3]);
                 if alpha == 0 {
                     pixel.fill(0);
