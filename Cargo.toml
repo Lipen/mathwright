@@ -15,33 +15,6 @@ default-members = [
     "crates/mathwright-fontgen",
 ]
 
-[package]
-name = "mathwright"
-version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-description = "Cross-platform math formula rendering engine (TeX subset -> Scene v1)"
-repository = "https://github.com/mathwright/mathwright"
-readme = "README.md"
-
-[features]
-default = ["svg", "serde"]
-svg = ["dep:mathwright-svg", "dep:mathwright-render"]
-raster = ["dep:mathwright-raster", "mathwright-raster/png", "dep:mathwright-render"]
-serde = ["mathwright-scene/serde"]
-
-[dependencies]
-mathwright-core = { path = "crates/mathwright-core", version = "0.1.0" }
-mathwright-font = { path = "crates/mathwright-font", version = "0.1.0" }
-mathwright-scene = { path = "crates/mathwright-scene", version = "0.1.0" }
-mathwright-render = { path = "crates/mathwright-render", version = "0.1.0", optional = true }
-mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0", optional = true }
-mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0", optional = true }
-
-[lints]
-workspace = true
-
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
@@ -89,6 +62,33 @@ unsafe_code = "warn"
 all = { level = "warn", priority = -1 }
 unwrap_used = "deny"
 expect_used = "deny"
+
+[package]
+name = "mathwright"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Cross-platform math formula rendering engine (TeX subset -> Scene v1)"
+repository = "https://github.com/mathwright/mathwright"
+readme = "README.md"
+
+[features]
+default = ["svg", "serde"]
+svg = ["dep:mathwright-svg", "dep:mathwright-render"]
+raster = ["dep:mathwright-raster", "mathwright-raster/png", "dep:mathwright-render"]
+serde = ["mathwright-scene/serde"]
+
+[dependencies]
+mathwright-core = { path = "crates/mathwright-core", version = "0.1.0" }
+mathwright-font = { path = "crates/mathwright-font", version = "0.1.0" }
+mathwright-scene = { path = "crates/mathwright-scene", version = "0.1.0" }
+mathwright-render = { path = "crates/mathwright-render", version = "0.1.0", optional = true }
+mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0", optional = true }
+mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0", optional = true }
+
+[lints]
+workspace = true
 
 [profile.release]
 lto = "thin"
