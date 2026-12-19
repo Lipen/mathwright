@@ -22,7 +22,8 @@
 
 pub use mathwright_core::{
     Diagnostic, Engine, GlyphRef, LAYOUT_VERSION, LayoutOptions, LayoutOutput, LimitKind, Limits,
-    MathStyle, MathwrightError, TextStyle, layout_expr, parse, parse_with_display,
+    MathStyle, MathwrightError, TextStyle, layout_expr, parse, parse_with_display, to_math_ml,
+    to_math_ml_with_display,
 };
 pub use mathwright_font::{
     AssemblyPart, FontData, FontSet, GlyphChoice, InkBox, MathConstant, MathFont, MathFontProvider,

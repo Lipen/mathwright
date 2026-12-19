@@ -50,3 +50,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - OHOS HAR staging script building `arm64-v8a` and `x86_64` libraries plus `index.ets` and `index.d.ts`.
 - `ohos-demo/` ArkTS application with rawfile font loading, PixelMap display formula and inline ImageSpan plus integration guide.
 - OHOS cross-build, symbol verification and HAR artifact job in CI.
+- MathML Core accessibility serializer exposed as `to_math_ml` and `to_math_ml_with_display`, plus `render --mathml`.
+- `verify-font --corpus` and `--reference` for byte-identical Scene comparison of subset fonts against a reference font.
+- `deny.toml` license, ban and source policy checked with cargo deny.
+- Diátaxis documentation tree under `docs/` covering tutorials, how-to guides, reference and explanation.
+- Workspace version kept at 0.1.0 across all crates and OHOS package manifests.

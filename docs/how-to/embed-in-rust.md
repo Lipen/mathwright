@@ -1,0 +1,101 @@
+# How to embed Mathwright in a Rust application
+
+## Register fonts once
+
+Create one `Engine` per process or per service worker.
+Font bytes are stored in `Arc<[u8]>` and parsed once during registration.
+
+```rust
+use std::sync::Arc;
+use mathwright::{Engine, LayoutOptions};
+
+let mut engine = Engine::new();
+let bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/latinmodern-math.otf").unwrap());
+let font = engine.register_math_font("lm-math", bytes)?;
+engine.set_default_math_font(font)?;
+```
+
+`Engine::layout` returns `LayoutOutput { scene, warnings }`.
+Registering a font updates the cache fingerprint and clears stale cache entries.
+A broken file returns `MathwrightError::Font` and leaves the engine unchanged.
+
+## Add a text font for `\text{}`
+
+The default `\text{}` shaping uses the math font itself.
+Register a text font when you need full prose coverage such as Cyrillic or CJK.
+
+```rust
+let text_bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/NotoSans-Regular.ttf").unwrap());
+let text_font = engine.register_text_font("noto-sans", text_bytes)?;
+engine.set_default_text_font(text_font)?;
+```
+
+Missing glyphs in `\text{}` become `.notdef` plus a warning.
+Math glyphs never use system fallback.
+
+## Lay out formulas
+
+```rust
+let output = engine.layout(r"\lim_{x \to 0} \frac{\sin x}{x} = 1", LayoutOptions { display: true })?;
+for warning in &output.warnings {
+    eprintln!("warning: {}", warning.message);
+}
+```
+
+The cache key is the TeX text, display flag, font fingerprint and layout version.
+Scale and color are not part of the key because Scene coordinates are in `em`.
+
+## Render with a backend
+
+```rust
+use mathwright::{Color, RenderOptions, SvgBackend, SvgOptions, render_scene};
+
+let opts = RenderOptions {
+    px_per_em: 24.0,
+    default_color: Color::BLACK,
+    viewport: None,
+};
+let svg = render_scene(&output.scene, engine.fonts(), SvgBackend::new(SvgOptions::default()), &opts)?;
+```
+
+The raster backend uses the same call shape.
+
+```rust
+use mathwright::{RasterBackend, RasterOptions, encode_png, render_scene};
+
+let image = render_scene(&output.scene, engine.fonts(), RasterBackend::new(RasterOptions::default()), &opts)?;
+let png = encode_png(&image)?;
+```
+
+## Use the output without a reference backend
+
+A Scene is a plain list of glyphs, rules and paths in `em`.
+Use `mathwright::serialize` with `SceneFormat::Postcard` for storage and `SceneFormat::Json` for debugging.
+Use `mathwright::scene_to_commands` to get pixel-space path strings for `Path2D` or a custom canvas.
+
+## Tune limits and caches
+
+```rust
+use mathwright::Limits;
+
+engine.set_limits(Limits {
+    max_input_bytes: 16_384,
+    max_cache_entries: 512,
+    ..Limits::default()
+});
+```
+
+`set_limits` clears the layout cache, and so does `clear_cache`.
+The engine also enforces a fixed internal byte budget alongside `max_cache_entries`.
+Font registration and default font changes bump the fingerprint and invalidate cache entries automatically.
+
+## Handle errors
+
+Match on `MathwrightError` to separate caller mistakes from environment problems.
+- `Parse` carries `message`, `offset`, `line` and `col`.
+- `Unsupported` carries the command name and byte offset.
+- `MissingGlyph` carries the font id, `GlyphRef` and layout context.
+- `ResourceLimit` carries the `LimitKind` and the configured limit value.
+- `Font`, `Scene`, `Render` and `Internal` carry a message.
+
+Format errors with `error.message()` for stable English prefixes.

@@ -11,7 +11,8 @@ use clap::{Parser, Subcommand};
 use mathwright::{
     Color, Engine, GlyphChoice, LayoutOptions, MathConstant, MathFontProvider, MathStyle,
     MathwrightError, RasterBackend, RasterOptions, RenderOptions, Scene, SceneFormat, SvgBackend,
-    SvgOptions, encode_png, render_scene, serialize, serialize_json_pretty,
+    SvgOptions, encode_png, parse_with_display, render_scene, serialize, serialize_json_pretty,
+    to_math_ml_with_display,
 };
 use rayon::prelude::*;
 
@@ -59,6 +60,9 @@ struct RenderArgs {
     /// Write a PNG raster to this path.
     #[arg(long)]
     png: Option<PathBuf>,
+    /// Write accessibility MathML to this path.
+    #[arg(long)]
+    mathml: Option<PathBuf>,
     /// Write the Scene to this path (postcard, or JSON when the extension is .json).
     #[arg(long)]
     scene: Option<PathBuf>,
@@ -90,6 +94,12 @@ struct VerifyFontArgs {
     /// Emit the report as JSON.
     #[arg(long)]
     json: bool,
+    /// Compare Scene output against a reference font over this corpus directory.
+    #[arg(long)]
+    corpus: Option<PathBuf>,
+    /// Reference font for corpus comparison (defaults to the bundled font).
+    #[arg(long)]
+    reference: Option<PathBuf>,
 }
 
 #[derive(Parser, Debug)]
@@ -252,6 +262,20 @@ fn run_render(args: RenderArgs) -> ExitCode {
         eprintln!("mathwright: cannot write {}: {error}", path.display());
         return ExitCode::from(2);
     }
+    if let Some(path) = &args.mathml {
+        let expr = match parse_with_display(&args.tex, engine.limits(), args.display) {
+            Ok(expr) => expr,
+            Err(error) => {
+                print_error_json(&error);
+                return ExitCode::from(1);
+            }
+        };
+        let mathml = to_math_ml_with_display(&expr, args.display);
+        if let Err(error) = std::fs::write(path, mathml) {
+            eprintln!("mathwright: cannot write {}: {error}", path.display());
+            return ExitCode::from(2);
+        }
+    }
     if let Some(path) = &args.png {
         let image = match render_scene(
             &output.scene,
@@ -307,7 +331,11 @@ fn run_render(args: RenderArgs) -> ExitCode {
             })).collect::<Vec<_>>(),
         });
         println!("{metrics}");
-    } else if args.svg.is_none() && args.png.is_none() && args.scene.is_none() {
+    } else if args.svg.is_none()
+        && args.png.is_none()
+        && args.scene.is_none()
+        && args.mathml.is_none()
+    {
         print!("{svg}");
     }
     ExitCode::SUCCESS
@@ -530,15 +558,63 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn engine_from_data(data: Arc<[u8]>, name: &str) -> Result<Engine, String> {
+    let mut engine = Engine::new();
+    let id = engine
+        .register_math_font(name, data)
+        .map_err(|error| format!("font registration failed: {error}"))?;
+    engine
+        .set_default_math_font(id)
+        .map_err(|error| format!("font selection failed: {error}"))?;
+    Ok(engine)
+}
+
+fn compare_corpus(
+    candidate: &Engine,
+    reference: &Engine,
+    corpus: &Path,
+) -> Result<(usize, usize, Vec<String>), String> {
+    let files = corpus_files(corpus)?;
+    let mut matching = 0usize;
+    let mut mismatching = Vec::new();
+    for path in &files {
+        let formula = load_formula(path)?;
+        let options = LayoutOptions {
+            display: formula.display,
+        };
+        let reference_scene = match reference.layout(&formula.tex, options) {
+            Ok(output) => serialize(&output.scene, SceneFormat::Postcard)
+                .map_err(|error| error.to_string())?,
+            Err(error) => {
+                mismatching.push(format!("{}: reference failed: {error}", formula.stem));
+                continue;
+            }
+        };
+        match candidate.layout(&formula.tex, options) {
+            Ok(output) => {
+                let candidate_scene = serialize(&output.scene, SceneFormat::Postcard)
+                    .map_err(|error| error.to_string())?;
+                if candidate_scene == reference_scene {
+                    matching += 1;
+                } else {
+                    mismatching.push(format!("{}: scene differs", formula.stem));
+                }
+            }
+            Err(error) => mismatching.push(format!("{}: {error}", formula.stem)),
+        }
+    }
+    Ok((matching, files.len(), mismatching))
+}
+
 fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
-    let data = match std::fs::read(&args.font) {
+    let data: Arc<[u8]> = match std::fs::read(&args.font) {
         Ok(bytes) => Arc::from(bytes),
         Err(error) => {
             eprintln!("mathwright: cannot read {}: {error}", args.font.display());
             return ExitCode::from(2);
         }
     };
-    let font = match mathwright::MathFont::new("candidate", data) {
+    let font = match mathwright::MathFont::new("candidate", data.clone()) {
         Ok(font) => font,
         Err(error) => {
             print_error_json(&error);
@@ -608,6 +684,49 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
         )
     })
     .collect::<serde_json::Map<String, serde_json::Value>>();
+    let mut subset_check: Option<serde_json::Value> = None;
+    let mut subset_mismatches = 0usize;
+    if let Some(corpus) = &args.corpus {
+        let candidate_engine = match engine_from_data(data, "candidate") {
+            Ok(engine) => engine,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let reference_data = match load_font(&args.reference) {
+            Ok(data) => data,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        let reference_engine = match engine_from_data(reference_data, "reference") {
+            Ok(engine) => engine,
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        };
+        match compare_corpus(&candidate_engine, &reference_engine, corpus) {
+            Ok((matching, total, mismatching)) => {
+                subset_mismatches = mismatching.len();
+                for message in &mismatching {
+                    eprintln!("mathwright: mismatch: {message}");
+                }
+                subset_check = Some(serde_json::json!({
+                    "corpus": corpus.display().to_string(),
+                    "formulas": total,
+                    "matching": matching,
+                    "mismatching": mismatching,
+                }));
+            }
+            Err(message) => {
+                eprintln!("mathwright: {message}");
+                return ExitCode::from(2);
+            }
+        }
+    }
     let report = serde_json::json!({
         "font": args.font.display().to_string(),
         "glyphs": font.num_glyphs(),
@@ -616,6 +735,7 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
         "constants": constants,
         "vertical_constructions": vertical,
         "horizontal_constructions": horizontal,
+        "subset_check": subset_check,
     });
     if args.json {
         println!("{report}");
@@ -643,8 +763,19 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
         for entry in &horizontal {
             println!("  {}: {}", entry["char"], entry["construction"]);
         }
+        if let Some(check) = &subset_check {
+            println!(
+                "corpus comparison: {}/{} scenes match",
+                check["matching"].as_u64().unwrap_or(0),
+                check["formulas"].as_u64().unwrap_or(0)
+            );
+        }
     }
-    ExitCode::SUCCESS
+    if subset_mismatches > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
 }
 
 fn run_corpus(args: CorpusArgs) -> ExitCode {

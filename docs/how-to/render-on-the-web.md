@@ -1,0 +1,112 @@
+# How to render Mathwright formulas on the web
+
+The `mathwright-wasm` crate builds a browser package with wasm-bindgen.
+It exposes path draw commands for Canvas, self-contained SVG and straight RGBA pixels.
+
+## Build the package
+
+```sh
+CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
+  wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+```
+
+The CI size gate requires raw size at most 2.5 MiB and gzip size at most 800 KiB.
+The measured size after wasm-opt is about 1.4 MiB raw and 565 KiB gzip.
+
+## Initialize and register a font
+
+```js
+import init, { MathWrightEngine } from "./pkg/mathwright_wasm.js";
+
+await init();
+const engine = new MathWrightEngine();
+const fontBytes = new Uint8Array(await (await fetch("/fonts/latinmodern-math.otf")).arrayBuffer());
+const id = engine.registerFont("lm-math", fontBytes);
+engine.setDefaultMathFont(id);
+```
+
+The WASM build contains no font data.
+The host must fetch or bundle an OpenType MATH font and pass its bytes.
+`registerFont` automatically selects the font as default when no default exists.
+`registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
+
+## Render SVG
+
+```js
+const svg = engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32);
+document.getElementById("preview").innerHTML = svg;
+```
+
+The returned string is a complete `<svg>` element with `<title>` and `role="img"`.
+It works inside `<img>`, Shadow DOM and sanitizer policies that allow only paths and rectangles.
+
+## Draw on Canvas with Path2D
+
+```js
+const commands = engine.sceneToCommands("\\int_0^1 x^2\\,dx", { display: false }, 24);
+ctx.clearRect(0, 0, commands.width, commands.height);
+for (const item of commands.items) {
+  const path = new Path2D(item.d);
+  if (item.fill) {
+    ctx.fillStyle = item.fill;
+    ctx.fill(path);
+  }
+  if (item.stroke) {
+    ctx.strokeStyle = item.stroke;
+    ctx.lineWidth = item.strokeWidth ?? 1;
+    ctx.stroke(path);
+  }
+}
+```
+
+Commands use device pixel coordinates with y growing down from the top left.
+Every `d` string contains only `M`, `L`, `Q`, `C` and `Z`.
+
+## Render RGBA pixels
+
+```js
+const image = engine.renderRgba("\\frac{a}{b}", { display: false }, 24);
+const pixels = new Uint8ClampedArray(image.data);
+const imageData = new ImageData(pixels, image.width, image.height);
+canvas.getContext("2d").putImageData(imageData, 0, 0);
+```
+
+The buffer is an `ArrayBuffer` of straight RGBA bytes.
+PNG encoding is intentionally left to the browser through `canvas.toBlob`.
+
+## Measure for inline layout
+
+```js
+const metrics = engine.layout("x^2 + 1 = 0", { display: false });
+const widthPx = metrics.width * pxPerEm;
+const heightPx = (metrics.ascent + metrics.descent) * pxPerEm;
+const baselineFromTop = metrics.ascent * pxPerEm;
+```
+
+The returned metrics are `{ width, ascent, descent }` in `em`.
+Multiply by `pxPerEm` to size an inline canvas or image.
+
+## Errors
+
+Failures throw an `Error` named `MathWrightError` with `code`, `kind` and optional `offset` properties.
+
+```js
+try {
+  engine.renderSvg("\\unknowncommand{x}", {}, 24);
+} catch (error) {
+  console.error(error.name, error.code, error.kind, error.offset, error.message);
+}
+```
+
+`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render` and `internal`.
+Codes run from 1 to 9 in that order.
+The module also exports `version()` returning the package version string.
+
+## Try the demo
+
+```sh
+python3 -m http.server 8080
+```
+
+Open `http://localhost:8080/web-demo/index.html`.
+The demo loads the font with `fetch`, so serve the repository root over HTTP.

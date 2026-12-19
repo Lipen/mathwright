@@ -32,6 +32,7 @@ crates/
 fonts/                 поставляемые шрифты с PROVENANCE и лицензиями
 tests/corpus/          корпус golden-тестов и ошибочных примеров
 include/               сгенерированный C-заголовок
+docs/                  документация по Diátaxis
 ```
 
 ## Быстрый старт
@@ -85,6 +86,13 @@ bash ohos-demo/tools/build-ohos.sh
 
 Результат лежит в `dist/mathwright-ohos.har` с библиотеками для `arm64-v8a` и `x86_64`.
 Инструкции по шрифтам из rawfile, PixelMap, базовой линии ImageSpan и кодам ошибок лежат в `ohos-demo/README.md`.
+
+## Документация
+
+Учебники, how-to руководства, справочник и объяснения лежат в `docs/` и следуют Diátaxis.
+Начните с `docs/tutorials/first-formula.md`.
+MathML для доступности доступен через `mathwright render 'E = mc^2' --mathml out.mml` или `to_math_ml`.
+Проверка подмножеств шрифтов доступна через `mathwright verify-font subset.otf --corpus tests/corpus`.
 
 ## Статус
 

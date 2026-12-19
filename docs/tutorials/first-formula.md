@@ -1,0 +1,78 @@
+# Tutorial: your first Mathwright formula
+
+In this tutorial you will build the CLI, render a fraction to SVG and PNG, inspect its MathML and embed the engine in a tiny Rust program.
+
+## 1. Build the workspace
+
+```sh
+cargo build --release
+```
+
+The CLI binary is `target/release/mathwright`.
+It embeds Latin Modern Math by default, so no font path is required.
+
+## 2. Render your first SVG
+
+```sh
+cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --display --size 32 --svg /tmp/formula.svg
+```
+
+Open `/tmp/formula.svg` in a browser.
+The SVG is self-contained and uses only `<path>` and `<rect>` elements.
+Text is never emitted as `<text>`, so viewer fonts cannot change the layout.
+
+## 3. Render a raster image
+
+```sh
+cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' --display --size 40 --png /tmp/formula.png
+```
+
+The PNG is produced by tiny-skia through the raster backend.
+The same Scene can be rendered at any size without repeating layout.
+
+## 4. Export MathML and Scene data
+
+```sh
+cargo run -p mathwright-cli -- render 'E = mc^2' --mathml /tmp/formula.mml --scene /tmp/formula.json
+```
+
+The Scene JSON contains glyph ids, rules and paths in `em`.
+The MathML file is a MathML Core `<math>` element for accessibility.
+
+## 5. Run the golden corpus
+
+```sh
+cargo run -p mathwright-cli -- golden
+cargo run -p mathwright-cli -- corpus --parallel
+```
+
+`golden` compares Scene JSON and SVG snapshots under `tests/corpus/snapshots`.
+`corpus` lays out every formula and reports item counts.
+
+## 6. Embed the engine in Rust
+
+Add `mathwright` to your project and register a font once.
+
+```rust
+use std::sync::Arc;
+use mathwright::{Engine, LayoutOptions};
+
+fn main() -> Result<(), mathwright::MathwrightError> {
+    let mut engine = Engine::new();
+    let data: Arc<[u8]> = Arc::from(std::fs::read("fonts/latinmodern-math.otf").unwrap());
+    let id = engine.register_math_font("lm-math", data)?;
+    engine.set_default_math_font(id)?;
+    let output = engine.layout(r"\frac{a+b}{c}", LayoutOptions { display: true })?;
+    println!("width = {:.3} em", output.scene.width);
+    Ok(())
+}
+```
+
+The `output.scene` value is a plain data structure that you can cache, serialize or hand to any backend.
+
+## Where to go next
+
+- Need SVG in a Rust service? Read [embed in Rust](../how-to/embed-in-rust.md).
+- Need a C header? Read [embed via C ABI](../how-to/embed-via-c-abi.md).
+- Need a browser widget? Read [render on the web](../how-to/render-on-the-web.md).
+- Need an OpenHarmony plugin? Read [embed on OpenHarmony](../how-to/embed-on-openharmony.md).

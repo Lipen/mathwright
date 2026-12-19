@@ -1,0 +1,91 @@
+# Errors and limits reference
+
+## Error type
+
+All fallible APIs return `MathwrightError`.
+It lives in `mathwright-font` so the font layer, core, adapters and FFI share one type.
+
+| Variant | Fields | Message prefix |
+|---|---|---|
+| `Parse` | `message`, `offset`, `line`, `col` | `parse error at <line>:<col>:` |
+| `Unsupported` | `command`, `offset` | `unsupported command: \` + command |
+| `MissingGlyph` | `font`, `what: GlyphRef`, `context` | `missing glyph:` |
+| `Font` | `message` | `font error:` |
+| `ResourceLimit` | `kind: LimitKind`, `limit` | `resource limit exceeded:` |
+| `Scene` | `message` | `scene error:` |
+| `Render` | `message` | `render error:` |
+| `Internal` | `message` | `internal error:` |
+
+`error.message()` returns the stable English prefix string, and `Display` delegates to it.
+`Parse` offsets are byte positions in the UTF-8 input, and `line` and `col` are 1-based with `col` counted in characters.
+
+`GlyphRef` is `Char(char)`, `Glyph(u32)` or `Name(String)`, and its `Display` prints `U+XXXX 'c'`, `glyph #id` or the name.
+
+## Warnings
+
+Layout warnings are `Diagnostic { message: String, offset: Option<usize> }`.
+They are returned in `LayoutOutput.warnings` and do not fail layout.
+Typical warnings cover fallback of styled glyphs and missing `\text{}` glyphs rendered as `.notdef`.
+
+## Resource limits
+
+`Limits` controls parser, layout and raster protection.
+Defaults live in `mathwright_core::limits::Limits::default`.
+
+| Field | Default | LimitKind | Effect |
+|---|---|---|---|
+| `max_input_bytes` | 4096 | `InputBytes` | Rejects larger TeX input before parsing |
+| `max_scene_items` | 4096 | `SceneItems` | Rejects Scenes with too many paint items |
+| `max_recursion_depth` | 64 | `RecursionDepth` | Rejects deeper group and command nesting |
+| `max_assembly_extenders` | 64 | `AssemblyExtenders` | Rejects huge stretchy glyph assemblies |
+| `max_dimension_px` | 8192 | `Dimension` | Rejects raster images with a larger side |
+| `max_pixels` | 16777216 | `Pixels` | Rejects raster images with more pixels |
+| `max_font_size_px` | 512 | `FontSize` | Rejects larger render scale |
+| `max_cache_entries` | 256 | none | Layout cache entry capacity |
+
+`LimitKind::as_str` returns stable names: `input_bytes`, `scene_items`, `recursion_depth`, `assembly_extenders`, `dimension`, `pixels`, `font_size` and `cancelled`.
+`Cancelled` reports an OHOS background task cancelled by a font generation change.
+The engine enforces input, cache and parse limits, while the raster backend enforces pixel, dimension and font-size limits.
+
+## Font and glyph errors
+
+`Font` reports missing or malformed tables such as missing `MATH`, bad cmap data, unsupported outlines or invalid glyph indices.
+A font without `MATH` is rejected at registration.
+A missing math glyph never falls back to a system font.
+Depending on the context it becomes `MissingGlyph` or a `.notdef` glyph with a warning.
+
+## Scene and render errors
+
+`Scene` covers validation failures from `Scene::validate` and postcard or JSON format problems.
+`Render` covers backend failures such as a glyph id outside the font, a glyph with no outline, invalid scene data or a backend geometry failure.
+Adapters map these categories to numeric codes.
+
+## Adapter error codes
+
+| Kind | Code | Offsets |
+|---|---|---|
+| `invalid_argument` | 1 | no |
+| `parse` | 2 | yes |
+| `unsupported` | 3 | yes |
+| `missing_glyph` | 4 | no |
+| `font` | 5 | no |
+| `resource_limit` | 6 | no |
+| `scene` | 7 | no |
+| `render` | 8 | no |
+| `internal` | 9 | no |
+
+WASM throws `Error` with `name = "MathWrightError"`, `kind`, `code` and optional `offset`.
+OHOS throws native errors with message `<message>` or `MW:<code>:<message>` and `MW:<code>@<offset>:<message>`.
+The OHOS helper `parseMathWrightError(error)` returns `{ code, offset?, message }` and defaults to code 9 for unknown messages.
+The C ABI returns `mw_status` values such as `MW_OK`, `MW_ERR_PARSE`, `MW_ERR_UNSUPPORTED`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_FONT`, `MW_ERR_RESOURCE_LIMIT`, `MW_ERR_SCENE` and `MW_ERR_RENDER`.
+
+## CLI exit codes
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Formula parse, layout, verification failure or mismatched corpus |
+| 2 | CLI usage, file I/O or environment error |
+
+`render` writes structured error JSON to stderr with `error`, `code`, `message` and `offset` when parsing or layout fails.
+`verify-font --corpus` exits 1 when any corpus formula differs from the reference font.

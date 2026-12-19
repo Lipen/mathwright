@@ -1,0 +1,88 @@
+# Surfaces reference
+
+Mathwright ships one core engine and several adapters.
+Every adapter lays out through `mathwright-core` and paints the same `Scene`.
+
+## Crates
+
+| Crate | Type | Artifact |
+|---|---|---|
+| `mathwright` | Rust facade | Library re-exporting the public API |
+| `mathwright-core` | Rust library | Parser, IR, layout engine, limits, cache, MathML |
+| `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, shaped text |
+| `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
+| `mathwright-render` | Rust library | Backend driver and `scene_to_commands` |
+| `mathwright-svg` | Rust library and CLI binary | Path-only SVG backend |
+| `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |
+| `mathwright-cli` | CLI and test crate | `render`, `golden`, `verify-font`, `corpus` |
+| `mathwright-ffi` | C ABI | `libmathwright_ffi` and `include/mathwright.h` |
+| `mathwright-wasm` | WebAssembly | `MathWrightEngine` for browsers |
+| `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
+
+## CLI commands
+
+| Command | Purpose |
+|---|---|
+| `render` | Render TeX to SVG, PNG, Scene or MathML, or print metrics |
+| `golden` | Assert Scene JSON and SVG snapshots with insta, or print a scene hash |
+| `corpus` | Lay out all corpus formulas and print statistics |
+| `verify-font` | Report font coverage and optionally compare subset fonts over the corpus |
+
+Useful `render` flags are `--display`, `--size`, `--color`, `--svg`, `--png`, `--mathml`, `--scene`, `--json` and `--font`.
+Passing no output flag prints SVG to stdout.
+`golden` accepts `--update`, `--hash`, `--font` and `--dir`.
+`corpus` accepts `--font`, `--dir` and `--parallel`.
+`verify-font` accepts `--json`, `--corpus` and `--reference`.
+
+## C ABI functions
+
+The generated header `include/mathwright.h` is the source of truth.
+Core groups are engine lifecycle, font registration, layout, Scene query, SVG render and RGBA render.
+
+- `mw_abi_version()` and `mw_version_string()` report versions.
+- `mw_engine_create(opts)` takes optional `mw_engine_options_t` with `struct_size`, `abi_version` and `max_cache_entries`.
+- `mw_engine_register_font(engine, name, data, len, out_id)` copies font bytes.
+- `mw_engine_set_default_math_font(engine, id)` selects the default math font.
+- `mw_engine_layout(engine, tex, opts, out_scene)` takes optional `mw_layout_options_t` with `flags` (`MW_LAYOUT_DISPLAY`).
+- `mw_scene_metrics`, `mw_scene_item_count`, `mw_scene_serialize`, `mw_scene_deserialize` and `mw_scene_to_commands` inspect or move Scenes.
+- `mw_render_svg(scene, opts, out)` returns a NUL-terminated SVG string.
+- `mw_render_rgba(scene, opts, out_data, out_width, out_height)` returns straight RGBA bytes.
+- `mw_buf_free(ptr, len)` releases owned buffers, and `mw_last_error()` returns the thread-local error message.
+
+Option structs begin with `struct_size` and are append-only for forward compatibility.
+`mw_render_options_t` carries `px_per_em` and `rgba_color` as `0xRRGGBBAA`.
+
+## WebAssembly API
+
+`MathWrightEngine` is a wasm-bindgen class with these methods.
+
+- `new()` creates an engine with default limits.
+- `registerFont(name, bytes)` returns a font id and selects it as default when none is set.
+- `registerTextFont(name, bytes)` returns a text font id.
+- `setDefaultMathFont(id)` selects the default math font.
+- `layout(tex, { display })` returns `{ width, ascent, descent }` in `em`.
+- `sceneToCommands(tex, { display }, pxPerEm)` returns `{ width, height, items }`.
+- `renderSvg(tex, { display }, pxPerEm)` returns a complete SVG string.
+- `renderRgba(tex, { display }, pxPerEm)` returns `{ width, height, data }` with an `ArrayBuffer` of straight RGBA bytes.
+
+The module also exports `version()` returning the crate version.
+Commands items have `d`, `fill`, `stroke` and optional `strokeWidth`.
+
+## OpenHarmony API
+
+The ArkTS entry point `ohos/index.ets` wraps the N-API module `mathwright_ohos`.
+Exports are `MathWrightEngine`, `parseMathWrightError`, `abiVersion` and a default export.
+
+- `new MathWrightEngine({ cacheEntries? })` creates a native engine.
+- `registerFont(name, bytes)` registers a font and returns its id and selects it as default when none is set.
+- `setDefaultMathFont(id)` selects the default math font.
+- `layout(tex, { display? })` returns `{ width, ascent, descent }`.
+- `sceneToCommands(tex, opts, pxPerEm)` returns pixel-space draw commands.
+- `renderSvg(tex, opts, pxPerEm)` returns an SVG string.
+- `renderRgba(tex, opts, pxPerEm)` returns `{ width, height, data: Uint8Array }`.
+- `renderRgbaAsync(tex, opts, pxPerEm)` runs rendering on a worker thread.
+- `renderPngDataUri(tex, opts, pxPerEm)` returns a base64 PNG data URI.
+- `dispose()` clears caches and releases the native handle without unloading the library.
+
+`parseMathWrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages.
+`abiVersion()` returns the native ABI version.

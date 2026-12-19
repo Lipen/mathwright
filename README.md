@@ -13,6 +13,7 @@ Reference backends turn a Scene into SVG, RGBA pixels or canvas draw commands.
 - **Embeddable everywhere**: Rust API, C ABI, OpenHarmony N-API module and a WASM package share one core.
 - **Affordable**: a typical formula is a handful of glyph ids and rules in `em`.
 - **Scale independent**: a Scene can be cached independently of scale and color.
+- **Accessible**: export MathML Core alongside SVG and raster output.
 
 ## Workspace layout
 
@@ -32,6 +33,7 @@ crates/
 fonts/                 bundled math fonts with provenance and licenses
 tests/corpus/          golden test formulas and error cases
 include/               generated C header
+docs/                  Diátaxis documentation tree
 ```
 
 ## Quickstart
@@ -85,6 +87,13 @@ bash ohos-demo/tools/build-ohos.sh
 
 The output is `dist/mathwright-ohos.har` with `arm64-v8a` and `x86_64` libraries.
 See `ohos-demo/README.md` for rawfile fonts, PixelMap rendering, ImageSpan baselines and error codes.
+
+## Documentation
+
+Tutorials, how-to guides, reference and explanation live in `docs/` and follow Diátaxis.
+Start with `docs/tutorials/first-formula.md`.
+Accessibility MathML is available through `mathwright render 'E = mc^2' --mathml out.mml` or `to_math_ml`.
+Subset font verification is available through `mathwright verify-font subset.otf --corpus tests/corpus`.
 
 ## Status
 
