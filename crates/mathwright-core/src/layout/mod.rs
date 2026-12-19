@@ -1,0 +1,909 @@
+//! Layout engine: turns the [`Expr`] IR into a Scene v1 display list in `em`.
+//!
+//! The box model is ported from original prototype with two substrate changes.
+//! Metrics come from the runtime [`MathFontProvider`] and all coordinates are in `em` with
+//! the y axis pointing up.
+
+mod accent;
+mod delim;
+mod environment;
+mod fraction;
+mod misc;
+mod radical;
+
+use mathwright_font::{
+    Diagnostic, FontSet, GlyphChoice, GlyphRef, MathConstant, MathFont, MathFontProvider,
+    MathStyle, MathwrightError, ResolvedGlyph, ShapedGlyph, TextStyle,
+};
+use mathwright_scene::{
+    Color, FontId, GlyphItem, PathCmd, PathItem, RuleItem, SCENE_FORMAT_VERSION, Scene, SceneGroup,
+    SceneItem, Stroke,
+};
+
+use crate::ir::{AtomClass, Expr};
+use crate::limits::Limits;
+
+/// Version of the visual layout rules, bumped on any visible layout change.
+pub const LAYOUT_VERSION: u32 = 1;
+
+/// Output of a layout pass.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayoutOutput {
+    /// Device-independent display list.
+    pub scene: Scene,
+    /// Non-fatal warnings collected during layout.
+    pub warnings: Vec<Diagnostic>,
+}
+
+/// Box in `em` relative to its own baseline origin with y pointing up.
+#[derive(Clone, Debug)]
+pub(crate) struct Box {
+    pub width: f64,
+    pub advance: Option<f64>,
+    pub ascent: f64,
+    pub descent: f64,
+    pub ink_top: Option<f64>,
+    pub ink_bottom: Option<f64>,
+    pub ink_left: Option<f64>,
+    pub ink_right: Option<f64>,
+    pub script_reach: Option<f64>,
+    pub italic_correction: Option<f64>,
+    pub items: Vec<SceneItem>,
+}
+
+impl Box {
+    pub fn empty() -> Self {
+        Self {
+            width: 0.0,
+            advance: None,
+            ascent: 0.0,
+            descent: 0.0,
+            ink_top: None,
+            ink_bottom: None,
+            ink_left: None,
+            ink_right: None,
+            script_reach: None,
+            italic_correction: None,
+            items: Vec::new(),
+        }
+    }
+
+    pub fn plain(width: f64, ascent: f64, descent: f64, items: Vec<SceneItem>) -> Self {
+        Self {
+            width,
+            advance: None,
+            ascent,
+            descent,
+            ink_top: None,
+            ink_bottom: None,
+            ink_left: None,
+            ink_right: None,
+            script_reach: None,
+            italic_correction: None,
+            items,
+        }
+    }
+}
+
+/// Layout context for one subtree.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct BuildCtx {
+    pub display: bool,
+    pub script_level: u8,
+    pub scale: f64,
+    pub color: Option<Color>,
+    pub style: Option<MathStyle>,
+}
+
+impl BuildCtx {
+    pub fn script(&self, level: u8, scale: f64) -> BuildCtx {
+        BuildCtx {
+            display: false,
+            script_level: level,
+            scale,
+            color: self.color,
+            style: self.style,
+        }
+    }
+}
+
+/// TeX inter-atom spacing table, ported from original prototype (matches KaTeX `spacingData`).
+/// Row and column indices follow [`AtomClass`] order with index 8 for explicit spaces.
+pub(crate) const SPACING_TABLE: [[u8; 9]; 9] = [
+    [0, 1, 2, 3, 0, 0, 0, 1, 0],
+    [1, 1, 0, 3, 0, 0, 0, 1, 0],
+    [2, 2, 0, 0, 2, 0, 0, 2, 0],
+    [3, 3, 0, 0, 3, 0, 0, 3, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 1, 2, 3, 0, 0, 0, 1, 0],
+    [1, 1, 0, 1, 1, 1, 1, 1, 0],
+    [1, 1, 2, 3, 1, 0, 1, 1, 0],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+];
+
+/// `em` values for the three spacing levels: none, thin, medium, thick.
+pub(crate) const MU_EM: [f64; 4] = [0.0, 3.0 / 18.0, 4.0 / 18.0, 5.0 / 18.0];
+
+pub(crate) fn class_index(class: AtomClass) -> usize {
+    match class {
+        AtomClass::Ord => 0,
+        AtomClass::Op => 1,
+        AtomClass::Bin => 2,
+        AtomClass::Rel => 3,
+        AtomClass::Open => 4,
+        AtomClass::Close => 5,
+        AtomClass::Punct => 6,
+        AtomClass::Inner => 7,
+    }
+}
+
+pub(crate) const SPACE_CLASS: usize = 8;
+
+/// Shared layout state.
+pub(crate) struct Layout<'a> {
+    pub fonts: &'a FontSet,
+    pub provider: &'a MathFont,
+    pub limits: &'a Limits,
+    pub math_font: FontId,
+    pub text_font: FontId,
+    pub warnings: Vec<Diagnostic>,
+}
+
+impl<'a> Layout<'a> {
+    pub(crate) fn warn(&mut self, message: impl Into<String>) {
+        self.warnings.push(Diagnostic {
+            message: message.into(),
+            offset: None,
+        });
+    }
+
+    pub(crate) fn constant(&self, constant: MathConstant, size: f64, fallback_em: f64) -> f64 {
+        let value = self.provider.constant(constant);
+        if value > 0.0 {
+            value * size
+        } else {
+            fallback_em * size
+        }
+    }
+
+    pub(crate) fn root_ctx(&self, display: bool) -> BuildCtx {
+        BuildCtx {
+            display,
+            script_level: 0,
+            scale: 1.0,
+            color: None,
+            style: None,
+        }
+    }
+
+    pub(crate) fn script_ctx(&self, ctx: &BuildCtx) -> BuildCtx {
+        let level = (ctx.script_level + 1).min(2);
+        let scale = self.provider.script_scale(level);
+        ctx.script(level, scale)
+    }
+
+    pub(crate) fn build(&mut self, expr: &Expr, ctx: &BuildCtx) -> Result<Box, MathwrightError> {
+        match expr {
+            Expr::Symbol { ch, style, .. } => self.build_symbol(*ch, *style, ctx),
+            Expr::Row { atoms } => self.build_row(atoms, ctx),
+            Expr::Frac { num, den, kind } => self.build_fraction(num, den, kind, ctx),
+            Expr::Radical { degree, body } => self.build_radical(degree.as_deref(), body, ctx),
+            Expr::Scripts {
+                base,
+                sup,
+                sub,
+                limits,
+            } => self.build_scripts(base, sup.as_deref(), sub.as_deref(), *limits, ctx),
+            Expr::BigOp {
+                op,
+                default_limits: _,
+            } => self.build_big_op(*op, ctx),
+            Expr::OpName { name, .. } => self.build_op_name(name, ctx),
+            Expr::Delim { left, body, right } => self.build_delimited(left, body, right, ctx),
+            Expr::FixedDelim {
+                glyph,
+                scale,
+                class: _,
+            } => self.build_fixed_delim(*glyph, *scale, ctx),
+            Expr::Accent { base, kind } => self.build_accent(base, kind, ctx),
+            Expr::Brace {
+                body,
+                annotation,
+                over,
+            } => self.build_brace(body, annotation.as_deref(), *over, ctx),
+            Expr::Text { value, style } => Ok(self.build_text(value, style, ctx)),
+            Expr::FontStyle { body, style } => {
+                let mut next = *ctx;
+                next.style = Some(*style);
+                self.build(body, &next)
+            }
+            Expr::SizeMode {
+                body,
+                display,
+                script_level,
+            } => {
+                let mut next = *ctx;
+                next.display = *display;
+                next.script_level = *script_level;
+                next.scale = self.provider.script_scale(*script_level);
+                self.build(body, &next)
+            }
+            Expr::Space { em } => Ok(Box::plain(em * ctx.scale, 0.0, 0.0, Vec::new())),
+            Expr::Environment { kind, cols, rows } => self.build_environment(kind, cols, rows, ctx),
+            Expr::Overset { over, body, .. } => self.build_overset(over, body, true, ctx),
+            Expr::Underset { under, body, .. } => self.build_overset(under, body, false, ctx),
+            Expr::Boxed { body } => self.build_boxed(body, ctx),
+            Expr::Cancel { body } => self.build_cancel(body, ctx),
+            Expr::Phantom { body, mode } => self.build_phantom(body, *mode, ctx),
+            Expr::Smash { body, mode } => self.build_smash(body, *mode, ctx),
+            Expr::Color { color, body } => {
+                let mut next = *ctx;
+                next.color = Some(*color);
+                self.build(body, &next)
+            }
+            Expr::Class { body, .. } => self.build(body, ctx),
+        }
+    }
+
+    fn build_symbol(
+        &mut self,
+        ch: char,
+        style: MathStyle,
+        ctx: &BuildCtx,
+    ) -> Result<Box, MathwrightError> {
+        let requested = ctx.style.unwrap_or(style);
+        let resolved = if let Some(resolved) = self.provider.glyph(ch, requested) {
+            resolved
+        } else if let Some(base) = self.provider.glyph(ch, MathStyle::Roman) {
+            if requested != MathStyle::Roman && requested != MathStyle::Base && ch.is_alphanumeric()
+            {
+                self.warn(format!(
+                    "style {requested:?} unavailable for '{ch}', using base style"
+                ));
+            }
+            base
+        } else {
+            return Err(MathwrightError::MissingGlyph {
+                font: self.math_font,
+                what: GlyphRef::Char(ch),
+                context: "math symbol".to_string(),
+            });
+        };
+        Ok(self.glyph_box(&resolved, self.math_font, ctx))
+    }
+
+    pub(crate) fn glyph_box(&self, glyph: &ResolvedGlyph, font: FontId, ctx: &BuildCtx) -> Box {
+        let scale = ctx.scale;
+        let ink = glyph.ink;
+        let left_shift = ink.map(|value| (-value.left).max(0.0)).unwrap_or(0.0);
+        let mut width = (glyph.advance + left_shift) * scale;
+        if let Some(ink) = ink {
+            width = width.max((ink.right + left_shift) * scale);
+        }
+        let ascent = ink.map(|value| value.top * scale).unwrap_or(0.0).max(0.0);
+        let descent = ink
+            .map(|value| (-value.bottom) * scale)
+            .unwrap_or(0.0)
+            .max(0.0);
+        let ink_left = Some(
+            ink.map(|value| (value.left + left_shift) * scale)
+                .unwrap_or(left_shift * scale),
+        );
+        let ink_right = ink.map(|value| (value.right + left_shift) * scale);
+        let ink_top = ink.map(|value| value.top * scale);
+        let ink_bottom = ink.map(|value| value.bottom * scale);
+        let item = SceneItem::Glyph(GlyphItem {
+            font,
+            glyph: glyph.glyph,
+            x: left_shift * scale,
+            y: 0.0,
+            size: scale,
+            color: ctx.color,
+        });
+        Box {
+            width,
+            advance: Some(glyph.advance * scale),
+            ascent,
+            descent,
+            ink_top,
+            ink_bottom,
+            ink_left,
+            ink_right,
+            script_reach: None,
+            italic_correction: Some(glyph.italic * scale),
+            items: vec![item],
+        }
+    }
+
+    fn build_row(&mut self, atoms: &[Expr], ctx: &BuildCtx) -> Result<Box, MathwrightError> {
+        if atoms.is_empty() {
+            return Ok(Box::empty());
+        }
+        let mut built: Vec<(Box, usize)> = Vec::with_capacity(atoms.len());
+        for atom in atoms {
+            let class = if atom.is_space() {
+                SPACE_CLASS
+            } else {
+                class_index(atom.class())
+            };
+            let boxed = self.build(atom, ctx)?;
+            built.push((boxed, class));
+        }
+        Ok(math_row_box(&built, ctx.scale))
+    }
+
+    fn build_op_name(&mut self, name: &str, ctx: &BuildCtx) -> Result<Box, MathwrightError> {
+        if name.is_empty() {
+            return Ok(Box::empty());
+        }
+        let mut boxes = Vec::new();
+        for ch in name.chars() {
+            if ch == ' ' {
+                boxes.push(Box::plain(0.32 * ctx.scale, 0.0, 0.0, Vec::new()));
+                continue;
+            }
+            let requested = ctx.style.unwrap_or(MathStyle::Roman);
+            let Some(resolved) = self
+                .provider
+                .glyph(ch, requested)
+                .or_else(|| self.provider.glyph(ch, MathStyle::Roman))
+            else {
+                return Err(MathwrightError::MissingGlyph {
+                    font: self.math_font,
+                    what: GlyphRef::Char(ch),
+                    context: format!("operator name {name}"),
+                });
+            };
+            boxes.push(self.glyph_box(&resolved, self.math_font, ctx));
+        }
+        Ok(row_box(&boxes, 0.0))
+    }
+
+    fn build_big_op(&mut self, op: char, ctx: &BuildCtx) -> Result<Box, MathwrightError> {
+        let Some(base_resolved) = self
+            .provider
+            .glyph(op, MathStyle::Roman)
+            .or_else(|| self.provider.glyph(op, MathStyle::Italic))
+        else {
+            return Err(MathwrightError::MissingGlyph {
+                font: self.math_font,
+                what: GlyphRef::Char(op),
+                context: "large operator".to_string(),
+            });
+        };
+        let mut boxed: Option<Box> = None;
+        if ctx.display {
+            let min_height = self
+                .provider
+                .constant(MathConstant::DisplayOperatorMinHeight);
+            let target = if min_height > 0.0 { min_height } else { 1.3 };
+            if let GlyphChoice::Glyph(resolved) =
+                self.provider.delimiter(op, target, MathStyle::Roman)
+                && resolved.glyph != 0
+            {
+                boxed = Some(self.glyph_box(&resolved, self.math_font, ctx));
+            }
+        }
+        let mut base = match boxed {
+            Some(boxed) => boxed,
+            None => self.glyph_box(&base_resolved, self.math_font, ctx),
+        };
+        base.script_reach = Some(base.ink_right.unwrap_or(base.width));
+        base.italic_correction = Some(0.0);
+        Ok(base)
+    }
+
+    fn build_text(&mut self, value: &str, style: &TextStyle, ctx: &BuildCtx) -> Box {
+        if value.is_empty() {
+            return Box::empty();
+        }
+        let shaped: Vec<ShapedGlyph> = self.fonts.shape_text(value, style);
+        if shaped.is_empty() {
+            return Box::empty();
+        }
+        let scale = ctx.scale;
+        let mut items = Vec::with_capacity(shaped.len());
+        let mut x_font = 0.0_f64;
+        let mut ascent = 0.0_f64;
+        let mut descent = 0.0_f64;
+        let mut ink_top: Option<f64> = None;
+        let mut ink_bottom: Option<f64> = None;
+        let mut ink_left: Option<f64> = None;
+        let mut ink_right: Option<f64> = None;
+        let mut ink_complete = true;
+        for glyph in &shaped {
+            let x = (x_font + glyph.x_offset) * scale;
+            let y = glyph.y_offset * scale;
+            let metrics = self.fonts.metrics(self.text_font, glyph.glyph);
+            if glyph.glyph == 0 {
+                self.warn("missing glyph in \\text{}, using .notdef");
+            }
+            if let Some(metrics) = metrics {
+                if let Some(ink) = metrics.ink {
+                    let left = x + ink.left * scale;
+                    let right = x + ink.right * scale;
+                    let top = y + ink.top * scale;
+                    let bottom = y + ink.bottom * scale;
+                    ascent = ascent.max(top.max(0.0));
+                    descent = descent.max((-bottom).max(0.0));
+                    ink_top = Some(ink_top.map_or(top, |old: f64| old.max(top)));
+                    ink_bottom = Some(ink_bottom.map_or(bottom, |old: f64| old.min(bottom)));
+                    ink_left = Some(ink_left.map_or(left, |old: f64| old.min(left)));
+                    ink_right = Some(ink_right.map_or(right, |old: f64| old.max(right)));
+                } else {
+                    ink_complete = false;
+                }
+            } else {
+                ink_complete = false;
+            }
+            items.push(SceneItem::Glyph(GlyphItem {
+                font: self.text_font,
+                glyph: glyph.glyph,
+                x,
+                y,
+                size: scale,
+                color: ctx.color,
+            }));
+            x_font += glyph.x_advance;
+        }
+        let width = x_font * scale;
+        if !ink_complete {
+            ink_left = None;
+            ink_right = None;
+        }
+        Box {
+            width,
+            advance: None,
+            ascent,
+            descent,
+            ink_top,
+            ink_bottom,
+            ink_left,
+            ink_right,
+            script_reach: None,
+            italic_correction: None,
+            items,
+        }
+    }
+
+    fn build_scripts(
+        &mut self,
+        base: &Expr,
+        sup: Option<&Expr>,
+        sub: Option<&Expr>,
+        limits: crate::ir::LimitsMode,
+        ctx: &BuildCtx,
+    ) -> Result<Box, MathwrightError> {
+        let base_box = self.build(base, ctx)?;
+        let script_ctx = self.script_ctx(ctx);
+        let sup_box = match sup {
+            Some(expr) => Some(self.build(expr, &script_ctx)?),
+            None => None,
+        };
+        let sub_box = match sub {
+            Some(expr) => Some(self.build(expr, &script_ctx)?),
+            None => None,
+        };
+        let use_limits = match limits {
+            crate::ir::LimitsMode::Forced => true,
+            crate::ir::LimitsMode::Suppressed => false,
+            crate::ir::LimitsMode::Auto => {
+                if matches!(base, Expr::Brace { .. }) {
+                    true
+                } else {
+                    base.default_limits() && ctx.display
+                }
+            }
+        };
+        if use_limits {
+            Ok(limits_box(
+                &base_box,
+                sup_box.as_ref(),
+                sub_box.as_ref(),
+                ctx.scale,
+                0.14,
+            ))
+        } else {
+            Ok(script_box(
+                &base_box,
+                sup_box.as_ref(),
+                sub_box.as_ref(),
+                ctx.scale,
+                self,
+            ))
+        }
+    }
+
+    fn build_overset(
+        &mut self,
+        annotation: &Expr,
+        body: &Expr,
+        over: bool,
+        ctx: &BuildCtx,
+    ) -> Result<Box, MathwrightError> {
+        let base_box = self.build(body, ctx)?;
+        let annotation_ctx = self.script_ctx(ctx);
+        let annotation_box = self.build(annotation, &annotation_ctx)?;
+        if over {
+            Ok(limits_box(
+                &base_box,
+                Some(&annotation_box),
+                None,
+                ctx.scale,
+                0.08,
+            ))
+        } else {
+            Ok(limits_box(
+                &base_box,
+                None,
+                Some(&annotation_box),
+                ctx.scale,
+                0.08,
+            ))
+        }
+    }
+}
+
+/// Builds a Scene from an expression IR.
+pub fn layout_expr(
+    expr: &Expr,
+    fonts: &FontSet,
+    limits: &Limits,
+    display: bool,
+) -> Result<LayoutOutput, MathwrightError> {
+    let provider = fonts
+        .default_math()
+        .ok_or_else(|| MathwrightError::font("no default math font registered"))?;
+    let math_font = fonts
+        .default_math_id()
+        .ok_or_else(|| MathwrightError::font("no default math font registered"))?;
+    let text_font = fonts.text_font_id().unwrap_or(math_font);
+    let mut layout = Layout {
+        fonts,
+        provider,
+        limits,
+        math_font,
+        text_font,
+        warnings: Vec::new(),
+    };
+    let ctx = layout.root_ctx(display);
+    let boxed = layout.build(expr, &ctx)?;
+    let mut items = boxed.items;
+    if items.len() as u64 > limits.max_scene_items {
+        return Err(MathwrightError::ResourceLimit {
+            kind: mathwright_font::LimitKind::SceneItems,
+            limit: limits.max_scene_items,
+        });
+    }
+    let width = boxed.width.max(0.0);
+    let ascent = boxed.ascent.max(0.0);
+    let descent = boxed.descent.max(0.0);
+    let groups = if items.is_empty() {
+        Vec::new()
+    } else {
+        vec![SceneGroup {
+            range: 0..items.len(),
+            kind: mathwright_scene::GroupKind::Row,
+            tex: None,
+        }]
+    };
+    let scene = Scene {
+        version: SCENE_FORMAT_VERSION,
+        width,
+        ascent,
+        descent,
+        items: std::mem::take(&mut items),
+        groups,
+    };
+    scene
+        .validate()
+        .map_err(|error| MathwrightError::scene(error.message().to_string()))?;
+    Ok(LayoutOutput {
+        scene,
+        warnings: layout.warnings,
+    })
+}
+
+pub(crate) fn shifted(boxed: &Box, dx: f64, dy: f64) -> Vec<SceneItem> {
+    boxed
+        .items
+        .iter()
+        .map(|item| shift_item(item, dx, dy))
+        .collect()
+}
+
+pub(crate) fn shift_item(item: &SceneItem, dx: f64, dy: f64) -> SceneItem {
+    match item {
+        SceneItem::Glyph(glyph) => SceneItem::Glyph(GlyphItem {
+            x: glyph.x + dx,
+            y: glyph.y + dy,
+            ..glyph.clone()
+        }),
+        SceneItem::Rule(rule) => SceneItem::Rule(RuleItem {
+            x: rule.x + dx,
+            y_top: rule.y_top + dy,
+            ..rule.clone()
+        }),
+        SceneItem::Path(path) => SceneItem::Path(PathItem {
+            cmds: shift_cmds(&path.cmds, dx, dy),
+            fill: path.fill,
+            stroke: path.stroke,
+        }),
+    }
+}
+
+pub(crate) fn shift_cmds(cmds: &[PathCmd], dx: f64, dy: f64) -> Vec<PathCmd> {
+    cmds.iter()
+        .map(|cmd| match *cmd {
+            PathCmd::M(x, y) => PathCmd::M(x + dx, y + dy),
+            PathCmd::L(x, y) => PathCmd::L(x + dx, y + dy),
+            PathCmd::Q(v) => PathCmd::Q([v[0] + dx, v[1] + dy, v[2] + dx, v[3] + dy]),
+            PathCmd::C(v) => PathCmd::C([
+                v[0] + dx,
+                v[1] + dy,
+                v[2] + dx,
+                v[3] + dy,
+                v[4] + dx,
+                v[5] + dy,
+            ]),
+            PathCmd::Z => PathCmd::Z,
+        })
+        .collect()
+}
+
+pub(crate) fn stroke_item(
+    cmds: Vec<PathCmd>,
+    width: f64,
+    color: Option<Color>,
+    fallback: Color,
+) -> SceneItem {
+    SceneItem::Path(PathItem {
+        cmds,
+        fill: None,
+        stroke: Some(Stroke {
+            width,
+            color: color.unwrap_or(fallback),
+        }),
+    })
+}
+
+pub(crate) fn line_stroke(
+    x1: f64,
+    x2: f64,
+    y: f64,
+    width: f64,
+    color: Option<Color>,
+    fallback: Color,
+) -> SceneItem {
+    stroke_item(
+        vec![PathCmd::M(x1, y), PathCmd::L(x2, y)],
+        width,
+        color,
+        fallback,
+    )
+}
+
+/// Horizontal row with uniform gaps.
+pub(crate) fn row_box(boxes: &[Box], gap: f64) -> Box {
+    if boxes.is_empty() {
+        return Box::empty();
+    }
+    let mut x = 0.0;
+    let mut ascent = 0.0_f64;
+    let mut descent = 0.0_f64;
+    let mut script_reach: Option<f64> = None;
+    let mut ink_left: Option<f64> = None;
+    let mut ink_right: Option<f64> = None;
+    let mut ink_top: Option<f64> = None;
+    let mut ink_bottom: Option<f64> = None;
+    let mut ink_complete = true;
+    let mut items = Vec::new();
+    for boxed in boxes {
+        items.extend(shifted(boxed, x, 0.0));
+        script_reach = boxed.script_reach.map(|value| x + value);
+        if boxed.ink_left.is_some() || boxed.ink_right.is_some() {
+            let left = x + boxed.ink_left.unwrap_or(0.0);
+            let right = x + boxed.ink_right.unwrap_or(boxed.width);
+            ink_left = Some(ink_left.map_or(left, |old| old.min(left)));
+            ink_right = Some(ink_right.map_or(right, |old| old.max(right)));
+            if let Some(top) = boxed.ink_top {
+                ink_top = Some(ink_top.map_or(top, |old: f64| old.max(top)));
+            }
+            if let Some(bottom) = boxed.ink_bottom {
+                ink_bottom = Some(ink_bottom.map_or(bottom, |old: f64| old.min(bottom)));
+            }
+        } else if !boxed.items.is_empty() {
+            ink_complete = false;
+        }
+        x += boxed.width + gap;
+        ascent = ascent.max(boxed.ascent);
+        descent = descent.max(boxed.descent);
+    }
+    let has_ink = ink_complete && ink_left.is_some() && ink_right.is_some();
+    Box {
+        width: (x - gap).max(0.0),
+        advance: None,
+        ascent,
+        descent,
+        ink_top: if has_ink { ink_top } else { None },
+        ink_bottom: if has_ink { ink_bottom } else { None },
+        ink_left: if has_ink { ink_left } else { None },
+        ink_right: if has_ink { ink_right } else { None },
+        script_reach,
+        italic_correction: None,
+        items,
+    }
+}
+
+/// Horizontal row with TeX inter-atom spacing.
+pub(crate) fn math_row_box(atoms: &[(Box, usize)], size: f64) -> Box {
+    if atoms.is_empty() {
+        return Box::empty();
+    }
+    let mut items = Vec::new();
+    let mut x = 0.0;
+    let mut ascent = 0.0_f64;
+    let mut descent = 0.0_f64;
+    let mut script_reach: Option<f64> = None;
+    let mut ink_left: Option<f64> = None;
+    let mut ink_right: Option<f64> = None;
+    let mut ink_top: Option<f64> = None;
+    let mut ink_bottom: Option<f64> = None;
+    let mut ink_complete = true;
+    for (index, (boxed, class)) in atoms.iter().enumerate() {
+        if index > 0 {
+            let left_class = atoms[index - 1].1;
+            let level = SPACING_TABLE[left_class][*class] as usize;
+            x += MU_EM.get(level).copied().unwrap_or(0.0) * size;
+        }
+        items.extend(shifted(boxed, x, 0.0));
+        script_reach = boxed.script_reach.map(|value| x + value);
+        if boxed.ink_left.is_some() || boxed.ink_right.is_some() {
+            let left = x + boxed.ink_left.unwrap_or(0.0);
+            let right = x + boxed.ink_right.unwrap_or(boxed.width);
+            ink_left = Some(ink_left.map_or(left, |old| old.min(left)));
+            ink_right = Some(ink_right.map_or(right, |old| old.max(right)));
+            if let Some(top) = boxed.ink_top {
+                ink_top = Some(ink_top.map_or(top, |old: f64| old.max(top)));
+            }
+            if let Some(bottom) = boxed.ink_bottom {
+                ink_bottom = Some(ink_bottom.map_or(bottom, |old: f64| old.min(bottom)));
+            }
+        } else if !boxed.items.is_empty() {
+            ink_complete = false;
+        }
+        x += boxed.width;
+        ascent = ascent.max(boxed.ascent);
+        descent = descent.max(boxed.descent);
+    }
+    let has_ink = ink_complete && ink_left.is_some() && ink_right.is_some();
+    Box {
+        width: x.max(0.0),
+        advance: None,
+        ascent,
+        descent,
+        ink_top: if has_ink { ink_top } else { None },
+        ink_bottom: if has_ink { ink_bottom } else { None },
+        ink_left: if has_ink { ink_left } else { None },
+        ink_right: if has_ink { ink_right } else { None },
+        script_reach,
+        italic_correction: None,
+        items,
+    }
+}
+
+pub(crate) fn centered_x(width: f64, child: &Box) -> f64 {
+    if child.ink_left.is_none() && child.ink_right.is_none() {
+        (width - child.width) / 2.0
+    } else {
+        let ink_center =
+            (child.ink_left.unwrap_or(0.0) + child.ink_right.unwrap_or(child.width)) / 2.0;
+        width / 2.0 - ink_center
+    }
+}
+
+/// Places scripts or annotations above and below a base.
+pub(crate) fn limits_box(
+    base: &Box,
+    sup: Option<&Box>,
+    sub: Option<&Box>,
+    size: f64,
+    gap_factor: f64,
+) -> Box {
+    let gap = gap_factor * size;
+    let width = base
+        .width
+        .max(sup.map(|value| value.width).unwrap_or(0.0))
+        .max(sub.map(|value| value.width).unwrap_or(0.0));
+    let mut items = shifted(base, (width - base.width) / 2.0, 0.0);
+    let mut ascent = base.ascent;
+    let mut descent = base.descent;
+    if let Some(sup) = sup {
+        let sup_baseline = base.ascent + gap + sup.descent;
+        items.extend(shifted(sup, centered_x(width, sup), sup_baseline));
+        ascent = ascent.max(sup_baseline + sup.ascent);
+    }
+    if let Some(sub) = sub {
+        let sub_baseline = -(base.descent + gap + sub.ascent);
+        items.extend(shifted(sub, centered_x(width, sub), sub_baseline));
+        descent = descent.max(-sub_baseline + sub.descent);
+    }
+    Box::plain(width, ascent, descent, items)
+}
+
+fn script_box(
+    base: &Box,
+    sup: Option<&Box>,
+    sub: Option<&Box>,
+    size: f64,
+    layout: &Layout<'_>,
+) -> Box {
+    let gap = layout.constant(MathConstant::SpaceAfterScript, size, 0.06);
+    let italic = if sup.map(|value| value.width == 0.0).unwrap_or(true) {
+        0.0
+    } else {
+        base.italic_correction.unwrap_or(0.0)
+    };
+    let advance = base.advance.unwrap_or(base.width);
+    let script_x = match base.script_reach {
+        Some(reach) => reach + italic,
+        None => base.width.max(advance + italic),
+    } + gap;
+    let mut sup_shift = 0.0;
+    if let Some(sup) = sup {
+        let min_up = layout.constant(MathConstant::SuperscriptShiftUp, size, 0.363);
+        let drop_max = layout.constant(MathConstant::SuperscriptBaselineDropMax, size, 0.25);
+        let bottom_min = layout.constant(MathConstant::SuperscriptBottomMin, size, 0.108);
+        sup_shift = min_up
+            .max(base.ascent - drop_max)
+            .max(sup.descent + bottom_min);
+    }
+    let mut sub_shift = 0.0;
+    if let Some(sub) = sub {
+        let min_down = layout.constant(MathConstant::SubscriptShiftDown, size, 0.247);
+        let drop_min = layout.constant(MathConstant::SubscriptBaselineDropMin, size, 0.2);
+        let top_max = layout.constant(MathConstant::SubscriptTopMax, size, 0.344);
+        sub_shift = min_down
+            .max(base.descent + drop_min)
+            .max(sub.ascent - top_max);
+    }
+    if let (Some(sup), Some(sub)) = (sup, sub) {
+        let gap_min = layout.constant(MathConstant::SubSuperscriptGapMin, size, 0.16);
+        let gap_here = sup_shift + sub_shift - sup.descent - sub.ascent;
+        if gap_here < gap_min {
+            sup_shift += gap_min - gap_here;
+        }
+    }
+    let script_width = sup
+        .map(|value| value.width)
+        .unwrap_or(0.0)
+        .max(sub.map(|value| value.width).unwrap_or(0.0));
+    let mut items = shifted(base, 0.0, 0.0);
+    if let Some(sup) = sup {
+        items.extend(shifted(sup, script_x, sup_shift));
+    }
+    if let Some(sub) = sub {
+        items.extend(shifted(sub, script_x, -sub_shift));
+    }
+    Box {
+        width: if script_width > 0.0 {
+            base.width.max(script_x + script_width)
+        } else {
+            base.width
+        },
+        advance: Some(advance),
+        ascent: base
+            .ascent
+            .max(sup.map(|value| sup_shift + value.ascent).unwrap_or(0.0)),
+        descent: base
+            .descent
+            .max(sub.map(|value| sub_shift + value.descent).unwrap_or(0.0)),
+        ink_top: None,
+        ink_bottom: None,
+        ink_left: None,
+        ink_right: None,
+        script_reach: None,
+        italic_correction: None,
+        items,
+    }
+}

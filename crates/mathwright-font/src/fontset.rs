@@ -334,4 +334,10 @@ impl MathFontProvider for FontSet {
             .map(|font| font.num_glyphs())
             .unwrap_or(0)
     }
+
+    fn min_connector_overlap(&self) -> f64 {
+        self.default_math()
+            .map(|font| font.min_connector_overlap())
+            .unwrap_or(0.0)
+    }
 }

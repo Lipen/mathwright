@@ -380,4 +380,14 @@ impl MathFontProvider for MathFont {
     fn num_glyphs(&self) -> u32 {
         self.face.num_glyphs
     }
+
+    fn min_connector_overlap(&self) -> f64 {
+        self.face
+            .math()
+            .and_then(|math| math.math_variants().ok())
+            .map(|variants| {
+                f64::from(variants.min_connector_overlap().to_u16()) / self.face.units_per_em
+            })
+            .unwrap_or(0.0)
+    }
 }

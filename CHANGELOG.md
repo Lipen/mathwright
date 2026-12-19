@@ -20,3 +20,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - HarfRust text shaping for `\text{}`.
 - `FontSet` registry with math and text fonts, default selection and SHA-256 based cache fingerprint.
 - Bundled Latin Modern Math 1.959 and STIX Two Math fonts with provenance and licenses.
+- Independent fontgen JSON oracles for both bundled fonts plus oracle comparison tests.
+- Recursive descent TeX parser producing `Expr` IR with byte offsets, resource limits and `Unsupported` errors.
+- Parser support for literals, Greek, operators, scripts, primes, fractions, radicals, delimiters, accents, environments, text, font styles, spacing, colors and style switches.
+- Layout engine ported from original prototype into `em` with y-up boxes, runtime `MATH` metrics, variants and assemblies, ink centering and TeX spacing.
+- `Engine` facade with font registration, resource limits, LRU layout cache, deterministic Scene output and diagnostics.

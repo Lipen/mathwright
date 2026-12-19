@@ -318,4 +318,7 @@ pub trait MathFontProvider {
 
     /// Returns the number of glyphs in the font.
     fn num_glyphs(&self) -> u32;
+
+    /// Returns the minimum connector overlap for glyph assemblies in `em`.
+    fn min_connector_overlap(&self) -> f64;
 }

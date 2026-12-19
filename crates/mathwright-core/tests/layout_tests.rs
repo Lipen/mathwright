@@ -1,0 +1,415 @@
+//! Layout geometry, scene invariants and engine cache tests.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::sync::Arc;
+
+use mathwright_core::ir::{AtomClass, Expr};
+use mathwright_core::{Engine, LayoutOptions, Limits, MathStyle, MathwrightError, layout_expr};
+use mathwright_font::FontData;
+use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
+
+fn engine_with_lm() -> Engine {
+    let path: std::path::PathBuf = [
+        env!("CARGO_MANIFEST_DIR"),
+        "..",
+        "..",
+        "fonts",
+        "latinmodern-math.otf",
+    ]
+    .iter()
+    .collect();
+    let data: FontData = Arc::from(std::fs::read(path).unwrap());
+    let mut engine = Engine::new();
+    let id = engine.register_math_font("lm-math", data).unwrap();
+    engine.set_default_math_font(id).unwrap();
+    engine
+}
+
+fn layout(engine: &Engine, tex: &str) -> mathwright_core::LayoutOutput {
+    engine
+        .layout(tex, LayoutOptions::default())
+        .unwrap_or_else(|error| panic!("layout failed for {tex:?}: {error}"))
+}
+
+fn layout_display(engine: &Engine, tex: &str) -> mathwright_core::LayoutOutput {
+    engine
+        .layout(tex, LayoutOptions { display: true })
+        .unwrap_or_else(|error| panic!("layout failed for {tex:?}: {error}"))
+}
+
+fn count_rules(scene: &Scene) -> usize {
+    scene
+        .items
+        .iter()
+        .filter(|item| matches!(item, SceneItem::Rule(_)))
+        .count()
+}
+
+fn count_paths(scene: &Scene) -> usize {
+    scene
+        .items
+        .iter()
+        .filter(|item| matches!(item, SceneItem::Path(_)))
+        .count()
+}
+
+fn count_glyphs(scene: &Scene) -> usize {
+    scene.glyphs().count()
+}
+
+#[test]
+fn empty_input_gives_empty_scene() {
+    let engine = engine_with_lm();
+    let output = layout(&engine, "");
+    assert_eq!(output.scene.width, 0.0);
+    assert!(output.scene.items.is_empty());
+    assert!(output.scene.groups.is_empty());
+}
+
+#[test]
+fn fraction_has_rule_near_axis_and_positive_extents() {
+    let engine = engine_with_lm();
+    let output = layout(&engine, r"\frac{a+b}{c}");
+    let scene = output.scene;
+    assert!(scene.width > 1.0, "width = {}", scene.width);
+    assert!(scene.ascent > 0.5, "ascent = {}", scene.ascent);
+    assert!(scene.descent > 0.2, "descent = {}", scene.descent);
+    let rule = scene
+        .items
+        .iter()
+        .find_map(|item| match item {
+            SceneItem::Rule(rule) => Some(rule),
+            _ => None,
+        })
+        .expect("fraction must contain a rule");
+    assert!(
+        (rule.thickness - 0.06).abs() < 0.02,
+        "thickness = {}",
+        rule.thickness
+    );
+    assert!((rule.y_top - 0.33).abs() < 0.05, "y_top = {}", rule.y_top);
+    assert!(rule.width > 1.0, "rule width = {}", rule.width);
+    assert_eq!(count_rules(&scene), 1);
+    scene.validate().unwrap();
+}
+
+#[test]
+fn scripts_extend_ascent_and_width() {
+    let engine = engine_with_lm();
+    let plain = layout(&engine, "x").scene;
+    let scripted = layout(&engine, "x_i^2").scene;
+    assert!(
+        scripted.width > plain.width,
+        "{} vs {}",
+        scripted.width,
+        plain.width
+    );
+    assert!(
+        scripted.ascent > plain.ascent,
+        "{} vs {}",
+        scripted.ascent,
+        plain.ascent
+    );
+    assert!(scripted.descent >= plain.descent);
+    let sizes: Vec<f64> = scripted.glyphs().map(|glyph| glyph.size).collect();
+    assert!(
+        sizes.iter().any(|size| *size < 0.95),
+        "scripts must shrink: {sizes:?}"
+    );
+}
+
+#[test]
+fn radical_has_bar_rule_and_stroke() {
+    let engine = engine_with_lm();
+    let output = layout(&engine, r"\sqrt{x^2 + y^2}");
+    let scene = output.scene;
+    assert!(count_rules(&scene) >= 1, "radical bar must be a rule");
+    assert!(
+        count_paths(&scene) >= 1,
+        "radical sign must be a stroke path"
+    );
+    assert!(scene.ascent > 0.7);
+    scene.validate().unwrap();
+
+    let with_degree = layout(&engine, r"\sqrt[3]{x^3}").scene;
+    assert!(with_degree.width > layout(&engine, r"\sqrt{x^3}").scene.width);
+}
+
+#[test]
+fn stretchy_delimiters_grow_with_body() {
+    let engine = engine_with_lm();
+    let plain = layout(&engine, "(x)").scene;
+    let tall = layout(&engine, r"\left(\frac{a}{b}\right)").scene;
+    assert!(tall.ascent + tall.descent > plain.ascent + plain.descent + 0.5);
+    assert!(count_glyphs(&tall) >= 4);
+    let glyphs_heights: Vec<f64> = tall.glyphs().map(|glyph| glyph.size).collect();
+    assert!(glyphs_heights.iter().all(|size| *size > 0.0));
+
+    let braces = layout(&engine, r"\left\{\frac{x}{y}\right\}").scene;
+    assert!(braces.ascent + braces.descent > 1.5);
+    let null_right = layout(&engine, r"\left. x \right|").scene;
+    assert!(count_glyphs(&null_right) >= 2);
+}
+
+#[test]
+fn binom_and_choices_wrap_in_parentheses() {
+    let engine = engine_with_lm();
+    let binom = layout(&engine, r"\binom{n}{k}").scene;
+    let plain_frac = layout(&engine, r"\frac{n}{k}").scene;
+    assert_eq!(count_rules(&binom), 0, "binomial has no rule");
+    assert_eq!(count_rules(&plain_frac), 1);
+    assert!(count_glyphs(&binom) >= count_glyphs(&plain_frac) + 2);
+}
+
+#[test]
+fn matrices_cases_and_aligned_layout() {
+    let engine = engine_with_lm();
+    let matrix = layout(&engine, r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}").scene;
+    assert!(matrix.width > 1.0);
+    assert!(matrix.ascent + matrix.descent > 1.0);
+    assert!(count_glyphs(&matrix) >= 6, "two delimiters plus four cells");
+
+    let cases = layout(
+        &engine,
+        r"f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}",
+    )
+    .scene;
+    assert!(cases.ascent + cases.descent > 1.5);
+    cases.validate().unwrap();
+
+    let aligned = layout(
+        &engine,
+        r"\begin{aligned} a &= b + c \\ d &= e \end{aligned}",
+    )
+    .scene;
+    assert!(aligned.ascent + aligned.descent > 1.5);
+    aligned.validate().unwrap();
+
+    let array = layout(
+        &engine,
+        r"\begin{array}{lcr} a & b & c \\ d & e & f \end{array}",
+    )
+    .scene;
+    assert!(array.width > 1.5, "array width = {}", array.width);
+    assert!(array.ascent + array.descent > 1.0);
+}
+
+#[test]
+fn text_uses_text_font_and_warns_on_missing_glyphs() {
+    let engine = engine_with_lm();
+    let output = layout(&engine, r"\text{ab}");
+    assert!(count_glyphs(&output.scene) >= 2);
+    assert!(output.warnings.is_empty());
+    for glyph in output.scene.glyphs() {
+        assert_eq!(glyph.font, 0);
+    }
+
+    let missing = layout(&engine, r"\text{中}");
+    assert!(!missing.warnings.is_empty(), "missing CJK glyph must warn");
+    assert!(missing.warnings[0].message.contains("missing glyph"));
+    assert!(missing.scene.glyphs().any(|glyph| glyph.glyph == 0));
+}
+
+#[test]
+fn font_styles_use_plane_one_glyphs_and_fallback_with_warning() {
+    let engine = engine_with_lm();
+    let scene = layout(&engine, r"\mathbb{R}").scene;
+    let expected = engine
+        .fonts()
+        .default_math()
+        .unwrap()
+        .glyph_for_code_point(0x211D)
+        .unwrap()
+        .glyph;
+    let glyph = scene.glyphs().next().unwrap();
+    assert_eq!(glyph.glyph, expected);
+
+    let output = layout(&engine, r"\mathbb{\alpha}");
+    assert!(
+        output
+            .warnings
+            .iter()
+            .any(|warning| warning.message.contains("unavailable")),
+        "expected style fallback warning, got {:?}",
+        output.warnings
+    );
+}
+
+#[test]
+fn large_operators_use_limits_in_display_style() {
+    let engine = engine_with_lm();
+    let inline = layout(&engine, r"\sum_{i=1}^{n} i").scene;
+    let display = layout_display(&engine, r"\sum_{i=1}^{n} i").scene;
+    assert!(
+        display.ascent > inline.ascent,
+        "{} vs {}",
+        display.ascent,
+        inline.ascent
+    );
+    assert!(display.ascent + display.descent > 2.0);
+    display.validate().unwrap();
+
+    let forced = layout(&engine, r"\sum\limits_{i=1}^{n} i").scene;
+    assert!(forced.ascent > inline.ascent);
+
+    let integral = layout_display(&engine, r"\int_0^1 x^2 \, dx = \frac{1}{3}").scene;
+    assert!(integral.width > 3.0);
+    integral.validate().unwrap();
+}
+
+#[test]
+fn accents_braces_and_annotations_render() {
+    let engine = engine_with_lm();
+    for formula in [
+        r"\hat{x}",
+        r"\widehat{abc}",
+        r"\tilde{a}",
+        r"\widetilde{abc}",
+        r"\vec{v}",
+        r"\dot{x}",
+        r"\ddot{x}",
+        r"\overline{a+b+c}",
+        r"\underline{a+b+c}",
+        r"\overbrace{a+b+c}^{\text{sum}}",
+        r"\underbrace{x+y+z}_{\text{three}}",
+        r"\overset{!}{=}",
+        r"\underset{x}{\max}",
+        r"\stackrel{\text{def}}{=}",
+    ] {
+        let scene = layout(&engine, formula).scene;
+        assert!(!scene.items.is_empty(), "{formula} produced no items");
+        assert!(scene.width > 0.2, "{formula} width {}", scene.width);
+        scene.validate().unwrap();
+    }
+}
+
+#[test]
+fn boxed_cancel_phantom_smash_and_colors() {
+    let engine = engine_with_lm();
+    let boxed = layout(&engine, r"\boxed{x+1}").scene;
+    assert!(count_paths(&boxed) >= 1);
+    assert!(boxed.ascent > layout(&engine, "x+1").scene.ascent);
+
+    let cancel = layout(&engine, r"\cancel{x}").scene;
+    assert!(count_paths(&cancel) >= 1);
+
+    let phantom = layout(&engine, r"\phantom{x}y").scene;
+    assert!(count_glyphs(&phantom) == 1);
+    assert!(phantom.width > layout(&engine, "y").scene.width);
+
+    let smashed = layout(&engine, r"\smash[t]{x}").scene;
+    assert!(smashed.ascent < 0.2);
+
+    let colored = layout(&engine, r"\textcolor{red}{x}").scene;
+    let glyph = colored.glyphs().next().unwrap();
+    assert_eq!(glyph.color, Some(Color::rgb(0xFF, 0x00, 0x00)));
+
+    let switch = layout(&engine, r"\color{blue} x + y").scene;
+    assert!(
+        switch
+            .glyphs()
+            .all(|glyph| glyph.color == Some(Color::rgb(0x00, 0x00, 0xFF)))
+    );
+}
+
+#[test]
+fn missing_math_glyph_is_an_error() {
+    let engine = engine_with_lm();
+    let expr = Expr::Symbol {
+        ch: '中',
+        class: AtomClass::Ord,
+        style: MathStyle::Roman,
+    };
+    match layout_expr(&expr, engine.fonts(), &Limits::default(), false) {
+        Err(MathwrightError::MissingGlyph { what, .. }) => {
+            assert_eq!(format!("{what}"), "U+4E2D '中'");
+        }
+        other => panic!("expected missing glyph error, got {other:?}"),
+    }
+}
+
+#[test]
+fn layout_is_deterministic_and_cache_is_stable() {
+    let engine = engine_with_lm();
+    let first = layout(&engine, r"\frac{a+b}{c}").scene;
+    let second = layout(&engine, r"\frac{a+b}{c}").scene;
+    assert_eq!(first, second);
+    let bytes_first = serialize(&first, SceneFormat::Postcard).unwrap();
+    let bytes_second = serialize(&second, SceneFormat::Postcard).unwrap();
+    assert_eq!(bytes_first, bytes_second);
+    let third = layout_display(&engine, r"\frac{a+b}{c}").scene;
+    assert_ne!(first, third, "display style must change the scene");
+}
+
+#[test]
+fn scene_invariants_hold_across_showcase_formulas() {
+    let engine = engine_with_lm();
+    let formulas = [
+        r"e^{i\pi} + 1 = 0",
+        r"\frac{a}{b} = \sqrt{x^2 + y^2}",
+        r"\frac{d}{dx} x^n = n x^{n-1} \quad \frac{\partial^2 u}{\partial x^2} + \frac{\partial^2 u}{\partial y^2} = 0",
+        r"\lim_{x \to 0} \frac{\sin x}{x} = 1",
+        r"\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}",
+        r"\prod_{k=1}^{n} k = n! \quad \int_0^1 x^2 \, dx = \frac{1}{3} \quad \oint_C \mathbf{F} \cdot d\mathbf{r}",
+        r"\left(\frac{a}{b}\right)^2 = \frac{a^2}{b^2} \quad \left[\frac{1}{x}\right]_{x=2}^{4} \quad \left\{\frac{x}{y}\right\}",
+        r"\Bigl(\frac{a}{b}\Bigr) \quad \biggl\{ x \biggr\} \quad \left\langle x \right\rangle \quad \left\| v \right\|",
+        r"\sqrt[3]{x^3} \quad \binom{n}{k} = \frac{n!}{k!(n-k)!} \quad {a \choose b}",
+        r"\boxed{x+1} \quad \cancel{x} \quad \phantom{x}y \quad f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}",
+        r"\begin{pmatrix} a & b \\ c & d \end{pmatrix} \quad \begin{bmatrix} x \\ y \end{bmatrix} \quad \begin{vmatrix} 1 & 2 \\ 3 & 4 \end{vmatrix}",
+        r"\begin{Bmatrix} 1 & 0 \\ 0 & 1 \end{Bmatrix} \quad \begin{Vmatrix} a & b \\ c & d \end{Vmatrix}",
+        r"\begin{array}{lcr} a & b & c \\ d & e & f \end{array} \quad \begin{matrix} 1 & 2 \\ 3 & 4 \end{matrix}",
+        r"\begin{cases} x & x \ge 0 \\ -x & x < 0 \end{cases} \quad \begin{dcases} 1 & x=0 \\ 0 & x \ne 0 \end{dcases}",
+        r"\begin{aligned} a &= b + c \\ d &= e \end{aligned}",
+        r"\begin{alignedat}{2} a &= b & c &= d \\ e &= f & g &= h \end{alignedat}",
+        r"\begin{gathered} a+b \\ c+d \end{gathered} \quad \substack{a \\ b \\ c}",
+        r"\overbrace{a+b+c}^{\text{sum}} \quad \underbrace{x+y+z}_{\text{three}}",
+        r"\overset{!}{=} \quad \underset{x}{\max} \quad \stackrel{\text{def}}{=} \quad \overline{a+b+c} \quad \underline{a+b+c}",
+        r"\alpha \beta \gamma \delta \epsilon \theta \lambda \mu \pi \rho \sigma \phi \chi \omega",
+        r"\Gamma \Delta \Theta \Lambda \Xi \Pi \Sigma \Phi \Psi \Omega \quad \sum \prod \int \oint \lim",
+        r"a \le b \ge c \ne d \approx e \equiv f \sim g \simeq h \cong i \propto j",
+        r"x \to y \leftarrow z \leftrightarrow w \Rightarrow p \Leftarrow q \Leftrightarrow r \mapsto s",
+        r"\forall x \in A \quad \exists y \notin B \quad A \subset B \quad C \subseteq D \quad E \cup F \cap G",
+        r"\infty \partial \nabla \pm \mp \times \div \cdot \ast \star \circ \wedge \vee \oplus \otimes",
+        r"\hat{x} \quad \widehat{abc} \quad \tilde{a} \quad \widetilde{abc} \quad \vec{v} \quad \dot{x} \quad \ddot{x}",
+        r"\mathbb{R} \subseteq \mathbb{C} \quad \mathcal{F}(x) \quad \mathfrak{g}(x) \quad \mathrm{d}x \quad \mathbf{v} \quad \mathit{x}",
+        r"\operatorname{rank}(A) \quad \sin x \quad \cos y \quad \tan z \quad \log_2 n \quad \bmod \quad \pmod{n}",
+        r"\displaystyle \frac{a}{b} \quad \textstyle \frac{a}{b} \quad \text{distance} = v \cdot t \quad a \, b \; c \quad d \quad e",
+        r"\boxed{E = mc^2} \quad \cancel{x} \quad \phantom{x}y \quad \hphantom{x}y \quad \vphantom{x}y",
+        r"\sum\limits_{i=1}^{n} x_i \quad \sum\nolimits_{i=1}^{n} x_i \quad \int\limits_0^1 x\,dx \quad \int\nolimits_0^1 x\,dx",
+    ];
+    for formula in formulas {
+        let output = layout(&engine, formula);
+        output
+            .scene
+            .validate()
+            .unwrap_or_else(|error| panic!("invalid scene for {formula:?}: {error}"));
+        assert!(
+            !output.scene.items.is_empty(),
+            "{formula:?} produced no items"
+        );
+        let bytes = serialize(&output.scene, SceneFormat::Postcard).unwrap();
+        let decoded = mathwright_scene::deserialize(&bytes).unwrap();
+        assert_eq!(decoded, output.scene, "roundtrip failed for {formula:?}");
+    }
+}
+
+#[test]
+fn set_limits_clears_cache_and_enforces_scene_limits() {
+    let mut engine = engine_with_lm();
+    layout(&engine, r"\frac{a}{b}");
+    assert!(engine.cache_len() > 0);
+    engine.set_limits(Limits::default());
+    assert_eq!(engine.cache_len(), 0);
+    let strict = Limits {
+        max_scene_items: 1,
+        ..Limits::default()
+    };
+    engine.set_limits(strict);
+    let error = engine
+        .layout(r"\frac{a}{b}", LayoutOptions::default())
+        .unwrap_err();
+    assert!(
+        matches!(error, MathwrightError::ResourceLimit { .. }),
+        "{error:?}"
+    );
+}
