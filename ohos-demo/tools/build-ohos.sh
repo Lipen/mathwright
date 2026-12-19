@@ -71,7 +71,7 @@ cp "$ROOT/target/aarch64-unknown-linux-ohos/release/libmathwright_ohos.so" \
 cp "$ROOT/target/x86_64-unknown-linux-ohos/release/libmathwright_ohos.so" \
   "$HAR_STAGE/libs/x86_64/libmathwright_ohos.so"
 
-mkdir -p "$DIST" "$DEMO/libs"
+mkdir -p "$DIST" "$DEMO/libs" "$DEMO/entry/src/main/resources/rawfile/fonts"
 rm -f "$HAR_FILE"
 (cd "$DIST/har" && zip -qr "$HAR_FILE" package)
 cp "$HAR_FILE" "$DEMO/libs/mathwright-ohos.har"

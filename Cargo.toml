@@ -21,7 +21,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/mathwright/mathwright"
+repository = "https://github.com/Lipen/mathwright"
 
 [workspace.dependencies]
 mathwright-core = { path = "crates/mathwright-core", version = "0.1.0" }
@@ -31,9 +31,7 @@ mathwright-render = { path = "crates/mathwright-render", version = "0.1.0" }
 mathwright-svg = { path = "crates/mathwright-svg", version = "0.1.0" }
 mathwright-raster = { path = "crates/mathwright-raster", version = "0.1.0" }
 mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.1.0" }
-mathwright-ffi = { path = "crates/mathwright-ffi", version = "0.1.0" }
 mathwright-fontgen = { path = "crates/mathwright-fontgen", version = "0.1.0" }
-mathwright-cli = { path = "crates/mathwright-cli", version = "0.1.0" }
 
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -72,7 +70,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "Cross-platform math formula rendering engine (TeX subset -> Scene v1)"
-repository = "https://github.com/mathwright/mathwright"
+repository.workspace = true
 readme = "README.md"
 
 [features]
