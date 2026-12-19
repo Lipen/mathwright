@@ -4,11 +4,9 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Static table generator and oracle for Mathwright fonts"
+description = "Static table generator and test oracle for Mathwright fonts"
 
 [dependencies]
-mathwright-font = { workspace = true }
-mathwright-scene = { workspace = true }
 read-fonts = { workspace = true }
 skrifa = { workspace = true }
 serde = { workspace = true }

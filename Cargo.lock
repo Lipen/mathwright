@@ -763,6 +763,7 @@ name = "mathwright-font"
 version = "0.1.0"
 dependencies = [
  "harfrust",
+ "mathwright-fontgen",
  "mathwright-scene",
  "read-fonts",
  "serde_json",
@@ -775,8 +776,6 @@ name = "mathwright-fontgen"
 version = "0.1.0"
 dependencies = [
  "clap",
- "mathwright-font",
- "mathwright-scene",
  "read-fonts",
  "serde",
  "serde_json",
