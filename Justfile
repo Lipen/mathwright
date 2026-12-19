@@ -155,10 +155,23 @@ web-size: web-build
     test "$raw" -le 2621440
     test "$gz" -le 819200
 
-# Serve the repository root for the web playground on a free loopback port.
+# Stage the playground with its WASM package and fonts under target/web-demo.
 [group('web')]
-web-demo port="0":
-    uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1
+web-stage: web-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    rm -rf target/web-demo
+    mkdir -p target/web-demo/pkg target/web-demo/fonts
+    cp web-demo/index.html web-demo/demo.js target/web-demo/
+    cp -R crates/mathwright-wasm/pkg/. target/web-demo/pkg/
+    cp fonts/latinmodern-math.otf fonts/STIXTwoMath-Regular.otf \
+      fonts/GUST-FONT-LICENSE.txt fonts/OFL-STIX-Two-Math.txt fonts/PROVENANCE.md \
+      target/web-demo/fonts/
+
+# Stage and serve only target/web-demo on a free loopback port.
+[group('web')]
+web-demo port="0": web-stage
+    uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
 # Run the desktop viewer.
 [group('desktop')]

@@ -127,5 +127,5 @@ just web-build
 just web-demo
 ```
 
-Open the printed loopback URL followed by `/web-demo/index.html` and switch between SVG, Canvas, PNG, PDF and MathML tabs.
+Open the printed loopback URL and switch between SVG, Canvas, PNG, PDF and MathML tabs.
 Use both Latin Modern Math and STIX Two Math in the font selector.

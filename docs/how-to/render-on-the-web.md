@@ -128,14 +128,15 @@ The module also exports `version()` returning the package version string.
 just web-demo
 ```
 
-The recipe runs Python through `uv` and binds `127.0.0.1` on a free port chosen by the operating system.
-It prints the chosen URL, so open that URL followed by `/web-demo/index.html`.
+The recipe builds the WASM package, stages `web-demo/` with `pkg/` and `fonts/` into `target/web-demo` and serves only that directory through `uv`.
+It binds `127.0.0.1` on a free port chosen by the operating system and prints the URL to open directly.
 Pass an explicit port with `just web-demo 8765` when you need a stable address.
-A manual server works the same way.
+A manual server works the same way after `just web-stage`.
 
 ```sh
-uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1
+just web-stage
+uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 ```
 
-The playground fetches Latin Modern Math and STIX Two Math from `fonts/`, so serve the repository root over HTTP.
+The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
 It exposes SVG, Canvas, PNG, PDF and MathML tabs plus download buttons backed by the same WASM engine.
