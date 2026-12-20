@@ -22,4 +22,4 @@ Use `cargo check -p mathwright-viewer` on headless machines, or `xvfb-run -a car
 
 Exports write `formula.svg`, `formula.png` and `formula.pdf` into the configured export directory, which defaults to `exports`.
 
-See [use the desktop viewer](https://lipen.github.io/mathwright/how-to/use-desktop-viewer/).
+See [use the desktop viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/).

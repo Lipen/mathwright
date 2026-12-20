@@ -38,4 +38,4 @@ let png = encode_png(&image)?;
 `RasterOptions` accepts explicit width and height in pixels, a premultiplied flag, maximum dimension, maximum pixel count and maximum font size.
 Rendering scale comes from `RenderOptions::px_per_em`.
 
-See [rendering targets](https://lipen.github.io/mathwright/explanation/rendering-targets/).
+See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/).

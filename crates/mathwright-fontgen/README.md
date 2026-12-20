@@ -31,4 +31,4 @@ let json = to_json(&oracle)?;
 
 Use `generate` when font bytes are already in memory as an `Arc<[u8]>`.
 
-See [verify font subsets](https://lipen.github.io/mathwright/how-to/verify-font-subsets/) and the [surfaces reference](https://lipen.github.io/mathwright/reference/surfaces/).
+See [verify font subsets](https://lipen.github.io/mathwright/docs/how-to/verify-font-subsets/) and the [surfaces reference](https://lipen.github.io/mathwright/docs/reference/surfaces/).

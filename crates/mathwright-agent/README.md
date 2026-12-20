@@ -30,4 +30,4 @@ let json = envelope.to_json_pretty()?;
 Enable `render` to use `render_artifacts` with SVG, PDF, PNG, RGBA, Canvas commands and MathML outputs.
 The CLI and MCP hosts call the same operations and emit the same envelope.
 
-See the [agent surface reference](https://lipen.github.io/mathwright/reference/agent-surface/) and [use Mathwright from agents](https://lipen.github.io/mathwright/how-to/use-mathwright-from-agents/).
+See the [agent surface reference](https://lipen.github.io/mathwright/docs/reference/agent-surface/) and [use Mathwright from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/).

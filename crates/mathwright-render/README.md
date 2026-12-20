@@ -31,4 +31,4 @@ let commands: DrawCommands = scene_to_commands(&scene, &fonts, &options)?;
 The driver is deterministic: equal Scene, font set and options produce equal output.
 Use the optional `serde` feature to make draw commands serializable for host bridges.
 
-See [rendering targets](https://lipen.github.io/mathwright/explanation/rendering-targets/) and the [Scene format reference](https://lipen.github.io/mathwright/reference/scene-format/).
+See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/) and the [Scene format reference](https://lipen.github.io/mathwright/docs/reference/scene-format/).

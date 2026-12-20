@@ -36,4 +36,4 @@ if (status != MW_OK) {
 Buffers returned by the library are released with `mw_buf_free`, Scenes with `mw_scene_destroy` and engines with `mw_engine_destroy`.
 Status codes are shared with every other Mathwright host, including `MW_ERR_PARSE`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_IR` and `MW_ERR_FRONTEND`.
 
-See the [C API reference](https://lipen.github.io/mathwright/reference/c-api/) and [embed via C ABI](https://lipen.github.io/mathwright/how-to/embed-via-c-abi/).
+See the [C API reference](https://lipen.github.io/mathwright/docs/reference/c-api/) and [embed via C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/).

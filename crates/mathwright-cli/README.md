@@ -33,4 +33,4 @@ mathwright verify --corpus --json
 Passing no output flag and no `--json` prints SVG to stdout.
 JSON commands use the same envelope as `mathwright-mcp` and every other agent host.
 
-See the [CLI reference](https://lipen.github.io/mathwright/reference/cli/) and [use the CLI](https://lipen.github.io/mathwright/how-to/use-the-cli/).
+See the [CLI reference](https://lipen.github.io/mathwright/docs/reference/cli/) and [use the CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/).

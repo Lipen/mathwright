@@ -36,4 +36,4 @@ let svg = render_scene(
 
 `SvgOptions` controls coordinate precision, the `<title>` source TeX, ARIA attributes, background color, `currentColor` inheritance and output mode.
 
-See [rendering targets](https://lipen.github.io/mathwright/explanation/rendering-targets/).
+See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/).

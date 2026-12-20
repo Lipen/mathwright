@@ -30,4 +30,4 @@ fn check(document: &MathIrDocument) -> Result<(), mathwright_ir::IrError> {
 The schema version is `math-ir/1`.
 Documents carry diagnostics, neutral metadata and a source map that points back to input spans.
 
-See the [input formats reference](https://lipen.github.io/mathwright/reference/input-formats/) and [errors and limits](https://lipen.github.io/mathwright/reference/errors-and-limits/).
+See the [input formats reference](https://lipen.github.io/mathwright/docs/reference/input-formats/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).

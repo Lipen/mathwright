@@ -33,4 +33,4 @@ println!("width = {} em", output.scene.width);
 The cache key is the input text, display flag, font fingerprint and layout version, and `set_limits` clears the cache.
 For most applications prefer the [`mathwright`](https://crates.io/crates/mathwright) facade crate.
 
-See [embed in Rust](https://lipen.github.io/mathwright/how-to/embed-in-rust/) and the [architecture notes](https://lipen.github.io/mathwright/explanation/architecture/).
+See [embed in Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) and the [architecture notes](https://lipen.github.io/mathwright/docs/explanation/architecture/).

@@ -25,4 +25,4 @@ The generated `binding.cjs` loads a local build first and then the matching `@ma
 The adapter exposes layout, SVG, MathML, PDF, RGBA, Canvas commands, parsing, inspection, measurement, validation and capabilities.
 Errors use the same numeric codes as every other Mathwright host and carry `MW:<code>:<message>`.
 
-See [platform adapters](https://lipen.github.io/mathwright/explanation/platform-adapters/) for the capability matrix and conformance rules.
+See [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/) for the capability matrix and conformance rules.

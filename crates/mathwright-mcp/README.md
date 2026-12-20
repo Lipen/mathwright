@@ -36,4 +36,4 @@ cargo build --release -p mathwright-mcp
 The host owns only JSON-RPC framing, tool schemas and path confinement.
 Parsing, layout, rendering, validation and envelope construction stay in the shared Mathwright crates.
 
-See [use Mathwright from agents](https://lipen.github.io/mathwright/how-to/use-mathwright-from-agents/) and the [agent surface reference](https://lipen.github.io/mathwright/reference/agent-surface/).
+See [use Mathwright from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/) and the [agent surface reference](https://lipen.github.io/mathwright/docs/reference/agent-surface/).

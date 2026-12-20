@@ -30,4 +30,4 @@ let pdf = render_pdf(&scene, &fonts, &options)?;
 `PdfOptions` controls points per `em`, padding, default color, optional background, fixed page size, document title and coordinate precision.
 When `page_size` is `None`, the page exactly wraps the formula plus padding.
 
-See [export PDF](https://lipen.github.io/mathwright/how-to/export-pdf/) and [rendering targets](https://lipen.github.io/mathwright/explanation/rendering-targets/).
+See [export PDF](https://lipen.github.io/mathwright/docs/how-to/export-pdf/) and [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/).

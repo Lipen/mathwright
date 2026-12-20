@@ -28,4 +28,4 @@ let pretty = model.to_json_pretty()?;
 
 The model schema version is `math-model/1` and the font metrics schema version is `font-metrics/1`.
 
-See [math fonts and layout](https://lipen.github.io/mathwright/explanation/math-fonts-and-layout/) and the [surfaces reference](https://lipen.github.io/mathwright/reference/surfaces/).
+See [math fonts and layout](https://lipen.github.io/mathwright/docs/explanation/math-fonts-and-layout/) and the [surfaces reference](https://lipen.github.io/mathwright/docs/reference/surfaces/).

@@ -15,4 +15,4 @@ const { MathwrightEngine, version } = require('mathwright');
 
 Named ESM imports work the same way.
 
-See [platform adapters](https://lipen.github.io/mathwright/explanation/platform-adapters/) for the full adapter matrix.
+See [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/) for the full adapter matrix.

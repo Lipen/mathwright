@@ -38,4 +38,4 @@ const svg = engine.renderSvg('\\frac{a+b}{c}', { display: true }, vp2px(24));
 `renderRgba` returns straight RGBA bytes in a `Uint8Array`.
 Pass `result.data.buffer` to `image.createPixelMap` with `PixelMapPixelFormat.RGBA_8888` and `AlphaType.UNPREMUL`.
 
-See [embed on OpenHarmony](https://lipen.github.io/mathwright/how-to/embed-on-openharmony/) and [platform adapters](https://lipen.github.io/mathwright/explanation/platform-adapters/).
+See [embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) and [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/).

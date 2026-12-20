@@ -13,6 +13,7 @@ README links that point at the published Mathwright site.
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 import sys
@@ -107,15 +108,36 @@ def check_page(root: Path, page: Path, base: str, id_cache: dict[Path, set[str]]
     return problems
 
 
+IGNORED_README_DIRS = {
+    ".astro",
+    ".dev",
+    ".git",
+    "dist",
+    "node_modules",
+    "pkg",
+    "pkg-node",
+    "public",
+    "target",
+}
+
+
+def publication_readmes(repo_root: Path) -> list[Path]:
+    readmes: list[Path] = []
+    for readme in sorted(repo_root.rglob("README*.md")):
+        relative = readme.relative_to(repo_root)
+        if any(part in IGNORED_README_DIRS for part in relative.parts):
+            continue
+        readmes.append(readme)
+    return readmes
+
+
 def check_readme_publication_urls(root: Path, base: str) -> list[str]:
     site_url = os.environ.get("SITE_URL", "https://lipen.github.io").rstrip("/")
     prefix = site_url + (base if base != "/" else "/")
     repo_root = root.parent.parent if root.name == "dist" else root
     problems: list[str] = []
-    for name in ("README.md", "README.ru.md"):
-        readme = repo_root / name
-        if not readme.is_file():
-            continue
+    for readme in publication_readmes(repo_root):
+        display = readme.relative_to(repo_root)
         text = readme.read_text(encoding="utf-8")
         for url in sorted(set(re.findall(r"https?://[^\s)>\]\"']+", text))):
             if not url.startswith(prefix):
@@ -126,7 +148,29 @@ def check_readme_publication_urls(root: Path, base: str) -> list[str]:
             if resolved.is_dir():
                 resolved = resolved / "index.html"
             if not resolved.exists():
-                problems.append(f"{name}: missing published URL {url}")
+                problems.append(f"{display}: missing published URL {url}")
+                continue
+            if resolved.suffix == ".html" and 'http-equiv="refresh"' in resolved.read_text(encoding="utf-8"):
+                problems.append(f"{display}: published URL uses a legacy redirect {url}")
+    return problems
+
+
+def check_schema_ids(root: Path, base: str) -> list[str]:
+    site_url = os.environ.get("SITE_URL", "https://lipen.github.io").rstrip("/")
+    prefix = site_url + (base if base != "/" else "/")
+    repo_root = root.parent.parent if root.name == "dist" else root
+    schemas = repo_root / "website" / "assets" / "schemas"
+    if not schemas.is_dir():
+        return []
+    problems: list[str] = []
+    for schema in sorted(schemas.glob("*.json")):
+        schema_id = json.loads(schema.read_text(encoding="utf-8")).get("$id")
+        if not isinstance(schema_id, str) or not schema_id.startswith(prefix):
+            continue
+        path = unquote(urlsplit(schema_id).path)
+        relative = path[len(base):] if base != "/" and path.startswith(base) else path.lstrip("/")
+        if not (root / relative).is_file():
+            problems.append(f"schema {schema.name}: $id is not served {schema_id}")
     return problems
 
 
@@ -150,6 +194,7 @@ def main(argv: list[str]) -> int:
     base = configured_base(root)
     problems = list(missing)
     problems += check_readme_publication_urls(root, base)
+    problems += check_schema_ids(root, base)
     id_cache: dict[Path, set[str]] = {}
     for page in pages:
         problems += check_page(root, page, base, id_cache)

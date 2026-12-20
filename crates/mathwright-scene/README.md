@@ -31,4 +31,4 @@ JSON serialization is available for golden tests and debugging.
 Deserialization validates schema invariants and upgrades version 1 payloads on decode.
 Disable the default `serde` feature when only in-memory Scene types are needed.
 
-See the [Scene format reference](https://lipen.github.io/mathwright/reference/scene-format/).
+See the [Scene format reference](https://lipen.github.io/mathwright/docs/reference/scene-format/).

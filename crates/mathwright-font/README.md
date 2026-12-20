@@ -31,4 +31,4 @@ fonts.set_default_math_font(id)?;
 Register a text font with `register_text_font` to shape `\text{}` runs in prose fonts such as Noto Sans or a CJK face.
 The font set fingerprint covers registered bytes, names and default selections so layout caches invalidate automatically.
 
-See [math fonts and layout](https://lipen.github.io/mathwright/explanation/math-fonts-and-layout/) and [verify font subsets](https://lipen.github.io/mathwright/how-to/verify-font-subsets/).
+See [math fonts and layout](https://lipen.github.io/mathwright/docs/explanation/math-fonts-and-layout/) and [verify font subsets](https://lipen.github.io/mathwright/docs/how-to/verify-font-subsets/).

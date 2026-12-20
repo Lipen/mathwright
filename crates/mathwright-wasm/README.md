@@ -20,4 +20,4 @@ const svg = engine.renderSvg("\\frac{a+b}{c}", { display: true, format: "tex" },
 
 The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScript declarations and this README.
 It has no native binaries and no platform dependencies.
-See [render on the web](https://lipen.github.io/mathwright/how-to/render-on-the-web/) for browser setup and size gates.
+See [render on the web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) for browser setup and size gates.
