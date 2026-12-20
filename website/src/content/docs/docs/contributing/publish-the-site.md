@@ -44,16 +44,20 @@ npm run preview
 
 ## Deploy job steps
 
-The `docs` job waits for the WASM build and then:
+The `docs` job waits for the lightweight `wasm-pkg` build and then:
 
 1. Checks out the repository and installs Node.js 24.
-2. Downloads the `wasm-pkg` artifact produced by the WASM job into `crates/mathwright-wasm/pkg`.
+2. Downloads the `wasm-pkg` artifact produced by the `wasm-pkg` job into `crates/mathwright-wasm/pkg`.
 3. Installs website dependencies and Playwright Chromium.
 4. Stamps `SITE_URL` and `SITE_BASE` from `GITHUB_REPOSITORY`.
 5. Runs `npm run check`, `npm run build`, `tools/check_site_links.py` and browser checks.
 6. Uploads `website/dist/` as the `mathwright-docs` artifact.
 
-The `deploy` job waits for the existing lint, test, FFI, golden, PDF, docs, viewer, OHOS, WASM, Node and scene-hash jobs, downloads `mathwright-docs`, uploads it with `actions/upload-pages-artifact` and deploys with `actions/deploy-pages` inside the `github-pages` environment.
+The `deploy` job waits for the fast `lint`, `test`, `golden` and `docs` jobs, downloads `mathwright-docs`, uploads it with `actions/upload-pages-artifact` and deploys with `actions/deploy-pages` inside the `github-pages` environment.
+
+Push and pull-request CI stays fast: formatting, clippy, Linux tests, golden checks, the lightweight WASM package, documentation checks and deployment on `master`.
+Cross-OS tests, C ABI smoke, JVM, Apple, Android emulator, PDF, viewer, OpenHarmony, Node, full WASM smoke, mutation, fuzz smoke, Miri and Kani live in `.github/workflows/nightly.yml`, which runs on schedule and on manual dispatch.
+Rust jobs share `.github/actions/rust-cache`: `Swatinem/rust-cache@v2` with `cache-on-failure: true`, master-only cache saves and sccache for native jobs so PRs reuse master caches instead of thrashing the repository cache budget.
 
 The `pages` concurrency group keeps deployments serialized, while the workflow-level concurrency group cancels superseded runs on the same ref.
 

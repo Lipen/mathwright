@@ -1,6 +1,7 @@
 name: CI
 
-# Pull requests and non-master dispatches run CI checks only, while master pushes and dispatches deploy Pages.
+# Fast feedback on pushes and pull requests, plus Pages deployment on master.
+# Heavy platform, packaging and formal verification jobs live in nightly.yml.
 on:
   push:
     branches: [master]
@@ -17,23 +18,29 @@ env:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - uses: ./.github/actions/rust-cache
+        with:
+          workspaces: |
+            . -> target
+            fuzz -> target
       - name: Format
         run: |
           cargo fmt --all -- --check
           cargo fmt --manifest-path verification/kani/Cargo.toml -- --check
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Backend-independent facade and agent check
         run: |
           cargo check --locked -p mathwright --no-default-features
           cargo check --locked -p mathwright-agent --no-default-features
       - name: Docs
-        run: cargo doc --no-deps
+        run: cargo doc --locked --no-deps
       - name: Static guards
         run: |
           python3 tools/check-layout-determinism.py
@@ -42,199 +49,59 @@ jobs:
         run: bash tools/check-fuzz-targets.sh
 
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        rust: [stable, "1.88.0"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ matrix.rust }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/rust-cache
       - name: Test
         run: cargo test --locked
 
-  ffi:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build C ABI library
-        run: cargo build --locked -p mathwright-ffi
-      - name: Verify generated header
-        run: git diff --exit-code include/mathwright.h crates/mathwright-ffi/include/mathwright.h
-      - name: Check Swift host surface
-        run: python3 tools/check_swift_surface.py
-      - name: Compile C smoke
-        run: |
-          cc -std=gnu11 -Wall -Wextra -I include ffi-tests/main.c \
-            -L target/debug -lmathwright_ffi -Wl,-rpath,"$PWD/target/debug" \
-            -lm -ldl -lpthread -o ffi-smoke
-      - name: Run C smoke
-        run: ./ffi-smoke fonts/latinmodern-math.otf
-
-  jvm:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '22'
-          cache: gradle
-      - name: Build C ABI library
-        run: cargo build --locked -p mathwright-ffi
-      - name: Check JVM host and C ABI surface
-        if: runner.os == 'Linux'
-        run: python3 tools/check_jvm_surface.py
-      - name: JVM smoke tests and JAR packaging
-        working-directory: java
-        shell: bash
-        run: ./gradlew check jar --no-daemon --console=plain
-
-  apple:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-15-intel
-            arch: x86_64
-          - os: macos-15
-            arch: arm64
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Add Apple Rust targets
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
-      - name: Check Swift host surface
-        run: python3 tools/check_swift_surface.py
-      - name: Build XCFramework
-        run: bash apple/scripts/build-xcframework.sh
-      - name: Swift tests
-        working-directory: apple
-        run: swift test
-      - name: Build iOS device slice
-        if: matrix.arch == 'arm64'
-        working-directory: apple
-        run: xcodebuild -scheme Mathwright -destination 'generic/platform=iOS' -derivedDataPath .build/ios-device CODE_SIGNING_ALLOWED=NO build
-      - name: Build iOS simulator slice
-        if: matrix.arch == 'arm64'
-        working-directory: apple
-        run: xcodebuild -scheme Mathwright -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-simulator CODE_SIGNING_ALLOWED=NO build
-      - name: Package Swift artifact
-        if: matrix.arch == 'arm64'
-        env:
-          MATHWRIGHT_APPLE_SKIP_BUILD: "1"
-        run: bash apple/scripts/package.sh
-      - uses: actions/upload-artifact@v7
-        if: matrix.arch == 'arm64'
-        with:
-          name: mathwright-apple
-          path: dist/mathwright-apple-*.zip
-
-
-  android:
-    runs-on: ubuntu-latest
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android, x86_64-linux-android
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-      - name: Install Android SDK packages
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-        run: |
-          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -1)"
-          test -x "$sdkmanager"
-          yes | "$sdkmanager" --licenses >/dev/null
-          "$sdkmanager" --install \
-            "platforms;android-36" "build-tools;36.0.0" "platform-tools" \
-            "ndk;27.3.13750724"
-      - name: Check Android host and C ABI surface
-        run: python3 tools/check_android_surface.py
-      - name: Android unit tests and AAR packaging
-        working-directory: android
-        shell: bash
-        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar --no-daemon --console=plain
-      - name: Verify AAR contents and native symbols
-        run: python3 tools/check_android_aar.py
-      - name: Build demo application against the AAR
-        working-directory: android-demo
-        shell: bash
-        run: ./gradlew assembleDebug --no-daemon --console=plain
-      - name: Instrumented Android smoke on emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          profile: pixel_6
-          cores: 4
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          disable-animations: true
-          script: |
-            cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain
-            cd android-demo && ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mathwright-android-aar
-          path: android/mathwright/build/outputs/aar/*-release.aar
-          if-no-files-found: error
-
   golden:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/rust-cache
       - name: Golden snapshots
         run: cargo run --locked -p mathwright-cli -- golden
       - name: Corpus
         run: cargo run --locked -p mathwright-cli -- corpus --parallel
-      - name: HTML contact sheet
-        run: cargo run --locked -p mathwright-cli -- report --out /tmp/mathwright-report.html --limit 24
       - name: Agent documentation examples
         run: |
           cargo build --locked -q -p mathwright-cli
           python3 tools/check_agent_examples.py target/debug/mathwright
 
-  pdf:
+  wasm-pkg:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: z
+      CARGO_PROFILE_RELEASE_LTO: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install PDF validators
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y qpdf poppler-utils
-      - name: PDF backend tests
-        run: cargo test --locked -p mathwright-pdf
-      - name: CLI PDF smoke
-        run: |
-          cargo run --locked -q -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2}' \
-            --display --size 32 --pdf /tmp/formula.pdf
-          qpdf --check /tmp/formula.pdf
-          pdfinfo /tmp/formula.pdf | grep -q 'Pages:           1'
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: ./.github/actions/rust-cache
+        with:
+          sccache: "false"
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Build web package
+        run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wasm-pkg
+          path: crates/mathwright-wasm/pkg
+          if-no-files-found: error
 
   docs:
-    needs: wasm
+    needs: wasm-pkg
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -281,187 +148,9 @@ jobs:
           name: mathwright-docs
           path: website/dist
 
-  viewer:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - name: Install GUI build headers
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev
-      - name: Check desktop viewer
-        run: cargo check --locked -p mathwright-viewer --all-targets
-      - name: Clippy desktop viewer
-        run: cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
-
-  ohos:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-unknown-linux-ohos, x86_64-unknown-linux-ohos
-      - name: Cache cargo-ohos
-        id: cargo-ohos-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cargo/bin/cargo-ohos
-          key: cargo-ohos-0.3.7-${{ runner.os }}
-      - name: Install cargo-ohos
-        if: steps.cargo-ohos-cache.outputs.cache-hit != 'true'
-        run: cargo install cargo-ohos --version 0.3.7 --locked
-      - name: Cache OpenHarmony SDK
-        id: ohos-sdk-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/cargo-ohos/ohos-sdk
-          key: ohos-sdk-api20-native-toolchains-v1
-      - name: Install OpenHarmony SDK
-        if: steps.ohos-sdk-cache.outputs.cache-hit != 'true'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: cargo ohos init sdk --api 20 --components native,toolchains
-      - name: Cross clippy
-        run: cargo ohos clippy --target aarch64-unknown-linux-ohos -p mathwright-ohos -- -D warnings
-      - name: Cross build arm64
-        run: cargo ohos build --release -p mathwright-ohos --target aarch64-unknown-linux-ohos
-      - name: Cross build x86_64
-        run: cargo ohos build --release -p mathwright-ohos --target x86_64-unknown-linux-ohos
-      - name: Verify module symbol
-        run: nm -D target/aarch64-unknown-linux-ohos/release/libmathwright_ohos.so | grep -q napi_register_module_v1
-      - name: Package HAR
-        run: |
-          sdk=$(cargo ohos env --target aarch64-unknown-linux-ohos 2>/dev/null | sed -n '/^{/,$p' | jq -r '.env.CARGO_OHOS_SDK_NATIVE')
-          OHOS_SDK_NATIVE="$sdk" bash ohos-demo/tools/build-ohos.sh
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mathwright-ohos-har
-          path: dist/mathwright-ohos.har
-
-  wasm:
-    runs-on: ubuntu-latest
-    env:
-      CARGO_PROFILE_RELEASE_OPT_LEVEL: z
-      CARGO_PROFILE_RELEASE_LTO: "true"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - uses: browser-actions/setup-chrome@v2
-        with:
-          chrome-version: stable
-          install-chromedriver: true
-      - name: Install wasm-pack
-        run: cargo install wasm-pack --locked
-      - name: Build web package
-        run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
-      - name: Stage npm wasm package
-        run: |
-          node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
-          node tools/check-npm-stage.mjs --wasm target/npm/wasm
-          node tools/check-npm-pack.mjs target/npm/wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,package.json
-      - name: Size gate
-        run: |
-          raw=$(stat -c%s crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm)
-          gz=$(gzip -c crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm | wc -c)
-          echo "raw=$raw gzip=$gz"
-          test "$raw" -le 2621440
-          test "$gz" -le 921600
-      - name: Upload WASM package
-        uses: actions/upload-artifact@v7
-        with:
-          name: wasm-pkg
-          path: crates/mathwright-wasm/pkg
-          if-no-files-found: error
-      - name: Browser smoke
-        run: wasm-pack test --headless --chrome --release crates/mathwright-wasm
-      - name: Build Node.js WASM package
-        run: wasm-pack build crates/mathwright-wasm --target nodejs --release --out-dir pkg-node
-      - name: Node.js WASM smoke
-        run: node crates/mathwright-wasm/node-smoke.cjs crates/mathwright-wasm/pkg-node fonts/latinmodern-math.otf
-      - name: Playground syntax
-        run: node --check web-demo/demo.mjs
-
-  scene-hash:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Native scene hash
-        run: |
-          native=$(cargo run --locked -q -p mathwright-cli -- golden --hash)
-          echo "native=$native"
-          echo "NATIVE_HASH=$native" >> "$GITHUB_ENV"
-      - name: Install aarch64 cross tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu qemu-user
-          rustup target add aarch64-unknown-linux-gnu
-      - name: Cross build and qemu hash
-        run: |
-          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
-            cargo build --locked --release -p mathwright-cli --target aarch64-unknown-linux-gnu
-          cross=$(qemu-aarch64 -L /usr/aarch64-linux-gnu \
-            target/aarch64-unknown-linux-gnu/release/mathwright golden --hash)
-          echo "cross=$cross"
-          test "$cross" = "$NATIVE_HASH"
-      - uses: bytecodealliance/actions/wasmtime/setup@v1
-      - name: WASI build and wasmtime hash
-        run: |
-          rustup target add wasm32-wasip1
-          cargo build --locked --release -p mathwright-cli --target wasm32-wasip1
-          wasi=$(wasmtime --dir . target/wasm32-wasip1/release/mathwright.wasm golden --hash)
-          echo "wasi=$wasi"
-          test "$wasi" = "$NATIVE_HASH"
-
-  node:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: crates/mathwright-node/package-lock.json
-      - name: Install Node dependencies
-        working-directory: crates/mathwright-node
-        run: npm ci --no-audit --no-fund
-      - name: Build Node addon
-        working-directory: crates/mathwright-node
-        run: npm run build
-      - name: Guard TypeScript declarations
-        run: node tools/check-node-dts.mjs
-      - name: Node smoke
-        run: node crates/mathwright-node/test/smoke.cjs crates/mathwright-node/mathwright.linux-x64-gnu.node fonts/latinmodern-math.otf
-      - name: Check bridge surface and npm metadata
-        run: |
-          sh tools/check-bridge-surface.sh
-          node tools/check-npm.mjs
-      - name: Stage npm packages
-        run: |
-          node tools/stage-npm.mjs core target/npm/core --release
-          node tools/stage-npm.mjs platform linux-x64-gnu crates/mathwright-node/mathwright.linux-x64-gnu.node target/npm/linux-x64-gnu
-          node tools/check-npm-stage.mjs --core target/npm/core --platform linux-x64-gnu=target/npm/linux-x64-gnu
-      - name: npm pack dry-run
-        run: |
-          node tools/check-npm-pack.mjs crates/mathwright-node index.js,index.d.ts,binding.cjs,README.md,package.json
-          node tools/check-npm-pack.mjs target/npm/core index.js,index.d.ts,binding.cjs,README.md,package.json
-          node tools/check-npm-pack.mjs target/npm/linux-x64-gnu index.node,package.json
-          node tools/check-npm-pack.mjs packaging/npm-bridge index.js,index.d.ts,README.md,package.json
-      - name: Node package syntax
-        run: node --check crates/mathwright-node/index.js
-
   deploy:
     if: github.ref == 'refs/heads/master'
-    needs: [lint, test, ffi, jvm, apple, android, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
+    needs: [lint, test, golden, docs]
     runs-on: ubuntu-latest
     permissions:
       contents: read

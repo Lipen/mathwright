@@ -19,9 +19,14 @@ const repoRoot = path.resolve(process.cwd(), "..");
 const cargoToml = fs.readFileSync(path.join(repoRoot, "Cargo.toml"), "utf8");
 const version = cargoToml.match(/^version\s*=\s*"([^"]+)"/m)?.[1] ?? "0.2.0";
 const staticFormula = fs.readFileSync(path.join(repoRoot, "website", "assets", "examples", "quadratic-v2.svg"), "utf8");
-const specimenSvgs = ["quadratic-v2.svg", "matrix-v2.svg", "integral-v2.svg"].map((file) =>
-  fs.readFileSync(path.join(repoRoot, "website", "assets", "examples", file), "utf8"),
-);
+const specimenSvgs = [
+  "quadratic-v2.svg",
+  "matrix-v2.svg",
+  "integral-v2.svg",
+  "limit-v2.svg",
+  "sum-v2.svg",
+  "styles-v2.svg",
+].map((file) => fs.readFileSync(path.join(repoRoot, "website", "assets", "examples", file), "utf8"));
 
 const defaults = {
   tex: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
@@ -171,7 +176,7 @@ const copy = ru
         },
       ],
       specimensTitle: "Результат работы движка.",
-      specimensLead: "Формулы из корпуса репозитория встроены прямо в страницу и не зависят от загрузки картинок.",
+      specimensLead: "Шесть примеров из корпуса встроены прямо в страницу: они переключаются сами и открываются в Playground по клику.",
       specimens: [
         {
           title: "Дробь и корень",
@@ -188,10 +193,25 @@ const copy = ru
           body: "Пределы, дробь и интервалы рассчитываются за один проход вёрстки и попадают в ту же Scene.",
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
         },
+        {
+          title: "Предел",
+          body: "Оператор предела, дробь и интервалы берутся из MATH-таблицы шрифта без ручных отступов.",
+          source: "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1",
+        },
+        {
+          title: "Сумма",
+          body: "Большой оператор, пределы и дробь выравниваются в одной Scene с ровным вертикальным ритмом.",
+          source: "\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}",
+        },
+        {
+          title: "Стили",
+          body: "Математические алфавиты, стрелки и акценты сохраняют семантические роли в MathML.",
+          source: "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\widehat{f} = \\vec{v}",
+        },
       ],
       specimensMore: "Все примеры и поверхности",
-      pipelineTitle: "Три границы, одна Scene.",
-      pipelineLead: "Смысл, геометрия и пиксели не смешиваются на всём пути от формулы до картинки.",
+      pipelineTitle: "Одна формула, три ясных шага.",
+      pipelineLead: "Разобрать, собрать, показать: так строка превращается в дерево, затем в Scene и наконец в готовую картинку.",
       quickTitle: "Начните там, где удобно.",
       quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов. Выберите артефакт в таблице платформ выше или начните с примеров ниже.",
       quickDocs: "Первая формула",
@@ -370,7 +390,7 @@ const copy = ru
         },
       ],
       specimensTitle: "Rendered by the engine.",
-      specimensLead: "Real output from the repository corpus. Formulas are inlined so they never depend on image loading.",
+      specimensLead: "Six repository examples live inline, cycle through a quiet spotlight and open in the Playground on click.",
       specimens: [
         {
           title: "Fraction and radical",
@@ -384,13 +404,28 @@ const copy = ru
         },
         {
           title: "Integral with limits",
-          body: "Limits, fractions and spacing come from one layout pass and land in the same deterministic Scene.",
+          body: "Limits, fractions and intervals come from one layout pass and land in the same deterministic Scene.",
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+        },
+        {
+          title: "Limit",
+          body: "The limit operator, fraction and spacing come from the font's MATH table instead of hand-tuned offsets.",
+          source: "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1",
+        },
+        {
+          title: "Sum",
+          body: "The large operator, limits and fraction align in one Scene with a balanced vertical rhythm.",
+          source: "\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}",
+        },
+        {
+          title: "Styles",
+          body: "Mathematical alphabets, arrows and accents keep their semantic roles in MathML.",
+          source: "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\widehat{f} = \\vec{v}",
         },
       ],
       specimensMore: "All examples and surfaces",
-      pipelineTitle: "Three boundaries, one Scene.",
-      pipelineLead: "Meaning, geometry and pixels stay separate from formula to final output.",
+      pipelineTitle: "One formula, three clear steps.",
+      pipelineLead: "Parse, lay out, paint: follow one line of text as it becomes a tree, then a Scene and finally every ready output.",
       quickTitle: "Start where you work.",
       quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup. Pick an artifact in the platform grid above or start with the examples below.",
       quickDocs: "First formula",
@@ -490,8 +525,13 @@ const specimenHref = (source: string) =>
         </div>
       </div>
       <div class="mw-columns">
-        {copy.core.map((item) => (
-          <a class="mw-column" href={item.link}>
+        {copy.core.map((item, index) => (
+          <a
+            class="mw-column"
+            href={item.link}
+            data-reveal
+            style={`--reveal-delay: ${index * 60}ms`}
+          >
             <span class="mw-column__num">{item.num}</span>
             <h3>{item.title}</h3>
             <p>{item.body}</p>
@@ -514,8 +554,13 @@ const specimenHref = (source: string) =>
         </div>
       </div>
       <div class="mw-platforms">
-        {copy.platformGroups.map((group) => (
-          <div class="mw-platform-group" data-platform-group={group.id}>
+        {copy.platformGroups.map((group, index) => (
+          <div
+            class="mw-platform-group"
+            data-platform-group={group.id}
+            data-reveal
+            style={`--reveal-delay: ${index * 70}ms`}
+          >
             <h3>{group.title}</h3>
             <div class="mw-platform-list">
               {group.items.map((item) => (
@@ -543,9 +588,16 @@ const specimenHref = (source: string) =>
           <p class="mw-section__lead">{copy.specimensLead}</p>
         </div>
       </div>
-      <div class="mw-specimens">
+      <div class="mw-specimens" data-specimen-gallery>
         {copy.specimens.map((item, index) => (
-          <a class="mw-specimen" href={specimenHref(item.source)} aria-label={item.title}>
+          <a
+            class:list={["mw-specimen", { "is-active": index === 0 }]}
+            href={specimenHref(item.source)}
+            aria-label={item.title}
+            data-specimen={index}
+            data-reveal
+            style={`--reveal-delay: ${index * 60}ms`}
+          >
             <div class="mw-specimen__stage mw-formula-render" set:html={specimenSvgs[index]}></div>
             <div class="mw-specimen__body">
               <h3>{item.title}</h3>
@@ -746,4 +798,68 @@ const specimenHref = (source: string) =>
 
     updateLink();
   }
+</script>
+
+<script>
+  const SPECIMEN_INTERVAL = 3600;
+  document.querySelectorAll<HTMLElement>("[data-specimen-gallery]").forEach((gallery) => {
+    if (gallery.dataset.bound === "1") return;
+    gallery.dataset.bound = "1";
+    const cards = Array.from(gallery.querySelectorAll<HTMLElement>("[data-specimen]"));
+    if (!cards.length) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let active = Math.max(0, cards.findIndex((card) => card.classList.contains("is-active")));
+    let hovering = false;
+    let focusWithin = false;
+    let timer = 0;
+
+    const render = (index: number) => {
+      active = (index + cards.length) % cards.length;
+      cards.forEach((card, cardIndex) => {
+        card.classList.toggle("is-active", cardIndex === active);
+      });
+    };
+    const canAutoPlay = () => !hovering && !focusWithin && !reducedMotion.matches && !document.hidden;
+    const syncPlayback = () => {
+      if (timer) window.clearInterval(timer);
+      timer = 0;
+      const allowed = canAutoPlay();
+      gallery.classList.toggle("is-paused", !allowed);
+      if (!allowed) return;
+      timer = window.setInterval(() => {
+        if (canAutoPlay()) render(active + 1);
+      }, SPECIMEN_INTERVAL);
+    };
+
+    gallery.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      hovering = true;
+      syncPlayback();
+    });
+    gallery.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      hovering = false;
+      syncPlayback();
+    });
+    cards.forEach((card, index) => {
+      card.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "touch") return;
+        hovering = true;
+        render(index);
+        syncPlayback();
+      });
+      card.addEventListener("focus", () => {
+        focusWithin = true;
+        render(index);
+        syncPlayback();
+      });
+      card.addEventListener("blur", () => {
+        focusWithin = false;
+        syncPlayback();
+      });
+    });
+    document.addEventListener("visibilitychange", syncPlayback);
+    reducedMotion.addEventListener("change", syncPlayback);
+    syncPlayback();
+  });
 </script>

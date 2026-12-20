@@ -150,8 +150,12 @@ try {
       platformHrefs: Array.from(document.querySelectorAll("#platforms .mw-platform")).map((a) => a.getAttribute("href")),
       sectionOrder: Array.from(document.querySelectorAll("main > section[id]")).map((section) => section.id),
       heroFormats: Array.from(document.querySelectorAll(".mw-format-switch button")).map((button) => button.textContent?.trim()),
+      specimens: document.querySelectorAll("[data-specimen-gallery] [data-specimen]").length,
+      activeSpecimens: document.querySelectorAll("[data-specimen-gallery] .mw-specimen.is-active").length,
     }));
     assert.equal(header.brand, "Mathwright");
+    assert.equal(header.specimens, 6, "specimen gallery should show six examples");
+    assert.equal(header.activeSpecimens, 1, "specimen spotlight should start on one card");
     assert.deepEqual(header.heroFormats, ["TeX", "Typst"]);
     assert.deepEqual(header.nav, ["Home", "Docs", "Examples", "Playground"]);
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
@@ -189,6 +193,7 @@ try {
       })),
     );
     assert.ok(pipelineBlocks.every((block) => block.summary.length >= 40 && block.tags >= 4), "pipeline blocks must have substantive summaries and tags");
+    assert.equal(await page.locator(".mw-flow__visual").count(), 3, "every pipeline stage should have an animated visual");
     const initialDetail = await page.locator(".mw-flow__details").boundingBox();
     assert.ok(initialDetail, "pipeline detail panel missing");
     for (const index of [0, 1, 2]) {
@@ -217,10 +222,12 @@ try {
           panel.querySelectorAll(".astro-code span[style*='color']").length,
         ]),
       );
-      return { labels, highlights };
+      const progress = document.querySelectorAll("#quick-tabs .mw-code__progress").length;
+      return { labels, highlights, progress };
     });
     assert.deepEqual(quickTabs.labels, ["CLI", "Rust", "Browser"]);
     assert.ok(quickTabs.highlights.cli > 0 && quickTabs.highlights.rust > 0 && quickTabs.highlights.browser > 0, "all quick-start tabs must be syntax highlighted");
+    assert.equal(quickTabs.progress, 3, "every quick-start tab should expose a cycle progress line");
     await page.click("#quick-tabs-tab-rust");
     await page.waitForFunction(() => !document.querySelector("#quick-tabs-panel-rust")?.hasAttribute("hidden"));
     await assertNoOverflow(page, "/");

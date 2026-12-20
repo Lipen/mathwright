@@ -33,19 +33,24 @@ const { id, label, items, note } = Astro.props;
         tabindex={index === 0 ? 0 : -1}
         data-code-tab={item.id}
       >
-        {item.label}
+        <span class="mw-code__tab-label">{item.label}</span>
+        <span class="mw-code__progress" aria-hidden="true"></span>
       </button>
     ))}
   </div>
   {items.map((item, index) => (
     <div
+      class="mw-code__panel"
       role="tabpanel"
       id={`${id}-panel-${item.id}`}
       aria-labelledby={`${id}-tab-${item.id}`}
       data-code-panel={item.id}
       hidden={index !== 0}
     >
-      <Code code={item.code} lang={(item.lang ?? "text") as CodeLanguage} theme="github-dark" />
+      <div class="mw-code__body">
+        <Code code={item.code} lang={(item.lang ?? "text") as CodeLanguage} theme="github-dark" />
+        <span class="mw-code__caret" aria-hidden="true"></span>
+      </div>
       {item.note && <div class="mw-code__note">{item.note}</div>}
     </div>
   ))}
@@ -58,6 +63,22 @@ const { id, label, items, note } = Astro.props;
     group.dataset.bound = "1";
     const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-code-tab]"));
     const panels = Array.from(group.querySelectorAll<HTMLElement>("[data-code-panel]"));
+    const CYCLE_MS = 6200;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let hovering = false;
+    let focusWithin = false;
+    let timer = 0;
+    group.style.setProperty("--code-cycle", `${CYCLE_MS}ms`);
+
+    const restartProgress = () => {
+      const progress = group.querySelector<HTMLElement>(
+        '.mw-code__tab[aria-selected="true"] .mw-code__progress',
+      );
+      if (!progress) return;
+      progress.style.animation = "none";
+      void progress.offsetWidth;
+      progress.style.animation = "";
+    };
 
     const select = (id: string, focus = false) => {
       tabs.forEach((tab) => {
@@ -69,10 +90,51 @@ const { id, label, items, note } = Astro.props;
       panels.forEach((panel) => {
         panel.hidden = panel.dataset.codePanel !== id;
       });
+      restartProgress();
     };
 
+    const canAutoPlay = () => !hovering && !focusWithin && !reducedMotion.matches && !document.hidden;
+    const stopTimer = () => {
+      if (timer) window.clearInterval(timer);
+      timer = 0;
+    };
+    const syncPlayback = () => {
+      stopTimer();
+      const allowed = canAutoPlay();
+      group.classList.toggle("is-paused", !allowed);
+      if (!allowed) return;
+      restartProgress();
+      timer = window.setInterval(() => {
+        if (!canAutoPlay()) return;
+        const current = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+        const next = tabs[(current + 1) % tabs.length];
+        if (next) select(next.dataset.codeTab ?? "");
+      }, CYCLE_MS);
+    };
+
+    group.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      hovering = true;
+      syncPlayback();
+    });
+    group.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      hovering = false;
+      syncPlayback();
+    });
+    group.addEventListener("focusin", () => {
+      focusWithin = true;
+      syncPlayback();
+    });
+    group.addEventListener("focusout", () => {
+      focusWithin = false;
+      syncPlayback();
+    });
+    document.addEventListener("visibilitychange", syncPlayback);
+    reducedMotion.addEventListener("change", syncPlayback);
+
     tabs.forEach((tab, index) => {
-      tab.addEventListener("click", () => select(tab.dataset.codeTab ?? ""));
+      tab.addEventListener("click", () => select(tab.dataset.codeTab ?? "", true));
       tab.addEventListener("keydown", (event) => {
         if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
         event.preventDefault();
@@ -84,5 +146,7 @@ const { id, label, items, note } = Astro.props;
         select(tabs[next].dataset.codeTab ?? "", true);
       });
     });
+
+    syncPlayback();
   });
 </script>

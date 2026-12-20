@@ -1,0 +1,37 @@
+name: Rust cache and sccache
+description: Restore Cargo build caches and optionally enable sccache with the GitHub Actions cache backend.
+
+inputs:
+  key:
+    description: Extra cache key suffix.
+    required: false
+    default: ""
+  workspaces:
+    description: Workspace-to-target mapping for Swatinem/rust-cache.
+    required: false
+    default: ". -> target"
+  sccache:
+    description: Enable sccache for native Rust jobs.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Install sccache
+      if: ${{ inputs.sccache == 'true' }}
+      uses: mozilla-actions/sccache-action@v0.0.11
+    - name: Enable sccache
+      if: ${{ inputs.sccache == 'true' }}
+      shell: bash
+      run: |
+        echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
+        echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+    - name: Restore Cargo caches
+      uses: Swatinem/rust-cache@v2
+      with:
+        cache-on-failure: true
+        cache-all-crates: true
+        save-if: ${{ github.ref == 'refs/heads/master' }}
+        key: ${{ inputs.key }}
+        workspaces: ${{ inputs.workspaces }}
