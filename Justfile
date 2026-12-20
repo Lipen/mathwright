@@ -142,7 +142,7 @@ docs-stage: web-build
 # Build the Zensical documentation site into site/.
 [group('docs')]
 docs-build: docs-stage
-    uvx --from 'zensical==0.1.7' zensical build --clean --strict
+    uv run zensical build --clean --strict
 
 # Build the documentation site and check assets and internal links.
 [group('docs')]
@@ -158,7 +158,7 @@ check-agent-examples:
 # Serve the documentation site on a free loopback port.
 [group('docs')]
 docs-serve: docs-stage
-    uvx --from 'zensical==0.1.7' zensical serve --dev-addr 127.0.0.1:0
+    uv run zensical serve --dev-addr 127.0.0.1:0
 
 # Run the desktop viewer.
 [group('desktop')]

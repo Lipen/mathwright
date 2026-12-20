@@ -14,7 +14,7 @@ Pass an explicit port with `just web-demo 8765` when needed.
 
 ```sh
 just web-stage
-uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
+uv run python -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 ```
 
 The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory, so `file://` URLs do not work.

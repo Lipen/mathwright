@@ -44,7 +44,7 @@ Pass an explicit port with `just docs-serve 8765` when needed.
 3. Download the `wasm-pkg` artifact produced by the `wasm` job into `crates/mathwright-wasm/pkg`.
 4. Stage the playground into `docs/assets/playground/` with `tools/stage_playground.sh`.
 5. Configure GitHub Pages with `actions/configure-pages`.
-6. Build the site with `uvx --from 'zensical==0.1.7' zensical build --clean --strict`.
+6. Build the site with `uv run zensical build --clean --strict`.
 7. Check links with `uv run python tools/check_site_links.py site`.
 8. Upload the `site` directory with `actions/upload-pages-artifact`.
 9. Deploy with `actions/deploy-pages` inside the `github-pages` environment.
