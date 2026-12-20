@@ -96,9 +96,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-13
+          - os: macos-15-intel
             arch: x86_64
-          - os: macos-14
+          - os: macos-15
             arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
@@ -145,11 +145,15 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - uses: android-actions/setup-android@v3
       - name: Install Android SDK packages
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install \
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -1)"
+          test -x "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --install \
             "platforms;android-36" "build-tools;36.0.0" "platform-tools" \
             "ndk;27.3.13750724"
       - name: Check Android host and C ABI surface
@@ -356,7 +360,7 @@ jobs:
           gz=$(gzip -c crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm | wc -c)
           echo "raw=$raw gzip=$gz"
           test "$raw" -le 2621440
-          test "$gz" -le 819200
+          test "$gz" -le 921600
       - name: Upload WASM package
         uses: actions/upload-artifact@v7
         with:

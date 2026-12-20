@@ -77,7 +77,7 @@ pdfinfo target/pdf-smoke.pdf
 just web-build
 ```
 
-`just web-build` соблюдает лимиты CI: 2,5 МиБ в сыром виде и 800 КиБ в gzip.
+`just web-build` соблюдает лимиты CI: 2,5 МиБ в сыром виде и 900 КиБ в gzip.
 WASM-класс можно проверить дымовым тестом под Node со сборкой под цель Node.js.
 
 ```sh

@@ -23,8 +23,8 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
-Проверка размера в CI требует не более 2.5 MiB в распакованном виде и не более 800 KiB в gzip.
-После wasm-opt размер составляет около 1.9 MiB без сжатия и меньше 770 KiB в gzip.
+Проверка размера в CI требует не более 2.5 MiB в распакованном виде и не более 900 KiB в gzip.
+После wasm-opt размер составляет менее 2,2 MiB без сжатия и менее 850 KiB в gzip.
 
 ## Инициализация и регистрация шрифта
 

@@ -23,8 +23,8 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
-The CI size gate requires raw size at most 2.5 MiB and gzip size at most 800 KiB.
-The measured size after wasm-opt is about 1.9 MiB raw and under 770 KiB gzip.
+The CI size gate requires raw size at most 2.5 MiB and gzip size at most 900 KiB.
+The measured size after wasm-opt is under 2.2 MiB raw and under 850 KiB gzip.
 
 ## Initialize and register a font
 

@@ -142,7 +142,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 ```
 
 `mathwright-wasm` exposes `MathwrightEngine` with font registration, layout, SVG, RGBA, PDF, MathML and Canvas commands.
-The browser bundle stays within the CI gate of 2.5 MiB raw and 800 KiB gzip.
+The browser bundle stays within the CI gate of 2.5 MiB raw and 900 KiB gzip.
 Open the [live Playground](https://lipen.github.io/mathwright/playground/) or run `just web-demo` locally.
 
 <a href="https://lipen.github.io/mathwright/playground/"><img src="https://lipen.github.io/mathwright/assets/readme/playground.png" alt="Mathwright Playground rendering a fraction and radical with SVG output selected" width="760"></a>

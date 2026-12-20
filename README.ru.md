@@ -142,7 +142,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 ```
 
 `mathwright-wasm` экспортирует `MathwrightEngine` с регистрацией шрифтов, вёрсткой, SVG, RGBA, PDF, MathML и командами Canvas.
-Браузерный бандл укладывается в CI-гейт 2.5 MiB raw и 800 KiB gzip.
+Браузерный бандл укладывается в CI-гейт 2.5 MiB raw и 900 KiB gzip.
 Откройте [живой Playground](https://lipen.github.io/mathwright/ru/playground/) или запустите `just web-demo` локально.
 
 <a href="https://lipen.github.io/mathwright/ru/playground/"><img src="https://lipen.github.io/mathwright/assets/readme/playground.png" alt="Playground Mathwright с отрендеренной дробью и корнем и выбранным SVG-выводом" width="760"></a>

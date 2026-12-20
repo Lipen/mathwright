@@ -1,2 +1,6 @@
 /java/gradlew text eol=lf
 /java/gradlew.bat text eol=crlf
+crates/mathwright-pdf/tests/golden/*.pdf binary
+crates/mathwright-raster/tests/golden/*.png binary
+crates/mathwright-svg/tests/golden/* -text
+crates/mathwright-render/tests/golden/* -text
