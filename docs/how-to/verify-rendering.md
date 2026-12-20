@@ -9,8 +9,8 @@ Use the full check once before a change is ready and run individual commands whi
 just check-all
 ```
 
-This runs formatting, clippy, workspace tests, rustdoc, `cargo deny`, viewer clippy and a PDF smoke test.
-The PDF smoke test runs `qpdf --check` when `qpdf` is installed.
+This runs formatting, clippy, facade checks, workspace tests, rustdoc, `cargo deny`, viewer clippy and a PDF smoke test.
+The PDF smoke test runs `qpdf --check` and checks that `pdfinfo` reports one page when those tools are installed.
 
 ## Run the core checks manually
 
