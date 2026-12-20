@@ -22,6 +22,47 @@ check:
     cargo test --locked
     cargo doc --locked --no-deps
     cargo deny check licenses bans sources
+    python3 tools/check-layout-determinism.py
+    python3 tools/check-unsafe-boundaries.py
+    bash tools/check-fuzz-targets.sh
+
+# Run static determinism and unsafe-boundary guards.
+[group('check')]
+static-guards:
+    python3 tools/check-layout-determinism.py
+    python3 tools/check-unsafe-boundaries.py
+
+# Compile all cargo-fuzz targets without running libFuzzer.
+[group('check')]
+fuzz-check:
+    bash tools/check-fuzz-targets.sh
+
+# Run the explicit-state engine lifecycle and cache model checker.
+[group('check')]
+model-check:
+    cargo test --locked -p mathwright-core --test handle_model
+
+# Run the quick cargo-mutants baseline.
+[group('check')]
+mutation-quick:
+    ./tools/run-mutation.sh quick
+
+# Run the scoped cargo-mutants suite for input, IR and core.
+[group('check')]
+mutation-full:
+    ./tools/run-mutation.sh full
+
+# Run selected pure contract tests under Miri.
+[group('check')]
+miri:
+    bash tools/check-miri.sh
+
+# Run Kani bounded proofs for IR, input limits and C ABI limit probing.
+[group('check')]
+kani:
+    cargo kani -p mathwright-ir
+    cargo kani -p mathwright-input
+    cargo kani --manifest-path verification/kani/Cargo.toml
 
 # Run the release preflight: standard checks, viewer clippy and PDF smoke.
 [group('check')]

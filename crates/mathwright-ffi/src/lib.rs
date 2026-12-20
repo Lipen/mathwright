@@ -27,6 +27,8 @@ use mathwright_svg::{SvgBackend, SvgOptions};
 
 #[cfg(feature = "jni")]
 mod android_jni;
+mod limit_probe;
+use limit_probe::{read_limit_u64, write_limit_u64};
 
 /// C ABI version.
 pub const MW_ABI_VERSION: u32 = 1;
@@ -83,7 +85,6 @@ fn invalid_argument(message: impl AsRef<str>) -> mw_status {
     set_last_error(&format!("invalid argument: {}", message.as_ref()));
     mw_status::MW_ERR_INVALID_ARGUMENT
 }
-
 fn guard_status(action: impl FnOnce() -> mw_status) -> mw_status {
     match std::panic::catch_unwind(AssertUnwindSafe(action)) {
         Ok(status) => status,
@@ -391,20 +392,6 @@ pub unsafe extern "C" fn mw_engine_clear_cache(engine: *mut mw_engine) -> mw_sta
         guard.clear_cache();
         mw_status::MW_OK
     })
-}
-
-fn read_limit_u64(base: *const u8, offset: usize, struct_size: usize) -> Option<u64> {
-    if struct_size >= offset + 8 {
-        Some(unsafe { ptr::read_unaligned(base.add(offset) as *const u64) })
-    } else {
-        None
-    }
-}
-
-fn write_limit_u64(base: *mut u8, offset: usize, value: u64) {
-    unsafe {
-        ptr::write_unaligned(base.add(offset) as *mut u64, value);
-    }
 }
 
 fn write_limits(base: *mut u8, struct_size: usize, limits: &Limits) {
@@ -1308,4 +1295,57 @@ pub unsafe extern "C" fn mw_abi_version() -> u32 {
 pub unsafe extern "C" fn mw_version_string() -> *const c_char {
     static VERSION: &[u8] = concat!(env!("CARGO_PKG_VERSION"), "\0").as_bytes();
     VERSION.as_ptr() as *const c_char
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::{mw_limits_t, read_limits, write_limits};
+    use mathwright_core::Limits;
+
+    fn buffer_with_struct_size(size: usize) -> [u8; std::mem::size_of::<mw_limits_t>()] {
+        let mut buffer = [0u8; std::mem::size_of::<mw_limits_t>()];
+        buffer[..std::mem::size_of::<usize>()].copy_from_slice(&size.to_ne_bytes());
+        buffer
+    }
+
+    #[test]
+    fn limits_struct_probing_roundtrips_full_and_prefix_sizes() {
+        let expected = Limits {
+            max_input_bytes: 17,
+            max_nodes: 33,
+            max_depth: 7,
+            max_pixels: 4096,
+            max_output_bytes: 1234,
+            max_cache_entries: 9,
+            ..Limits::default()
+        };
+
+        let mut full = buffer_with_struct_size(std::mem::size_of::<mw_limits_t>());
+        write_limits(full.as_mut_ptr(), full.len(), &expected);
+        assert_eq!(
+            read_limits(full.as_ptr() as *const mw_limits_t, &Limits::default())
+                .expect("full limits decode"),
+            expected
+        );
+
+        let prefix_size = std::mem::offset_of!(mw_limits_t, max_depth) + std::mem::size_of::<u64>();
+        let mut prefix = buffer_with_struct_size(prefix_size);
+        write_limits(prefix.as_mut_ptr(), prefix_size, &expected);
+        let original = Limits::default();
+        let decoded = read_limits(prefix.as_ptr() as *const mw_limits_t, &original)
+            .expect("prefix limits decode");
+        assert_eq!(decoded.max_input_bytes, expected.max_input_bytes);
+        assert_eq!(decoded.max_scene_items, expected.max_scene_items);
+        assert_eq!(decoded.max_recursion_depth, expected.max_recursion_depth);
+        assert_eq!(decoded.max_cache_entries, original.max_cache_entries);
+    }
+
+    #[test]
+    fn limits_struct_rejects_tiny_size() {
+        let mut buffer = buffer_with_struct_size(std::mem::size_of::<usize>() - 1);
+        buffer[..std::mem::size_of::<usize>()]
+            .copy_from_slice(&(std::mem::size_of::<usize>() - 1).to_ne_bytes());
+        assert!(read_limits(buffer.as_ptr() as *const mw_limits_t, &Limits::default()).is_err());
+    }
 }

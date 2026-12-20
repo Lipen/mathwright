@@ -1,0 +1,77 @@
+name: Nightly verification
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-mutants
+        run: cargo install cargo-mutants --locked
+      - name: Run scoped mutation baseline
+        run: ./tools/run-mutation.sh full
+
+  fuzz-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Compile fuzz targets
+        run: ./tools/check-fuzz-targets.sh
+      - name: Run bounded fuzz smoke
+        run: |
+          for target in \
+            fuzz_parse_tex \
+            fuzz_parse_omml \
+            fuzz_parse_mathml \
+            fuzz_parse_typst_math \
+            fuzz_layout \
+            fuzz_layout_ir \
+            fuzz_mathml_roundtrip; do
+            echo "fuzzing $target"
+            cargo +nightly fuzz run "$target" -- -runs=300 -max_len=4096
+          done
+
+  miri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install nightly Miri
+        run: |
+          rustup toolchain install nightly --profile minimal --component miri,rust-src
+          rustup default nightly
+      - name: Run selected contract tests under Miri
+        run: ./tools/check-miri.sh
+
+  kani:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Kani
+        run: |
+          cargo install --locked kani-verifier
+          cargo kani setup
+      - name: Run bounded proofs
+        run: |
+          cargo kani -p mathwright-ir
+          cargo kani -p mathwright-input
+          cargo kani --manifest-path verification/kani/Cargo.toml

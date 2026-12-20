@@ -1,0 +1,7 @@
+profile = "dev"
+timeout_multiplier = 2.0
+minimum_test_timeout = 30.0
+skip_calls_defaults = true
+exclude_globs = [
+    "**/tests/**",
+]

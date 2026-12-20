@@ -11,8 +11,15 @@ description: "Justfile репозитория объединяет общие р
 | Рецепт | Команда |
 |---|---|
 | `just fmt` | `cargo fmt --all` |
-| `just check` | Проверка форматирования, clippy, проверки фасада, тесты, rustdoc и `cargo deny` |
+| `just check` | Проверка форматирования, clippy, проверки фасада, тесты, rustdoc, `cargo deny`, статические защитные проверки и компиляция fuzz-целей |
 | `just check-all` | Предрелизная проверка: `check`, clippy просмотрщика и дымовая проверка PDF |
+| `just static-guards` | Запретить вызовы libm в layout и `unsafe` вне разрешённых крейтов |
+| `just fuzz-check` | Скомпилировать все fuzz-цели без запуска libFuzzer |
+| `just model-check` | Запустить Stateright-модель жизненного цикла, кэша и снимков Scene |
+| `just mutation-quick` | Быстрый mutation-базис для диагностик `mathwright-ir` |
+| `just mutation-full` | Ограниченный mutation-прогон input, IR и core |
+| `just miri` | Запустить выбранные чистые контрактные тесты под Miri |
+| `just kani` | Запустить Kani-доказательства для spans IR, лимита входных байтов и FFI limit probing |
 
 ## Отрисовка
 

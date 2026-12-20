@@ -71,10 +71,14 @@ impl Default for InputLimits {
     }
 }
 
+fn input_bytes_within(len: usize, max_input_bytes: u64) -> bool {
+    len as u64 <= max_input_bytes
+}
+
 impl InputLimits {
     /// Checks the raw input length before format-specific parsing.
     pub fn check_input_bytes(&self, len: usize) -> Result<(), InputError> {
-        if len as u64 > self.max_input_bytes {
+        if !input_bytes_within(len, self.max_input_bytes) {
             return Err(InputError::limit_actual(
                 InputLimitKind::InputBytes,
                 self.max_input_bytes,
@@ -151,4 +155,19 @@ fn check_node(
         return Err(error);
     }
     Ok(())
+}
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::input_bytes_within;
+
+    #[kani::proof]
+    fn input_bytes_predicate_accepts_exactly_within_limit() {
+        let max_input_bytes: u64 = kani::any();
+        let len: usize = kani::any();
+        assert_eq!(
+            input_bytes_within(len, max_input_bytes),
+            len as u64 <= max_input_bytes
+        );
+    }
 }

@@ -119,9 +119,14 @@ impl MathIrDocument {
     }
 }
 
+/// Returns true when a source span has non-reversed bounds.
+pub(crate) fn span_is_valid(span: SourceSpan) -> bool {
+    span.start <= span.end
+}
+
 /// Validates one span.
 pub fn validate_span(span: SourceSpan) -> Result<(), IrError> {
-    if span.start > span.end {
+    if !span_is_valid(span) {
         return Err(IrError::new(format!(
             "source span start {} is greater than end {}",
             span.start, span.end

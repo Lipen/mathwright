@@ -33,6 +33,18 @@ test = false
 doc = false
 
 [[bin]]
+name = "fuzz_layout_ir"
+path = "fuzz_targets/fuzz_layout_ir.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_mathml_roundtrip"
+path = "fuzz_targets/fuzz_mathml_roundtrip.rs"
+test = false
+doc = false
+
+[[bin]]
 name = "fuzz_font"
 path = "fuzz_targets/fuzz_font.rs"
 test = false

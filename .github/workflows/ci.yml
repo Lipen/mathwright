@@ -32,6 +32,12 @@ jobs:
           cargo check --locked -p mathwright-agent --no-default-features
       - name: Docs
         run: cargo doc --no-deps
+      - name: Static guards
+        run: |
+          python3 tools/check-layout-determinism.py
+          python3 tools/check-unsafe-boundaries.py
+      - name: Fuzz target compile
+        run: bash tools/check-fuzz-targets.sh
 
   test:
     strategy:

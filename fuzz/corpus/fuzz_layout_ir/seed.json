@@ -1,0 +1,1 @@
+{"input_schema":"ast-json/1","expression":{"id":0,"kind":{"type":"row","children":[{"id":1,"kind":{"type":"identifier","text":"x","variant":"italic","role":"ordinary"}},{"id":2,"kind":{"type":"operator","symbol":"+","variant":"normal","role":"binary"}},{"id":3,"kind":{"type":"number","text":"1","variant":"normal","role":"ordinary"}}]}}}

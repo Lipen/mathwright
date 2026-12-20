@@ -45,35 +45,129 @@ const copy = ru
       statusError: "Ошибка",
       openPlayground: "Открыть Playground ↗",
       coreTitle: "Одно ядро и строгие границы.",
-      coreLead: "Разбор, вёрстка по OpenType MATH и рендеринг разделены, поэтому на каждом хосте получается одинаковый результат.",
+      coreLead: "Фронтенды, вёрстка по OpenType MATH и рендеринг разделены, поэтому каждый хост получает одну Scene и общий контракт ошибок.",
       core: [
         {
           num: "01",
-          title: "Канонический Math IR",
-          body: "TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON сводятся к семантическим узлам ещё до вёрстки.",
+          title: "Шесть входов, один Math IR",
+          body: "TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON сводятся в валидируемые семантические узлы ещё до вёрстки.",
           link: `${base}${ru ? "ru/" : ""}docs/reference/input-formats/`,
           linkLabel: "Входные форматы",
         },
         {
           num: "02",
-          title: "OpenType MATH во время работы",
-          body: "Высота оси, толщина линеек, масштаб скриптов и сборка глифов берутся из таблицы MATH выбранного шрифта.",
+          title: "OpenType MATH без подмены шрифтов",
+          body: "Высота оси, толщина линеек, масштаб скриптов и сборка глифов берутся из таблицы MATH выбранного шрифта, а отсутствующий глиф даёт явную ошибку MissingGlyph.",
           link: `${base}ru/docs/explanation/math-fonts-and-layout/`,
           linkLabel: "Как MATH управляет вёрсткой",
         },
         {
           num: "03",
-          title: "Детерминированная Scene",
-          body: "Одни и те же формулы и шрифты дают побитово одинаковую postcard Scene на разных платформах.",
+          title: "Переносимая детерминированная Scene",
+          body: "Одни и те же формулы, шрифты и LAYOUT_VERSION дают побитово одинаковые postcard- и JSON-Scene на разных платформах; Scene можно сохранить и отрисовать на другом хосте.",
           link: `${base}ru/docs/explanation/determinism-and-performance/`,
           linkLabel: "Детерминизм и производительность",
         },
         {
           num: "04",
-          title: "Вектор, растр и Canvas",
-          body: "Одна Scene используется для SVG из контуров, векторного PDF, PNG и команд Canvas, без подмены шрифтов.",
+          title: "Одна Scene, пять выходов",
+          body: "SVG, vector PDF только из путей, PNG/RGBA и Canvas-команды строятся из Scene, а MathML Core экспортируется из Math IR.",
           link: `${base}ru/docs/explanation/rendering-targets/`,
           linkLabel: "Цели рендеринга",
+        },
+      ],
+      platformTitle: "Работает везде.",
+      platformLead: "Один Rust core поставляется готовыми артефактами для нативных платформ, веба и инструментов. Хосты делят лимиты и числовые коды ошибок, а panics не пересекают FFI-границу.",
+      platformGroups: [
+        {
+          id: "native",
+          title: "Нативные",
+          items: [
+            {
+              name: "Rust",
+              artifact: "mathwright crate",
+              body: "Безопасный Engine, типизированные опции и прямой доступ к layout и рендер-бэкендам.",
+              link: `${base}ru/docs/how-to/embed-in-rust/`,
+            },
+            {
+              name: "C ABI",
+              artifact: "libmathwright_ffi",
+              body: "Версионированный заголовок, перехват panics на границе и общие числовые статусы.",
+              link: `${base}ru/docs/how-to/embed-via-c-abi/`,
+            },
+            {
+              name: "JVM",
+              artifact: "JAR + Java 22 FFM",
+              body: "Управляемые engine и Scene handles поверх Foreign Function and Memory API.",
+              link: `${base}ru/docs/how-to/embed-in-jvm/`,
+            },
+            {
+              name: "Android",
+              artifact: "JNI + AAR",
+              body: "Kotlin/Java API, шрифты из AssetManager и Bitmap-вывод для arm64-v8a и x86_64.",
+              link: `${base}ru/docs/how-to/embed-on-android/`,
+            },
+            {
+              name: "Apple",
+              artifact: "SwiftPM + XCFramework",
+              body: "Swift API для macOS и iOS с CoreGraphics helper и управляемыми handles.",
+              link: `${base}ru/docs/how-to/embed-on-apple/`,
+            },
+            {
+              name: "OpenHarmony",
+              artifact: "N-API + HAR",
+              body: "ArkTS-модуль с SVG, PNG, RGBA, Canvas-командами, MathML и JSON-операциями.",
+              link: `${base}ru/docs/how-to/embed-on-openharmony/`,
+            },
+          ],
+        },
+        {
+          id: "web",
+          title: "Web и Node",
+          items: [
+            {
+              name: "Browser WASM",
+              artifact: "@mathwright/wasm",
+              body: "WebAssembly-движок с SVG, PDF, RGBA, Canvas, MathML и JSON API.",
+              link: `${base}ru/docs/how-to/render-on-the-web/`,
+            },
+            {
+              name: "Node.js N-API",
+              artifact: "@mathwright/core",
+              body: "Нативный addon с TypeScript-декларациями и платформенными бинарными пакетами.",
+              link: `${base}ru/docs/reference/surfaces/`,
+            },
+            {
+              name: "Node WASM",
+              artifact: "nodejs build",
+              body: "Переносимая WebAssembly-сборка для Node.js-пайплайнов рендеринга и проверки.",
+              link: `${base}ru/docs/examples/`,
+            },
+          ],
+        },
+        {
+          id: "tools",
+          title: "Инструменты и агенты",
+          items: [
+            {
+              name: "CLI и WASI",
+              artifact: "mathwright binary",
+              body: "Встроенный Latin Modern Math, JSON-режимы, corpus, golden, verify и report.",
+              link: `${base}ru/docs/how-to/use-the-cli/`,
+            },
+            {
+              name: "Desktop viewer",
+              artifact: "mathwright-viewer",
+              body: "Редактор на eframe/egui с растровым предпросмотром и экспортом SVG, PNG и PDF.",
+              link: `${base}ru/docs/how-to/use-desktop-viewer/`,
+            },
+            {
+              name: "MCP и агенты",
+              artifact: "mathwright-mcp",
+              body: "CLI JSON с envelope agent-response/1, stdio MCP-операции и опубликованные JSON-схемы.",
+              link: `${base}ru/docs/how-to/use-mathwright-from-agents/`,
+            },
+          ],
         },
       ],
       specimensTitle: "Результат работы движка.",
@@ -99,10 +193,11 @@ const copy = ru
       pipelineTitle: "Три границы, одна Scene.",
       pipelineLead: "Смысл, геометрия и пиксели не смешиваются на всём пути от формулы до картинки.",
       quickTitle: "Начните там, где удобно.",
-      quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов. Тот же движок доступен через Rust-фасад, C ABI, WASM, Node.js и OpenHarmony.",
+      quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов. Выберите артефакт в таблице платформ выше или начните с примеров ниже.",
       quickDocs: "Первая формула",
       quickReference: "Справочник по входным форматам",
-      quickPlatforms: "Платформы и хосты",
+      quickPlatforms: "Все платформы и хосты",
+      quickAgents: "Агентская поверхность и MCP",
       codeLabel: "Примеры команд",
       codeItems: [
         {
@@ -149,35 +244,129 @@ const copy = ru
       statusError: "Error",
       openPlayground: "Open full Playground ↗",
       coreTitle: "One core, strict boundaries.",
-      coreLead: "Frontends, OpenType MATH layout and rendering stay separate so every host gets the same result.",
+      coreLead: "Frontends, OpenType MATH layout and rendering stay separate, so every host gets the same Scene and the same error contract.",
       core: [
         {
           num: "01",
-          title: "Canonical Math IR",
-          body: "TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON converge into semantic nodes before layout starts.",
+          title: "Six inputs, one Math IR",
+          body: "TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON converge into validated semantic nodes before layout starts.",
           link: `${base}docs/reference/input-formats/`,
           linkLabel: "Input formats",
         },
         {
           num: "02",
-          title: "OpenType MATH at runtime",
-          body: "Axis height, rule thickness, script scaling and glyph assemblies come from the selected font's MATH table.",
+          title: "OpenType MATH without fallback",
+          body: "Axis height, rule thickness, script scaling and glyph assemblies come from the selected font's MATH table, and a missing glyph is an explicit MissingGlyph error.",
           link: `${base}docs/explanation/math-fonts-and-layout/`,
           linkLabel: "How MATH drives layout",
         },
         {
           num: "03",
-          title: "Deterministic Scene",
-          body: "The same input and fonts produce bit-identical postcard Scene bytes across platforms and hosts.",
+          title: "Portable deterministic Scene",
+          body: "The same formula, fonts and LAYOUT_VERSION produce bit-identical postcard and JSON Scene bytes across platforms; serialize once and render on another host without re-layout.",
           link: `${base}docs/explanation/determinism-and-performance/`,
           linkLabel: "Determinism and performance",
         },
         {
           num: "04",
-          title: "Vector, raster and Canvas",
-          body: "One Scene drives path-only SVG, vector PDF, PNG and Canvas commands without viewer font drift.",
+          title: "One Scene, five outputs",
+          body: "SVG, path-only vector PDF, PNG/RGBA and Canvas commands render from Scene, while MathML Core is exported from Math IR.",
           link: `${base}docs/explanation/rendering-targets/`,
           linkLabel: "Choose a rendering target",
+        },
+      ],
+      platformTitle: "Runs everywhere.",
+      platformLead: "One Rust core ships as concrete artifacts for native platforms, the web and tools. Hosts share limits and numeric error codes, and panics never cross the FFI boundary.",
+      platformGroups: [
+        {
+          id: "native",
+          title: "Native",
+          items: [
+            {
+              name: "Rust",
+              artifact: "mathwright crate",
+              body: "Safe Engine facade, typed options and direct access to layout and render backends.",
+              link: `${base}docs/how-to/embed-in-rust/`,
+            },
+            {
+              name: "C ABI",
+              artifact: "libmathwright_ffi",
+              body: "Versioned header, panic-catching entry points and shared numeric status codes.",
+              link: `${base}docs/how-to/embed-via-c-abi/`,
+            },
+            {
+              name: "JVM",
+              artifact: "JAR + Java 22 FFM",
+              body: "Owned engine and Scene handles over the Foreign Function and Memory API.",
+              link: `${base}docs/how-to/embed-in-jvm/`,
+            },
+            {
+              name: "Android",
+              artifact: "JNI + AAR",
+              body: "Kotlin/Java API, AssetManager fonts and Bitmap output for arm64-v8a and x86_64.",
+              link: `${base}docs/how-to/embed-on-android/`,
+            },
+            {
+              name: "Apple",
+              artifact: "SwiftPM + XCFramework",
+              body: "Swift API for macOS and iOS with CoreGraphics helpers and owned handles.",
+              link: `${base}docs/how-to/embed-on-apple/`,
+            },
+            {
+              name: "OpenHarmony",
+              artifact: "N-API + HAR",
+              body: "ArkTS module with SVG, PNG, RGBA, Canvas commands, MathML and JSON operations.",
+              link: `${base}docs/how-to/embed-on-openharmony/`,
+            },
+          ],
+        },
+        {
+          id: "web",
+          title: "Web & Node",
+          items: [
+            {
+              name: "Browser WASM",
+              artifact: "@mathwright/wasm",
+              body: "WebAssembly engine with SVG, PDF, RGBA, Canvas, MathML and JSON APIs.",
+              link: `${base}docs/how-to/render-on-the-web/`,
+            },
+            {
+              name: "Node.js N-API",
+              artifact: "@mathwright/core",
+              body: "Native addon with TypeScript declarations and platform binary packages.",
+              link: `${base}docs/reference/surfaces/`,
+            },
+            {
+              name: "Node WASM",
+              artifact: "nodejs build",
+              body: "Portable WebAssembly build for Node.js rendering and verification pipelines.",
+              link: `${base}docs/examples/`,
+            },
+          ],
+        },
+        {
+          id: "tools",
+          title: "Tools & agents",
+          items: [
+            {
+              name: "CLI & WASI",
+              artifact: "mathwright binary",
+              body: "Bundled Latin Modern Math, JSON modes, corpus, golden, verify and report commands.",
+              link: `${base}docs/how-to/use-the-cli/`,
+            },
+            {
+              name: "Desktop viewer",
+              artifact: "mathwright-viewer",
+              body: "eframe/egui editor with raster preview and SVG, PNG and PDF export.",
+              link: `${base}docs/how-to/use-desktop-viewer/`,
+            },
+            {
+              name: "MCP & agents",
+              artifact: "mathwright-mcp",
+              body: "Agent-response/1 CLI JSON, stdio MCP operations and published JSON schemas.",
+              link: `${base}docs/how-to/use-mathwright-from-agents/`,
+            },
+          ],
         },
       ],
       specimensTitle: "Rendered by the engine.",
@@ -203,10 +392,11 @@ const copy = ru
       pipelineTitle: "Three boundaries, one Scene.",
       pipelineLead: "Meaning, geometry and pixels stay separate from formula to final output.",
       quickTitle: "Start where you work.",
-      quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup. The same engine is available through Rust, C ABI, WASM, Node.js and OpenHarmony hosts.",
+      quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup. Pick an artifact in the platform grid above or start with the examples below.",
       quickDocs: "First formula",
       quickReference: "Input formats reference",
-      quickPlatforms: "Platforms and hosts",
+      quickPlatforms: "All platform guides",
+      quickAgents: "Agent surface & MCP",
       codeLabel: "Run examples",
       codeItems: [
         {
@@ -315,6 +505,36 @@ const specimenHref = (source: string) =>
     </div>
   </section>
 
+  <section class="mw-section" id="platforms">
+    <div class="mw-wrap">
+      <div class="mw-section__head">
+        <div>
+          <h2>{copy.platformTitle}</h2>
+          <p class="mw-section__lead">{copy.platformLead}</p>
+        </div>
+      </div>
+      <div class="mw-platforms">
+        {copy.platformGroups.map((group) => (
+          <div class="mw-platform-group" data-platform-group={group.id}>
+            <h3>{group.title}</h3>
+            <div class="mw-platform-list">
+              {group.items.map((item) => (
+                <a class="mw-platform" href={item.link}>
+                  <span class="mw-platform__top">
+                    <strong class="mw-platform__name">{item.name}</strong>
+                    <code class="mw-platform__artifact">{item.artifact}</code>
+                  </span>
+                  <span class="mw-platform__body">{item.body}</span>
+                  <span class="mw-platform__arrow" aria-hidden="true">↗</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
   <section class="mw-section" id="specimens">
     <div class="mw-wrap">
       <div class="mw-section__head">
@@ -372,6 +592,10 @@ const specimenHref = (source: string) =>
           </a>
           <a class="mw-action" href={`${docsHref}explanation/platform-adapters/`}>
             <span>{copy.quickPlatforms}</span>
+            <ActionArrow />
+          </a>
+          <a class="mw-action" href={`${docsHref}how-to/use-mathwright-from-agents/`}>
+            <span>{copy.quickAgents}</span>
             <ActionArrow />
           </a>
         </div>

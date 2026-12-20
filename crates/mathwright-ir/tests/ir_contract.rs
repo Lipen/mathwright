@@ -289,6 +289,48 @@ fn validates_fenced_sizes_strike_conflicts_and_grid_augment() {
 }
 
 #[test]
+fn diagnostic_stage_severity_and_error_formatting_are_exact() {
+    for (stage, expected) in [
+        (DiagnosticStage::Input, "input"),
+        (DiagnosticStage::Ir, "ir"),
+        (DiagnosticStage::Font, "font"),
+        (DiagnosticStage::Layout, "layout"),
+        (DiagnosticStage::Scene, "scene"),
+        (DiagnosticStage::Render, "render"),
+        (DiagnosticStage::Host, "host"),
+    ] {
+        assert_eq!(stage.as_str(), expected);
+    }
+    for (severity, expected) in [
+        (DiagnosticSeverity::Warning, "warning"),
+        (DiagnosticSeverity::Info, "info"),
+        (DiagnosticSeverity::Error, "error"),
+    ] {
+        assert_eq!(severity.as_str(), expected);
+    }
+
+    let warning = Diagnostic::warning("code_w", DiagnosticStage::Layout, "warn body")
+        .with_span(SourceSpan::new(7, 9).unwrap())
+        .with_input_format("tex")
+        .with_details(serde_json::json!({ "k": 1 }));
+    assert_eq!(warning.code, "code_w");
+    assert_eq!(warning.stage, DiagnosticStage::Layout);
+    assert_eq!(warning.severity, DiagnosticSeverity::Warning);
+    assert_eq!(warning.message, "warn body");
+    assert_eq!(warning.offset(), Some(7));
+    assert_eq!(warning.input_format.as_deref(), Some("tex"));
+    assert_eq!(warning.details, Some(serde_json::json!({ "k": 1 })));
+
+    let error = Diagnostic::error("code_e", DiagnosticStage::Render, "error body");
+    assert_eq!(error.severity, DiagnosticSeverity::Error);
+    assert_eq!(error.offset(), None);
+
+    let ir_error = mathwright_ir::IrError::new("broken IR");
+    assert_eq!(ir_error.message(), "broken IR");
+    assert_eq!(format!("{ir_error}"), "broken IR");
+}
+
+#[test]
 fn schema_exposes_versioned_envelope() {
     let schema = MathIrDocument::json_schema();
     assert_eq!(

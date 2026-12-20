@@ -45,6 +45,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Landing sections now use the approved Russian copy adaptation, clickable feature and formula cards, larger readable light-theme typography and a three-block architecture flow.
 - C ABI capabilities now report `thread_model.serialized_access = true` for one engine handle, and Scene operations honor snapshotted output and raster limits.
 - The WASM gzip size gate is now 900 KiB in CI, `Justfile`, README and EN/RU guides after adding OMML, TeX and Typst features.
+- `just check` now also runs layout determinism and unsafe-boundary guards, compiles every fuzz target, and exposes focused `static-guards`, `fuzz-check`, `model-check`, `mutation-quick`, `mutation-full`, `miri` and `kani` recipes documented in EN/RU.
 
 ### Fixed
 
@@ -56,6 +57,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - C ABI JSON, Scene, SVG and RGBA outputs enforce `max_output_bytes`, `mw_render_rgba` enforces raster limits, and limits structs use Rust field offsets instead of hard-coded offsets.
 - Android native libraries are linked for 16 KB pages, the AAR carries consumer ProGuard rules and header-derived ABI metadata, and the AAR checker verifies ELF alignment; Apple XCFramework builds verify every expected slice; Java and Swift hosts reject embedded NUL strings before native calls.
 - Surface checkers strip comments and string literals, verify limits fields against `mw_limits_t`, and the Android emulator CI runs in software TCG mode on API 30 `default` images with fixed demo script paths.
+- FFI limit field probing uses overflow-checked offset bounds, and diagnostic formatting plus input limit predicates have exact contract and mutation coverage.
 - Pre-migration documentation URLs under `/how-to`, `/reference`, `/explanation`, `/tutorials` and `/examples` now redirect to their `/docs/` pages, and JSON schemas remain available under the old `/reference/schemas/` paths.
 - Crate, npm bridge, demo and root READMEs now link to the migrated `/docs/` routes, and the link checker validates every README publication URL and schema `$id` target while rejecting legacy redirect links.
 - Landing, documentation and standalone Playground now share one `SiteHeader` component with identical brand, `Home / Docs / Examples / Playground` navigation, language tabs, theme toggle, GitHub link, width and palette. Documentation keeps its search button and compact mobile sidebar button.
@@ -84,6 +86,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Playground toolbar with input, font, size, display, live and Right/Below layout controls plus a persisted layout preference.
 - Playground keeps the last valid render visible with a corner error badge and structured diagnostics when the current input fails.
 - Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary, covering TeX functions, matrices, cases, aligned equations, colors, delimiters, braces and text, UnicodeMath sums and roots, MathML formulas and AST JSON envelopes, nested nodes and presentation hints.
+- Landing page `Runs everywhere` platform showcase with Native, Web & Node and Tools & agents groups, artifact names, platform guide links, contract-focused core cards and an agent guide link, covered by browser assertions.
+- Semantic oracle fixtures, combinatorial frontend/limits matrices, property-based input and roundtrip tests, cross-backend agreement tests, new AST JSON layout and MathML roundtrip fuzz targets with committed seeds, `cargo-mutants` configuration and runner scripts, Stateright lifecycle/cache model checking, Kani bounded proofs, Miri contract checks, static layout determinism and unsafe-boundary guards, and a scheduled nightly verification workflow.
 - Playground Canvas pan and zoom controls with reset shortcuts and Theme, Black, White and Custom ink colors.
 - Playground PNG background presets and custom color picker with contrast-aware default ink.
 - Playground partial text selection, Select all and selection-aware Copy for MathML and JSON output plus on-demand PDF download in the action row.

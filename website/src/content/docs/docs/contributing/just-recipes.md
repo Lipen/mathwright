@@ -11,8 +11,15 @@ Run `just --list` to see all recipes with descriptions and groups.
 | Recipe | Command |
 |---|---|
 | `just fmt` | `cargo fmt --all` |
-| `just check` | Format check, clippy, facade checks, tests, rustdoc and `cargo deny` |
+| `just check` | Format check, clippy, facade checks, tests, rustdoc, `cargo deny`, static guards and fuzz target compilation |
 | `just check-all` | Release preflight: `check`, desktop viewer clippy and PDF smoke validation |
+| `just static-guards` | Reject libm calls in layout and `unsafe` outside allowed crates |
+| `just fuzz-check` | Compile every fuzz target without running libFuzzer |
+| `just model-check` | Run the Stateright lifecycle, cache and Scene snapshot model |
+| `just mutation-quick` | Run the fast `mathwright-ir` diagnostics mutation baseline |
+| `just mutation-full` | Run the scoped input, IR and core mutation suite |
+| `just miri` | Run selected pure contract tests under Miri |
+| `just kani` | Run Kani proofs for IR spans, input byte limits and FFI limit probing |
 
 ## Render
 

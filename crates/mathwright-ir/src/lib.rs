@@ -20,3 +20,16 @@ pub use node::{
     IrColor, IrNode, LimitsPlacement, MathRole, MathVariant, NodeId, NodeKind, PhantomMode,
     Presentation, SmashMode, SourceSpan, StrikeKind, TextStyle,
 };
+
+#[cfg(kani)]
+mod kani_proofs {
+    use crate::SourceSpan;
+    use crate::document::span_is_valid;
+
+    #[kani::proof]
+    fn span_predicate_accepts_exactly_non_reversed_spans() {
+        let start: usize = kani::any();
+        let end: usize = kani::any();
+        assert_eq!(span_is_valid(SourceSpan { start, end }), start <= end);
+    }
+}

@@ -143,6 +143,12 @@ try {
       examplesHref: document.querySelector(".mw-specimens__foot a")?.getAttribute("href"),
       quickLinks: Array.from(document.querySelectorAll(".mw-quick__links a")).map((a) => a.getAttribute("href")),
       cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
+      platformGroups: Array.from(document.querySelectorAll("#platforms .mw-platform-group")).map((group) => ({
+        title: group.querySelector("h3")?.textContent?.trim(),
+        count: group.querySelectorAll(".mw-platform").length,
+      })),
+      platformHrefs: Array.from(document.querySelectorAll("#platforms .mw-platform")).map((a) => a.getAttribute("href")),
+      sectionOrder: Array.from(document.querySelectorAll("main > section[id]")).map((section) => section.id),
       heroFormats: Array.from(document.querySelectorAll(".mw-format-switch button")).map((button) => button.textContent?.trim()),
     }));
     assert.equal(header.brand, "Mathwright");
@@ -153,9 +159,19 @@ try {
     assert.equal(rightmost(header.tools).cls, "mw-gh-link", "GitHub must be the rightmost header control");
     assert.equal(header.examplesHref, `${base}docs/examples/`);
     assert.ok(header.quickLinks.includes(`${base}docs/explanation/platform-adapters/`));
+    assert.ok(header.quickLinks.includes(`${base}docs/how-to/use-mathwright-from-agents/`));
+    assert.equal(header.cardLinks[0], `${base}docs/reference/input-formats/`);
     assert.equal(header.cardLinks[1], `${base}docs/explanation/math-fonts-and-layout/`);
     assert.equal(header.cardLinks[2], `${base}docs/explanation/determinism-and-performance/`);
     assert.equal(header.cardLinks[3], `${base}docs/explanation/rendering-targets/`);
+    assert.deepEqual(header.sectionOrder, ["core", "platforms", "specimens", "pipeline", "start"]);
+    assert.deepEqual(header.platformGroups, [
+      { title: "Native", count: 6 },
+      { title: "Web & Node", count: 3 },
+      { title: "Tools & agents", count: 3 },
+    ]);
+    assert.equal(header.platformHrefs.length, 12);
+    assert.ok(header.platformHrefs.every((href) => href?.startsWith(base) && href.includes("/docs/")));
     const before = await page.locator("[data-hero-render] svg").boundingBox();
     await page.click("[data-hero-run]");
     await page.waitForFunction(() => document.querySelector("[data-hero-status]")?.getAttribute("data-state") === "ready");
@@ -217,6 +233,11 @@ try {
       h1: document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
       current: document.querySelector(".mw-tools .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
       cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
+      platformGroups: Array.from(document.querySelectorAll("#platforms .mw-platform-group")).map((group) => ({
+        title: group.querySelector("h3")?.textContent?.trim(),
+        count: group.querySelectorAll(".mw-platform").length,
+      })),
+      platformHrefs: Array.from(document.querySelectorAll("#platforms .mw-platform")).map((a) => a.getAttribute("href")),
       quickTabs: Array.from(document.querySelectorAll("#quick-tabs [data-code-tab]")).map((tab) => tab.textContent?.trim()),
     }));
     assert.equal(info.lang, "ru");
@@ -225,6 +246,13 @@ try {
     assert.equal(info.cardLinks[1], `${base}ru/docs/explanation/math-fonts-and-layout/`);
     assert.equal(info.cardLinks[2], `${base}ru/docs/explanation/determinism-and-performance/`);
     assert.equal(info.cardLinks[3], `${base}ru/docs/explanation/rendering-targets/`);
+    assert.deepEqual(info.platformGroups, [
+      { title: "Нативные", count: 6 },
+      { title: "Web и Node", count: 3 },
+      { title: "Инструменты и агенты", count: 3 },
+    ]);
+    assert.equal(info.platformHrefs.length, 12);
+    assert.ok(info.platformHrefs.every((href) => href?.startsWith(`${base}ru/`) && href.includes("/docs/")));
     assert.deepEqual(info.quickTabs, ["CLI", "Rust", "Браузер"]);
     await assertNoOverflow(page, "/ru/");
   });
@@ -446,8 +474,12 @@ try {
       langTabs: document.querySelectorAll(".mw-tools .mw-lang-tabs").length,
       theme: document.querySelectorAll(".mw-tools .mw-theme-toggle").length,
       github: document.querySelectorAll(".mw-tools .mw-gh-link").length,
+      platformGroups: document.querySelectorAll("#platforms .mw-platform-group").length,
+      platforms: document.querySelectorAll("#platforms .mw-platform").length,
     }));
-    assert.deepEqual(controls, { langTabs: 1, theme: 1, github: 1 });
+    assert.deepEqual(controls, { langTabs: 1, theme: 1, github: 1, platformGroups: 3, platforms: 12 });
+    const platformColumns = await page.evaluate(() => getComputedStyle(document.querySelector(".mw-platforms")).gridTemplateColumns);
+    assert.equal(platformColumns.split(" ").length, 1, "mobile platform groups should stack in one column");
   });
 
   await pageCheck(mobile, "/docs/", async (page) => {
