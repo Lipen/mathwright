@@ -491,7 +491,7 @@ const specimenHref = (source: string) =>
       try {
         const instance = await getEngine();
         if (seq !== renderSeq) return;
-        const svg = instance.renderSvg(source, { display: false, format: currentFormat }, 28);
+        const svg = instance.renderSvg(source, { display: true, format: currentFormat }, 28);
         if (seq !== renderSeq) return;
         render.innerHTML = svg;
         setStatus(labels.ready, "ready");
