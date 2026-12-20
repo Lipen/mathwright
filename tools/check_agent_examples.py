@@ -12,10 +12,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = [
-    ROOT / "docs/how-to/use-mathwright-from-agents.md",
-    ROOT / "docs/reference/agent-surface.md",
+    ROOT / "website/src/content/docs/docs/how-to/use-mathwright-from-agents.md",
+    ROOT / "website/src/content/docs/docs/reference/agent-surface.md",
 ]
-SCHEMAS = ROOT / "docs/reference/schemas"
+SCHEMAS = ROOT / "website/assets/schemas"
 
 
 def fail(message: str) -> None:

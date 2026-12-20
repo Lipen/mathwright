@@ -37,7 +37,7 @@ It forwards positional arguments through quoted shell variables, so TeX containi
 |---|---|
 | `just web-build` | Build the browser WASM package and enforce raw and gzip size gates |
 | `just web-stage` | Build WASM and stage the playground into `target/web-demo` with its fonts |
-| `just web-demo [PORT]` | Stage and serve only `target/web-demo` under `uv` on a free loopback port, or an explicit port when given |
+| `just web-demo [PORT]` | Stage and serve only `target/web-demo` with `python3` on a free loopback port, or an explicit port when given |
 | `just viewer` | Run the desktop viewer |
 
 ## npm
@@ -72,12 +72,12 @@ Use `gh workflow run`, `gh run list` and `gh run watch` directly for other refs 
 
 | Recipe | Purpose |
 |---|---|
-| `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs from `docs/assets/formulas.tsv` |
+| `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs from `website/assets/formulas.tsv` |
 | `just docs-check-assets` | Verify committed README and landing renders match the current layout |
-| `just docs-build` | Stage the playground and build the Zensical site into `site/` in strict mode |
-| `just docs-check` | Build docs, verify generated formula assets and validate all internal links |
+| `just docs-build` | Build the Astro and Starlight site into `website/dist/` |
+| `just docs-check` | Check assets, types, build output, internal links, anchors and README URLs |
 | `just check-agent-examples` | Run documented agent CLI examples and validate published JSON schemas |
-| `just docs-serve` | Stage the playground and serve docs on a free loopback port |
+| `just docs-serve` | Serve the Astro documentation site on a free loopback port |
 
 ## Formatting
 

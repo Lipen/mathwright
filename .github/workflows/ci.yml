@@ -104,21 +104,49 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
       - uses: actions/download-artifact@v8
         with:
           name: wasm-pkg
           path: crates/mathwright-wasm/pkg
-      - name: Stage documentation playground
-        run: bash tools/stage_playground.sh docs/assets/playground
+      - name: Install website dependencies
+        working-directory: website
+        run: npm ci --no-audit --no-fund
+      - name: Install browser for site checks
+        working-directory: website
+        run: npx playwright install --with-deps chromium
+      - name: Stamp GitHub Pages URL and base
+        run: |
+          owner="${GITHUB_REPOSITORY%/*}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [ "$repo" = "${owner}.github.io" ]; then
+            base="/"
+          else
+            base="/${repo}/"
+          fi
+          echo "SITE_URL=https://${owner}.github.io" >> "$GITHUB_ENV"
+          echo "SITE_BASE=${base}" >> "$GITHUB_ENV"
+      - name: Check site types
+        working-directory: website
+        run: npm run check
       - name: Build documentation
-        run: uv run zensical build --clean --strict
-      - name: Check site links
-        run: uv run python tools/check_site_links.py site
+        working-directory: website
+        run: npm run build
+      - name: Check site links and README URLs
+        run: python3 tools/check_site_links.py website/dist
+      - name: Check bilingual documentation parity
+        run: python3 tools/check_i18n.py
+      - name: Browser site checks
+        working-directory: website
+        run: npm run check:browser
       - uses: actions/upload-artifact@v7
         with:
           name: mathwright-docs
-          path: site
+          path: website/dist
 
   viewer:
     runs-on: ubuntu-latest
@@ -313,32 +341,14 @@ jobs:
       group: "pages"
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/configure-pages@v6
       - uses: actions/download-artifact@v8
         with:
-          name: wasm-pkg
-          path: crates/mathwright-wasm/pkg
-      - name: Stage documentation playground
-        run: bash tools/stage_playground.sh docs/assets/playground
-      - name: Stamp GitHub Pages site URL
-        run: |
-          owner="${GITHUB_REPOSITORY%/*}"
-          repo="${GITHUB_REPOSITORY#*/}"
-          if [ "$repo" = "${owner}.github.io" ]; then
-            site_url="https://${owner}.github.io/"
-          else
-            site_url="https://${owner}.github.io/${repo}/"
-          fi
-          sed -i "s|^site_url = .*|site_url = \"${site_url}\"|" zensical.toml
-      - name: Build documentation
-        run: uv run zensical build --clean --strict
-      - name: Check site links
-        run: uv run python tools/check_site_links.py site
+          name: mathwright-docs
+          path: website/dist
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: website/dist
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

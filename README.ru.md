@@ -84,7 +84,7 @@ cargo run -p mathwright-cli -- verify --corpus --json
 JSON-команды используют конверт `agent-response/1` с артефактами, хэшами и структурированной диагностикой.
 Тонкий stdio-хост `mathwright-mcp` открывает те же операции MCP-клиентам.
 CLI содержит встроенный Latin Modern Math, поэтому первый рендер не требует внешнего шрифта.
-См. [руководство для агентов](https://lipen.github.io/mathwright/how-to/use-mathwright-from-agents/) и [справочник agent surface](https://lipen.github.io/mathwright/reference/agent-surface/).
+См. [руководство для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) и [справочник agent surface](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/).
 Передайте `--font fonts/STIXTwoMath-Regular.otf`, чтобы переключиться на STIX Two Math.
 Основные проверки и демо собраны в Justfile.
 
@@ -107,7 +107,7 @@ npm install @mathwright/wasm
 `@mathwright/core` это основной нативный Node.js пакет с готовыми платформенными пакетами для `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` и `win32-x64-msvc`.
 `mathwright` это тонкий bridge без scope, который реэкспортирует ту же поверхность.
 `@mathwright/wasm` содержит браузерный WASM-пакет.
-Порядок публикации и настройки trusted publishing описан в [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/).
+Порядок публикации и настройки trusted publishing описан в [Publish npm packages](https://lipen.github.io/mathwright/ru/docs/contributing/publish-npm/).
 
 ## Использование из Rust
 
@@ -160,7 +160,7 @@ Mathwright работает с math-mode TeX, а не с полной TeX-дис
 Поддерживаются дроби, корни, скрипты, пределы, растяжимые разделители, акценты, матричные и выравнивающие окружения, шейпинг `\text{}`, стили шрифтов, цвета и размеры.
 Неподдерживаемые команды возвращают `MathwrightError::Unsupported` с именем команды и байтовым смещением вместо сломанной формулы.
 Макросы, TikZ, нумерация и файловые или URL-команды намеренно вне подмножества.
-Полный список, матрица потерь и коды ошибок лежат в [справочнике по входным форматам](https://lipen.github.io/mathwright/reference/input-formats/), [справочнике по TeX-подмножеству](https://lipen.github.io/mathwright/reference/tex-subset/) и [справочнике по Typst math](https://lipen.github.io/mathwright/reference/typst-math-subset/).
+Полный список, матрица потерь и коды ошибок лежат в [справочнике по входным форматам](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/), [справочнике по TeX-подмножеству](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) и [справочнике по Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/).
 
 ## Интеграции
 
@@ -174,15 +174,15 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 ```
 
 Браузерный бандл укладывается в CI-гейт 2.5 MiB raw и 800 KiB gzip.
-Откройте [живую песочницу](https://lipen.github.io/mathwright/playground/) или запустите `just web-demo` локально.
-Подробности в [руководстве по рендерингу на веб](https://lipen.github.io/mathwright/how-to/render-on-the-web/).
+Откройте [живую песочницу](https://lipen.github.io/mathwright/ru/playground/) или запустите `just web-demo` локально.
+Подробности в [руководстве по рендерингу на веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/).
 
-<a href="https://lipen.github.io/mathwright/playground/"><img src="https://lipen.github.io/mathwright/assets/readme/playground.png" alt="Песочница Mathwright с отрендеренной дробью и корнем и выбранным SVG-выводом" width="760"></a>
+<a href="https://lipen.github.io/mathwright/ru/playground/"><img src="https://lipen.github.io/mathwright/assets/readme/playground.png" alt="Песочница Mathwright с отрендеренной дробью и корнем и выбранным SVG-выводом" width="760"></a>
 
 ### Desktop-просмотрщик
 
 `cargo run -p mathwright-viewer` открывает живой растровый предпросмотр и экспортирует SVG, PNG и векторный PDF.
-Управление и headless-заметки описаны в [руководстве по desktop-просмотрщику](https://lipen.github.io/mathwright/how-to/use-desktop-viewer/).
+Управление и headless-заметки описаны в [руководстве по desktop-просмотрщику](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/).
 
 ### OpenHarmony
 
@@ -196,13 +196,13 @@ bash ohos-demo/tools/build-ohos.sh
 ```
 
 Результат лежит в `dist/mathwright-ohos.har` с библиотеками для `arm64-v8a` и `x86_64`.
-Загрузка шрифтов из rawfile, рендер в PixelMap, базовая линия ImageSpan и коды ошибок описаны в [руководстве по OpenHarmony](https://lipen.github.io/mathwright/how-to/embed-on-openharmony/).
+Загрузка шрифтов из rawfile, рендер в PixelMap, базовая линия ImageSpan и коды ошибок описаны в [руководстве по OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/).
 
 ## Документация
 
-Полная документация опубликована на [lipen.github.io/mathwright](https://lipen.github.io/mathwright/).
-Она следует Diátaxis и содержит учебники, how-to руководства, справочник и объяснения.
-Начните с [первой формулы](https://lipen.github.io/mathwright/tutorials/first-formula/), [руководства по CLI](https://lipen.github.io/mathwright/how-to/use-the-cli/) или [справочника по TeX-подмножеству](https://lipen.github.io/mathwright/reference/tex-subset/).
+Полная документация опубликована на [lipen.github.io/mathwright/ru/docs/](https://lipen.github.io/mathwright/ru/docs/), английская версия доступна на [lipen.github.io/mathwright/docs/](https://lipen.github.io/mathwright/docs/).
+Она следует Diátaxis и содержит учебники, практические руководства, справочник и объяснения.
+Начните с [первой формулы](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/), [руководства по CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) или [справочника по TeX-подмножеству](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/).
 Локальные проверки и документация собраны в Just.
 
 ```sh
@@ -216,7 +216,7 @@ just check-all
 ## Статус
 
 Проект в активной разработке версии 0.2.0.
-Что уже сделано, см. в [CHANGELOG.md](CHANGELOG.md), а заметки об архитектуре в [docs/explanation/architecture.md](docs/explanation/architecture.md).
+Что уже сделано, см. в [CHANGELOG.md](CHANGELOG.md), а заметки об архитектуре в [website/src/content/docs/docs/explanation/architecture.mdx](website/src/content/docs/docs/explanation/architecture.mdx).
 
 ## Лицензия
 

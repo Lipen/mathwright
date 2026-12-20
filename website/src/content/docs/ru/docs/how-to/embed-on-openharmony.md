@@ -1,0 +1,153 @@
+---
+title: "Как встроить Mathwright в OpenHarmony"
+description: "Крейт mathwright-ohos представляет собой N-API модуль для ArkTS."
+---
+
+Крейт `mathwright-ohos` представляет собой N-API модуль для ArkTS.
+Имя модуля: `mathwright_ohos`, общая библиотека: `libmathwright_ohos.so`.
+Поставляемый HAR содержит библиотеки для `arm64-v8a` и `x86_64`.
+
+## Собрать HAR
+
+Установите `cargo-ohos` и укажите каталог SDK native.
+Вспомогательный скрипт собирает обе цели, готовит пакет и упаковывает его в архив `dist/har/mathwright-ohos.har`.
+
+```sh
+cargo install cargo-ohos --locked
+export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+bash ohos-demo/tools/build-ohos.sh
+```
+
+Структура пакета:
+
+```
+package/
+  oh-package.json5
+  index.ets
+  index.d.ts
+  libs/arm64-v8a/libmathwright_ohos.so
+  libs/x86_64/libmathwright_ohos.so
+```
+
+Добавьте HAR в зависимости модуля.
+
+```json5
+{
+  "dependencies": {
+    "mathwright-ohos": "file:../libs/mathwright-ohos.har"
+  }
+}
+```
+
+## Зарегистрировать шрифты rawfile
+
+Положите шрифт в `resources/rawfile/fonts/latinmodern-math.otf`.
+Прочитайте его один раз при запуске через `getRawFileContent`.
+
+```ts
+import common from '@ohos.app.ability.common';
+import { MathwrightEngine } from 'mathwright-ohos';
+
+const context = getContext(this) as common.UIAbilityContext;
+const engine = new MathwrightEngine({ cacheEntries: 256 });
+const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-math.otf');
+const id = engine.registerFont('lm-math', font);
+engine.setDefaultMathFont(id);
+```
+
+Конструктор принимает явный объект параметров, потому что необязательные аргументы N-API вызывают проблемы совместимости с ROM.
+`registerFont` выбирает шрифт по умолчанию, если математический шрифт ещё не зарегистрирован.
+
+## Показать формулы как PixelMap
+
+```ts
+const pxPerEm = vp2px(24);
+const info = engine.layout(tex, { display: true });
+const result = engine.renderRgba(tex, { display: true }, pxPerEm);
+const pixels = await image.createPixelMap(result.data.buffer as ArrayBuffer, {
+  size: { width: result.width, height: result.height },
+  pixelFormat: image.PixelMapPixelFormat.RGBA_8888,
+  alphaType: image.AlphaType.UNPREMUL,
+  editable: false,
+});
+```
+
+`renderRgba` возвращает прямые байты RGBA в `Uint8Array`.
+Передайте `result.data.buffer` в `createPixelMap` и всегда указывайте `PixelMapPixelFormat.RGBA_8888`.
+Не переиспользуйте PixelMap и не изменяйте его на месте, потому что ArkUI `Image` не замечает изменений.
+Создавайте новый PixelMap при каждой повторной отрисовке.
+
+## Встроенные формулы с ImageSpan
+
+Поместите `ImageSpan` внутрь `Text`, чтобы ArkUI сам занимался переносами строк.
+Смещение базовой линии вычислите по метрикам `layout()`.
+
+```ts
+Text() {
+  Span('Inline: ')
+  ImageSpan(pixelMap)
+    .width(px2vp(result.width))
+    .height(px2vp(result.height))
+    .verticalAlign(ImageSpanAlignment.BASELINE)
+    .baselineOffset(px2vp(info.descent * pxPerEm))
+}
+```
+
+Базовая линия формулы находится на `ascent` ниже верхнего края и на `descent` выше нижнего края.
+Подъём изображения на `descent` выравнивает базовую линию формулы с базовой линией текста.
+
+## Векторная отрисовка на Canvas
+
+```ts
+const commands = engine.sceneToCommands(tex, { display: false }, vp2px(20));
+for (const item of commands.items) {
+  const path = new Path2D(item.d);
+  if (item.fill) {
+    ctx.fillStyle = item.fill;
+    ctx.fill(path);
+  }
+}
+```
+
+`sceneToCommands` возвращает координаты в пикселях устройства с осью y, направленной вниз.
+
+## Асинхронная отрисовка и отмена
+
+```ts
+const result = await engine.renderRgbaAsync(tex, { display: true }, vp2px(24));
+```
+
+Работа выполняется в рабочем потоке через `Task` из ohos-rs.
+Если набор шрифтов движка меняется во время выполнения задачи, задача завершается с сообщением `MW:6:cancelled`.
+
+## Удобный PNG data URI
+
+```ts
+const uri = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
+```
+
+Метод возвращает `data:image/png;base64,...` для источников `Image` или `ImageSpan`.
+
+## Ошибки
+
+Нативные ошибки несут префикс сообщения `MW:<code>:` или `MW:<code>@<offset>:`.
+Используйте вспомогательную функцию, которую экспортирует точка входа HAR.
+
+```ts
+import { parseMathwrightError } from 'mathwright-ohos';
+
+try {
+  engine.layout('\\unknowncommand{x}', {});
+} catch (error) {
+  const parsed = parseMathwrightError(error as Error);
+  console.error(parsed.code, parsed.offset, parsed.message);
+}
+```
+
+## Замечания о жизненном цикле и наборе инструментов
+
+Не рассчитывайте на выгрузку Rust-библиотеки `.so`: эмулированный TLS в OHOS приводит к падению при `dlclose`.
+`dispose()` очищает кэши и освобождает нативный дескриптор, не выгружая библиотеку.
+Исключите предсобранные библиотеки `armeabi-v7a` через `buildOption.nativeLib.filter.excludes`, если поставляете только две архитектуры.
+Укажите в `DEVECO_SDK_HOME` корень SDK, который содержит каталоги версий вроде `20/`.
+Демонстрационный проект находится в `ohos-demo/` и содержит полный пример интеграции.

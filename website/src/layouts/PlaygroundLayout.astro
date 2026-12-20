@@ -26,6 +26,11 @@ const title = ru
 const description = ru
   ? "Попробуйте TeX, Typst math, MathML, UnicodeMath и AST JSON в браузере на движке Mathwright WASM."
   : "Try TeX, Typst math, MathML, UnicodeMath and AST JSON in the browser with the Mathwright WASM engine.";
+const site = Astro.site ?? new URL("https://lipen.github.io");
+const siteBase = base.endsWith("/") ? base : `${base}/`;
+const enUrl = new URL(`${siteBase}playground/`, site).href;
+const ruUrl = new URL(`${siteBase}ru/playground/`, site).href;
+const canonical = ru ? ruUrl : enUrl;
 ---
 
 <!doctype html>
@@ -35,6 +40,21 @@ const description = ru
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="ru" href={ruUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={ru ? "ru_RU" : "en_US"} />
+    <meta property="og:locale:alternate" content={ru ? "en_US" : "ru_RU"} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#090b0f" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <link rel="stylesheet" href={`${base}playground/playground.css`} />
     <script is:inline>

@@ -1,0 +1,375 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const websiteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const distRoot = resolve(websiteRoot, "dist");
+
+function normalizeBase(value) {
+  const trimmed = value.trim();
+  if (!trimmed) return "/mathwright/";
+  const withSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return withSlash.endsWith("/") ? withSlash : `${withSlash}/`;
+}
+
+function configuredBase() {
+  if (process.env.SITE_BASE) return normalizeBase(process.env.SITE_BASE);
+  const config = readFileSync(join(websiteRoot, "astro.config.mjs"), "utf8");
+  const match = config.match(/SITE_BASE\s*\?\?\s*["']([^"']+)["']/);
+  return normalizeBase(match?.[1] ?? "/mathwright/");
+}
+
+const base = configuredBase();
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
+  ".otf": "font/otf",
+  ".wasm": "application/wasm",
+  ".xml": "application/xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".pdf": "application/pdf",
+  ".map": "application/json; charset=utf-8",
+};
+
+function startServer() {
+  return new Promise((resolveServer, reject) => {
+    const server = createServer((req, res) => {
+      try {
+        const requestUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+        const pathname = decodeURIComponent(requestUrl.pathname);
+        if (!pathname.startsWith(base)) {
+          res.writeHead(404, { "content-type": "text/plain" });
+          res.end("not found");
+          return;
+        }
+        let relative = pathname.slice(base.length);
+        if (!relative || relative.endsWith("/")) relative += "index.html";
+        const target = resolve(distRoot, relative);
+        if (!target.startsWith(distRoot + sep) || !existsSync(target) || statSync(target).isDirectory()) {
+          const notFound = join(distRoot, "404.html");
+          res.writeHead(404, { "content-type": "text/html; charset=utf-8" });
+          res.end(existsSync(notFound) ? readFileSync(notFound) : "not found");
+          return;
+        }
+        res.writeHead(200, { "content-type": mime[extname(target)] ?? "application/octet-stream" });
+        res.end(readFileSync(target));
+      } catch (error) {
+        res.writeHead(500, { "content-type": "text/plain" });
+        res.end(String(error));
+      }
+    });
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      resolveServer({ server, origin: `http://127.0.0.1:${address.port}${base}` });
+    });
+  });
+}
+
+const { server, origin } = await startServer();
+const browser = await chromium.launch({ headless: true });
+let checks = 0;
+
+async function pageCheck(context, route, fn, { expectStatus = 200, allowConsoleErrors = false } = {}) {
+  const page = await context.newPage();
+  const errors = [];
+  const external = [];
+  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (allowConsoleErrors && /Failed to load resource:.*404/.test(text)) return;
+    errors.push(`console: ${text}`);
+  });
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if ((url.protocol === "http:" || url.protocol === "https:") && url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
+      external.push(request.url());
+    }
+  });
+  const response = await page.goto(`${origin}${route.replace(/^\/+/, "")}`, { waitUntil: "load" });
+  assert.equal(response?.status(), expectStatus, `${route}: unexpected HTTP status`);
+  await page.evaluate(() => document.fonts.ready);
+  await fn(page, route);
+  assert.deepEqual(errors, [], `${route}: page errors`);
+  assert.deepEqual(external, [], `${route}: external runtime requests`);
+  await page.close();
+  checks += 1;
+  console.log(`ok ${route}`);
+}
+
+async function assertNoOverflow(page, label) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(overflow <= 0, `${label}: horizontal overflow ${overflow}px`);
+}
+
+function rightmost(rects) {
+  return rects.reduce((best, item) => (item.right > best.right ? item : best), rects[0]);
+}
+
+try {
+  const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+
+  await pageCheck(desktop, "", async (page) => {
+    await page.waitForSelector(".mw-head");
+    await page.waitForSelector("[data-hero-render] svg");
+    assert.equal(await page.locator(".mw-proof").count(), 0, "proof stats strip should stay removed");
+    const header = await page.evaluate(() => ({
+      brand: document.querySelector(".mw-brand__name")?.textContent,
+      nav: Array.from(document.querySelectorAll(".mw-nav a")).map((a) => a.textContent?.trim()),
+      tabs: Array.from(document.querySelectorAll(".mw-tools .mw-lang-tabs a")).map((a) => ({
+        text: a.textContent?.trim(),
+        current: a.getAttribute("aria-current"),
+      })),
+      tools: Array.from(document.querySelectorAll(".mw-tools > *"))
+        .filter((el) => !(el instanceof HTMLScriptElement))
+        .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
+    }));
+    assert.equal(header.brand, "Mathwright");
+    assert.deepEqual(header.nav, ["Docs", "Examples", "Playground"]);
+    assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
+    assert.equal(header.tabs[0].current, "page");
+    assert.equal(rightmost(header.tools).cls, "mw-gh-link", "GitHub must be the rightmost header control");
+    const before = await page.locator("[data-hero-render] svg").boundingBox();
+    await page.click("[data-hero-run]");
+    await page.waitForFunction(() => document.querySelector("[data-hero-status]")?.getAttribute("data-state") === "ready");
+    const after = await page.locator("[data-hero-render] svg").boundingBox();
+    assert.ok(before && after, "hero SVG missing");
+    assert.ok(Math.abs(before.width - after.width) < 1 && Math.abs(before.height - after.height) < 1, "hero formula size changed in live mode");
+    await assertNoOverflow(page, "/");
+  });
+
+  await pageCheck(desktop, "/ru/", async (page) => {
+    await page.waitForSelector(".mw-head");
+    const info = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      h1: document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
+      current: document.querySelector(".mw-tools .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
+    }));
+    assert.equal(info.lang, "ru");
+    assert.match(info.h1 ?? "", /Наберите формулу один раз/);
+    assert.equal(info.current, "RU");
+    await assertNoOverflow(page, "/ru/");
+  });
+
+  await pageCheck(desktop, "/docs/", async (page) => {
+    await page.waitForSelector(".header");
+    await page.waitForSelector(".mw-doc-card");
+    const header = await page.evaluate(() => ({
+      selects: document.querySelectorAll(".header select").length,
+      langTabs: document.querySelectorAll(".header .mw-lang-tabs a").length,
+      theme: document.querySelectorAll(".header .mw-theme-toggle").length,
+      github: document.querySelectorAll(".header .mw-gh-link").length,
+      tools: Array.from(document.querySelectorAll(".header .right-group > *"))
+        .filter((el) => !(el instanceof HTMLScriptElement))
+        .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
+      cards: document.querySelectorAll(".mw-doc-card").length,
+    }));
+    assert.equal(header.selects, 0, "docs header should not use native select controls");
+    assert.equal(header.langTabs, 2);
+    assert.equal(header.theme, 1);
+    assert.equal(header.github, 1);
+    assert.ok(rightmost(header.tools).cls.includes("social-icons"), "docs GitHub control must be rightmost");
+    assert.ok(header.cards >= 6);
+    await assertNoOverflow(page, "/docs/");
+  });
+
+  await pageCheck(desktop, "/docs/how-to/use-the-cli/", async (page) => {
+    await page.waitForSelector(".mw-formula img");
+    const data = await page.evaluate(() => ({
+      images: Array.from(document.querySelectorAll(".mw-formula img")).map((img) => ({
+        complete: img.complete,
+        width: img.naturalWidth,
+      })),
+      pagination: document.querySelectorAll(".mw-doc-pagination__link").length,
+    }));
+    assert.ok(data.images.length > 0 && data.images.every((img) => img.complete && img.width > 0), "formula images failed to load");
+    assert.ok(data.pagination >= 1, "docs pagination missing");
+    await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
+  });
+
+  await pageCheck(desktop, "/docs/explanation/architecture/", async (page) => {
+    await page.waitForSelector(".mw-flow");
+    const data = await page.evaluate(() => ({
+      steps: document.querySelectorAll(".mw-flow__step").length,
+      mermaid: document.body.innerText.includes("flowchart LR"),
+      images: Array.from(document.querySelectorAll("img")).map((img) => img.complete && img.naturalWidth > 0),
+    }));
+    assert.equal(data.steps, 3);
+    assert.equal(data.mermaid, false);
+    assert.ok(data.images.every(Boolean));
+    await assertNoOverflow(page, "/docs/explanation/architecture/");
+  });
+
+  await pageCheck(desktop, "/docs/reference/schemas/", async (page) => {
+    const status = await page.evaluate(async () => (await fetch("agent-response-1.json")).status);
+    assert.equal(status, 200, "published schema asset is unavailable");
+  });
+
+  await pageCheck(desktop, "/ru/docs/", async (page) => {
+    const info = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      h1: document.querySelector("h1")?.textContent?.trim(),
+      cards: document.querySelectorAll(".mw-doc-card").length,
+    }));
+    assert.equal(info.lang, "ru");
+    assert.equal(info.h1, "Документация Mathwright");
+    assert.ok(info.cards >= 6);
+    await assertNoOverflow(page, "/ru/docs/");
+  });
+
+  await pageCheck(desktop, "/ru/docs/reference/cli/", async (page) => {
+    const info = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      active: document.querySelector(".header .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
+      h1: document.querySelector("h1")?.textContent?.trim(),
+      body: document.body.innerText,
+    }));
+    assert.equal(info.lang, "ru");
+    assert.equal(info.active, "RU");
+    assert.equal(info.h1, "Справочник по CLI");
+    assert.doesNotMatch(info.body, /Это содержимое пока не доступно/);
+    assert.match(info.body, /mathwright-cli/);
+    await assertNoOverflow(page, "/ru/docs/reference/cli/");
+  });
+
+  await pageCheck(desktop, "/playground/", async (page) => {
+    await page.waitForSelector(".pg-head");
+    await page.waitForSelector("#source");
+    await page.waitForSelector(".stage svg", { timeout: 20000 });
+    const info = await page.evaluate(() => ({
+      oldHeader: getComputedStyle(document.querySelector(".app-header")).display,
+      nav: Array.from(document.querySelectorAll(".pg-nav a")).map((a) => ({
+        text: a.textContent?.trim(),
+        current: a.getAttribute("aria-current"),
+      })),
+      tabs: Array.from(document.querySelectorAll(".pg-head .mw-lang-tabs a")).map((a) => a.textContent?.trim()),
+      themeToggle: document.querySelectorAll(".pg-head .mw-theme-toggle").length,
+      tools: Array.from(document.querySelectorAll(".pg-tools > *"))
+        .filter((el) => !(el instanceof HTMLScriptElement))
+        .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
+    }));
+    assert.equal(info.oldHeader, "none");
+    assert.deepEqual(info.nav, [
+      { text: "Home", current: null },
+      { text: "Docs", current: null },
+      { text: "Examples", current: null },
+      { text: "Playground", current: "page" },
+    ]);
+    assert.deepEqual(info.tabs, ["EN", "RU"]);
+    assert.equal(info.themeToggle, 1);
+    assert.equal(rightmost(info.tools).cls, "mw-gh-link");
+    await page.evaluate(() => localStorage.removeItem("starlight-theme"));
+    await page.reload();
+    await page.waitForSelector(".stage svg", { timeout: 20000 });
+    const beforeTheme = await page.evaluate(() => document.documentElement.dataset.theme);
+    await page.click(".pg-head .mw-theme-toggle");
+    const afterTheme = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      stored: localStorage.getItem("starlight-theme"),
+    }));
+    assert.notEqual(afterTheme.theme, beforeTheme);
+    assert.equal(afterTheme.stored, afterTheme.theme);
+    await page.reload();
+    await page.waitForSelector(".pg-head");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), afterTheme.theme);
+    await assertNoOverflow(page, "/playground/");
+  });
+
+  await pageCheck(desktop, "/ru/playground/", async (page) => {
+    await page.waitForSelector(".pg-head");
+    await page.waitForSelector("#source");
+    await page.waitForSelector(".stage svg", { timeout: 20000 });
+    const info = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      nav: Array.from(document.querySelectorAll(".pg-nav a")).map((a) => a.textContent?.trim()),
+      active: document.querySelector(".pg-head .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
+      render: document.getElementById("render")?.textContent?.trim(),
+      sourceHeading: document.getElementById("input-heading")?.textContent?.trim(),
+      examples: document.getElementById("open-samples")?.textContent?.trim(),
+      formatLabel: document.getElementById("format")?.closest("label")?.querySelector(":scope > span")?.textContent?.trim(),
+    }));
+    assert.equal(info.lang, "ru");
+    assert.deepEqual(info.nav, ["Главная", "Документация", "Примеры", "Playground"]);
+    assert.equal(info.active, "RU");
+    assert.equal(info.render, "Отрисовать");
+    assert.equal(info.sourceHeading, "Исходник");
+    assert.equal(info.examples, "Примеры");
+    assert.equal(info.formatLabel, "Формат");
+    await assertNoOverflow(page, "/ru/playground/");
+  });
+
+  await pageCheck(desktop, "/missing-page/", async (page) => {
+    await page.waitForSelector("body");
+    await assertNoOverflow(page, "/missing-page/");
+  }, { expectStatus: 404, allowConsoleErrors: true });
+
+  const dark = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+  await pageCheck(dark, "/docs/", async (page) => {
+    await page.waitForSelector(".header");
+    const initial = await page.evaluate(() => document.documentElement.dataset.theme);
+    assert.equal(initial, "dark");
+    await page.click(".header .mw-theme-toggle");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
+    await page.reload();
+    await page.waitForSelector(".header");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");
+  });
+  await dark.close();
+
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
+
+  await pageCheck(mobile, "", async (page) => {
+    await page.waitForSelector(".mw-head");
+    await page.waitForSelector("[data-hero-render] svg");
+    await assertNoOverflow(page, "mobile /");
+    const controls = await page.evaluate(() => ({
+      langTabs: document.querySelectorAll(".mw-tools .mw-lang-tabs").length,
+      theme: document.querySelectorAll(".mw-tools .mw-theme-toggle").length,
+      github: document.querySelectorAll(".mw-tools .mw-gh-link").length,
+    }));
+    assert.deepEqual(controls, { langTabs: 1, theme: 1, github: 1 });
+  });
+
+  await pageCheck(mobile, "/docs/", async (page) => {
+    await page.waitForSelector(".header");
+    const toggle = page.locator("button.sl-menu-button");
+    assert.equal(await toggle.count(), 1);
+    await toggle.click();
+    await page.waitForFunction(() => document.querySelector("#starlight__sidebar")?.matches(":popover-open"));
+    const controls = await page.evaluate(() => ({
+      theme: document.querySelectorAll(".mobile-preferences .mw-theme-toggle").length,
+      langTabs: document.querySelectorAll(".mobile-preferences .mw-lang-tabs a").length,
+      github: document.querySelectorAll(".mobile-preferences .mw-gh-link").length,
+    }));
+    assert.deepEqual(controls, { theme: 1, langTabs: 2, github: 1 });
+    await assertNoOverflow(page, "mobile /docs/");
+  });
+
+  await pageCheck(mobile, "/playground/", async (page) => {
+    await page.waitForSelector(".pg-head");
+    await page.waitForSelector("#source");
+    await assertNoOverflow(page, "mobile /playground/");
+    const headHeight = await page.evaluate(() => Math.round(document.querySelector(".pg-head").getBoundingClientRect().height));
+    assert.ok(headHeight > 60 && headHeight < 170, `mobile Playground header height ${headHeight}`);
+  });
+
+  await mobile.close();
+  await desktop.close();
+  console.log(`browser checks ok: ${checks} pages`);
+} finally {
+  await browser.close();
+  await new Promise((resolveClose) => server.close(resolveClose));
+}

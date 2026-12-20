@@ -3,23 +3,33 @@ title: Документация Mathwright
 description: Руководства, справочники и объяснения движка вёрстки математики Mathwright.
 ---
 
-import { CardGrid, LinkCard } from "@astrojs/starlight/components";
-
-Mathwright сводит TeX, Typst math, MathML, UnicodeMath и AST JSON к единому каноническому Math IR.
-Движок рассчитывает вёрстку по таблице OpenType `MATH` выбранного шрифта и строит одну детерминированную Scene, из которой получаются SVG, PDF, PNG, команды Canvas и доступный MathML.
+import DocCard from "../../../../components/docs/DocCard.astro";
 
 <div class="mw-doc-intro">
   <p class="mw-kicker">С чего начать</p>
-  <p>Начните с CLI, подключите Rust-фасад или откройте Playground в браузере. На всех поверхностях работают одни и те же парсеры, вёрстка и коды ошибок.</p>
+  <p>Соберите формулу в CLI, встройте Rust-фасад или откройте Playground в браузере. На всех поверхностях работают одни и те же парсеры, вёрстка и коды ошибок.</p>
 </div>
 
-<CardGrid>
-  <LinkCard title="Первая формула" href={`${import.meta.env.BASE_URL}ru/docs/tutorials/first-formula/`} description="От исходной формулы до SVG за минуту." />
-  <LinkCard title="Входные форматы" href={`${import.meta.env.BASE_URL}ru/docs/reference/input-formats/`} description="Пять входных форматов, один Math IR и явные ошибки." />
-  <LinkCard title="Открыть Playground" href={`${import.meta.env.BASE_URL}playground/`} description="Попробуйте TeX и Typst math в браузере без установки." />
-</CardGrid>
+<div class="mw-doc-grid">
+  <DocCard title="Первая формула" description="От исходной формулы до SVG за несколько минут." href="tutorials/first-formula/" />
+  <DocCard title="Использовать CLI" description="SVG, PNG, PDF, команды Canvas, MathML и файлы Scene одной командой." href="how-to/use-the-cli/" />
+  <DocCard title="Входные форматы" description="Сравнение TeX, Typst math, MathML Core, UnicodeMath и AST JSON." href="reference/input-formats/" />
+  <DocCard title="Встроить в Rust" description="Зарегистрируйте шрифт, сверстайте Math IR и отрисуйте полученную Scene." href="how-to/embed-in-rust/" />
+  <DocCard title="Примеры" description="Готовые примеры для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony." href="examples/" />
+  <DocCard title="Открыть Playground" description="Попробуйте TeX и Typst math в отдельном браузерном рабочем пространстве без установки." href={`${import.meta.env.BASE_URL}ru/playground/`} />
+</div>
 
-## Что уже есть в прототипе?
+## Справочник под рукой
 
-Прототип проверяет новую визуальную систему, оболочку документации и браузерный редактор с ленивой загрузкой движка.
-Полный перенос документации идёт по плану реализации.
+- [Подмножество TeX](reference/tex-subset/) и [подмножество Typst math](reference/typst-math-subset/) точно описывают, что принимает каждый фронтенд.
+- [Ошибки и лимиты](reference/errors-and-limits/) перечисляют стабильные коды, диагностику и ограничения ресурсов.
+- [Справочник CLI](reference/cli/) и [интерфейс для агентов](reference/agent-surface/) описывают программные поверхности.
+- [Формат Scene](reference/scene-format/) и [API и адаптеры](reference/surfaces/) задают контракты данных между ядром и хостами.
+
+## Как устроена документация
+
+- **Уроки** проводят через одну законченную задачу от начала до конца.
+- **Руководства** решают конкретную задачу встраивания или проверки.
+- **Справочник** перечисляет точные флаги, поля, схемы и коды ошибок.
+- **Устройство** объясняет архитектуру, вёрстку по OpenType MATH, цели рендеринга и детерминизм.
+- **Сопровождение** хранит процессы публикации и рецепты вне пользовательских руководств.

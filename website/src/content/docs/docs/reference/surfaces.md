@@ -66,7 +66,7 @@ The thin `mathwright` facade re-exports backend-independent helpers from `mathwr
 Those helpers require no render backend and remain available under `mathwright` with `default-features = false`.
 The CLI and `mathwright-mcp` call the same agent operations and emit the same JSON envelope.
 The MCP host speaks JSON-RPC over stdio, exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`, and confines file paths to the working directory or `MATHWRIGHT_MCP_ROOT`.
-Published JSON schemas live in `docs/reference/schemas/` and are listed in the [agent surface reference](../agent-surface/).
+Published JSON schemas live in `website/assets/schemas/` and are staged to `/docs/reference/schemas/`, and are listed in the [agent surface reference](../agent-surface/).
 
 ## C ABI functions
 

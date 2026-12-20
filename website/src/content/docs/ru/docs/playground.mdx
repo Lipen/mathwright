@@ -1,0 +1,19 @@
+---
+title: Playground
+description: Откройте отдельный Playground Mathwright для интерактивного рендеринга математики TeX и Typst в браузере.
+---
+
+import DocCard from "../../../../components/docs/DocCard.astro";
+
+В Playground работает тот же движок WebAssembly и те же шрифты, что и в документации, но в полноценном отдельном рабочем пространстве без оболочки документации.
+
+<div class="mw-doc-grid">
+  <DocCard title="Открыть Playground" description="Редактируйте формулы TeX и Typst, изучайте Scene, переключайте вкладки рендеринга и экспортируйте SVG, PNG или PDF." href={`${import.meta.env.BASE_URL}ru/playground/`} />
+</div>
+
+## Что внутри
+
+- Живой редактор для TeX, Typst math, UnicodeMath, MathML и AST JSON.
+- Вкладки рендеринга для SVG, Canvas, PNG и MathML.
+- Панели разбора, инспекции, измерений, валидации, возможностей, шрифтов и экспорта.
+- Сгруппированные примеры с живым предпросмотром.

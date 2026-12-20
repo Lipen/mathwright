@@ -107,7 +107,7 @@ npm install @mathwright/wasm
 `@mathwright/core` is the native Node.js package with prebuilt platform packages for `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` and `win32-x64-msvc`.
 `mathwright` is a thin unscoped bridge that re-exports the same surface.
 `@mathwright/wasm` contains the browser WASM package.
-See [Publish npm packages](https://lipen.github.io/mathwright/how-to/publish-npm/) for the package matrix and release flow.
+See [Publish npm packages](https://lipen.github.io/mathwright/docs/contributing/publish-npm/) for the package matrix and release flow.
 
 ## Use from Rust
 
@@ -160,7 +160,7 @@ Mathwright targets math-mode TeX, not a full TeX distribution.
 It supports fractions, roots, scripts, limits, stretchy delimiters, accents, matrix and alignment environments, `\text{}` shaping, font styles, colors and sizing.
 Unsupported commands return `MathwrightError::Unsupported` with the command name and byte offset instead of producing a broken formula.
 Macros, TikZ, numbering and file or URL commands are intentionally outside the subset.
-See the [Input formats reference](https://lipen.github.io/mathwright/reference/input-formats/), the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) and the [Typst math subset reference](https://lipen.github.io/mathwright/reference/typst-math-subset/) for the exact list, loss matrix and error codes.
+See the [Input formats reference](https://lipen.github.io/mathwright/docs/reference/input-formats/), the [TeX subset reference](https://lipen.github.io/mathwright/docs/reference/tex-subset/) and the [Typst math subset reference](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) for the exact list, loss matrix and error codes.
 
 ## Integrations
 
@@ -175,14 +175,14 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 
 The browser bundle stays within the CI gate of 2.5 MiB raw and 800 KiB gzip.
 Open the [live Playground](https://lipen.github.io/mathwright/playground/) or run `just web-demo` for the same interactive playground locally.
-See [render on the web](https://lipen.github.io/mathwright/how-to/render-on-the-web/) for API details.
+See [render on the web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) for API details.
 
 <a href="https://lipen.github.io/mathwright/playground/"><img src="https://lipen.github.io/mathwright/assets/readme/playground.png" alt="Mathwright Playground rendering a fraction and radical with SVG output selected" width="760"></a>
 
 ### Desktop viewer
 
 `cargo run -p mathwright-viewer` opens a live raster preview and exports SVG, PNG and vector PDF files.
-See [use the desktop viewer](https://lipen.github.io/mathwright/how-to/use-desktop-viewer/) for controls and headless notes.
+See [use the desktop viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) for controls and headless notes.
 
 ### OpenHarmony
 
@@ -196,13 +196,13 @@ bash ohos-demo/tools/build-ohos.sh
 ```
 
 The output is `dist/mathwright-ohos.har` with `arm64-v8a` and `x86_64` libraries.
-See [embed on OpenHarmony](https://lipen.github.io/mathwright/how-to/embed-on-openharmony/) for rawfile fonts, PixelMap rendering, ImageSpan baselines and error codes.
+See [embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) for rawfile fonts, PixelMap rendering, ImageSpan baselines and error codes.
 
 ## Documentation
 
-The full documentation is published at [lipen.github.io/mathwright](https://lipen.github.io/mathwright/).
+The full documentation is published at [lipen.github.io/mathwright/docs/](https://lipen.github.io/mathwright/docs/) and is also available in Russian at [lipen.github.io/mathwright/ru/docs/](https://lipen.github.io/mathwright/ru/docs/).
 It follows Diátaxis and includes tutorials, how-to guides, reference and explanation.
-Start with [Your first formula](https://lipen.github.io/mathwright/tutorials/first-formula/), the [CLI guide](https://lipen.github.io/mathwright/how-to/use-the-cli/) or the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/).
+Start with [Your first formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/), the [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) or the [TeX subset reference](https://lipen.github.io/mathwright/docs/reference/tex-subset/).
 Local checks and documentation builds are wrapped in Just.
 
 ```sh
@@ -216,7 +216,7 @@ Run `just ci` to trigger CI on `master` and watch the run through the GitHub CLI
 ## Status
 
 The project is in active 0.2.0 development.
-See [CHANGELOG.md](CHANGELOG.md) for landed changes and [architecture notes](docs/explanation/architecture.md) for design details.
+See [CHANGELOG.md](CHANGELOG.md) for landed changes and [architecture notes](website/src/content/docs/docs/explanation/architecture.mdx) for design details.
 
 ## License
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate or check the README formula pairs and landing example SVGs under docs/assets.
+# Regenerate or check the README formula pairs and landing example SVGs under website/assets.
 set -euo pipefail
 
 usage() {
@@ -24,11 +24,11 @@ while (($# > 0)); do
   esac
   shift
 done
-dest="${dest:-docs/assets}"
+dest="${dest:-website/assets}"
 
 cargo build --locked -q -p mathwright-cli
 bin=target/debug/mathwright
-manifest=docs/assets/formulas.tsv
+manifest=website/assets/formulas.tsv
 
 # The Playground screenshot readme/playground.png is a manual browser capture and is not regenerated here.
 render_all() {

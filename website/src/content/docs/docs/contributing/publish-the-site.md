@@ -7,8 +7,8 @@ The documentation site lives in `website/` and is built with Astro and Starlight
 `website/scripts/stage-local.mjs` stages the Playground, fonts and formula assets into `website/public/` before dev and build.
 `npm run build` writes the static site, Pagefind search index and sitemap into `website/dist/`.
 
-CI and Justfile migration to this build is pending visual review.
-Until that switch lands, the existing `.github/workflows/ci.yml` deploy job still publishes the legacy Zensical site.
+The `docs` job in `.github/workflows/ci.yml` builds and checks the site, then uploads `website/dist/` as the `mathwright-docs` artifact.
+The `deploy` job downloads that artifact and publishes it with the official GitHub Pages actions.
 
 ## One-time repository setup
 
@@ -31,7 +31,7 @@ npm run dev
 ```
 
 `npm run dev` runs `predev` staging, binds `127.0.0.1`, chooses a free loopback port and prints the URL to open.
-Pass an explicit port with `npm run dev -- --port 8765` when you need a stable address.
+For a stable address, stage local assets and run Astro directly with `npm run stage && npx astro dev --host 127.0.0.1 --port 8765`.
 
 ```sh
 cd website
@@ -44,16 +44,18 @@ npm run preview
 `npm run build` stages local assets, builds every English and Russian route into `website/dist/` and generates the Pagefind search index.
 `npm run preview` serves the production build locally.
 
-## Target deploy job steps
+## Deploy job steps
 
-Once the CI migration lands, the deploy job will:
+The `docs` job waits for the WASM build and then:
 
-1. Wait for the existing lint, test, FFI, golden, PDF, viewer, OHOS, WASM, Node and scene-hash jobs.
-2. Check out the repository and install Node.js 24.
-3. Download the `wasm-pkg` artifact produced by the WASM job into `crates/mathwright-wasm/pkg`.
-4. Run `npm ci` and `npm run build` inside `website/`.
-5. Upload `website/dist/` with `actions/upload-pages-artifact`.
-6. Deploy with `actions/deploy-pages` inside the `github-pages` environment.
+1. Checks out the repository and installs Node.js 24.
+2. Downloads the `wasm-pkg` artifact produced by the WASM job into `crates/mathwright-wasm/pkg`.
+3. Installs website dependencies and Playwright Chromium.
+4. Stamps `SITE_URL` and `SITE_BASE` from `GITHUB_REPOSITORY`.
+5. Runs `npm run check`, `npm run build`, `tools/check_site_links.py` and browser checks.
+6. Uploads `website/dist/` as the `mathwright-docs` artifact.
+
+The `deploy` job waits for the existing lint, test, FFI, golden, PDF, docs, viewer, OHOS, WASM, Node and scene-hash jobs, downloads `mathwright-docs`, uploads it with `actions/upload-pages-artifact` and deploys with `actions/deploy-pages` inside the `github-pages` environment.
 
 The `pages` concurrency group keeps deployments serialized, while the workflow-level concurrency group cancels superseded runs on the same ref.
 

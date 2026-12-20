@@ -10,7 +10,8 @@
     "prebuild": "node scripts/stage-local.mjs",
     "build": "astro build",
     "preview": "astro preview --host 127.0.0.1",
-    "check": "astro check"
+    "check": "astro check",
+    "check:browser": "node scripts/check-browser.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "8.2.0",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "playwright": "1.66.1",
     "typescript": "5.9.3"
   }
 }

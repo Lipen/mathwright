@@ -11,11 +11,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - `TypstMathFrontend` with format id `typst-math` and subset version `typst-math-subset/1`, covering fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, binomials, accents, braces, styles, sizes, text runs, aligned equations and explicit `typst_*` diagnostics.
 - `InputFormat::TypstMath` with aliases `typst-math`, `typst_math` and `typst`, conservative auto-detection, capabilities reporting and integration across CLI, WASM, Node.js, FFI, OpenHarmony, agent and MCP hosts.
-- Typst math conformance and error tests, limits tests, property coverage, the `fuzz_parse_typst_math` fuzz target, the `docs/reference/typst-math-subset.md` reference and Typst math samples in the browser Playground.
+- Typst math conformance and error tests, limits tests, property coverage, the `fuzz_parse_typst_math` fuzz target, the `website/src/content/docs/docs/reference/typst-math-subset.md` reference and Typst math samples in the browser Playground.
+- Astro 7 and Starlight documentation site in `website/` with a custom tool-first landing, Unbounded and Golos Text typography, Cobalt accent, shared language and theme controls, live hero editor and custom docs cards and pagination.
+- Full English and Russian documentation with 33 mirrored pages, translated sidebar navigation, language micro-tabs, system-aware persisted theme and Playground routes at `/playground/` and `/ru/playground/`.
+- Standalone Playground header with Home, Docs, Examples and Playground navigation, language tabs, theme toggle, GitHub link, shared theme storage and Russian UI localization.
+- Playwright browser checks for landing, docs, Playground, Russian routes, mobile layouts, theme persistence and external request hygiene, plus link, fragment, README URL and bilingual parity gates.
 
 ### Changed
 
 - Capabilities schema versions now include `typst_math`, and the documented format lists include `typst-math`.
+- Documentation sources, formula assets, schemas and the asset manifest moved from `docs/` to `website/`, and CI, GitHub Pages deployment and Just recipes now build and check the Astro site instead of Zensical.
+- Documentation guides now describe the Astro staging, build, link checking and publishing workflow, and remove the legacy Zensical pipeline and Python tooling dependencies.
+- Landing sections now use the approved Russian copy adaptation, clickable feature and formula cards, larger readable light-theme typography and a three-block architecture flow.
 
 ## [0.2.0] - 2026-12-20
 

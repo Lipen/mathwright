@@ -85,7 +85,7 @@ web-stage: web-build
 # Stage and serve only target/web-demo on a free loopback port.
 [group('web')]
 web-demo port="0": web-stage
-    uv run python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
+    python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
 # Build the Node addon and run all npm checks.
 [group('npm')]
@@ -124,7 +124,7 @@ publish-dry-run:
 ci:
     tools/ci.sh
 
-# Regenerate the README formula pairs and landing examples under docs/assets/.
+# Regenerate the README formula pairs and landing examples under website/assets/.
 [group('docs')]
 docs-render-assets:
     bash tools/render_docs_assets.sh
@@ -134,31 +134,28 @@ docs-render-assets:
 docs-check-assets:
     bash tools/render_docs_assets.sh --check
 
-# Stage the playground and fonts into the documentation tree.
-[private]
-docs-stage: web-build
-    bash tools/stage_playground.sh docs/assets/playground
-
-# Build the Zensical documentation site into site/.
+# Build the Astro and Starlight website into website/dist/.
 [group('docs')]
-docs-build: docs-stage
-    uv run zensical build --clean --strict
+docs-build: web-build
+    cd website && npm run build
 
-# Build the documentation site and check assets and internal links.
+# Build the documentation site and check types, assets, internal links and README URLs.
 [group('docs')]
 docs-check: docs-check-assets docs-build
-    uv run python tools/check_site_links.py site
+    cd website && npm run check
+    python3 tools/check_site_links.py website/dist
+    python3 tools/check_i18n.py
 
 # Run the documented agent workflow examples and validate published schemas.
 [group('docs')]
 check-agent-examples:
     cargo build --locked -q -p mathwright-cli
-    uv run python tools/check_agent_examples.py target/debug/mathwright
+    python3 tools/check_agent_examples.py target/debug/mathwright
 
 # Serve the documentation site on a free loopback port.
 [group('docs')]
-docs-serve: docs-stage
-    uv run zensical serve --dev-addr 127.0.0.1:0
+docs-serve: web-build
+    cd website && npm run dev
 
 # Run the desktop viewer.
 [group('desktop')]

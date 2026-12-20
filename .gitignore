@@ -17,8 +17,6 @@
 /ohos-demo/.hvigor
 /ohos-demo/entry/src/main/resources/rawfile/fonts/*.otf
 
-/site/
-/docs/assets/playground/
 
 /website/node_modules
 /website/dist

@@ -36,6 +36,208 @@ if (requestedSource) {
   sourceInput.value = requestedSource;
 }
 
+const isRu = document.documentElement.lang === "ru";
+
+const RU_TEXT = {
+  "Format": "Формат",
+  "Font": "Шрифт",
+  "Size": "Размер",
+  "Live": "Живой",
+  "Right": "Справа",
+  "Below": "Снизу",
+  "Render": "Отрисовать",
+  "Source": "Исходник",
+  "Examples": "Примеры",
+  "Inspect": "Инспекция",
+  "Download SVG": "Скачать SVG",
+  "Download PNG": "Скачать PNG",
+  "Download PDF": "Скачать PDF",
+  "Primary": "Основной",
+  "Invalid input": "Некорректный ввод",
+  "Text output": "Текстовый вывод",
+  "Select all": "Выделить всё",
+  "Copy all": "Копировать всё",
+  "Copy selection": "Копировать выделенное",
+  "Copied": "Скопировано",
+  "Press Ctrl+C": "Нажмите Ctrl+C",
+  "Background": "Фон",
+  "PNG background": "Фон PNG",
+  "Opaque dark backgrounds switch the default ink to white": "На тёмном непрозрачном фоне цвет формулы по умолчанию становится белым",
+  "Transparent": "Прозрачный",
+  "White": "Белый",
+  "Dark": "Тёмный",
+  "Custom": "Свой",
+  "Custom PNG background color": "Свой цвет фона PNG",
+  "Rasterized formula": "Растровая формула",
+  "No font metrics available for this input": "Для этого ввода нет метрик шрифта",
+  "Fonts": "Шрифты",
+  "font": "шрифт",
+  "fingerprint": "отпечаток",
+  "glyphs": "глифы",
+  "code points": "кодовые точки",
+  "variants": "варианты",
+  "assemblies": "сборки",
+  "covered / requested": "покрыто / запрошено",
+  "Canvas preview. Drag to pan, use the zoom controls or plus and minus keys to zoom, and press 0 to reset.": "Просмотр Canvas. Перетаскивайте для панорамирования, масштабируйте кнопками или клавишами плюс и минус, сброс по клавише 0.",
+  "Canvas zoom": "Масштаб Canvas",
+  "Zoom out": "Уменьшить",
+  "Zoom in": "Увеличить",
+  "Fit formula and reset view": "Вписать формулу и сбросить вид",
+  "Reset": "Сбросить",
+  "Ink": "Цвет чернил",
+  "Canvas ink color": "Цвет чернил Canvas",
+  "Theme": "Тема",
+  "Black": "Чёрный",
+  "Custom canvas ink color": "Свой цвет чернил Canvas",
+  "No capabilities available": "Возможности недоступны",
+  "No validation report": "Нет отчёта проверки",
+  "No exports available for an invalid input": "Для некорректного ввода нет экспорта",
+  "Computing exports and hashes…": "Считаем экспорт и хеши…",
+  "No exports available": "Экспорт недоступен",
+  "Parse did not produce IR for this input": "Разбор не дал IR для этого ввода",
+  "Inspect did not produce a model for this input": "Инспекция не дала модель для этого ввода",
+  "Measure did not produce metrics for this input": "Измерение не дало метрик для этого ввода",
+  "Rendering PNG…": "Отрисовываем PNG…",
+  "Error": "Ошибка",
+  "Input": "Ввод",
+  "code": "код",
+  "offset": "смещение",
+  "last valid result": "последний корректный результат",
+  "input error": "ошибка ввода",
+  "format": "формат",
+  "width": "ширина",
+  "ascent": "подъём",
+  "descent": "спуск",
+  "draw commands": "команд отрисовки",
+  "losses": "потерь",
+  "diagnostics": "диагностик",
+  "error · showing last valid result": "ошибка · показан последний корректный результат",
+  "error · no valid result yet": "ошибка · корректного результата ещё нет",
+  "Fraction and radical": "Дробь и корень",
+  "Sum of squares": "Сумма квадратов",
+  "Matrix": "Матрица",
+  "Limit": "Предел",
+  "Integral": "Интеграл",
+  "Font styles and accents": "Стили шрифта и акценты",
+  "Piecewise function": "Кусочная функция",
+  "Binomial coefficient": "Биномиальный коэффициент",
+  "Aligned equations": "Выровненные уравнения",
+  "Colored identity": "Цветное тождество",
+  "Stretchy delimiters": "Растяжимые скобки",
+  "Underbrace annotation": "Подпись под фигурной скобкой",
+  "Text and operator names": "Текст и имена операторов",
+  "Fraction and root": "Дробь и корень",
+  "Fraction": "Дробь",
+  "Square root": "Квадратный корень",
+  "Cube root": "Кубический корень",
+  "Radical with power": "Корень со степенью",
+  "Quadratic formula": "Формула квадратного уравнения",
+  "Row plus number": "Строка и число",
+  "Presentation color": "Цвет в представлении",
+  "Parse": "Разбор",
+  "Measure": "Измерение",
+  "Validate": "Проверка",
+  "Capabilities": "Возможности",
+  "Exports": "Экспорт",
+};
+
+const tr = (value) => (isRu ? (RU_TEXT[value] ?? value) : value);
+
+function localizeStaticUi() {
+  if (!isRu) return;
+  const setText = (selector, text) => {
+    document.querySelectorAll(selector).forEach((element) => {
+      element.textContent = text;
+    });
+  };
+  const setLabelText = (control, text) => {
+    const label = document.querySelector(control)?.closest("label");
+    const span = label?.querySelector(":scope > span");
+    if (span) span.textContent = text;
+  };
+  const setCheckedLabel = (inputId, text) => {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    for (const node of input.parentElement.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+        node.textContent = ` ${text}`;
+        return;
+      }
+    }
+  };
+  const setButtonText = (buttonId, text) => {
+    const button = document.getElementById(buttonId);
+    if (!button) return;
+    for (const node of Array.from(button.childNodes).reverse()) {
+      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+        node.textContent = ` ${text}`;
+        return;
+      }
+    }
+  };
+
+  setLabelText("#format", tr("Format"));
+  setLabelText("#font", tr("Font"));
+  const sizeLabel = document.querySelector(".control-size > span");
+  if (sizeLabel) sizeLabel.textContent = tr("Size");
+  const formatOptions = {
+    tex: "Подмножество TeX",
+    unicodemath: "UnicodeMath",
+    mathml: "MathML Core",
+    "ast-json": "AST JSON",
+    auto: "Автоопределение",
+  };
+  for (const option of formatSelect.options) {
+    if (formatOptions[option.value]) option.textContent = formatOptions[option.value];
+  }
+  setCheckedLabel("live", tr("Live"));
+  for (const button of layoutButtons) {
+    const isSide = button.dataset.layout === "side";
+    button.textContent = isSide ? tr("Right") : tr("Below");
+    button.title = isSide ? "Рендер справа" : "Рендер снизу";
+  }
+  setButtonText("render", tr("Render"));
+  const inputHeading = document.getElementById("input-heading");
+  if (inputHeading) inputHeading.textContent = tr("Source");
+  setButtonText("open-samples", tr("Examples"));
+  setButtonText("download-svg", tr("Download SVG"));
+  setButtonText("download-png", tr("Download PNG"));
+  setButtonText("download-pdf", tr("Download PDF"));
+  const modesLabels = { render: "Отрисовка", data: tr("Inspect") };
+  for (const button of modes) button.textContent = modesLabels[button.dataset.mode] || button.textContent;
+  const dataTabs = {
+    parse: tr("Parse"),
+    inspect: tr("Inspect"),
+    measure: tr("Measure"),
+    validate: tr("Validate"),
+    capabilities: tr("Capabilities"),
+    fonts: tr("Fonts"),
+    exports: tr("Exports"),
+  };
+  for (const button of tabs) {
+    const tab = button.dataset.tab;
+    if (dataTabs[tab]) button.textContent = dataTabs[tab];
+  }
+  const samplesTitle = document.getElementById("samples-title");
+  if (samplesTitle) samplesTitle.textContent = tr("Examples");
+  if (closeSamplesButton) {
+    closeSamplesButton.setAttribute("aria-label", "Закрыть примеры");
+    closeSamplesButton.title = "Закрыть";
+  }
+  const toolbar = document.querySelector(".toolbar");
+  if (toolbar) toolbar.setAttribute("aria-label", "Управление Playground");
+  const outputPanel = document.querySelector(".output-panel");
+  if (outputPanel) outputPanel.setAttribute("aria-label", "Вывод");
+  const layoutSwitch = document.getElementById("layout-switch");
+  if (layoutSwitch) layoutSwitch.setAttribute("aria-label", "Положение рендера");
+  const modesGroup = document.getElementById("modes");
+  if (modesGroup) modesGroup.setAttribute("aria-label", "Режим Playground");
+  const tabsGroup = document.getElementById("tabs");
+  if (tabsGroup) tabsGroup.setAttribute("aria-label", "Вид вывода");
+}
+
+localizeStaticUi();
+
 const ICON_PATHS = {
   play: '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -263,7 +465,7 @@ function buildSamplesDialog() {
     if (group.primary) {
       const primary = document.createElement("span");
       primary.className = "badge badge--primary";
-      primary.textContent = "Primary";
+      primary.textContent = tr("Primary");
       head.append(primary);
     }
 
@@ -285,7 +487,7 @@ function buildSamplesDialog() {
       body.className = "sample-card-body";
       const label = document.createElement("span");
       label.className = "sample-label";
-      label.textContent = sample.label;
+      label.textContent = tr(sample.label);
       const code = document.createElement("code");
       code.className = "sample-code";
       code.textContent = sample.input.replace(/\s+/g, " ").trim();
@@ -326,7 +528,7 @@ async function renderSamplePreviews() {
         slot.innerHTML = svg;
       }
     } catch {
-      const failed = '<span class="sample-error">Invalid input</span>';
+      const failed = `<span class="sample-error">${tr("Invalid input")}</span>`;
       previewCache.set(key, failed);
       if (slot.isConnected) {
         slot.innerHTML = failed;
@@ -410,15 +612,15 @@ function clearError() {
 }
 
 function setError(error) {
-  const parts = [error?.name || "Error"];
+  const parts = [error?.name || tr("Error")];
   if (error?.code !== undefined) {
-    parts.push(`code ${error.code}`);
+    parts.push(`${tr("code")} ${error.code}`);
   }
   if (error?.kind !== undefined) {
     parts.push(String(error.kind));
   }
   if (error?.offset !== undefined) {
-    parts.push(`offset ${error.offset}`);
+    parts.push(`${tr("offset")} ${error.offset}`);
   }
   errorBox.textContent = `${parts.join(", ")}: ${error?.message || String(error)}`;
 }
@@ -539,7 +741,7 @@ function renderCodeStage(text, label) {
   const pre = document.createElement("pre");
   pre.className = "code-block";
   pre.tabIndex = 0;
-  pre.setAttribute("aria-label", label ? `${label} output` : "Text output");
+  pre.setAttribute("aria-label", label ? (isRu ? `${tr(label)}: вывод` : `${label} output`) : tr("Text output"));
   pre.textContent = text;
   pre.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
@@ -564,7 +766,7 @@ function renderCodeStage(text, label) {
   const selectAllButton = document.createElement("button");
   selectAllButton.type = "button";
   selectAllButton.className = "soft-button tool-button";
-  selectAllButton.innerHTML = `${icon("selectAll")}<span>Select all</span>`;
+  selectAllButton.innerHTML = `${icon("selectAll")}<span>${tr("Select all")}</span>`;
   selectAllButton.addEventListener("click", () => {
     pre.focus({ preventScroll: true });
     selectElementText(pre);
@@ -574,7 +776,7 @@ function renderCodeStage(text, label) {
   const copyButton = document.createElement("button");
   copyButton.type = "button";
   copyButton.className = "soft-button tool-button";
-  copyButton.innerHTML = `${icon("copy")}<span>Copy all</span>`;
+  copyButton.innerHTML = `${icon("copy")}<span>${tr("Copy all")}</span>`;
   let pendingSelection = null;
 
   function updateCopyLabel() {
@@ -584,7 +786,7 @@ function renderCodeStage(text, label) {
     const selected = selectedTextIn(pre);
     const span = copyButton.querySelector("span");
     if (span) {
-      span.textContent = selected && selected !== text ? "Copy selection" : "Copy all";
+      span.textContent = selected && selected !== text ? tr("Copy selection") : tr("Copy all");
     }
   }
 
@@ -599,11 +801,11 @@ function renderCodeStage(text, label) {
     pendingSelection = null;
     const copied = await copyText(selected || text);
     if (copied) {
-      flashButton(copyButton, "check", "Copied");
+      flashButton(copyButton, "check", tr("Copied"));
       setTimeout(updateCopyLabel, 1450);
     } else {
       selectElementText(pre);
-      flashButton(copyButton, "copy", "Press Ctrl+C", 2200);
+      flashButton(copyButton, "copy", tr("Press Ctrl+C"), 2200);
       setTimeout(updateCopyLabel, 2250);
     }
   });
@@ -663,10 +865,10 @@ function createPngBackgroundControls(onChange) {
   const label = document.createElement("label");
   label.className = "select-inline";
   const text = document.createElement("span");
-  text.textContent = "Background";
+  text.textContent = tr("Background");
   const select = document.createElement("select");
-  select.setAttribute("aria-label", "PNG background");
-  select.title = "Opaque dark backgrounds switch the default ink to white";
+  select.setAttribute("aria-label", tr("PNG background"));
+  select.title = tr("Opaque dark backgrounds switch the default ink to white");
   for (const [value, optionLabel] of [
     ["transparent", "Transparent"],
     ["white", "White"],
@@ -675,7 +877,7 @@ function createPngBackgroundControls(onChange) {
   ]) {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = optionLabel;
+    option.textContent = tr(optionLabel);
     select.append(option);
   }
   select.value = pngBackgroundMode;
@@ -683,7 +885,7 @@ function createPngBackgroundControls(onChange) {
   colorInput.type = "color";
   colorInput.className = "color-input";
   colorInput.value = /^#[0-9a-f]{6}$/i.test(pngCustomBackground) ? pngCustomBackground : "#f5f3ff";
-  colorInput.setAttribute("aria-label", "Custom PNG background color");
+  colorInput.setAttribute("aria-label", tr("Custom PNG background color"));
   colorInput.classList.toggle("hidden", pngBackgroundMode !== "custom");
   select.addEventListener("change", () => {
     pngBackgroundMode = select.value;
@@ -706,7 +908,7 @@ function renderPngStage(result, image) {
   resetStage();
   stage.classList.add("png-stage");
   const img = document.createElement("img");
-  img.alt = "Rasterized formula";
+  img.alt = tr("Rasterized formula");
   const paper = document.createElement("div");
   paper.className = "png-paper";
   paper.append(img);
@@ -751,7 +953,7 @@ function renderJsonStage(value, fallback, label) {
 function renderFontsStage(inspection) {
   const report = inspection?.font_metrics;
   if (!report) {
-    renderCodeStage("No font metrics available for this input", "Fonts");
+    renderCodeStage(tr("No font metrics available for this input"), tr("Fonts"));
     return;
   }
   resetStage();
@@ -759,9 +961,11 @@ function renderFontsStage(inspection) {
   const wrap = document.createElement("div");
   wrap.className = "fonts-report";
   const summary = document.createElement("p");
-  summary.textContent =
-    `schema ${report.schema_version} · default math ${report.default_math_font ?? "none"} · ` +
-    `default text ${report.default_text_font ?? "none"} · ${report.fonts.length} font(s)`;
+  summary.textContent = isRu
+    ? `схема ${report.schema_version} · математика по умолчанию ${report.default_math_font ?? "нет"} · ` +
+      `текст по умолчанию ${report.default_text_font ?? "нет"} · шрифтов: ${report.fonts.length}`
+    : `schema ${report.schema_version} · default math ${report.default_math_font ?? "none"} · ` +
+      `default text ${report.default_text_font ?? "none"} · ${report.fonts.length} font(s)`;
   const table = document.createElement("table");
   const header = document.createElement("tr");
   for (const label of [
@@ -775,7 +979,7 @@ function renderFontsStage(inspection) {
     "covered / requested",
   ]) {
     const th = document.createElement("th");
-    th.textContent = label;
+    th.textContent = tr(label);
     header.appendChild(th);
   }
   table.appendChild(header);
@@ -907,7 +1111,7 @@ function mountCanvas(result, commands) {
   viewport.tabIndex = 0;
   viewport.setAttribute(
     "aria-label",
-    "Canvas preview. Drag to pan, use the zoom controls or plus and minus keys to zoom, and press 0 to reset.",
+    tr("Canvas preview. Drag to pan, use the zoom controls or plus and minus keys to zoom, and press 0 to reset."),
   );
   const pan = document.createElement("div");
   pan.className = "canvas-pan";
@@ -926,7 +1130,7 @@ function mountCanvas(result, commands) {
   const zoomGroup = document.createElement("div");
   zoomGroup.className = "tool-group";
   zoomGroup.setAttribute("role", "group");
-  zoomGroup.setAttribute("aria-label", "Canvas zoom");
+  zoomGroup.setAttribute("aria-label", tr("Canvas zoom"));
 
   function toolIconButton(name, label, onClick) {
     const button = document.createElement("button");
@@ -939,15 +1143,15 @@ function mountCanvas(result, commands) {
     return button;
   }
 
-  const zoomOut = toolIconButton("minus", "Zoom out", () => setZoom(view.zoom / 1.25));
+  const zoomOut = toolIconButton("minus", tr("Zoom out"), () => setZoom(view.zoom / 1.25));
   const zoomValue = document.createElement("span");
   zoomValue.className = "zoom-value";
-  const zoomIn = toolIconButton("plus", "Zoom in", () => setZoom(view.zoom * 1.25));
+  const zoomIn = toolIconButton("plus", tr("Zoom in"), () => setZoom(view.zoom * 1.25));
   const reset = document.createElement("button");
   reset.type = "button";
   reset.className = "soft-button tool-button";
-  reset.title = "Fit formula and reset view";
-  reset.innerHTML = `${icon("fit")}<span>Reset</span>`;
+  reset.title = tr("Fit formula and reset view");
+  reset.innerHTML = `${icon("fit")}<span>${tr("Reset")}</span>`;
   reset.addEventListener("click", resetView);
   zoomGroup.append(zoomOut, zoomValue, zoomIn, reset);
 
@@ -956,9 +1160,9 @@ function mountCanvas(result, commands) {
   const inkLabel = document.createElement("label");
   inkLabel.className = "select-inline";
   const inkText = document.createElement("span");
-  inkText.textContent = "Ink";
+  inkText.textContent = tr("Ink");
   const inkSelect = document.createElement("select");
-  inkSelect.setAttribute("aria-label", "Canvas ink color");
+  inkSelect.setAttribute("aria-label", tr("Canvas ink color"));
   for (const [value, label] of [
     ["theme", "Theme"],
     ["black", "Black"],
@@ -976,7 +1180,7 @@ function mountCanvas(result, commands) {
   colorInput.type = "color";
   colorInput.className = "color-input";
   colorInput.value = /^#[0-9a-f]{6}$/i.test(canvasCustomInk) ? canvasCustomInk : "#1b2330";
-  colorInput.setAttribute("aria-label", "Custom canvas ink color");
+  colorInput.setAttribute("aria-label", tr("Custom canvas ink color"));
   colorInput.classList.toggle("hidden", canvasInkMode !== "custom");
   inkGroup.append(inkLabel, colorInput);
   setStageTools([zoomGroup, inkGroup]);
@@ -1276,11 +1480,12 @@ function updateStaleIndicator() {
     stageBadge.removeAttribute("title");
     return;
   }
-  const rawKind = String(last.error?.kind || "Input").replace(/_/g, " ");
+  const rawKind = String(last.error?.kind || tr("Input")).replace(/_/g, " ");
   const kind = rawKind.charAt(0).toUpperCase() + rawKind.slice(1);
-  stageBadge.textContent = lastGood
-    ? `${kind} error · showing last valid result`
-    : `${kind} error · no valid result yet`;
+  const badgeSuffix = lastGood
+    ? tr("error · showing last valid result")
+    : tr("error · no valid result yet");
+  stageBadge.textContent = isRu ? `${kind}: ${badgeSuffix}` : `${kind} ${badgeSuffix}`;
   stageBadge.title = last.error?.message || String(last.error);
   stageBadge.classList.remove("hidden");
 }
@@ -1293,24 +1498,24 @@ function updateMetrics() {
   }
   const parts = [];
   if (last?.error) {
-    parts.push(lastGood ? "last valid result" : "input error");
+    parts.push(lastGood ? tr("last valid result") : tr("input error"));
   }
-  parts.push(`format ${display.validate?.format || display.format}`);
+  parts.push(`${tr("format")} ${display.validate?.format || display.format}`);
   if (display.info) {
     parts.push(
-      `width ${display.info.width.toFixed(3)} em`,
-      `ascent ${display.info.ascent.toFixed(3)} em`,
-      `descent ${display.info.descent.toFixed(3)} em`,
+      `${tr("width")} ${display.info.width.toFixed(3)} em`,
+      `${tr("ascent")} ${display.info.ascent.toFixed(3)} em`,
+      `${tr("descent")} ${display.info.descent.toFixed(3)} em`,
     );
   }
   if (display.commands) {
-    parts.push(`${display.commands.items.length} draw commands`);
+    parts.push(`${display.commands.items.length} ${tr("draw commands")}`);
   }
   if (display.inspect?.losses?.length) {
-    parts.push(`${display.inspect.losses.length} losses`);
+    parts.push(`${display.inspect.losses.length} ${tr("losses")}`);
   }
   if (display.validate?.diagnostics?.length) {
-    parts.push(`${display.validate.diagnostics.length} diagnostics`);
+    parts.push(`${display.validate.diagnostics.length} ${tr("diagnostics")}`);
   }
   metricsBox.textContent = parts.join(" · ");
 }
@@ -1335,32 +1540,32 @@ async function updateStage() {
     return;
   }
   if (DATA_TABS.has(tab)) {
-    const label = DATA_LABELS[tab] || "";
+    const label = tr(DATA_LABELS[tab] || "");
     if (tab === "capabilities") {
-      renderJsonStage(result.capabilities, "No capabilities available", label);
+      renderJsonStage(result.capabilities, tr("No capabilities available"), label);
     } else if (tab === "validate") {
-      renderJsonStage(result.validate, "No validation report", label);
+      renderJsonStage(result.validate, tr("No validation report"), label);
     } else if (tab === "fonts") {
       renderFontsStage(result.inspect);
     } else if (tab === "exports") {
       if (result.error || !result.svg || !result.commands) {
-        renderJsonStage(null, "No exports available for an invalid input", label);
+        renderJsonStage(null, tr("No exports available for an invalid input"), label);
       } else if (!result.exports) {
-        renderMessageStage("Computing exports and hashes…");
+        renderMessageStage(tr("Computing exports and hashes…"));
         const exportsData = await computeExports(result);
         if (sequence === stageSequence && activeTab === "exports" && currentResult() === result) {
           result.exports = exportsData;
-          renderJsonStage(exportsData, "No exports available", label);
+          renderJsonStage(exportsData, tr("No exports available"), label);
         }
       } else {
-        renderJsonStage(result.exports, "No exports available", label);
+        renderJsonStage(result.exports, tr("No exports available"), label);
       }
     } else if (tab === "parse") {
-      renderJsonStage(result.parse, "Parse did not produce IR for this input", label);
+      renderJsonStage(result.parse, tr("Parse did not produce IR for this input"), label);
     } else if (tab === "inspect") {
-      renderJsonStage(result.inspect, "Inspect did not produce a model for this input", label);
+      renderJsonStage(result.inspect, tr("Inspect did not produce a model for this input"), label);
     } else if (tab === "measure") {
-      renderJsonStage(result.measure, "Measure did not produce metrics for this input", label);
+      renderJsonStage(result.measure, tr("Measure did not produce metrics for this input"), label);
     }
     return;
   }
@@ -1378,7 +1583,7 @@ async function updateStage() {
     if (cached) {
       renderPngStage(result, cached);
     } else {
-      renderMessageStage("Rendering PNG…");
+      renderMessageStage(tr("Rendering PNG…"));
       const image = await ensurePngFor(result, background);
       if (sequence !== stageSequence || activeTab !== "png" || currentResult() !== result) {
         return;

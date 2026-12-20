@@ -169,14 +169,14 @@ For local development run the same playground from the repository.
 just web-demo
 ```
 
-The recipe builds the WASM package, stages `web-demo/` with `pkg/` and `fonts/` into `target/web-demo` and serves only that directory through `uv`.
+The recipe builds the WASM package, stages `web-demo/` with `pkg/` and `fonts/` into `target/web-demo` and serves only that directory with `python3`.
 It binds `127.0.0.1` on a free port chosen by the operating system and prints the URL to open directly.
 Pass an explicit port with `just web-demo 8765` when you need a stable address.
 A manual server works the same way after `just web-stage`.
 
 ```sh
 just web-stage
-uv run python -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
+python3 -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 ```
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.

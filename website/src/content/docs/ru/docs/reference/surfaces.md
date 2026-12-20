@@ -1,0 +1,172 @@
+---
+title: "Справочник по поверхностям"
+description: "Mathwright поставляет одно ядро движка и несколько адаптеров."
+---
+
+Mathwright поставляет одно ядро движка и несколько адаптеров.
+Каждый адаптер верстает через `mathwright-core` и рисует одну и ту же Scene.
+
+## Крейты
+
+| Крейт | Тип | Артефакт |
+|---|---|---|
+| `mathwright` | Тонкий фасад на Rust | Реэкспортирует core, font, scene и необязательные API отрисовки |
+| `mathwright-ir` | Библиотека Rust | Канонический Math IR, диагностики, карта исходников, валидация и JSON |
+| `mathwright-input` | Библиотека Rust | Контракт `Frontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath и Typst math, модель потерь |
+| `mathwright-model` | Библиотека Rust | Публичная виртуальная модель, геометрия блоков и отчёт метрик шрифта |
+| `mathwright-core` | Библиотека Rust | Интеграция фронтендов, движок вёрстки, лимиты, кэш, фильтры инспекции, измерения, проверка и MathML |
+| `mathwright-agent` | Библиотека Rust | Обёртки для агентов, метаданные артефактов и SHA-256, сборка возможностей и общая операция отрисовки с необязательными бэкендами |
+| `mathwright-font` | Библиотека Rust | Разбор шрифтов, cmap, таблицы MATH, набор текста |
+| `mathwright-fontgen` | Инструментальный крейт | Независимый генератор JSON-оракула |
+| `mathwright-render` | Библиотека Rust | Драйвер бэкендов и `scene_to_commands` |
+| `mathwright-pdf` | Библиотека Rust | Векторный PDF-бэкенд только из контуров |
+| `mathwright-svg` | Библиотека Rust и бинарник CLI | SVG-бэкенд только из контуров |
+| `mathwright-raster` | Библиотека Rust | Растровый бэкенд tiny-skia и вывод PNG |
+| `mathwright-viewer` | Настольный бинарник | Просмотрщик на `eframe` с экспортом SVG, PNG и PDF |
+| `mathwright-cli` | Крейт CLI и тестов | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-mcp` | Stdio-хост MCP | Тонкий адаптер JSON-RPC, предоставляющий те же операции агента через stdio |
+| `mathwright-ffi` | C ABI | `libmathwright_ffi` и `include/mathwright.h` |
+| `mathwright-wasm` | WebAssembly | `MathwrightEngine` для браузеров и npm-пакет `@mathwright/wasm` |
+| `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` и HAR |
+| `mathwright-node` | Node.js N-API | npm-пакет `@mathwright/core`, пять платформенных пакетов и мост `mathwright` |
+
+## Команды CLI
+
+| Команда | Назначение |
+|---|---|
+| `version` | Вывести версию движка, хэш сборки и версии схем |
+| `capabilities` | Вывести возможности хоста как JSON |
+| `parse` | Разобрать вход в канонический Math IR с картой исходников и диагностиками |
+| `validate` | Проверить вход без вёрстки |
+| `inspect` | Показать IR, виртуальную модель, метрики, покрытие и диагностики с фильтрами |
+| `measure` | Измерить геометрию вёрстки без отрисовки |
+| `render` | Отрисовать в SVG, PNG, PDF, RGBA, команды Canvas, MathML или Scene |
+| `verify` | Проверить файл или корпус на ожидаемые ошибки и детерминированность вывода |
+| `hash` | Вычислить SHA-256 одного стандартного артефакта |
+| `golden` | Проверить снимки Scene JSON и SVG через insta или вывести хэш сцены |
+| `corpus` | Сверстать все формулы корпуса и вывести статистику |
+| `verify-font` | Сообщить о покрытии шрифта и при желании сравнить подмножества шрифтов на корпусе |
+| `report` | Создать HTML-лист с инлайновым SVG для корпуса |
+
+Команды для агентов принимают `--json` для обёртки `agent-response/1` и общие флаги лимитов.
+Полезные флаги `render`: `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
+Без флага вывода и без `--json` SVG печатается в stdout.
+`inspect` принимает `--section`, `--depth`, `--limit` и `--offset`.
+`verify` принимает `--file`, `--corpus`, `--format`, `--display` и `--expect-error`.
+`golden` принимает `--update`, `--hash`, `--font` и `--dir`.
+`corpus` принимает `--font`, `--dir` и `--parallel`.
+`verify-font` принимает `--json`, `--corpus` и `--reference`.
+`report` принимает `--font`, `--dir`, `--out`, `--size` и `--limit`.
+
+## Поверхность для агентов и MCP
+
+Крейт `mathwright-agent` отвечает за `ResponseEnvelope`, `Artifact`, `ArtifactKind`, `EngineInfo`, `capabilities_for_host` и общую операцию `render_artifacts`.
+Его функции `svg`, `pdf`, `raster` и `render` включают только запрошенные бэкенды отрисовки, а без какого-либо бэкенда крейт собирается для работы с обёрткой и возможностями.
+Тонкий фасад `mathwright` реэкспортирует независимые от бэкенда помощники из `mathwright-core`: `InspectionFilter`, `filter_inspection`, `PixelMeasurements`, `scale_measurements`, `VerifyReport` и `verify_bytes`.
+Эти помощники не требуют бэкенда отрисовки и остаются доступными в `mathwright` при `default-features = false`.
+CLI и `mathwright-mcp` вызывают одни и те же операции агента и выдают одну и ту же JSON-обёртку.
+MCP-хост общается по JSON-RPC через stdio, предоставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` и ограничивает пути файлов рабочим каталогом или `MATHWRIGHT_MCP_ROOT`.
+Опубликованные JSON-схемы лежат в `website/assets/schemas/` и копируются в `/docs/reference/schemas/`, а перечислены в [справочнике по поверхности для агентов](../agent-surface/).
+
+## Функции C ABI
+
+Сгенерированный заголовок `include/mathwright.h` является источником истины.
+Основные группы: жизненный цикл движка, регистрация шрифтов, вёрстка, запросы к Scene, отрисовка SVG, отрисовка RGBA, возможности и нейтральные к формату разбор, инспекция, измерение и валидация JSON.
+
+- `mw_abi_version()` и `mw_version_string()` сообщают версии.
+- `mw_engine_create(opts)` принимает необязательный `mw_engine_options_t` с `struct_size`, `abi_version` и `max_cache_entries`.
+- `mw_engine_register_font(engine, name, data, len, out_id)` копирует байты шрифта.
+- `mw_engine_set_default_math_font(engine, id)` выбирает математический шрифт по умолчанию.
+- `mw_engine_layout(engine, tex, opts, out_scene)` принимает необязательный `mw_layout_options_t` с `flags` (`MW_LAYOUT_DISPLAY`).
+- `mw_engine_capabilities_json(engine, out_json, out_len)` возвращает документ возможностей хоста.
+- `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` и `mw_engine_validate_json` принимают идентификатор формата и возвращают JSON.
+- `mw_scene_metrics`, `mw_scene_item_count`, `mw_scene_serialize`, `mw_scene_deserialize` и `mw_scene_to_commands` проверяют Scene или перемещают их.
+- `mw_render_svg(scene, opts, out)` возвращает SVG-строку с завершающим нулём.
+- `mw_render_rgba(scene, opts, out_data, out_width, out_height)` возвращает байты прямого RGBA.
+- `mw_buf_free(ptr, len)` освобождает принадлежащие движку буферы, а `mw_last_error()` возвращает локальное для потока сообщение об ошибке.
+
+Структуры опций начинаются с `struct_size` и только дополняются для прямой совместимости.
+`mw_render_options_t` несёт `px_per_em` и `rgba_color` в виде `0xRRGGBBAA`.
+
+## PDF API
+
+`mathwright-pdf` предоставляет `PdfOptions`, `PdfBackend` и `render_pdf(scene, fonts, options) -> Result<Vec<u8>, MathwrightError>`.
+Поля `PdfOptions`: `pt_per_em`, `padding_pt`, `default_color`, `background`, `page_size`, `title` и `precision_digits`.
+Страница обтягивает формулу, когда `page_size` равен `None`, и использует фиксированный MediaBox в противном случае.
+`PdfBackend` реализует `RenderBackend`, поэтому разделяет преобразование и проверку контуров глифов с SVG- и растровым бэкендами.
+Фасад реэкспортирует API под функцией `pdf`, включённой по умолчанию.
+
+## WebAssembly API
+
+`MathwrightEngine` это класс wasm-bindgen со следующими методами.
+
+- `new()` создаёт движок с лимитами по умолчанию.
+- `registerFont(name, bytes)` возвращает идентификатор шрифта и выбирает его по умолчанию, если он ещё не задан.
+- `registerTextFont(name, bytes)` возвращает идентификатор текстового шрифта.
+- `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `capabilities()` возвращает документ возможностей хоста.
+- `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` и `validate(input, format)` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` или `auto`.
+- `layout(input, { display, format })` возвращает `{ width, ascent, descent }` в `em`.
+- `sceneToCommands(input, { display, format }, pxPerEm)` возвращает `{ width, height, items }`.
+- `renderSvg(input, { display, format }, pxPerEm)` возвращает полную SVG-строку.
+- `renderRgba(input, { display, format }, pxPerEm)` возвращает `{ width, height, data }` с `ArrayBuffer` байтов прямого RGBA.
+- `renderPdf(input, { display, format }, ptPerEm)` возвращает `Uint8Array` с векторным PDF-документом.
+- `renderMathMl(input, { display, format })` возвращает строку `<math>` MathML Core.
+
+Опции отрисовки принимают `format` со значениями `tex`, `typst-math`, `unicodemath`, `mathml`, `ast-json` или `auto`, по умолчанию `tex`.
+
+Модуль также экспортирует `version()`, возвращающий версию крейта.
+Элементы команд имеют поля `d`, `fill`, `stroke` и необязательный `strokeWidth`.
+
+## API OpenHarmony
+
+Точка входа ArkTS `ohos/index.ets` оборачивает модуль N-API `mathwright_ohos`.
+Экспорты: `MathwrightEngine`, `parseMathwrightError`, `abiVersion` и экспорт по умолчанию.
+
+- `new MathwrightEngine({ cacheEntries? })` создаёт нативный движок.
+- `registerFont(name, bytes)` регистрирует шрифт, возвращает его идентификатор и выбирает его по умолчанию, если он ещё не задан.
+- `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `capabilitiesJson()`, `parseJson(input, format?)`, `inspectJson(input, format, opts)`, `measureJson(input, format, opts)` и `validateJson(input, format?)` предоставляют общий контракт возможностей и валидации в виде JSON.
+- `layout(tex, { display? })` возвращает `{ width, ascent, descent }`.
+- `sceneToCommands(tex, opts, pxPerEm)` возвращает команды отрисовки в пикселях.
+- `renderSvg(tex, opts, pxPerEm)` возвращает SVG-строку.
+- `renderRgba(tex, opts, pxPerEm)` возвращает `{ width, height, data: Uint8Array }`.
+- `renderRgbaAsync(tex, opts, pxPerEm)` выполняет отрисовку в рабочем потоке.
+- `renderPngDataUri(tex, opts, pxPerEm)` возвращает data URI PNG в base64.
+- `dispose()` очищает кэши и освобождает нативную ручку, не выгружая библиотеку.
+
+`parseMathwrightError(error)` извлекает `{ code, offset?, message }` из сообщений `MW:<code>:...`.
+`abiVersion()` возвращает версию нативного ABI.
+
+## API Node.js N-API
+
+Крейт `mathwright-node` собирает нативный аддон через `@napi-rs/cli` и публикует его как `@mathwright/core`.
+Пакет поставляет `index.js`, `index.d.ts`, сгенерированный `binding.cjs` и README, а нативные бинарники `index.node` лежат в пяти платформенных пакетах `@mathwright/core-<platform>`.
+Пакет без области видимости `mathwright` реэкспортирует ту же поверхность.
+Установка: `npm install mathwright` или `npm install @mathwright/core`.
+Он отделён от адаптера N-API OpenHarmony и использует те же коды ошибок и префикс сообщения `MW:<code>:`.
+
+- `new MathwrightEngine({ cacheEntries? })` создаёт движок.
+- `registerFont(name, bytes)` и `registerTextFont(name, bytes)` принимают `Buffer` или `Uint8Array`.
+- `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `capabilities()` возвращает документ возможностей хоста.
+- `parse`, `inspect`, `measure` и `validate` принимают вход, необязательный формат и опции display и возвращают структурированные значения, совместимые с JSON.
+- `layout`, `sceneToCommands`, `renderSvg`, `renderMathMl`, `renderRgba` и `renderPdf` повторяют общий контракт отрисовки.
+- `clearCache()` очищает кэш вёрстки.
+
+Модуль также экспортирует `version()` и `abiVersion()`.
+
+## npm-пакеты
+
+| Пакет | Содержимое |
+|---|---|
+| `@mathwright/core` | Загрузчик Node.js, `index.js`, `index.d.ts`, сгенерированный `binding.cjs` и README, с необязательными платформенными зависимостями в манифесте релиза |
+| `@mathwright/core-linux-x64-gnu` | `index.node` для Linux x64 glibc |
+| `@mathwright/core-linux-arm64-gnu` | `index.node` для Linux arm64 glibc |
+| `@mathwright/core-darwin-x64` | `index.node` для macOS x64 |
+| `@mathwright/core-darwin-arm64` | `index.node` для macOS arm64 |
+| `@mathwright/core-win32-x64-msvc` | `index.node` для Windows x64 MSVC |
+| `@mathwright/wasm` | Сгенерированный модуль WASM, бинарник `.wasm`, декларации и README |
+| `mathwright` | Мост без области видимости, реэкспортирующий `@mathwright/core` |
+
+Доверенную публикацию и порядок выпуска смотрите в разделе [Публикация npm-пакетов](../../contributing/publish-npm/).
