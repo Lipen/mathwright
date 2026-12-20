@@ -3,20 +3,20 @@ title: Первая формула
 description: Отрендерить формулу TeX в SVG через CLI Mathwright.
 ---
 
-Этот короткий урок проводит формулу от исходного текста до векторного SVG со встроенным шрифтом Latin Modern Math.
+В этом коротком уроке мы соберём формулу из исходного текста в векторный SVG со встроенным шрифтом Latin Modern Math.
 
-## Отрендерить формулу
+## Собрать SVG из формулы
 
 ```sh
 cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --display --svg formula.svg
 ```
 
-CLI содержит Latin Modern Math, поэтому команда работает из свежего checkout без отдельной настройки шрифтов.
-Результат представляет собой самодостаточный SVG, пути которого получены из той же Scene, что используют PDF, PNG и Canvas.
+CLI уже содержит Latin Modern Math, поэтому команда работает сразу после клонирования репозитория, без настройки шрифтов.
+Получается самодостаточный SVG: его контуры построены из той же Scene, что используется для PDF, PNG и Canvas.
 
 ## Другой входной формат
 
-Флаг `--format` выбирает один из пяти фронтендов.
+Флаг `--format` выбирает один из пяти входных форматов.
 
 ```sh
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --display --svg typst-root.svg
@@ -27,5 +27,5 @@ cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --display -
 
 ## Что дальше
 
-- Прочитайте [справочник по входным форматам](../../reference/input-formats/) о подмножестве и кодах ошибок.
+- В [справочнике по входным форматам](../../reference/input-formats/) описаны поддерживаемые конструкции и коды ошибок.
 - Откройте [Playground](../../../../playground/), чтобы сравнить TeX и Typst math в браузере.

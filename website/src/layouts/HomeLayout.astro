@@ -1,6 +1,5 @@
 ---
 import "../styles/global.css";
-import DesignLab from "../components/DesignLab.astro";
 
 interface Props {
   locale: "en" | "ru";
@@ -53,6 +52,5 @@ const ogLocale = locale === "ru" ? "ru_RU" : "en_US";
   </head>
   <body>
     <slot />
-    {import.meta.env.DEV && <DesignLab />}
   </body>
 </html>
