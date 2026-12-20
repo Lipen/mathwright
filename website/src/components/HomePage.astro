@@ -15,11 +15,6 @@ const ru = locale === "ru";
 const baseRaw = import.meta.env.BASE_URL;
 const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
 const repoRoot = path.resolve(process.cwd(), "..");
-const corpusFiles = fs.readdirSync(path.join(repoRoot, "tests", "corpus"));
-const corpusCount = corpusFiles.filter((name) => name.endsWith(".tex")).length;
-const crateCount = fs
-  .readdirSync(path.join(repoRoot, "crates"), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(repoRoot, "crates", entry.name, "Cargo.toml"))).length;
 const cargoToml = fs.readFileSync(path.join(repoRoot, "Cargo.toml"), "utf8");
 const version = cargoToml.match(/^version\s*=\s*"([^"]+)"/m)?.[1] ?? "0.2.0";
 const staticFormula = fs.readFileSync(path.join(repoRoot, "docs", "assets", "examples", "quadratic-v2.svg"), "utf8");
@@ -51,12 +46,6 @@ const copy = ru
       statusReady: "Готово · вёрстка по OpenType MATH",
       statusError: "Ошибка",
       openPlayground: "Открыть Playground ↗",
-      proof: [
-        ["5 → 1", "входных форматов сведены в один Math IR"],
-        [String(corpusCount), "формул в эталонном корпусе"],
-        [String(crateCount), "Rust-крейтов в workspace вокруг одного ядра"],
-        ["0", "внешних запросов при работе страницы"],
-      ],
       coreKicker: "01 / Ядро",
       coreTitle: "Одно ядро и строгие границы.",
       coreLead: "Разбор, вёрстка по OpenType MATH и рендеринг разделены, поэтому на каждом хосте получается одинаковый результат.",
@@ -172,12 +161,6 @@ const copy = ru
       statusReady: "Live · OpenType MATH layout",
       statusError: "Error",
       openPlayground: "Open full Playground ↗",
-      proof: [
-        ["5 → 1", "input formats into one Math IR"],
-        [String(corpusCount), "corpus formulas in golden checks"],
-        [String(crateCount), "workspace crates around one core"],
-        ["0", "third-party runtime requests"],
-      ],
       coreKicker: "01 / The core",
       coreTitle: "One core, strict boundaries.",
       coreLead: "Frontends, OpenType MATH layout and rendering stay separate so every host gets the same result.",
@@ -278,6 +261,8 @@ const copy = ru
 
 const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
 const playgroundHref = `${base}playground/`;
+const specimenHref = (source: string) =>
+  `${playgroundHref}?format=tex&source=${encodeURIComponent(source)}`;
 ---
 
 <SiteHeader locale={locale} base={base} altHref={copy.altHref} />
@@ -329,18 +314,7 @@ const playgroundHref = `${base}playground/`;
     </div>
   </section>
 
-  <section class="mw-proof" aria-label={ru ? "Факты о проекте" : "Project facts"}>
-    <div class="mw-wrap mw-proof__grid">
-      {copy.proof.map(([value, label]) => (
-        <div class="mw-proof__item">
-          <span class="mw-proof__value">{value}</span>
-          <span class="mw-proof__label">{label}</span>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <section class="mw-section" id="core">
+  <section class="mw-section mw-section--first" id="core">
     <div class="mw-wrap">
       <div class="mw-section__head">
         <p class="mw-kicker">{copy.coreKicker}</p>
@@ -351,12 +325,12 @@ const playgroundHref = `${base}playground/`;
       </div>
       <div class="mw-columns">
         {copy.core.map((item) => (
-          <article class="mw-column">
+          <a class="mw-column" href={item.link}>
             <span class="mw-column__num">{item.num}</span>
             <h3>{item.title}</h3>
             <p>{item.body}</p>
-            <a class="mw-text-link" href={item.link}>{item.linkLabel}</a>
-          </article>
+            <span class="mw-text-link">{item.linkLabel}</span>
+          </a>
         ))}
       </div>
     </div>
@@ -373,15 +347,15 @@ const playgroundHref = `${base}playground/`;
       </div>
       <div class="mw-specimens">
         {copy.specimens.map((item, index) => (
-          <figure class="mw-specimen">
+          <a class="mw-specimen" href={specimenHref(item.source)} aria-label={item.title}>
             <div class="mw-specimen__stage mw-formula-render" set:html={specimenSvgs[index]}></div>
-            <figcaption>
+            <div class="mw-specimen__body">
               <span class="mw-specimen__tag">{item.tag}</span>
               <h3>{item.title}</h3>
               <p>{item.body}</p>
-            </figcaption>
+            </div>
             <div class="mw-specimen__source"><code>{item.source}</code></div>
-          </figure>
+          </a>
         ))}
       </div>
       <div class="mw-specimens__foot">
