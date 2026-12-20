@@ -23,7 +23,9 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Format
-        run: cargo fmt --all -- --check
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path verification/kani/Cargo.toml -- --check
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
       - name: Backend-independent facade and agent check

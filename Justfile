@@ -16,6 +16,7 @@ fmt:
 [group('check')]
 check:
     cargo fmt --all -- --check
+    cargo fmt --manifest-path verification/kani/Cargo.toml -- --check
     cargo clippy --locked --all-targets -- -D warnings
     cargo check --locked -p mathwright --no-default-features
     cargo check --locked -p mathwright-agent --no-default-features

@@ -12,7 +12,7 @@ fn limits(max_input_bytes: u64) -> InputLimits {
         max_nodes: 2048,
         max_grid_rows: 32,
         max_grid_columns: 32,
-        max_source_map_entries: 512,
+        max_source_map_entries: 1024,
     }
 }
 

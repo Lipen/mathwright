@@ -57,7 +57,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - C ABI JSON, Scene, SVG and RGBA outputs enforce `max_output_bytes`, `mw_render_rgba` enforces raster limits, and limits structs use Rust field offsets instead of hard-coded offsets.
 - Android native libraries are linked for 16 KB pages, the AAR carries consumer ProGuard rules and header-derived ABI metadata, and the AAR checker verifies ELF alignment; Apple XCFramework builds verify every expected slice; Java and Swift hosts reject embedded NUL strings before native calls.
 - Surface checkers strip comments and string literals, verify limits fields against `mw_limits_t`, and the Android emulator CI runs in software TCG mode on API 30 `default` images with fixed demo script paths.
-- FFI limit field probing uses overflow-checked offset bounds, and diagnostic formatting plus input limit predicates have exact contract and mutation coverage.
+- FFI limit field probing uses overflow-checked offset bounds.
 - Pre-migration documentation URLs under `/how-to`, `/reference`, `/explanation`, `/tutorials` and `/examples` now redirect to their `/docs/` pages, and JSON schemas remain available under the old `/reference/schemas/` paths.
 - Crate, npm bridge, demo and root READMEs now link to the migrated `/docs/` routes, and the link checker validates every README publication URL and schema `$id` target while rejecting legacy redirect links.
 - Landing, documentation and standalone Playground now share one `SiteHeader` component with identical brand, `Home / Docs / Examples / Playground` navigation, language tabs, theme toggle, GitHub link, width and palette.

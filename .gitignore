@@ -10,6 +10,7 @@
 !/fuzz/corpus/fuzz_parse_mathml/
 !/fuzz/corpus/fuzz_parse_typst_math/
 !/fuzz/corpus/fuzz_layout_ir/
+!/fuzz/corpus/fuzz_layout/
 !/fuzz/corpus/fuzz_mathml_roundtrip/
 /fuzz/corpus/*/*
 !/fuzz/corpus/*/seed.*

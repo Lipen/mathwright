@@ -73,6 +73,7 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             format!("<m:phant><m:e>{}</m:e></m:phant>", omml_run("x")),
             "group",
             None,
+            false,
         ),
         (
             "hidden phantom preserves all dimensions",
@@ -82,6 +83,7 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             ),
             "phantom",
             Some(PhantomMode::Full),
+            false,
         ),
         (
             "zeroWid alone hides width and preserves height",
@@ -91,6 +93,7 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             ),
             "phantom",
             Some(PhantomMode::Vertical),
+            false,
         ),
         (
             "zeroAsc plus zeroDesc hides vertical dimensions",
@@ -100,6 +103,7 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             ),
             "phantom",
             Some(PhantomMode::Horizontal),
+            false,
         ),
         (
             "all zero flags approximate with explicit loss",
@@ -109,6 +113,7 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             ),
             "phantom",
             Some(PhantomMode::Full),
+            true,
         ),
         (
             "partial vertical hiding approximates with explicit loss",
@@ -118,6 +123,7 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             ),
             "phantom",
             Some(PhantomMode::Horizontal),
+            true,
         ),
         (
             "visible phantom dimensions are approximate",
@@ -127,9 +133,10 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             ),
             "group",
             None,
+            true,
         ),
     ];
-    for (name, body, kind, expected_mode) in cases {
+    for (name, body, kind, expected_mode, needs_loss) in cases {
         let parsed = parse(InputFormat::Omml, &omml_doc(&body));
         let node = root_node(&parsed);
         let actual_mode = match (&node.kind, kind) {
@@ -138,14 +145,6 @@ fn omml_phantom_show_and_zero_oracle_matrix() {
             (other, _) => panic!("{name}: unexpected node {other:?}"),
         };
         assert_eq!(actual_mode, expected_mode, "{name}");
-        let needs_loss = matches!(
-            (expected_mode, kind),
-            (None, "phantom")
-                | (Some(PhantomMode::Full), "phantom")
-                | (Some(PhantomMode::Horizontal), "phantom")
-        ) && (name.contains("all zero")
-            || name.contains("partial")
-            || name.contains("approximate"));
         if needs_loss {
             assert!(
                 parsed
