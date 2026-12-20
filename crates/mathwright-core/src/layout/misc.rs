@@ -8,11 +8,11 @@ use super::{BuildCtx, Layout, stroke_item};
 use crate::ir::{Expr, PhantomMode, SmashMode};
 
 fn deterministic_sqrt(value: f64) -> f64 {
-    if !(value > 0.0) {
+    if !value.is_finite() || value <= 0.0 {
         return 0.0;
     }
     let mut guess = value;
-    for _ in 0..32 {
+    for _ in 0..48 {
         guess = (guess + value / guess) * 0.5;
     }
     guess
