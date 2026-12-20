@@ -75,6 +75,7 @@ Core groups are engine lifecycle, font registration, layout, Scene query, SVG re
 
 - `mw_abi_version()` and `mw_version_string()` report versions.
 - `mw_engine_create(opts)` takes optional `mw_engine_options_t` with `struct_size`, `abi_version` and `max_cache_entries`.
+- `mw_engine_clear_cache(engine)` clears cached layouts, and `mw_engine_get_limits`/`mw_engine_set_limits` read and replace `mw_limits_t`.
 - `mw_engine_register_font(engine, name, data, len, out_id)` copies font bytes.
 - `mw_engine_set_default_math_font(engine, id)` selects the default math font.
 - `mw_engine_layout(engine, tex, opts, out_scene)` takes optional `mw_layout_options_t` with `flags` (`MW_LAYOUT_DISPLAY`).
@@ -95,6 +96,23 @@ Option structs begin with `struct_size` and are append-only for forward compatib
 The page wraps the formula when `page_size` is `None` and uses a fixed MediaBox otherwise.
 `PdfBackend` implements `RenderBackend`, so it shares glyph outline transformation and validation with SVG and raster backends.
 The facade re-exports the API under the `pdf` feature, enabled by default.
+
+## JVM API
+
+The Java 22+ host lives in `java/` and wraps the C ABI through the Foreign Function and Memory API.
+The package is `org.mathwright`; the Gradle JAR includes Java classes, the platform native library, licenses and the host README.
+The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and the classpath resource `org/mathwright/native/<platform>/<library>` in that order.
+
+- `new MathwrightEngine()` and `new MathwrightEngine(EngineOptions)` create an engine; `MathwrightEngine` implements `AutoCloseable`.
+- `registerFont(name, bytes)` and `setDefaultMathFont(id)` configure fonts.
+- `parse`, `validate`, `inspect` and `measure` accept an explicit format or `auto` and return JSON strings; `capabilities()` returns the `capabilities/1` JSON string.
+- `layout(tex, LayoutOptions)` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
+- `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
+- `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
+- Native failures throw checked `MathwrightException` with the shared numeric code, kind, nullable offset, stage, format and message; load failures throw `MathwrightLoadException`.
+
+The host has no JNI or JNA transport and does not claim PDF or PNG output in this slice.
+The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 
 ## WebAssembly API
 

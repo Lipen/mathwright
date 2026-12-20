@@ -148,6 +148,46 @@ pub struct mw_engine_options_t {
     pub max_cache_entries: u32,
 }
 
+/// Resource limits snapshot, append-only with `struct_size`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct mw_limits_t {
+    /// Size of this struct in bytes.
+    pub struct_size: usize,
+    /// Maximum input source length in bytes.
+    pub max_input_bytes: u64,
+    /// Maximum number of items in a Scene.
+    pub max_scene_items: u64,
+    /// Maximum parser recursion depth.
+    pub max_recursion_depth: u64,
+    /// Maximum Math IR tree depth.
+    pub max_depth: u64,
+    /// Maximum Math IR node count.
+    pub max_nodes: u64,
+    /// Maximum source-map entries.
+    pub max_source_map_entries: u64,
+    /// Maximum number of registered fonts.
+    pub max_fonts: u64,
+    /// Maximum total registered font bytes.
+    pub max_font_bytes: u64,
+    /// Maximum grid or matrix rows.
+    pub max_grid_rows: u64,
+    /// Maximum grid or matrix columns.
+    pub max_grid_columns: u64,
+    /// Maximum output bytes for serialized artifacts.
+    pub max_output_bytes: u64,
+    /// Maximum number of glyph extender copies in an assembly.
+    pub max_assembly_extenders: u64,
+    /// Maximum raster dimension in pixels.
+    pub max_dimension_px: u64,
+    /// Maximum raster pixel count.
+    pub max_pixels: u64,
+    /// Maximum font size in pixels.
+    pub max_font_size_px: u64,
+    /// Maximum layout cache entries kept by an engine.
+    pub max_cache_entries: u64,
+}
+
 /// Layout options struct, append-only with `struct_size`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -328,6 +368,173 @@ pub unsafe extern "C" fn mw_engine_destroy(engine: *mut mw_engine) {
             }
         }
     });
+}
+
+/// Clears all cached layouts in an engine.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_clear_cache(engine: *mut mw_engine) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_clear_cache");
+        }
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        guard.clear_cache();
+        mw_status::MW_OK
+    })
+}
+
+fn read_limit_u64(base: *const u8, offset: usize, struct_size: usize) -> Option<u64> {
+    if struct_size >= offset + 8 {
+        Some(unsafe { ptr::read_unaligned(base.add(offset) as *const u64) })
+    } else {
+        None
+    }
+}
+
+fn write_limit_u64(base: *mut u8, offset: usize, value: u64) {
+    unsafe {
+        ptr::write_unaligned(base.add(offset) as *mut u64, value);
+    }
+}
+
+fn write_limits(base: *mut u8, struct_size: usize, limits: &Limits) {
+    let fields = [
+        (8, limits.max_input_bytes),
+        (16, limits.max_scene_items),
+        (24, limits.max_recursion_depth),
+        (32, limits.max_depth),
+        (40, limits.max_nodes),
+        (48, limits.max_source_map_entries),
+        (56, limits.max_fonts),
+        (64, limits.max_font_bytes),
+        (72, limits.max_grid_rows),
+        (80, limits.max_grid_columns),
+        (88, limits.max_output_bytes),
+        (96, limits.max_assembly_extenders),
+        (104, limits.max_dimension_px),
+        (112, limits.max_pixels),
+        (120, limits.max_font_size_px),
+        (128, limits.max_cache_entries),
+    ];
+    for (offset, value) in fields {
+        if struct_size >= offset + 8 {
+            write_limit_u64(base, offset, value);
+        }
+    }
+}
+
+fn read_limits(limits: *const mw_limits_t, current: &Limits) -> Result<Limits, mw_status> {
+    let base = limits as *const u8;
+    let struct_size = read_usize(base);
+    if struct_size < std::mem::size_of::<usize>() {
+        return Err(invalid_argument("mw_limits_t.struct_size is too small"));
+    }
+    let mut next = current.clone();
+    if let Some(value) = read_limit_u64(base, 8, struct_size) {
+        next.max_input_bytes = value;
+    }
+    if let Some(value) = read_limit_u64(base, 16, struct_size) {
+        next.max_scene_items = value;
+    }
+    if let Some(value) = read_limit_u64(base, 24, struct_size) {
+        next.max_recursion_depth = value;
+    }
+    if let Some(value) = read_limit_u64(base, 32, struct_size) {
+        next.max_depth = value;
+    }
+    if let Some(value) = read_limit_u64(base, 40, struct_size) {
+        next.max_nodes = value;
+    }
+    if let Some(value) = read_limit_u64(base, 48, struct_size) {
+        next.max_source_map_entries = value;
+    }
+    if let Some(value) = read_limit_u64(base, 56, struct_size) {
+        next.max_fonts = value;
+    }
+    if let Some(value) = read_limit_u64(base, 64, struct_size) {
+        next.max_font_bytes = value;
+    }
+    if let Some(value) = read_limit_u64(base, 72, struct_size) {
+        next.max_grid_rows = value;
+    }
+    if let Some(value) = read_limit_u64(base, 80, struct_size) {
+        next.max_grid_columns = value;
+    }
+    if let Some(value) = read_limit_u64(base, 88, struct_size) {
+        next.max_output_bytes = value;
+    }
+    if let Some(value) = read_limit_u64(base, 96, struct_size) {
+        next.max_assembly_extenders = value;
+    }
+    if let Some(value) = read_limit_u64(base, 104, struct_size) {
+        next.max_dimension_px = value;
+    }
+    if let Some(value) = read_limit_u64(base, 112, struct_size) {
+        next.max_pixels = value;
+    }
+    if let Some(value) = read_limit_u64(base, 120, struct_size) {
+        next.max_font_size_px = value;
+    }
+    if let Some(value) = read_limit_u64(base, 128, struct_size) {
+        next.max_cache_entries = value;
+    }
+    Ok(next)
+}
+
+/// Writes the engine's active resource limits.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_get_limits(
+    engine: *const mw_engine,
+    out: *mut mw_limits_t,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() || out.is_null() {
+            return invalid_argument("null pointer passed to mw_engine_get_limits");
+        }
+        let base = out as *const u8;
+        let struct_size = read_usize(base);
+        if struct_size < std::mem::size_of::<usize>() {
+            return invalid_argument("mw_limits_t.struct_size is too small");
+        }
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        write_limits(out as *mut u8, struct_size, guard.limits());
+        mw_status::MW_OK
+    })
+}
+
+/// Replaces resource limits and clears the layout cache.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_set_limits(
+    engine: *mut mw_engine,
+    limits: *const mw_limits_t,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() || limits.is_null() {
+            return invalid_argument("null pointer passed to mw_engine_set_limits");
+        }
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        let next = match read_limits(limits, guard.limits()) {
+            Ok(next) => next,
+            Err(status) => return status,
+        };
+        guard.set_limits(next);
+        mw_status::MW_OK
+    })
 }
 
 /// Registers an OpenType math font from host-owned bytes.

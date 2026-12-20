@@ -37,12 +37,15 @@ C API живёт в `crates/mathwright-ffi` и объявлен в сгенер�
 | `mw_engine_t` | Непрозрачная ручка | Создаётся `mw_engine_create` и уничтожается `mw_engine_destroy` |
 | `mw_scene_t` | Непрозрачная ручка только для чтения | Создаётся вёрсткой или десериализацией и уничтожается `mw_scene_destroy` |
 | `mw_engine_options_t` | Дополняемая структура | Поля `struct_size`, `abi_version`, `max_cache_entries` |
+| `mw_limits_t` | Дополняемая структура | Поля `struct_size` и 16 `uint64_t` ресурсных лимитов, совпадающих с `Limits` |
 | `mw_layout_options_t` | Дополняемая структура | Поля `struct_size`, `flags` |
 | `mw_render_options_t` | Дополняемая структура | Поля `struct_size`, `px_per_em`, `rgba_color` в виде `0xRRGGBBAA` |
 
 Каждая структура опций начинается с размера в байтах в `struct_size`.
 Поля за пределами `struct_size` игнорируются для прямой совместимости.
 `abi_version = 0` принимает текущую версию ABI.
+`mw_engine_options_t.max_cache_entries = 0` оставляет размер кэша по умолчанию, а каждое поле `mw_limits_t` является буквальным лимитом, поэтому ноль запрещает соответствующую работу.
+`mw_engine_get_limits` записывает только поля в пределах `struct_size` вызывающего, а `mw_engine_set_limits` сохраняет текущие значения для полей за пределами переданного `struct_size`.
 
 ## Функции
 
@@ -50,6 +53,9 @@ C API живёт в `crates/mathwright-ffi` и объявлен в сгенер�
 |---|---|
 | `mw_engine_create` | Создать ручку движка или вернуть NULL при неверных опциях |
 | `mw_engine_destroy` | Уничтожить ручку движка |
+| `mw_engine_clear_cache` | Очистить весь кэш вёрстки движка |
+| `mw_engine_get_limits` | Записать снимок активных ресурсных лимитов |
+| `mw_engine_set_limits` | Заменить ресурсные лимиты и очистить кэш вёрстки |
 | `mw_engine_register_font` | Скопировать байты шрифта, зарегистрировать математический шрифт и записать его идентификатор |
 | `mw_engine_set_default_math_font` | Выбрать математический шрифт по умолчанию по идентификатору |
 | `mw_engine_layout` | Сверстать TeX в принадлежащую вызывающему `mw_scene_t` |

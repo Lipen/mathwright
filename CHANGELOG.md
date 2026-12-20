@@ -16,6 +16,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Full English and Russian documentation with 33 mirrored pages, translated sidebar navigation, language micro-tabs, system-aware persisted theme and Playground routes at `/playground/` and `/ru/playground/`.
 - Standalone Playground header with Home, Docs, Examples and Playground navigation, language tabs, theme toggle, GitHub link, shared theme storage and Russian UI localization.
 - Playwright browser checks for landing, docs, Playground, Russian routes, mobile layouts, theme persistence and external request hygiene, plus link, fragment, README URL and bilingual parity gates.
+- Java 22+ JVM host in `java/` using the Foreign Function and Memory API over the C ABI, with a Gradle wrapper, packaged platform native library, `MathwrightEngine`/`MathwrightScene`, limits and cache control, dependency-free smoke tests and Linux/macOS/Windows CI.
+- Additive C ABI support for `mw_engine_clear_cache`, `mw_limits_t`, `mw_engine_get_limits` and `mw_engine_set_limits`, plus the C-ABI/JVM surface checker.
+- JVM host guide in English and Russian, updated host matrix, README entries and JVM CI checks.
 
 ### Changed
 

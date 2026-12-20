@@ -28,7 +28,7 @@ Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath или A
 | Входы | Подмножество TeX, Typst math, MathML Core, UnicodeMath и AST JSON сводятся в один канонический Math IR. |
 | Вёрстка | Константы OpenType `MATH`, варианты и сборки глифов задают виртуальную модель, метрики и Scene в единицах `em`. |
 | Вывод | SVG, векторный PDF, PNG/RGBA, команды Canvas и MathML Core строятся из одного результата вёрстки. |
-| Хосты | Rust, C ABI, CLI/WASI, браузерный WASM, Node.js, OpenHarmony и MCP используют один движок и общие коды ошибок. |
+| Хосты | Rust, C ABI, JVM, CLI/WASI, браузерный WASM, Node.js, OpenHarmony и MCP используют один движок и общие коды ошибок. |
 | Детерминизм | Одинаковый вход, опции, байты шрифта и версия layout дают побайтово одинаковую Scene и одинаковый PDF. |
 | Строгость | Неподдерживаемый синтаксис возвращает структурированную ошибку с кодом и байтовым смещением вместо молча сломанной формулы. |
 
@@ -116,6 +116,7 @@ npm install @mathwright/wasm
 | Браузер | `@mathwright/wasm`, интерактивный [Playground](https://lipen.github.io/mathwright/ru/playground/) | [Рендеринг в вебе](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
 | Node.js | `@mathwright/core`, `mathwright`, Node WASM | [Примеры](https://lipen.github.io/mathwright/ru/docs/examples/) |
 | C ABI | `include/mathwright.h`, `libmathwright_ffi` | [Встроить через C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) |
+| JVM | Java 22+ FFM-хост в `java/` | [Встроить в JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) |
 | OpenHarmony | N-API модуль и HAR `mathwright-ohos` | [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) |
 | Desktop | `mathwright-viewer` | [Просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) |
 | Агенты и MCP | `mathwright-agent`, `mathwright-mcp` | [Agent surface](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) |

@@ -1,0 +1,164 @@
+package org.mathwright;
+
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+import java.nio.charset.StandardCharsets;
+import java.util.Objects;
+
+/** Owned native Scene handle with immutable geometry and rendering methods. */
+public final class MathwrightScene implements AutoCloseable {
+    private final NativeBinding binding;
+    private final MemorySegment handle;
+    private boolean closed;
+
+    private MathwrightScene(NativeBinding binding, MemorySegment handle) {
+        this.binding = binding;
+        this.handle = handle;
+    }
+
+    static MathwrightScene adopt(NativeBinding binding, MemorySegment handle) {
+        return new MathwrightScene(binding.retain(), handle);
+    }
+
+    private void ensureOpen() {
+        if (closed) {
+            throw new IllegalStateException("MathwrightScene is closed");
+        }
+    }
+
+    /** Returns width, ascent and descent in em. */
+    public synchronized SceneMetrics metrics() throws MathwrightException {
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment width = arena.allocate(ValueLayout.JAVA_DOUBLE);
+            MemorySegment ascent = arena.allocate(ValueLayout.JAVA_DOUBLE);
+            MemorySegment descent = arena.allocate(ValueLayout.JAVA_DOUBLE);
+            int status = binding.sceneMetrics(handle, width, ascent, descent);
+            if (status != 0) {
+                throw NativeErrors.error(binding, status);
+            }
+            return new SceneMetrics(
+                    width.get(ValueLayout.JAVA_DOUBLE, 0),
+                    ascent.get(ValueLayout.JAVA_DOUBLE, 0),
+                    descent.get(ValueLayout.JAVA_DOUBLE, 0));
+        }
+    }
+
+    /** Returns the number of paint items in the Scene. */
+    public synchronized long itemCount() throws MathwrightException {
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment count = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = binding.sceneItemCount(handle, count);
+            if (status != 0) {
+                throw NativeErrors.error(binding, status);
+            }
+            return count.get(ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    /** Serializes the Scene to postcard or JSON. */
+    public synchronized byte[] serialize(SceneFormat format) throws MathwrightException {
+        Objects.requireNonNull(format, "format");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment outLen = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = binding.sceneSerialize(handle, format, outPtr, outLen);
+            return takeBuffer(status, outPtr, outLen);
+        }
+    }
+
+    /** Renders the Scene to SVG. */
+    public String renderSvg() throws MathwrightException {
+        return renderSvg(SvgOptions.DEFAULT);
+    }
+
+    /** Renders the Scene to SVG with explicit options. */
+    public synchronized String renderSvg(SvgOptions options) throws MathwrightException {
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outSvg = arena.allocate(ValueLayout.ADDRESS);
+            int status = binding.renderSvg(handle, options.toRenderOptions(), outSvg);
+            if (status != 0) {
+                throw NativeErrors.error(binding, status);
+            }
+            MemorySegment pointer = outSvg.get(ValueLayout.ADDRESS, 0);
+            byte[] bytes = binding.readCStringBytes(pointer);
+            binding.freeBuffer(pointer, bytes.length + 1L);
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+    }
+
+    /** Renders the Scene to straight RGBA pixels. */
+    public RgbaImage renderRgba() throws MathwrightException {
+        return renderRgba(RgbaOptions.DEFAULT);
+    }
+
+    /** Renders the Scene to straight RGBA pixels with explicit options. */
+    public synchronized RgbaImage renderRgba(RgbaOptions options) throws MathwrightException {
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment outWidth = arena.allocate(ValueLayout.JAVA_INT);
+            MemorySegment outHeight = arena.allocate(ValueLayout.JAVA_INT);
+            int status = binding.renderRgba(handle, options.toRenderOptions(), outPtr, outWidth, outHeight);
+            if (status != 0) {
+                throw NativeErrors.error(binding, status);
+            }
+            long width = Integer.toUnsignedLong(outWidth.get(ValueLayout.JAVA_INT, 0));
+            long height = Integer.toUnsignedLong(outHeight.get(ValueLayout.JAVA_INT, 0));
+            long expected = Math.multiplyExact(Math.multiplyExact(width, height), 4L);
+            MemorySegment pointer = outPtr.get(ValueLayout.ADDRESS, 0);
+            byte[] bytes = binding.takeBytes(pointer, expected);
+            binding.freeBuffer(pointer, expected);
+            return new RgbaImage(Math.toIntExact(width), Math.toIntExact(height), bytes);
+        }
+    }
+
+    /** Converts the Scene to JSON draw commands for Canvas and Path2D. */
+    public String toCommands() throws MathwrightException {
+        return toCommands(RenderOptions.DEFAULT);
+    }
+
+    /** Converts the Scene to JSON draw commands with explicit options. */
+    public synchronized String toCommands(RenderOptions options) throws MathwrightException {
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment outLen = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = binding.sceneToCommands(handle, options, outPtr, outLen);
+            byte[] bytes = takeBuffer(status, outPtr, outLen);
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+    }
+
+    private byte[] takeBuffer(int status, MemorySegment outPtr, MemorySegment outLen) throws MathwrightException {
+        if (status != 0) {
+            throw NativeErrors.error(binding, status);
+        }
+        MemorySegment pointer = outPtr.get(ValueLayout.ADDRESS, 0);
+        long length = outLen.get(ValueLayout.JAVA_LONG, 0);
+        byte[] bytes = binding.takeBytes(pointer, length);
+        binding.freeBuffer(pointer, length);
+        return bytes;
+    }
+
+    /** Releases the native Scene handle. Repeated calls are safe. */
+    @Override
+    public synchronized void close() {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        try {
+            binding.destroyScene(handle);
+        } finally {
+            binding.release();
+        }
+    }
+}

@@ -19,7 +19,7 @@ Implementations may differ when a shared build would be lossy, heavy or awkward 
 | Node.js WASM | `mathwright-wasm` nodejs target | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke |
 | Node.js N-API | `@mathwright/core` from `mathwright-node` | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke, npm staging, consumer verification |
 | OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | cross build, symbol check, HAR |
-| JVM | JNI or FFM over C ABI | planned | Thin wrapper over C ABI | planned smoke |
+| JVM | Java 22+ FFM over C ABI | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | Linux x64, macOS arm64, Windows x64 JVM smoke |
 | Android | JNI over C ABI | planned | Thin wrapper over C ABI | planned build and smoke |
 | Apple | Swift or Objective-C over C ABI | planned | Thin wrapper over C ABI | planned Xcode smoke |
 | GPU | Consumer of Scene or Canvas commands | research | Host GPU canvas | prototype first |
@@ -57,6 +57,16 @@ All hosts use the same numeric error codes: invalid argument 1, parse 2, unsuppo
 C ABI returns `mw_status`, N-API adapters prefix messages with `MW:<code>:` and optional `@<offset>`.
 Every host applies the same `Limits` object and can only tighten limits for platform reasons.
 Input parse errors use the `input` diagnostic stage and structured diagnostic records.
+
+## JVM host
+
+The JVM host lives in `java/` and targets Java 22+ with the Foreign Function and Memory API over the C ABI.
+It has no JNI or JNA bridge and no runtime dependencies; the native `mathwright-ffi` library is packaged as a classpath resource per platform.
+The loader checks `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and then the packaged resource, and reports every searched location and the detected platform on failure.
+The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
+Native failures map to checked `MathwrightException` values with the shared status codes, while library loading failures use a separate `MathwrightLoadException`.
+The C ABI limits snapshot and clear-cache operations back `MathwrightEngine.limits()`, `setLimits()` and `clearCache()`.
+See [Embed in JVM](../../how-to/embed-in-jvm/) for the API and build steps.
 
 ## Node.js adapters
 

@@ -75,6 +75,7 @@ MCP-хост общается по JSON-RPC через stdio, предостав
 
 - `mw_abi_version()` и `mw_version_string()` сообщают версии.
 - `mw_engine_create(opts)` принимает необязательный `mw_engine_options_t` с `struct_size`, `abi_version` и `max_cache_entries`.
+- `mw_engine_clear_cache(engine)` очищает кэш вёрстки, а `mw_engine_get_limits`/`mw_engine_set_limits` читают и заменяют `mw_limits_t`.
 - `mw_engine_register_font(engine, name, data, len, out_id)` копирует байты шрифта.
 - `mw_engine_set_default_math_font(engine, id)` выбирает математический шрифт по умолчанию.
 - `mw_engine_layout(engine, tex, opts, out_scene)` принимает необязательный `mw_layout_options_t` с `flags` (`MW_LAYOUT_DISPLAY`).
@@ -95,6 +96,23 @@ MCP-хост общается по JSON-RPC через stdio, предостав
 Страница обтягивает формулу, когда `page_size` равен `None`, и использует фиксированный MediaBox в противном случае.
 `PdfBackend` реализует `RenderBackend`, поэтому разделяет преобразование и проверку контуров глифов с SVG- и растровым бэкендами.
 Фасад реэкспортирует API под функцией `pdf`, включённой по умолчанию.
+
+## JVM API
+
+Java 22+ хост живёт в `java/` и оборачивает C ABI через Foreign Function and Memory API.
+Пакет называется `org.mathwright`; Gradle JAR включает Java-классы, платформенную нативную библиотеку, лицензии и README хоста.
+Загрузчик выбирает `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` и ресурс classpath `org/mathwright/native/<platform>/<library>` в этом порядке.
+
+- `new MathwrightEngine()` и `new MathwrightEngine(EngineOptions)` создают движок; `MathwrightEngine` реализует `AutoCloseable`.
+- `registerFont(name, bytes)` и `setDefaultMathFont(id)` настраивают шрифты.
+- `parse`, `validate`, `inspect` и `measure` принимают явный формат или `auto` и возвращают JSON-строки; `capabilities()` возвращает JSON-строку `capabilities/1`.
+- `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
+- `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
+- `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
+- Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, nullable offset, stage, format и сообщением; ошибки загрузки бросают `MathwrightLoadException`.
+
+У хоста нет JNI или JNA транспорта, и в этом срезе он не заявляет PDF или PNG.
+Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.
 
 ## WebAssembly API
 

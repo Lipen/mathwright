@@ -100,6 +100,80 @@ typedef struct mw_engine_options_t {
 } mw_engine_options_t;
 
 /**
+ * Resource limits snapshot, append-only with `struct_size`.
+ */
+typedef struct mw_limits_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Maximum input source length in bytes.
+   */
+  uint64_t max_input_bytes;
+  /**
+   * Maximum number of items in a Scene.
+   */
+  uint64_t max_scene_items;
+  /**
+   * Maximum parser recursion depth.
+   */
+  uint64_t max_recursion_depth;
+  /**
+   * Maximum Math IR tree depth.
+   */
+  uint64_t max_depth;
+  /**
+   * Maximum Math IR node count.
+   */
+  uint64_t max_nodes;
+  /**
+   * Maximum source-map entries.
+   */
+  uint64_t max_source_map_entries;
+  /**
+   * Maximum number of registered fonts.
+   */
+  uint64_t max_fonts;
+  /**
+   * Maximum total registered font bytes.
+   */
+  uint64_t max_font_bytes;
+  /**
+   * Maximum grid or matrix rows.
+   */
+  uint64_t max_grid_rows;
+  /**
+   * Maximum grid or matrix columns.
+   */
+  uint64_t max_grid_columns;
+  /**
+   * Maximum output bytes for serialized artifacts.
+   */
+  uint64_t max_output_bytes;
+  /**
+   * Maximum number of glyph extender copies in an assembly.
+   */
+  uint64_t max_assembly_extenders;
+  /**
+   * Maximum raster dimension in pixels.
+   */
+  uint64_t max_dimension_px;
+  /**
+   * Maximum raster pixel count.
+   */
+  uint64_t max_pixels;
+  /**
+   * Maximum font size in pixels.
+   */
+  uint64_t max_font_size_px;
+  /**
+   * Maximum layout cache entries kept by an engine.
+   */
+  uint64_t max_cache_entries;
+} mw_limits_t;
+
+/**
  * Layout options struct, append-only with `struct_size`.
  */
 typedef struct mw_layout_options_t {
@@ -144,6 +218,21 @@ struct mw_engine_t *mw_engine_create(const struct mw_engine_options_t *opts);
  * Destroys an engine handle.
  */
 void mw_engine_destroy(struct mw_engine_t *engine);
+
+/**
+ * Clears all cached layouts in an engine.
+ */
+enum mw_status mw_engine_clear_cache(struct mw_engine_t *engine);
+
+/**
+ * Writes the engine's active resource limits.
+ */
+enum mw_status mw_engine_get_limits(const struct mw_engine_t *engine, struct mw_limits_t *out);
+
+/**
+ * Replaces resource limits and clears the layout cache.
+ */
+enum mw_status mw_engine_set_limits(struct mw_engine_t *engine, const struct mw_limits_t *limits);
 
 /**
  * Registers an OpenType math font from host-owned bytes.

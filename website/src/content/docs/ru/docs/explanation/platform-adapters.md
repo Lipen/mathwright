@@ -19,7 +19,7 @@ Mathwright держит вёрстку, Math IR и шрифты в общем я
 | Node.js WASM | цель nodejs у `mathwright-wasm` | готово | SVG, PDF, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | Node smoke |
 | Node.js N-API | `@mathwright/core` из `mathwright-node` | готово | SVG, PDF, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | Node smoke, npm staging, проверка потребителем |
 | OpenHarmony | N-API и HAR в `mathwright-ohos` | готово | SVG, PNG, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | кросс-сборка, проверка символов, HAR |
-| JVM | JNI или FFM поверх C ABI | планируется | Тонкая обёртка поверх C ABI | запланированный smoke |
+| JVM | Java 22+ FFM поверх C ABI | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Linux x64, macOS arm64, Windows x64 JVM smoke |
 | Android | JNI поверх C ABI | планируется | Тонкая обёртка поверх C ABI | запланированная сборка и smoke |
 | Apple | Swift или Objective-C поверх C ABI | планируется | Тонкая обёртка поверх C ABI | запланированный Xcode smoke |
 | GPU | Потребитель Scene или команд Canvas | исследование | GPU-холст хоста | сначала прототип |
@@ -57,6 +57,16 @@ Rust-движок реализует `Send + Sync` и синхронизируе
 C ABI возвращает `mw_status`, адаптеры N-API добавляют к сообщению префикс `MW:<code>:` и необязательно `@<offset>`.
 Каждый хост применяет один и тот же объект `Limits` и может только ужесточать ограничения по платформенным причинам.
 Ошибки разбора входа используют стадию диагностики `input` и структурированные записи диагностики.
+
+## JVM-хост
+
+JVM-хост живёт в `java/` и рассчитан на Java 22+ с Foreign Function and Memory API поверх C ABI.
+В нём нет JNI или JNA-моста и runtime-зависимостей; нативная библиотека `mathwright-ffi` упаковывается как ресурс classpath для каждой платформы.
+Загрузчик проверяет `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY`, а затем упакованный ресурс, и при ошибке сообщает все проверенные пути и определённую платформу.
+Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.
+Нативные ошибки превращаются в проверяемый `MathwrightException` с общими статусами, а ошибки загрузки библиотеки используют отдельный `MathwrightLoadException`.
+Операции снимка лимитов и очистки кэша в C ABI обеспечивают `MathwrightEngine.limits()`, `setLimits()` и `clearCache()`.
+См. [Встроить в JVM](../../how-to/embed-in-jvm/) для API и шагов сборки.
 
 ## Адаптеры Node.js
 

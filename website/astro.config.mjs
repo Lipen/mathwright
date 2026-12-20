@@ -121,6 +121,11 @@ export default defineConfig({
               slug: "docs/how-to/embed-via-c-abi",
             },
             {
+              label: "Embed in JVM",
+              translations: { ru: "Встроить в JVM" },
+              slug: "docs/how-to/embed-in-jvm",
+            },
+            {
               label: "Render on the web",
               translations: { ru: "Работа в браузере" },
               slug: "docs/how-to/render-on-the-web",

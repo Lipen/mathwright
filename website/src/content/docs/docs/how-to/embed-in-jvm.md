@@ -1,0 +1,119 @@
+---
+title: "Embed Mathwright in a JVM application"
+description: "Use the Java 22+ Mathwright host over the C ABI through the Foreign Function and Memory API."
+---
+
+The JVM host is a thin Java 22+ wrapper around the Mathwright C ABI.
+It uses the Java Foreign Function and Memory API (`java.lang.foreign`) directly and adds no JNI glue, no JNA dependency and no Java-side parser or layout engine.
+
+## Requirements and supported platforms
+
+- JDK 22 or newer, because the FFM API is final starting with JDK 22.
+- A 64-bit platform with a native `mathwright-ffi` shared library.
+- CI builds and runs the smoke suite on Linux x64, macOS arm64 and Windows x64.
+
+The Java package is `org.mathwright` and the Gradle project lives in `java/`.
+The artifact version is read from the workspace `Cargo.toml`.
+
+## Build the native library and JAR
+
+Build the C ABI library from the repository root, then run the JVM checks:
+
+```sh
+cargo build --locked -p mathwright-ffi
+cd java
+./gradlew check
+./gradlew jar
+```
+
+`./gradlew check` runs the dependency-free smoke suite against the real native library.
+`./gradlew jar` writes `java/build/libs/mathwright-jvm-<version>.jar` with the Java classes, the platform native library, licenses and `java/README.md`.
+The first slice is distributed as a local or CI artifact and is not published to Maven Central.
+
+If the native library is built outside `target/debug`, pass its directory explicitly:
+
+```sh
+cd java
+./gradlew check -Pmathwright.native.dir=/path/to/native/library/dir
+```
+
+## Native library loading
+
+The loader resolves the native library in this order:
+
+1. the `mathwright.native.library` system property;
+2. the `MATHWRIGHT_NATIVE_LIBRARY` environment variable;
+3. the classpath resource `org/mathwright/native/<platform>/<library>` packaged by Gradle.
+
+The platform id uses normalized OS and architecture names such as `linux-x86_64`, `macos-aarch64` and `windows-x86_64`.
+The library filename is `libmathwright_ffi.so`, `libmathwright_ffi.dylib` or `mathwright_ffi.dll`.
+If loading fails, `MathwrightLoadException` reports the platform, every searched path and the underlying cause.
+An unsupported OS or architecture, a missing explicit path or a missing classpath resource is never hidden as a parse error.
+
+Java 24 and newer may require the JVM flag `--enable-native-access=ALL-UNNAMED` to suppress restricted native-access warnings.
+The Gradle smoke task already passes this flag.
+
+## Use the API
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.mathwright.*;
+
+try (MathwrightEngine engine = new MathwrightEngine()) {
+    byte[] font = Files.readAllBytes(Path.of("fonts/latinmodern-math.otf"));
+    int fontId = engine.registerFont("latinmodern", font);
+    engine.setDefaultMathFont(fontId);
+
+    String svg = engine.renderSvg(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new SvgOptions(32.0, 0x000000FF));
+    RgbaImage image = engine.renderRgba(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            RgbaOptions.DEFAULT);
+    String commands = engine.sceneToCommands("\\frac{a+b}{c}");
+
+    String parsed = engine.parse("tex", "\\frac{a+b}{c}");
+    String validated = engine.validate("tex", "\\frac{a+b}{c}");
+    String inspected = engine.inspect("tex", "\\frac{a+b}{c}", true);
+    String measured = engine.measure("tex", "\\frac{a+b}{c}", true);
+    String capabilities = engine.capabilities();
+}
+```
+
+`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`.
+`registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font.
+`renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` or `auto`.
+`layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
+A Scene keeps the native library loaded until the Scene is closed, even if the engine was closed first.
+
+## Errors, limits and capabilities
+
+Native failures become checked `MathwrightException` instances with the C ABI numeric status, stable `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` and the native message.
+The numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10 and frontend 11.
+`null` Java arguments are rejected before the native call, while malformed input formats, invalid layout options and rendering options are validated by the native layer and reported with the shared codes.
+
+```java
+Limits active = engine.limits(); // native-backed snapshot of all 16 fields
+Limits tight = active.withMaxInputBytes(4);
+engine.setLimits(tight);
+engine.clearCache();
+```
+
+`engine.limits()` reads the active limits from the C ABI, and `engine.setLimits()` replaces them and clears the layout cache.
+Every field in `mw_limits_t` is literal, including zero, so a zero field rejects matching work instead of selecting a default.
+This differs from `mw_engine_options_t.max_cache_entries`, where zero keeps the default cache size.
+`new MathwrightEngine(new EngineOptions(17))` is the creation-time way to set the cache size.
+
+`capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host, including input formats, outputs, active limits, thread model and explicit deviations.
+The C ABI currently exposes layout for TeX and format-neutral JSON operations; PDF and PNG rendering are not part of this JVM host slice.
+No JNI or JNA transport is included; a future transport can keep the same public Java API.
+
+## Tests and C ABI alignment
+
+The smoke suite covers loader resolution and failure reporting, version and capabilities, font registration and layout, Scene metrics and serialization, parse/inspect/measure/validate, SVG, RGBA and Canvas commands, limits, clear cache, invalid UTF-8, unsupported commands, parse errors, missing glyphs, repeated close, multiple engines, determinism and RGBA channel order.
+CI also runs `tools/check_jvm_surface.py`, which compares `ErrorCode.java` with `include/mathwright.h` statuses and checks that every generated C function is bound by `NativeBinding.java`.
+
+See [C API reference](../../reference/c-api/) and [platform adapters](../../explanation/platform-adapters/) for the shared contract.

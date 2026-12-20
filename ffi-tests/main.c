@@ -221,6 +221,25 @@ int main(int argc, char **argv) {
           "inspect font metrics");
     mw_buf_free(inspected_json, inspected_len);
 
+    mw_limits_t limits = {0};
+    limits.struct_size = sizeof(limits);
+    CHECK(mw_engine_get_limits(engine, &limits) == MW_OK, "get limits");
+    CHECK(limits.max_cache_entries == 32, "cache limit from engine options");
+    CHECK(limits.max_input_bytes > 4, "default input limit");
+    CHECK(mw_engine_clear_cache(engine) == MW_OK, "clear cache");
+
+    mw_limits_t tight = limits;
+    tight.max_input_bytes = 4;
+    CHECK(mw_engine_set_limits(engine, &tight) == MW_OK, "set limits");
+    const char *too_long = "x+y+z";
+    uint8_t *limit_json = NULL;
+    size_t limit_len = 0;
+    status = mw_engine_parse_json(engine, "tex", (const uint8_t *)too_long,
+                                  strlen(too_long), &limit_json, &limit_len);
+    CHECK(status == MW_ERR_RESOURCE_LIMIT, "input limit status");
+    CHECK(limit_json == NULL, "limit failure leaves output null");
+    CHECK(mw_engine_set_limits(engine, &limits) == MW_OK, "restore limits");
+
     mw_scene_destroy(decoded_binary);
     mw_scene_destroy(decoded);
     mw_scene_destroy(scene);

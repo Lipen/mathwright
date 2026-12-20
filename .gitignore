@@ -25,3 +25,6 @@
 /website/public/assets
 /website/public/docs
 /website/public/reference
+/java/.gradle
+/java/build
+!/java/gradle/wrapper/gradle-wrapper.jar

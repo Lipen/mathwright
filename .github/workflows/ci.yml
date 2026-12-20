@@ -65,6 +65,30 @@ jobs:
       - name: Run C smoke
         run: ./ffi-smoke fonts/latinmodern-math.otf
 
+  jvm:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '22'
+          cache: gradle
+      - name: Build C ABI library
+        run: cargo build --locked -p mathwright-ffi
+      - name: Check JVM host and C ABI surface
+        if: runner.os == 'Linux'
+        run: python3 tools/check_jvm_surface.py
+      - name: JVM smoke tests and JAR packaging
+        working-directory: java
+        shell: bash
+        run: ./gradlew check jar --no-daemon --console=plain
+
   golden:
     runs-on: ubuntu-latest
     steps:
@@ -328,7 +352,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/master'
-    needs: [lint, test, ffi, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
+    needs: [lint, test, ffi, jvm, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
     runs-on: ubuntu-latest
     permissions:
       contents: read

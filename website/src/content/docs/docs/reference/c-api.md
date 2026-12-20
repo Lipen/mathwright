@@ -37,12 +37,15 @@ The library builds both `cdylib` and `staticlib` targets.
 | `mw_engine_t` | Opaque handle | Created by `mw_engine_create` and destroyed by `mw_engine_destroy` |
 | `mw_scene_t` | Opaque read-only handle | Created by layout or deserialization and destroyed by `mw_scene_destroy` |
 | `mw_engine_options_t` | Append-only struct | Fields `struct_size`, `abi_version`, `max_cache_entries` |
+| `mw_limits_t` | Append-only struct | Fields `struct_size` and 16 `uint64_t` resource limits matching `Limits` |
 | `mw_layout_options_t` | Append-only struct | Fields `struct_size`, `flags` |
 | `mw_render_options_t` | Append-only struct | Fields `struct_size`, `px_per_em`, `rgba_color` as `0xRRGGBBAA` |
 
 Every option struct starts with its byte size in `struct_size`.
 Fields beyond `struct_size` are ignored for forward compatibility.
 `abi_version = 0` accepts the current ABI version.
+`mw_engine_options_t.max_cache_entries = 0` keeps the default cache size, while every field of `mw_limits_t` is a literal limit, so a zero value rejects matching work.
+`mw_engine_get_limits` writes only fields covered by the caller's `struct_size`, and `mw_engine_set_limits` preserves the current values for fields beyond the supplied `struct_size`.
 
 ## Functions
 
@@ -50,6 +53,9 @@ Fields beyond `struct_size` are ignored for forward compatibility.
 |---|---|
 | `mw_engine_create` | Create an engine handle, or return NULL on invalid options |
 | `mw_engine_destroy` | Destroy an engine handle |
+| `mw_engine_clear_cache` | Clear all cached layouts in an engine |
+| `mw_engine_get_limits` | Write the active resource limits snapshot |
+| `mw_engine_set_limits` | Replace resource limits and clear the layout cache |
 | `mw_engine_register_font` | Copy font bytes, register a math font and write its id |
 | `mw_engine_set_default_math_font` | Select the default math font by id |
 | `mw_engine_layout` | Lay out TeX into an owned `mw_scene_t` |
