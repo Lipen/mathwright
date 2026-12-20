@@ -419,6 +419,7 @@ const specimenHref = (source: string) =>
     renderSvg(source: string, options: { display: boolean; format: string }, pxPerEm: number): string;
   }
 
+  const HERO_RENDER_PX_PER_EM = 28;
   const editor = document.querySelector<HTMLElement>("[data-hero-editor]");
   if (editor && editor.dataset.bound !== "1") {
     editor.dataset.bound = "1";
@@ -491,7 +492,11 @@ const specimenHref = (source: string) =>
       try {
         const instance = await getEngine();
         if (seq !== renderSeq) return;
-        const svg = instance.renderSvg(source, { display: true, format: currentFormat }, 28);
+        const svg = instance.renderSvg(
+          source,
+          { display: true, format: currentFormat },
+          HERO_RENDER_PX_PER_EM,
+        );
         if (seq !== renderSeq) return;
         render.innerHTML = svg;
         setStatus(labels.ready, "ready");
