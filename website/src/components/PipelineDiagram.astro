@@ -5,410 +5,218 @@ interface Props {
 
 const { locale = "en" } = Astro.props;
 const ru = locale === "ru";
-const inputs = ["TeX", "Typst math", "MathML Core", "UnicodeMath", "AST JSON"];
 const text = ru
   ? {
-      region: "Поток данных архитектуры Mathwright",
-      legendLeft: "Поток данных",
-      legendRight: "Семантический IR → Scene → отрисовка",
-      s1Eyebrow: "01 / Вход",
-      s1Title: "Одна формула, пять фронтендов",
-      s1Note: "Каждый формат реализует общий контракт Frontend.",
-      s2Eyebrow: "02 / Семантика",
-      s2Title: "Канонический Math IR",
-      s2Code: "MathIrDocument",
-      s2Facts: [
-        "Типизированные семантические узлы",
-        "Байтовые диапазоны и диагностика",
-        "Явный отчёт о потерях",
+      region: "Три границы конвейера Mathwright",
+      steps: [
+        {
+          num: "01",
+          label: "Смысл",
+          title: "Math IR",
+          body: "Пять входных форматов сводятся к одному MathIrDocument с байтовыми диапазонами, диагностикой и явными потерями.",
+          foot: "TeX · Typst math · MathML · UnicodeMath · AST JSON",
+        },
+        {
+          num: "02",
+          label: "Геометрия",
+          title: "Scene в em",
+          body: "OpenType MATH задаёт ось, линейки, варианты и сборки глифов. Вёрстка детерминирована и зависит только от IR, display-режима и шрифта.",
+          foot: "OpenType MATH → id глифов · линейки · контуры",
+        },
+        {
+          num: "03",
+          label: "Отрисовка",
+          title: "Любая цель",
+          body: "SVG, PDF, PNG и Canvas рисуют Scene. MathML строится из Math IR, а не из Scene.",
+          foot: "SVG · PDF · PNG · Canvas · MathML",
+        },
       ],
-      s2Note: "Ни шрифтов, ни вёрстки, ни пикселей.",
-      s3Eyebrow: "03 / Геометрия",
-      s3Title: "Вёрстка и OpenType MATH",
-      s3Code: "mathwright-core",
-      s3Facts: [
-        "Ось, линейки и масштаб скриптов",
-        "Варианты и сборки глифов",
-        "Виртуальная модель и метрики",
-      ],
-      s3SceneTitle: "Scene",
-      s3SceneMeta: "единицы em · id глифов · линейки · контуры",
-      s3Note: "Чистая функция от IR, display-режима, отпечатка шрифта и LAYOUT_VERSION.",
-      s4Eyebrow: "04 / Отрисовка",
-      s4Title: "Одна Scene для всех целей",
-      s4Outputs: ["SVG", "PDF", "PNG", "Команды Canvas"],
-      s4Note: "Бэкенды только рисуют Scene и не запускают вёрстку заново.",
-      branch1Tag: "Ветка IR",
-      branch1Title: "MathML Core",
-      branch1Body: "Строится напрямую из MathIrDocument, а не из Scene.",
-      branch2Tag: "Ветка Scene",
-      branch2Title: "postcard / JSON",
-      branch2Body: "Сериализуется один раз для кешей, тестов и рендеринга на других устройствах.",
     }
   : {
-      region: "Mathwright architecture data flow",
-      legendLeft: "Data flow",
-      legendRight: "Semantic IR → Scene → paint",
-      s1Eyebrow: "01 / Input",
-      s1Title: "One expression, five frontends",
-      s1Note: "Every format implements the same Frontend contract.",
-      s2Eyebrow: "02 / Semantics",
-      s2Title: "Canonical Math IR",
-      s2Code: "MathIrDocument",
-      s2Facts: [
-        "Typed semantic nodes",
-        "Byte spans and diagnostics",
-        "Explicit loss report",
+      region: "Three boundaries of the Mathwright pipeline",
+      steps: [
+        {
+          num: "01",
+          label: "Meaning",
+          title: "Math IR",
+          body: "Five input formats lower to one MathIrDocument with byte spans, diagnostics and explicit losses.",
+          foot: "TeX · Typst math · MathML · UnicodeMath · AST JSON",
+        },
+        {
+          num: "02",
+          label: "Geometry",
+          title: "Scene in em",
+          body: "OpenType MATH supplies axis, rules, variants and assemblies. Layout stays deterministic from IR, display mode and font.",
+          foot: "OpenType MATH → glyph ids · rules · paths",
+        },
+        {
+          num: "03",
+          label: "Paint",
+          title: "Every target",
+          body: "SVG, PDF, PNG and Canvas paint the Scene. MathML is exported from Math IR, not from Scene.",
+          foot: "SVG · PDF · PNG · Canvas · MathML",
+        },
       ],
-      s2Note: "No fonts, no layout and no pixels.",
-      s3Eyebrow: "03 / Geometry",
-      s3Title: "Layout + OpenType MATH",
-      s3Code: "mathwright-core",
-      s3Facts: [
-        "Axis, rules and script scale",
-        "Glyph variants and assemblies",
-        "Virtual model and metrics",
-      ],
-      s3SceneTitle: "Scene",
-      s3SceneMeta: "em units · glyph ids · rules · paths",
-      s3Note: "Pure function of IR, display mode, font fingerprint and LAYOUT_VERSION.",
-      s4Eyebrow: "04 / Paint",
-      s4Title: "One Scene, every target",
-      s4Outputs: ["SVG", "PDF", "PNG", "Canvas commands"],
-      s4Note: "Backends only paint the Scene and never re-run layout.",
-      branch1Tag: "IR branch",
-      branch1Title: "MathML Core",
-      branch1Body: "Emitted directly from MathIrDocument, not from Scene.",
-      branch2Tag: "Scene branch",
-      branch2Title: "postcard / JSON",
-      branch2Body: "Serialized once for caches, tests and cross-device rendering.",
     };
 ---
 
 <div class="mw-flow-wrap" role="group" aria-label={text.region}>
-  <div class="mw-flow-top" aria-hidden="true">
-    <span>{text.legendLeft}</span>
-    <span>{text.legendRight}</span>
-  </div>
-
   <ol class="mw-flow">
-    <li class="mw-flow__stage">
-      <div class="mw-flow__stage-head">
-        <span class="mw-flow__eyebrow">{text.s1Eyebrow}</span>
-      </div>
-      <div class="mw-flow__title">{text.s1Title}</div>
-      <ul class="mw-flow__chips">
-        {inputs.map((input) => <li>{input}</li>)}
-      </ul>
-      <p class="mw-flow__note">{text.s1Note}</p>
-    </li>
-
-    <li class="mw-flow__stage">
-      <div class="mw-flow__stage-head">
-        <span class="mw-flow__eyebrow">{text.s2Eyebrow}</span>
-      </div>
-      <div class="mw-flow__title">{text.s2Title}</div>
-      <code class="mw-flow__code">{text.s2Code}</code>
-      <ul class="mw-flow__facts">
-        {text.s2Facts.map((fact) => <li>{fact}</li>)}
-      </ul>
-      <p class="mw-flow__note">{text.s2Note}</p>
-    </li>
-
-    <li class="mw-flow__stage">
-      <div class="mw-flow__stage-head">
-        <span class="mw-flow__eyebrow">{text.s3Eyebrow}</span>
-      </div>
-      <div class="mw-flow__title">{text.s3Title}</div>
-      <code class="mw-flow__code">{text.s3Code}</code>
-      <ul class="mw-flow__facts">
-        {text.s3Facts.map((fact) => <li>{fact}</li>)}
-      </ul>
-      <div class="mw-flow__scene">
-        <strong>{text.s3SceneTitle}</strong>
-        <span>{text.s3SceneMeta}</span>
-      </div>
-      <p class="mw-flow__note">{text.s3Note}</p>
-    </li>
-
-    <li class="mw-flow__stage">
-      <div class="mw-flow__stage-head">
-        <span class="mw-flow__eyebrow">{text.s4Eyebrow}</span>
-      </div>
-      <div class="mw-flow__title">{text.s4Title}</div>
-      <div class="mw-flow__outputs">
-        {text.s4Outputs.map((output) => <span>{output}</span>)}
-      </div>
-      <p class="mw-flow__note">{text.s4Note}</p>
-    </li>
+    {
+      text.steps.map((step, index) => (
+        <li class:list={["mw-flow__step", { "mw-flow__step--accent": index === 1 }]}>
+          <div class="mw-flow__step-head">
+            <span class="mw-flow__num">{step.num}</span>
+            <span class="mw-flow__label">{step.label}</span>
+          </div>
+          <div class="mw-flow__title">{step.title}</div>
+          <p class="mw-flow__body">{step.body}</p>
+          <p class="mw-flow__foot">{step.foot}</p>
+        </li>
+      ))
+    }
   </ol>
-
-  <div class="mw-flow__branches">
-    <div class="mw-flow__branch">
-      <span class="mw-flow__branch-tag">{text.branch1Tag}</span>
-      <strong>{text.branch1Title}</strong>
-      <span>{text.branch1Body}</span>
-    </div>
-    <div class="mw-flow__branch">
-      <span class="mw-flow__branch-tag">{text.branch2Tag}</span>
-      <strong>{text.branch2Title}</strong>
-      <span>{text.branch2Body}</span>
-    </div>
-  </div>
 </div>
 
 <style>
   .mw-flow-wrap {
     container: mw-flow / inline-size;
-    padding: 18px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--panel);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .mw-flow-top {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 18px;
-    margin-bottom: 18px;
-    padding-bottom: 13px;
-    border-bottom: 1px solid var(--border);
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
   }
 
   .mw-flow {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 26px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
     align-items: stretch;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .mw-flow__stage {
+  .mw-flow__step {
     position: relative;
     display: flex;
     flex-direction: column;
+    gap: 10px;
     min-width: 0;
-    padding: 16px;
+    padding: 26px 24px;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--panel-2);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: var(--shadow-sm);
   }
 
-  .mw-flow__stage + .mw-flow__stage::before {
+  .mw-flow__step--accent {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 16px 36px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+
+  .mw-flow__step + .mw-flow__step::before {
     position: absolute;
     top: 50%;
-    left: -19px;
-    width: 8px;
-    height: 8px;
-    border-right: 1.6px solid var(--accent);
-    border-bottom: 1.6px solid var(--accent);
+    left: -16px;
+    width: 9px;
+    height: 9px;
+    border-right: 1.7px solid var(--accent);
+    border-bottom: 1.7px solid var(--accent);
     content: "";
     transform: translateY(-50%) rotate(-45deg);
   }
 
-  .mw-flow__stage-head {
+  .mw-flow__step-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    gap: 10px;
+    margin-bottom: 2px;
   }
 
-  .mw-flow__eyebrow {
+  .mw-flow__num {
     color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .mw-flow__label {
+    color: var(--muted);
     font-family: var(--font-mono);
     font-size: 9.5px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  .mw-flow__step--accent .mw-flow__num {
+    color: var(--accent-ink);
+    opacity: 0.76;
+  }
+
+  .mw-flow__step--accent .mw-flow__label {
+    color: var(--accent-ink);
+    opacity: 0.84;
   }
 
   .mw-flow__title {
-    margin-bottom: 12px;
     color: var(--ink);
     font-family: var(--font-display);
-    font-size: 0.98rem;
+    font-size: clamp(1.3rem, 2vw, 1.65rem);
     font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.3;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
   }
 
-  .mw-flow__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0 0 14px;
-    padding: 0;
-    list-style: none;
+  .mw-flow__step--accent .mw-flow__title {
+    color: var(--accent-ink);
   }
 
-  .mw-flow__chips li,
-  .mw-flow__outputs span {
-    padding: 4px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--panel);
-    color: var(--ink);
+  .mw-flow__body {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+
+  .mw-flow__step--accent .mw-flow__body {
+    color: color-mix(in srgb, var(--accent-ink) 88%, transparent);
+  }
+
+  .mw-flow__foot {
+    margin: auto 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
     font-family: var(--font-mono);
     font-size: 10px;
-    line-height: 1.35;
+    line-height: 1.55;
   }
 
-  .mw-flow__code {
-    display: block;
-    margin-bottom: 12px;
-    padding: 8px 9px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--panel);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-  }
-
-  .mw-flow__facts {
-    display: grid;
-    gap: 6px;
-    margin: 0 0 12px;
-    padding: 0;
-    list-style: none;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.45;
-  }
-
-  .mw-flow__facts li {
-    position: relative;
-    padding-left: 12px;
-  }
-
-  .mw-flow__facts li::before {
-    position: absolute;
-    top: 0.55em;
-    left: 0;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--accent);
-    content: "";
-  }
-
-  .mw-flow__scene {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    margin-top: auto;
-    padding: 12px;
-    border-radius: 8px;
-    background: var(--accent);
+  .mw-flow__step--accent .mw-flow__foot {
+    border-top-color: color-mix(in srgb, var(--accent-ink) 26%, transparent);
     color: var(--accent-ink);
-    margin-bottom: 12px;
-  }
-
-  .mw-flow__scene strong {
-    font-family: var(--font-display);
-    font-size: 0.96rem;
-    line-height: 1.2;
-  }
-
-  .mw-flow__scene span {
-    font-family: var(--font-mono);
-    font-size: 9px;
-    line-height: 1.45;
     opacity: 0.86;
   }
 
-  .mw-flow__outputs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-
-  .mw-flow__outputs span {
-    text-align: center;
-  }
-
-  .mw-flow__note {
-    margin: auto 0 0;
-    color: var(--muted);
-    font-size: 12.5px;
-    line-height: 1.5;
-  }
-
-  .mw-flow__branches {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
-  }
-
-  .mw-flow__branch {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.45;
-  }
-
-  .mw-flow__branch strong {
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 0.88rem;
-    letter-spacing: -0.015em;
-  }
-
-  .mw-flow__branch-tag {
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  @container mw-flow (max-width: 900px) {
+  @container mw-flow (max-width: 860px) {
     .mw-flow {
       grid-template-columns: minmax(0, 1fr);
-      gap: 26px;
+      gap: 24px;
     }
 
-    .mw-flow__stage + .mw-flow__stage::before {
-      top: -19px;
+    .mw-flow__step + .mw-flow__step::before {
+      top: -17px;
       left: 50%;
       transform: translateX(-50%) rotate(45deg);
-    }
-
-    .mw-flow__branches {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 
   @media (max-width: 520px) {
-    .mw-flow-wrap {
-      padding: 14px;
-    }
-
-    .mw-flow-top {
-      flex-direction: column;
+    .mw-flow__step {
+      padding: 20px 18px;
     }
   }
 </style>

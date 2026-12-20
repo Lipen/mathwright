@@ -103,13 +103,8 @@ const copy = ru
       ],
       specimensMore: "Попробовать в Playground →",
       pipelineKicker: "03 / Как это работает",
-      pipelineTitle: "От исходной формулы до готовой картинки.",
-      pipelineLead: "Пять форматов сводятся к Math IR, вёрстка строит Scene в единицах em, а бэкенды только отрисовывают результат.",
-      pipelineCaptions: [
-        ["Фронтенды остаются семантическими", "Каждый формат сводится к MathIrDocument с байтовыми диапазонами, диагностикой и явными потерями ещё до вёрстки."],
-        ["Таблица MATH задаёт геометрию", "Вёрстка читает константы OpenType MATH, варианты и сборки глифов выбранного шрифта и строит детерминированную Scene в единицах em."],
-        ["У IR и Scene разные задачи", "SVG, PDF, PNG и Canvas отрисовывают Scene, MathML Core строится напрямую из MathIrDocument, а Scene сериализуется в postcard или JSON."],
-      ],
+      pipelineTitle: "Три границы, одна Scene.",
+      pipelineLead: "Смысл, геометрия и пиксели не смешиваются на всём пути от формулы до картинки.",
       quickKicker: "04 / Быстрый старт",
       quickTitle: "Первая формула за одну команду.",
       quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов.",
@@ -217,13 +212,8 @@ const copy = ru
       ],
       specimensMore: "All examples and surfaces →",
       pipelineKicker: "03 / Pipeline",
-      pipelineTitle: "One Scene from input to output.",
-      pipelineLead: "Five formats converge into Math IR, one layout builds an em-based Scene, and backends only paint it.",
-      pipelineCaptions: [
-        ["Frontends stay semantic", "Every format lowers into MathIrDocument with byte spans, diagnostics and explicit losses before layout starts."],
-        ["MATH is the geometry contract", "Layout reads OpenType MATH constants, glyph variants and assemblies from the selected font and produces a deterministic Scene in em."],
-        ["IR and Scene have different jobs", "SVG, PDF, PNG and Canvas paint the Scene, MathML Core is emitted from MathIrDocument, and the Scene serializes to postcard or JSON."],
-      ],
+      pipelineTitle: "Three boundaries, one Scene.",
+      pipelineLead: "Meaning, geometry and pixels stay separate from formula to final output.",
       quickKicker: "04 / Start",
       quickTitle: "Start from the CLI.",
       quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup.",
@@ -372,11 +362,6 @@ const specimenHref = (source: string) =>
         </div>
       </div>
       <PipelineDiagram locale={locale} />
-      <div class="mw-pipeline-caption">
-        {copy.pipelineCaptions.map(([title, body]) => (
-          <p><strong>{title}</strong>{body}</p>
-        ))}
-      </div>
     </div>
   </section>
 
