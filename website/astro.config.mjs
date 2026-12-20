@@ -18,6 +18,13 @@ export default defineConfig({
         alt: "Mathwright",
       },
       favicon: "/favicon.svg",
+      head: [
+        {
+          tag: "script",
+          content:
+            "try{const a=localStorage.getItem('mw-accent');const f=localStorage.getItem('mw-font');if(a)document.documentElement.dataset.accent=a;if(f)document.documentElement.dataset.font=f;}catch{}",
+        },
+      ],
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },

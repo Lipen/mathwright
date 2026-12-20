@@ -23,6 +23,9 @@ const crateCount = fs
 const cargoToml = fs.readFileSync(path.join(repoRoot, "Cargo.toml"), "utf8");
 const version = cargoToml.match(/^version\s*=\s*"([^"]+)"/m)?.[1] ?? "0.2.0";
 const staticFormula = fs.readFileSync(path.join(repoRoot, "docs", "assets", "examples", "quadratic-v2.svg"), "utf8");
+const specimenSvgs = ["quadratic-v2.svg", "matrix-v2.svg", "integral-v2.svg"].map((file) =>
+  fs.readFileSync(path.join(repoRoot, "docs", "assets", "examples", file), "utf8"),
+);
 
 const defaults = {
   tex: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
@@ -35,9 +38,9 @@ const copy = ru
       description:
         "Детерминированный движок на Rust для TeX, Typst math, MathML, UnicodeMath и AST JSON. OpenType MATH layout в SVG, PDF, PNG, Canvas и доступный MathML.",
       altHref: `${base}`,
-      kicker: "Rust engine · OpenType MATH · Deterministic Scene",
-      heroTitle: "Наберите формулу один раз.",
-      heroEm: "Рисуйте её где угодно.",
+      kicker: "Rust math engine · TeX · Typst · OpenType MATH",
+      heroTitle: "Сверстайте один раз.",
+      heroEm: "Рендерьте где угодно.",
       lead: "Mathwright превращает TeX, Typst math, MathML, UnicodeMath и AST JSON в единый канонический Math IR, строит layout по OpenType MATH и переносит одну детерминированную Scene в SVG, PDF, PNG, Canvas и доступный MathML.",
       ctaPlayground: "Открыть Playground",
       ctaDocs: "Читать документацию",
@@ -57,8 +60,8 @@ const copy = ru
         ["0", "сторонних запросов в рантайме"],
       ],
       coreKicker: "01 / Ядро",
-      coreTitle: "Одна модель. Любой шрифт. Без расхождений.",
-      coreLead: "Семантика, шрифт и геометрия разделены так, чтобы формула выглядела одинаково в каждом host-приложении.",
+      coreTitle: "Одно ядро и строгие границы.",
+      coreLead: "Парсинг, OpenType MATH layout и рендеринг разделены, чтобы каждый хост получал одинаковый результат.",
       core: [
         {
           num: "01",
@@ -90,8 +93,8 @@ const copy = ru
         },
       ],
       specimensKicker: "02 / Образцы",
-      specimensTitle: "Доказательный лист, а не обещание.",
-      specimensLead: "Формулы отрендерены из собственного корпуса репозитория со встроенным Latin Modern Math.",
+      specimensTitle: "Отрендерено движком.",
+      specimensLead: "Реальный вывод из корпуса репозитория. Формулы встроены инлайном и не зависят от загрузки картинок.",
       specimens: [
         {
           tag: "TeX / fraction + radical",
@@ -120,16 +123,16 @@ const copy = ru
       ],
       specimensMore: "Все примеры и поверхности →",
       pipelineKicker: "03 / Конвейер",
-      pipelineTitle: "От исходника к Scene без захода через пиксели.",
-      pipelineLead: "Пять входов, один канонический IR и один em-based Scene для всех целей рендеринга.",
+      pipelineTitle: "Одна Scene от входа до выхода.",
+      pipelineLead: "Пять форматов сходятся в Math IR, один layout строит em-based Scene, а бэкенды только рисуют.",
       pipelineCaptions: [
         ["Frontends никогда не читают пиксели", "Каждый формат сводится к семантическим узлам с source spans и явными ошибками ещё до layout."],
         ["MATH — это спецификация", "OpenType-константы, варианты и сборки задают ось, линейки и отступы во время выполнения."],
         ["Одна Scene, каждая цель", "SVG, PDF, PNG, Canvas и MathML строятся из одной и той же Scene в единицах em."],
       ],
       quickKicker: "04 / Старт",
-      quickTitle: "Формула за одну команду.",
-      quickBody: "CLI уже содержит Latin Modern Math, поэтому свежий checkout рендерит формулу без отдельной настройки шрифтов.",
+      quickTitle: "Начните с CLI.",
+      quickBody: "CLI уже содержит Latin Modern Math, поэтому свежий checkout рендерит формулу без настройки шрифтов.",
       quickDocs: "Первая формула →",
       quickReference: "Справочник входных форматов →",
       codeLabel: "Примеры запуска",
@@ -164,9 +167,9 @@ const copy = ru
       description:
         "A deterministic Rust engine for TeX, Typst math, MathML, UnicodeMath and AST JSON. OpenType MATH layout to SVG, PDF, PNG, Canvas and accessible MathML.",
       altHref: `${base}ru/`,
-      kicker: "Rust engine · OpenType MATH · Deterministic Scene",
-      heroTitle: "Typeset math once.",
-      heroEm: "Render it anywhere.",
+      kicker: "Rust math engine · TeX · Typst · OpenType MATH",
+      heroTitle: "Typeset once.",
+      heroEm: "Render anywhere.",
       lead: "Mathwright turns TeX, Typst math, MathML, UnicodeMath and AST JSON into one canonical Math IR, lays it out with OpenType MATH and paints one deterministic Scene as SVG, PDF, PNG, Canvas or accessible MathML.",
       ctaPlayground: "Open Playground",
       ctaDocs: "Read the docs",
@@ -186,8 +189,8 @@ const copy = ru
         ["0", "third-party runtime requests"],
       ],
       coreKicker: "01 / The core",
-      coreTitle: "One model. Every typeface. No drift.",
-      coreLead: "Semantics, font metrics and geometry are separated so a formula lands the same way in every host.",
+      coreTitle: "One core, strict boundaries.",
+      coreLead: "Frontends, OpenType MATH layout and rendering stay separate so every host gets the same result.",
       core: [
         {
           num: "01",
@@ -219,8 +222,8 @@ const copy = ru
         },
       ],
       specimensKicker: "02 / Specimens",
-      specimensTitle: "A proof sheet, not a promise.",
-      specimensLead: "Every plate below is rendered from the repository's own corpus with bundled Latin Modern Math.",
+      specimensTitle: "Rendered by the engine.",
+      specimensLead: "Real output from the repository corpus. Formulas are inlined so they never depend on image loading.",
       specimens: [
         {
           tag: "TeX / fraction + radical",
@@ -249,16 +252,16 @@ const copy = ru
       ],
       specimensMore: "All examples and surfaces →",
       pipelineKicker: "03 / Pipeline",
-      pipelineTitle: "From source to Scene without a detour through pixels.",
-      pipelineLead: "Five inputs, one canonical IR and one em-based Scene for every rendering target.",
+      pipelineTitle: "One Scene from input to output.",
+      pipelineLead: "Five formats converge into Math IR, one layout builds an em-based Scene, and backends only paint it.",
       pipelineCaptions: [
         ["Frontends never read pixels", "Every format lowers into semantic nodes with source spans and explicit errors before layout starts."],
         ["MATH is the spec", "OpenType constants, variants and assemblies drive axis height, rules and deltas at runtime."],
         ["One Scene, every target", "SVG, PDF, PNG, Canvas and MathML render from the same em-based Scene."],
       ],
       quickKicker: "04 / Start",
-      quickTitle: "A formula in one command.",
-      quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font configuration.",
+      quickTitle: "Start from the CLI.",
+      quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup.",
       quickDocs: "First formula →",
       quickReference: "Input formats reference →",
       codeLabel: "Run examples",
@@ -385,11 +388,9 @@ const playgroundHref = `${base}playground/`;
         </div>
       </div>
       <div class="mw-specimens">
-        {copy.specimens.map((item) => (
+        {copy.specimens.map((item, index) => (
           <figure class="mw-specimen">
-            <div class="mw-specimen__stage">
-              <img src={item.image} alt={item.alt} width="320" height="130" loading="lazy" />
-            </div>
+            <div class="mw-specimen__stage mw-formula-render" set:html={specimenSvgs[index]}></div>
             <figcaption>
               <span class="mw-specimen__tag">{item.tag}</span>
               <h3>{item.title}</h3>
