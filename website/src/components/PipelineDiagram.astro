@@ -1,0 +1,62 @@
+---
+const inputs = ["TeX", "Typst math", "MathML Core", "UnicodeMath", "AST JSON"];
+const outputs = ["SVG", "PDF", "PNG", "Canvas commands", "MathML Core"];
+---
+
+<div class="mw-pipeline-scroll" role="region" aria-label="Mathwright rendering pipeline" tabindex="0">
+  <svg class="mw-pipeline" viewBox="0 0 1120 330" role="img" aria-labelledby="mw-pipe-title mw-pipe-desc" xmlns="http://www.w3.org/2000/svg">
+    <title id="mw-pipe-title">Mathwright rendering pipeline</title>
+    <desc id="mw-pipe-desc">Five input formats lower to canonical Math IR, then OpenType MATH layout builds a virtual model and Scene in em units, and five output targets render from that Scene.</desc>
+
+    <!-- Inputs -->
+    <text class="mono red-text" x="24" y="50">01 / INPUTS</text>
+    <rect class="box" x="24" y="70" width="202" height="188"></rect>
+    {inputs.map((label, index) => (
+      <text x="42" y={104 + index * 28}>{label}</text>
+    ))}
+    <line class="line" x1="40" y1="206" x2="210" y2="206"></line>
+    <text class="mono" x="40" y="232">5 FRONTENDS · 1 CONTRACT</text>
+
+    <!-- Arrow 1 -->
+    <path class="line" d="M226 164H270"></path>
+    <path class="line" d="M262 156L274 164L262 172"></path>
+
+    <!-- IR -->
+    <text class="mono red-text" x="286" y="62">02 / CANONICAL IR</text>
+    <rect class="box" x="286" y="82" width="188" height="176"></rect>
+    <text class="title" x="304" y="120">MathIrDocument</text>
+    <text class="mono" x="304" y="150">SEMANTIC NODES</text>
+    <text class="mono" x="304" y="172">DIAGNOSTICS</text>
+    <text class="mono" x="304" y="194">SOURCE SPANS</text>
+    <text class="mono" x="304" y="216">LOSS REPORT</text>
+    <line class="line-red" x1="304" y1="236" x2="454" y2="236"></line>
+
+    <!-- Arrow 2 -->
+    <path class="line" d="M474 164H518"></path>
+    <path class="line" d="M510 156L522 164L510 172"></path>
+
+    <!-- Layout and Scene -->
+    <text class="mono red-text" x="536" y="44">03 / LAYOUT</text>
+    <rect class="box" x="536" y="64" width="236" height="214"></rect>
+    <text class="title" x="554" y="102">OpenType MATH</text>
+    <text class="mono" x="554" y="130">AXIS + RULES</text>
+    <text class="mono" x="554" y="152">VARIANTS + ASSEMBLIES</text>
+    <text class="mono" x="554" y="174">VIRTUAL MODEL</text>
+    <rect class="box-dark" x="554" y="194" width="200" height="62"></rect>
+    <text class="title on-dark" x="568" y="220">Scene</text>
+    <text class="on-dark-muted" x="568" y="240">EM UNITS · DETERMINISTIC</text>
+
+    <!-- Arrow 3 -->
+    <path class="line" d="M772 164H804"></path>
+    <path class="line" d="M796 156L808 164L796 172"></path>
+
+    <!-- Outputs -->
+    <text class="mono red-text" x="828" y="44">04 / OUTPUTS</text>
+    <rect class="box" x="828" y="64" width="268" height="214"></rect>
+    {outputs.map((label, index) => (
+      <text x="848" y={102 + index * 30}>{label}</text>
+    ))}
+    <line class="line" x1="846" y1="242" x2="1078" y2="242"></line>
+    <text class="mono" x="846" y="264">ONE SCENE · ZERO PIXEL DRIFT</text>
+  </svg>
+</div>

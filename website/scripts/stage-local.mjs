@@ -1,0 +1,35 @@
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const websiteRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repoRoot = resolve(websiteRoot, "..");
+const publicRoot = join(websiteRoot, "public");
+const playgroundRoot = join(publicRoot, "playground");
+
+const wasmSource = join(repoRoot, "crates", "mathwright-wasm", "pkg");
+if (!existsSync(join(wasmSource, "mathwright_wasm.js"))) {
+  console.error("stage-local: crates/mathwright-wasm/pkg is missing.");
+  console.error("stage-local: run `just wasm-build` (or wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg) first.");
+  process.exit(1);
+}
+
+rmSync(join(playgroundRoot, "index.html"), { force: true });
+mkdirSync(join(playgroundRoot, "pkg"), { recursive: true });
+mkdirSync(join(playgroundRoot, "fonts"), { recursive: true });
+
+for (const file of ["demo.mjs", "playground.css"]) {
+  cpSync(join(repoRoot, "web-demo", file), join(playgroundRoot, file));
+}
+cpSync(wasmSource, join(playgroundRoot, "pkg"), { recursive: true });
+for (const font of ["latinmodern-math.otf", "STIXTwoMath-Regular.otf"]) {
+  cpSync(join(repoRoot, "fonts", font), join(playgroundRoot, "fonts", font));
+}
+
+const assetsTarget = join(publicRoot, "assets");
+mkdirSync(assetsTarget, { recursive: true });
+for (const folder of ["examples", "readme"]) {
+  cpSync(join(repoRoot, "docs", "assets", folder), join(assetsTarget, folder), { recursive: true });
+}
+
+console.log("stage-local: staged public/playground and public/assets");

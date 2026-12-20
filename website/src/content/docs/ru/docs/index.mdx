@@ -1,0 +1,25 @@
+---
+title: Документация Mathwright
+description: Руководства, справочники и объяснения движка вёрстки математики Mathwright.
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Mathwright преобразует TeX, Typst math, MathML, UnicodeMath и AST JSON в единый канонический Math IR.
+Движок выполняет layout по таблице OpenType `MATH` выбранного шрифта и переносит одну детерминированную Scene в SVG, PDF, PNG, команды Canvas или доступный MathML.
+
+<div class="mw-doc-intro">
+  <p class="mw-kicker">С чего начать</p>
+  <p>Запустите формулу через CLI, встройте Rust-фасад или откройте Playground в браузере. Все поверхности используют общие парсеры, layout и коды ошибок.</p>
+</div>
+
+<CardGrid>
+  <LinkCard title="Первая формула" href={`${import.meta.env.BASE_URL}ru/docs/tutorials/first-formula/`} description="От исходного текста до векторного файла за одну минуту." />
+  <LinkCard title="Входные форматы" href={`${import.meta.env.BASE_URL}ru/docs/reference/input-formats/`} description="Пять фронтендов, один канонический Math IR и явные ошибки." />
+  <LinkCard title="Открыть Playground" href={`${import.meta.env.BASE_URL}playground/`} description="Попробуйте TeX и Typst math в браузере без установки." />
+</CardGrid>
+
+## Что в первом прототипе?
+
+Этот локальный прототип проверяет редакционную визуальную систему, оболочку документации и ленивый браузерный редактор.
+Полный перенос документации выполняется по плану реализации после утверждения визуального направления.

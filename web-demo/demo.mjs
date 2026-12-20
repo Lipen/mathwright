@@ -26,6 +26,16 @@ const downloadSvgButton = document.getElementById("download-svg");
 const downloadPngButton = document.getElementById("download-png");
 const downloadPdfButton = document.getElementById("download-pdf");
 
+const initialParams = new URLSearchParams(window.location.search);
+const requestedFormat = initialParams.get("format");
+if (requestedFormat && Array.from(formatSelect.options).some((option) => option.value === requestedFormat)) {
+  formatSelect.value = requestedFormat;
+}
+const requestedSource = initialParams.get("source");
+if (requestedSource) {
+  sourceInput.value = requestedSource;
+}
+
 const ICON_PATHS = {
   play: '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',

@@ -1,0 +1,84 @@
+---
+interface CodeItem {
+  id: string;
+  label: string;
+  code: string;
+  note?: string;
+}
+
+interface Props {
+  id: string;
+  label: string;
+  items: CodeItem[];
+  note?: string;
+}
+
+const { id, label, items, note } = Astro.props;
+---
+
+<div class="mw-code" data-code-tabs>
+  <div class="mw-code__tabs" role="tablist" aria-label={label}>
+    {items.map((item, index) => (
+      <button
+        type="button"
+        class="mw-code__tab"
+        role="tab"
+        id={`${id}-tab-${item.id}`}
+        aria-controls={`${id}-panel-${item.id}`}
+        aria-selected={index === 0 ? "true" : "false"}
+        tabindex={index === 0 ? 0 : -1}
+        data-code-tab={item.id}
+      >
+        {item.label}
+      </button>
+    ))}
+  </div>
+  {items.map((item, index) => (
+    <div
+      role="tabpanel"
+      id={`${id}-panel-${item.id}`}
+      aria-labelledby={`${id}-tab-${item.id}`}
+      data-code-panel={item.id}
+      hidden={index !== 0}
+    >
+      <pre><code>{item.code}</code></pre>
+      {item.note && <div class="mw-code__note">{item.note}</div>}
+    </div>
+  ))}
+  {note && <div class="mw-code__note">{note}</div>}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-code-tabs]").forEach((group) => {
+    if (group.dataset.bound === "1") return;
+    group.dataset.bound = "1";
+    const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-code-tab]"));
+    const panels = Array.from(group.querySelectorAll<HTMLElement>("[data-code-panel]"));
+
+    const select = (id: string, focus = false) => {
+      tabs.forEach((tab) => {
+        const selected = tab.dataset.codeTab === id;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected && focus) tab.focus();
+      });
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.codePanel !== id;
+      });
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(tab.dataset.codeTab ?? ""));
+      tab.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+        event.preventDefault();
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+        if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = tabs.length - 1;
+        select(tabs[next].dataset.codeTab ?? "", true);
+      });
+    });
+  });
+</script>

@@ -19,3 +19,9 @@
 
 /site/
 /docs/assets/playground/
+
+/website/node_modules
+/website/dist
+/website/.astro
+/website/public/playground
+/website/public/assets

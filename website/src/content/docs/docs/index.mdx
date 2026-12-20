@@ -1,0 +1,25 @@
+---
+title: Mathwright documentation
+description: Guides, references and explanations for the Mathwright math layout engine.
+---
+
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+Mathwright turns TeX, Typst math, MathML, UnicodeMath and AST JSON into one canonical Math IR.
+It lays out that IR with the OpenType `MATH` table of the selected font and paints one deterministic Scene to SVG, PDF, PNG, Canvas commands or accessible MathML.
+
+<div class="mw-doc-intro">
+  <p class="mw-kicker">Start here</p>
+  <p>Write a formula with the CLI, embed the Rust facade, or try the browser playground. Every surface shares the same parser, layout and error codes.</p>
+</div>
+
+<CardGrid>
+  <LinkCard title="First formula" href={`${import.meta.env.BASE_URL}docs/tutorials/first-formula/`} description="From source text to a rendered vector file in one minute." />
+  <LinkCard title="Input formats" href={`${import.meta.env.BASE_URL}docs/reference/input-formats/`} description="Five frontends, one canonical Math IR and explicit errors." />
+  <LinkCard title="Open Playground" href={`${import.meta.env.BASE_URL}playground/`} description="Try TeX and Typst math in the browser without installing anything." />
+</CardGrid>
+
+## What is in the first prototype?
+
+This local prototype checks the editorial visual system, the documentation shell and the lazy browser editor.
+The full documentation migration follows the implementation plan once the visual direction is approved.

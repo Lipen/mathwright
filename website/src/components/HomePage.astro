@@ -1,0 +1,578 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import BrandMark from "./BrandMark.astro";
+import CodeTabs from "./CodeTabs.astro";
+import PipelineDiagram from "./PipelineDiagram.astro";
+import SiteHeader from "./SiteHeader.astro";
+
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+const baseRaw = import.meta.env.BASE_URL;
+const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+const repoRoot = path.resolve(process.cwd(), "..");
+const corpusFiles = fs.readdirSync(path.join(repoRoot, "tests", "corpus"));
+const corpusCount = corpusFiles.filter((name) => name.endsWith(".tex")).length;
+const crateCount = fs
+  .readdirSync(path.join(repoRoot, "crates"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(repoRoot, "crates", entry.name, "Cargo.toml"))).length;
+const cargoToml = fs.readFileSync(path.join(repoRoot, "Cargo.toml"), "utf8");
+const version = cargoToml.match(/^version\s*=\s*"([^"]+)"/m)?.[1] ?? "0.2.0";
+const staticFormula = fs.readFileSync(path.join(repoRoot, "docs", "assets", "examples", "quadratic-v2.svg"), "utf8");
+
+const defaults = {
+  tex: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+  "typst-math": "(a+b)/c = sqrt(x^2 + y^2)",
+};
+
+const copy = ru
+  ? {
+      title: "Mathwright — детерминированная вёрстка математики на Rust",
+      description:
+        "Детерминированный движок на Rust для TeX, Typst math, MathML, UnicodeMath и AST JSON. OpenType MATH layout в SVG, PDF, PNG, Canvas и доступный MathML.",
+      altHref: `${base}`,
+      kicker: "Rust engine · OpenType MATH · Deterministic Scene",
+      heroTitle: "Наберите формулу один раз.",
+      heroEm: "Рисуйте её где угодно.",
+      lead: "Mathwright превращает TeX, Typst math, MathML, UnicodeMath и AST JSON в единый канонический Math IR, строит layout по OpenType MATH и переносит одну детерминированную Scene в SVG, PDF, PNG, Canvas и доступный MathML.",
+      ctaPlayground: "Открыть Playground",
+      ctaDocs: "Читать документацию",
+      heroMeta: "Rust · C ABI · WASM · Node.js · OpenHarmony",
+      editorLabel: "Живой образец",
+      editorRun: "Оживить",
+      editorInput: "Исходник формулы",
+      statusStatic: "Статичный предпросмотр. Нажмите или начните вводить.",
+      statusLoading: "Загружаю движок…",
+      statusReady: "Живой рендер · OpenType MATH layout",
+      statusError: "Ошибка",
+      openPlayground: "Открыть полный Playground ↗",
+      proof: [
+        ["5 → 1", "входных форматов в одном Math IR"],
+        [String(corpusCount), "формул в корпусе с golden-проверками"],
+        [String(crateCount), "крейтов workspace вокруг одного ядра"],
+        ["0", "сторонних запросов в рантайме"],
+      ],
+      coreKicker: "01 / Ядро",
+      coreTitle: "Одна модель. Любой шрифт. Без расхождений.",
+      coreLead: "Семантика, шрифт и геометрия разделены так, чтобы формула выглядела одинаково в каждом host-приложении.",
+      core: [
+        {
+          num: "01",
+          title: "Канонический Math IR",
+          body: "TeX, Typst math, MathML, UnicodeMath и AST JSON сходятся в семантические узлы до начала layout.",
+          link: `${base}${ru ? "ru/" : ""}docs/reference/input-formats/`,
+          linkLabel: "Входные форматы →",
+        },
+        {
+          num: "02",
+          title: "OpenType MATH в рантайме",
+          body: "Ось, толщина линеек, масштаб скриптов и сборки глифов берутся из таблицы MATH выбранного шрифта.",
+          link: "#specimens",
+          linkLabel: "Смотреть образцы →",
+        },
+        {
+          num: "03",
+          title: "Детерминированная Scene",
+          body: "Одинаковый вход и шрифты дают побитово одинаковые postcard Scene на разных платформах.",
+          link: "#pipeline",
+          linkLabel: "Как устроен конвейер →",
+        },
+        {
+          num: "04",
+          title: "Вектор, растр и Canvas",
+          body: "Одна Scene питает path-only SVG, векторный PDF, PNG и команды Canvas без подмены шрифтов.",
+          link: `${base}playground/`,
+          linkLabel: "Попробовать в браузере →",
+        },
+      ],
+      specimensKicker: "02 / Образцы",
+      specimensTitle: "Доказательный лист, а не обещание.",
+      specimensLead: "Формулы отрендерены из собственного корпуса репозитория со встроенным Latin Modern Math.",
+      specimens: [
+        {
+          tag: "TeX / fraction + radical",
+          title: "Дробь и корень",
+          body: "Скобки группировки исчезают в аккуратной дроби, а знак корня выравнивается по MATH-константам шрифта.",
+          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+          image: `${base}assets/examples/quadratic-v2.svg`,
+          alt: "Отрендеренная формула: дробь a плюс b на c равна корню из x в квадрате плюс y в квадрате",
+        },
+        {
+          tag: "Matrix",
+          title: "Матрица",
+          body: "Скобки растягиваются по высоте ячеек, а столбцы держат спокойный центрированный ритм.",
+          source: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+          image: `${base}assets/examples/matrix-v2.svg`,
+          alt: "Отрендеренная матрица два на два в круглых скобках",
+        },
+        {
+          tag: "Display limits",
+          title: "Интеграл с пределами",
+          body: "Пределы, дроби и интервалы получаются за один проход layout и попадают в ту же детерминированную Scene.",
+          source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+          image: `${base}assets/examples/integral-v2.svg`,
+          alt: "Отрендеренный интеграл от нуля до бесконечности от e в степени минус x в квадрате равен корню из pi на два",
+        },
+      ],
+      specimensMore: "Все примеры и поверхности →",
+      pipelineKicker: "03 / Конвейер",
+      pipelineTitle: "От исходника к Scene без захода через пиксели.",
+      pipelineLead: "Пять входов, один канонический IR и один em-based Scene для всех целей рендеринга.",
+      pipelineCaptions: [
+        ["Frontends никогда не читают пиксели", "Каждый формат сводится к семантическим узлам с source spans и явными ошибками ещё до layout."],
+        ["MATH — это спецификация", "OpenType-константы, варианты и сборки задают ось, линейки и отступы во время выполнения."],
+        ["Одна Scene, каждая цель", "SVG, PDF, PNG, Canvas и MathML строятся из одной и той же Scene в единицах em."],
+      ],
+      quickKicker: "04 / Старт",
+      quickTitle: "Формула за одну команду.",
+      quickBody: "CLI уже содержит Latin Modern Math, поэтому свежий checkout рендерит формулу без отдельной настройки шрифтов.",
+      quickDocs: "Первая формула →",
+      quickReference: "Справочник входных форматов →",
+      codeLabel: "Примеры запуска",
+      codeItems: [
+        {
+          id: "cli",
+          label: "CLI",
+          code: "cargo run -p mathwright-cli -- render \\\n  '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
+          note: "Latin Modern Math встроен. Отдельная настройка шрифта не нужна.",
+        },
+        {
+          id: "typst",
+          label: "Typst math",
+          code: "cargo run -p mathwright-cli -- render \\\n  'root(3, x^3 + y^3)' \\\n  --format typst-math --display --svg root.svg",
+          note: "Typst math разбирается напрямую в Math IR без вызова компилятора Typst.",
+        },
+        {
+          id: "rust",
+          label: "Rust",
+          code: "let id = engine.register_math_font(\"lm\", font_data)?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r\"\\frac{a+b}{c}\", LayoutOptions::default())?;",
+          note: "Фасад mathwright реэкспортирует ядро, layout и бэкенды.",
+        },
+      ],
+      footerTagline: "Детерминированная вёрстка математики на Rust.",
+      footerDocs: "Документация",
+      footerPlayground: "Playground",
+      footerGithub: "GitHub ↗",
+      footerLicense: "MIT OR Apache-2.0",
+    }
+  : {
+      title: "Mathwright — deterministic math typesetting in Rust",
+      description:
+        "A deterministic Rust engine for TeX, Typst math, MathML, UnicodeMath and AST JSON. OpenType MATH layout to SVG, PDF, PNG, Canvas and accessible MathML.",
+      altHref: `${base}ru/`,
+      kicker: "Rust engine · OpenType MATH · Deterministic Scene",
+      heroTitle: "Typeset math once.",
+      heroEm: "Render it anywhere.",
+      lead: "Mathwright turns TeX, Typst math, MathML, UnicodeMath and AST JSON into one canonical Math IR, lays it out with OpenType MATH and paints one deterministic Scene as SVG, PDF, PNG, Canvas or accessible MathML.",
+      ctaPlayground: "Open Playground",
+      ctaDocs: "Read the docs",
+      heroMeta: "Rust · C ABI · WASM · Node.js · OpenHarmony",
+      editorLabel: "Live specimen",
+      editorRun: "Run live",
+      editorInput: "Formula source",
+      statusStatic: "Static preview. Click or type to go live.",
+      statusLoading: "Loading engine…",
+      statusReady: "Live · OpenType MATH layout",
+      statusError: "Error",
+      openPlayground: "Open full Playground ↗",
+      proof: [
+        ["5 → 1", "input formats into one Math IR"],
+        [String(corpusCount), "corpus formulas in golden checks"],
+        [String(crateCount), "workspace crates around one core"],
+        ["0", "third-party runtime requests"],
+      ],
+      coreKicker: "01 / The core",
+      coreTitle: "One model. Every typeface. No drift.",
+      coreLead: "Semantics, font metrics and geometry are separated so a formula lands the same way in every host.",
+      core: [
+        {
+          num: "01",
+          title: "Canonical Math IR",
+          body: "TeX, Typst math, MathML, UnicodeMath and AST JSON converge into semantic nodes before layout starts.",
+          link: `${base}docs/reference/input-formats/`,
+          linkLabel: "Input formats →",
+        },
+        {
+          num: "02",
+          title: "OpenType MATH at runtime",
+          body: "Axis height, rule thickness, script scaling and glyph assemblies come from the selected font's MATH table.",
+          link: "#specimens",
+          linkLabel: "See specimens →",
+        },
+        {
+          num: "03",
+          title: "Deterministic Scene",
+          body: "The same input and fonts produce bit-identical postcard Scene bytes across platforms and hosts.",
+          link: "#pipeline",
+          linkLabel: "How the pipeline works →",
+        },
+        {
+          num: "04",
+          title: "Vector, raster and Canvas",
+          body: "One Scene drives path-only SVG, vector PDF, PNG and Canvas commands without viewer font drift.",
+          link: `${base}playground/`,
+          linkLabel: "Try it in the browser →",
+        },
+      ],
+      specimensKicker: "02 / Specimens",
+      specimensTitle: "A proof sheet, not a promise.",
+      specimensLead: "Every plate below is rendered from the repository's own corpus with bundled Latin Modern Math.",
+      specimens: [
+        {
+          tag: "TeX / fraction + radical",
+          title: "Fraction and radical",
+          body: "Grouping parentheses disappear into a clean fraction while the radical sign is balanced from the font's MATH table.",
+          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+          image: `${base}assets/examples/quadratic-v2.svg`,
+          alt: "Rendered fraction a plus b over c equals square root of x squared plus y squared",
+        },
+        {
+          tag: "Matrix",
+          title: "Matrix",
+          body: "Parentheses stretch to fit every cell while columns keep a quiet, centered rhythm.",
+          source: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+          image: `${base}assets/examples/matrix-v2.svg`,
+          alt: "Rendered two by two matrix in parentheses",
+        },
+        {
+          tag: "Display limits",
+          title: "Integral with limits",
+          body: "Limits, fractions and spacing come from one layout pass and land in the same deterministic Scene.",
+          source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+          image: `${base}assets/examples/integral-v2.svg`,
+          alt: "Rendered integral from zero to infinity of e to the minus x squared equals square root of pi over two",
+        },
+      ],
+      specimensMore: "All examples and surfaces →",
+      pipelineKicker: "03 / Pipeline",
+      pipelineTitle: "From source to Scene without a detour through pixels.",
+      pipelineLead: "Five inputs, one canonical IR and one em-based Scene for every rendering target.",
+      pipelineCaptions: [
+        ["Frontends never read pixels", "Every format lowers into semantic nodes with source spans and explicit errors before layout starts."],
+        ["MATH is the spec", "OpenType constants, variants and assemblies drive axis height, rules and deltas at runtime."],
+        ["One Scene, every target", "SVG, PDF, PNG, Canvas and MathML render from the same em-based Scene."],
+      ],
+      quickKicker: "04 / Start",
+      quickTitle: "A formula in one command.",
+      quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font configuration.",
+      quickDocs: "First formula →",
+      quickReference: "Input formats reference →",
+      codeLabel: "Run examples",
+      codeItems: [
+        {
+          id: "cli",
+          label: "CLI",
+          code: "cargo run -p mathwright-cli -- render \\\n  '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
+          note: "Latin Modern Math is bundled. No separate font setup.",
+        },
+        {
+          id: "typst",
+          label: "Typst math",
+          code: "cargo run -p mathwright-cli -- render \\\n  'root(3, x^3 + y^3)' \\\n  --format typst-math --display --svg root.svg",
+          note: "Typst math parses directly into Math IR without invoking the Typst compiler.",
+        },
+        {
+          id: "rust",
+          label: "Rust",
+          code: "let id = engine.register_math_font(\"lm\", font_data)?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r\"\\frac{a+b}{c}\", LayoutOptions::default())?;",
+          note: "The mathwright facade re-exports core, layout and backends.",
+        },
+      ],
+      footerTagline: "Deterministic math typesetting in Rust.",
+      footerDocs: "Documentation",
+      footerPlayground: "Playground",
+      footerGithub: "GitHub ↗",
+      footerLicense: "MIT OR Apache-2.0",
+    };
+
+const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
+const playgroundHref = `${base}playground/`;
+---
+
+<SiteHeader locale={locale} base={base} altHref={copy.altHref} />
+
+<main id="main">
+  <section class="mw-hero">
+    <div class="mw-wrap mw-hero__grid">
+      <div>
+        <p class="mw-kicker">{copy.kicker}</p>
+        <h1 class="mw-display">{copy.heroTitle}<em>{copy.heroEm}</em></h1>
+        <p class="mw-lead">{copy.lead}</p>
+        <div class="mw-actions">
+          <a class="mw-btn mw-btn--primary" href={playgroundHref}>{copy.ctaPlayground} <span aria-hidden="true">↗</span></a>
+          <a class="mw-btn" href={docsHref}>{copy.ctaDocs}</a>
+        </div>
+        <p class="mw-hero__meta">{copy.heroMeta}</p>
+      </div>
+
+      <aside
+        class="mw-editor"
+        data-hero-editor
+        data-base={base}
+        data-default-tex={defaults.tex}
+        data-default-typst={defaults["typst-math"]}
+        data-status-loading={copy.statusLoading}
+        data-status-ready={copy.statusReady}
+        data-status-static={copy.statusStatic}
+        data-status-error={copy.statusError}
+        aria-label={copy.editorLabel}
+      >
+        <div class="mw-editor__bar">
+          <span class="mw-editor__label"><span class="mw-dot" aria-hidden="true"></span>{copy.editorLabel}</span>
+          <div class="mw-format-switch" role="group" aria-label="Input format">
+            <button type="button" data-hero-format="tex" aria-pressed="true">TeX</button>
+            <button type="button" data-hero-format="typst-math" aria-pressed="false">Typst math</button>
+          </div>
+        </div>
+        <div class="mw-editor__stage mw-formula-render" data-hero-render set:html={staticFormula}></div>
+        <div class="mw-editor__input">
+          <label class="sr-only" for="hero-source" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">{copy.editorInput}</label>
+          <textarea id="hero-source" data-hero-source spellcheck="false" autocomplete="off" rows="2" aria-label={copy.editorInput}>{defaults.tex}</textarea>
+          <button class="mw-btn mw-btn--primary mw-editor__run" type="button" data-hero-run>{copy.editorRun}</button>
+        </div>
+        <div class="mw-editor__foot">
+          <span class="mw-editor__status" data-hero-status data-state="static" aria-live="polite">{copy.statusStatic}</span>
+          <a class="mw-editor__link" data-hero-link href={playgroundHref}>{copy.openPlayground}</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="mw-proof" aria-label={ru ? "Факты о проекте" : "Project facts"}>
+    <div class="mw-wrap mw-proof__grid">
+      {copy.proof.map(([value, label]) => (
+        <div class="mw-proof__item">
+          <span class="mw-proof__value">{value}</span>
+          <span class="mw-proof__label">{label}</span>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="mw-section" id="core">
+    <div class="mw-wrap">
+      <div class="mw-section__head">
+        <p class="mw-kicker">{copy.coreKicker}</p>
+        <div>
+          <h2>{copy.coreTitle}</h2>
+          <p class="mw-section__lead">{copy.coreLead}</p>
+        </div>
+      </div>
+      <div class="mw-columns">
+        {copy.core.map((item) => (
+          <article class="mw-column">
+            <span class="mw-column__num">{item.num}</span>
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+            <a class="mw-text-link" href={item.link}>{item.linkLabel}</a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="mw-section" id="specimens">
+    <div class="mw-wrap">
+      <div class="mw-section__head">
+        <p class="mw-kicker">{copy.specimensKicker}</p>
+        <div>
+          <h2>{copy.specimensTitle}</h2>
+          <p class="mw-section__lead">{copy.specimensLead}</p>
+        </div>
+      </div>
+      <div class="mw-specimens">
+        {copy.specimens.map((item) => (
+          <figure class="mw-specimen">
+            <div class="mw-specimen__stage">
+              <img src={item.image} alt={item.alt} width="320" height="130" loading="lazy" />
+            </div>
+            <figcaption>
+              <span class="mw-specimen__tag">{item.tag}</span>
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+            </figcaption>
+            <div class="mw-specimen__source"><code>{item.source}</code></div>
+          </figure>
+        ))}
+      </div>
+      <div class="mw-specimens__foot">
+        <a class="mw-text-link" href={playgroundHref}>{copy.specimensMore}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mw-section" id="pipeline">
+    <div class="mw-wrap">
+      <div class="mw-section__head">
+        <p class="mw-kicker">{copy.pipelineKicker}</p>
+        <div>
+          <h2>{copy.pipelineTitle}</h2>
+          <p class="mw-section__lead">{copy.pipelineLead}</p>
+        </div>
+      </div>
+      <PipelineDiagram />
+      <div class="mw-pipeline-caption">
+        {copy.pipelineCaptions.map(([title, body]) => (
+          <p><strong>{title}</strong>{body}</p>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="mw-section" id="start">
+    <div class="mw-wrap mw-quick">
+      <div class="mw-quick__copy">
+        <p class="mw-kicker">{copy.quickKicker}</p>
+        <h2>{copy.quickTitle}</h2>
+        <p>{copy.quickBody}</p>
+        <div class="mw-quick__links">
+          <a class="mw-text-link" href={`${docsHref}tutorials/first-formula/`}>{copy.quickDocs}</a>
+          <a class="mw-text-link" href={`${docsHref}reference/input-formats/`}>{copy.quickReference}</a>
+        </div>
+      </div>
+      <CodeTabs id="quick-tabs" label={copy.codeLabel} items={copy.codeItems} />
+    </div>
+  </section>
+</main>
+
+<footer class="mw-foot">
+  <div class="mw-wrap mw-foot__inner">
+    <a class="mw-foot__brand" href={ru ? `${base}ru/` : base}>
+      <BrandMark />
+      <span class="mw-brand__name">Mathwright</span>
+      <span class="mw-foot__meta">· {copy.footerTagline}</span>
+    </a>
+    <div class="mw-foot__links">
+      <a href={docsHref}>{copy.footerDocs}</a>
+      <a href={playgroundHref}>{copy.footerPlayground}</a>
+      <a href="https://github.com/Lipen/mathwright" target="_blank" rel="noopener">{copy.footerGithub}</a>
+      <span class="mw-foot__meta">v{version} · {copy.footerLicense}</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  interface HeroEngine {
+    renderSvg(source: string, options: { display: boolean; format: string }, pxPerEm: number): string;
+  }
+
+  const editor = document.querySelector<HTMLElement>("[data-hero-editor]");
+  if (editor && editor.dataset.bound !== "1") {
+    editor.dataset.bound = "1";
+    const base = editor.dataset.base ?? "/";
+    const input = editor.querySelector<HTMLTextAreaElement>("[data-hero-source]");
+    const status = editor.querySelector<HTMLElement>("[data-hero-status]");
+    const render = editor.querySelector<HTMLElement>("[data-hero-render]");
+    const run = editor.querySelector<HTMLButtonElement>("[data-hero-run]");
+    const link = editor.querySelector<HTMLAnchorElement>("[data-hero-link]");
+    const formatButtons = Array.from(editor.querySelectorAll<HTMLButtonElement>("[data-hero-format]"));
+    const defaults: Record<string, string> = {
+      tex: editor.dataset.defaultTex ?? "",
+      "typst-math": editor.dataset.defaultTypst ?? "",
+    };
+    const labels = {
+      loading: editor.dataset.statusLoading ?? "Loading engine…",
+      ready: editor.dataset.statusReady ?? "Live",
+      static: editor.dataset.statusStatic ?? "",
+      error: editor.dataset.statusError ?? "Error",
+    };
+    let currentFormat = "tex";
+    let enginePromise: Promise<HeroEngine> | null = null;
+    let engine: HeroEngine | null = null;
+    let timer = 0;
+    let renderSeq = 0;
+
+    const setStatus = (text: string, state: string) => {
+      if (!status) return;
+      status.textContent = text;
+      status.dataset.state = state;
+    };
+
+    const updateLink = () => {
+      if (!link || !input) return;
+      const params = new URLSearchParams({ format: currentFormat, source: input.value });
+      link.href = `${base}playground/?${params.toString()}`;
+    };
+
+    const getEngine = (): Promise<HeroEngine> => {
+      if (engine) return Promise.resolve(engine);
+      if (!enginePromise) {
+        enginePromise = (async () => {
+          const wasmModule = await import(/* @vite-ignore */ `${base}playground/pkg/mathwright_wasm.js`);
+          await wasmModule.default();
+          const instance = new wasmModule.MathwrightEngine() as HeroEngine & {
+            registerFont(name: string, data: Uint8Array): number;
+            setDefaultMathFont(id: number): void;
+          };
+          const response = await fetch(`${base}playground/fonts/latinmodern-math.otf`);
+          if (!response.ok) throw new Error(`cannot load font: HTTP ${response.status}`);
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          const fontId = instance.registerFont("lm-math", bytes);
+          instance.setDefaultMathFont(fontId);
+          engine = instance;
+          return instance;
+        })().catch((error: unknown) => {
+          enginePromise = null;
+          throw error;
+        });
+      }
+      return enginePromise;
+    };
+
+    const renderNow = async () => {
+      if (!input || !render) return;
+      const source = input.value.trim();
+      if (!source) return;
+      const seq = ++renderSeq;
+      setStatus(labels.loading, "loading");
+      try {
+        const instance = await getEngine();
+        if (seq !== renderSeq) return;
+        const svg = instance.renderSvg(source, { display: false, format: currentFormat }, 28);
+        if (seq !== renderSeq) return;
+        render.innerHTML = svg;
+        setStatus(labels.ready, "ready");
+      } catch (error: unknown) {
+        if (seq !== renderSeq) return;
+        const message = error instanceof Error ? error.message : String(error);
+        setStatus(`${labels.error}: ${message}`, "error");
+      }
+    };
+
+    const schedule = (delay = 220) => {
+      updateLink();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(renderNow, delay);
+    };
+
+    formatButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const next = button.dataset.heroFormat ?? "tex";
+        if (next === currentFormat) return;
+        const previous = currentFormat;
+        currentFormat = next;
+        formatButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+        if (input && (!input.value.trim() || input.value === defaults[previous])) {
+          input.value = defaults[next] ?? "";
+        }
+        updateLink();
+        renderNow();
+      });
+    });
+
+    if (input) {
+      input.addEventListener("focus", () => {
+        if (!engine && !enginePromise) renderNow();
+      });
+      input.addEventListener("input", () => schedule());
+    }
+
+    if (run) run.addEventListener("click", () => renderNow());
+
+    updateLink();
+  }
+</script>

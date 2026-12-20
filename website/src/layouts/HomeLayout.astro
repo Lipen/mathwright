@@ -1,0 +1,56 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  locale: "en" | "ru";
+  title: string;
+  description: string;
+}
+
+const { locale, title, description } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const baseWithSlash = base.endsWith("/") ? base : `${base}/`;
+const site = Astro.site ?? new URL("https://lipen.github.io");
+const enUrl = new URL(baseWithSlash, site).href;
+const ruUrl = new URL(`${baseWithSlash}ru/`, site).href;
+const canonical = locale === "ru" ? ruUrl : enUrl;
+const ogLocale = locale === "ru" ? "ru_RU" : "en_US";
+---
+
+<!doctype html>
+<html lang={locale} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="ru" href={ruUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    <link rel="icon" href={`${baseWithSlash}favicon.svg`} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:locale:alternate" content={locale === "ru" ? "en_US" : "ru_RU"} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("mw-theme");
+          const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : system;
+        } catch {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
