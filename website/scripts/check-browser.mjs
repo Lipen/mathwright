@@ -143,8 +143,10 @@ try {
       examplesHref: document.querySelector(".mw-specimens__foot a")?.getAttribute("href"),
       quickLinks: Array.from(document.querySelectorAll(".mw-quick__links a")).map((a) => a.getAttribute("href")),
       cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
+      heroFormats: Array.from(document.querySelectorAll(".mw-format-switch button")).map((button) => button.textContent?.trim()),
     }));
     assert.equal(header.brand, "Mathwright");
+    assert.deepEqual(header.heroFormats, ["TeX", "Typst"]);
     assert.deepEqual(header.nav, ["Docs", "Examples", "Playground"]);
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
     assert.equal(header.tabs[0].current, "page");
