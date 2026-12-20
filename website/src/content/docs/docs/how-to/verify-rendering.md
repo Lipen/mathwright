@@ -109,13 +109,19 @@ Fuzz targets must never panic and must return structured errors for invalid inpu
 ## Check the documentation site
 
 ```sh
-cd website
-npm run check
-npm run build
+just docs-check
 ```
 
-Astro validates the sources, stages local Playground and formula assets and writes the static site into `website/dist/`.
-Open the site locally with `npm run dev`, which binds a free loopback port and stages assets before starting Astro.
+The recipe verifies the committed formula assets, builds the Astro site, runs Astro type checks, validates internal links, anchors and README publication URLs, and checks English and Russian page parity.
+Run the Playwright site scenarios separately:
+
+```sh
+cd website
+npm run check:browser
+```
+
+Open the site locally with `just docs-serve` or `cd website && npm run dev`.
+Both commands bind a free loopback port and stage local Playground and formula assets before starting Astro.
 
 ## Check the C ABI smoke
 

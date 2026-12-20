@@ -181,6 +181,6 @@ python3 -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 
 Playground загружает Latin Modern Math и STIX Two Math из подготовленного каталога `fonts/`.
 Он поддерживает пять входных форматов и представления рендеринга SVG, Canvas, PNG и MathML, а также представления данных Parse, Inspect, Measure, Validate, Capabilities, Fonts и Exports.
-Диалог Examples показывает сгруппированные примеры, Canvas поддерживает панорамирование, масштабирование и цвета чернил, вывод MathML и JSON можно выделить и скопировать, а PDF скачивается по запросу.
+Playground также даёт общую шапку с темой и языком, сгруппированные примеры с живым предпросмотром, панорамирование и масштабирование Canvas, пресеты фона PNG, частичное выделение и копирование MathML и JSON, а также скачивание PDF по запросу.
 За каждым представлением и действием стоит один и тот же движок WASM.
 Сборка документации на Astro готовит тот же Playground в `website/public/playground/` через `website/scripts/stage-local.mjs`.

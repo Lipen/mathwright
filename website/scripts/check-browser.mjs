@@ -142,6 +142,7 @@ try {
         .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
       examplesHref: document.querySelector(".mw-specimens__foot a")?.getAttribute("href"),
       quickLinks: Array.from(document.querySelectorAll(".mw-quick__links a")).map((a) => a.getAttribute("href")),
+      cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
     }));
     assert.equal(header.brand, "Mathwright");
     assert.deepEqual(header.nav, ["Docs", "Examples", "Playground"]);
@@ -150,6 +151,9 @@ try {
     assert.equal(rightmost(header.tools).cls, "mw-gh-link", "GitHub must be the rightmost header control");
     assert.equal(header.examplesHref, `${base}docs/examples/`);
     assert.ok(header.quickLinks.includes(`${base}docs/explanation/platform-adapters/`));
+    assert.equal(header.cardLinks[1], `${base}docs/explanation/math-fonts-and-layout/`);
+    assert.equal(header.cardLinks[2], `${base}docs/explanation/determinism-and-performance/`);
+    assert.equal(header.cardLinks[3], `${base}playground/`);
     const before = await page.locator("[data-hero-render] svg").boundingBox();
     await page.click("[data-hero-run]");
     await page.waitForFunction(() => document.querySelector("[data-hero-status]")?.getAttribute("data-state") === "ready");
@@ -165,10 +169,14 @@ try {
       lang: document.documentElement.lang,
       h1: document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
       current: document.querySelector(".mw-tools .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
+      cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
     }));
     assert.equal(info.lang, "ru");
     assert.match(info.h1 ?? "", /Наберите формулу один раз/);
     assert.equal(info.current, "RU");
+    assert.equal(info.cardLinks[1], `${base}ru/docs/explanation/math-fonts-and-layout/`);
+    assert.equal(info.cardLinks[2], `${base}ru/docs/explanation/determinism-and-performance/`);
+    assert.equal(info.cardLinks[3], `${base}ru/playground/`);
     await assertNoOverflow(page, "/ru/");
   });
 
@@ -184,6 +192,7 @@ try {
         .filter((el) => !(el instanceof HTMLScriptElement))
         .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
       cards: document.querySelectorAll(".mw-doc-card").length,
+      taskLinks: Array.from(document.querySelectorAll(".sl-markdown-content a")).map((a) => a.getAttribute("href")),
     }));
     assert.equal(header.selects, 0, "docs header should not use native select controls");
     assert.equal(header.langTabs, 2);
@@ -191,6 +200,9 @@ try {
     assert.equal(header.github, 1);
     assert.ok(rightmost(header.tools).cls.includes("social-icons"), "docs GitHub control must be rightmost");
     assert.ok(header.cards >= 6);
+    for (const task of ["how-to/export-pdf/", "how-to/use-mathwright-from-agents/", "explanation/platform-adapters/"]) {
+      assert.ok(header.taskLinks.includes(task), `docs overview is missing task link ${task}`);
+    }
     await assertNoOverflow(page, "/docs/");
   });
 
