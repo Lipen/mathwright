@@ -5,6 +5,7 @@ use crate::contract::{Frontend, InputFormat, ParseOptions, ParsedInput};
 use crate::error::InputError;
 use crate::limits::InputLimits;
 use crate::mathml::MathMlFrontend;
+use crate::omml::{OmmlFrontend, looks_like_omml};
 use crate::tex::TexFrontend;
 use crate::typst_math::{TypstMathFrontend, is_supported_function_name};
 use crate::unicodemath::UnicodeMathFrontend;
@@ -14,12 +15,14 @@ static AST_JSON_FRONTEND: AstJsonFrontend = AstJsonFrontend;
 static MATHML_FRONTEND: MathMlFrontend = MathMlFrontend;
 static UNICODEMATH_FRONTEND: UnicodeMathFrontend = UnicodeMathFrontend;
 static TYPST_MATH_FRONTEND: TypstMathFrontend = TypstMathFrontend;
-static FRONTENDS: [&dyn Frontend; 5] = [
+static OMML_FRONTEND: OmmlFrontend = OmmlFrontend;
+static FRONTENDS: [&dyn Frontend; 6] = [
     &TEX_FRONTEND,
     &AST_JSON_FRONTEND,
     &MATHML_FRONTEND,
     &UNICODEMATH_FRONTEND,
     &TYPST_MATH_FRONTEND,
+    &OMML_FRONTEND,
 ];
 
 /// Returns the frontend for an explicit non-auto format.
@@ -30,6 +33,7 @@ pub fn frontend(format: InputFormat) -> Option<&'static dyn Frontend> {
         InputFormat::MathMl => Some(&MATHML_FRONTEND),
         InputFormat::UnicodeMath => Some(&UNICODEMATH_FRONTEND),
         InputFormat::TypstMath => Some(&TYPST_MATH_FRONTEND),
+        InputFormat::Omml => Some(&OMML_FRONTEND),
         InputFormat::Auto => None,
     }
 }
@@ -46,7 +50,30 @@ pub fn parse_with_format(
     options: &ParseOptions,
     limits: &InputLimits,
 ) -> Result<ParsedInput, InputError> {
-    limits.check_input_bytes(input.len())?;
+    limits.check_input_bytes(input.len()).map_err(|error| {
+        let mut error = if error.format.is_none() {
+            error.with_format(format)
+        } else {
+            error
+        };
+        if error.span.is_none() {
+            error = error.with_span(mathwright_ir::SourceSpan {
+                start: 0,
+                end: input.len(),
+            });
+        }
+        if let Some(details) = error
+            .details
+            .as_mut()
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            details.insert("format".to_string(), serde_json::json!(format.as_str()));
+            if format != InputFormat::Auto {
+                details.insert("context".to_string(), serde_json::json!(format.as_str()));
+            }
+        }
+        error
+    })?;
     if format == InputFormat::Auto {
         return parse_auto(input, options, limits);
     }
@@ -110,6 +137,9 @@ pub fn parse_auto(
 fn detect_format(trimmed: &str) -> Option<InputFormat> {
     if trimmed.is_empty() {
         return None;
+    }
+    if looks_like_omml(trimmed) {
+        return Some(InputFormat::Omml);
     }
     if trimmed.starts_with("<?xml") || trimmed.starts_with("<math") {
         return Some(InputFormat::MathMl);

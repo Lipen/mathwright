@@ -21,7 +21,7 @@ fn parse(
 }
 
 #[test]
-fn registry_exposes_five_explicit_frontends_and_capabilities() {
+fn registry_exposes_six_explicit_frontends_and_capabilities() {
     let entries = frontends();
     let formats: Vec<InputFormat> = entries.iter().map(|frontend| frontend.format()).collect();
     assert_eq!(
@@ -32,6 +32,7 @@ fn registry_exposes_five_explicit_frontends_and_capabilities() {
             InputFormat::MathMl,
             InputFormat::UnicodeMath,
             InputFormat::TypstMath,
+            InputFormat::Omml,
         ]
     );
     for frontend in entries {
@@ -49,6 +50,9 @@ fn registry_exposes_five_explicit_frontends_and_capabilities() {
         Some(InputFormat::TypstMath)
     );
     assert_eq!(InputFormat::parse("typst"), Some(InputFormat::TypstMath));
+    assert_eq!(InputFormat::parse("omml"), Some(InputFormat::Omml));
+    assert_eq!(InputFormat::parse("omml-xml"), Some(InputFormat::Omml));
+    assert_eq!(InputFormat::parse("ooxml-math"), Some(InputFormat::Omml));
     assert_eq!(InputFormat::parse("MRC"), None);
 }
 
@@ -105,6 +109,14 @@ fn auto_detection_reports_selected_format_and_rejects_ambiguity() {
     )
     .unwrap();
     assert_eq!(typst_call.format, InputFormat::TypstMath);
+
+    let omml = parse_auto(
+        br#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>"#,
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(omml.format, InputFormat::Omml);
 
     let error = parse_auto(b"x+1", &ParseOptions::default(), &InputLimits::default()).unwrap_err();
     assert_eq!(error.code, "auto_format_ambiguous");
@@ -272,6 +284,10 @@ fn limits_apply_to_all_frontends() {
         (InputFormat::MathMl, "<math><mi>x</mi></math>"),
         (InputFormat::UnicodeMath, "x+y+z"),
         (InputFormat::TypstMath, "x+y+z"),
+        (
+            InputFormat::Omml,
+            r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>"#,
+        ),
     ] {
         let error = parse_with_format(input.as_bytes(), format, &ParseOptions::default(), &limits)
             .unwrap_err();
@@ -344,6 +360,10 @@ fn parsed_documents_roundtrip_json() {
         ),
         (InputFormat::UnicodeMath, "a/b"),
         (InputFormat::TypstMath, "(a+b)/c"),
+        (
+            InputFormat::Omml,
+            r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>"#,
+        ),
     ] {
         let parsed = parse(format, input).unwrap();
         let json = parsed.document.to_json().unwrap();

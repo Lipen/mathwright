@@ -184,6 +184,7 @@ function localizeStaticUi() {
     tex: "Подмножество TeX",
     unicodemath: "UnicodeMath",
     mathml: "MathML Core",
+    omml: "OMML (Office Math)",
     "ast-json": "AST JSON",
     auto: "Автоопределение",
   };
@@ -316,6 +317,7 @@ const FORMAT_BADGES = {
   "typst-math": "Typst math",
   unicodemath: "UnicodeMath",
   mathml: "MathML",
+  omml: "OMML",
   "ast-json": "AST JSON",
 };
 
@@ -324,6 +326,7 @@ const SAMPLE_GROUPS = [
   { format: "typst-math", label: "Typst math" },
   { format: "unicodemath", label: "UnicodeMath" },
   { format: "mathml", label: "MathML" },
+  { format: "omml", label: "OMML" },
   { format: "ast-json", label: "AST JSON" },
 ];
 
@@ -354,6 +357,10 @@ const SAMPLES = [
   { id: "mathml-fraction", format: "mathml", label: "Fraction", input: "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>" },
   { id: "mathml-root", format: "mathml", label: "Radical with power", input: "<math><msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></msqrt></math>" },
   { id: "mathml-quadratic", format: "mathml", label: "Quadratic formula", input: "<math><mi>x</mi><mo>=</mo><mfrac><mrow><mo>-</mo><mi>b</mi><mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup><mo>-</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow><mrow><mn>2</mn><mi>a</mi></mrow></mfrac></math>" },
+  { id: "omml-fraction", format: "omml", label: "Fraction", input: "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:f><m:num><m:r><m:t>a+b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:oMath>" },
+  { id: "omml-root", format: "omml", label: "Radical with power", input: "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:rad><m:radPr><m:degHide m:val=\"1\"/></m:radPr><m:deg/><m:e><m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup><m:r><m:t>+1</m:t></m:r></m:e></m:rad></m:oMath>" },
+  { id: "omml-matrix", format: "omml", label: "Matrix", input: "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:d><m:dPr><m:begChr m:val=\"(\"/><m:endChr m:val=\")\"/></m:dPr><m:e><m:m><m:mr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:mr><m:mr><m:e><m:r><m:t>c</m:t></m:r></m:e><m:e><m:r><m:t>d</m:t></m:r></m:e></m:mr></m:m></m:e></m:d></m:oMath>" },
+  { id: "omml-sum", format: "omml", label: "Sum of squares", input: "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:nary><m:naryPr><m:chr m:val=\"∑\"/><m:limLoc m:val=\"undOvr\"/></m:naryPr><m:sub><m:r><m:t>i=1</m:t></m:r></m:sub><m:sup><m:r><m:t>n</m:t></m:r></m:sup><m:e><m:sSup><m:e><m:r><m:t>i</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:e></m:nary></m:oMath>" },
   { id: "ast-json", format: "ast-json", label: "Row plus number", input: AST_SAMPLE },
   { id: "ast-json-fraction", format: "ast-json", label: "Fraction", input: AST_FRACTION_SAMPLE },
   { id: "ast-json-presentation", format: "ast-json", label: "Presentation color", input: AST_PRESENTATION_SAMPLE },

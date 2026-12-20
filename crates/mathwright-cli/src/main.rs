@@ -264,7 +264,7 @@ struct ParseArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Use display style at the root.
@@ -284,7 +284,7 @@ struct ValidateArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Emit the agent response envelope.
@@ -301,7 +301,7 @@ struct InspectArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Use display style at the root.
@@ -336,7 +336,7 @@ struct MeasureArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Use display style at the root.
@@ -362,7 +362,7 @@ struct HashArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Artifact to hash: svg, pdf, png, rgba, canvas-commands or mathml.
@@ -423,7 +423,7 @@ struct VerifyArgs {
 struct RenderArgs {
     /// Formula source in the selected input format.
     input: String,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Print IR, diagnostics, losses and metrics as JSON without rendering.
@@ -594,7 +594,7 @@ fn read_input_bytes(
 
 fn parse_format_arg(value: &str) -> Result<InputFormat, String> {
     InputFormat::parse(value).ok_or_else(|| {
-        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math or auto")
+        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml or auto")
     })
 }
 
@@ -769,6 +769,7 @@ fn run_version(args: VersionArgs) -> ExitCode {
     println!("schema.mathml: {}", info.schemas.mathml);
     println!("schema.unicode_math: {}", info.schemas.unicode_math);
     println!("schema.typst_math: {}", info.schemas.typst_math);
+    println!("schema.omml: {}", info.schemas.omml);
     println!("schema.scene_internal: {}", info.schemas.scene_internal);
     println!("schema.layout: {}", info.schemas.layout);
     println!("schema.response: {AGENT_RESPONSE_SCHEMA_VERSION}");

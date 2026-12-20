@@ -17,7 +17,7 @@ fn engine_capabilities_describe_contract_and_limits() {
     let capabilities = engine.capabilities();
     assert_eq!(capabilities.schema_version, CAPABILITIES_SCHEMA_VERSION);
     assert_eq!(capabilities.host, "rust");
-    assert_eq!(capabilities.inputs.len(), 5);
+    assert_eq!(capabilities.inputs.len(), 6);
     let formats: Vec<&str> = capabilities
         .inputs
         .iter()
@@ -25,9 +25,17 @@ fn engine_capabilities_describe_contract_and_limits() {
         .collect();
     assert_eq!(
         formats,
-        ["tex", "ast-json", "mathml", "unicodemath", "typst-math"]
+        [
+            "tex",
+            "ast-json",
+            "mathml",
+            "unicodemath",
+            "typst-math",
+            "omml"
+        ]
     );
     assert_eq!(capabilities.schemas.typst_math, "typst-math-subset/1");
+    assert_eq!(capabilities.schemas.omml, "omml-subset/1");
     assert_eq!(capabilities.limits.max_input_bytes, 128);
     assert_eq!(capabilities.limits.max_nodes, 64);
     assert_eq!(capabilities.limits.max_pixels, Limits::default().max_pixels);
@@ -82,4 +90,13 @@ fn validation_reports_parse_errors_and_warnings() {
     let lossy = validate_input(&engine, "a <= b".as_bytes(), InputFormat::UnicodeMath);
     assert!(lossy.valid);
     assert!(!lossy.diagnostics.is_empty());
+
+    let omml = validate_input(
+        &engine,
+        br#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>"#,
+        InputFormat::Omml,
+    );
+    assert!(omml.valid);
+    assert_eq!(omml.format.as_deref(), Some("omml"));
+    assert_eq!(parse_input_format("omml-xml").unwrap(), InputFormat::Omml);
 }

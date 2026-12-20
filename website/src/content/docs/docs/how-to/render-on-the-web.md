@@ -144,11 +144,13 @@ The module also exports `version()` returning the package version string.
 
 Render methods accept an optional `format` field in the options object.
 The default format is `tex`.
-The other values are `typst-math`, `unicodemath`, `mathml`, `ast-json` and `auto`.
+The other values are `typst-math`, `unicodemath`, `mathml`, `omml`, `ast-json` and `auto`.
 
 ```js
 const mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
 const svg = engine.renderSvg(mathml, { display: true, format: "mathml" }, 32);
+const omml = '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>';
+const ommlSvg = engine.renderSvg(omml, { display: false, format: "omml" }, 32);
 const unknown = engine.validate("\\frac{", "tex");
 const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
 ```
@@ -180,7 +182,7 @@ python3 -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 ```
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
-It exposes five input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
+It exposes six input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
 The Playground also provides a shared header with theme and language controls, grouped examples with live previews, Canvas pan and zoom, PNG background presets, partial selection and copy in MathML and JSON outputs, and on-demand PDF downloads.
 Every view and action is backed by the same WASM engine.
 The Astro documentation build stages the identical playground into `website/public/playground/` through `website/scripts/stage-local.mjs`.

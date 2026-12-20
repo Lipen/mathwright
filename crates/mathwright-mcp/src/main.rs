@@ -123,7 +123,7 @@ fn tool_definitions() -> Value {
         "properties": {
             "input": { "type": "string", "description": "Formula or document source text" },
             "input_file": { "type": "string", "description": "Input file path inside the allowed root" },
-            "format": { "type": "string", "description": "tex, ast-json, mathml, unicodemath, typst-math or auto" },
+            "format": { "type": "string", "description": "tex, ast-json, mathml, unicodemath, typst-math, omml or auto" },
             "display": { "type": "boolean", "description": "Use display style at the root" },
             "font": { "type": "string", "description": "Optional OpenType math font path inside the allowed root" },
             "limits": { "type": "object", "description": "Tightened resource limits keyed by limit field name" }
@@ -464,7 +464,7 @@ fn make_engine(args: &Map<String, Value>, root: &Path, with_font: bool) -> Resul
 fn parse_format(args: &Map<String, Value>) -> Result<InputFormat, String> {
     let value = optional_str(args, "format")?.unwrap_or("tex");
     InputFormat::parse(value).ok_or_else(|| {
-        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math or auto")
+        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml or auto")
     })
 }
 

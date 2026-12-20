@@ -102,6 +102,7 @@ OHOS бросает нативные ошибки с сообщением `<mess
 C ABI возвращает значения `mw_status`, такие как `MW_OK`, `MW_ERR_PARSE`, `MW_ERR_UNSUPPORTED`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_FONT`, `MW_ERR_RESOURCE_LIMIT`, `MW_ERR_IR`, `MW_ERR_FRONTEND`, `MW_ERR_SCENE` и `MW_ERR_RENDER`.
 Ошибки фронтенда сохраняют стабильный машинный код, байтовый диапазон или структурированный путь в исходнике и выбранный входной формат.
 Ошибки фронтенда Typst math используют стабильные коды `typst_*` со стадией `input`, форматом `typst-math` и байтовыми диапазонами в исходном вводе.
+Ошибки фронтенда OMML используют `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` и `omml_ir_invalid` со стадией `input`, форматом `omml` и байтовыми диапазонами, а предупреждения о потерях используют `dropped_visual_property`, `approximated_style` и `dropped_document_hint`.
 
 ## Коды выхода CLI
 

@@ -13,7 +13,7 @@ import DocCard from "../../../components/docs/DocCard.astro";
 <div class="mw-doc-grid">
   <DocCard title="First formula" description="Take a formula from source text to SVG in a few minutes." href="tutorials/first-formula/" />
   <DocCard title="Use the CLI" description="Render SVG, PNG, PDF, Canvas commands, MathML and Scene files from one command." href="how-to/use-the-cli/" />
-  <DocCard title="Input formats" description="Compare TeX, Typst math, MathML Core, UnicodeMath and AST JSON." href="reference/input-formats/" />
+  <DocCard title="Input formats" description="Compare TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON." href="reference/input-formats/" />
   <DocCard title="Embed in Rust" description="Register a font, lay out Math IR and render the resulting Scene." href="how-to/embed-in-rust/" />
   <DocCard title="Examples" description="Runnable examples across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony." href="examples/" />
   <DocCard title="Open Playground" description="Try TeX and Typst math in a standalone browser workspace without installing anything." href={`${import.meta.env.BASE_URL}playground/`} />
@@ -28,7 +28,7 @@ import DocCard from "../../../components/docs/DocCard.astro";
 
 ## Reference at a glance
 
-- [TeX subset](reference/tex-subset/) and [Typst math subset](reference/typst-math-subset/) document exactly what each frontend accepts.
+- [Input formats](reference/input-formats/) documents the TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON subsets.
 - [Errors and limits](reference/errors-and-limits/) lists stable frontend codes, diagnostics and resource limits.
 - [CLI reference](reference/cli/) and [agent surface](reference/agent-surface/) describe the scriptable interfaces.
 - [Scene format](reference/scene-format/) and [surfaces reference](reference/surfaces/) cover the data contracts between core and hosts.

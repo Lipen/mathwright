@@ -23,7 +23,7 @@ Use `--json` to print width, ascent, descent, item count, diagnostics and losses
 
 ## Use another input format
 
-`--format` selects `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` or explicit `auto` detection.
+`--format` selects `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or explicit `auto` detection.
 The selected format is recorded in `--json` and `--inspect` output.
 
 ```sh
@@ -31,6 +31,7 @@ cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --svg fract
 cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml --inspect
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --inspect
 cargo run -p mathwright-cli -- render 'x <= 1' --format unicodemath --json
+cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --inspect
 ```
 
 `--inspect` prints the canonical Math IR, virtual model, font metrics, diagnostics and explicit loss report as JSON without rendering.

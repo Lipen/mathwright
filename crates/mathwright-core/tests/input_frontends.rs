@@ -72,16 +72,25 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
             ParseOptions::default(),
         )
         .unwrap();
+    let omml = engine
+        .parse_input_text(
+            r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a+b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:oMath>"#,
+            InputFormat::Omml,
+            ParseOptions::default(),
+        )
+        .unwrap();
 
     assert_eq!(mathml.format, InputFormat::MathMl);
     assert_eq!(unicode.format, InputFormat::UnicodeMath);
     assert_eq!(typst.format, InputFormat::TypstMath);
     assert_eq!(ast.format, InputFormat::AstJson);
+    assert_eq!(omml.format, InputFormat::Omml);
     let reference = layout_bytes(&engine, &tex.document);
     assert_eq!(layout_bytes(&engine, &mathml.document), reference);
     assert_eq!(layout_bytes(&engine, &unicode.document), reference);
     assert_eq!(layout_bytes(&engine, &typst.document), reference);
     assert_eq!(layout_bytes(&engine, &ast.document), reference);
+    assert_eq!(layout_bytes(&engine, &omml.document), reference);
 
     let lossy = engine
         .parse_input_text("x <= 1", InputFormat::UnicodeMath, ParseOptions::default())
@@ -131,6 +140,38 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
     assert_eq!(error.stage(), mathwright_core::DiagnosticStage::Input);
     let diagnostic = error.to_diagnostic(None);
     assert_eq!(diagnostic.stage, mathwright_core::DiagnosticStage::Input);
+
+    let omml_lossy = engine
+        .parse_input_text(
+            r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:rPr><m:scr m:val="script"/><m:sty m:val="i"/></m:rPr><m:t>x</m:t></m:r></m:oMath>"#,
+            InputFormat::Omml,
+            ParseOptions::default(),
+        )
+        .unwrap();
+    assert_eq!(omml_lossy.losses.len(), 1);
+    assert_eq!(omml_lossy.losses[0].code, "approximated_style");
+    let inspection = engine
+        .inspect_with_format(
+            r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:rPr><m:scr m:val="script"/><m:sty m:val="i"/></m:rPr><m:t>x</m:t></m:r></m:oMath>"#,
+            InputFormat::Omml,
+            LayoutOptions::default(),
+        )
+        .unwrap();
+    assert_eq!(inspection.losses.len(), 1);
+    let output = engine
+        .layout_with_format(
+            r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:rPr><m:scr m:val="script"/><m:sty m:val="i"/></m:rPr><m:t>x</m:t></m:r></m:oMath>"#,
+            InputFormat::Omml,
+            LayoutOptions::default(),
+        )
+        .unwrap();
+    assert!(
+        output
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "approximated_style"
+                && diagnostic.input_format.as_deref() == Some("omml"))
+    );
 }
 
 #[test]

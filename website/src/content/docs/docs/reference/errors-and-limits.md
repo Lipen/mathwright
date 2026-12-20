@@ -102,6 +102,7 @@ The OHOS helper `parseMathwrightError(error)` returns `{ code, offset?, message 
 The C ABI returns `mw_status` values such as `MW_OK`, `MW_ERR_PARSE`, `MW_ERR_UNSUPPORTED`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_FONT`, `MW_ERR_RESOURCE_LIMIT`, `MW_ERR_IR`, `MW_ERR_FRONTEND`, `MW_ERR_SCENE` and `MW_ERR_RENDER`.
 Frontend errors preserve a stable machine code, a source span or structured path and the selected input format.
 Typst math frontend errors use stable `typst_*` codes with stage `input`, format `typst-math` and byte spans in the original input.
+OMML frontend errors use `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` and `omml_ir_invalid` with stage `input`, format `omml` and byte spans, and loss warnings use `dropped_visual_property`, `approximated_style` and `dropped_document_hint`.
 
 ## CLI exit codes
 

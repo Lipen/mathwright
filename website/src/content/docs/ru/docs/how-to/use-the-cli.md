@@ -23,7 +23,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 
 ## Используйте другой входной формат
 
-`--format` выбирает `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` или явный режим `auto`.
+`--format` выбирает `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или явный режим `auto`.
 Выбранный формат записывается в вывод `--json` и `--inspect`.
 
 ```sh
@@ -31,6 +31,7 @@ cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --svg fract
 cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml --inspect
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --inspect
 cargo run -p mathwright-cli -- render 'x <= 1' --format unicodemath --json
+cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --inspect
 ```
 
 `--inspect` выводит канонический Math IR, виртуальную модель, метрики шрифта, диагностику и явный отчёт о потерях в JSON без рендеринга.

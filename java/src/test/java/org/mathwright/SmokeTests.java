@@ -170,6 +170,10 @@ public final class SmokeTests {
                     check(!engine.parse("\\frac{a+b}{c}").isEmpty(), "auto parse");
                     String typst = engine.parse("typst-math", "(a+b)/c");
                     check(typst.contains("\"format\":\"typst-math\""), "typst parse");
+                    String omml = engine.parse(
+                            "omml",
+                            "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>");
+                    check(omml.contains("\"format\":\"omml\""), "omml parse");
                     String inspected = engine.inspect("tex", "x^2", true);
                     check(inspected.contains("\"font_metrics\""), "inspect JSON");
                     String measured = engine.measure("tex", "x^2", true);

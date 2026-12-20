@@ -1,9 +1,9 @@
 ---
 title: "Справочник по входным форматам"
-description: "Mathwright разбирает пять входных форматов в один канонический MathIrDocument."
+description: "Mathwright разбирает шесть входных форматов в один канонический MathIrDocument."
 ---
 
-Mathwright разбирает пять входных форматов в один канонический `MathIrDocument`.
+Mathwright разбирает шесть входных форматов в один канонический `MathIrDocument`.
 Каждый фронтенд реализует трейт `Frontend` из `mathwright-input`.
 Трейт живёт в крейте, который зависит только от `mathwright-ir` и библиотек сериализации.
 Фронтенды никогда не обращаются к шрифтам, вёрстке, Scene или платформам.
@@ -17,9 +17,10 @@ Mathwright разбирает пять входных форматов в оди
 | `mathml` | Поддерживается | `MathMlFrontend` | Подмножество presentation MathML Core |
 | `unicodemath` | Поддерживается | `UnicodeMathFrontend` | Компактный UnicodeMath и ASCII-совместимое подмножество |
 | `typst-math` | Поддерживается | `TypstMathFrontend` | Подмножество математического режима Typst |
+| `omml` | Поддерживается | `OmmlFrontend` | Отдельный XML-фрагмент OMML, подмножество `omml-subset/1` |
 | `auto` | Явный режим | `parse_auto` | Определяет формат и сообщает, какой формат выбран |
-| `omml` | Планируется по запросу | нет | Не входит в публичную матрицу поддержки |
 
+`omml` также принимает псевдонимы `omml-xml` и `ooxml-math`.
 Формат выбирается явно в Rust через `InputFormat` и в CLI через `--format`.
 Автоопределение доступно только как явный режим `auto`.
 При неоднозначном вводе возвращается стабильный код ошибки `auto_format_ambiguous`, без угадывания.
@@ -28,6 +29,7 @@ Mathwright разбирает пять входных форматов в оди
 
 | Вид ввода | Выбранный формат |
 |---|---|
+| Начинается с корня `oMath` или `oMathPara` в пространстве имён OOXML Math, после необязательной XML-декларации, комментариев или инструкций обработки | `omml` |
 | Начинается с `<math` или `<?xml` | `mathml` |
 | Начинается с `{` | `ast-json` |
 | Начинается и заканчивается парой знаков доллара | `typst-math` |
@@ -56,9 +58,9 @@ Mathwright разбирает пять входных форматов в оди
 
 Все ошибки фронтенда содержат стабильный `code`, понятное сообщение, необязательный исходный `span`, необязательный структурированный `path` и выбранный `format`.
 Синтаксические ошибки TeX используют коды `parse` и `unsupported`, как и основные коды ошибок.
-Другие форматы используют собственные коды, например `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous` или `typst_unknown_name`.
+Другие форматы используют собственные коды, например `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous`, `typst_unknown_name` или `omml_unsupported`.
 Байтовые смещения указывают на исходный буфер.
-Пути в AST JSON и MathML используют JSON Pointer или пути элементов с разделителем `/`.
+Пути в AST JSON, MathML и OMML используют JSON Pointer или пути элементов с разделителем `/`.
 
 Контракт фиксирует следующие классы потерь.
 
@@ -142,6 +144,68 @@ AST JSON это программный вход, а не синтаксис дл
 Некорректный XML, неизвестные сущности и неподдерживаемые объявления возвращают стабильные коды `mathml_*` с байтовыми смещениями.
 Именованные толщины линий возвращают `approx_hint`, а игнорируемые выравнивание строк или метаданные оператора возвращают `dropped_attribute`.
 
+## Подмножество OMML
+
+Фронтенд OMML разбирает один отдельный XML-фрагмент с корнем `m:oMath` или `m:oMathPara` в пространстве имён OOXML Math `http://schemas.openxmlformats.org/officeDocument/2006/math`.
+Идентификатор формата: `omml`, версия подмножества: `omml-subset/1`, а `InputFormat::parse` также принимает `omml-xml` и `ooxml-math`.
+Любой префикс или пространство имён по умолчанию принимаются, если разрешённый URI пространства имён совпадает.
+Объявления пространств имён на корне и вложенных элементах нормализуются без изменения байтовых диапазонов.
+XML-декларация, пробелы, комментарии и инструкции обработки до и после корня игнорируются.
+Объявления DTD, объявления сущностей, внешние сущности и сетевые обращения отклоняются с `omml_unsupported`.
+Некорректный XML, несовпадающие закрывающие теги, повторяющиеся атрибуты и необъявленные префиксы возвращают `omml_syntax`.
+Корректный корень в чужом пространстве имён возвращает `omml_unsupported`.
+Корень в пространстве имён OMML, который не является `oMath` или `oMathPara`, возвращает `omml_invalid_structure`.
+Корень `m:oMathPara` устанавливает `metadata.display` в `true`, а одиночный `m:oMath` использует `ParseOptions.display`.
+Абзац может содержать один `m:oMath`, а несколько `m:oMath` объединяются в одну строку с потерей `dropped_document_hint`.
+Автоопределение выбирает `omml` только для однозначного корня `oMath` или `oMathPara` в пространстве имён OMML и никогда не угадывает `omml` для обычного XML.
+
+| Элемент OMML | Отображение в Math IR |
+|---|---|
+| `m:oMath`, `m:oMathPara` | Корневой `Row`, метаданные `display` и необязательная потеря абзаца |
+| `m:e`, `m:num`, `m:den`, `m:sub`, `m:sup`, `m:deg`, `m:fName`, `m:lim` | Аргумент `Row` с необязательной потерей ведущего `m:argPr` |
+| `m:r`, `m:t`, `m:rPr` | `Identifier`, `Number`, `Operator`, `LargeOperator`, `OperatorName` или `Text` со стилями run |
+| `m:f`, `m:fPr`, `m:num`, `m:den` | `Fraction` с поведением `bar`, `skw`, `lin` и `noBar` |
+| `m:sSup`, `m:sSub`, `m:sSubSup`, `m:sPre` | `Scripts`, размещение pre-скрипта сообщается как потеря |
+| `m:rad`, `m:radPr`, `m:deg`, `m:degHide` | `Radical` с необязательной степенью |
+| `m:d`, `m:dPr`, `m:begChr`, `m:endChr`, `m:sepChr`, `m:grow` | `Fenced` или `Grid` с разделителями `Matrix` вокруг `m:m` |
+| `m:nary`, `m:naryPr`, `m:chr`, `m:limLoc`, `m:subHide`, `m:supHide`, `m:grow` | `LargeOperator` и `Scripts`, за которыми следует операнд |
+| `m:func`, `m:fName`, `m:limLow`, `m:limUpp`, `m:argPr` | Строка из имени функции и операнда, `Scripts` с принудительными пределами или `Under` и `Over` |
+| `m:acc`, `m:accPr`, `m:bar`, `m:barPr`, `m:groupChr`, `m:groupChrPr` | `Accent`, `Brace` для поддерживаемых символов группы |
+| `m:box`, `m:borderBox`, `m:phant`, `m:phantPr` | Тело, `Frame` или `Phantom` с потерями визуальных свойств |
+| `m:m`, `m:mr`, `m:e` | `Grid` с `GridKind::Matrix` и необязательными выравниваниями столбцов из `m:mcs` |
+| `m:eqArr`, `m:e` | `Grid` с `GridKind::Aligned` и одной ячейкой на строку уравнения |
+
+Свойства run отображают значения `m:sty` `p`, `b`, `i` и `bi` в обычный, жирный, курсив и жирный курсив.
+Значения `m:scr` `roman`, `script`, `fraktur`, `double-struck`, `sans-serif` и `monospace` отображаются в значения `MathVariant`, а комбинации без точного варианта сообщают `approximated_style`.
+`m:nor` и `m:lit` создают текстовые runs `Text` с жирным, курсивным или моноширинным стилем.
+`m:brk`, `m:aln` и `m:ctrlPr` сообщаются как `dropped_document_hint`.
+Форматирование WordprocessingML `w:rPr` внутри run или свойства OMML принимается только как потеря `dropped_document_hint`.
+Неизвестные атрибуты и визуальные свойства, не влияющие на семантику, сообщаются как `dropped_visual_property`.
+Каждый порождённый узел IR получает байтовый диапазон в исходном XML, если элемент присутствует, а корневая запись карты исходников покрывает корневой элемент.
+Неизвестные символы внутри `m:t` возвращают `omml_unsupported` вместо угадывания.
+
+### Правила map-or-reject для OMML
+
+| Элемент OMML | Решение | Отображение в Math IR | Потери и ошибки |
+|---|---|---|---|
+| `m:groupChr` | Map для поддерживаемых символов и позиций | `Accent` с `StretchAbove` или `StretchBelow` для скобок и оболочек, или `Brace` для фигурных скобок в верхней или нижней позиции | Неизвестный `m:chr`, неподдерживаемая позиция `m:pos` и неподдерживаемый `m:vertJc` возвращают `omml_unsupported`, визуальные отличия дают `dropped_visual_property` |
+| `m:limLow` | Map | `Scripts` с `LimitsPlacement::Forced` и нижним индексом для операторов, `Under` с ролью основания для обычных оснований | Неверное число аргументов возвращает `omml_invalid_structure`, визуальные подсказки дают `dropped_visual_property` |
+| `m:limUpp` | Map | `Scripts` с `LimitsPlacement::Forced` и верхним индексом для операторов, `Over` с ролью основания для обычных оснований | Те же правила структуры и потерь, что и для `m:limLow` |
+| `m:bar` | Map | `Accent` с `Overline` для `pos="top"` и `Underline` для `pos="bot"` | Неизвестный `m:barPr/m:pos` возвращает `omml_invalid_property`, визуальные подсказки дают `dropped_visual_property` |
+| `m:borderBox` | Map с явными потерями | `Frame` вокруг тела | Отступы, фон, толщины и другие визуальные свойства вне `Frame` фиксируются как `dropped_visual_property`, варианты strike возвращают `omml_unsupported` |
+| `m:eqArr` | Map | `Grid` с `GridKind::Aligned`, каждый `m:e` становится строкой с одной ячейкой | Представимое выравнивание сохраняется в сетке, неподдерживаемые выравнивания и интервалы дают `dropped_visual_property`, неверная структура возвращает `omml_invalid_structure` |
+| Неизвестный элемент OMML | Reject | Нет | `omml_unsupported` с байтовым диапазоном и без угадывания |
+
+Тип дроби `m:type` отображает `bar` в черту, `noBar` в отсутствие черты, `skw` в прямую черту с потерей, а `lin` в приближение без черты с потерей.
+`m:limLoc` у n-арного оператора задаёт `LargeOperator.limits_default`, а скрытые `m:subHide` и `m:supHide` убирают соответствующий скрипт.
+Значения `begChr` и `endChr` разделителя принимают пустые значения для невидимых разделителей, а `grow="0"` выбирает разделитель фиксированного размера.
+Столбцы и выравнивания `m:mcs` матрицы заполняют `Grid.columns`, а интервалы и подсказки скрытия дают потери.
+Свойства `phant` `zerowid`, `zeroAsc`, `zeroDesc`, `show` и `transp` выбирают режимы `Phantom` или дают потери, когда IR не может представить точную видимость.
+Пустые аргументы, отсутствующие обязательные дети и неверный порядок детей возвращают `omml_invalid_structure`.
+Нарушение лимитов IR или ошибка валидации возвращают `resource_limit` с контекстом OMML или `omml_ir_invalid`.
+Диагностики OMML используют коды `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` и `omml_ir_invalid` со стадией `input`, форматом `omml` и байтовыми диапазонами.
+Коды потерь OMML: `dropped_visual_property`, `approximated_style` и `dropped_document_hint`.
+
 ## Подмножество UnicodeMath
 
 UnicodeMath это компактный вход для чатов, заметок и вывода моделей.
@@ -192,16 +256,20 @@ Typst math это закрытое подмножество математиче
 | `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, объединение ячеек, неиспользуемые подсказки `<mo>` |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII-псевдонимы `<=`, `>=`, `!=`, `->`, `<-`, `=>` и `*` |
 | `typst-math` | нет | нет | Неподдерживаемые конструкции и опции считаются жёсткими ошибками |
+| `omml` | `dropped_attribute` | `dropped_visual_property` | Непредставимые визуальные свойства Office, атрибуты и подсказки, например `lin` и `skw` дробей, `grow` у n-арных операторов, интервалы матриц, свойства box и phantom |
+| `omml` | `approximated_hint` | `approximated_style` | Комбинации script и style у runs без точного варианта Math IR |
+| `omml` | `dropped_attribute` | `dropped_document_hint` | `m:ctrlPr`, Word `w:rPr`, выравнивание абзаца, объединённые `m:oMath`, разрывы и подсказки выравнивания runs |
 
 ## Корпус совместимости и корпус ошибок
 
 Общий корпус совместимости находится в `crates/mathwright-input/tests/conformance.rs`.
-Каждый случай связывает входы TeX, AST JSON, MathML и UnicodeMath, сравнивает нормализованные семантические деревья и проверяет ожидаемые классы потерь.
+Каждый случай связывает входы TeX, AST JSON, MathML, OMML и UnicodeMath, сравнивает нормализованные семантические деревья и проверяет ожидаемые классы потерь.
 Случаи Typst math сверяются с эталонными случаями TeX в том же корпусе.
+Случаи OMML покрывают runs, дроби, скрипты, корни, разделители, n-арные операторы, функции, матрицы и отношения и проверяют, что чистые входы дают пустой отчёт о потерях.
 Нормализация схлопывает строки с одним дочерним элементом и игнорирует байтовые диапазоны исходника, метаданные документа и карты расширений.
 Корпус ошибок проверяет стабильные коды, стадии, байтовые смещения и структурированные пути для каждого фронтенда.
 Свойственные тесты подают произвольные байты во все фронтенды и проверяют, что ошибки не вызывают панику, а разобранные документы всегда проходят валидацию.
-Фаззинг-цели `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath` и `fuzz_parse_typst_math` повторяют тот же контракт.
+Фаззинг-цели `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` и `fuzz_parse_omml` повторяют тот же контракт.
 
 ## Лимиты
 
@@ -209,8 +277,8 @@ Typst math это закрытое подмножество математиче
 |---|---|---|
 | `max_input_bytes` | 4096 | Проверка размера исходного входа до разбора формата |
 | `max_recursion_depth` | 64 | Глубина рекурсии парсера TeX |
-| `max_nodes` | 16384 | Число узлов IR после разбора |
-| `max_depth` | 64 | Глубина дерева IR и вложенность XML, UnicodeMath или Typst |
+| `max_nodes` | 16384 | Число узлов IR после разбора плюс бюджеты элементов, атрибутов и текстовых узлов OMML |
+| `max_depth` | 64 | Глубина дерева IR и вложенность XML, OMML, UnicodeMath или Typst |
 | `max_source_map_entries` | 4096 | Размер карты исходников |
 | `max_grid_rows` | 128 | Число строк сетки |
 | `max_grid_columns` | 128 | Число столбцов сетки |

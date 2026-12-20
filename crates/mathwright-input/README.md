@@ -8,7 +8,7 @@ Input frontends and the shared frontend contract for Mathwright.
   <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
 </picture>
 
-The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core, UnicodeMath and Typst math.
+The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core, UnicodeMath, Typst math and OMML.
 Every adapter lowers input to the canonical `MathIrDocument` and reports explicit losses without touching fonts, layout, Scene or platform hosts.
 
 ## Usage

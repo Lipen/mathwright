@@ -12,7 +12,7 @@ Mathwright поставляет одно ядро движка и несколь
 |---|---|---|
 | `mathwright` | Тонкий фасад на Rust | Реэкспортирует core, font, scene и необязательные API отрисовки |
 | `mathwright-ir` | Библиотека Rust | Канонический Math IR, диагностики, карта исходников, валидация и JSON |
-| `mathwright-input` | Библиотека Rust | Контракт `Frontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath и Typst math, модель потерь |
+| `mathwright-input` | Библиотека Rust | Контракт `Frontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, Typst math и OMML, модель потерь |
 | `mathwright-model` | Библиотека Rust | Публичная виртуальная модель, геометрия блоков и отчёт метрик шрифта |
 | `mathwright-core` | Библиотека Rust | Интеграция фронтендов, движок вёрстки, лимиты, кэш, фильтры инспекции, измерения, проверка и MathML |
 | `mathwright-agent` | Библиотека Rust | Обёртки для агентов, метаданные артефактов и SHA-256, сборка возможностей и общая операция отрисовки с необязательными бэкендами |
@@ -160,7 +160,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `registerTextFont(name, bytes)` возвращает идентификатор текстового шрифта.
 - `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
 - `capabilities()` возвращает документ возможностей хоста.
-- `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` и `validate(input, format)` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` или `auto`.
+- `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` и `validate(input, format)` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или `auto`.
 - `layout(input, { display, format })` возвращает `{ width, ascent, descent }` в `em`.
 - `sceneToCommands(input, { display, format }, pxPerEm)` возвращает `{ width, height, items }`.
 - `renderSvg(input, { display, format }, pxPerEm)` возвращает полную SVG-строку.
@@ -168,7 +168,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `renderPdf(input, { display, format }, ptPerEm)` возвращает `Uint8Array` с векторным PDF-документом.
 - `renderMathMl(input, { display, format })` возвращает строку `<math>` MathML Core.
 
-Опции отрисовки принимают `format` со значениями `tex`, `typst-math`, `unicodemath`, `mathml`, `ast-json` или `auto`, по умолчанию `tex`.
+Опции отрисовки принимают `format` со значениями `tex`, `typst-math`, `unicodemath`, `mathml`, `omml`, `ast-json` или `auto`, по умолчанию `tex`.
 
 Модуль также экспортирует `version()`, возвращающий версию крейта.
 Элементы команд имеют поля `d`, `fill`, `stroke` и необязательный `strokeWidth`.

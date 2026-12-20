@@ -85,7 +85,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`.
 `registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font.
-`renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` or `auto`.
+`renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
 `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 A Scene keeps the native library loaded until the Scene is closed, even if the engine was closed first.
 

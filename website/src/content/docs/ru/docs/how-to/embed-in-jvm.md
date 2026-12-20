@@ -85,7 +85,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`.
 `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию.
-`renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через `mw_engine_layout`; нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` или `auto`.
+`renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через `mw_engine_layout`; нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`.
 `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
 Scene держит нативную библиотеку открытой до `close()`, даже если движок закрыт раньше.
 

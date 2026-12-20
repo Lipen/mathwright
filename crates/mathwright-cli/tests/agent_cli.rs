@@ -57,6 +57,7 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     assert_eq!(version["ok"], true);
     assert_eq!(version["result"]["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(version["result"]["schemas"]["math_ir"], "math-ir/1");
+    assert_eq!(version["result"]["schemas"]["omml"], "omml-subset/1");
     assert_eq!(version["result"]["schemas"]["diagnostic"], "diagnostic/1");
     assert_eq!(
         version["result"]["schemas"]["measurements"],
@@ -69,6 +70,22 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     assert_eq!(parsed["ok"], true);
     assert_eq!(parsed["result"]["document"]["schema_version"], "math-ir/1");
     assert_eq!(parsed["result"]["format"], "tex");
+
+    let omml = run(&[
+        "parse",
+        "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>",
+        "--format",
+        "omml",
+        "--json",
+    ]);
+    assert!(omml.status.success());
+    let omml = stdout_json(&omml);
+    assert_eq!(omml["ok"], true);
+    assert_eq!(omml["result"]["format"], "omml");
+    assert_eq!(
+        omml["result"]["document"]["metadata"]["input_format"],
+        "omml"
+    );
 
     let invalid = run(&["parse", "\\frac{", "--json"]);
     assert_eq!(invalid.status.code(), Some(1));

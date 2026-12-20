@@ -35,6 +35,11 @@ mathwright parse '\frac{' --json
 
 Неудачный разбор выставляет `ok: false` и всё равно оставляет в stdout процесса JSON.
 Диагностика содержит поля `code`, `stage`, `span` и `message`.
+Вход OMML использует один отдельный XML-фрагмент `oMath` или `oMathPara` с `--format omml`.
+
+```sh
+mathwright parse '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --json
+```
 
 ## Инспекция и измерения без рендеринга
 

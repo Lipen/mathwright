@@ -13,7 +13,7 @@
 
 **Rust engine for deterministic math typesetting.**
 
-Mathwright takes TeX, Typst math, MathML Core, UnicodeMath or AST JSON, builds canonical Math IR, lays out the formula with OpenType MATH and renders one deterministic result to SVG, PDF, PNG, Canvas commands or accessible MathML.
+Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, builds canonical Math IR, lays out the formula with OpenType MATH and renders one deterministic result to SVG, PDF, PNG, Canvas commands or accessible MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
@@ -25,7 +25,7 @@ Mathwright takes TeX, Typst math, MathML Core, UnicodeMath or AST JSON, builds c
 
 | Area | Details |
 |---|---|
-| Inputs | TeX subset, Typst math, MathML Core, UnicodeMath and AST JSON lower into one canonical Math IR. |
+| Inputs | TeX subset, Typst math, MathML Core, UnicodeMath, OMML and AST JSON lower into one canonical Math IR. |
 | Layout | OpenType `MATH` constants, glyph variants and assemblies drive the virtual model, metrics and Scene in `em`. |
 | Output | SVG, vector PDF, PNG/RGBA, Canvas commands and MathML Core are built from the same layout result. |
 | Hosts | Rust, C ABI, Swift/Apple, JVM, Android, CLI/WASI, browser WASM, Node.js, OpenHarmony and MCP expose the same engine and error codes. |
@@ -44,7 +44,7 @@ cargo run -p mathwright-cli -- render 'root(3, x)' --format typst-math --display
 cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
 ```
 
-Pass `--format mathml`, `--format unicodemath` or `--format ast-json` for the other inputs.
+Pass `--format mathml`, `--format unicodemath`, `--format omml` or `--format ast-json` for the other inputs.
 Use `--font fonts/STIXTwoMath-Regular.otf` to switch fonts.
 JSON commands use the `agent-response/1` envelope with artifacts, hashes and structured diagnostics.
 The thin stdio host `mathwright-mcp` exposes the same operations to MCP clients.
@@ -54,7 +54,7 @@ See [Use the CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) a
 
 ```mermaid
 flowchart LR
-    Inputs["TeX / Typst math / MathML / UnicodeMath / AST JSON"] --> Frontends["Frontends"]
+    Inputs["TeX / Typst math / MathML / UnicodeMath / OMML / AST JSON"] --> Frontends["Frontends"]
     Frontends --> IR["Math IR"]
     IR --> Layout["OpenType MATH layout"]
     Layout --> Scene["Scene in em"]
@@ -150,10 +150,10 @@ Open the [live Playground](https://lipen.github.io/mathwright/playground/) or ru
 ## Syntax and strictness
 
 Mathwright targets a practical math-mode subset, not full TeX or Typst.
-It supports inputs from TeX, Typst math, MathML Core, UnicodeMath and AST JSON, with shared limits, diagnostics and source spans.
+It supports inputs from TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON, with shared limits, diagnostics and source spans.
 Unsupported TeX commands and Typst constructs return structured errors with byte offsets instead of producing a broken formula.
 Macros, TikZ, document generation and arbitrary package loading are intentionally outside the subset.
-OMML is planned on demand and is not part of the current support matrix.
+OMML parses one standalone Office Math XML fragment with namespace handling, DTD rejection and explicit loss reports for Office visual properties.
 
 See [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/), the [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/), the [Typst math subset](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) and [Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/) for the exact rules, loss matrix and error codes.
 

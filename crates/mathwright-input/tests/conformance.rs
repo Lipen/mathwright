@@ -260,6 +260,7 @@ struct Case {
     tex: &'static str,
     mathml: &'static str,
     unicodemath: &'static str,
+    omml: &'static str,
     losses: &'static [LossKind],
 }
 
@@ -269,6 +270,7 @@ const CASES: &[Case] = &[
         tex: "x + 1",
         mathml: "<math><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math>",
         unicodemath: "x+1",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -276,6 +278,7 @@ const CASES: &[Case] = &[
         tex: r"\frac{a+b}{c}",
         mathml: "<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac></math>",
         unicodemath: "{a+b}/c",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a+b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -283,6 +286,7 @@ const CASES: &[Case] = &[
         tex: "x_i^2",
         mathml: "<math><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup></math>",
         unicodemath: "x_i^2",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:sSubSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sub><m:r><m:t>i</m:t></m:r></m:sub><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSubSup></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -290,6 +294,7 @@ const CASES: &[Case] = &[
         tex: "x^2",
         mathml: "<math><msup><mi>x</mi><mn>2</mn></msup></math>",
         unicodemath: "x²",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -297,6 +302,7 @@ const CASES: &[Case] = &[
         tex: r"\sqrt{x^2+1}",
         mathml: "<math><msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></msqrt></math>",
         unicodemath: "√(x²+1)",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e><m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup><m:r><m:t>+1</m:t></m:r></m:e></m:rad></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -304,6 +310,7 @@ const CASES: &[Case] = &[
         tex: r"\sqrt[3]{x}",
         mathml: "<math><mroot><mi>x</mi><mn>3</mn></mroot></math>",
         unicodemath: "√[3]{x}",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:rad><m:radPr><m:degHide m:val="0"/></m:radPr><m:deg><m:r><m:t>3</m:t></m:r></m:deg><m:e><m:r><m:t>x</m:t></m:r></m:e></m:rad></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -311,6 +318,7 @@ const CASES: &[Case] = &[
         tex: r"\left(a+b\right)",
         mathml: "<math><mrow><mo fence=\"true\" stretchy=\"true\">(</mo><mi>a</mi><mo>+</mo><mi>b</mi><mo fence=\"true\" stretchy=\"true\">)</mo></mrow></math>",
         unicodemath: "(a+b)",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:r><m:t>a+b</m:t></m:r></m:e></m:d></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -318,6 +326,7 @@ const CASES: &[Case] = &[
         tex: r"\sum_{i=1}^{n} i",
         mathml: "<math><mrow><munderover><mo largeop=\"true\">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>i</mi></mrow></math>",
         unicodemath: "∑_{i=1}^n i",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="undOvr"/></m:naryPr><m:sub><m:r><m:t>i=1</m:t></m:r></m:sub><m:sup><m:r><m:t>n</m:t></m:r></m:sup><m:e><m:r><m:t>i</m:t></m:r></m:e></m:nary></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -325,6 +334,7 @@ const CASES: &[Case] = &[
         tex: r"\sin x",
         mathml: "<math><mrow><mi mathvariant=\"normal\">sin</mi><mi>x</mi></mrow></math>",
         unicodemath: "sin x",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:func><m:fName><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>sin</m:t></m:r></m:fName><m:e><m:r><m:t>x</m:t></m:r></m:e></m:func></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -332,6 +342,7 @@ const CASES: &[Case] = &[
         tex: r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
         mathml: "<math><mrow><mo fence=\"true\" stretchy=\"true\">(</mo><mtable columnalign=\"center\"><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mi>c</mi></mtd><mtd><mi>d</mi></mtd></mtr></mtable><mo fence=\"true\" stretchy=\"true\">)</mo></mrow></math>",
         unicodemath: "■(a&b@c&d)",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e><m:m><m:mr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:mr><m:mr><m:e><m:r><m:t>c</m:t></m:r></m:e><m:e><m:r><m:t>d</m:t></m:r></m:e></m:mr></m:m></m:e></m:d></m:oMath>"#,
         losses: &[],
     },
     Case {
@@ -339,6 +350,7 @@ const CASES: &[Case] = &[
         tex: r"x \le 1 \cdot y",
         mathml: "<math><mrow><mi>x</mi><mo>≤</mo><mn>1</mn><mo>·</mo><mi>y</mi></mrow></math>",
         unicodemath: "x <= 1 * y",
+        omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x≤1·y</m:t></m:r></m:oMath>"#,
         losses: &[LossKind::ApproximatedHint, LossKind::ApproximatedHint],
     },
 ];
@@ -375,6 +387,17 @@ fn conformance_corpus_is_equivalent_across_formats() {
             case.name,
             serde_json::to_string(&unicode.document.expression).unwrap_or_default()
         );
+
+        let omml = parse(InputFormat::Omml, case.omml);
+        assert_eq!(
+            normalize(&omml.document),
+            expected,
+            "{} omml; parsed: {}",
+            case.name,
+            serde_json::to_string(&omml.document.expression).unwrap_or_default()
+        );
+        assert!(omml.losses.is_empty(), "{} omml losses", case.name);
+        assert_eq!(omml.format, InputFormat::Omml);
 
         let kinds: Vec<LossKind> = unicode.losses.iter().map(|loss| loss.kind).collect();
         assert_eq!(kinds, case.losses, "{} losses", case.name);

@@ -35,6 +35,11 @@ mathwright parse '\frac{' --json
 
 A failed parse sets `ok: false` and keeps the process stdout as JSON.
 The diagnostic contains `code`, `stage`, `span` and `message`.
+OMML input uses one standalone `oMath` or `oMathPara` XML fragment with `--format omml`.
+
+```sh
+mathwright parse '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --json
+```
 
 ## Inspect and measure without rendering
 

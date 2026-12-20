@@ -177,6 +177,8 @@ int main(int argc, char **argv) {
           "capabilities schema");
     CHECK(memmem(capabilities, capabilities_len, "\"host\":\"c-abi\"", strlen("\"host\":\"c-abi\"")) != NULL,
           "capabilities host");
+    CHECK(memmem(capabilities, capabilities_len, "\"format\":\"omml\"", strlen("\"format\":\"omml\"")) != NULL,
+          "capabilities omml input");
     mw_buf_free(capabilities, capabilities_len);
 
     const char *tex_formula = "\\frac{a+b}{c}";
@@ -187,6 +189,17 @@ int main(int argc, char **argv) {
     CHECK(status == MW_OK && parsed_json != NULL, "parse json");
     CHECK(memmem(parsed_json, parsed_len, "\"format\":\"tex\"", strlen("\"format\":\"tex\"")) != NULL, "parse format");
     mw_buf_free(parsed_json, parsed_len);
+
+    const char *omml_formula =
+        "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>";
+    uint8_t *omml_json = NULL;
+    size_t omml_len = 0;
+    status = mw_engine_parse_json(engine, "omml", (const uint8_t *)omml_formula,
+                                  strlen(omml_formula), &omml_json, &omml_len);
+    CHECK(status == MW_OK && omml_json != NULL, "omml parse json");
+    CHECK(memmem(omml_json, omml_len, "\"format\":\"omml\"", strlen("\"format\":\"omml\"")) != NULL,
+          "omml parse format");
+    mw_buf_free(omml_json, omml_len);
 
     uint8_t *measured_json = NULL;
     size_t measured_len = 0;

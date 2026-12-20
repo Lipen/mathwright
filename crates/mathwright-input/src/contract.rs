@@ -22,6 +22,8 @@ pub enum InputFormat {
     UnicodeMath,
     /// Typst math mode subset.
     TypstMath,
+    /// Office Math Markup Language subset.
+    Omml,
     /// Explicit auto-detection mode.
     Auto,
 }
@@ -35,6 +37,7 @@ impl InputFormat {
             InputFormat::MathMl => "mathml",
             InputFormat::UnicodeMath => "unicodemath",
             InputFormat::TypstMath => "typst-math",
+            InputFormat::Omml => "omml",
             InputFormat::Auto => "auto",
         }
     }
@@ -47,6 +50,7 @@ impl InputFormat {
             InputFormat::MathMl,
             InputFormat::UnicodeMath,
             InputFormat::TypstMath,
+            InputFormat::Omml,
         ]
     }
 
@@ -58,6 +62,7 @@ impl InputFormat {
             "mathml" | "mml" => Some(InputFormat::MathMl),
             "unicodemath" | "unicode-math" | "unicode_math" => Some(InputFormat::UnicodeMath),
             "typst-math" | "typst_math" | "typst" => Some(InputFormat::TypstMath),
+            "omml" | "omml-xml" | "ooxml-math" => Some(InputFormat::Omml),
             "auto" => Some(InputFormat::Auto),
             _ => None,
         }

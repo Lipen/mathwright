@@ -32,7 +32,7 @@ const copy = ru
   ? {
       heroTitle: "Наберите формулу один раз.",
       heroEm: "Отрисуйте её где угодно.",
-      lead: "Mathwright принимает TeX, Typst math, MathML, UnicodeMath и AST JSON, разбирает формулу один раз, рассчитывает вёрстку по OpenType MATH и выдаёт детерминированный результат в виде SVG, PDF, PNG, Canvas-команд и доступного MathML.",
+      lead: "Mathwright принимает TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON, разбирает формулу один раз, рассчитывает вёрстку по OpenType MATH и выдаёт детерминированный результат в виде SVG, PDF, PNG, Canvas-команд и доступного MathML.",
       ctaPlayground: "Открыть Playground",
       ctaDocs: "Открыть документацию",
       editorLabel: "Живой предпросмотр",
@@ -50,7 +50,7 @@ const copy = ru
         {
           num: "01",
           title: "Канонический Math IR",
-          body: "TeX, Typst math, MathML, UnicodeMath и AST JSON сводятся к семантическим узлам ещё до вёрстки.",
+          body: "TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON сводятся к семантическим узлам ещё до вёрстки.",
           link: `${base}${ru ? "ru/" : ""}docs/reference/input-formats/`,
           linkLabel: "Входные форматы",
         },
@@ -110,7 +110,7 @@ const copy = ru
           label: "CLI",
           lang: "bash",
           code: "cargo run -p mathwright-cli -- render \\\n  '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
-          note: "Latin Modern Math уже встроен. Для Typst math, MathML, UnicodeMath и AST JSON есть --format.",
+          note: "Latin Modern Math уже встроен. Для Typst math, MathML, UnicodeMath, OMML и AST JSON есть --format.",
         },
         {
           id: "rust",
@@ -136,7 +136,7 @@ const copy = ru
   : {
       heroTitle: "Typeset once.",
       heroEm: "Render anywhere.",
-      lead: "Mathwright takes TeX, Typst math, MathML, UnicodeMath or AST JSON, parses once, lays out with OpenType MATH and renders a deterministic result as SVG, PDF, PNG, Canvas commands or accessible MathML.",
+      lead: "Mathwright takes TeX, Typst math, MathML, UnicodeMath, OMML or AST JSON, parses once, lays out with OpenType MATH and renders a deterministic result as SVG, PDF, PNG, Canvas commands or accessible MathML.",
       ctaPlayground: "Open Playground",
       ctaDocs: "Read the docs",
       editorLabel: "Live preview",
@@ -154,7 +154,7 @@ const copy = ru
         {
           num: "01",
           title: "Canonical Math IR",
-          body: "TeX, Typst math, MathML, UnicodeMath and AST JSON converge into semantic nodes before layout starts.",
+          body: "TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON converge into semantic nodes before layout starts.",
           link: `${base}docs/reference/input-formats/`,
           linkLabel: "Input formats",
         },
@@ -214,7 +214,7 @@ const copy = ru
           label: "CLI",
           lang: "bash",
           code: "cargo run -p mathwright-cli -- render \\\n  '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
-          note: "Latin Modern Math is bundled. Pass --format for Typst math, MathML, UnicodeMath or AST JSON.",
+          note: "Latin Modern Math is bundled. Pass --format for Typst math, MathML, UnicodeMath, OMML or AST JSON.",
         },
         {
           id: "rust",

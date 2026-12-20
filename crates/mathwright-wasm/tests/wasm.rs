@@ -85,7 +85,7 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
         "wasm-browser"
     );
     let inputs = property(&capabilities, "inputs");
-    assert_eq!(js_sys::Array::from(&inputs).length(), 5);
+    assert_eq!(js_sys::Array::from(&inputs).length(), 6);
     let outputs = property(&capabilities, "outputs");
     assert!(js_sys::Array::from(&outputs).length() >= 4);
 
@@ -133,4 +133,11 @@ fn render_methods_accept_format_option() {
     let typst_opts = js_sys::JSON::parse(r#"{"display":false,"format":"typst-math"}"#).unwrap();
     let info = engine.layout("root(3, x)", typst_opts).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
+
+    let omml_opts = js_sys::JSON::parse(r#"{"display":false,"format":"omml"}"#).unwrap();
+    let omml = r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>"#;
+    let info = engine.layout(omml, omml_opts).unwrap();
+    assert!(property(&info, "width").as_f64().unwrap() > 0.0);
+    let parsed = engine.parse(omml, "omml", JsValue::UNDEFINED).unwrap();
+    assert_eq!(property(&parsed, "format").as_string().unwrap(), "omml");
 }

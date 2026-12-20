@@ -24,7 +24,7 @@ description: "Крейт mathwright-cli собирает бинарник mathwr
 
 | Опция | По умолчанию | Значение |
 |---|---|---|
-| `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` или `auto` |
+| `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или `auto` |
 | `--font <FONT>` | встроенный Latin Modern Math | Путь к шрифту с таблицами математики OpenType |
 | `--display` | выключено | Использовать стиль display в корне |
 | `--input-file <FILE>` | нет | Читать входные байты из файла вместо позиционного аргумента |

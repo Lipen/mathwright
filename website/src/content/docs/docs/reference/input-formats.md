@@ -1,9 +1,9 @@
 ---
 title: "Input formats reference"
-description: "Mathwright parses five input formats into one canonical MathIrDocument."
+description: "Mathwright parses six input formats into one canonical MathIrDocument."
 ---
 
-Mathwright parses five input formats into one canonical `MathIrDocument`.
+Mathwright parses six input formats into one canonical `MathIrDocument`.
 Every frontend implements the `Frontend` trait from `mathwright-input`.
 The trait lives in a crate that depends only on `mathwright-ir` and serialization libraries.
 Frontends never read fonts, layout, Scene or platforms.
@@ -17,9 +17,10 @@ Frontends never read fonts, layout, Scene or platforms.
 | `mathml` | Supported | `MathMlFrontend` | Presentation MathML Core subset |
 | `unicodemath` | Supported | `UnicodeMathFrontend` | Compact UnicodeMath and ASCII-compatible subset |
 | `typst-math` | Supported | `TypstMathFrontend` | Typst math mode subset |
+| `omml` | Supported | `OmmlFrontend` | Standalone OMML XML fragment subset `omml-subset/1` |
 | `auto` | Explicit mode | `parse_auto` | Detects a format and reports the selected format |
-| `omml` | Planned on demand | none | Not part of the public support matrix |
 
+`omml` also accepts the aliases `omml-xml` and `ooxml-math`.
 Format selection is explicit in Rust through `InputFormat` and in the CLI through `--format`.
 Auto detection is available only as the explicit `auto` mode.
 Ambiguous auto input returns the stable error code `auto_format_ambiguous` instead of guessing.
@@ -28,6 +29,7 @@ Auto detection uses these rules.
 
 | Input shape | Selected format |
 |---|---|
+| Starts with an `oMath` or `oMathPara` root in the OOXML Math namespace, after an optional XML declaration, comments or processing instructions | `omml` |
 | Starts with `<math` or `<?xml` | `mathml` |
 | Starts with `{` | `ast-json` |
 | Starts and ends with a dollar-sign pair | `typst-math` |
@@ -56,9 +58,9 @@ Frontends never allocate unbounded structures beyond these limits.
 
 All frontend errors carry a stable `code`, a human message, an optional source `span`, an optional structured `path` and the selected `format`.
 TeX syntax errors use `parse` and `unsupported`, matching the core error codes.
-Other formats use format-specific codes such as `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous` or `typst_unknown_name`.
+Other formats use format-specific codes such as `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous`, `typst_unknown_name` or `omml_unsupported`.
 Byte offsets refer to the original input buffer.
-AST JSON and MathML paths use slash-separated JSON Pointer or element paths.
+AST JSON, MathML and OMML paths use slash-separated JSON Pointer or element paths.
 
 Loss classes are fixed by the contract.
 
@@ -142,6 +144,68 @@ Unknown attributes return `mathml_unknown_attribute`.
 Malformed XML, unknown entities and unsupported declarations return stable `mathml_*` codes with byte offsets.
 Named line thicknesses return `approx_hint`, ignored row alignment or operator metadata return `dropped_attribute`.
 
+## OMML subset
+
+The OMML frontend parses one standalone XML fragment whose root is `m:oMath` or `m:oMathPara` in the OOXML Math namespace `http://schemas.openxmlformats.org/officeDocument/2006/math`.
+The format id is `omml`, the subset version is `omml-subset/1` and `InputFormat::parse` also accepts `omml-xml` and `ooxml-math`.
+Any prefix or a default namespace is accepted when the resolved namespace URI matches.
+Namespace declarations on the root and nested elements are normalized without changing byte spans.
+An XML declaration, whitespace, comments and processing instructions before or after the root are ignored.
+DTD declarations, entity declarations, external entities and network access are rejected with `omml_unsupported`.
+Malformed XML, mismatched closing tags, duplicate attributes and undeclared prefixes return `omml_syntax`.
+A well-formed root in another namespace returns `omml_unsupported`.
+A root in the OMML namespace that is not `oMath` or `oMathPara` returns `omml_invalid_structure`.
+An `m:oMathPara` root sets `metadata.display` to `true`, while a bare `m:oMath` uses `ParseOptions.display`.
+A paragraph may contain one `m:oMath`, and multiple `m:oMath` children are merged into one row with a `dropped_document_hint` loss.
+Auto detection selects `omml` only for an unambiguous `oMath` or `oMathPara` root in the OMML namespace and never guesses `omml` for plain XML.
+
+| OMML element | Math IR mapping |
+|---|---|
+| `m:oMath`, `m:oMathPara` | Root `Row`, `display` metadata and optional paragraph loss |
+| `m:e`, `m:num`, `m:den`, `m:sub`, `m:sup`, `m:deg`, `m:fName`, `m:lim` | Argument `Row` with optional leading `m:argPr` loss |
+| `m:r`, `m:t`, `m:rPr` | `Identifier`, `Number`, `Operator`, `LargeOperator`, `OperatorName` or `Text` with run styling |
+| `m:f`, `m:fPr`, `m:num`, `m:den` | `Fraction` with `bar`, `skw`, `lin` and `noBar` behavior |
+| `m:sSup`, `m:sSub`, `m:sSubSup`, `m:sPre` | `Scripts`, pre-script placement is reported as a loss |
+| `m:rad`, `m:radPr`, `m:deg`, `m:degHide` | `Radical` with optional degree |
+| `m:d`, `m:dPr`, `m:begChr`, `m:endChr`, `m:sepChr`, `m:grow` | `Fenced`, or `Grid` with `Matrix` delimiters around `m:m` |
+| `m:nary`, `m:naryPr`, `m:chr`, `m:limLoc`, `m:subHide`, `m:supHide`, `m:grow` | `LargeOperator` and `Scripts` followed by the operand |
+| `m:func`, `m:fName`, `m:limLow`, `m:limUpp`, `m:argPr` | Row of function name and operand, `Scripts` with forced limits or `Under` and `Over` |
+| `m:acc`, `m:accPr`, `m:bar`, `m:barPr`, `m:groupChr`, `m:groupChrPr` | `Accent`, `Brace` for supported group characters |
+| `m:box`, `m:borderBox`, `m:phant`, `m:phantPr` | Body, `Frame` or `Phantom`, with visual losses for extra properties |
+| `m:m`, `m:mr`, `m:e` | `Grid` with `GridKind::Matrix` and optional `m:mcs` column alignments |
+| `m:eqArr`, `m:e` | `Grid` with `GridKind::Aligned` and one cell per equation line |
+
+Run properties map `m:sty` values `p`, `b`, `i` and `bi` to plain, bold, italic and bold italic styles.
+`m:scr` values `roman`, `script`, `fraktur`, `double-struck`, `sans-serif` and `monospace` map to `MathVariant` values, and combinations without an exact variant report `approximated_style`.
+`m:nor` and `m:lit` emit `Text` runs with bold, italic or monospace style.
+`m:brk`, `m:aln` and `m:ctrlPr` are reported as `dropped_document_hint`.
+WordprocessingML `w:rPr` formatting inside an OMML run or property is accepted only as a `dropped_document_hint` loss.
+Unknown attributes and visual properties that do not affect semantics are reported as `dropped_visual_property`.
+Every produced IR node carries a byte span in the original XML when an element is present, and the root source-map entry covers the root element.
+Unknown characters inside `m:t` return `omml_unsupported` instead of being guessed.
+
+### OMML map-or-reject rules
+
+| OMML element | Decision | Math IR mapping | Losses and errors |
+|---|---|---|---|
+| `m:groupChr` | Map for supported symbols and positions | `Accent` with `StretchAbove` or `StretchBelow` for brackets and shells, or `Brace` for curly braces in top or bottom position | Unknown `m:chr`, unsupported `m:pos` and unsupported `m:vertJc` return `omml_unsupported`, visual differences emit `dropped_visual_property` |
+| `m:limLow` | Map | `Scripts` with `LimitsPlacement::Forced` and a subscript for operators, `Under` with the base role for ordinary bases | Wrong argument count returns `omml_invalid_structure`, visual hints emit `dropped_visual_property` |
+| `m:limUpp` | Map | `Scripts` with `LimitsPlacement::Forced` and a superscript for operators, `Over` with the base role for ordinary bases | Same structure and loss rules as `m:limLow` |
+| `m:bar` | Map | `Accent` with `Overline` for `pos="top"` and `Underline` for `pos="bot"` | Unknown `m:barPr/m:pos` returns `omml_invalid_property`, visual hints emit `dropped_visual_property` |
+| `m:borderBox` | Map with explicit losses | `Frame` around the body | Padding, background, thickness and other visual properties outside `Frame` are recorded as `dropped_visual_property`, strike variants return `omml_unsupported` |
+| `m:eqArr` | Map | `Grid` with `GridKind::Aligned`, each `m:e` becomes one row with one cell | Represented alignment is kept in the grid, unsupported alignment and spacing properties emit `dropped_visual_property`, wrong structure returns `omml_invalid_structure` |
+| Unknown OMML element | Reject | None | `omml_unsupported` with a byte span and no guessing |
+
+Fraction `m:type` maps `bar` to a rule, `noBar` to no rule, `skw` to a straight rule with a loss, and `lin` to a barless approximation with a loss.
+N-ary `m:limLoc` selects `LargeOperator.limits_default`, while hidden `m:subHide` and `m:supHide` remove the corresponding script.
+Delimiter `begChr` and `endChr` accept empty values for invisible delimiters, and `grow="0"` selects a fixed-size delimiter.
+Matrix `m:mcs` column counts and justifications populate `Grid.columns`, while spacing and placeholder hints emit losses.
+Phantom `zerowid`, `zeroAsc`, `zeroDesc`, `show` and `transp` properties choose `Phantom` modes or emit losses when the IR cannot represent the exact visibility.
+Empty arguments, missing required children and wrong child order return `omml_invalid_structure`.
+IR limit or validation failures return `resource_limit` with OMML context or `omml_ir_invalid`.
+OMML diagnostics use the codes `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` and `omml_ir_invalid` with stage `input`, format `omml` and byte spans.
+OMML loss codes are `dropped_visual_property`, `approximated_style` and `dropped_document_hint`.
+
 ## UnicodeMath subset
 
 UnicodeMath is a compact input for chats, notes and model output.
@@ -190,16 +254,20 @@ See the [Typst math subset reference](../typst-math-subset/) for the complete fu
 | `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, cell spans, unused `<mo>` hints |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII aliases `<=`, `>=`, `!=`, `->`, `<-`, `=>` and `*` |
 | `typst-math` | none | none | Unsupported constructs and options are hard errors |
+| `omml` | `dropped_attribute` | `dropped_visual_property` | Unrepresented Office visual properties, attributes and hints such as fraction `lin` and `skw`, nary `grow`, matrix spacing, box and phantom properties |
+| `omml` | `approximated_hint` | `approximated_style` | Run script and style combinations without an exact Math IR variant |
+| `omml` | `dropped_attribute` | `dropped_document_hint` | `m:ctrlPr`, Word `w:rPr`, paragraph justification, merged `m:oMath` elements, run breaks and alignment hints |
 
 ## Conformance corpus and error corpus
 
 The shared conformance corpus lives in `crates/mathwright-input/tests/conformance.rs`.
-Each case links TeX, AST JSON, MathML and UnicodeMath inputs, compares normalized semantic trees and checks expected loss classes.
+Each case links TeX, AST JSON, MathML, OMML and UnicodeMath inputs, compares normalized semantic trees and checks expected loss classes.
 Typst math cases are checked against TeX reference cases in the same corpus.
+OMML cases cover runs, fractions, scripts, radicals, delimiters, n-ary operators, functions, matrices and relations and verify that clean inputs have an empty loss report.
 Normalization flattens single-child rows and ignores source spans, document metadata and extension maps.
 The error corpus checks stable codes, stages, byte offsets and structured paths for every frontend.
 Property tests feed arbitrary bytes to every frontend and verify that errors never panic and parsed documents always validate.
-Fuzz targets `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath` and `fuzz_parse_typst_math` mirror the same contract.
+Fuzz targets `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` and `fuzz_parse_omml` mirror the same contract.
 
 ## Limits
 
@@ -207,8 +275,8 @@ Fuzz targets `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_par
 |---|---|---|
 | `max_input_bytes` | 4096 | Raw input check before format parsing |
 | `max_recursion_depth` | 64 | TeX parser recursion |
-| `max_nodes` | 16384 | IR node count after parsing |
-| `max_depth` | 64 | IR tree depth and XML, UnicodeMath or Typst nesting |
+| `max_nodes` | 16384 | IR node count after parsing plus OMML element, attribute and text node budgets |
+| `max_depth` | 64 | IR tree depth and XML, OMML, UnicodeMath or Typst nesting |
 | `max_source_map_entries` | 4096 | Source map size |
 | `max_grid_rows` | 128 | Grid rows |
 | `max_grid_columns` | 128 | Grid columns |

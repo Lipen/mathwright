@@ -36,6 +36,7 @@ CLI, Rust API и MCP-хост используют одни и те же вхо�
       "mathml": "mathml-core-subset/1",
       "unicode_math": "unicodemath-subset/1",
       "typst_math": "typst-math-subset/1",
+      "omml": "omml-subset/1",
       "scene_internal": 2,
       "layout": 4,
       "diagnostic": "diagnostic/1",
@@ -65,7 +66,7 @@ CLI, Rust API и MCP-хост используют одни и те же вхо�
 | `verify` | Проверка свойств корпуса или файла | Отчёт по формулам, ошибкам и детерминированности |
 
 `parse`, `validate`, `inspect`, `measure`, `hash` и `verify` принимают `--input-file` или позиционный вход, где это применимо.
-Все операции выбирают входной формат через `--format` со значениями `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` или `auto`.
+Все операции выбирают входной формат через `--format` со значениями `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или `auto`.
 `inspect` и `measure` работают без бэкенда отрисовки.
 
 ## Артефакты
