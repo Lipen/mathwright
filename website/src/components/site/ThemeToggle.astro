@@ -1,0 +1,87 @@
+---
+const ru = Astro.url.pathname.includes("/ru/");
+const label = ru ? "Переключить тему" : "Toggle color theme";
+const toLight = ru ? "Включить светлую тему" : "Switch to light theme";
+const toDark = ru ? "Включить тёмную тему" : "Switch to dark theme";
+---
+
+<button
+  class="mw-theme-toggle"
+  type="button"
+  data-mw-theme-toggle
+  data-label-to-light={toLight}
+  data-label-to-dark={toDark}
+  aria-label={label}
+  title={label}
+>
+  <svg class="mw-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"></path>
+  </svg>
+  <svg class="mw-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="3.7"></circle>
+    <path d="M12 2.5V5M12 19V21.5M2.5 12H5M19 12H21.5M5.3 5.3L7 7M17 17L18.7 18.7M18.7 5.3L17 7M7 17L5.3 18.7"></path>
+  </svg>
+</button>
+
+<script>
+  const STORAGE_KEY = "starlight-theme";
+
+  const getStored = (): "light" | "dark" | null => {
+    try {
+      const value = localStorage.getItem(STORAGE_KEY);
+      return value === "light" || value === "dark" ? value : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const getSystem = (): "light" | "dark" =>
+    matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+
+  const syncButtons = (theme: "light" | "dark") => {
+    document.querySelectorAll<HTMLButtonElement>("[data-mw-theme-toggle]").forEach((button) => {
+      const label = theme === "dark" ? button.dataset.labelToLight : button.dataset.labelToDark;
+      if (label) {
+        button.setAttribute("aria-label", label);
+        button.title = label;
+      }
+      button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    });
+  };
+
+  const applyTheme = (theme: "light" | "dark", persist: boolean) => {
+    document.documentElement.dataset.theme = theme;
+    syncButtons(theme);
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, theme);
+      } catch {
+        // Storage can be disabled by privacy settings.
+      }
+    }
+  };
+
+  const initThemeToggle = () => {
+    const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    syncButtons(current);
+  };
+
+  const globalWindow = window as typeof window & { __mwThemeToggleBound?: boolean };
+  if (!globalWindow.__mwThemeToggleBound) {
+    globalWindow.__mwThemeToggleBound = true;
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("[data-mw-theme-toggle]")
+        : null;
+      if (!target) return;
+      const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      applyTheme(current === "dark" ? "light" : "dark", true);
+    });
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+      if (!getStored()) applyTheme(getSystem(), false);
+    });
+    document.addEventListener("astro:page-load", initThemeToggle);
+  }
+
+  initThemeToggle();
+</script>

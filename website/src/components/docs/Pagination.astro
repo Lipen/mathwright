@@ -1,0 +1,48 @@
+---
+const { dir, pagination } = Astro.locals.starlightRoute;
+const { prev, next } = pagination;
+const isRtl = dir === "rtl";
+---
+
+<div class="mw-doc-pagination print:hidden" dir={dir}>
+  {
+    prev && (
+      <a class="mw-doc-pagination__link mw-doc-pagination__link--prev" href={prev.href} rel="prev">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path
+            d={isRtl ? "M6 3.5 10.5 8 6 12.5" : "M10 3.5 5.5 8 10 12.5"}
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="mw-doc-pagination__copy">
+          <span class="mw-doc-pagination__eyebrow">{Astro.locals.t("page.previousLink")}</span>
+          <span class="mw-doc-pagination__title">{prev.label}</span>
+        </span>
+      </a>
+    )
+  }
+  {
+    next && (
+      <a class="mw-doc-pagination__link mw-doc-pagination__link--next" href={next.href} rel="next">
+        <span class="mw-doc-pagination__copy">
+          <span class="mw-doc-pagination__eyebrow">{Astro.locals.t("page.nextLink")}</span>
+          <span class="mw-doc-pagination__title">{next.label}</span>
+        </span>
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path
+            d={isRtl ? "M10 3.5 5.5 8 10 12.5" : "M6 3.5 10.5 8 6 12.5"}
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </a>
+    )
+  }
+</div>

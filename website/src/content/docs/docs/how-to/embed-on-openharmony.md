@@ -1,0 +1,153 @@
+---
+title: "How to embed Mathwright on OpenHarmony"
+description: "The mathwright-ohos crate is an N-API module for ArkTS."
+---
+
+The `mathwright-ohos` crate is an N-API module for ArkTS.
+The module name is `mathwright_ohos` and the shared library is `libmathwright_ohos.so`.
+The shipped HAR contains `arm64-v8a` and `x86_64` libraries.
+
+## Build the HAR
+
+Install `cargo-ohos` and set the SDK native directory.
+The helper script builds both targets, stages the package and zips `dist/har/mathwright-ohos.har`.
+
+```sh
+cargo install cargo-ohos --locked
+export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+bash ohos-demo/tools/build-ohos.sh
+```
+
+The package layout is:
+
+```
+package/
+  oh-package.json5
+  index.ets
+  index.d.ts
+  libs/arm64-v8a/libmathwright_ohos.so
+  libs/x86_64/libmathwright_ohos.so
+```
+
+Add the HAR to your module dependencies.
+
+```json5
+{
+  "dependencies": {
+    "mathwright-ohos": "file:../libs/mathwright-ohos.har"
+  }
+}
+```
+
+## Register rawfile fonts
+
+Put the font under `resources/rawfile/fonts/latinmodern-math.otf`.
+Read it once at startup with `getRawFileContent`.
+
+```ts
+import common from '@ohos.app.ability.common';
+import { MathwrightEngine } from 'mathwright-ohos';
+
+const context = getContext(this) as common.UIAbilityContext;
+const engine = new MathwrightEngine({ cacheEntries: 256 });
+const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-math.otf');
+const id = engine.registerFont('lm-math', font);
+engine.setDefaultMathFont(id);
+```
+
+The constructor takes an explicit options object because optional N-API arguments have ROM compatibility issues.
+`registerFont` selects the font as default when no math font is registered yet.
+
+## Display formulas as PixelMap
+
+```ts
+const pxPerEm = vp2px(24);
+const info = engine.layout(tex, { display: true });
+const result = engine.renderRgba(tex, { display: true }, pxPerEm);
+const pixels = await image.createPixelMap(result.data.buffer as ArrayBuffer, {
+  size: { width: result.width, height: result.height },
+  pixelFormat: image.PixelMapPixelFormat.RGBA_8888,
+  alphaType: image.AlphaType.UNPREMUL,
+  editable: false,
+});
+```
+
+`renderRgba` returns straight RGBA bytes in a `Uint8Array`.
+Pass `result.data.buffer` to `createPixelMap` and always set `PixelMapPixelFormat.RGBA_8888`.
+Do not reuse or mutate a PixelMap in place, because ArkUI `Image` does not observe the change.
+Create a new PixelMap for each rerender.
+
+## Inline formulas with ImageSpan
+
+Place an `ImageSpan` inside `Text` so ArkUI owns line breaking.
+Compute the baseline offset from `layout()` metrics.
+
+```ts
+Text() {
+  Span('Inline: ')
+  ImageSpan(pixelMap)
+    .width(px2vp(result.width))
+    .height(px2vp(result.height))
+    .verticalAlign(ImageSpanAlignment.BASELINE)
+    .baselineOffset(px2vp(info.descent * pxPerEm))
+}
+```
+
+The formula baseline sits `ascent` below the top edge and `descent` above the bottom edge.
+Lifting the image by `descent` aligns the formula baseline with the text baseline.
+
+## Vector drawing on Canvas
+
+```ts
+const commands = engine.sceneToCommands(tex, { display: false }, vp2px(20));
+for (const item of commands.items) {
+  const path = new Path2D(item.d);
+  if (item.fill) {
+    ctx.fillStyle = item.fill;
+    ctx.fill(path);
+  }
+}
+```
+
+`sceneToCommands` returns device pixel coordinates with y pointing down.
+
+## Async rendering and cancellation
+
+```ts
+const result = await engine.renderRgbaAsync(tex, { display: true }, vp2px(24));
+```
+
+The work runs on a worker thread through an ohos-rs `Task`.
+If the engine font set changes while a task is running, the task rejects with message `MW:6:cancelled`.
+
+## PNG data URI convenience
+
+```ts
+const uri = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
+```
+
+This method returns `data:image/png;base64,...` for `Image` or `ImageSpan` sources.
+
+## Errors
+
+Native errors carry a message prefix `MW:<code>:` or `MW:<code>@<offset>:`.
+Use the helper exported by the HAR entry point.
+
+```ts
+import { parseMathwrightError } from 'mathwright-ohos';
+
+try {
+  engine.layout('\\unknowncommand{x}', {});
+} catch (error) {
+  const parsed = parseMathwrightError(error as Error);
+  console.error(parsed.code, parsed.offset, parsed.message);
+}
+```
+
+## Lifecycle and toolchain notes
+
+Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash.
+`dispose()` clears caches and releases the native handle without unloading the library.
+Exclude `armeabi-v7a` prebuilt libraries with `buildOption.nativeLib.filter.excludes` when shipping only two architectures.
+Set `DEVECO_SDK_HOME` to the SDK root that contains version directories such as `20/`.
+The demo project lives in `ohos-demo/` and carries the full integration example.

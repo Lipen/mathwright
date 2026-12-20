@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -32,4 +32,13 @@ for (const folder of ["examples", "readme"]) {
   cpSync(join(repoRoot, "docs", "assets", folder), join(assetsTarget, folder), { recursive: true });
 }
 
-console.log("stage-local: staged public/playground and public/assets");
+const schemasTarget = join(publicRoot, "docs", "reference", "schemas");
+rmSync(schemasTarget, { recursive: true, force: true });
+mkdirSync(schemasTarget, { recursive: true });
+for (const file of readdirSync(join(repoRoot, "docs", "reference", "schemas"))) {
+  if (file.endsWith(".json")) {
+    cpSync(join(repoRoot, "docs", "reference", "schemas", file), join(schemasTarget, file));
+  }
+}
+
+console.log("stage-local: staged public/playground, public/assets and public/docs/reference/schemas");

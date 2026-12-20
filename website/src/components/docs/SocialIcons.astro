@@ -1,0 +1,7 @@
+---
+import GitHubLink from "../site/GitHubLink.astro";
+
+const ru = Astro.locals.starlightRoute.locale === "ru";
+---
+
+<GitHubLink locale={ru ? "ru" : "en"} />

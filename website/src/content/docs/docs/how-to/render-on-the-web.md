@@ -1,0 +1,186 @@
+---
+title: "How to render Mathwright formulas on the web"
+description: "The mathwright-wasm crate builds a browser package with wasm-bindgen and publishes it as @mathwright/wasm."
+---
+
+The `mathwright-wasm` crate builds a browser package with wasm-bindgen and publishes it as `@mathwright/wasm`.
+It exposes path draw commands for Canvas, self-contained SVG and straight RGBA pixels.
+
+## Install or build the package
+
+```sh
+npm install @mathwright/wasm
+```
+
+```js
+import init, { MathwrightEngine } from "@mathwright/wasm";
+```
+
+For a local build run:
+
+```sh
+CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
+  wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+```
+
+The CI size gate requires raw size at most 2.5 MiB and gzip size at most 800 KiB.
+The measured size after wasm-opt is about 1.9 MiB raw and under 770 KiB gzip.
+
+## Initialize and register a font
+
+```js
+import init, { MathwrightEngine } from "@mathwright/wasm";
+
+await init();
+const engine = new MathwrightEngine();
+const fontBytes = new Uint8Array(await (await fetch("/fonts/latinmodern-math.otf")).arrayBuffer());
+const id = engine.registerFont("lm-math", fontBytes);
+engine.setDefaultMathFont(id);
+```
+
+The package contains `mathwright_wasm.js`, `mathwright_wasm_bg.wasm`, both declaration files and a README.
+The staged package manifest has name `@mathwright/wasm` and version equal to the workspace version.
+
+The WASM build contains no font data.
+The host must fetch or bundle an OpenType MATH font and pass its bytes.
+`registerFont` automatically selects the font as default when no default exists.
+`registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
+
+## Render SVG
+
+```js
+const svg = engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32);
+document.getElementById("preview").innerHTML = svg;
+```
+
+The returned string is a complete `<svg>` element with `<title>` and `role="img"`.
+It works inside `<img>`, Shadow DOM and sanitizer policies that allow only paths and rectangles.
+
+## Draw on Canvas with Path2D
+
+```js
+const commands = engine.sceneToCommands("\\int_0^1 x^2\\,dx", { display: false }, 24);
+ctx.clearRect(0, 0, commands.width, commands.height);
+for (const item of commands.items) {
+  const path = new Path2D(item.d);
+  if (item.fill) {
+    ctx.fillStyle = item.fill;
+    ctx.fill(path);
+  }
+  if (item.stroke) {
+    ctx.strokeStyle = item.stroke;
+    ctx.lineWidth = item.strokeWidth ?? 1;
+    ctx.stroke(path);
+  }
+}
+```
+
+Commands use device pixel coordinates with y growing down from the top left.
+Every `d` string contains only `M`, `L`, `Q`, `C` and `Z`.
+Pass an optional `color` hex string in `opts` to override the default color for items without an explicit color.
+`sceneToCommands`, `renderRgba` and `renderPdf` honor this option, while SVG keeps `currentColor` inheritance.
+
+## Render RGBA pixels
+
+```js
+const image = engine.renderRgba("\\frac{a}{b}", { display: false }, 24);
+const pixels = new Uint8ClampedArray(image.data);
+const imageData = new ImageData(pixels, image.width, image.height);
+canvas.getContext("2d").putImageData(imageData, 0, 0);
+```
+
+The buffer is an `ArrayBuffer` of straight RGBA bytes.
+PNG encoding is intentionally left to the browser through `canvas.toBlob`.
+
+## Render vector PDF
+
+```js
+const pdf = engine.renderPdf("\\frac{a}{b}", { display: true }, 24);
+const blob = new Blob([pdf], { type: "application/pdf" });
+const url = URL.createObjectURL(blob);
+```
+
+`renderPdf` returns a `Uint8Array` containing a complete path-only PDF document.
+The third argument is points per `em`.
+
+## Render MathML for accessibility
+
+```js
+const mathml = engine.renderMathMl("\\frac{a}{b}", { display: true });
+document.getElementById("semantic").innerHTML = mathml;
+```
+
+The returned string is a MathML Core `<math>` element derived from canonical Math IR.
+
+## Measure for inline layout
+
+```js
+const metrics = engine.layout("x^2 + 1 = 0", { display: false });
+const widthPx = metrics.width * pxPerEm;
+const heightPx = (metrics.ascent + metrics.descent) * pxPerEm;
+const baselineFromTop = metrics.ascent * pxPerEm;
+```
+
+The returned metrics are `{ width, ascent, descent }` in `em`.
+Multiply by `pxPerEm` to size an inline canvas or image.
+
+## Errors
+
+Failures throw an `Error` named `MathwrightError` with `code`, `kind` and optional `offset` properties.
+
+```js
+try {
+  engine.renderSvg("\\unknowncommand{x}", {}, 24);
+} catch (error) {
+  console.error(error.name, error.code, error.kind, error.offset, error.message);
+}
+```
+
+`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir` and `frontend`.
+Codes run from 1 to 11 with the same numeric mapping as the C ABI.
+The module also exports `version()` returning the package version string.
+
+## Select input format
+
+Render methods accept an optional `format` field in the options object.
+The default format is `tex`.
+The other values are `typst-math`, `unicodemath`, `mathml`, `ast-json` and `auto`.
+
+```js
+const mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
+const svg = engine.renderSvg(mathml, { display: true, format: "mathml" }, 32);
+const unknown = engine.validate("\\frac{", "tex");
+const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
+```
+
+## Inspect, measure and validate without rendering
+
+The `MathwrightEngine` class exposes `capabilities()`, `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)`.
+These methods return JSON-compatible objects without rendering and use the same limits and error codes as every other host.
+`validate` returns `{ valid, format, diagnostics }` instead of throwing for invalid input.
+A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
+
+## Try the playground
+
+Open the [live Playground](/mathwright/playground/) on the documentation site for a zero-install WASM demo.
+For local development run the same playground from the repository.
+
+```sh
+just web-demo
+```
+
+The recipe builds the WASM package, stages `web-demo/` with `pkg/` and `fonts/` into `target/web-demo` and serves only that directory through `uv`.
+It binds `127.0.0.1` on a free port chosen by the operating system and prints the URL to open directly.
+Pass an explicit port with `just web-demo 8765` when you need a stable address.
+A manual server works the same way after `just web-stage`.
+
+```sh
+just web-stage
+uv run python -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
+```
+
+The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
+It exposes five input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
+The Examples dialog previews grouped samples, the Canvas supports pan, zoom and ink colors, MathML and JSON outputs select and copy, and PDF downloads on demand.
+Every view and action is backed by the same WASM engine.
+The documentation build stages the identical playground into `docs/assets/playground/`.

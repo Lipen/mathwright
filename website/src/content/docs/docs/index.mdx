@@ -3,23 +3,33 @@ title: Mathwright documentation
 description: Guides, references and explanations for the Mathwright math layout engine.
 ---
 
-import { CardGrid, LinkCard } from "@astrojs/starlight/components";
-
-Mathwright turns TeX, Typst math, MathML, UnicodeMath and AST JSON into one canonical Math IR.
-It lays out that IR with the OpenType `MATH` table of the selected font and paints one deterministic Scene to SVG, PDF, PNG, Canvas commands or accessible MathML.
+import DocCard from "../../../components/docs/DocCard.astro";
 
 <div class="mw-doc-intro">
-  <p class="mw-kicker">Start here</p>
-  <p>Write a formula with the CLI, embed the Rust facade, or try the browser playground. Every surface shares the same parser, layout and error codes.</p>
+  <p class="mw-kicker">START HERE</p>
+  <p>Run a formula with the CLI, embed the Rust facade or open the browser Playground. Every surface shares the same parser, layout and error codes.</p>
 </div>
 
-<CardGrid>
-  <LinkCard title="First formula" href={`${import.meta.env.BASE_URL}docs/tutorials/first-formula/`} description="From source text to a rendered vector file in one minute." />
-  <LinkCard title="Input formats" href={`${import.meta.env.BASE_URL}docs/reference/input-formats/`} description="Five frontends, one canonical Math IR and explicit errors." />
-  <LinkCard title="Open Playground" href={`${import.meta.env.BASE_URL}playground/`} description="Try TeX and Typst math in the browser without installing anything." />
-</CardGrid>
+<div class="mw-doc-grid">
+  <DocCard title="First formula" description="Take a formula from source text to SVG in a few minutes." href="tutorials/first-formula/" />
+  <DocCard title="Use the CLI" description="Render SVG, PNG, PDF, Canvas commands, MathML and Scene files from one command." href="how-to/use-the-cli/" />
+  <DocCard title="Input formats" description="Compare TeX, Typst math, MathML Core, UnicodeMath and AST JSON." href="reference/input-formats/" />
+  <DocCard title="Embed in Rust" description="Register a font, lay out Math IR and render the resulting Scene." href="how-to/embed-in-rust/" />
+  <DocCard title="Examples" description="Runnable examples across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony." href="examples/" />
+  <DocCard title="Open Playground" description="Try TeX and Typst math in a standalone browser workspace without installing anything." href={`${import.meta.env.BASE_URL}playground/`} />
+</div>
 
-## What is in this prototype?
+## Reference at a glance
 
-The prototype checks the tool-first visual system, the documentation shell and the lazy browser editor.
-The full documentation migration follows the implementation plan.
+- [TeX subset](reference/tex-subset/) and [Typst math subset](reference/typst-math-subset/) document exactly what each frontend accepts.
+- [Errors and limits](reference/errors-and-limits/) lists stable frontend codes, diagnostics and resource limits.
+- [CLI reference](reference/cli/) and [agent surface](reference/agent-surface/) describe the scriptable interfaces.
+- [Scene format](reference/scene-format/) and [surfaces reference](reference/surfaces/) cover the data contracts between core and hosts.
+
+## How this documentation is organized
+
+- **Tutorials** walk through one complete task from start to finish.
+- **How-to guides** solve a specific integration or verification problem.
+- **Reference** lists exact flags, fields, schemas and error codes.
+- **Explanation** covers architecture, OpenType MATH layout, rendering targets and determinism.
+- **Contributing** keeps maintainer workflows, publishing and release recipes out of the user guides.

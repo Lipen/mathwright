@@ -41,7 +41,7 @@ const ogLocale = locale === "ru" ? "ru_RU" : "en_US";
     <script is:inline>
       (() => {
         try {
-          const saved = localStorage.getItem("mw-theme");
+          const saved = localStorage.getItem("starlight-theme");
           const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
           document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : system;
         } catch {

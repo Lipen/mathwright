@@ -1,0 +1,198 @@
+---
+title: "Examples"
+description: "Runnable examples across inputs, renders, inspection, metrics, debugging and host adapters."
+---
+
+Mathwright has one engine and many surfaces.
+This page maps the same operations to the CLI, Rust, C ABI, WASM, Node.js and OpenHarmony without hiding their differences.
+For interactive checks use the [Playground](/mathwright/playground/).
+
+## Pick a surface
+
+| Surface | Artifact | Best for | Guide |
+|---|---|---|---|
+| CLI | `mathwright` binary | Scripts, CI, debugging and batch jobs | [Use the CLI](../how-to/use-the-cli/) |
+| Rust | `mathwright` facade | Native applications and services | [Embed in Rust](../how-to/embed-in-rust/) |
+| C ABI | `mathwright-ffi` and `mathwright.h` | C, C++, JNI and FFI hosts | [Embed via C ABI](../how-to/embed-via-c-abi/) |
+| Browser WASM | npm `@mathwright/wasm` | Web pages and bundlers | [Render on the web](../how-to/render-on-the-web/) |
+| Node.js WASM | `mathwright-wasm` nodejs target | Server-side JavaScript without native binaries | [Node smoke](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
+| Node.js N-API | npm `@mathwright/core` and `mathwright` | Native Node.js, Electron and worker threads | [Publish npm](../contributing/publish-npm/) |
+| OpenHarmony | `mathwright-ohos` and HAR | ArkTS applications and PixelMap rendering | [Embed on OpenHarmony](../how-to/embed-on-openharmony/) |
+| Desktop | `mathwright-viewer` | Local preview and export experiments | [Use the desktop viewer](../how-to/use-desktop-viewer/) |
+
+Install npm packages with `npm install mathwright`, `npm install @mathwright/core` or `npm install @mathwright/wasm`.
+The npm publishing flow, trusted publishing and release order are documented in [Publish npm packages](../contributing/publish-npm/).
+
+## Math capabilities and explicit limits
+
+Supported inputs are TeX subset, Typst math subset, UnicodeMath subset, presentation MathML Core subset and AST JSON.
+Unknown fields and unsupported TeX or Typst constructs are hard errors with byte offsets and stable codes.
+Lossy MathML hints and UnicodeMath ASCII aliases are reported as explicit `Loss` warnings.
+OMML remains an on-demand planned input and is not part of the current support matrix.
+
+| Question | Answer |
+|---|---|
+| Which TeX constructs work | [Supported TeX subset](../reference/tex-subset/) |
+| Which TeX constructs fail | [Explicitly unsupported](../reference/tex-subset/#explicitly-unsupported) |
+| Which Typst math constructs work | [Supported Typst math subset](../reference/typst-math-subset/) |
+| Which input formats exist | [Input formats reference](../reference/input-formats/) |
+| Which loss classes exist | [Loss matrix](../reference/input-formats/#loss-matrix) |
+| Which limits apply | [Errors and limits](../reference/errors-and-limits/) |
+| Which error codes are stable | [Error contract](../reference/errors-and-limits/) |
+
+## Same formula through every operation
+
+The examples below use `\frac{a+b}{c}` and the bundled Latin Modern Math font.
+Each operation is deterministic for the same input, font and limits.
+
+### CLI
+
+```sh
+cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --svg out.svg --png out.png --pdf out.pdf --mathml out.mml
+cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --json
+cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
+cargo run -p mathwright-cli -- validate '\frac{a+b}{c}' --json
+cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' --json --section model,diagnostics --depth 2 --limit 20
+cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
+cargo run -p mathwright-cli -- hash '\frac{a+b}{c}' --display --artifact svg --json
+cargo run -p mathwright-cli -- verify --corpus --json
+cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
+cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --json
+cargo run -p mathwright-cli -- capabilities --json
+cargo run -p mathwright-cli -- golden --hash
+```
+
+`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` and `capabilities --json` use the `agent-response/1` envelope.
+`render --inspect` remains available for legacy inspection without rendering.
+`capabilities` without `--json` prints the raw `capabilities/1` document used by other hosts.
+`golden --hash` provides a deterministic Scene hash for regression checks.
+
+### Rust
+
+```rust
+use std::sync::Arc;
+use mathwright::{
+    Engine, InputFormat, LayoutOptions, ParseOptions, RenderOptions, SvgBackend, SvgOptions,
+    render_scene,
+};
+
+let mut engine = Engine::new();
+let font = engine.register_math_font(
+    "lm-math",
+    Arc::from(std::fs::read("fonts/latinmodern-math.otf")?),
+)?;
+engine.set_default_math_font(font)?;
+
+let parsed = engine.parse_input_text(
+    r"\frac{a+b}{c}",
+    InputFormat::Tex,
+    ParseOptions { display: true },
+)?;
+let inspected = engine.inspect_ir(&parsed.document, LayoutOptions { display: true })?;
+let measured = engine.measure_ir(&parsed.document, LayoutOptions { display: true })?;
+let output = engine.layout_ir(&parsed.document, LayoutOptions { display: true })?;
+let svg = render_scene(
+    &output.scene,
+    engine.fonts(),
+    SvgBackend::new(SvgOptions::default()),
+    &RenderOptions { px_per_em: 24.0, ..RenderOptions::default() },
+)?;
+let capabilities = engine.capabilities();
+```
+
+The parsed document is public Math IR.
+The virtual model and font metrics are available through `Inspection`.
+`Measurements` carries inline metrics and fingerprints.
+`Capabilities` is serializable as `capabilities/1` JSON.
+
+### Browser WASM
+
+```js
+import init, { MathwrightEngine } from "@mathwright/wasm";
+
+await init();
+const engine = new MathwrightEngine();
+const font = await fetch("fonts/latinmodern-math.otf").then((r) => r.arrayBuffer());
+engine.registerFont("lm-math", new Uint8Array(font));
+
+const opts = { display: true, format: "tex" };
+const svg = engine.renderSvg("\\frac{a+b}{c}", opts, 24);
+const commands = engine.sceneToCommands("\\frac{a+b}{c}", opts, 24);
+const parsed = engine.parse("\\frac{a+b}{c}", "tex", opts);
+const inspection = engine.inspect("\\frac{a+b}{c}", "tex", opts);
+const measurements = engine.measure("\\frac{a+b}{c}", "tex", opts);
+const validation = engine.validate("\\frac{a+b}{c}", "tex");
+const capabilities = engine.capabilities();
+```
+
+Render methods accept an optional `format` field in the options object.
+The default format is `tex`.
+The `parse`, `inspect`, `measure` and `validate` methods take the format explicitly.
+See [Render on the web](../how-to/render-on-the-web/) for the full method list.
+
+### C ABI
+
+```c
+uint8_t *capabilities = NULL;
+size_t capabilities_len = 0;
+mw_engine_capabilities_json(engine, &capabilities, &capabilities_len);
+mw_buf_free(capabilities, capabilities_len);
+
+uint8_t *inspection = NULL;
+size_t inspection_len = 0;
+const char *tex = "\\frac{a+b}{c}";
+mw_engine_inspect_json(
+    engine, "tex", (const uint8_t *)tex, strlen(tex), 1,
+    &inspection, &inspection_len);
+mw_buf_free(inspection, inspection_len);
+```
+
+`mw_engine_parse_json`, `mw_engine_measure_json` and `mw_engine_validate_json` use the same owned-buffer contract.
+Every FFI entry point catches panics and reports `MW_ERR_INTERNAL`.
+See [Embed via C ABI](../how-to/embed-via-c-abi/) and the [C API reference](../reference/c-api/).
+
+### OpenHarmony
+
+```ts
+const engine = new MathwrightEngine({ cacheEntries: 16 });
+engine.registerFont("lm-math", fontBytes);
+const capabilities = JSON.parse(engine.capabilitiesJson());
+const inspections = JSON.parse(engine.inspectJson("\\frac{a+b}{c}", "tex", { display: true }));
+const validation = JSON.parse(engine.validateJson("\\frac{", "tex"));
+```
+
+Async RGBA rendering keeps the ArkUI thread free.
+Errors are decoded with `parseMathwrightError` into `{ code, offset?, message }`.
+See [Embed on OpenHarmony](../how-to/embed-on-openharmony/) and [Platform adapters](../explanation/platform-adapters/).
+
+## Metrics, debugging and agents
+
+### Metrics without rendering
+
+Use `inspect` or `measure` to get geometry without loading a render backend.
+`Inspection` includes Math IR, virtual model blocks, font metrics, coverage and diagnostics.
+`Measurements` includes explicit `units`, width, ascent, descent, height, baseline, ink bounds, layout version and layout fingerprint.
+`measure --size 24` adds a `pixels` object with `units: "px"` and scaled geometry.
+
+### Debugging a failure
+
+A failure returns a structured diagnostic instead of a human-only string.
+
+| Failure | Where to look |
+|---|---|
+| TeX syntax or unsupported command | `code`, `stage`, `span`, `message` in envelope `diagnostics` |
+| Format schema or unknown field | `code`, `path`, `format` in `MathwrightError::Frontend` or diagnostic `details` |
+| Limit exceeded | `limit_name`, `limit`, `actual` in diagnostic `details` |
+| Missing glyph | `font`, `glyph`, `context` and `required_capability` in diagnostic `details` |
+| Validation only | `ValidationReport` with `valid` and diagnostics |
+
+`capabilities` reports all active limits and schema versions.
+Add `--format auto` only when automatic detection is acceptable because ambiguous input returns `auto_format_ambiguous`.
+
+### Agent-ready workflow
+
+Every operation accepts `--json` and returns one `agent-response/1` envelope with `ok`, `result`, `diagnostics`, `artifacts` and `engine`.
+An agent can parse, validate, inspect, measure, render, hash and verify without interactive questions.
+`verify` checks a file or the full corpus for expected errors and deterministic output.
+`mathwright-mcp` is a thin stdio MCP host over the same operations and schemas.
+See [Use Mathwright from agents](../how-to/use-mathwright-from-agents/) and the [agent surface reference](../reference/agent-surface/).

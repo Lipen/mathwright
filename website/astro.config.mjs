@@ -24,6 +24,12 @@ export default defineConfig({
         root: { label: "English", lang: "en" },
         ru: { label: "Русский", lang: "ru" },
       },
+      components: {
+        ThemeSelect: "./src/components/docs/ThemeSelect.astro",
+        LanguageSelect: "./src/components/docs/LanguageSelect.astro",
+        SocialIcons: "./src/components/docs/SocialIcons.astro",
+        Pagination: "./src/components/docs/Pagination.astro",
+      },
       sidebar: [
         {
           label: "Start here",
@@ -40,18 +46,189 @@ export default defineConfig({
               slug: "docs/tutorials/first-formula",
             },
             {
+              label: "Examples",
+              translations: { ru: "Примеры" },
+              slug: "docs/examples",
+            },
+            {
+              label: "Playground",
+              translations: { ru: "Playground" },
+              slug: "docs/playground",
+            },
+          ],
+        },
+        {
+          label: "How-to",
+          translations: { ru: "Руководства" },
+          collapsed: true,
+          items: [
+            {
+              label: "Use the CLI",
+              translations: { ru: "Использовать CLI" },
+              slug: "docs/how-to/use-the-cli",
+            },
+            {
+              label: "Use from agents",
+              translations: { ru: "Использовать из агентов" },
+              slug: "docs/how-to/use-mathwright-from-agents",
+            },
+            {
+              label: "Embed in Rust",
+              translations: { ru: "Встроить в Rust" },
+              slug: "docs/how-to/embed-in-rust",
+            },
+            {
+              label: "Embed via C ABI",
+              translations: { ru: "Встроить через C ABI" },
+              slug: "docs/how-to/embed-via-c-abi",
+            },
+            {
+              label: "Render on the web",
+              translations: { ru: "Работа в браузере" },
+              slug: "docs/how-to/render-on-the-web",
+            },
+            {
+              label: "Embed on OpenHarmony",
+              translations: { ru: "Встроить в OpenHarmony" },
+              slug: "docs/how-to/embed-on-openharmony",
+            },
+            {
+              label: "Export PDF",
+              translations: { ru: "Экспорт в PDF" },
+              slug: "docs/how-to/export-pdf",
+            },
+            {
+              label: "Desktop viewer",
+              translations: { ru: "Настольный просмотрщик" },
+              slug: "docs/how-to/use-desktop-viewer",
+            },
+            {
+              label: "Verify font subsets",
+              translations: { ru: "Проверка подмножеств шрифта" },
+              slug: "docs/how-to/verify-font-subsets",
+            },
+            {
+              label: "Verify rendering",
+              translations: { ru: "Проверка рендеринга" },
+              slug: "docs/how-to/verify-rendering",
+            },
+          ],
+        },
+        {
+          label: "Reference",
+          translations: { ru: "Справочник" },
+          collapsed: true,
+          items: [
+            {
               label: "Input formats",
               translations: { ru: "Входные форматы" },
               slug: "docs/reference/input-formats",
             },
+            {
+              label: "TeX subset",
+              translations: { ru: "Подмножество TeX" },
+              slug: "docs/reference/tex-subset",
+            },
+            {
+              label: "Typst math subset",
+              translations: { ru: "Подмножество Typst math" },
+              slug: "docs/reference/typst-math-subset",
+            },
+            {
+              label: "CLI",
+              translations: { ru: "CLI" },
+              slug: "docs/reference/cli",
+            },
+            {
+              label: "Agent surface",
+              translations: { ru: "Интерфейс для агентов" },
+              slug: "docs/reference/agent-surface",
+            },
+            {
+              label: "Scene format",
+              translations: { ru: "Формат Scene" },
+              slug: "docs/reference/scene-format",
+            },
+            {
+              label: "Errors and limits",
+              translations: { ru: "Ошибки и лимиты" },
+              slug: "docs/reference/errors-and-limits",
+            },
+            {
+              label: "API and adapters",
+              translations: { ru: "API и адаптеры" },
+              slug: "docs/reference/surfaces",
+            },
+            {
+              label: "C API",
+              translations: { ru: "C API" },
+              slug: "docs/reference/c-api",
+            },
+            {
+              label: "JSON schemas",
+              translations: { ru: "JSON-схемы" },
+              slug: "docs/reference/schemas",
+            },
           ],
         },
-      ],
-      social: [
         {
-          icon: "github",
-          label: "GitHub",
-          href: "https://github.com/Lipen/mathwright",
+          label: "Explanation",
+          translations: { ru: "Устройство" },
+          collapsed: true,
+          items: [
+            {
+              label: "Architecture",
+              translations: { ru: "Архитектура" },
+              slug: "docs/explanation/architecture",
+            },
+            {
+              label: "Math fonts and layout",
+              translations: { ru: "Шрифты и вёрстка" },
+              slug: "docs/explanation/math-fonts-and-layout",
+            },
+            {
+              label: "Rendering targets",
+              translations: { ru: "Цели рендеринга" },
+              slug: "docs/explanation/rendering-targets",
+            },
+            {
+              label: "Platform adapters",
+              translations: { ru: "Платформенные адаптеры" },
+              slug: "docs/explanation/platform-adapters",
+            },
+            {
+              label: "Determinism and performance",
+              translations: { ru: "Детерминизм и производительность" },
+              slug: "docs/explanation/determinism-and-performance",
+            },
+          ],
+        },
+        {
+          label: "Contributing",
+          translations: { ru: "Сопровождение" },
+          collapsed: true,
+          items: [
+            {
+              label: "Publish crates",
+              translations: { ru: "Публикация крейтов" },
+              slug: "docs/contributing/publish-crates",
+            },
+            {
+              label: "Publish npm",
+              translations: { ru: "Публикация npm-пакетов" },
+              slug: "docs/contributing/publish-npm",
+            },
+            {
+              label: "Publish the site",
+              translations: { ru: "Публикация сайта" },
+              slug: "docs/contributing/publish-the-site",
+            },
+            {
+              label: "Just recipes",
+              translations: { ru: "Рецепты Just" },
+              slug: "docs/contributing/just-recipes",
+            },
+          ],
         },
       ],
       customCss: ["./src/styles/global.css"],

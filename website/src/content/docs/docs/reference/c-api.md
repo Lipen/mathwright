@@ -1,0 +1,87 @@
+---
+title: "C API reference"
+description: "The C API lives in crates/mathwright-ffi and is declared in the generated header include/mathwright.h."
+---
+
+The C API lives in `crates/mathwright-ffi` and is declared in the generated header `include/mathwright.h`.
+The library builds both `cdylib` and `staticlib` targets.
+
+## Constants
+
+| Name | Value | Meaning |
+|---|---|---|
+| `MW_ABI_VERSION` | `1` | Current C ABI version |
+| `MW_LAYOUT_DISPLAY` | `1` | Layout flag enabling display style |
+
+## Status codes
+
+| Name | Value | Meaning |
+|---|---|---|
+| `MW_OK` | 0 | Success |
+| `MW_ERR_INVALID_ARGUMENT` | 1 | Invalid pointer or option value |
+| `MW_ERR_PARSE` | 2 | TeX syntax error |
+| `MW_ERR_UNSUPPORTED` | 3 | Unsupported TeX command or environment |
+| `MW_ERR_MISSING_GLYPH` | 4 | Missing math glyph in the registered font |
+| `MW_ERR_FONT` | 5 | Font registration or table error |
+| `MW_ERR_RESOURCE_LIMIT` | 6 | Resource limit exceeded |
+| `MW_ERR_SCENE` | 7 | Scene serialization or validation error |
+| `MW_ERR_RENDER` | 8 | Rendering error |
+| `MW_ERR_INTERNAL` | 9 | Internal error or caught panic |
+| `MW_ERR_IR` | 10 | Math IR validation or conversion error |
+| `MW_ERR_FRONTEND` | 11 | Input frontend format or schema error |
+
+## Types
+
+| Type | Kind | Notes |
+|---|---|---|
+| `mw_engine_t` | Opaque handle | Created by `mw_engine_create` and destroyed by `mw_engine_destroy` |
+| `mw_scene_t` | Opaque read-only handle | Created by layout or deserialization and destroyed by `mw_scene_destroy` |
+| `mw_engine_options_t` | Append-only struct | Fields `struct_size`, `abi_version`, `max_cache_entries` |
+| `mw_layout_options_t` | Append-only struct | Fields `struct_size`, `flags` |
+| `mw_render_options_t` | Append-only struct | Fields `struct_size`, `px_per_em`, `rgba_color` as `0xRRGGBBAA` |
+
+Every option struct starts with its byte size in `struct_size`.
+Fields beyond `struct_size` are ignored for forward compatibility.
+`abi_version = 0` accepts the current ABI version.
+
+## Functions
+
+| Function | Purpose |
+|---|---|
+| `mw_engine_create` | Create an engine handle, or return NULL on invalid options |
+| `mw_engine_destroy` | Destroy an engine handle |
+| `mw_engine_register_font` | Copy font bytes, register a math font and write its id |
+| `mw_engine_set_default_math_font` | Select the default math font by id |
+| `mw_engine_layout` | Lay out TeX into an owned `mw_scene_t` |
+| `mw_scene_destroy` | Destroy a Scene handle |
+| `mw_scene_metrics` | Write width, ascent and descent in `em` |
+| `mw_scene_item_count` | Write the number of paint items |
+| `mw_scene_serialize` | Serialize as postcard format 0 or JSON format 1 |
+| `mw_scene_deserialize` | Deserialize postcard or JSON using the engine fonts |
+| `mw_scene_to_commands` | Write JSON draw commands for Canvas or Path2D hosts |
+| `mw_render_svg` | Render to a NUL-terminated SVG string |
+| `mw_render_rgba` | Render to straight RGBA bytes with width and height outputs |
+| `mw_buf_free` | Free an engine-owned buffer with its matching length |
+| `mw_last_error` | Return the thread-local error message |
+| `mw_abi_version` | Return the numeric ABI version |
+| `mw_version_string` | Return the static package version string |
+
+Passing NULL where a pointer is required returns `MW_ERR_INVALID_ARGUMENT` unless the options pointer is explicitly optional.
+Every entry point catches Rust panics and converts them to `MW_ERR_INTERNAL`.
+
+## Memory ownership
+
+Font bytes passed to `mw_engine_register_font` are copied during the call and may be freed by the caller afterwards.
+Scenes are owned by the caller and must be released with `mw_scene_destroy`.
+Arrays returned through `uint8_t **out` or `char **out` are released with `mw_buf_free`.
+Pass the exact returned length for byte buffers and `strlen(svg) + 1` for NUL-terminated SVG strings.
+
+## Threading
+
+`mw_engine_t` serializes internal access and may be shared across threads.
+`mw_scene_t` is immutable after creation and can be rendered from several threads.
+`mw_last_error()` is thread-local and remains valid until the next FFI call on that thread.
+
+## Example
+
+See [the C ABI guide](../../how-to/embed-via-c-abi/) for a complete compile and run example.

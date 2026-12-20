@@ -1,0 +1,28 @@
+---
+interface Props {
+  locale: "en" | "ru";
+  enHref: string;
+  ruHref: string;
+  label?: string;
+}
+
+const { locale, enHref, ruHref, label } = Astro.props;
+const ariaLabel = label ?? (locale === "ru" ? "Язык" : "Language");
+---
+
+<nav class="mw-lang-tabs" aria-label={ariaLabel}>
+  <a
+    href={enHref}
+    hreflang="en"
+    lang="en"
+    title="English"
+    aria-current={locale === "en" ? "page" : undefined}>EN</a
+  >
+  <a
+    href={ruHref}
+    hreflang="ru"
+    lang="ru"
+    title="Русский"
+    aria-current={locale === "ru" ? "page" : undefined}>RU</a
+  >
+</nav>

@@ -1,0 +1,19 @@
+---
+title: Playground
+description: Open the standalone Mathwright Playground for interactive TeX and Typst math rendering in the browser.
+---
+
+import DocCard from "../../../components/docs/DocCard.astro";
+
+The Playground runs the same WebAssembly engine and fonts as the documentation, but in a full standalone workspace without the docs shell.
+
+<div class="mw-doc-grid">
+  <DocCard title="Open Playground" description="Edit TeX or Typst math, inspect the Scene, switch render tabs and export SVG, PNG or PDF." href={`${import.meta.env.BASE_URL}playground/`} />
+</div>
+
+## What is inside
+
+- Live editor for TeX, Typst math, UnicodeMath, MathML and AST JSON.
+- Render views for SVG, Canvas, PNG and MathML.
+- Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports panels.
+- Grouped examples with live previews.

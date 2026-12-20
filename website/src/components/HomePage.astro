@@ -29,7 +29,6 @@ const defaults = {
 
 const copy = ru
   ? {
-      altHref: `${base}`,
       kicker: "Движок для математики на Rust · TeX · Typst · OpenType MATH",
       heroTitle: "Наберите формулу один раз.",
       heroEm: "Отрисуйте её где угодно.",
@@ -144,7 +143,6 @@ const copy = ru
       footerLicense: "MIT OR Apache-2.0",
     }
   : {
-      altHref: `${base}ru/`,
       kicker: "Rust math engine · TeX · Typst · OpenType MATH",
       heroTitle: "Typeset once.",
       heroEm: "Render anywhere.",
@@ -265,7 +263,7 @@ const specimenHref = (source: string) =>
   `${playgroundHref}?format=tex&source=${encodeURIComponent(source)}`;
 ---
 
-<SiteHeader locale={locale} base={base} altHref={copy.altHref} />
+<SiteHeader locale={locale} base={base} />
 
 <main id="main">
   <section class="mw-hero">

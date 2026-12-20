@@ -1,19 +1,21 @@
 ---
 import BrandMark from "./BrandMark.astro";
+import GitHubLink from "./site/GitHubLink.astro";
+import LanguageTabs from "./site/LanguageTabs.astro";
+import ThemeToggle from "./site/ThemeToggle.astro";
 
 interface Props {
   locale: "en" | "ru";
   base: string;
-  altHref: string;
 }
 
-const { locale, base, altHref } = Astro.props;
+const { locale, base } = Astro.props;
 const ru = locale === "ru";
 const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
 const playgroundHref = `${base}playground/`;
 const labels = ru
-  ? { docs: "Документация", examples: "Примеры", playground: "Playground", skip: "Перейти к содержанию", theme: "Переключить тему", github: "GitHub", lang: "EN", langTitle: "English" }
-  : { docs: "Docs", examples: "Examples", playground: "Playground", skip: "Skip to content", theme: "Toggle color theme", github: "GitHub", lang: "RU", langTitle: "Русский" };
+  ? { docs: "Документация", examples: "Примеры", playground: "Playground", skip: "Перейти к содержанию" }
+  : { docs: "Docs", examples: "Examples", playground: "Playground", skip: "Skip to content" };
 ---
 
 <a class="mw-skip" href="#main">{labels.skip}</a>
@@ -29,35 +31,9 @@ const labels = ru
       <a href={playgroundHref}>{labels.playground}</a>
     </nav>
     <div class="mw-tools">
-      <a class="mw-lang" href={altHref} hreflang={ru ? "en" : "ru"} lang={ru ? "en" : "ru"} title={labels.langTitle}>{labels.lang}</a>
-      <button class="mw-theme" type="button" data-theme-toggle aria-label={labels.theme} title={labels.theme}>
-        <svg class="mw-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"></path>
-        </svg>
-        <svg class="mw-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3.7"></circle>
-          <path d="M12 2.5V5M12 19V21.5M2.5 12H5M19 12H21.5M5.3 5.3L7 7M17 17L18.7 18.7M18.7 5.3L17 7M7 17L5.3 18.7"></path>
-        </svg>
-      </button>
-      <a class="mw-lang" href="https://github.com/Lipen/mathwright" target="_blank" rel="noopener" aria-label={ru ? "Репозиторий на GitHub" : "GitHub repository"}>GH<span aria-hidden="true"> ↗</span></a>
+      <LanguageTabs locale={locale} enHref={base} ruHref={`${base}ru/`} />
+      <ThemeToggle />
+      <GitHubLink locale={locale} />
     </div>
   </div>
 </header>
-
-<script>
-  document.querySelectorAll<HTMLElement>("[data-theme-toggle]").forEach((button) => {
-    if (button.dataset.bound === "1") return;
-    button.dataset.bound = "1";
-    button.addEventListener("click", () => {
-      const root = document.documentElement;
-      const current = root.dataset.theme === "dark" ? "dark" : "light";
-      const next = current === "dark" ? "light" : "dark";
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem("mw-theme", next);
-      } catch {
-        // Storage can be disabled by privacy settings.
-      }
-    });
-  });
-</script>
