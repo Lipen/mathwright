@@ -109,11 +109,13 @@ Fuzz targets must never panic and must return structured errors for invalid inpu
 ## Check the documentation site
 
 ```sh
-just docs-check
+cd website
+npm run check
+npm run build
 ```
 
-The command runs Zensical with strict mode, writes the static site into `site/` and validates every internal link and asset.
-Open the site locally with `just docs-serve`, which binds a free loopback port.
+Astro validates the sources, stages local Playground and formula assets and writes the static site into `website/dist/`.
+Open the site locally with `npm run dev`, which binds a free loopback port and stages assets before starting Astro.
 
 ## Check the C ABI smoke
 

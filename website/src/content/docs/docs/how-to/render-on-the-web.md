@@ -183,4 +183,4 @@ The playground fetches Latin Modern Math and STIX Two Math from the staged `font
 It exposes five input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
 The Examples dialog previews grouped samples, the Canvas supports pan, zoom and ink colors, MathML and JSON outputs select and copy, and PDF downloads on demand.
 Every view and action is backed by the same WASM engine.
-The documentation build stages the identical playground into `docs/assets/playground/`.
+The Astro documentation build stages the identical playground into `website/public/playground/` through `website/scripts/stage-local.mjs`.

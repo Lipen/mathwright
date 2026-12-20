@@ -1,11 +1,14 @@
 ---
 title: "How to publish the documentation site"
-description: "The documentation site is built with Zensical and published to GitHub Pages by the deploy job in .github/workflows/ci.yml."
+description: "Build the Astro documentation site locally and publish the static output to GitHub Pages."
 ---
 
-The documentation site is built with Zensical and published to GitHub Pages by the `deploy` job in `.github/workflows/ci.yml`.
-The job runs on pushes to `master` and on manual `workflow_dispatch` runs from `master`, and only after all CI jobs pass.
-Pull request runs execute the CI jobs without the `deploy` job.
+The documentation site lives in `website/` and is built with Astro and Starlight.
+`website/scripts/stage-local.mjs` stages the Playground, fonts and formula assets into `website/public/` before dev and build.
+`npm run build` writes the static site, Pagefind search index and sitemap into `website/dist/`.
+
+CI and Justfile migration to this build is pending visual review.
+Until that switch lands, the existing `.github/workflows/ci.yml` deploy job still publishes the legacy Zensical site.
 
 ## One-time repository setup
 
@@ -15,67 +18,48 @@ The workflow uses the `github-pages` environment and the built-in `GITHUB_TOKEN`
 
 ## Site URL and base path
 
-`zensical.toml` contains a default `site_url` of `https://lipen.github.io/mathwright/`.
-The deploy job rewrites `site_url` from `GITHUB_REPOSITORY` before building.
-It produces `https://<owner>.github.io/<repo>/` for project sites and `https://<owner>.github.io/` for the special `<owner>.github.io` repository.
-Update the local default when the repository moves or gets a custom domain.
-
-Zensical emits relative links between pages and assets.
-The 404 page uses the project base path from `site_url`, so it finds assets when GitHub Pages serves it from any depth.
-The sitemap uses absolute URLs from the same `site_url`.
+`website/astro.config.mjs` reads `SITE_BASE`, defaulting to `/mathwright/`, and `SITE_URL`, defaulting to `https://lipen.github.io`.
+The built site uses that base path for pages, Playground assets and generated links.
+Update the defaults when the repository moves or gets a custom domain.
 
 ## Build and check locally
 
 ```sh
-just docs-check
+cd website
+npm ci
+npm run dev
 ```
 
-The recipe builds the WASM package, stages the browser playground into `docs/assets/playground/`, builds the site in strict mode into `site/` and runs `tools/check_site_links.py` over every HTML page.
-The link checker reads `site_url` to resolve root-relative links that include the project base path.
+`npm run dev` runs `predev` staging, binds `127.0.0.1`, chooses a free loopback port and prints the URL to open.
+Pass an explicit port with `npm run dev -- --port 8765` when you need a stable address.
 
 ```sh
-just docs-serve
+cd website
+npm run check
+npm run build
+npm run preview
 ```
 
-The serve recipe uses `dev_addr = "127.0.0.1:0"` and prints the selected loopback URL.
-Pass an explicit port with `just docs-serve 8765` when needed.
+`npm run check` validates Astro and TypeScript sources.
+`npm run build` stages local assets, builds every English and Russian route into `website/dist/` and generates the Pagefind search index.
+`npm run preview` serves the production build locally.
 
-## Deploy job steps
+## Target deploy job steps
 
-1. Wait for `lint`, `test`, `ffi`, `golden`, `pdf`, `docs`, `viewer`, `ohos`, `wasm`, `node` and `scene-hash`.
-2. Check out the repository and install `uv`.
-3. Download the `wasm-pkg` artifact produced by the `wasm` job into `crates/mathwright-wasm/pkg`.
-4. Stage the playground into `docs/assets/playground/` with `tools/stage_playground.sh`.
-5. Configure GitHub Pages with `actions/configure-pages`.
-6. Build the site with `uv run zensical build --clean --strict`.
-7. Check links with `uv run python tools/check_site_links.py site`.
-8. Upload the `site` directory with `actions/upload-pages-artifact`.
-9. Deploy with `actions/deploy-pages` inside the `github-pages` environment.
+Once the CI migration lands, the deploy job will:
 
-The deploy job uses the `pages` concurrency group with `cancel-in-progress: false` so deployments that reach GitHub Pages are serialized.
-The workflow-level `ci-${{ github.ref }}` group cancels superseded runs on the same ref, so rapid pushes keep only the latest run.
+1. Wait for the existing lint, test, FFI, golden, PDF, viewer, OHOS, WASM, Node and scene-hash jobs.
+2. Check out the repository and install Node.js 24.
+3. Download the `wasm-pkg` artifact produced by the WASM job into `crates/mathwright-wasm/pkg`.
+4. Run `npm ci` and `npm run build` inside `website/`.
+5. Upload `website/dist/` with `actions/upload-pages-artifact`.
+6. Deploy with `actions/deploy-pages` inside the `github-pages` environment.
 
-## Link checker
-
-```sh
-uv run python tools/check_site_links.py site
-```
-
-The checker scans every `*.html` file under the given directory.
-It resolves relative links against the page and root-relative links against the site root after stripping the configured base path.
-It ignores external URLs, fragment-only links and `mailto:`, `tel:`, `data:` and `javascript:` URLs.
-
-Point it at explicit files when needed.
-
-```sh
-uv run python tools/check_site_links.py site/index.html site/404.html
-```
+The `pages` concurrency group keeps deployments serialized, while the workflow-level concurrency group cancels superseded runs on the same ref.
 
 ## Manual deployment
 
 Use the `Run workflow` button on the GitHub Actions page with branch `master` to trigger CI and deployment on demand.
-The same workflow runs every check before the deploy job starts.
-
 The same trigger is available from the GitHub CLI.
 
 ```sh
@@ -90,7 +74,6 @@ gh run watch <run-id> --exit-status
 
 - A `Pages` deployment error means the repository Pages source is not set to `GitHub Actions`.
 - A skipped `deploy` job on a manual run means the selected ref is not `master`.
-- Broken root-relative links on a project site usually mean `site_url` is missing the repository base path.
-- A missing `index.html` in a directory link means the Markdown page was excluded or moved without updating navigation.
-- A missing `assets/playground/` page means the `docs` or `deploy` job did not download the `wasm-pkg` artifact before staging.
-- Local `just docs-check` failures should be fixed before pushing because the same command runs in CI.
+- Broken links on a project site usually mean the base path in `astro.config.mjs` does not match the repository path.
+- A missing Playground page means `website/public/playground/` was not staged before the build.
+- Search unavailable in development is expected: Pagefind indexes the static output during `npm run build`.
