@@ -5,97 +5,410 @@ interface Props {
 
 const { locale = "en" } = Astro.props;
 const ru = locale === "ru";
+const inputs = ["TeX", "Typst math", "MathML Core", "UnicodeMath", "AST JSON"];
 const text = ru
   ? {
-      region: "Конвейер рендеринга Mathwright",
-      title: "Конвейер рендеринга Mathwright",
-      desc: "Пять входных форматов сводятся к каноническому Math IR, затем вёрстка по OpenType MATH строит виртуальную модель и Scene в единицах em, а пять целей рендеринга используют эту Scene.",
-      inputsLabel: "01 / ВХОД",
-      inputsNote: "5 ФРОНТЕНДОВ · 1 КОНТРАКТ",
-      irLabel: "02 / КАНОНИЧЕСКИЙ IR",
-      irNodes: "СЕМАНТИЧЕСКИЕ УЗЛЫ",
-      irDiagnostics: "ДИАГНОСТИКА",
-      irSpans: "ИСХОДНЫЕ ДИАПАЗОНЫ",
-      irLosses: "ОТЧЁТ О ПОТЕРЯХ",
-      layoutLabel: "03 / ВЁРСТКА",
-      layoutRules: "ОСЬ + ЛИНЕЙКИ",
-      layoutVariants: "ВАРИАНТЫ + СБОРКИ",
-      layoutModel: "ВИРТУАЛЬНАЯ МОДЕЛЬ",
-      layoutScene: "ЕДИНИЦЫ EM · ДЕТЕРМИНИРОВАННО",
-      outputsLabel: "04 / ВЫВОД",
-      outputsNote: "ОДНА SCENE · НОЛЬ РАСХОЖДЕНИЙ",
-      outputs: ["SVG", "PDF", "PNG", "Команды Canvas", "MathML Core"],
+      region: "Поток данных архитектуры Mathwright",
+      legendLeft: "Поток данных",
+      legendRight: "Семантический IR → Scene → отрисовка",
+      s1Eyebrow: "01 / Вход",
+      s1Title: "Одна формула, пять фронтендов",
+      s1Note: "Каждый формат реализует общий контракт Frontend.",
+      s2Eyebrow: "02 / Семантика",
+      s2Title: "Канонический Math IR",
+      s2Code: "MathIrDocument",
+      s2Facts: [
+        "Типизированные семантические узлы",
+        "Байтовые диапазоны и диагностика",
+        "Явный отчёт о потерях",
+      ],
+      s2Note: "Ни шрифтов, ни вёрстки, ни пикселей.",
+      s3Eyebrow: "03 / Геометрия",
+      s3Title: "Вёрстка и OpenType MATH",
+      s3Code: "mathwright-core",
+      s3Facts: [
+        "Ось, линейки и масштаб скриптов",
+        "Варианты и сборки глифов",
+        "Виртуальная модель и метрики",
+      ],
+      s3SceneTitle: "Scene",
+      s3SceneMeta: "единицы em · id глифов · линейки · контуры",
+      s3Note: "Чистая функция от IR, display-режима, отпечатка шрифта и LAYOUT_VERSION.",
+      s4Eyebrow: "04 / Отрисовка",
+      s4Title: "Одна Scene для всех целей",
+      s4Outputs: ["SVG", "PDF", "PNG", "Команды Canvas"],
+      s4Note: "Бэкенды только рисуют Scene и не запускают вёрстку заново.",
+      branch1Tag: "Ветка IR",
+      branch1Title: "MathML Core",
+      branch1Body: "Строится напрямую из MathIrDocument, а не из Scene.",
+      branch2Tag: "Ветка Scene",
+      branch2Title: "postcard / JSON",
+      branch2Body: "Сериализуется один раз для кешей, тестов и рендеринга на других устройствах.",
     }
   : {
-      region: "Mathwright rendering pipeline",
-      title: "Mathwright rendering pipeline",
-      desc: "Five input formats lower to canonical Math IR, then OpenType MATH layout builds a virtual model and Scene in em units, and five output targets render from that Scene.",
-      inputsLabel: "01 / INPUTS",
-      inputsNote: "5 FRONTENDS · 1 CONTRACT",
-      irLabel: "02 / CANONICAL IR",
-      irNodes: "SEMANTIC NODES",
-      irDiagnostics: "DIAGNOSTICS",
-      irSpans: "SOURCE SPANS",
-      irLosses: "LOSS REPORT",
-      layoutLabel: "03 / LAYOUT",
-      layoutRules: "AXIS + RULES",
-      layoutVariants: "VARIANTS + ASSEMBLIES",
-      layoutModel: "VIRTUAL MODEL",
-      layoutScene: "EM UNITS · DETERMINISTIC",
-      outputsLabel: "04 / OUTPUTS",
-      outputsNote: "ONE SCENE · ZERO DRIFT",
-      outputs: ["SVG", "PDF", "PNG", "Canvas commands", "MathML Core"],
+      region: "Mathwright architecture data flow",
+      legendLeft: "Data flow",
+      legendRight: "Semantic IR → Scene → paint",
+      s1Eyebrow: "01 / Input",
+      s1Title: "One expression, five frontends",
+      s1Note: "Every format implements the same Frontend contract.",
+      s2Eyebrow: "02 / Semantics",
+      s2Title: "Canonical Math IR",
+      s2Code: "MathIrDocument",
+      s2Facts: [
+        "Typed semantic nodes",
+        "Byte spans and diagnostics",
+        "Explicit loss report",
+      ],
+      s2Note: "No fonts, no layout and no pixels.",
+      s3Eyebrow: "03 / Geometry",
+      s3Title: "Layout + OpenType MATH",
+      s3Code: "mathwright-core",
+      s3Facts: [
+        "Axis, rules and script scale",
+        "Glyph variants and assemblies",
+        "Virtual model and metrics",
+      ],
+      s3SceneTitle: "Scene",
+      s3SceneMeta: "em units · glyph ids · rules · paths",
+      s3Note: "Pure function of IR, display mode, font fingerprint and LAYOUT_VERSION.",
+      s4Eyebrow: "04 / Paint",
+      s4Title: "One Scene, every target",
+      s4Outputs: ["SVG", "PDF", "PNG", "Canvas commands"],
+      s4Note: "Backends only paint the Scene and never re-run layout.",
+      branch1Tag: "IR branch",
+      branch1Title: "MathML Core",
+      branch1Body: "Emitted directly from MathIrDocument, not from Scene.",
+      branch2Tag: "Scene branch",
+      branch2Title: "postcard / JSON",
+      branch2Body: "Serialized once for caches, tests and cross-device rendering.",
     };
-const inputs = ["TeX", "Typst math", "MathML Core", "UnicodeMath", "AST JSON"];
 ---
 
-<div class="mw-pipeline-scroll" role="region" aria-label={text.region} tabindex="0">
-  <svg class="mw-pipeline" viewBox="0 0 1120 330" role="img" aria-labelledby="mw-pipe-title mw-pipe-desc" xmlns="http://www.w3.org/2000/svg">
-    <title id="mw-pipe-title">{text.title}</title>
-    <desc id="mw-pipe-desc">{text.desc}</desc>
+<div class="mw-flow-wrap" role="group" aria-label={text.region}>
+  <div class="mw-flow-top" aria-hidden="true">
+    <span>{text.legendLeft}</span>
+    <span>{text.legendRight}</span>
+  </div>
 
-    <text class="mono red-text" x="24" y="50">{text.inputsLabel}</text>
-    <rect class="box" x="24" y="70" width="202" height="188"></rect>
-    {inputs.map((label, index) => (
-      <text x="42" y={104 + index * 28}>{label}</text>
-    ))}
-    <line class="line" x1="40" y1="206" x2="210" y2="206"></line>
-    <text class="mono" x="40" y="232">{text.inputsNote}</text>
+  <ol class="mw-flow">
+    <li class="mw-flow__stage">
+      <div class="mw-flow__stage-head">
+        <span class="mw-flow__eyebrow">{text.s1Eyebrow}</span>
+      </div>
+      <div class="mw-flow__title">{text.s1Title}</div>
+      <ul class="mw-flow__chips">
+        {inputs.map((input) => <li>{input}</li>)}
+      </ul>
+      <p class="mw-flow__note">{text.s1Note}</p>
+    </li>
 
-    <path class="line" d="M226 164H270"></path>
-    <path class="line" d="M262 156L274 164L262 172"></path>
+    <li class="mw-flow__stage">
+      <div class="mw-flow__stage-head">
+        <span class="mw-flow__eyebrow">{text.s2Eyebrow}</span>
+      </div>
+      <div class="mw-flow__title">{text.s2Title}</div>
+      <code class="mw-flow__code">{text.s2Code}</code>
+      <ul class="mw-flow__facts">
+        {text.s2Facts.map((fact) => <li>{fact}</li>)}
+      </ul>
+      <p class="mw-flow__note">{text.s2Note}</p>
+    </li>
 
-    <text class="mono red-text" x="286" y="62">{text.irLabel}</text>
-    <rect class="box" x="286" y="82" width="188" height="176"></rect>
-    <text class="title" x="304" y="120">MathIrDocument</text>
-    <text class="mono" x="304" y="150">{text.irNodes}</text>
-    <text class="mono" x="304" y="172">{text.irDiagnostics}</text>
-    <text class="mono" x="304" y="194">{text.irSpans}</text>
-    <text class="mono" x="304" y="216">{text.irLosses}</text>
-    <line class="line-red" x1="304" y1="236" x2="454" y2="236"></line>
+    <li class="mw-flow__stage">
+      <div class="mw-flow__stage-head">
+        <span class="mw-flow__eyebrow">{text.s3Eyebrow}</span>
+      </div>
+      <div class="mw-flow__title">{text.s3Title}</div>
+      <code class="mw-flow__code">{text.s3Code}</code>
+      <ul class="mw-flow__facts">
+        {text.s3Facts.map((fact) => <li>{fact}</li>)}
+      </ul>
+      <div class="mw-flow__scene">
+        <strong>{text.s3SceneTitle}</strong>
+        <span>{text.s3SceneMeta}</span>
+      </div>
+      <p class="mw-flow__note">{text.s3Note}</p>
+    </li>
 
-    <path class="line" d="M474 164H518"></path>
-    <path class="line" d="M510 156L522 164L510 172"></path>
+    <li class="mw-flow__stage">
+      <div class="mw-flow__stage-head">
+        <span class="mw-flow__eyebrow">{text.s4Eyebrow}</span>
+      </div>
+      <div class="mw-flow__title">{text.s4Title}</div>
+      <div class="mw-flow__outputs">
+        {text.s4Outputs.map((output) => <span>{output}</span>)}
+      </div>
+      <p class="mw-flow__note">{text.s4Note}</p>
+    </li>
+  </ol>
 
-    <text class="mono red-text" x="536" y="44">{text.layoutLabel}</text>
-    <rect class="box" x="536" y="64" width="236" height="214"></rect>
-    <text class="title" x="554" y="102">OpenType MATH</text>
-    <text class="mono" x="554" y="130">{text.layoutRules}</text>
-    <text class="mono" x="554" y="152">{text.layoutVariants}</text>
-    <text class="mono" x="554" y="174">{text.layoutModel}</text>
-    <rect class="box-dark" x="554" y="194" width="200" height="62"></rect>
-    <text class="title on-dark" x="568" y="220">Scene</text>
-    <text class="on-dark-muted" x="568" y="240">{text.layoutScene}</text>
-
-    <path class="line" d="M772 164H804"></path>
-    <path class="line" d="M796 156L808 164L796 172"></path>
-
-    <text class="mono red-text" x="828" y="44">{text.outputsLabel}</text>
-    <rect class="box" x="828" y="64" width="268" height="214"></rect>
-    {text.outputs.map((label, index) => (
-      <text x="848" y={102 + index * 30}>{label}</text>
-    ))}
-    <line class="line" x1="846" y1="242" x2="1078" y2="242"></line>
-    <text class="mono" x="846" y="264">{text.outputsNote}</text>
-  </svg>
+  <div class="mw-flow__branches">
+    <div class="mw-flow__branch">
+      <span class="mw-flow__branch-tag">{text.branch1Tag}</span>
+      <strong>{text.branch1Title}</strong>
+      <span>{text.branch1Body}</span>
+    </div>
+    <div class="mw-flow__branch">
+      <span class="mw-flow__branch-tag">{text.branch2Tag}</span>
+      <strong>{text.branch2Title}</strong>
+      <span>{text.branch2Body}</span>
+    </div>
+  </div>
 </div>
+
+<style>
+  .mw-flow-wrap {
+    container: mw-flow / inline-size;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mw-flow-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 18px;
+    margin-bottom: 18px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .mw-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 26px;
+    align-items: stretch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mw-flow__stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel-2);
+  }
+
+  .mw-flow__stage + .mw-flow__stage::before {
+    position: absolute;
+    top: 50%;
+    left: -19px;
+    width: 8px;
+    height: 8px;
+    border-right: 1.6px solid var(--accent);
+    border-bottom: 1.6px solid var(--accent);
+    content: "";
+    transform: translateY(-50%) rotate(-45deg);
+  }
+
+  .mw-flow__stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .mw-flow__eyebrow {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .mw-flow__title {
+    margin-bottom: 12px;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.3;
+  }
+
+  .mw-flow__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mw-flow__chips li,
+  .mw-flow__outputs span {
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .mw-flow__code {
+    display: block;
+    margin-bottom: 12px;
+    padding: 8px 9px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .mw-flow__facts {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .mw-flow__facts li {
+    position: relative;
+    padding-left: 12px;
+  }
+
+  .mw-flow__facts li::before {
+    position: absolute;
+    top: 0.55em;
+    left: 0;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    content: "";
+  }
+
+  .mw-flow__scene {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: auto;
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    margin-bottom: 12px;
+  }
+
+  .mw-flow__scene strong {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    line-height: 1.2;
+  }
+
+  .mw-flow__scene span {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    line-height: 1.45;
+    opacity: 0.86;
+  }
+
+  .mw-flow__outputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .mw-flow__outputs span {
+    text-align: center;
+  }
+
+  .mw-flow__note {
+    margin: auto 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  .mw-flow__branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .mw-flow__branch {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .mw-flow__branch strong {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    letter-spacing: -0.015em;
+  }
+
+  .mw-flow__branch-tag {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  @container mw-flow (max-width: 900px) {
+    .mw-flow {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+
+    .mw-flow__stage + .mw-flow__stage::before {
+      top: -19px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .mw-flow__branches {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .mw-flow-wrap {
+      padding: 14px;
+    }
+
+    .mw-flow-top {
+      flex-direction: column;
+    }
+  }
+</style>
