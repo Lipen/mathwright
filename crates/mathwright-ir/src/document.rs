@@ -193,6 +193,15 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
                 return Err(IrError::new("accent dot count must be in 1..=3"));
             }
         }
+        NodeKind::Frame { padding, .. } => {
+            if let Some(value) = padding
+                && !(value.is_finite() && *value >= 0.0)
+            {
+                return Err(IrError::new(
+                    "frame padding must be finite and non-negative",
+                ));
+            }
+        }
         NodeKind::Grid { kind, rows, .. } => {
             if matches!(kind, GridKind::AlignedAt { columns: 0 }) {
                 return Err(IrError::new("alignedat columns must be positive"));

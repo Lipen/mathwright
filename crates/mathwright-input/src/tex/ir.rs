@@ -2,7 +2,7 @@
 
 #![allow(dead_code)]
 
-use mathwright_ir::{IrColor as Color, TextStyle};
+use mathwright_ir::{IrColor as Color, SourceSpan, StrikeKind, TextStyle};
 
 /// TeX-frontend alphabet style, internal to the TeX parser.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -13,6 +13,8 @@ pub enum MathStyle {
     Roman,
     /// Bold.
     Bold,
+    /// Bold italic.
+    BoldItalic,
     /// Italic.
     Italic,
     /// Blackboard bold.
@@ -73,12 +75,16 @@ pub enum FracKind {
     TextBinom,
     /// Generic fraction with an explicit rule thickness and delimiters.
     Genfrac {
+        /// Whether a fraction rule is drawn.
+        bar: bool,
         /// Rule thickness in `em`, `None` uses the `MATH` constant.
         rule_thickness: Option<f64>,
         /// Left delimiter.
         left: Option<char>,
         /// Right delimiter.
         right: Option<char>,
+        /// Forced display or text style for the fraction.
+        forced_display: Option<bool>,
     },
 }
 
@@ -219,6 +225,15 @@ pub enum SmashMode {
     Bottom,
 }
 
+/// Middle delimiter with the body segment that follows it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DelimMiddle {
+    /// Delimiter specification.
+    pub delim: DelimSpec,
+    /// Body segment after the delimiter.
+    pub body: Box<Expr>,
+}
+
 /// Math expression tree.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
@@ -244,6 +259,8 @@ pub enum Expr {
         den: Box<Expr>,
         /// Fraction kind.
         kind: FracKind,
+        /// Explicit numerator and denominator alignment.
+        align: Option<Align>,
     },
     /// Radical with an optional degree.
     Radical {
@@ -283,10 +300,12 @@ pub enum Expr {
     Delim {
         /// Left delimiter.
         left: DelimSpec,
-        /// Body.
+        /// Body before the first middle delimiter.
         body: Box<Expr>,
         /// Right delimiter.
         right: DelimSpec,
+        /// Middle delimiters with the following body segments.
+        middle: Vec<DelimMiddle>,
     },
     /// Standalone delimiter with a fixed size (`\big`, `\Big`, ...).
     FixedDelim {
@@ -373,10 +392,19 @@ pub enum Expr {
         /// Framed expression.
         body: Box<Expr>,
     },
+    /// Background fill behind an expression.
+    ColorBox {
+        /// Background color.
+        color: Color,
+        /// Boxed expression.
+        body: Box<Expr>,
+    },
     /// Diagonal strike through an expression.
     Cancel {
         /// Struck expression.
         body: Box<Expr>,
+        /// Stroke pattern.
+        kind: StrikeKind,
     },
     /// Invisible box preserving dimensions.
     Phantom {
@@ -406,6 +434,13 @@ pub enum Expr {
         /// Body expression.
         body: Box<Expr>,
     },
+    /// Source span wrapper around a newly parsed construct.
+    Spanned {
+        /// Original byte span in the input.
+        span: SourceSpan,
+        /// Wrapped expression.
+        body: Box<Expr>,
+    },
 }
 
 impl Expr {
@@ -431,11 +466,13 @@ impl Expr {
             Expr::Overset { class, .. } => *class,
             Expr::Underset { class, .. } => *class,
             Expr::Boxed { .. } => AtomClass::Ord,
+            Expr::ColorBox { .. } => AtomClass::Ord,
             Expr::Cancel { .. } => AtomClass::Ord,
             Expr::Phantom { .. } => AtomClass::Ord,
             Expr::Smash { .. } => AtomClass::Ord,
             Expr::Color { body, .. } => body.class(),
             Expr::Class { class, .. } => *class,
+            Expr::Spanned { body, .. } => body.class(),
         }
     }
 
@@ -452,12 +489,17 @@ impl Expr {
             Expr::FontStyle { body, .. } => body.default_limits(),
             Expr::SizeMode { body, .. } => body.default_limits(),
             Expr::Class { body, .. } => body.default_limits(),
+            Expr::Spanned { body, .. } => body.default_limits(),
             _ => false,
         }
     }
 
     /// Returns `true` when the expression is an explicit space atom.
     pub fn is_space(&self) -> bool {
-        matches!(self, Expr::Space { .. })
+        match self {
+            Expr::Space { .. } => true,
+            Expr::Spanned { body, .. } => body.is_space(),
+            _ => false,
+        }
     }
 }

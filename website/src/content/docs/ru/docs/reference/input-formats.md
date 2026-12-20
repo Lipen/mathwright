@@ -57,7 +57,7 @@ Mathwright разбирает шесть входных форматов в од
 ## Модель диагностик и потерь
 
 Все ошибки фронтенда содержат стабильный `code`, понятное сообщение, необязательный исходный `span`, необязательный структурированный `path` и выбранный `format`.
-Синтаксические ошибки TeX используют коды `parse` и `unsupported`, как и основные коды ошибок.
+Синтаксические ошибки TeX используют коды `parse`, `invalid_argument` и `unsupported`, как и основные коды ошибок.
 Другие форматы используют собственные коды, например `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous`, `typst_unknown_name` или `omml_unsupported`.
 Байтовые смещения указывают на исходный буфер.
 Пути в AST JSON, MathML и OMML используют JSON Pointer или пути элементов с разделителем `/`.
@@ -81,6 +81,7 @@ Mathwright разбирает шесть входных форматов в од
 
 Фронтенд TeX поддерживает практическое подмножество, описанное в [справочнике по подмножеству TeX](../tex-subset/).
 Неизвестные команды и окружения возвращают `MathwrightError::Unsupported` с именем команды и байтовым смещением.
+Новые конструкции TeX сохраняют байтовые диапазоны в Math IR и записи карты исходников.
 Макросы TeX, пакеты, подключение файлов и примитивы программирования TeX явно не поддерживаются.
 Внутреннее AST парсера TeX остаётся приватным для крейта `mathwright-input` и никогда не становится публичным Math IR.
 
@@ -126,19 +127,21 @@ AST JSON это программный вход, а не синтаксис дл
 | `mo` | `Operator`, `LargeOperator` или `Delimiter` |
 | `mtext` | `Text` |
 | `mspace` | `Space` |
-| `mfrac` | `Fraction`, `linethickness="0"` задаёт `bar` равным false |
+| `mfrac` | `Fraction`, `linethickness="0"` задаёт `bar` равным false, совпадающие `numalign` и `denalign` задают `Presentation.align` |
 | `msqrt` | `Radical` без степени |
 | `mroot` | `Radical` со степенью |
 | `msup`, `msub`, `msubsup` | `Scripts` с автоматическим выбором стороны |
 | `munder`, `mover`, `munderover` | `Scripts`, `Over`, `Under` или `Accent` в зависимости от основания и атрибутов |
 | `mtable`, `mtr`, `mtd` | `Grid` с видами matrix, array, cases или aligned |
 | `semantics`, `annotation` | `Group` с сохранённым расширением `mathml.annotation` |
-| `mstyle` | `SizeMode`, `Color` или `Style` |
+| `mstyle` | `Frame` для `mathbackground`, `SizeMode`, `Color` или `Style` |
 | `mphantom` | `Phantom` |
 | `mpadded` | `Smash` при нулевых атрибутах height или depth |
-| `menclose` | `Frame` для `box`, `Strike` для `updiagonalstrike` |
+| `menclose` | `Frame` для `box`, `Strike` для `updiagonalstrike`, `downdiagonalstrike` и `updowndiagonalstrike` |
 
-Поддерживаемые атрибуты: `mathvariant`, `displaystyle`, `scriptlevel`, `stretchy`, `symmetric`, `largeop`, `movablelimits`, `accent`, `accentunder`, `linethickness`, `columnalign`, `rowalign`, `fence`, `separator`, `lspace`, `rspace`, `form`, `width`, `height`, `depth`, `notation`, `encoding`, `display`, `mathcolor` и `xmlns`.
+Поддерживаемые атрибуты: `mathvariant`, `displaystyle`, `scriptlevel`, `stretchy`, `symmetric`, `largeop`, `movablelimits`, `accent`, `accentunder`, `linethickness`, `columnalign`, `rowalign`, `numalign`, `denalign`, `fence`, `separator`, `lspace`, `rspace`, `form`, `width`, `height`, `depth`, `notation`, `encoding`, `display`, `mathcolor`, `mathbackground` и `xmlns`.
+Совпадающие значения `numalign` и `denalign` задают выравнивание дроби, а несовпадающие возвращают `dropped_attribute`.
+Внутренние дочерние элементы `<mo fence="true" stretchy="true">` внутри `<mrow>` со скобками становятся средними разделителями `Fenced`.
 Неизвестные элементы возвращают `mathml_unknown_element`.
 Неизвестные атрибуты возвращают `mathml_unknown_attribute`.
 Некорректный XML, неизвестные сущности и неподдерживаемые объявления возвращают стабильные коды `mathml_*` с байтовыми смещениями.
@@ -253,7 +256,7 @@ Typst math это закрытое подмножество математиче
 | `tex` | нет | нет | Неподдерживаемые конструкции считаются жёсткими ошибками |
 | `ast-json` | нет | нет | Неизвестные поля вне extensions считаются жёсткими ошибками |
 | `mathml` | `approximated_hint` | `approx_hint` | Именованная `linethickness`, корневой `mathvariant` |
-| `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, объединение ячеек, неиспользуемые подсказки `<mo>` |
+| `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, несовпадающие `numalign` или `denalign`, объединение ячеек, неиспользуемые подсказки `<mo>` |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII-псевдонимы `<=`, `>=`, `!=`, `->`, `<-`, `=>` и `*` |
 | `typst-math` | нет | нет | Неподдерживаемые конструкции и опции считаются жёсткими ошибками |
 | `omml` | `dropped_attribute` | `dropped_visual_property` | Непредставимые визуальные свойства Office, атрибуты и подсказки, например `lin` и `skw` дробей, `grow` у n-арных операторов, интервалы матриц, свойства box и phantom |
@@ -269,7 +272,7 @@ Typst math это закрытое подмножество математиче
 Нормализация схлопывает строки с одним дочерним элементом и игнорирует байтовые диапазоны исходника, метаданные документа и карты расширений.
 Корпус ошибок проверяет стабильные коды, стадии, байтовые смещения и структурированные пути для каждого фронтенда.
 Свойственные тесты подают произвольные байты во все фронтенды и проверяют, что ошибки не вызывают панику, а разобранные документы всегда проходят валидацию.
-Фаззинг-цели `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` и `fuzz_parse_omml` повторяют тот же контракт.
+Фаззинг-цели `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` и `fuzz_parse_omml` повторяют тот же контракт.
 
 ## Лимиты
 

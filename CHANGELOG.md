@@ -12,6 +12,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `OmmlFrontend` with format id `omml` and subset version `omml-subset/1`, covering standalone `oMath` and `oMathPara` XML fragments, namespace normalization, runs, fractions, scripts, radicals, delimiters, n-ary operators, functions, limits, accents, bars, boxes, phantoms, matrices, equation arrays, source spans, explicit `omml_*` diagnostics and `dropped_visual_property`, `approximated_style` and `dropped_document_hint` losses.
 - `InputFormat::Omml` with aliases `omml`, `omml-xml` and `ooxml-math`, unambiguous root and namespace auto-detection, capabilities reporting and integration across CLI, WASM, Node.js, FFI, JVM, OpenHarmony, agent and MCP hosts.
 - OMML conformance, error, loss, source-map, limit and property tests, the `fuzz_parse_omml` fuzz target, the OMML map-or-reject and loss matrix documentation in English and Russian and OMML samples in the browser Playground.
+- TeX subset expansion with `\fbox`, `\colorbox`, `\bcancel`, `\xcancel`, `\middle`, `\boldsymbol`, `\cfrac[l|c|r]`, `\genfrac` with thickness and style arguments, and stretchable `\lang` and `\rang` angle delimiters.
+- Math IR append-only extensions for frame backgrounds and padding, strike patterns and fenced middle delimiters, with matching AST JSON, MathML and layout support.
+- Bold italic mathematical style `MathStyle::BoldItalic`, plane-1 mappings, `\boldsymbol` layout and font fallback diagnostics.
+- New TeX parser, layout, MathML, canvas, PDF, raster, source-map and limits tests plus golden Scene and SVG snapshots, raster pixel goldens, a `fuzz_parse_tex` fuzz target and EN/RU subset documentation with Playground examples.
 - `TypstMathFrontend` with format id `typst-math` and subset version `typst-math-subset/1`, covering fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, binomials, accents, braces, styles, sizes, text runs, aligned equations and explicit `typst_*` diagnostics.
 - `InputFormat::TypstMath` with aliases `typst-math`, `typst_math` and `typst`, conservative auto-detection, capabilities reporting and integration across CLI, WASM, Node.js, FFI, OpenHarmony, agent and MCP hosts.
 - Typst math conformance and error tests, limits tests, property coverage, the `fuzz_parse_typst_math` fuzz target, the `website/src/content/docs/docs/reference/typst-math-subset.md` reference and Typst math samples in the browser Playground.
@@ -32,6 +36,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - C ABI capabilities now report host `c-abi` with truthful outputs `svg`, `rgba`, `canvas-commands` and `scene` plus font, layout, scene and cache operations, while the Android JNI host reports host `android-jni` with the same schema and an empty deviations list.
+- Layout version 5 adds frame backgrounds, middle delimiters, fraction alignment, bold italic style and stroke-safe cancel bounds, and TeX `\fbox`, `\colorbox`, `\bcancel`, `\xcancel`, `\middle`, `\boldsymbol`, `\cfrac`, `\genfrac`, `\lang` and `\rang` are now supported.
 - Capabilities schema versions now include `typst_math` and `omml`, and the documented format lists include `typst-math` and `omml`.
 - Documentation sources, formula assets, schemas and the asset manifest moved from `docs/` to `website/`, and CI, GitHub Pages deployment and Just recipes now build and check the Astro site instead of Zensical.
 - Documentation guides now describe the Astro staging, build, link checking and publishing workflow, and remove the legacy Zensical pipeline and Python tooling dependencies.

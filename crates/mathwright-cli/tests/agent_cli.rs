@@ -281,7 +281,7 @@ fn verify_checks_files_errors_and_corpus() {
     );
     let corpus_out = stdout_json(&corpus_out);
     assert_eq!(corpus_out["ok"], true);
-    assert_eq!(corpus_out["result"]["formulas"], 218);
+    assert_eq!(corpus_out["result"]["formulas"], 223);
     assert_eq!(corpus_out["result"]["expected_errors"], 32);
     assert_eq!(corpus_out["result"]["failed"], 0);
     assert_eq!(corpus_out["result"]["deterministic"], true);

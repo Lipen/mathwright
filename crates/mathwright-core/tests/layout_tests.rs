@@ -7,7 +7,7 @@ use mathwright_core::{
     Engine, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant, MathwrightError,
     NodeKind, layout_ir,
 };
-use mathwright_font::FontData;
+use mathwright_font::{FontData, MathFontProvider, MathStyle};
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
 
 fn engine_with_font(name: &str, file: &str) -> Engine {
@@ -504,6 +504,256 @@ fn scene_invariants_hold_across_showcase_formulas() {
         let decoded = mathwright_scene::deserialize(&bytes).unwrap();
         assert_eq!(decoded, output.scene, "roundtrip failed for {formula:?}");
     }
+}
+
+#[test]
+fn fbox_matches_boxed_and_colorbox_fills_background() {
+    let engine = engine_with_lm();
+    let boxed = layout(&engine, r"\boxed{x+1}").scene;
+    let fbox = layout(&engine, r"\fbox{x+1}").scene;
+    assert_eq!(fbox.width, boxed.width);
+    assert_eq!(fbox.ascent, boxed.ascent);
+    assert_eq!(fbox.descent, boxed.descent);
+    assert_eq!(
+        fbox.items, boxed.items,
+        "\\fbox must reuse \\boxed geometry"
+    );
+
+    let plain = layout(&engine, "x").scene;
+    let boxed_x = layout(&engine, r"\boxed{x}").scene;
+    let colored = layout(&engine, r"\colorbox{#ff0000}{x}").scene;
+    assert_eq!(count_paths(&colored), 0);
+    assert_eq!(count_rules(&colored), 1);
+    let rule = colored
+        .items
+        .iter()
+        .find_map(|item| match item {
+            SceneItem::Rule(rule) => Some(rule),
+            _ => None,
+        })
+        .expect("background rule");
+    assert_eq!(rule.color, Some(Color::rgb(0xFF, 0x00, 0x00)));
+    assert_eq!(rule.x, 0.0);
+    assert_eq!(rule.width, colored.width);
+    assert_eq!(rule.y_top, colored.ascent);
+    assert!((rule.thickness - (colored.ascent + colored.descent)).abs() < 1e-9);
+    assert!(matches!(colored.items.first(), Some(SceneItem::Rule(_))));
+    assert!(colored.width > plain.width);
+    assert!(colored.ascent > plain.ascent);
+    assert!(colored.descent > plain.descent);
+    assert_eq!(colored.width, boxed_x.width);
+    assert_eq!(colored.ascent, boxed_x.ascent);
+    assert_eq!(colored.descent, boxed_x.descent);
+
+    let alpha = layout(&engine, r"\colorbox{#11223344}{x}").scene;
+    let rule = alpha
+        .items
+        .iter()
+        .find_map(|item| match item {
+            SceneItem::Rule(rule) => Some(rule),
+            _ => None,
+        })
+        .expect("alpha background rule");
+    assert_eq!(rule.color, Some(Color::rgba(0x11, 0x22, 0x33, 0x44)));
+}
+
+#[test]
+fn strike_variants_draw_expected_diagonals_within_bounds() {
+    let engine = engine_with_lm();
+    let single = layout(&engine, r"\cancel{x}").scene;
+    let reverse = layout(&engine, r"\bcancel{x}").scene;
+    let cross = layout(&engine, r"\xcancel{x}").scene;
+    assert_eq!(count_paths(&single), 1);
+    assert_eq!(count_paths(&reverse), 1);
+    assert_eq!(count_paths(&cross), 2);
+    for scene in [&single, &reverse, &cross] {
+        assert_eq!(scene.width, single.width);
+        assert_eq!(scene.ascent, single.ascent);
+        assert_eq!(scene.descent, single.descent);
+        scene.validate().unwrap();
+        for item in &scene.items {
+            if let SceneItem::Path(path) = item {
+                for cmd in &path.cmds {
+                    for (index, value) in cmd.coordinates().iter().enumerate() {
+                        let (x, y) = (index % 2 == 0, index % 2 == 1);
+                        let _ = (x, y);
+                        assert!(value.is_finite());
+                    }
+                    match cmd {
+                        mathwright_scene::PathCmd::M(x, y) | mathwright_scene::PathCmd::L(x, y) => {
+                            assert!(*x >= 0.0 && *x <= scene.width);
+                            assert!(*y >= -scene.descent && *y <= scene.ascent);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    let direction = |scene: &Scene| -> (f64, f64) {
+        scene
+            .items
+            .iter()
+            .find_map(|item| match item {
+                SceneItem::Path(path) => match (path.cmds.first(), path.cmds.get(1)) {
+                    (
+                        Some(mathwright_scene::PathCmd::M(_, y0)),
+                        Some(mathwright_scene::PathCmd::L(_, y1)),
+                    ) => Some((*y0, *y1)),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .expect("strike path")
+    };
+    let (start, end) = direction(&single);
+    assert!(start > end, "\\cancel must descend left to right");
+    let (start, end) = direction(&reverse);
+    assert!(start < end, "\\bcancel must ascend left to right");
+}
+
+#[test]
+fn middle_delimiter_stretches_to_group_height_and_axis() {
+    let engine = engine_with_lm();
+    let scene = layout(&engine, r"\left( a \middle| \frac{c}{d} \right)").scene;
+    scene.validate().unwrap();
+    let plain = layout(&engine, r"\left( a \right)").scene;
+    assert!(scene.width > plain.width);
+
+    let font = engine.fonts().default_math().unwrap();
+    let glyph_items: Vec<_> = scene.glyphs().collect();
+    assert!(glyph_items.len() >= 6);
+    let middle = glyph_items[2];
+    let resolved = font.glyph_by_id(middle.glyph).expect("middle glyph");
+    let ink = resolved.ink.expect("middle delimiter ink");
+    let top = middle.y + ink.top * middle.size;
+    let bottom = middle.y + ink.bottom * middle.size;
+    let center = (top + bottom) / 2.0;
+    let axis = (scene.ascent - scene.descent) / 2.0;
+    assert!(
+        (center - axis).abs() < 1e-6,
+        "middle center {center} must match group axis {axis}"
+    );
+    assert!(
+        ink.height() * middle.size
+            > font
+                .glyph('|', MathStyle::Roman)
+                .unwrap()
+                .ink
+                .unwrap()
+                .height()
+                + 0.1,
+        "middle delimiter must stretch"
+    );
+
+    let angled = layout_display(
+        &engine,
+        r"\left\lang \frac{a}{b} \middle/ \frac{c}{d} \right\rang",
+    )
+    .scene;
+    angled.validate().unwrap();
+    assert!(count_glyphs(&angled) >= 6);
+    let standalone = layout(&engine, r"\lang x \rang").scene;
+    assert_eq!(count_glyphs(&standalone), 3);
+}
+
+#[test]
+fn cfrac_aligns_numerator_and_denominator() {
+    let engine = engine_with_lm();
+    let center = layout(&engine, r"\cfrac{a+b}{c}").scene;
+    let left = layout(&engine, r"\cfrac[l]{a+b}{c}").scene;
+    let right = layout(&engine, r"\cfrac[r]{a+b}{c}").scene;
+    for scene in [&center, &left, &right] {
+        assert_eq!(scene.width, center.width);
+        assert_eq!(scene.ascent, center.ascent);
+        assert_eq!(scene.descent, center.descent);
+        scene.validate().unwrap();
+    }
+    assert_ne!(center, left);
+    assert_ne!(center, right);
+    assert_ne!(left, right);
+
+    let font = engine.fonts().default_math().unwrap();
+    let ink_bounds = |glyph: &mathwright_scene::GlyphItem| {
+        let resolved = font.glyph_by_id(glyph.glyph).expect("glyph");
+        let ink = resolved.ink.expect("ink");
+        (
+            glyph.x + ink.left * glyph.size,
+            glyph.x + ink.right * glyph.size,
+        )
+    };
+    let left_glyphs: Vec<_> = left.glyphs().collect();
+    let (a_left, _) = ink_bounds(left_glyphs[0]);
+    let (c_left, _) = ink_bounds(left_glyphs[3]);
+    assert!(
+        (a_left - c_left).abs() < 1e-6,
+        "left aligned numerator {a_left} and denominator {c_left}"
+    );
+    let right_glyphs: Vec<_> = right.glyphs().collect();
+    let (_, b_right) = ink_bounds(right_glyphs[2]);
+    let (_, c_right) = ink_bounds(right_glyphs[3]);
+    assert!(
+        (b_right - c_right).abs() < 1e-6,
+        "right aligned numerator {b_right} and denominator {c_right}"
+    );
+}
+
+#[test]
+fn genfrac_handles_empty_delimiters_thickness_and_styles() {
+    let engine = engine_with_lm();
+    let plain = layout(&engine, r"\genfrac{}{}{0pt}{}{a}{b}").scene;
+    assert_eq!(count_rules(&plain), 0);
+    assert_eq!(count_paths(&plain), 0);
+    assert!(plain.width > 0.3);
+    plain.validate().unwrap();
+
+    let styled = layout(&engine, r"\genfrac{(}{)}{0pt}{}{n}{k}").scene;
+    assert_eq!(count_rules(&styled), 0);
+    assert!(count_glyphs(&styled) >= 4);
+
+    let thick = layout(&engine, r"\genfrac{}{}{1pt}{0}{a}{b}").scene;
+    let rule = thick
+        .items
+        .iter()
+        .find_map(|item| match item {
+            SceneItem::Rule(rule) => Some(rule),
+            _ => None,
+        })
+        .expect("fraction rule");
+    assert!((rule.thickness - 0.1).abs() < 1e-9);
+
+    let display = layout(&engine, r"\genfrac{}{}{}{0}{a}{b}").scene;
+    let text = layout(&engine, r"\genfrac{}{}{}{1}{a}{b}").scene;
+    let script = layout(&engine, r"\genfrac{}{}{}{2}{a}{b}").scene;
+    assert!(display.ascent > text.ascent);
+    assert!(text.ascent > script.ascent);
+}
+
+#[test]
+fn boldsymbol_uses_bold_italic_and_falls_back_with_warning() {
+    let engine = engine_with_lm();
+    let plain = layout(&engine, "x").scene;
+    let bold = layout(&engine, r"\boldsymbol{x}").scene;
+    let font = engine.fonts().default_math().unwrap();
+    let plain_glyph = plain.glyphs().next().unwrap().glyph;
+    let bold_glyph = bold.glyphs().next().unwrap().glyph;
+    assert_ne!(plain_glyph, bold_glyph);
+    assert_eq!(
+        bold_glyph,
+        font.glyph('x', MathStyle::BoldItalic).unwrap().glyph
+    );
+
+    let digit = layout(&engine, r"\boldsymbol{1}");
+    let glyph = digit.scene.glyphs().next().unwrap().glyph;
+    assert_eq!(glyph, font.glyph('1', MathStyle::Roman).unwrap().glyph);
+    assert!(
+        digit
+            .warnings
+            .iter()
+            .any(|warning| warning.message.contains("BoldItalic")),
+        "missing bold italic digit must warn: {:?}",
+        digit.warnings
+    );
 }
 
 #[test]

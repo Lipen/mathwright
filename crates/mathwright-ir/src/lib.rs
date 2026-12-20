@@ -16,7 +16,7 @@ pub use diagnostic::{
 };
 pub use document::{MATH_IR_SCHEMA_VERSION, MathIrDocument, Metadata, validate_span};
 pub use node::{
-    AccentSpec, Alignment, DelimiterSize, DelimiterSpec, Extensions, GridKind, IrColor, IrNode,
-    LimitsPlacement, MathRole, MathVariant, NodeId, NodeKind, PhantomMode, Presentation, SmashMode,
-    SourceSpan, TextStyle,
+    AccentSpec, Alignment, DelimiterSize, DelimiterSpec, Extensions, FencedMiddle, GridKind,
+    IrColor, IrNode, LimitsPlacement, MathRole, MathVariant, NodeId, NodeKind, PhantomMode,
+    Presentation, SmashMode, SourceSpan, StrikeKind, TextStyle,
 };

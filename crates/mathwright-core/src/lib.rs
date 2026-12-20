@@ -44,8 +44,8 @@ pub use mathwright_input::{
 };
 pub use mathwright_ir::{
     AccentSpec, Alignment, DIAGNOSTIC_SCHEMA_VERSION, DiagnosticSeverity, DiagnosticStage,
-    GridKind, IrColor, IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole,
-    MathVariant, NodeKind, Presentation, SourceSpan,
+    FencedMiddle, GridKind, IrColor, IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION,
+    MathIrDocument, MathRole, MathVariant, NodeKind, Presentation, SourceSpan, StrikeKind,
 };
 pub use mathwright_model::{
     BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,

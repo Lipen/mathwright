@@ -587,11 +587,12 @@ impl<'a> Parser<'a> {
         let mut node = node;
         let kind = node.kind;
         match kind {
-            NodeKind::Fenced { left, body, right }
-                if left.glyph == Some('(')
-                    && right.glyph == Some(')')
-                    && matches!(left.size, DelimiterSize::Auto)
-                    && matches!(right.size, DelimiterSize::Auto) =>
+            NodeKind::Fenced {
+                left, body, right, ..
+            } if left.glyph == Some('(')
+                && right.glyph == Some(')')
+                && matches!(left.size, DelimiterSize::Auto)
+                && matches!(right.size, DelimiterSize::Auto) =>
             {
                 *body
             }
@@ -1128,6 +1129,7 @@ impl<'a> Parser<'a> {
                             left: DelimiterSpec::auto(Some(open)),
                             body: Box::new(body),
                             right: DelimiterSpec::auto(Some(close)),
+                            middle: Vec::new(),
                         },
                         SourceSpan { start, end },
                     ),
@@ -2253,6 +2255,7 @@ impl<'a> Parser<'a> {
                         left: DelimiterSpec::auto(Some(left)),
                         body: Box::new(body),
                         right: DelimiterSpec::auto(Some(right)),
+                        middle: Vec::new(),
                     },
                     call_span,
                 ))
@@ -2313,6 +2316,7 @@ impl<'a> Parser<'a> {
                 Ok(self.node(
                     NodeKind::Strike {
                         body: Box::new(body),
+                        kind: mathwright_ir::StrikeKind::Single,
                     },
                     call_span,
                 ))
@@ -2469,13 +2473,22 @@ impl<'a> Parser<'a> {
     fn build_lr(&mut self, node: IrNode, call_span: SourceSpan) -> Result<IrNode, InputError> {
         let span = node.span.unwrap_or(call_span);
         match node.kind {
-            NodeKind::Fenced { left, body, right }
-                if left.glyph.is_some()
-                    && right.glyph.is_some()
-                    && matches!(left.size, DelimiterSize::Auto)
-                    && matches!(right.size, DelimiterSize::Auto) =>
+            NodeKind::Fenced {
+                left, body, right, ..
+            } if left.glyph.is_some()
+                && right.glyph.is_some()
+                && matches!(left.size, DelimiterSize::Auto)
+                && matches!(right.size, DelimiterSize::Auto) =>
             {
-                Ok(self.node(NodeKind::Fenced { left, body, right }, call_span))
+                Ok(self.node(
+                    NodeKind::Fenced {
+                        left,
+                        body,
+                        right,
+                        middle: Vec::new(),
+                    },
+                    call_span,
+                ))
             }
             NodeKind::Row { mut children } => {
                 let bars = children.len() >= 2
@@ -2520,6 +2533,7 @@ impl<'a> Parser<'a> {
                         left: DelimiterSpec::auto(Some('|')),
                         body: Box::new(body),
                         right: DelimiterSpec::auto(Some('|')),
+                        middle: Vec::new(),
                     },
                     call_span,
                 ))

@@ -160,6 +160,57 @@ fn node_helpers_expose_role_and_limits() {
 }
 
 #[test]
+fn legacy_ir_json_without_new_fields_uses_defaults() {
+    let frame: IrNode = serde_json::from_str(
+        r#"{"id":0,"kind":{"type":"frame","body":{"id":1,"kind":{"type":"space","em":1.0}}}}"#,
+    )
+    .unwrap();
+    assert!(matches!(
+        frame.kind,
+        NodeKind::Frame {
+            background: None,
+            padding: None,
+            border: true,
+            ..
+        }
+    ));
+    let strike: IrNode = serde_json::from_str(
+        r#"{"id":0,"kind":{"type":"strike","body":{"id":1,"kind":{"type":"space","em":1.0}}}}"#,
+    )
+    .unwrap();
+    assert!(matches!(
+        strike.kind,
+        NodeKind::Strike {
+            kind: mathwright_ir::StrikeKind::Single,
+            ..
+        }
+    ));
+    let fenced: IrNode = serde_json::from_str(
+        r#"{"id":0,"kind":{"type":"fenced","left":{"glyph":"(","size":"auto"},"body":{"id":1,"kind":{"type":"space","em":1.0}},"right":{"glyph":")","size":"auto"}}}"#,
+    )
+    .unwrap();
+    assert!(matches!(
+        &fenced.kind,
+        NodeKind::Fenced { middle, .. } if middle.is_empty()
+    ));
+
+    let mut document = MathIrDocument::new(IrNode::new(
+        0,
+        NodeKind::Frame {
+            body: Box::new(IrNode::new(1, NodeKind::Space { em: 1.0 })),
+            background: Some(mathwright_ir::IrColor::BLACK),
+            padding: Some(-0.1),
+            border: false,
+        },
+    ));
+    assert!(document.validate().is_err());
+    if let NodeKind::Frame { padding, .. } = &mut document.expression.kind {
+        *padding = Some(0.12);
+    }
+    document.validate().unwrap();
+}
+
+#[test]
 fn schema_exposes_versioned_envelope() {
     let schema = MathIrDocument::json_schema();
     assert_eq!(

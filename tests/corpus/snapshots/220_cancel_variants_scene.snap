@@ -1,0 +1,144 @@
+---
+source: crates/mathwright-cli/src/main.rs
+expression: scene_json
+---
+{
+  "version": 2,
+  "width": 3.7969999999999997,
+  "ascent": 0.472,
+  "descent": 0.235,
+  "items": [
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1319,
+        "x": 0.0459999999999999,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Path": {
+        "cmds": [
+          {
+            "M": [
+              0.03,
+              0.442
+            ]
+          },
+          {
+            "L": [
+              0.6179999999999999,
+              -0.011
+            ]
+          }
+        ],
+        "fill": null,
+        "stroke": {
+          "width": 0.06,
+          "color": null
+        }
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1320,
+        "x": 1.678,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Path": {
+        "cmds": [
+          {
+            "M": [
+              1.678,
+              -0.205
+            ]
+          },
+          {
+            "L": [
+              2.197,
+              0.442
+            ]
+          }
+        ],
+        "fill": null,
+        "stroke": {
+          "width": 0.06,
+          "color": null
+        }
+      }
+    },
+    {
+      "Glyph": {
+        "font": 0,
+        "glyph": 1321,
+        "x": 3.2569999999999997,
+        "y": 0.0,
+        "size": 1.0,
+        "color": null
+      }
+    },
+    {
+      "Path": {
+        "cmds": [
+          {
+            "M": [
+              3.2569999999999997,
+              0.442
+            ]
+          },
+          {
+            "L": [
+              3.767,
+              -0.011
+            ]
+          }
+        ],
+        "fill": null,
+        "stroke": {
+          "width": 0.06,
+          "color": null
+        }
+      }
+    },
+    {
+      "Path": {
+        "cmds": [
+          {
+            "M": [
+              3.2569999999999997,
+              -0.011
+            ]
+          },
+          {
+            "L": [
+              3.767,
+              0.442
+            ]
+          }
+        ],
+        "fill": null,
+        "stroke": {
+          "width": 0.06,
+          "color": null
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "range": {
+        "start": 0,
+        "end": 7
+      },
+      "kind": "Row",
+      "tex": "\\cancel{x} \\quad \\bcancel{y} \\quad \\xcancel{z}"
+    }
+  ]
+}

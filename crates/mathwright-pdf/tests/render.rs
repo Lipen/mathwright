@@ -59,6 +59,44 @@ fn renders_labelled_formula_and_passes_qpdf_when_available() {
 }
 
 #[test]
+fn renders_new_tex_constructs_with_fills_and_strokes() {
+    let engine = engine();
+    let output = engine
+        .layout(
+            r"\colorbox{#ff000080}{\xcancel{x}} \quad \left( a \middle| \frac{b}{c} \right) \quad \cfrac[l]{a}{b}",
+            LayoutOptions { display: true },
+        )
+        .unwrap();
+    let options = PdfOptions {
+        pt_per_em: 20.0,
+        padding_pt: 6.0,
+        default_color: Color::BLACK,
+        background: None,
+        title: Some("subset".to_string()),
+        ..PdfOptions::default()
+    };
+    let pdf = render_pdf(&output.scene, engine.fonts(), &options).unwrap();
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.starts_with("%PDF-1.7\n"));
+    assert!(text.contains("/ExtGState"));
+    assert!(text.contains(" re\n"));
+    assert!(text.contains("S\nQ\n"));
+    assert!(text.ends_with("%%EOF\n"));
+    if Command::new("qpdf").arg("--version").output().is_ok() {
+        let path =
+            std::env::temp_dir().join(format!("mathwright-pdf-subset-{}.pdf", std::process::id()));
+        std::fs::write(&path, &pdf).unwrap();
+        let status = Command::new("qpdf")
+            .arg("--check")
+            .arg(&path)
+            .status()
+            .unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert!(status.success(), "qpdf rejected generated PDF");
+    }
+}
+
+#[test]
 fn fixed_page_size_and_zero_scene_render() {
     let engine = engine();
     let output = engine.layout("", LayoutOptions { display: true }).unwrap();

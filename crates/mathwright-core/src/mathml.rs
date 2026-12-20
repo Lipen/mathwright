@@ -9,7 +9,7 @@ use mathwright_font::{MathStyle, MathwrightError};
 use mathwright_ir::MathIrDocument;
 use mathwright_scene::Color;
 
-use crate::ir::{AccentKind, EnvKind, Expr, FracKind, LimitsMode, SmashMode};
+use crate::ir::{AccentKind, Align, EnvKind, Expr, FracKind, LimitsMode, SmashMode};
 use crate::limits::Limits;
 
 /// Converts a canonical Math IR document to MathML Core.
@@ -74,6 +74,7 @@ fn mathvariant(style: MathStyle) -> Option<&'static str> {
         MathStyle::Base => None,
         MathStyle::Roman => Some("normal"),
         MathStyle::Bold => Some("bold"),
+        MathStyle::BoldItalic => Some("bold-italic"),
         MathStyle::Italic => Some("italic"),
         MathStyle::Blackboard => Some("double-struck"),
         MathStyle::Calligraphic | MathStyle::Script => Some("script"),
@@ -147,7 +148,12 @@ impl Writer {
             Expr::Row { atoms } => {
                 self.write_row(atoms);
             }
-            Expr::Frac { num, den, kind } => self.write_frac(num, den, kind),
+            Expr::Frac {
+                num,
+                den,
+                kind,
+                align,
+            } => self.write_frac(num, den, kind, *align),
             Expr::Radical { degree, body } => {
                 if let Some(degree) = degree {
                     self.out.push_str("<mroot>");
@@ -180,7 +186,12 @@ impl Writer {
                     escape_text(name)
                 );
             }
-            Expr::Delim { left, body, right } => {
+            Expr::Delim {
+                left,
+                body,
+                right,
+                middle,
+            } => {
                 self.out.push_str("<mrow>");
                 if let Some(glyph) = left.glyph {
                     let _ = write!(
@@ -190,6 +201,16 @@ impl Writer {
                     );
                 }
                 self.write_expr(body);
+                for part in middle {
+                    if let Some(glyph) = part.delim.glyph {
+                        let _ = write!(
+                            self.out,
+                            "<mo fence=\"true\" stretchy=\"true\">{}</mo>",
+                            escape_text(&glyph.to_string())
+                        );
+                    }
+                    self.write_expr(&part.body);
+                }
                 if let Some(glyph) = right.glyph {
                     let _ = write!(
                         self.out,
@@ -251,14 +272,37 @@ impl Writer {
                 self.write_expr(under);
                 self.out.push_str("</munder>");
             }
-            Expr::Boxed { body } => {
-                self.out.push_str("<menclose notation=\"box\">");
+            Expr::Boxed {
+                body,
+                background,
+                border,
+                ..
+            } => {
+                if let Some(background) = background {
+                    let _ = write!(
+                        self.out,
+                        "<mstyle mathbackground=\"{}\">",
+                        background.to_css_hex()
+                    );
+                }
+                if *border {
+                    self.out.push_str("<menclose notation=\"box\">");
+                }
                 self.write_expr(body);
-                self.out.push_str("</menclose>");
+                if *border {
+                    self.out.push_str("</menclose>");
+                }
+                if background.is_some() {
+                    self.out.push_str("</mstyle>");
+                }
             }
-            Expr::Cancel { body } => {
-                self.out
-                    .push_str("<menclose notation=\"updiagonalstrike\">");
+            Expr::Cancel { body, kind } => {
+                let notation = match kind {
+                    mathwright_ir::StrikeKind::Single => "updiagonalstrike",
+                    mathwright_ir::StrikeKind::Reverse => "downdiagonalstrike",
+                    mathwright_ir::StrikeKind::Cross => "updowndiagonalstrike",
+                };
+                let _ = write!(self.out, "<menclose notation=\"{notation}\">");
                 self.write_expr(body);
                 self.out.push_str("</menclose>");
             }
@@ -302,20 +346,22 @@ impl Writer {
         self.out.push_str("</mrow>");
     }
 
-    fn write_frac(&mut self, num: &Expr, den: &Expr, kind: &FracKind) {
-        let (bar, delimiters, thickness) = match kind {
-            FracKind::Normal | FracKind::Display | FracKind::Text | FracKind::Above => {
-                (true, None, None)
-            }
-            FracKind::Atop => (false, None, None),
-            FracKind::Choose => (false, Some(('(', ')')), None),
-            FracKind::Binom | FracKind::DisplayBinom | FracKind::TextBinom => {
-                (false, Some(('(', ')')), None)
-            }
+    fn write_frac(&mut self, num: &Expr, den: &Expr, kind: &FracKind, align: Align) {
+        let (bar, delimiters, thickness, display) = match kind {
+            FracKind::Normal | FracKind::Above => (true, None, None, None),
+            FracKind::Display => (true, None, None, Some(true)),
+            FracKind::Text => (true, None, None, Some(false)),
+            FracKind::Atop => (false, None, None, None),
+            FracKind::Choose => (false, Some(('(', ')')), None, None),
+            FracKind::Binom => (false, Some(('(', ')')), None, None),
+            FracKind::DisplayBinom => (false, Some(('(', ')')), None, Some(true)),
+            FracKind::TextBinom => (false, Some(('(', ')')), None, Some(false)),
             FracKind::Genfrac {
+                bar,
                 rule_thickness,
                 left,
                 right,
+                forced_display,
             } => {
                 let delimiters = match (left, right) {
                     (None, None) => None,
@@ -323,7 +369,7 @@ impl Writer {
                     (Some(left), None) => Some((*left, ' ')),
                     (None, Some(right)) => Some((' ', *right)),
                 };
-                (rule_thickness.is_none(), delimiters, *rule_thickness)
+                (*bar, delimiters, *rule_thickness, *forced_display)
             }
         };
         if let Some((left, right)) = delimiters {
@@ -335,7 +381,7 @@ impl Writer {
                     escape_text(&left.to_string())
                 );
             }
-            self.write_mfrac(num, den, bar, thickness);
+            self.write_mfrac(num, den, bar, thickness, display, align);
             if right != ' ' {
                 let _ = write!(
                     self.out,
@@ -345,18 +391,37 @@ impl Writer {
             }
             self.out.push_str("</mrow>");
         } else {
-            self.write_mfrac(num, den, bar, thickness);
+            self.write_mfrac(num, den, bar, thickness, display, align);
         }
     }
 
-    fn write_mfrac(&mut self, num: &Expr, den: &Expr, bar: bool, thickness: Option<f64>) {
-        let attr = if !bar {
+    fn write_mfrac(
+        &mut self,
+        num: &Expr,
+        den: &Expr,
+        bar: bool,
+        thickness: Option<f64>,
+        display: Option<bool>,
+        align: Align,
+    ) {
+        let mut attr = if !bar {
             " linethickness=\"0\"".to_string()
         } else if let Some(thickness) = thickness {
             format!(" linethickness=\"{thickness}\"")
         } else {
             String::new()
         };
+        if let Some(display) = display {
+            attr.push_str(&format!(
+                " displaystyle=\"{}\"",
+                if display { "true" } else { "false" }
+            ));
+        }
+        match align {
+            Align::Center => {}
+            Align::Left => attr.push_str(" numalign=\"left\" denalign=\"left\""),
+            Align::Right => attr.push_str(" numalign=\"right\" denalign=\"right\""),
+        }
         let _ = write!(self.out, "<mfrac{attr}>");
         self.write_expr(num);
         self.write_expr(den);

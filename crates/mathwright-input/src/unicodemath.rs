@@ -580,6 +580,7 @@ impl<'a> Parser<'a> {
                 left: DelimiterSpec::auto(Some(open)),
                 body: Box::new(body),
                 right: DelimiterSpec::auto(Some(close)),
+                middle: Vec::new(),
             },
             SourceSpan { start, end },
         ))

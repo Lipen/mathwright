@@ -41,6 +41,21 @@ OMML принимает один отдельный XML-фрагмент `oMath`
 | Какие ограничения действуют | [Ошибки и лимиты](../reference/errors-and-limits/) |
 | Какие коды ошибок стабильны | [Контракт ошибок](../reference/errors-and-limits/) |
 
+## Новые возможности подмножества TeX
+
+Фронтенд TeX поддерживает рамки и цветной фон, варианты зачёркивания, средние разделители, жирный курсив, продолженные и обобщённые дроби и псевдонимы угловых скобок.
+Примеры ниже показывают новые команды через CLI и Playground.
+
+```sh
+cargo run -p mathwright-cli -- render '\fbox{x+1} \quad \colorbox{#fff3bf}{\boldsymbol{x^2+y^2}}' --display --svg out.svg
+cargo run -p mathwright-cli -- render '\left\lang \frac{a}{b} \middle| \cfrac[l]{c}{d} \right\rang' --display --svg out.svg
+cargo run -p mathwright-cli -- render '\genfrac{(}{)}{0pt}{}{n}{k} + \bcancel{x} + \xcancel{y}' --display --svg out.svg
+```
+
+Используйте `\cfrac[l|c|r]` для выравнивания продолженной дроби и `\genfrac{left}{right}{thickness}{style}{num}{den}` для управления разделителями, толщиной линии и стилем display.
+Разделитель `\middle` работает только внутри `\left...\right` и в других местах возвращает ошибку `parse` с байтовым диапазоном.
+Некорректные аргументы `\genfrac` возвращают `invalid_argument` или `unsupported` в зависимости от причины.
+
 ## Одна формула во всех операциях
 
 В примерах ниже используется `\frac{a+b}{c}` и встроенный шрифт Latin Modern Math.

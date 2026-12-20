@@ -12,6 +12,8 @@ pub enum MathStyle {
     Roman,
     /// Bold (`\mathbf`).
     Bold,
+    /// Bold italic (`\boldsymbol`).
+    BoldItalic,
     /// Italic (`\mathit`, also the default for math letters).
     Italic,
     /// Blackboard bold (`\mathbb`).
@@ -35,13 +37,13 @@ impl MathStyle {
         match variant {
             MathVariant::Normal => MathStyle::Roman,
             MathVariant::Italic => MathStyle::Italic,
-            MathVariant::Bold
-            | MathVariant::BoldItalic
-            | MathVariant::BoldScript
-            | MathVariant::SansSerifBold => match variant {
-                MathVariant::SansSerifBold => MathStyle::SansSerif,
-                _ => MathStyle::Bold,
-            },
+            MathVariant::Bold | MathVariant::BoldScript | MathVariant::SansSerifBold => {
+                match variant {
+                    MathVariant::SansSerifBold => MathStyle::SansSerif,
+                    _ => MathStyle::Bold,
+                }
+            }
+            MathVariant::BoldItalic => MathStyle::BoldItalic,
             MathVariant::Script => MathStyle::Calligraphic,
             MathVariant::Fraktur | MathVariant::BoldFraktur => MathStyle::Fraktur,
             MathVariant::DoubleStruck => MathStyle::Blackboard,
@@ -63,6 +65,11 @@ pub fn styled_code_point(ch: char, style: MathStyle) -> Option<u32> {
             0x41..=0x5A => Some(0x1D400 + (cp - 0x41)),
             0x61..=0x7A => Some(0x1D41A + (cp - 0x61)),
             0x30..=0x39 => Some(0x1D7CE + (cp - 0x30)),
+            _ => None,
+        },
+        MathStyle::BoldItalic => match cp {
+            0x41..=0x5A => Some(0x1D468 + (cp - 0x41)),
+            0x61..=0x7A => Some(0x1D482 + (cp - 0x61)),
             _ => None,
         },
         MathStyle::Italic => match cp {
@@ -155,6 +162,7 @@ pub fn styled_code_point(ch: char, style: MathStyle) -> Option<u32> {
 pub fn ascii_of_styled(cp: u32) -> Option<(char, MathStyle)> {
     for style in [
         MathStyle::Bold,
+        MathStyle::BoldItalic,
         MathStyle::Italic,
         MathStyle::Blackboard,
         MathStyle::Calligraphic,
@@ -209,6 +217,9 @@ mod tests {
     #[test]
     fn known_code_points_match_unicode() {
         assert_eq!(styled_code_point('A', MathStyle::Bold), Some(0x1D400));
+        assert_eq!(styled_code_point('A', MathStyle::BoldItalic), Some(0x1D468));
+        assert_eq!(styled_code_point('a', MathStyle::BoldItalic), Some(0x1D482));
+        assert_eq!(styled_code_point('1', MathStyle::BoldItalic), None);
         assert_eq!(styled_code_point('h', MathStyle::Italic), Some(0x210E));
         assert_eq!(styled_code_point('a', MathStyle::Italic), Some(0x1D44E));
         assert_eq!(styled_code_point('R', MathStyle::Blackboard), Some(0x211D));
@@ -229,6 +240,7 @@ mod tests {
     fn reverse_mapping_roundtrips() {
         for style in [
             MathStyle::Bold,
+            MathStyle::BoldItalic,
             MathStyle::Italic,
             MathStyle::Blackboard,
             MathStyle::Calligraphic,

@@ -57,7 +57,7 @@ Frontends never allocate unbounded structures beyond these limits.
 ## Diagnostic and loss model
 
 All frontend errors carry a stable `code`, a human message, an optional source `span`, an optional structured `path` and the selected `format`.
-TeX syntax errors use `parse` and `unsupported`, matching the core error codes.
+TeX syntax errors use `parse`, `invalid_argument` and `unsupported`, matching the core error codes.
 Other formats use format-specific codes such as `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous`, `typst_unknown_name` or `omml_unsupported`.
 Byte offsets refer to the original input buffer.
 AST JSON, MathML and OMML paths use slash-separated JSON Pointer or element paths.
@@ -81,6 +81,7 @@ Each loss becomes a warning with stage `input`, severity `warning` and the input
 
 The TeX frontend supports the practical subset documented in [the TeX subset reference](../tex-subset/).
 Unknown commands and environments return `MathwrightError::Unsupported` with the command name and byte offset.
+New TeX constructs preserve source spans in Math IR and source map entries.
 TeX macros, packages, file input and TeX programming primitives are explicitly unsupported.
 The internal TeX parser AST stays private to the `mathwright-input` crate and never becomes public Math IR.
 
@@ -126,19 +127,21 @@ It does not implement CSS, JavaScript, DOM events, external resources, DTD entit
 | `mo` | `Operator`, `LargeOperator` or `Delimiter` |
 | `mtext` | `Text` |
 | `mspace` | `Space` |
-| `mfrac` | `Fraction`, `linethickness="0"` sets `bar` to false |
+| `mfrac` | `Fraction`, `linethickness="0"` sets `bar` to false, matching `numalign` and `denalign` set `Presentation.align` |
 | `msqrt` | `Radical` without degree |
 | `mroot` | `Radical` with degree |
 | `msup`, `msub`, `msubsup` | `Scripts` with auto side placement |
 | `munder`, `mover`, `munderover` | `Scripts`, `Over`, `Under` or `Accent` depending on base and attributes |
 | `mtable`, `mtr`, `mtd` | `Grid` with matrix, array, cases or aligned kinds |
 | `semantics`, `annotation` | `Group` with preserved `mathml.annotation` extension |
-| `mstyle` | `SizeMode`, `Color` or `Style` |
+| `mstyle` | `Frame` for `mathbackground`, `SizeMode`, `Color` or `Style` |
 | `mphantom` | `Phantom` |
 | `mpadded` | `Smash` when zero height or depth attributes are present |
-| `menclose` | `Frame` for `box`, `Strike` for `updiagonalstrike` |
+| `menclose` | `Frame` for `box`, `Strike` for `updiagonalstrike`, `downdiagonalstrike` and `updowndiagonalstrike` |
 
-Supported attributes are `mathvariant`, `displaystyle`, `scriptlevel`, `stretchy`, `symmetric`, `largeop`, `movablelimits`, `accent`, `accentunder`, `linethickness`, `columnalign`, `rowalign`, `fence`, `separator`, `lspace`, `rspace`, `form`, `width`, `height`, `depth`, `notation`, `encoding`, `display`, `mathcolor` and `xmlns`.
+Supported attributes are `mathvariant`, `displaystyle`, `scriptlevel`, `stretchy`, `symmetric`, `largeop`, `movablelimits`, `accent`, `accentunder`, `linethickness`, `columnalign`, `rowalign`, `numalign`, `denalign`, `fence`, `separator`, `lspace`, `rspace`, `form`, `width`, `height`, `depth`, `notation`, `encoding`, `display`, `mathcolor`, `mathbackground` and `xmlns`.
+Matching `numalign` and `denalign` values map to fraction alignment while mismatched values report `dropped_attribute`.
+Interior `<mo fence="true" stretchy="true">` children inside a fenced `<mrow>` become `Fenced` middle delimiters.
 Unknown elements return `mathml_unknown_element`.
 Unknown attributes return `mathml_unknown_attribute`.
 Malformed XML, unknown entities and unsupported declarations return stable `mathml_*` codes with byte offsets.
@@ -251,7 +254,7 @@ See the [Typst math subset reference](../typst-math-subset/) for the complete fu
 | `tex` | none | none | Unsupported constructs are hard errors |
 | `ast-json` | none | none | Unknown fields are hard errors outside extensions |
 | `mathml` | `approximated_hint` | `approx_hint` | Named `linethickness`, root `mathvariant` |
-| `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, cell spans, unused `<mo>` hints |
+| `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, mismatched `numalign` or `denalign`, cell spans, unused `<mo>` hints |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII aliases `<=`, `>=`, `!=`, `->`, `<-`, `=>` and `*` |
 | `typst-math` | none | none | Unsupported constructs and options are hard errors |
 | `omml` | `dropped_attribute` | `dropped_visual_property` | Unrepresented Office visual properties, attributes and hints such as fraction `lin` and `skw`, nary `grow`, matrix spacing, box and phantom properties |
@@ -267,7 +270,7 @@ OMML cases cover runs, fractions, scripts, radicals, delimiters, n-ary operators
 Normalization flattens single-child rows and ignores source spans, document metadata and extension maps.
 The error corpus checks stable codes, stages, byte offsets and structured paths for every frontend.
 Property tests feed arbitrary bytes to every frontend and verify that errors never panic and parsed documents always validate.
-Fuzz targets `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` and `fuzz_parse_omml` mirror the same contract.
+Fuzz targets `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` and `fuzz_parse_omml` mirror the same contract.
 
 ## Limits
 

@@ -969,6 +969,8 @@ impl Converter {
                 "linethickness",
                 "columnalign",
                 "rowalign",
+                "numalign",
+                "denalign",
                 "displaystyle",
                 "scriptlevel",
             ],
@@ -1017,7 +1019,40 @@ impl Converter {
                 );
             }
         }
-        let node = self.node(
+        let mut align: Option<Alignment> = None;
+        for attr in ["numalign", "denalign"] {
+            let Some(value) = element.attr(attr) else {
+                continue;
+            };
+            let parsed = match value.trim() {
+                "left" => Alignment::Left,
+                "center" => Alignment::Center,
+                "right" => Alignment::Right,
+                other => {
+                    return Err(InputError::new(
+                        "mathml_invalid_attribute",
+                        format!("invalid {attr} value {other:?}"),
+                    )
+                    .with_span(element.span)
+                    .with_path(format!("{path}/@{attr}")));
+                }
+            };
+            match align {
+                None => align = Some(parsed),
+                Some(existing) if existing != parsed => {
+                    let span = element.span;
+                    self.loss(
+                        LossKind::DroppedAttribute,
+                        "dropped_attribute",
+                        format!("mismatched {attr} on <mfrac> is not represented in Math IR"),
+                        span,
+                        &format!("{path}/@{attr}"),
+                    );
+                }
+                Some(_) => {}
+            }
+        }
+        let mut node = self.node(
             NodeKind::Fraction {
                 numerator: Box::new(numerator),
                 denominator: Box::new(denominator),
@@ -1029,6 +1064,9 @@ impl Converter {
             },
             element.span,
         );
+        if let Some(align) = align {
+            node.presentation.align = Some(align);
+        }
         self.apply_size_mode(node, element, path)
     }
 
@@ -1413,10 +1451,28 @@ impl Converter {
     fn convert_mstyle(&mut self, element: &Element, path: &str) -> Result<IrNode, InputError> {
         self.check_attrs(
             element,
-            &["displaystyle", "scriptlevel", "mathcolor", "mathvariant"],
+            &[
+                "displaystyle",
+                "scriptlevel",
+                "mathcolor",
+                "mathbackground",
+                "mathvariant",
+            ],
             path,
         )?;
         let mut nodes = self.convert_single_or_row(element, path)?;
+        if let Some(background) = element.attr("mathbackground") {
+            let color = parse_color(background, &format!("{path}/@mathbackground"))?;
+            nodes = self.node(
+                NodeKind::Frame {
+                    body: Box::new(nodes),
+                    background: Some(color),
+                    padding: Some(0.12),
+                    border: false,
+                },
+                element.span,
+            );
+        }
         if let Some(color) = element.attr("mathcolor") {
             let color = parse_color(color, &format!("{path}/@mathcolor"))?;
             nodes = self.node(
@@ -1508,15 +1564,26 @@ impl Converter {
             "box" => Ok(self.node(
                 NodeKind::Frame {
                     body: Box::new(body),
+                    background: None,
+                    padding: None,
+                    border: true,
                 },
                 element.span,
             )),
-            "updiagonalstrike" => Ok(self.node(
-                NodeKind::Strike {
-                    body: Box::new(body),
-                },
-                element.span,
-            )),
+            "updiagonalstrike" | "downdiagonalstrike" | "updowndiagonalstrike" => {
+                let kind = match element.attr("notation") {
+                    Some("downdiagonalstrike") => mathwright_ir::StrikeKind::Reverse,
+                    Some("updowndiagonalstrike") => mathwright_ir::StrikeKind::Cross,
+                    _ => mathwright_ir::StrikeKind::Single,
+                };
+                Ok(self.node(
+                    NodeKind::Strike {
+                        body: Box::new(body),
+                        kind,
+                    },
+                    element.span,
+                ))
+            }
             other => Err(InputError::new(
                 "mathml_unknown_notation",
                 format!("unknown menclose notation {other:?}"),
@@ -1620,26 +1687,42 @@ impl Converter {
                 )));
             }
         }
-        let mut body_children = Vec::new();
+        let mut segments: Vec<(Option<char>, Vec<IrNode>)> = vec![(None, Vec::new())];
         for (index, child) in element.children[1..element.children.len() - 1]
             .iter()
             .enumerate()
         {
             if let XmlNode::Element(child) = child {
-                body_children.push(self.convert_element(child, &format!("{path}/child({index})"))?);
+                if is_fence(child)
+                    && let Some(glyph) = child.text_content()?.trim().chars().next()
+                    && child.text_content()?.trim().chars().count() == 1
+                {
+                    segments.push((Some(glyph), Vec::new()));
+                    continue;
+                }
+                let node = self.convert_element(child, &format!("{path}/child({index})"))?;
+                if let Some((_, children)) = segments.last_mut() {
+                    children.push(node);
+                }
             }
         }
-        let body = self.node(
-            NodeKind::Row {
-                children: body_children,
-            },
-            element.span,
-        );
+        let mut iter = segments.into_iter();
+        let first = iter.next().unwrap_or((None, Vec::new()));
+        let body = self.node(NodeKind::Row { children: first.1 }, element.span);
+        let mut middle = Vec::new();
+        for (delimiter, children) in iter {
+            let segment = self.node(NodeKind::Row { children }, element.span);
+            middle.push(mathwright_ir::FencedMiddle {
+                delimiter: DelimiterSpec::auto(delimiter),
+                body: Box::new(segment),
+            });
+        }
         Ok(Some(self.node(
             NodeKind::Fenced {
                 left: DelimiterSpec::auto(left),
                 body: Box::new(body),
                 right: DelimiterSpec::auto(right),
+                middle,
             },
             element.span,
         )))

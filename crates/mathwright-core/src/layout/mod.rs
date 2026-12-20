@@ -27,7 +27,7 @@ use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 
 /// Version of the visual layout rules, bumped on any visible layout change.
-pub const LAYOUT_VERSION: u32 = 4;
+pub const LAYOUT_VERSION: u32 = 5;
 
 /// Output of a layout pass.
 #[derive(Clone, Debug, PartialEq)]
@@ -201,7 +201,12 @@ impl<'a> Layout<'a> {
         match expr {
             Expr::Symbol { ch, style, .. } => self.build_symbol(*ch, *style, ctx),
             Expr::Row { atoms } => self.build_row(atoms, ctx),
-            Expr::Frac { num, den, kind } => self.build_fraction(num, den, kind, ctx),
+            Expr::Frac {
+                num,
+                den,
+                kind,
+                align,
+            } => self.build_fraction(num, den, kind, *align, ctx),
             Expr::Radical { degree, body } => self.build_radical(degree.as_deref(), body, ctx),
             Expr::Scripts {
                 base,
@@ -214,7 +219,12 @@ impl<'a> Layout<'a> {
                 default_limits: _,
             } => self.build_big_op(*op, ctx),
             Expr::OpName { name, .. } => self.build_op_name(name, ctx),
-            Expr::Delim { left, body, right } => self.build_delimited(left, body, right, ctx),
+            Expr::Delim {
+                left,
+                body,
+                right,
+                middle,
+            } => self.build_delimited(left, body, right, middle, ctx),
             Expr::FixedDelim {
                 glyph,
                 scale,
@@ -247,8 +257,13 @@ impl<'a> Layout<'a> {
             Expr::Environment { kind, cols, rows } => self.build_environment(kind, cols, rows, ctx),
             Expr::Overset { over, body, .. } => self.build_overset(over, body, true, ctx),
             Expr::Underset { under, body, .. } => self.build_overset(under, body, false, ctx),
-            Expr::Boxed { body } => self.build_boxed(body, ctx),
-            Expr::Cancel { body } => self.build_cancel(body, ctx),
+            Expr::Boxed {
+                body,
+                background,
+                padding,
+                border,
+            } => self.build_boxed(body, *background, *padding, *border, ctx),
+            Expr::Cancel { body, kind } => self.build_cancel(body, *kind, ctx),
             Expr::Phantom { body, mode } => self.build_phantom(body, *mode, ctx),
             Expr::Smash { body, mode } => self.build_smash(body, *mode, ctx),
             Expr::Color { color, body } => {

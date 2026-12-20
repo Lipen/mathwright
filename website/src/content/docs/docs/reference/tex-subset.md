@@ -20,10 +20,18 @@ This page lists supported constructs and the exact rendering choices for edge ca
 ## Fractions and roots
 
 - `\frac{a}{b}`, `\dfrac{a}{b}` and `\tfrac{a}{b}`.
+- `\cfrac{num}{den}` renders a display-style continued fraction with centered numerator and denominator.
+- `\cfrac[l|c|r]{num}{den}` aligns both numerator and denominator left, center or right.
+- `\genfrac{left}{right}{thickness}{style}{num}{den}` accepts optional delimiters, rule thickness, style and body arguments.
+- `\genfrac` accepts delimiters such as `(`, `)`, `[`, `]`, `\{`, `\}`, `\langle` or `\rangle` and treats empty delimiters as invisible.
+- `\genfrac` thickness accepts an empty default, an `em`, `pt` or `mu` value and a bare number in `em`, with `1pt = 0.1em` and `1mu = 1/18em`.
+- `\genfrac` style accepts an empty inherited style, `0` for display, `1` for text, `2` for script and `3` for scriptscript.
+- An invalid `\genfrac` thickness or delimiter reports `invalid_argument` with the argument span, while an unsupported style reports `unsupported`.
 - `\binom{n}{k}` renders a barless fraction with parentheses.
 - `{n \choose k}` and `{n \atop k}` infix forms.
 - `\sqrt{x}` and `\sqrt[n]{x}`.
 - A zero width bar, zero rule thickness and empty delimiters are handled as valid inputs.
+- Zero `\genfrac` thickness omits the fraction rule and still produces a valid box.
 
 ## Scripts and limits
 
@@ -36,9 +44,13 @@ This page lists supported constructs and the exact rendering choices for edge ca
 
 ## Delimiters and matrix-like environments
 
-- `\left` and `\right` with parentheses, brackets, braces, `|`, `\|`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil` and `\setminus`.
+- `\left` and `\right` with parentheses, brackets, braces, `|`, `\|`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil`, `\setminus`, `\lang` and `\rang`.
+- `\middle` inside `\left...\right` inserts a stretchable middle delimiter with the same height and axis as the outer group.
+- `\middle` outside `\left...\right`, an extra `\right` or a missing closing `\right` returns a `parse` error with a byte range.
+- `\lang` and `\rang` map to stretchable `⟨` and `⟩` angle delimiters and also work as ordinary symbols.
 - Missing delimiters use `.` and render nothing.
 - Stretchy glyph selection consults `MATH` variants and assemblies, with prebuilt sizes preferred first.
+- A missing stretched variant falls back to a scaled base glyph with a warning.
 - Environments `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `cases` and `array` with column alignment.
 - `aligned`, `alignedat`, `gathered`, `split`, `align`, `align*`, `gather` and `gather*` inside `\begin...\end`.
 - `\substack{a \\ b}` stacks rows inside scripts.
@@ -48,15 +60,22 @@ This page lists supported constructs and the exact rendering choices for edge ca
 
 - `\hat`, `\widehat`, `\tilde`, `\widetilde`, `\bar`, `\vec`, `\dot`, `\ddot`, `\check`, `\breve`, `\acute`, `\grave`.
 - `\overline`, `\underline`, `\overbrace` and `\underbrace` with optional labels.
-- `\overrightarrow` and `\overleftarrow` using stretchy horizontal arrows.
+- `\overrightarrow` and `\overleftarrow` with stretchy horizontal arrows.
 - `\cancel` draws a diagonal stroke over the body.
+- `\bcancel` draws the opposite diagonal stroke over the body.
+- `\xcancel` draws both crossing diagonal strokes over the body.
 - `\boxed` draws a border around the body.
+- `\fbox{body}` draws the same border and padding as `\boxed`.
+- `\colorbox{color}{body}` fills a padded background rectangle behind the body without changing the body semantics.
+- `\colorbox` accepts the same named and `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA` colors as `\color` and `\textcolor`.
 
 ## Font styles
 
 - `\mathrm`, `\mathbf`, `\mathit`, `\mathsf`, `\mathtt`, `\mathbb`, `\mathcal` and `\mathfrak`.
+- `\boldsymbol{body}` applies the bold italic mathematical variant without changing roles or structure.
 - Style letters map to Unicode plane-1 mathematical alphanumerics.
 - Fallback to plain letters applies when the font lacks a styled glyph, with a warning where documented.
+- A missing bold italic glyph follows the same font fallback and warning rule as other styles.
 
 ## Text
 
@@ -79,6 +98,6 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - TikZ, `\begin{picture}` and arbitrary drawing commands.
 - `\includegraphics`, `\href` and file or URL commands.
 - `\mathchoice` and dynamic TeX programming primitives.
-- `\fbox`, `\colorbox`, `\bcancel`, `\xcancel`, `\middle`, `\boldsymbol`, `\cfrac`, `\genfrac`, `\lang` and `\rang` are not implemented.
 
 Unsupported commands produce `MathwrightError::Unsupported` with the command name and byte offset, and the message `unsupported command: \name`.
+New command diagnostics report byte spans, the command or argument name and the `input` stage.

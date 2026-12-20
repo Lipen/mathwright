@@ -1728,6 +1728,7 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
     };
     let styles = [
         MathStyle::Bold,
+        MathStyle::BoldItalic,
         MathStyle::Italic,
         MathStyle::Blackboard,
         MathStyle::Calligraphic,

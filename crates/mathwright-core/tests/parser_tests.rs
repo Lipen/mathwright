@@ -38,7 +38,7 @@ fn parses_fraction_and_scripts() {
     };
     assert_eq!(atoms.len(), 1);
     match &atoms[0] {
-        Expr::Frac { num, den, kind } => {
+        Expr::Frac { num, den, kind, .. } => {
             assert_eq!(*kind, FracKind::Normal);
             assert!(matches!(**num, Expr::Row { .. }));
             assert!(matches!(**den, Expr::Row { .. }));
@@ -449,5 +449,304 @@ fn parses_named_and_hex_colors() {
             assert!(message.contains("unknown color"), "{message}");
         }
         other => panic!("expected unknown color error, got {other:?}"),
+    }
+}
+
+fn row_children(document: &mathwright_core::MathIrDocument) -> &[mathwright_core::IrNode] {
+    match &document.expression.kind {
+        mathwright_core::NodeKind::Row { children } => children,
+        other => panic!("expected row, got {other:?}"),
+    }
+}
+
+#[test]
+fn parses_boxes_cancels_and_bold_symbol() {
+    let document = parse(r"\fbox{x+1}", &Limits::default()).unwrap();
+    let frame = &row_children(&document)[0];
+    assert!(matches!(
+        &frame.kind,
+        mathwright_core::NodeKind::Frame {
+            background: None,
+            padding: None,
+            border: true,
+            ..
+        }
+    ));
+    assert_eq!(frame.span.unwrap().start, 0);
+    assert_eq!(frame.span.unwrap().end, r"\fbox{x+1}".len());
+    assert!(
+        document
+            .source_map
+            .iter()
+            .any(|entry| entry.node_id == frame.id)
+    );
+
+    let document = parse(r"\colorbox{#11223344}{x}", &Limits::default()).unwrap();
+    let frame = &row_children(&document)[0];
+    match &frame.kind {
+        mathwright_core::NodeKind::Frame {
+            background,
+            padding,
+            border,
+            ..
+        } => {
+            assert_eq!(
+                *background,
+                Some(mathwright_core::IrColor::rgba(0x11, 0x22, 0x33, 0x44))
+            );
+            assert_eq!(*padding, Some(0.12));
+            assert!(!*border);
+        }
+        other => panic!("expected frame, got {other:?}"),
+    }
+
+    let document = parse(r"\bcancel{x}\xcancel{y}\cancel{z}", &Limits::default()).unwrap();
+    let children = row_children(&document);
+    assert!(matches!(
+        &children[0].kind,
+        mathwright_core::NodeKind::Strike {
+            kind: mathwright_ir::StrikeKind::Reverse,
+            ..
+        }
+    ));
+    assert!(matches!(
+        &children[1].kind,
+        mathwright_core::NodeKind::Strike {
+            kind: mathwright_ir::StrikeKind::Cross,
+            ..
+        }
+    ));
+    assert!(matches!(
+        &children[2].kind,
+        mathwright_core::NodeKind::Strike {
+            kind: mathwright_ir::StrikeKind::Single,
+            ..
+        }
+    ));
+    assert!(children[0].span.is_some());
+    assert!(children[1].span.is_some());
+
+    let document = parse(r"\boldsymbol{x+y}", &Limits::default()).unwrap();
+    let style = &row_children(&document)[0];
+    assert!(matches!(
+        &style.kind,
+        mathwright_core::NodeKind::Style {
+            variant: mathwright_ir::MathVariant::BoldItalic,
+            ..
+        }
+    ));
+    assert_eq!(style.span.unwrap().start, 0);
+}
+
+#[test]
+fn parses_cfrac_and_genfrac_variants() {
+    let document = parse(r"\cfrac[l]{a}{b}", &Limits::default()).unwrap();
+    let frac = &row_children(&document)[0];
+    match &frac.kind {
+        mathwright_core::NodeKind::Fraction {
+            bar,
+            forced_display,
+            ..
+        } => {
+            assert!(*bar);
+            assert_eq!(*forced_display, Some(true));
+        }
+        other => panic!("expected fraction, got {other:?}"),
+    }
+    assert_eq!(
+        frac.presentation.align,
+        Some(mathwright_core::Alignment::Left)
+    );
+
+    let document = parse(r"\cfrac[r]{a}{b}\cfrac{a}{b}", &Limits::default()).unwrap();
+    let children = row_children(&document);
+    assert_eq!(
+        children[0].presentation.align,
+        Some(mathwright_core::Alignment::Right)
+    );
+    assert_eq!(
+        children[1].presentation.align,
+        Some(mathwright_core::Alignment::Center)
+    );
+
+    let document = parse(r"\genfrac{[}{]}{0pt}{1}{a}{b}", &Limits::default()).unwrap();
+    match &row_children(&document)[0].kind {
+        mathwright_core::NodeKind::Fraction {
+            bar,
+            thickness,
+            left,
+            right,
+            forced_display,
+            ..
+        } => {
+            assert!(!*bar);
+            assert_eq!(*thickness, Some(0.0));
+            assert_eq!(*left, Some('['));
+            assert_eq!(*right, Some(']'));
+            assert_eq!(*forced_display, Some(false));
+        }
+        other => panic!("expected fraction, got {other:?}"),
+    }
+
+    let document = parse(r"\genfrac{}{}{}{}{a}{b}", &Limits::default()).unwrap();
+    match &row_children(&document)[0].kind {
+        mathwright_core::NodeKind::Fraction {
+            bar,
+            thickness,
+            left,
+            right,
+            forced_display,
+            ..
+        } => {
+            assert!(*bar);
+            assert_eq!(*thickness, None);
+            assert_eq!(*left, None);
+            assert_eq!(*right, None);
+            assert_eq!(*forced_display, None);
+        }
+        other => panic!("expected fraction, got {other:?}"),
+    }
+
+    let document = parse(r"\genfrac{}{}{1pt}{2}{a}{b}", &Limits::default()).unwrap();
+    let wrapper = &row_children(&document)[0];
+    let mathwright_core::NodeKind::SizeMode {
+        body,
+        display,
+        script_level,
+    } = &wrapper.kind
+    else {
+        panic!("expected size mode, got {:?}", wrapper.kind);
+    };
+    assert!(!*display);
+    assert_eq!(*script_level, 1);
+    assert!(body.span.is_some());
+    assert!(matches!(
+        &body.kind,
+        mathwright_core::NodeKind::Fraction {
+            thickness: Some(value),
+            forced_display: Some(false),
+            ..
+        } if (*value - 0.1).abs() < 1e-12
+    ));
+    assert!(wrapper.span.is_some());
+}
+
+#[test]
+fn parses_middle_delimiters_and_angle_aliases() {
+    let document = parse(
+        r"\left( a \middle| b \middle/ c \right)",
+        &Limits::default(),
+    )
+    .unwrap();
+    let fenced = &row_children(&document)[0];
+    match &fenced.kind {
+        mathwright_core::NodeKind::Fenced {
+            left,
+            right,
+            middle,
+            ..
+        } => {
+            assert_eq!(left.glyph, Some('('));
+            assert_eq!(right.glyph, Some(')'));
+            assert_eq!(middle.len(), 2);
+            assert_eq!(middle[0].delimiter.glyph, Some('|'));
+            assert_eq!(middle[1].delimiter.glyph, Some('/'));
+        }
+        other => panic!("expected fenced, got {other:?}"),
+    }
+    assert_eq!(fenced.span.unwrap().start, 0);
+    assert_eq!(
+        fenced.span.unwrap().end,
+        r"\left( a \middle| b \middle/ c \right)".len()
+    );
+
+    let document = parse(r"\left\lang x \right\rang", &Limits::default()).unwrap();
+    let fenced = &row_children(&document)[0];
+    match &fenced.kind {
+        mathwright_core::NodeKind::Fenced { left, right, .. } => {
+            assert_eq!(left.glyph, Some('⟨'));
+            assert_eq!(right.glyph, Some('⟩'));
+        }
+        other => panic!("expected fenced, got {other:?}"),
+    }
+    let document = parse(r"\lang x \rang", &Limits::default()).unwrap();
+    let children = row_children(&document);
+    assert!(matches!(
+        &children[0].kind,
+        mathwright_core::NodeKind::Operator { symbol, .. } if symbol == "⟨"
+    ));
+    assert!(matches!(
+        &children[2].kind,
+        mathwright_core::NodeKind::Operator { symbol, .. } if symbol == "⟩"
+    ));
+    assert!(children[0].span.is_some());
+    assert!(children[2].span.is_some());
+}
+
+#[test]
+fn new_tex_commands_report_stable_errors() {
+    for tex in [
+        r"\middle|",
+        r"{\middle|}",
+        r"\left( a \middle| b",
+        r"\left( a \middle. b \right)",
+        r"\right)",
+        r"\cfrac[x]{a}{b}",
+        r"\cfrac[l]{a}{b",
+        r"\colorbox{nope}{x}",
+    ] {
+        match parse(tex, &Limits::default()) {
+            Err(MathwrightError::Parse { message, .. }) => {
+                assert!(!message.is_empty(), "{tex}");
+            }
+            other => panic!("expected parse error for {tex}, got {other:?}"),
+        }
+    }
+    match parse(r"\genfrac{}{}{abc}{}{a}{b}", &Limits::default()) {
+        Err(MathwrightError::Frontend { code, offset, .. }) => {
+            assert_eq!(code, "invalid_argument");
+            assert_eq!(offset, Some(12));
+        }
+        other => panic!("expected invalid thickness, got {other:?}"),
+    }
+    match parse(r"\genfrac{}{}{-1pt}{}{a}{b}", &Limits::default()) {
+        Err(MathwrightError::Frontend { code, .. }) => {
+            assert_eq!(code, "invalid_argument");
+        }
+        other => panic!("expected invalid thickness, got {other:?}"),
+    }
+    match parse(r"\genfrac{}{}{1pt}{4}{a}{b}", &Limits::default()) {
+        Err(MathwrightError::Unsupported { command, .. }) => {
+            assert_eq!(command, "genfrac");
+        }
+        other => panic!("expected unsupported style, got {other:?}"),
+    }
+    match parse(r"\genfrac{\bad}{}{}{}{a}{b}", &Limits::default()) {
+        Err(MathwrightError::Frontend { code, .. }) => {
+            assert_eq!(code, "invalid_argument");
+        }
+        other => panic!("expected invalid delimiter, got {other:?}"),
+    }
+    match parse(r"\unknowncommand{x}", &Limits::default()) {
+        Err(MathwrightError::Unsupported { command, .. }) => {
+            assert_eq!(command, "unknowncommand");
+        }
+        other => panic!("expected unsupported command, got {other:?}"),
+    }
+}
+
+#[test]
+fn cfrac_and_genfrac_enforce_depth_limits() {
+    let limits = Limits {
+        max_recursion_depth: 2,
+        ..Limits::default()
+    };
+    match parse(r"\cfrac{\cfrac{a}{b}}{c}", &limits) {
+        Err(MathwrightError::ResourceLimit { .. }) => {}
+        other => panic!("expected recursion limit, got {other:?}"),
+    }
+    match parse(r"\genfrac{}{}{}{}{\frac{a}{b}}{c}", &limits) {
+        Err(MathwrightError::ResourceLimit { .. }) => {}
+        other => panic!("expected recursion limit, got {other:?}"),
     }
 }

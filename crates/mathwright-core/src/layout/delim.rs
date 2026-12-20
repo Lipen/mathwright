@@ -7,7 +7,7 @@ use mathwright_font::{
 use mathwright_scene::{FontId, GlyphItem, SceneItem};
 
 use super::{BuildCtx, Layout, shifted};
-use crate::ir::{DelimSpec, Expr};
+use crate::ir::{DelimMiddle, DelimSpec, Expr};
 use mathwright_font::LimitKind;
 
 #[derive(Clone)]
@@ -24,12 +24,44 @@ impl Layout<'_> {
         left: &DelimSpec,
         body: &Expr,
         right: &DelimSpec,
+        middle: &[DelimMiddle],
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let content = self.build(body, ctx)?;
-        let left_glyph = left.glyph;
-        let right_glyph = right.glyph;
-        self.wrap_delimiters_specs(&content, left_glyph, right_glyph, ctx)
+        if middle.is_empty() {
+            return self.wrap_delimiters_specs(&content, left.glyph, right.glyph, ctx);
+        }
+        let mut segments = Vec::with_capacity(middle.len() + 1);
+        segments.push(content);
+        for part in middle {
+            segments.push(self.build(&part.body, ctx)?);
+        }
+        let mut ascent = 0.0_f64;
+        let mut descent = 0.0_f64;
+        for segment in &segments {
+            ascent = ascent.max(segment.ascent);
+            descent = descent.max(segment.descent);
+        }
+        let metrics = super::Box::plain(0.0, ascent, descent, Vec::new());
+        let size = ctx.scale;
+        let mut boxes = Vec::with_capacity(segments.len() * 2 + 1);
+        if let Some(glyph) = left.glyph {
+            boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, None, None)?);
+        }
+        let mut segment_iter = segments.into_iter();
+        if let Some(first) = segment_iter.next() {
+            boxes.push(first);
+        }
+        for (part, segment) in middle.iter().zip(segment_iter) {
+            if let Some(glyph) = part.delim.glyph {
+                boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, None, None)?);
+            }
+            boxes.push(segment);
+        }
+        if let Some(glyph) = right.glyph {
+            boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, None, None)?);
+        }
+        Ok(super::row_box(&boxes, 0.05 * size))
     }
 
     pub(crate) fn build_fixed_delim(

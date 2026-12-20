@@ -223,6 +223,41 @@ pub enum GridKind {
     Substack,
 }
 
+/// Delimiter and following body inside a fenced expression after `\middle`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FencedMiddle {
+    /// Middle delimiter.
+    pub delimiter: DelimiterSpec,
+    /// Body following the delimiter up to the next delimiter or right fence.
+    pub body: Box<IrNode>,
+}
+
+/// Stroke pattern for a diagonal strike.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StrikeKind {
+    /// Single diagonal from the top left to the bottom right.
+    #[default]
+    Single,
+    /// Single diagonal from the bottom left to the top right.
+    Reverse,
+    /// Both crossing diagonals.
+    Cross,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
+}
+
+fn is_default_strike_kind(kind: &StrikeKind) -> bool {
+    *kind == StrikeKind::Single
+}
+
 /// Phantom visibility mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -436,10 +471,13 @@ pub enum NodeKind {
     Fenced {
         /// Left delimiter.
         left: DelimiterSpec,
-        /// Body.
+        /// Body before the first middle delimiter.
         body: Box<IrNode>,
         /// Right delimiter.
         right: DelimiterSpec,
+        /// Middle delimiters with the body segments following them.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        middle: Vec<FencedMiddle>,
     },
     /// Standalone delimiter with fixed scale.
     Delimiter {
@@ -521,15 +559,27 @@ pub enum NodeKind {
         /// Spacing role.
         role: MathRole,
     },
-    /// Frame around an expression.
+    /// Frame or background box around an expression.
     Frame {
         /// Framed expression.
         body: Box<IrNode>,
+        /// Optional background fill drawn behind the body.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        background: Option<IrColor>,
+        /// Optional inner padding in base `em`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        padding: Option<f64>,
+        /// Whether a border stroke is drawn.
+        #[serde(default = "default_true", skip_serializing_if = "is_true")]
+        border: bool,
     },
     /// Diagonal strike through an expression.
     Strike {
         /// Struck expression.
         body: Box<IrNode>,
+        /// Stroke pattern.
+        #[serde(default, skip_serializing_if = "is_default_strike_kind")]
+        kind: StrikeKind,
     },
     /// Invisible box preserving dimensions.
     Phantom {
@@ -683,12 +733,17 @@ impl IrNode {
                     visitor(subscript);
                 }
             }
-            NodeKind::Fenced { body, .. }
-            | NodeKind::Accent { base: body, .. }
+            NodeKind::Fenced { body, middle, .. } => {
+                visitor(body);
+                for part in middle {
+                    visitor(&part.body);
+                }
+            }
+            NodeKind::Accent { base: body, .. }
             | NodeKind::Style { body, .. }
             | NodeKind::SizeMode { body, .. }
-            | NodeKind::Frame { body }
-            | NodeKind::Strike { body }
+            | NodeKind::Frame { body, .. }
+            | NodeKind::Strike { body, .. }
             | NodeKind::Phantom { body, .. }
             | NodeKind::Smash { body, .. }
             | NodeKind::Color { body, .. }

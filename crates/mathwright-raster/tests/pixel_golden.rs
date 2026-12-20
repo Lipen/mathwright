@@ -19,6 +19,18 @@ const CASES: &[(&str, &str, bool, f64)] = &[
     ),
     ("fraction", r"\frac{a+b}{c}", false, 32.0),
     ("integral", r"\int_0^1 x^2 \, dx = \frac{1}{3}", true, 20.0),
+    (
+        "colorbox_cancel",
+        r"\colorbox{#ffd166}{\xcancel{x}}",
+        false,
+        24.0,
+    ),
+    (
+        "cfrac_middle",
+        r"\cfrac[l]{a+b}{c} \quad \left( \frac{a}{b} \middle| \frac{c}{d} \right)",
+        true,
+        20.0,
+    ),
 ];
 
 fn engine() -> Engine {
@@ -115,6 +127,43 @@ fn raster_matches_pixel_golden_within_tolerance() {
                 .any(|pixel| pixel[3] > 0)
         );
     }
+}
+
+#[test]
+fn raster_renders_new_constructs_with_expected_colors() {
+    let engine = engine();
+    let output = engine
+        .layout(
+            r"\colorbox{#ff0000}{\xcancel{x}} \quad \left( a \middle| b \right) \quad \cfrac[l]{a}{b}",
+            LayoutOptions { display: true },
+        )
+        .unwrap();
+    let opts = RenderOptions {
+        px_per_em: 24.0,
+        default_color: Color::BLACK,
+        viewport: None,
+    };
+    let image = render_scene(
+        &output.scene,
+        engine.fonts(),
+        RasterBackend::new(RasterOptions::default()),
+        &opts,
+    )
+    .unwrap();
+    assert!(image.width > 20);
+    assert!(image.height > 20);
+    let pixels = image.data.as_chunks::<4>().0;
+    assert!(
+        pixels
+            .iter()
+            .any(|pixel| pixel[0] > 200 && pixel[1] < 40 && pixel[2] < 40 && pixel[3] > 200)
+    );
+    assert!(
+        pixels
+            .iter()
+            .any(|pixel| pixel[3] > 200 && pixel[0] < 80 && pixel[1] < 80 && pixel[2] < 80)
+    );
+    assert!(pixels.iter().filter(|pixel| pixel[3] > 0).count() > 50);
 }
 
 #[test]

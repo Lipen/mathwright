@@ -151,6 +151,7 @@ Open the [live Playground](https://lipen.github.io/mathwright/playground/) or ru
 
 Mathwright targets a practical math-mode subset, not full TeX or Typst.
 It supports inputs from TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON, with shared limits, diagnostics and source spans.
+The TeX subset includes framed backgrounds, cancel variants, middle delimiters, bold italic math, continued and generic fractions and angle bracket aliases.
 Unsupported TeX commands and Typst constructs return structured errors with byte offsets instead of producing a broken formula.
 Macros, TikZ, document generation and arbitrary package loading are intentionally outside the subset.
 OMML parses one standalone Office Math XML fragment with namespace handling, DTD rejection and explicit loss reports for Office visual properties.

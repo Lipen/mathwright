@@ -3,13 +3,13 @@
 //! The parser consumes pure TeX math without `$` delimiters and produces an internal TeX AST.
 //! Every error carries a byte offset into the original input.
 
-use mathwright_ir::{IrColor as Color, TextStyle};
+use mathwright_ir::{IrColor as Color, SourceSpan, StrikeKind, TextStyle};
 
 use crate::error::InputError;
 use crate::limits::{InputLimitKind as LimitKind, InputLimits as Limits};
 use crate::tex::ir::{
-    AccentKind, Align, AtomClass, DelimSpec, EnvKind, Expr, FracKind, LimitsMode, MathStyle,
-    PhantomMode, SmashMode,
+    AccentKind, Align, AtomClass, DelimMiddle, DelimSpec, EnvKind, Expr, FracKind, LimitsMode,
+    MathStyle, PhantomMode, SmashMode,
 };
 use crate::tex::vocabulary;
 
@@ -35,7 +35,7 @@ pub(crate) fn parse_tex_with_display(
             script_level: 0,
         },
     );
-    let expr = parser.parse_sequence(None, false, true, 0)?;
+    let expr = parser.parse_sequence(None, false, true, false, 0)?;
     if parser.at < parser.src.len() {
         let ch = parser.peek().unwrap_or('?');
         if ch == '}' {
@@ -108,6 +108,89 @@ impl<'a> Parser<'a> {
 
     fn err(&self, message: impl Into<String>, local_at: usize) -> InputError {
         InputError::parse(message, self.base + local_at, self.full)
+    }
+
+    fn err_range(
+        &self,
+        message: impl Into<String>,
+        local_start: usize,
+        local_end: usize,
+    ) -> InputError {
+        let start = self.base + local_start;
+        let end = self.base + local_end.max(local_start);
+        let mut error = InputError::at("parse", message, start, self.full);
+        if let Some(span) = SourceSpan::new(start, end) {
+            error = error.with_span(span);
+        }
+        error
+    }
+
+    fn invalid_argument(
+        &self,
+        command: &str,
+        argument: &str,
+        message: impl Into<String>,
+        local_start: usize,
+        local_end: usize,
+    ) -> InputError {
+        let start = self.base + local_start;
+        let end = self.base + local_end.max(local_start);
+        let mut error = InputError::at("invalid_argument", message, start, self.full).with_details(
+            serde_json::json!({
+                "command": command,
+                "argument": argument,
+            }),
+        );
+        if let Some(span) = SourceSpan::new(start, end) {
+            error = error.with_span(span);
+        }
+        error
+    }
+
+    fn unsupported_argument(
+        &self,
+        command: &str,
+        argument: &str,
+        value: &str,
+        message: impl Into<String>,
+        local_start: usize,
+        local_end: usize,
+    ) -> InputError {
+        let start = self.base + local_start;
+        let end = self.base + local_end.max(local_start);
+        let mut error = InputError::new("unsupported", message).with_details(serde_json::json!({
+            "command": command,
+            "argument": argument,
+            "value": value,
+        }));
+        if let Some(span) = SourceSpan::new(start, end) {
+            error = error.with_span(span);
+        }
+        error
+    }
+
+    fn spanned(&self, local_start: usize, expr: Expr) -> Expr {
+        let start = self.base + local_start;
+        let end = self.base + self.at.max(local_start);
+        match SourceSpan::new(start, end) {
+            Some(span) => Expr::Spanned {
+                span,
+                body: Box::new(expr),
+            },
+            None => expr,
+        }
+    }
+
+    fn spanned_range(&self, local_start: usize, local_end: usize, expr: Expr) -> Expr {
+        let start = self.base + local_start;
+        let end = self.base + local_end.max(local_start);
+        match SourceSpan::new(start, end) {
+            Some(span) => Expr::Spanned {
+                span,
+                body: Box::new(expr),
+            },
+            None => expr,
+        }
     }
 
     fn unsupported(&self, command: &str, local_at: usize) -> InputError {
@@ -194,6 +277,7 @@ impl<'a> Parser<'a> {
         stop: Option<char>,
         stop_right: bool,
         allow_infix: bool,
+        allow_middle: bool,
         depth: usize,
     ) -> Result<Expr, InputError> {
         if depth as u64 > self.limits.max_recursion_depth {
@@ -202,6 +286,9 @@ impl<'a> Parser<'a> {
         let mut atoms: Vec<ParsedAtom> = Vec::new();
         while self.at < self.src.len() {
             if stop_right && self.at_right_command() {
+                break;
+            }
+            if allow_middle && self.at_command("middle") {
                 break;
             }
             let Some(ch) = self.peek() else { break };
@@ -227,7 +314,7 @@ impl<'a> Parser<'a> {
                 self.at += 1 + infix.len();
                 settle_bin_classes(&mut atoms);
                 let left = finish_row(std::mem::take(&mut atoms));
-                let right = self.parse_sequence(stop, stop_right, false, depth)?;
+                let right = self.parse_sequence(stop, stop_right, false, false, depth)?;
                 let kind = match infix {
                     "over" => FracKind::Above,
                     "choose" => FracKind::Choose,
@@ -237,6 +324,7 @@ impl<'a> Parser<'a> {
                     num: Box::new(left),
                     den: Box::new(right),
                     kind,
+                    align: None,
                 };
                 atoms.push(ParsedAtom {
                     expr: frac,
@@ -255,7 +343,8 @@ impl<'a> Parser<'a> {
                         display,
                         script_level,
                     };
-                    let rest = self.parse_sequence(stop, stop_right, allow_infix, depth)?;
+                    let rest =
+                        self.parse_sequence(stop, stop_right, allow_infix, allow_middle, depth)?;
                     self.ctx = previous;
                     atoms.push(ParsedAtom {
                         expr: Expr::SizeMode {
@@ -268,7 +357,8 @@ impl<'a> Parser<'a> {
                     break;
                 }
                 Step::ColorSwitch(color) => {
-                    let rest = self.parse_sequence(stop, stop_right, allow_infix, depth)?;
+                    let rest =
+                        self.parse_sequence(stop, stop_right, allow_infix, allow_middle, depth)?;
                     let class = rest.class();
                     atoms.push(ParsedAtom {
                         expr: Expr::Color {
@@ -421,7 +511,7 @@ impl<'a> Parser<'a> {
             return Err(self.err("expected \"{\"", self.at));
         }
         self.bump();
-        let expr = self.parse_sequence(Some('}'), false, true, depth)?;
+        let expr = self.parse_sequence(Some('}'), false, true, false, depth)?;
         if self.peek() != Some('}') {
             return Err(self.err("unclosed \"{\"", open_at));
         }
@@ -647,6 +737,7 @@ impl<'a> Parser<'a> {
                         num: Box::new(num),
                         den: Box::new(den),
                         kind,
+                        align: None,
                     },
                     class: AtomClass::Inner,
                 })));
@@ -668,7 +759,123 @@ impl<'a> Parser<'a> {
                         num: Box::new(num),
                         den: Box::new(den),
                         kind,
+                        align: None,
                     },
+                    class: AtomClass::Inner,
+                })));
+            }
+            "cfrac" => {
+                self.skip_spaces();
+                let mut align = Align::Center;
+                if self.peek() == Some('[') {
+                    let open_at = self.at;
+                    self.at += 1;
+                    let Some(close) = self.src[self.at..].find(']') else {
+                        return Err(self.err_range(
+                            "unclosed \"[\" after \\cfrac",
+                            open_at,
+                            self.src.len(),
+                        ));
+                    };
+                    let raw = self.src[self.at..self.at + close].trim();
+                    align = match raw {
+                        "l" => Align::Left,
+                        "c" => Align::Center,
+                        "r" => Align::Right,
+                        _ => {
+                            return Err(self.err_range(
+                                "\\cfrac accepts [l], [c] or [r]",
+                                open_at,
+                                self.at + close + 1,
+                            ));
+                        }
+                    };
+                    self.at += close + 1;
+                }
+                let child = ParseCtx {
+                    display: false,
+                    script_level: self.ctx.script_level,
+                };
+                let num = self.parse_argument(child, depth + 1)?;
+                let den = self.parse_argument(child, depth + 1)?;
+                let expr = Expr::Frac {
+                    num: Box::new(num),
+                    den: Box::new(den),
+                    kind: FracKind::Display,
+                    align: Some(align),
+                };
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr: self.spanned(command_start, expr),
+                    class: AtomClass::Inner,
+                })));
+            }
+            "genfrac" => {
+                let left_start = self.at;
+                let left_raw = self.parse_raw_group()?;
+                let left_end = self.at;
+                let right_start = self.at;
+                let right_raw = self.parse_raw_group()?;
+                let right_end = self.at;
+                let thickness_start = self.at;
+                let thickness_raw = self.parse_raw_group()?;
+                let thickness_end = self.at;
+                let style_start = self.at;
+                let style_raw = self.parse_raw_group()?;
+                let style_end = self.at;
+                let left = self.parse_genfrac_delimiter(
+                    command_str,
+                    "left",
+                    &left_raw,
+                    left_start,
+                    left_end,
+                )?;
+                let right = self.parse_genfrac_delimiter(
+                    command_str,
+                    "right",
+                    &right_raw,
+                    right_start,
+                    right_end,
+                )?;
+                let thickness = self.parse_genfrac_thickness(
+                    thickness_raw.trim(),
+                    thickness_start,
+                    thickness_end,
+                )?;
+                let style = self.parse_genfrac_style(style_raw.trim(), style_start, style_end)?;
+                let child = ParseCtx {
+                    display: false,
+                    script_level: self.ctx.script_level,
+                };
+                let num = self.parse_argument(child, depth + 1)?;
+                let den = self.parse_argument(child, depth + 1)?;
+                let frac = Expr::Frac {
+                    num: Box::new(num),
+                    den: Box::new(den),
+                    kind: FracKind::Genfrac {
+                        bar: thickness.map(|value| value > 0.0).unwrap_or(true),
+                        rule_thickness: thickness,
+                        left,
+                        right,
+                        forced_display: style.forced_display,
+                    },
+                    align: None,
+                };
+                let frac = self.spanned_range(command_start, self.at, frac);
+                let expr = match style.script_level {
+                    Some(script_level) => Expr::SizeMode {
+                        body: Box::new(frac),
+                        display: false,
+                        script_level,
+                    },
+                    None => frac,
+                };
+                let expr = if style.script_level.is_some() {
+                    self.spanned(command_start, expr)
+                } else {
+                    expr
+                };
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr,
                     class: AtomClass::Inner,
                 })));
             }
@@ -683,7 +890,7 @@ impl<'a> Parser<'a> {
                         script_level: (self.ctx.script_level + 1).min(2),
                     };
                     let parsed = self.with_ctx(degree_ctx, |parser| {
-                        parser.parse_sequence(Some(']'), false, true, depth + 1)
+                        parser.parse_sequence(Some(']'), false, true, false, depth + 1)
                     })?;
                     if self.peek() != Some(']') {
                         return Err(self.err("unclosed \"[\"", open_at));
@@ -793,25 +1000,86 @@ impl<'a> Parser<'a> {
                     class,
                 })));
             }
+            "boldsymbol" => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let class = body.class();
+                let expr = self.spanned(
+                    command_start,
+                    Expr::FontStyle {
+                        body: Box::new(body),
+                        style: MathStyle::BoldItalic,
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom { expr, class })));
+            }
+            "lang" | "rang" => {
+                let Some(symbol) = vocabulary::symbol(command_str) else {
+                    return Err(self.unsupported(command_str, command_start));
+                };
+                let Some(glyph) = single_char(symbol) else {
+                    return Err(self.unsupported(command_str, command_start));
+                };
+                let class = vocabulary::char_class(glyph);
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Symbol {
+                        ch: glyph,
+                        class,
+                        style: MathStyle::Roman,
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom { expr, class })));
+            }
             "left" => {
                 let left = self.read_delimiter("left")?;
-                let body = self.parse_sequence(None, true, true, depth + 1)?;
+                let body = self.parse_sequence(None, true, true, true, depth + 1)?;
+                let mut middle = Vec::new();
+                while self.at_command("middle") {
+                    let middle_start = self.at;
+                    self.read_command()?;
+                    let delimiter = self.read_delimiter("middle")?;
+                    let Some(glyph) = delimiter else {
+                        return Err(self.err_range(
+                            "\\middle needs a visible delimiter",
+                            middle_start,
+                            self.at,
+                        ));
+                    };
+                    let segment = self.parse_sequence(None, true, true, true, depth + 1)?;
+                    middle.push(DelimMiddle {
+                        delim: DelimSpec::auto(Some(glyph)),
+                        body: Box::new(segment),
+                    });
+                }
                 if !self.at_right_command() {
-                    return Err(self.err("\\left has no matching \\right", command_start));
+                    return Err(self.err_range(
+                        "\\left has no matching \\right",
+                        command_start,
+                        self.at,
+                    ));
                 }
                 self.read_command()?;
                 let right = self.read_delimiter("right")?;
+                let expr = Expr::Delim {
+                    left: DelimSpec::auto(left),
+                    body: Box::new(body),
+                    right: DelimSpec::auto(right),
+                    middle,
+                };
                 return Ok(Step::Atom(Some(ParsedAtom {
-                    expr: Expr::Delim {
-                        left: DelimSpec::auto(left),
-                        body: Box::new(body),
-                        right: DelimSpec::auto(right),
-                    },
+                    expr: self.spanned(command_start, expr),
                     class: AtomClass::Inner,
                 })));
             }
             "right" => {
-                return Err(self.err("\\right without \\left", command_start));
+                return Err(self.err_range("\\right without \\left", command_start, self.at));
+            }
+            "middle" => {
+                return Err(self.err_range(
+                    "\\middle outside \\left...\\right",
+                    command_start,
+                    self.at,
+                ));
             }
             "overline" => return self.parse_accent(AccentKind::Overline, depth),
             "underline" => return self.parse_accent(AccentKind::Underline, depth),
@@ -891,12 +1159,67 @@ impl<'a> Parser<'a> {
                     class: AtomClass::Ord,
                 })));
             }
+            "fbox" => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Boxed {
+                        body: Box::new(body),
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Ord,
+                })));
+            }
+            "colorbox" => {
+                let spec = self.parse_raw_group()?;
+                let Some(color) = vocabulary::parse_color(&spec) else {
+                    return Err(self.err_range(
+                        format!("unknown color \"{}\"", spec.trim()),
+                        command_start,
+                        self.at,
+                    ));
+                };
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let expr = self.spanned(
+                    command_start,
+                    Expr::ColorBox {
+                        color,
+                        body: Box::new(body),
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Ord,
+                })));
+            }
             "cancel" => {
                 let body = self.parse_argument(self.ctx, depth + 1)?;
                 return Ok(Step::Atom(Some(ParsedAtom {
                     expr: Expr::Cancel {
                         body: Box::new(body),
+                        kind: StrikeKind::Single,
                     },
+                    class: AtomClass::Ord,
+                })));
+            }
+            "bcancel" | "xcancel" => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let kind = if command_str == "bcancel" {
+                    StrikeKind::Reverse
+                } else {
+                    StrikeKind::Cross
+                };
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Cancel {
+                        body: Box::new(body),
+                        kind,
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr,
                     class: AtomClass::Ord,
                 })));
             }
@@ -1098,6 +1421,142 @@ impl<'a> Parser<'a> {
         })))
     }
 
+    fn parse_genfrac_delimiter(
+        &self,
+        command: &str,
+        argument: &str,
+        raw: &str,
+        start: usize,
+        end: usize,
+    ) -> Result<Option<char>, InputError> {
+        let text = raw.trim();
+        if text.is_empty() || text == "." {
+            return Ok(None);
+        }
+        if let Some(name) = text.strip_prefix('\\') {
+            let name = name.trim();
+            let Some(symbol) = vocabulary::symbol(name) else {
+                return Err(self.invalid_argument(
+                    command,
+                    argument,
+                    format!("unknown delimiter \\{name} in \\genfrac"),
+                    start,
+                    end,
+                ));
+            };
+            let Some(glyph) = single_char(symbol) else {
+                return Err(self.invalid_argument(
+                    command,
+                    argument,
+                    format!("unknown delimiter \\{name} in \\genfrac"),
+                    start,
+                    end,
+                ));
+            };
+            return Ok(Some(glyph));
+        }
+        let mut chars = text.chars();
+        let first = chars.next().unwrap_or('?');
+        if chars.next().is_none() && first.is_ascii() {
+            return Ok(Some(first));
+        }
+        Err(self.invalid_argument(
+            command,
+            argument,
+            format!("invalid delimiter \"{text}\" in \\genfrac"),
+            start,
+            end,
+        ))
+    }
+
+    fn parse_genfrac_thickness(
+        &self,
+        text: &str,
+        start: usize,
+        end: usize,
+    ) -> Result<Option<f64>, InputError> {
+        if text.is_empty() {
+            return Ok(None);
+        }
+        let (number, unit) = if let Some(number) = text.strip_suffix("em") {
+            (number, "em")
+        } else if let Some(number) = text.strip_suffix("pt") {
+            (number, "pt")
+        } else if let Some(number) = text.strip_suffix("mu") {
+            (number, "mu")
+        } else {
+            (text, "em")
+        };
+        let parsed = number
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite() && *value >= 0.0);
+        let Some(value) = parsed else {
+            return Err(self.invalid_argument(
+                "genfrac",
+                "thickness",
+                format!("invalid \\genfrac thickness \"{text}\""),
+                start,
+                end,
+            ));
+        };
+        let em = match unit {
+            "em" => value,
+            "pt" => value / 10.0,
+            "mu" => value / 18.0,
+            _ => value,
+        };
+        if !(em.is_finite() && em >= 0.0) {
+            return Err(self.invalid_argument(
+                "genfrac",
+                "thickness",
+                format!("invalid \\genfrac thickness \"{text}\""),
+                start,
+                end,
+            ));
+        }
+        Ok(Some(em))
+    }
+
+    fn parse_genfrac_style(
+        &self,
+        text: &str,
+        start: usize,
+        end: usize,
+    ) -> Result<GenfracStyle, InputError> {
+        match text {
+            "" => Ok(GenfracStyle {
+                forced_display: None,
+                script_level: None,
+            }),
+            "0" => Ok(GenfracStyle {
+                forced_display: Some(true),
+                script_level: None,
+            }),
+            "1" => Ok(GenfracStyle {
+                forced_display: Some(false),
+                script_level: None,
+            }),
+            "2" => Ok(GenfracStyle {
+                forced_display: Some(false),
+                script_level: Some(1),
+            }),
+            "3" => Ok(GenfracStyle {
+                forced_display: Some(false),
+                script_level: Some(2),
+            }),
+            other => Err(self.unsupported_argument(
+                "genfrac",
+                "style",
+                other,
+                format!("unsupported \\genfrac style \"{other}\""),
+                start,
+                end,
+            )),
+        }
+    }
+
     fn parse_accent(&mut self, kind: AccentKind, depth: usize) -> Result<Step, InputError> {
         let body = self.parse_argument(self.ctx, depth + 1)?;
         Ok(Step::Atom(Some(ParsedAtom {
@@ -1150,7 +1609,7 @@ impl<'a> Parser<'a> {
             return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
         }
         let mut parser = Parser::new(self.full, cell, base, self.limits, ctx);
-        let expr = parser.parse_sequence(None, false, true, depth)?;
+        let expr = parser.parse_sequence(None, false, true, false, depth)?;
         if parser.at < parser.src.len() {
             let ch = parser.peek().unwrap_or('?');
             return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
@@ -1313,6 +1772,11 @@ impl<'a> Parser<'a> {
         }
         Ok(None)
     }
+}
+
+struct GenfracStyle {
+    forced_display: Option<bool>,
+    script_level: Option<u8>,
 }
 
 struct Cell {

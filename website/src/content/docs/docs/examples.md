@@ -41,6 +41,21 @@ OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML M
 | Which limits apply | [Errors and limits](../reference/errors-and-limits/) |
 | Which error codes are stable | [Error contract](../reference/errors-and-limits/) |
 
+## TeX subset additions
+
+The TeX frontend supports framed backgrounds, cancel variants, middle delimiters, bold italic math, continued and generic fractions and angle bracket aliases.
+The examples below show the new commands through the CLI and Playground.
+
+```sh
+cargo run -p mathwright-cli -- render '\fbox{x+1} \quad \colorbox{#fff3bf}{\boldsymbol{x^2+y^2}}' --display --svg out.svg
+cargo run -p mathwright-cli -- render '\left\lang \frac{a}{b} \middle| \cfrac[l]{c}{d} \right\rang' --display --svg out.svg
+cargo run -p mathwright-cli -- render '\genfrac{(}{)}{0pt}{}{n}{k} + \bcancel{x} + \xcancel{y}' --display --svg out.svg
+```
+
+Use `\cfrac[l|c|r]` to align a continued fraction and `\genfrac{left}{right}{thickness}{style}{num}{den}` to control delimiters, rule thickness and display style.
+The `\middle` delimiter only works inside `\left...\right` and reports a `parse` error with a byte range elsewhere.
+Invalid `\genfrac` arguments report `invalid_argument` or `unsupported` depending on the cause.
+
 ## Same formula through every operation
 
 The examples below use `\frac{a+b}{c}` and the bundled Latin Modern Math font.

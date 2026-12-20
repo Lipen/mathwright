@@ -1,6 +1,7 @@
 //! Expression IR produced by the TeX parser and consumed by layout.
 
 use mathwright_font::{MathStyle, TextStyle};
+use mathwright_ir::StrikeKind;
 use mathwright_scene::Color;
 
 /// TeX atom spacing class.
@@ -47,12 +48,16 @@ pub enum FracKind {
     TextBinom,
     /// Generic fraction with an explicit rule thickness and delimiters.
     Genfrac {
+        /// Whether a fraction rule is drawn.
+        bar: bool,
         /// Rule thickness in `em`, `None` uses the `MATH` constant.
         rule_thickness: Option<f64>,
         /// Left delimiter.
         left: Option<char>,
         /// Right delimiter.
         right: Option<char>,
+        /// Forced display or text style for the fraction.
+        forced_display: Option<bool>,
     },
 }
 
@@ -193,6 +198,15 @@ pub enum SmashMode {
     Bottom,
 }
 
+/// Middle delimiter with the body segment that follows it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DelimMiddle {
+    /// Delimiter specification.
+    pub delim: DelimSpec,
+    /// Body segment after the delimiter.
+    pub body: Box<Expr>,
+}
+
 /// Math expression tree.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
@@ -218,6 +232,8 @@ pub enum Expr {
         den: Box<Expr>,
         /// Fraction kind.
         kind: FracKind,
+        /// Numerator and denominator alignment.
+        align: Align,
     },
     /// Radical with an optional degree.
     Radical {
@@ -257,10 +273,12 @@ pub enum Expr {
     Delim {
         /// Left delimiter.
         left: DelimSpec,
-        /// Body.
+        /// Body before the first middle delimiter.
         body: Box<Expr>,
         /// Right delimiter.
         right: DelimSpec,
+        /// Middle delimiters with the following body segments.
+        middle: Vec<DelimMiddle>,
     },
     /// Standalone delimiter with a fixed size (`\big`, `\Big`, ...).
     FixedDelim {
@@ -342,15 +360,23 @@ pub enum Expr {
         /// Spacing class.
         class: AtomClass,
     },
-    /// Frame around an expression.
+    /// Frame or background box around an expression.
     Boxed {
-        /// Framed expression.
+        /// Boxed expression.
         body: Box<Expr>,
+        /// Optional background fill.
+        background: Option<Color>,
+        /// Optional inner padding in `em`.
+        padding: Option<f64>,
+        /// Whether a border stroke is drawn.
+        border: bool,
     },
     /// Diagonal strike through an expression.
     Cancel {
         /// Struck expression.
         body: Box<Expr>,
+        /// Stroke pattern.
+        kind: StrikeKind,
     },
     /// Invisible box preserving dimensions.
     Phantom {

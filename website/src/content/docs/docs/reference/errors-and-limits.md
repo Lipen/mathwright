@@ -103,6 +103,8 @@ The C ABI returns `mw_status` values such as `MW_OK`, `MW_ERR_PARSE`, `MW_ERR_UN
 Frontend errors preserve a stable machine code, a source span or structured path and the selected input format.
 Typst math frontend errors use stable `typst_*` codes with stage `input`, format `typst-math` and byte spans in the original input.
 OMML frontend errors use `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` and `omml_ir_invalid` with stage `input`, format `omml` and byte spans, and loss warnings use `dropped_visual_property`, `approximated_style` and `dropped_document_hint`.
+New TeX commands use `parse` for misplaced `\middle` and malformed arguments, `invalid_argument` for invalid `\genfrac` thickness or delimiters and `unsupported` for unsupported `\genfrac` styles.
+Their diagnostics include byte spans, the command name and argument details where applicable with stage `input`.
 
 ## CLI exit codes
 

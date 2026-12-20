@@ -85,6 +85,30 @@ fn converts_accents_braces_and_misc() {
 }
 
 #[test]
+fn converts_new_tex_subset_constructs() {
+    assert!(mathml(r"\fbox{x}").contains("<menclose notation=\"box\">"));
+    let colored = mathml(r"\colorbox{red}{x}");
+    assert!(colored.contains("<mstyle mathbackground=\"#ff0000\">"));
+    assert!(!colored.contains("menclose"));
+    assert!(mathml(r"\bcancel{x}").contains("downdiagonalstrike"));
+    assert!(mathml(r"\xcancel{x}").contains("updowndiagonalstrike"));
+    let middle = mathml(r"\left( a \middle| b \right)");
+    assert_eq!(middle.matches("fence=\"true\"").count(), 3);
+    assert!(mathml(r"\boldsymbol{x}").contains("mathvariant=\"bold-italic\""));
+    let cfrac = mathml(r"\cfrac[l]{a}{b}");
+    assert!(cfrac.contains("displaystyle=\"true\""));
+    assert!(cfrac.contains("numalign=\"left\""));
+    assert!(cfrac.contains("denalign=\"left\""));
+    let genfrac = mathml(r"\genfrac{[}{]}{0pt}{}{a}{b}");
+    assert!(genfrac.contains("linethickness=\"0\""));
+    assert!(genfrac.contains(">[</mo>"));
+    assert!(genfrac.contains(">]</mo>"));
+    let angles = mathml(r"\left\lang x \right\rang");
+    assert!(angles.contains(">⟨</mo>"));
+    assert!(angles.contains(">⟩</mo>"));
+}
+
+#[test]
 fn output_is_well_formed_xml_shape() {
     let output = mathml(r"\frac{\sqrt{x^2 + 1}}{\left(\sum_{i=1}^{n} i\right)}");
     let mut depth = 0i32;

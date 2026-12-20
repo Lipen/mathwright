@@ -4,7 +4,7 @@ use mathwright_font::MathwrightError;
 use mathwright_scene::{RuleItem, SceneItem};
 
 use super::{BuildCtx, Layout, shifted};
-use crate::ir::{Expr, FracKind};
+use crate::ir::{Align, Expr, FracKind};
 
 impl Layout<'_> {
     pub(crate) fn build_fraction(
@@ -12,6 +12,7 @@ impl Layout<'_> {
         num: &Expr,
         den: &Expr,
         kind: &FracKind,
+        align: Align,
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let size = ctx.scale;
@@ -26,23 +27,21 @@ impl Layout<'_> {
             FracKind::DisplayBinom => (true, false, Some(('(', ')')), None),
             FracKind::TextBinom => (false, false, Some(('(', ')')), None),
             FracKind::Genfrac {
+                bar,
                 rule_thickness,
                 left,
                 right,
+                forced_display,
             } => {
-                let delimiters = match (left, right) {
-                    (None, None) => None,
-                    _ => Some(('<', '>')),
-                };
                 let custom = match (left, right) {
                     (Some(left), Some(right)) => Some((*left, *right)),
                     (Some(left), None) => Some((*left, ' ')),
                     (None, Some(right)) => Some((' ', *right)),
-                    (None, None) => delimiters,
+                    (None, None) => None,
                 };
                 (
-                    ctx.display,
-                    rule_thickness.is_none(),
+                    forced_display.unwrap_or(ctx.display),
+                    *bar,
                     custom,
                     *rule_thickness,
                 )
@@ -61,7 +60,15 @@ impl Layout<'_> {
         let thickness = thickness_override
             .map(|value| value * size)
             .unwrap_or_else(|| (if display_style { 0.065 } else { 0.06 }) * size);
-        let body = self.frac_box(&numerator, &denominator, ctx, bar, display_style, thickness);
+        let body = self.frac_box(
+            &numerator,
+            &denominator,
+            ctx,
+            bar,
+            display_style,
+            thickness,
+            align,
+        );
         if let Some((left, right)) = delimiters {
             let left = if left == ' ' { None } else { Some(left) };
             let right = if right == ' ' { None } else { Some(right) };
@@ -71,6 +78,7 @@ impl Layout<'_> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn frac_box(
         &self,
         numerator: &super::Box,
@@ -79,6 +87,7 @@ impl Layout<'_> {
         bar: bool,
         display_style: bool,
         thickness: f64,
+        align: Align,
     ) -> super::Box {
         let size = ctx.scale;
         let pad = (if display_style { 0.2 } else { 0.18 }) * size;
@@ -97,8 +106,17 @@ impl Layout<'_> {
         let numerator_ink_right = numerator.ink_right.unwrap_or(numerator.width);
         let denominator_ink_left = denominator.ink_left.unwrap_or(0.0);
         let denominator_ink_right = denominator.ink_right.unwrap_or(denominator.width);
-        let numerator_x = width / 2.0 - (numerator_ink_left + numerator_ink_right) / 2.0;
-        let denominator_x = width / 2.0 - (denominator_ink_left + denominator_ink_right) / 2.0;
+        let (numerator_x, denominator_x) = match align {
+            Align::Center => (
+                width / 2.0 - (numerator_ink_left + numerator_ink_right) / 2.0,
+                width / 2.0 - (denominator_ink_left + denominator_ink_right) / 2.0,
+            ),
+            Align::Left => (pad - numerator_ink_left, pad - denominator_ink_left),
+            Align::Right => (
+                width - pad - numerator_ink_right,
+                width - pad - denominator_ink_right,
+            ),
+        };
         let min_x = 0.0_f64
             .min(numerator_x)
             .min(denominator_x)

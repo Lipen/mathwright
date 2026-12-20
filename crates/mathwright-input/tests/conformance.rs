@@ -129,11 +129,23 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             "limits_default": limits_default,
             "role": role,
         }),
-        NodeKind::Fenced { left, body, right } => serde_json::json!({
+        NodeKind::Fenced {
+            left,
+            body,
+            right,
+            middle,
+        } => serde_json::json!({
             "type": "fenced",
             "left": left,
             "body": normalize_node(body),
             "right": right,
+            "middle": middle
+                .iter()
+                .map(|part| serde_json::json!({
+                    "delimiter": part.delimiter,
+                    "body": normalize_node(&part.body),
+                }))
+                .collect::<Vec<_>>(),
         }),
         NodeKind::Delimiter { glyph, scale, role } => serde_json::json!({
             "type": "delimiter",
@@ -205,13 +217,22 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             "base": normalize_node(base),
             "role": role,
         }),
-        NodeKind::Frame { body } => serde_json::json!({
+        NodeKind::Frame {
+            body,
+            background,
+            padding,
+            border,
+        } => serde_json::json!({
             "type": "frame",
             "body": normalize_node(body),
+            "background": background,
+            "padding": padding,
+            "border": border,
         }),
-        NodeKind::Strike { body } => serde_json::json!({
+        NodeKind::Strike { body, kind } => serde_json::json!({
             "type": "strike",
             "body": normalize_node(body),
+            "kind": kind,
         }),
         NodeKind::Phantom { body, mode } => serde_json::json!({
             "type": "phantom",
@@ -536,6 +557,19 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
                 left: DelimiterSpec::auto(Some('(')),
                 body: Box::new(leaf(1)),
                 right: DelimiterSpec::auto(Some(')')),
+                middle: Vec::new(),
+            },
+        ),
+        (
+            "fenced-with-middle",
+            NodeKind::Fenced {
+                left: DelimiterSpec::auto(Some('(')),
+                body: Box::new(leaf(1)),
+                right: DelimiterSpec::auto(Some(')')),
+                middle: vec![mathwright_ir::FencedMiddle {
+                    delimiter: DelimiterSpec::auto(Some('|')),
+                    body: Box::new(leaf(2)),
+                }],
             },
         ),
         (
@@ -615,12 +649,32 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             "frame",
             NodeKind::Frame {
                 body: Box::new(leaf(1)),
+                background: None,
+                padding: None,
+                border: true,
+            },
+        ),
+        (
+            "color-frame",
+            NodeKind::Frame {
+                body: Box::new(leaf(1)),
+                background: Some(mathwright_ir::IrColor::rgba(1, 2, 3, 4)),
+                padding: Some(0.12),
+                border: false,
             },
         ),
         (
             "strike",
             NodeKind::Strike {
                 body: Box::new(leaf(1)),
+                kind: mathwright_ir::StrikeKind::Single,
+            },
+        ),
+        (
+            "strike-cross",
+            NodeKind::Strike {
+                body: Box::new(leaf(1)),
+                kind: mathwright_ir::StrikeKind::Cross,
             },
         ),
         (

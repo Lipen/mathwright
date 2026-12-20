@@ -82,6 +82,46 @@ fn stroke_paths_keep_stroke_width_in_pixels() {
 }
 
 #[test]
+fn new_constructs_emit_expected_fill_stroke_and_rule_commands() {
+    let engine = engine();
+    let output = engine
+        .layout(
+            r"\colorbox{#ff0000}{\xcancel{x}} \quad \genfrac{}{}{1pt}{0}{a}{b}",
+            LayoutOptions { display: true },
+        )
+        .unwrap();
+    let opts = RenderOptions {
+        px_per_em: 20.0,
+        default_color: Color::BLACK,
+        viewport: None,
+    };
+    let commands = scene_to_commands(&output.scene, engine.fonts(), &opts).unwrap();
+    assert!(
+        commands
+            .items
+            .iter()
+            .any(|item| item.fill.as_deref() == Some("#ff0000") && item.stroke.is_none()),
+        "colorbox background fill command missing"
+    );
+    assert_eq!(
+        commands
+            .items
+            .iter()
+            .filter(|item| item.stroke.is_some() && item.fill.is_none())
+            .count(),
+        2,
+        "xcancel must emit two stroke commands"
+    );
+    assert!(
+        commands
+            .items
+            .iter()
+            .any(|item| item.fill.as_deref() == Some("#000000") && item.d.matches('L').count() >= 2),
+        "genfrac rule command missing"
+    );
+}
+
+#[test]
 fn rejects_invalid_scale_and_missing_glyph() {
     let engine = engine();
     let output = engine

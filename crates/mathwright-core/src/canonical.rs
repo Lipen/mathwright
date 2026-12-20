@@ -15,8 +15,8 @@ use mathwright_ir::{
 use mathwright_scene::Color;
 
 use crate::ir::{
-    AccentKind, Align, AtomClass, DelimSize, DelimSpec, EnvKind, Expr, FracKind, LimitsMode,
-    PhantomMode, SmashMode,
+    AccentKind, Align, AtomClass, DelimMiddle, DelimSize, DelimSpec, EnvKind, Expr, FracKind,
+    LimitsMode, PhantomMode, SmashMode,
 };
 use crate::limits::Limits;
 
@@ -310,6 +310,11 @@ fn lower_node(
                 num: Box::new(num),
                 den: Box::new(den),
                 kind,
+                align: node
+                    .presentation
+                    .align
+                    .map(align_from_ir)
+                    .unwrap_or(Align::Center),
             }
         }
         NodeKind::Radical { radicand, degree } => Expr::Radical {
@@ -352,10 +357,24 @@ fn lower_node(
             default_limits: *limits_default,
             class: atom_from_role(*role),
         },
-        NodeKind::Fenced { left, body, right } => Expr::Delim {
+        NodeKind::Fenced {
+            left,
+            body,
+            right,
+            middle,
+        } => Expr::Delim {
             left: delimiter_spec_from_ir(*left),
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
             right: delimiter_spec_from_ir(*right),
+            middle: middle
+                .iter()
+                .map(|part| {
+                    Ok(DelimMiddle {
+                        delim: delimiter_spec_from_ir(part.delimiter),
+                        body: Box::new(lower_node(&part.body, limits, depth + 1, state)?),
+                    })
+                })
+                .collect::<Result<Vec<_>, MathwrightError>>()?,
         },
         NodeKind::Delimiter { glyph, scale, role } => Expr::FixedDelim {
             glyph: *glyph,
@@ -430,11 +449,20 @@ fn lower_node(
             body: Box::new(lower_node(base, limits, depth + 1, state)?),
             class: atom_from_role(*role),
         },
-        NodeKind::Frame { body } => Expr::Boxed {
+        NodeKind::Frame {
+            body,
+            background,
+            padding,
+            border,
+        } => Expr::Boxed {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
+            background: background.map(color_from_ir),
+            padding: *padding,
+            border: *border,
         },
-        NodeKind::Strike { body } => Expr::Cancel {
+        NodeKind::Strike { body, kind } => Expr::Cancel {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
+            kind: *kind,
         },
         NodeKind::Phantom { body, mode } => Expr::Phantom {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
@@ -511,9 +539,11 @@ fn fraction_kind_from_ir(
         };
     }
     FracKind::Genfrac {
+        bar,
         rule_thickness: thickness,
         left,
         right,
+        forced_display,
     }
 }
 
@@ -535,7 +565,8 @@ fn style_from_variant(variant: MathVariant) -> MathStyle {
         MathVariant::Normal => MathStyle::Roman,
         MathVariant::Italic => MathStyle::Italic,
         MathVariant::Bold => MathStyle::Bold,
-        MathVariant::BoldItalic | MathVariant::BoldScript => MathStyle::Bold,
+        MathVariant::BoldItalic => MathStyle::BoldItalic,
+        MathVariant::BoldScript => MathStyle::Bold,
         MathVariant::Script => MathStyle::Calligraphic,
         MathVariant::Fraktur | MathVariant::BoldFraktur => MathStyle::Fraktur,
         MathVariant::DoubleStruck => MathStyle::Blackboard,

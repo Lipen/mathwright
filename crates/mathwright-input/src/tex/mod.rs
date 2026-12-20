@@ -21,9 +21,16 @@ pub const TEX_INPUT_VERSION: &str = "tex-math-subset/1";
 const SUPPORTED: &[&str] = &[
     "math atoms and operators",
     "fractions and binom",
+    "\\cfrac[l|c|r]{num}{den}",
+    "\\genfrac{left}{right}{thickness}{style}{num}{den}",
     "scripts and limits",
     "radicals and roots",
     "stretchy delimiters and accents",
+    "\\middle inside \\left...\\right",
+    "\\lang and \\rang angle delimiters",
+    "\\fbox{body} and \\colorbox{color}{body}",
+    "\\bcancel{body} and \\xcancel{body}",
+    "\\boldsymbol{body} bold italic math style",
     "matrices, arrays, cases and aligned environments",
     "text runs and common font styles",
     "colors, spacing and common TeX commands",
@@ -60,12 +67,16 @@ impl TexFrontend {
             .with_display(options.display);
         if let Some(span) = SourceSpan::new(0, tex.len()) {
             document.expression.span = Some(span);
-            document.source_map.push(SourceMapEntry {
-                node_id: document.expression.id,
-                span,
-                input_format: Some(TEX_INPUT_FORMAT.to_string()),
-            });
         }
+        document.expression.visit(&mut |node| {
+            if let Some(span) = node.span {
+                document.source_map.push(SourceMapEntry {
+                    node_id: node.id,
+                    span,
+                    input_format: Some(TEX_INPUT_FORMAT.to_string()),
+                });
+            }
+        });
         validate_ir_limits(&document, limits)
             .map_err(|error| error.with_format(InputFormat::Tex))?;
         document.validate().map_err(|error| {

@@ -2,7 +2,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)]
 
 use mathwright_input::{
-    AST_JSON_SCHEMA_VERSION, InputFormat, InputLimits, LossKind, ParseOptions, frontends,
+    AST_JSON_SCHEMA_VERSION, Frontend, InputFormat, InputLimits, LossKind, ParseOptions, frontends,
     parse_auto, parse_with_format,
 };
 use mathwright_ir::{MathIrDocument, NodeKind};
@@ -370,4 +370,109 @@ fn parsed_documents_roundtrip_json() {
         let decoded = MathIrDocument::from_json(&json).unwrap();
         assert_eq!(decoded, parsed.document, "{format}");
     }
+}
+
+#[test]
+fn tex_frontend_reports_new_command_errors_with_ranges() {
+    let error = parse(InputFormat::Tex, r"\middle|").unwrap_err();
+    assert_eq!(error.code, "parse");
+    let span = error.span.unwrap();
+    assert_eq!(span.start, 0);
+    assert_eq!(span.end, 7);
+
+    let error = parse(InputFormat::Tex, r"\left( a \middle| b").unwrap_err();
+    assert_eq!(error.code, "parse");
+    let span = error.span.unwrap();
+    assert!(span.start < span.end);
+    assert!(error.message.contains("\\right"), "{}", error.message);
+
+    let error = parse(InputFormat::Tex, r"\genfrac{}{}{abc}{}{a}{b}").unwrap_err();
+    assert_eq!(error.code, "invalid_argument");
+    let span = error.span.unwrap();
+    assert_eq!(span.start, 12);
+    assert_eq!(span.end, 17);
+    assert_eq!(error.details.unwrap()["argument"], "thickness");
+
+    let error = parse(InputFormat::Tex, r"\genfrac{}{}{1pt}{4}{a}{b}").unwrap_err();
+    assert_eq!(error.code, "unsupported");
+    let span = error.span.unwrap();
+    assert_eq!(span.start, 17);
+    assert_eq!(span.end, 20);
+    assert_eq!(error.details.unwrap()["argument"], "style");
+
+    let error = parse(InputFormat::Tex, r"\cfrac[x]{a}{b}").unwrap_err();
+    assert_eq!(error.code, "parse");
+    assert!(error.span.unwrap().start < error.span.unwrap().end);
+
+    let capabilities = mathwright_input::TexFrontend.capabilities();
+    for needle in [
+        "\\fbox",
+        "\\colorbox",
+        "\\bcancel",
+        "\\xcancel",
+        "\\middle",
+        "\\boldsymbol",
+        "\\cfrac",
+        "\\genfrac",
+        "\\lang",
+        "\\rang",
+    ] {
+        assert!(
+            capabilities
+                .supported
+                .iter()
+                .any(|item| item.contains(needle)),
+            "capabilities must mention {needle}: {:?}",
+            capabilities.supported
+        );
+    }
+}
+
+#[test]
+fn mathml_accepts_new_frame_strike_fraction_and_background_forms() {
+    let parsed = parse(
+        InputFormat::MathMl,
+        "<math><menclose notation=\"updowndiagonalstrike\"><mi>x</mi></menclose></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Strike {
+            kind: mathwright_ir::StrikeKind::Cross,
+            ..
+        }
+    ));
+
+    let parsed = parse(
+        InputFormat::MathMl,
+        "<math><mstyle mathbackground=\"#ff0000\"><mi>x</mi></mstyle></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Frame {
+            background: Some(color),
+            border: false,
+            ..
+        } if *color == mathwright_ir::IrColor::rgb(0xFF, 0x00, 0x00)
+    ));
+
+    let parsed = parse(
+        InputFormat::MathMl,
+        "<math><mfrac numalign=\"right\" denalign=\"right\"><mi>a</mi><mi>b</mi></mfrac></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert_eq!(
+        children[0].presentation.align,
+        Some(mathwright_ir::Alignment::Right)
+    );
 }
