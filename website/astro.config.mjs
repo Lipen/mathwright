@@ -9,7 +9,7 @@ const labHead = isDev
       {
         tag: "script",
         content:
-          "try{const a=localStorage.getItem('mw-accent');const f=localStorage.getItem('mw-font');if(a)document.documentElement.dataset.accent=a;if(f)document.documentElement.dataset.font=f;}catch{}",
+          "try{const a=localStorage.getItem('mw-accent');const f=localStorage.getItem('mw-font');const c=localStorage.getItem('mw-accent-custom');if(a)document.documentElement.dataset.accent=a;if(f)document.documentElement.dataset.font=f;if(a==='custom'&&c)document.documentElement.style.setProperty('--accent-custom',c);}catch{}",
       },
     ]
   : [];

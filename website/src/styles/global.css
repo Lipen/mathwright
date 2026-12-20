@@ -1,5 +1,7 @@
 @import "@fontsource-variable/manrope";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/inter-tight";
+@import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/unbounded";
 @import "@fontsource-variable/golos-text";
 @import "@fontsource-variable/geist";
@@ -23,6 +25,7 @@
   --code-ink: #e2e8f0;
   --code-muted: #94a3b8;
   --accent-base: #2563eb;
+  --accent-custom: #c81e1e;
   --accent-ink: #ffffff;
   --accent: var(--accent-base);
   --accent-hover: color-mix(in srgb, var(--accent-base) 86%, #000000);
@@ -31,10 +34,14 @@
   --radius-sm: 10px;
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
-  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
+}
+
+:root[data-accent="red"] {
+  --accent-base: #c81e1e;
 }
 
 :root[data-accent="emerald"] {
@@ -49,8 +56,25 @@
   --accent-base: #b45309;
 }
 
+:root[data-accent="custom"] {
+  --accent-base: var(--accent-custom);
+}
+
+:root[data-font="manrope"] {
+  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
 :root[data-font="unbounded"] {
   --font-display: "Unbounded Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-font="space-grotesk"] {
+  --font-display: "Space Grotesk Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-font="inter-tight"] {
+  --font-display: "Inter Tight Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter Tight Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root[data-font="geist"] {
@@ -1380,6 +1404,17 @@ nav a[aria-current="page"],
   border-bottom: 1px solid var(--border);
 }
 
+.mw-lab__actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.mw-lab__note {
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .mw-lab[data-collapsed="true"] .mw-lab__head {
   border-bottom: 0;
 }
@@ -1479,9 +1514,39 @@ nav a[aria-current="page"],
 }
 
 .mw-swatch--cobalt { background: #2563eb; }
+.mw-swatch--red { background: #c81e1e; }
 .mw-swatch--emerald { background: #0f766e; }
 .mw-swatch--violet { background: #6d28d9; }
 .mw-swatch--amber { background: #b45309; }
+
+.mw-lab__custom {
+  cursor: pointer;
+}
+
+.mw-lab__custom[data-active="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.mw-lab__custom input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mw-lab__custom input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.mw-lab__custom input::-webkit-color-swatch {
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
 
 .mw-lab__current {
   margin: 0;

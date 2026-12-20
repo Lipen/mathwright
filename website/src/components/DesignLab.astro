@@ -1,14 +1,17 @@
 ---
 const accents = [
   { id: "cobalt", label: "Cobalt" },
+  { id: "red", label: "Red" },
   { id: "emerald", label: "Emerald" },
   { id: "violet", label: "Violet" },
   { id: "amber", label: "Amber" },
 ];
 const fonts = [
-  { id: "manrope", label: "Manrope" },
   { id: "unbounded", label: "Unbounded" },
+  { id: "space-grotesk", label: "Space Grotesk*", title: "Latin display font. Cyrillic falls back to Inter." },
+  { id: "inter-tight", label: "Inter Tight" },
   { id: "geist", label: "Geist" },
+  { id: "manrope", label: "Manrope" },
   { id: "golos", label: "Golos Text" },
   { id: "inter", label: "Inter only" },
 ];
@@ -17,10 +20,13 @@ const fonts = [
 <aside class="mw-lab" data-design-lab data-collapsed="false" aria-label="Local design lab">
   <div class="mw-lab__head">
     <span class="mw-lab__title">Design lab</span>
-    <button type="button" class="mw-lab__toggle" data-lab-toggle aria-expanded="true">Hide</button>
+    <div class="mw-lab__actions">
+      <button type="button" class="mw-lab__toggle" data-lab-reset title="Reset to Cobalt + Unbounded">Reset</button>
+      <button type="button" class="mw-lab__toggle" data-lab-toggle aria-expanded="true">Hide</button>
+    </div>
   </div>
   <div class="mw-lab__body">
-    <p class="mw-lab__caption">Local dev only. Try accent colors and typography, then send me the combination you like.</p>
+    <p class="mw-lab__caption">Local dev only. Try accents and typography, then send me the combination you like.</p>
 
     <div class="mw-lab__group" role="group" aria-label="Accent color">
       <span class="mw-lab__label">Accent</span>
@@ -36,6 +42,10 @@ const fonts = [
             {accent.label}
           </button>
         ))}
+        <label class="mw-lab__option mw-lab__custom" data-lab-custom-wrap title="Choose any accent color">
+          <input type="color" data-lab-custom-accent value="#c81e1e" aria-label="Custom accent color" />
+          Custom
+        </label>
       </div>
     </div>
 
@@ -47,21 +57,23 @@ const fonts = [
             type="button"
             class="mw-lab__option"
             data-lab-font={font.id}
-            aria-pressed={font.id === "manrope" ? "true" : "false"}
+            title={font.title}
+            aria-pressed={font.id === "unbounded" ? "true" : "false"}
           >
             {font.label}
           </button>
         ))}
       </div>
+      <span class="mw-lab__note">* Space Grotesk has no Cyrillic glyphs, so Russian headings fall back to Inter.</span>
     </div>
 
-    <p class="mw-lab__current" data-lab-current>accent: cobalt · typography: manrope</p>
+    <p class="mw-lab__current" data-lab-current>accent: cobalt · typography: unbounded</p>
   </div>
 </aside>
 
 <script>
-  const VALID_ACCENTS = ["cobalt", "emerald", "violet", "amber"];
-  const VALID_FONTS = ["manrope", "unbounded", "geist", "golos", "inter"];
+  const VALID_ACCENTS = ["cobalt", "red", "emerald", "violet", "amber", "custom"];
+  const VALID_FONTS = ["unbounded", "space-grotesk", "inter-tight", "geist", "manrope", "golos", "inter"];
   const root = document.documentElement;
   const lab = document.querySelector<HTMLElement>("[data-design-lab]");
 
@@ -69,44 +81,64 @@ const fonts = [
     lab.dataset.bound = "1";
     const accentButtons = Array.from(lab.querySelectorAll<HTMLButtonElement>("[data-lab-accent]"));
     const fontButtons = Array.from(lab.querySelectorAll<HTMLButtonElement>("[data-lab-font]"));
+    const customInput = lab.querySelector<HTMLInputElement>("[data-lab-custom-accent]");
+    const customWrap = lab.querySelector<HTMLElement>("[data-lab-custom-wrap]");
     const current = lab.querySelector<HTMLElement>("[data-lab-current]");
     const toggle = lab.querySelector<HTMLButtonElement>("[data-lab-toggle]");
+    const reset = lab.querySelector<HTMLButtonElement>("[data-lab-reset]");
     const params = new URLSearchParams(window.location.search);
 
     let savedAccent = "";
     let savedFont = "";
+    let savedCustom = "";
     try {
       savedAccent = localStorage.getItem("mw-accent") ?? "";
       savedFont = localStorage.getItem("mw-font") ?? "";
+      savedCustom = localStorage.getItem("mw-accent-custom") ?? "";
     } catch {
       // Storage can be disabled.
     }
+
+    const normalizeHex = (value: string | null) =>
+      value && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "#c81e1e";
 
     const pick = (value: string | null, valid: string[], fallback: string) =>
       value && valid.includes(value) ? value : fallback;
 
     let accent = pick(params.get("accent") ?? (savedAccent || null), VALID_ACCENTS, "cobalt");
-    let font = pick(params.get("font") ?? (savedFont || null), VALID_FONTS, "manrope");
+    let font = pick(params.get("font") ?? (savedFont || null), VALID_FONTS, "unbounded");
+    let customHex = normalizeHex(params.get("accentHex") ?? (savedCustom || null));
 
     const apply = () => {
       root.dataset.accent = accent;
       root.dataset.font = font;
+      root.style.setProperty("--accent-custom", customHex);
+      if (customInput) customInput.value = customHex;
+      if (customWrap) customWrap.dataset.active = String(accent === "custom");
       accentButtons.forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.labAccent === accent));
       });
       fontButtons.forEach((button) => {
         button.setAttribute("aria-pressed", String(button.dataset.labFont === font));
       });
-      if (current) current.textContent = `accent: ${accent} · typography: ${font}`;
+      if (current) {
+        current.textContent =
+          accent === "custom"
+            ? `accent: custom ${customHex} · typography: ${font}`
+            : `accent: ${accent} · typography: ${font}`;
+      }
       try {
         localStorage.setItem("mw-accent", accent);
         localStorage.setItem("mw-font", font);
+        localStorage.setItem("mw-accent-custom", customHex);
       } catch {
         // Storage can be disabled.
       }
       try {
         const url = new URL(window.location.href);
         url.searchParams.set("accent", accent);
+        if (accent === "custom") url.searchParams.set("accentHex", customHex);
+        else url.searchParams.delete("accentHex");
         url.searchParams.set("font", font);
         window.history.replaceState(null, "", url);
       } catch {
@@ -127,6 +159,23 @@ const fonts = [
         apply();
       });
     });
+
+    if (customInput) {
+      customInput.addEventListener("input", () => {
+        customHex = normalizeHex(customInput.value);
+        accent = "custom";
+        apply();
+      });
+    }
+
+    if (reset) {
+      reset.addEventListener("click", () => {
+        accent = "cobalt";
+        font = "unbounded";
+        customHex = "#c81e1e";
+        apply();
+      });
+    }
 
     if (toggle) {
       const setCollapsed = (collapsed: boolean) => {
