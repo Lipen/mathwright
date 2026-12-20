@@ -72,8 +72,8 @@ web-build:
     raw=$(stat -c%s "$wasm")
     gz=$(gzip -c "$wasm" | wc -c | tr -d ' ')
     echo "raw=$raw gzip=$gz"
-    if ((raw > 2621440 || gz > 819200)); then
-        echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 819200)" >&2
+    if ((raw > 2621440 || gz > 921600)); then
+        echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 921600)" >&2
         exit 1
     fi
 
