@@ -166,6 +166,13 @@ try {
     assert.ok(await page.locator(".mw-action .mw-action__icon svg").count() >= 8, "landing action links should use the designed arrow pattern");
 
     await page.locator("[data-pipeline]").scrollIntoViewIfNeeded();
+    const pipelineBlocks = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("[data-pipeline-step]")).map((button) => ({
+        summary: button.querySelector(".mw-flow__summary")?.textContent?.trim() ?? "",
+        tags: button.querySelectorAll(".mw-flow__tag").length,
+      })),
+    );
+    assert.ok(pipelineBlocks.every((block) => block.summary.length >= 40 && block.tags >= 4), "pipeline blocks must have substantive summaries and tags");
     const initialDetail = await page.locator(".mw-flow__details").boundingBox();
     assert.ok(initialDetail, "pipeline detail panel missing");
     for (const index of [0, 1, 2]) {
@@ -175,6 +182,11 @@ try {
         index,
       );
       assert.equal(await page.locator(".mw-flow__detail.is-active").count(), 1);
+      const panelInfo = await page.locator(`[data-pipeline-panel="${index}"]`).evaluate((panel) => ({
+        points: panel.querySelectorAll(".mw-flow__points li").length,
+        contractRows: panel.querySelectorAll(".mw-flow__contract-row").length,
+      }));
+      assert.ok(panelInfo.points >= 3 && panelInfo.contractRows === 4, `pipeline panel ${index} is missing contract details`);
       const panel = await page.locator(`[data-pipeline-panel="${index}"]`).boundingBox();
       assert.ok(panel && panel.height > 0, `pipeline panel ${index} is not visible`);
       const nextDetail = await page.locator(".mw-flow__details").boundingBox();
