@@ -51,7 +51,9 @@ const toDark = ru ? "Включить тёмную тему" : "Switch to dark t
 
   const applyTheme = (theme: "light" | "dark", persist: boolean) => {
     document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
     syncButtons(theme);
+    window.dispatchEvent(new CustomEvent("mw-theme-change", { detail: { theme } }));
     if (persist) {
       try {
         localStorage.setItem(STORAGE_KEY, theme);

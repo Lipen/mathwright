@@ -220,6 +220,7 @@ setLayout(readLayoutPreference() === "stack" ? "stack" : "side", false);
 
 function applyTheme(scheme) {
   document.documentElement.dataset.theme = scheme === "dark" ? "dark" : "light";
+  document.documentElement.style.colorScheme = scheme === "dark" ? "dark" : "light";
   refreshThemeCanvas();
 }
 
@@ -227,6 +228,10 @@ window.addEventListener("message", (event) => {
   if (event.data && event.data.type === "mw-theme") {
     applyTheme(event.data.scheme);
   }
+});
+
+window.addEventListener("mw-theme-change", () => {
+  refreshThemeCanvas();
 });
 
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");

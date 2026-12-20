@@ -1,0 +1,295 @@
+---
+import BrandMark from "./BrandMark.astro";
+import GitHubLink from "./site/GitHubLink.astro";
+import LanguageTabs from "./site/LanguageTabs.astro";
+import ThemeToggle from "./site/ThemeToggle.astro";
+
+interface Props {
+  locale: "en" | "ru";
+  base: string;
+}
+
+const { locale, base } = Astro.props;
+const ru = locale === "ru";
+const prefix = `${base}${ru ? "ru/" : ""}`;
+const homeHref = prefix;
+const docsHref = `${prefix}docs/`;
+const examplesHref = `${prefix}docs/examples/`;
+const playgroundHref = `${prefix}playground/`;
+const labels = ru
+  ? {
+      home: "Главная",
+      docs: "Документация",
+      examples: "Примеры",
+      playground: "Playground",
+      skip: "Перейти к содержимому",
+      mainNav: "Навигация Playground",
+      brand: "Mathwright - на главную",
+    }
+  : {
+      home: "Home",
+      docs: "Docs",
+      examples: "Examples",
+      playground: "Playground",
+      skip: "Skip to content",
+      mainNav: "Playground navigation",
+      brand: "Mathwright home",
+    };
+---
+
+<a class="pg-skip" href="#main">{labels.skip}</a>
+<header class="pg-head">
+  <div class="pg-head__inner">
+    <a class="pg-brand" href={homeHref} aria-label={labels.brand}>
+      <BrandMark class="pg-brand__mark" />
+      <span class="pg-brand__name">Mathwright</span>
+    </a>
+    <nav class="pg-nav" aria-label={labels.mainNav}>
+      <a href={homeHref}>{labels.home}</a>
+      <a href={docsHref}>{labels.docs}</a>
+      <a href={examplesHref}>{labels.examples}</a>
+      <a href={playgroundHref} aria-current="page">{labels.playground}</a>
+    </nav>
+    <div class="pg-tools">
+      <LanguageTabs locale={locale} enHref={`${base}playground/`} ruHref={`${base}ru/playground/`} />
+      <ThemeToggle />
+      <GitHubLink locale={locale} />
+    </div>
+  </div>
+</header>
+
+<style is:global>
+  .pg-head {
+    --pg-font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
+    --pg-font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --pg-font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --accent-ink: var(--accent-contrast);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(14px);
+  }
+
+  .pg-head__inner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    max-width: 1360px;
+    min-height: 62px;
+    margin: 0 auto;
+    padding: 0 18px;
+  }
+
+  .pg-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex: none;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .pg-brand__mark {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    color: var(--accent);
+  }
+
+  .pg-brand__name {
+    font-family: var(--pg-font-display);
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+
+  .pg-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-left: auto;
+  }
+
+  .pg-nav a {
+    padding: 5px 0;
+    color: var(--muted);
+    font-family: var(--pg-font-body);
+    font-size: 15px;
+    font-weight: 550;
+    text-decoration: none;
+  }
+
+  .pg-nav a:hover {
+    color: var(--ink);
+  }
+
+  .pg-nav a[aria-current="page"] {
+    color: var(--accent);
+    font-weight: 650;
+  }
+
+  .pg-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+
+  .pg-head .mw-lang-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+
+  .pg-head .mw-lang-tabs a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 28px;
+    padding: 0 7px;
+    border-radius: 6px;
+    color: var(--muted);
+    font-family: var(--pg-font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .pg-head .mw-lang-tabs a:hover {
+    color: var(--ink);
+  }
+
+  .pg-head .mw-lang-tabs a[aria-current="page"] {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .pg-head .mw-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--muted);
+  }
+
+  .pg-head .mw-theme-toggle svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .pg-head .mw-theme-toggle:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  .pg-head .mw-theme-toggle .mw-icon-sun {
+    display: none;
+  }
+
+  :root[data-theme="dark"] .pg-head .mw-theme-toggle .mw-icon-sun {
+    display: block;
+  }
+
+  :root[data-theme="dark"] .pg-head .mw-theme-toggle .mw-icon-moon {
+    display: none;
+  }
+
+  .pg-head .mw-gh-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--muted);
+    font-family: var(--pg-font-body);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .pg-head .mw-gh-link svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+
+  .pg-head .mw-gh-link:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  .pg-skip {
+    position: fixed;
+    top: -60px;
+    left: 16px;
+    z-index: 100;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    font-family: var(--pg-font-body);
+    text-decoration: none;
+  }
+
+  .pg-skip:focus {
+    top: 12px;
+  }
+
+  @media (max-width: 860px) {
+    .pg-head__inner {
+      gap: 8px 12px;
+      padding: 10px 14px;
+    }
+
+    .pg-nav {
+      order: 3;
+      width: 100%;
+      margin-left: 0;
+      gap: 16px;
+      overflow-x: auto;
+    }
+
+    .pg-nav a {
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .pg-tools {
+      margin-left: auto;
+    }
+
+    .pg-brand__name {
+      font-size: 17px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .pg-head .mw-gh-link {
+      padding: 0 8px;
+    }
+
+    .pg-head .mw-lang-tabs a {
+      min-width: 28px;
+      padding: 0 5px;
+    }
+  }
+</style>
