@@ -4,7 +4,7 @@ import "@fontsource-variable/unbounded";
 import "@fontsource-variable/jetbrains-mono";
 import fs from "node:fs";
 import path from "node:path";
-import PlaygroundHeader from "../components/PlaygroundHeader.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 
 interface Props {
   locale: "en" | "ru";
@@ -72,13 +72,47 @@ const canonical = ru ? ruUrl : enUrl;
     </script>
   </head>
   <body class="pg-site">
-    <PlaygroundHeader locale={locale} base={base} />
+    <SiteHeader
+      locale={locale}
+      base={base}
+      variant="playground"
+      active="playground"
+      enHref={`${base}playground/`}
+      ruHref={`${base}ru/playground/`}
+    />
     <h1 class="pg-sr-only">{ru ? "Mathwright Playground" : "Mathwright Playground"}</h1>
     <Fragment set:html={body} />
     <script type="module" src={`${base}playground/demo.mjs`}></script>
     <style is:global>
       .pg-site {
         --accent-ink: var(--accent-contrast);
+        --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+
+      .pg-site .mw-head {
+        --bg: #f6f7f9;
+        --bg-2: #eef1f5;
+        --panel: #ffffff;
+        --ink: #0b0d10;
+        --muted: #4b5563;
+        --border: #dfe3e9;
+        --border-strong: #c6ced9;
+        --accent: #2563eb;
+        --accent-ink: #ffffff;
+      }
+
+      :root[data-theme="dark"] .pg-site .mw-head {
+        --bg: #090b0f;
+        --bg-2: #0f131a;
+        --panel: #10141b;
+        --ink: #e8edf5;
+        --muted: #a7b3c3;
+        --border: #232a36;
+        --border-strong: #343d4c;
+        --accent: color-mix(in srgb, #2563eb 58%, #ffffff);
+        --accent-ink: #071018;
       }
 
       .pg-site .app-header {

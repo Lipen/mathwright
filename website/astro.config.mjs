@@ -62,6 +62,7 @@ export default defineConfig({
         ru: { label: "Русский", lang: "ru" },
       },
       components: {
+        Header: "./src/components/docs/Header.astro",
         ThemeSelect: "./src/components/docs/ThemeSelect.astro",
         LanguageSelect: "./src/components/docs/LanguageSelect.astro",
         SocialIcons: "./src/components/docs/SocialIcons.astro",

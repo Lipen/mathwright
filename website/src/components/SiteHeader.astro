@@ -1,4 +1,5 @@
 ---
+import "../styles/site-header.css";
 import BrandMark from "./BrandMark.astro";
 import GitHubLink from "./site/GitHubLink.astro";
 import LanguageTabs from "./site/LanguageTabs.astro";
@@ -7,33 +8,73 @@ import ThemeToggle from "./site/ThemeToggle.astro";
 interface Props {
   locale: "en" | "ru";
   base: string;
+  variant?: "site" | "docs" | "playground";
+  active?: "home" | "docs" | "examples" | "playground";
+  enHref?: string;
+  ruHref?: string;
 }
 
-const { locale, base } = Astro.props;
+const { locale, base, variant = "site", active, enHref, ruHref } = Astro.props;
 const ru = locale === "ru";
-const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
-const playgroundHref = `${base}playground/`;
+const prefix = `${base}${ru ? "ru/" : ""}`;
+const current = active ?? (variant === "playground" ? "playground" : "home");
 const labels = ru
-  ? { docs: "Документация", examples: "Примеры", playground: "Playground", skip: "Перейти к содержанию" }
-  : { docs: "Docs", examples: "Examples", playground: "Playground", skip: "Skip to content" };
+  ? {
+      home: "Главная",
+      docs: "Документация",
+      examples: "Примеры",
+      playground: "Playground",
+      skip: "Перейти к содержимому",
+      mainNav: "Основная навигация",
+      brand: "Mathwright — на главную",
+    }
+  : {
+      home: "Home",
+      docs: "Docs",
+      examples: "Examples",
+      playground: "Playground",
+      skip: "Skip to content",
+      mainNav: "Primary navigation",
+      brand: "Mathwright home",
+    };
+const navItems = [
+  { key: "home", label: labels.home, href: prefix },
+  { key: "docs", label: labels.docs, href: `${prefix}docs/` },
+  { key: "examples", label: labels.examples, href: `${prefix}docs/examples/` },
+  { key: "playground", label: labels.playground, href: `${prefix}playground/` },
+];
+const Root = variant === "docs" ? "div" : "header";
+const langEnHref = enHref ?? base;
+const langRuHref = ruHref ?? `${base}ru/`;
 ---
 
-<a class="mw-skip" href="#main">{labels.skip}</a>
-<header class="mw-head">
-  <div class="mw-wrap mw-head__inner">
-    <a class="mw-brand" href={`${base}${ru ? "ru/" : ""}`} aria-label={ru ? "Mathwright — на главную" : "Mathwright home"}>
+{variant !== "docs" && <a class="mw-skip" href="#main">{labels.skip}</a>}
+<Root class:list={["mw-head", `mw-head--${variant}`]}>
+  <div class="mw-head__inner">
+    <a class="mw-brand" href={prefix} aria-label={labels.brand}>
       <BrandMark />
       <span class="mw-brand__name">Mathwright</span>
     </a>
-    <nav class="mw-nav" aria-label={ru ? "Основная навигация" : "Primary navigation"}>
-      <a href={docsHref}>{labels.docs}</a>
-      <a href="#specimens">{labels.examples}</a>
-      <a href={playgroundHref}>{labels.playground}</a>
+    <nav class="mw-nav" aria-label={labels.mainNav}>
+      {
+        navItems.map((item) => (
+          <a href={item.href} aria-current={current === item.key ? "page" : undefined}>
+            {item.label}
+          </a>
+        ))
+      }
     </nav>
+    {
+      variant === "docs" && (
+        <div class="mw-head__search">
+          <slot name="search" />
+        </div>
+      )
+    }
     <div class="mw-tools">
-      <LanguageTabs locale={locale} enHref={base} ruHref={`${base}ru/`} />
+      <LanguageTabs locale={locale} enHref={langEnHref} ruHref={langRuHref} />
       <ThemeToggle />
       <GitHubLink locale={locale} />
     </div>
   </div>
-</header>
+</Root>

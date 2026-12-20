@@ -169,9 +169,9 @@ pre:focus-visible,
 }
 
 main.app {
-  max-width: 1360px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 20px 18px 32px;
+  padding: 20px 24px 32px;
 }
 
 .app-header {
@@ -1164,7 +1164,7 @@ textarea:focus {
 
 @media (max-width: 640px) {
   main.app {
-    padding: 14px 12px 24px;
+    padding: 14px 16px 24px;
   }
   .app-header {
     align-items: flex-start;

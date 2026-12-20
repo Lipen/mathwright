@@ -147,7 +147,7 @@ try {
     }));
     assert.equal(header.brand, "Mathwright");
     assert.deepEqual(header.heroFormats, ["TeX", "Typst"]);
-    assert.deepEqual(header.nav, ["Docs", "Examples", "Playground"]);
+    assert.deepEqual(header.nav, ["Home", "Docs", "Examples", "Playground"]);
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
     assert.equal(header.tabs[0].current, "page");
     assert.equal(rightmost(header.tools).cls, "mw-gh-link", "GitHub must be the rightmost header control");
@@ -190,7 +190,12 @@ try {
       langTabs: document.querySelectorAll(".header .mw-lang-tabs a").length,
       theme: document.querySelectorAll(".header .mw-theme-toggle").length,
       github: document.querySelectorAll(".header .mw-gh-link").length,
-      tools: Array.from(document.querySelectorAll(".header .right-group > *"))
+      search: document.querySelectorAll(".header .mw-head__search button[data-open-modal]").length,
+      nav: Array.from(document.querySelectorAll(".header .mw-nav a")).map((a) => ({
+        text: a.textContent?.trim(),
+        current: a.getAttribute("aria-current"),
+      })),
+      tools: Array.from(document.querySelectorAll(".header .mw-tools > *"))
         .filter((el) => !(el instanceof HTMLScriptElement))
         .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
       cards: document.querySelectorAll(".mw-doc-card").length,
@@ -200,11 +205,21 @@ try {
     assert.equal(header.langTabs, 2);
     assert.equal(header.theme, 1);
     assert.equal(header.github, 1);
-    assert.ok(rightmost(header.tools).cls.includes("social-icons"), "docs GitHub control must be rightmost");
+    assert.equal(header.search, 1);
+    assert.deepEqual(header.nav, [
+      { text: "Home", current: null },
+      { text: "Docs", current: "page" },
+      { text: "Examples", current: null },
+      { text: "Playground", current: null },
+    ]);
+    assert.ok(rightmost(header.tools).cls.includes("mw-gh-link"), "docs GitHub control must be rightmost");
     assert.ok(header.cards >= 6);
     for (const task of ["how-to/export-pdf/", "how-to/use-mathwright-from-agents/", "explanation/platform-adapters/"]) {
       assert.ok(header.taskLinks.includes(task), `docs overview is missing task link ${task}`);
     }
+    await page.click(".mw-head__search button[data-open-modal]");
+    await page.waitForFunction(() => document.querySelector("site-search dialog")?.open);
+    await page.keyboard.press("Escape");
     await assertNoOverflow(page, "/docs/");
   });
 
@@ -268,18 +283,18 @@ try {
   });
 
   await pageCheck(desktop, "/playground/", async (page) => {
-    await page.waitForSelector(".pg-head");
+    await page.waitForSelector(".mw-head");
     await page.waitForSelector("#source");
     await page.waitForSelector(".stage svg", { timeout: 20000 });
     const info = await page.evaluate(() => ({
       oldHeader: getComputedStyle(document.querySelector(".app-header")).display,
-      nav: Array.from(document.querySelectorAll(".pg-nav a")).map((a) => ({
+      nav: Array.from(document.querySelectorAll(".mw-nav a")).map((a) => ({
         text: a.textContent?.trim(),
         current: a.getAttribute("aria-current"),
       })),
-      tabs: Array.from(document.querySelectorAll(".pg-head .mw-lang-tabs a")).map((a) => a.textContent?.trim()),
-      themeToggle: document.querySelectorAll(".pg-head .mw-theme-toggle").length,
-      tools: Array.from(document.querySelectorAll(".pg-tools > *"))
+      tabs: Array.from(document.querySelectorAll(".mw-head .mw-lang-tabs a")).map((a) => a.textContent?.trim()),
+      themeToggle: document.querySelectorAll(".mw-head .mw-theme-toggle").length,
+      tools: Array.from(document.querySelectorAll(".mw-tools > *"))
         .filter((el) => !(el instanceof HTMLScriptElement))
         .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
     }));
@@ -297,7 +312,7 @@ try {
     await page.reload();
     await page.waitForSelector(".stage svg", { timeout: 20000 });
     const beforeTheme = await page.evaluate(() => document.documentElement.dataset.theme);
-    await page.click(".pg-head .mw-theme-toggle");
+    await page.click(".mw-head .mw-theme-toggle");
     const afterTheme = await page.evaluate(() => ({
       theme: document.documentElement.dataset.theme,
       stored: localStorage.getItem("starlight-theme"),
@@ -305,19 +320,19 @@ try {
     assert.notEqual(afterTheme.theme, beforeTheme);
     assert.equal(afterTheme.stored, afterTheme.theme);
     await page.reload();
-    await page.waitForSelector(".pg-head");
+    await page.waitForSelector(".mw-head");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), afterTheme.theme);
     await assertNoOverflow(page, "/playground/");
   });
 
   await pageCheck(desktop, "/ru/playground/", async (page) => {
-    await page.waitForSelector(".pg-head");
+    await page.waitForSelector(".mw-head");
     await page.waitForSelector("#source");
     await page.waitForSelector(".stage svg", { timeout: 20000 });
     const info = await page.evaluate(() => ({
       lang: document.documentElement.lang,
-      nav: Array.from(document.querySelectorAll(".pg-nav a")).map((a) => a.textContent?.trim()),
-      active: document.querySelector(".pg-head .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
+      nav: Array.from(document.querySelectorAll(".mw-nav a")).map((a) => a.textContent?.trim()),
+      active: document.querySelector(".mw-head .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
       render: document.getElementById("render")?.textContent?.trim(),
       sourceHeading: document.getElementById("input-heading")?.textContent?.trim(),
       examples: document.getElementById("open-samples")?.textContent?.trim(),
@@ -400,10 +415,10 @@ try {
   });
 
   await pageCheck(mobile, "/playground/", async (page) => {
-    await page.waitForSelector(".pg-head");
+    await page.waitForSelector(".mw-head");
     await page.waitForSelector("#source");
     await assertNoOverflow(page, "mobile /playground/");
-    const headHeight = await page.evaluate(() => Math.round(document.querySelector(".pg-head").getBoundingClientRect().height));
+    const headHeight = await page.evaluate(() => Math.round(document.querySelector(".mw-head").getBoundingClientRect().height));
     assert.ok(headHeight > 60 && headHeight < 170, `mobile Playground header height ${headHeight}`);
   });
 
