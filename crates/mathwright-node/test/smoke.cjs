@@ -19,7 +19,8 @@ function check(condition, message) {
   }
 }
 
-check(addon.version() === '0.1.0', 'version');
+const packageVersion = require('../package.json').version;
+check(addon.version() === packageVersion, 'version');
 check(addon.abiVersion() === 1, 'abi version');
 
 const engine = new addon.MathwrightEngine({ cacheEntries: 16 });
