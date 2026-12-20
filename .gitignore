@@ -1,5 +1,6 @@
 /target
 /.dev/
+/.venv/
 .DS_Store
 /fuzz/target
 /fuzz/artifacts

@@ -1,0 +1,9 @@
+[project]
+name = "mathwright-tools"
+version = "0.1.0"
+description = "Repository maintenance and documentation tooling for Mathwright"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false

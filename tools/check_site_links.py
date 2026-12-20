@@ -2,7 +2,7 @@
 """Check internal links and assets in a built documentation site.
 
 Usage:
-    uv run --no-project python tools/check_site_links.py site
+    uv run python tools/check_site_links.py site
 
 The script reads `site_url` from `zensical.toml` to resolve root-relative links
 that already include the GitHub Pages project base path.

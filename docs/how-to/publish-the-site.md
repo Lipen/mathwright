@@ -45,7 +45,7 @@ Pass an explicit port with `just docs-serve 8765` when needed.
 4. Stage the playground into `docs/assets/playground/` with `tools/stage_playground.sh`.
 5. Configure GitHub Pages with `actions/configure-pages`.
 6. Build the site with `uvx --from 'zensical==0.1.7' zensical build --clean --strict`.
-7. Check links with `uv run --no-project python tools/check_site_links.py site`.
+7. Check links with `uv run python tools/check_site_links.py site`.
 8. Upload the `site` directory with `actions/upload-pages-artifact`.
 9. Deploy with `actions/deploy-pages` inside the `github-pages` environment.
 
@@ -55,7 +55,7 @@ The workflow-level `ci-${{ github.ref }}` group cancels superseded runs on the s
 ## Link checker
 
 ```sh
-uv run --no-project python tools/check_site_links.py site
+uv run python tools/check_site_links.py site
 ```
 
 The checker scans every `*.html` file under the given directory.
@@ -65,7 +65,7 @@ It ignores external URLs, fragment-only links and `mailto:`, `tel:`, `data:` and
 Point it at explicit files when needed.
 
 ```sh
-uv run --no-project python tools/check_site_links.py site/index.html site/404.html
+uv run python tools/check_site_links.py site/index.html site/404.html
 ```
 
 ## Manual deployment

@@ -85,7 +85,7 @@ web-stage: web-build
 # Stage and serve only target/web-demo on a free loopback port.
 [group('web')]
 web-demo port="0": web-stage
-    uv run --no-project python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
+    uv run python -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
 # Build the Node addon and run all npm checks.
 [group('npm')]
@@ -147,13 +147,13 @@ docs-build: docs-stage
 # Build the documentation site and check assets and internal links.
 [group('docs')]
 docs-check: docs-check-assets docs-build
-    uv run --no-project python tools/check_site_links.py site
+    uv run python tools/check_site_links.py site
 
 # Run the documented agent workflow examples and validate published schemas.
 [group('docs')]
 check-agent-examples:
     cargo build --locked -q -p mathwright-cli
-    uv run --no-project python tools/check_agent_examples.py target/debug/mathwright
+    uv run python tools/check_agent_examples.py target/debug/mathwright
 
 # Serve the documentation site on a free loopback port.
 [group('docs')]

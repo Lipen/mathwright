@@ -173,7 +173,7 @@ A manual server works the same way after `just web-stage`.
 
 ```sh
 just web-stage
-uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
+uv run python -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 ```
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
