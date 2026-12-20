@@ -29,6 +29,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Pre-migration documentation URLs under `/how-to`, `/reference`, `/explanation`, `/tutorials` and `/examples` now redirect to their `/docs/` pages, and JSON schemas remain available under the old `/reference/schemas/` paths.
 - Crate, npm bridge, demo and root READMEs now link to the migrated `/docs/` routes, and the link checker validates every README publication URL and schema `$id` target while rejecting legacy redirect links.
 - Landing, documentation and standalone Playground now share one `SiteHeader` component with identical brand, `Home / Docs / Examples / Playground` navigation, language tabs, theme toggle, GitHub link, width and palette. Documentation keeps its search button and compact mobile sidebar button.
+- Both READMEs now lead with a compact capability table, quick start, pipeline diagram, rendered formula gallery, host and workspace maps and honest syntax limits.
 - The landing page links to the docs Examples page and platform adapter guide again, its cards point to the OpenType MATH layout, determinism and rendering target guides, quickstart names supported host integrations, the docs overview exposes common tasks, and the Playground and verification guides describe the current UI and CI checks.
 - The publish-site guide documents the link checker and bilingual checks.
 
