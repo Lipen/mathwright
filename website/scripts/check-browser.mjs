@@ -162,6 +162,39 @@ try {
     const after = await page.locator("[data-hero-render] svg").boundingBox();
     assert.ok(before && after, "hero SVG missing");
     assert.ok(Math.abs(before.width - after.width) < 1 && Math.abs(before.height - after.height) < 1, "hero formula size changed in live mode");
+
+    assert.ok(await page.locator(".mw-action .mw-action__icon svg").count() >= 8, "landing action links should use the designed arrow pattern");
+
+    await page.locator("[data-pipeline]").scrollIntoViewIfNeeded();
+    const initialDetail = await page.locator(".mw-flow__details").boundingBox();
+    assert.ok(initialDetail, "pipeline detail panel missing");
+    for (const index of [0, 1, 2]) {
+      await page.locator(`[data-pipeline-step="${index}"]`).hover();
+      await page.waitForFunction(
+        (step) => document.querySelector(`[data-pipeline-step="${step}"]`)?.getAttribute("aria-selected") === "true",
+        index,
+      );
+      assert.equal(await page.locator(".mw-flow__detail.is-active").count(), 1);
+      const panel = await page.locator(`[data-pipeline-panel="${index}"]`).boundingBox();
+      assert.ok(panel && panel.height > 0, `pipeline panel ${index} is not visible`);
+      const nextDetail = await page.locator(".mw-flow__details").boundingBox();
+      assert.ok(nextDetail && Math.abs(nextDetail.height - initialDetail.height) <= 1, "pipeline detail height must stay stable");
+    }
+
+    const quickTabs = await page.evaluate(() => {
+      const labels = Array.from(document.querySelectorAll("#quick-tabs [data-code-tab]")).map((tab) => tab.textContent?.trim());
+      const highlights = Object.fromEntries(
+        Array.from(document.querySelectorAll("#quick-tabs [data-code-panel]")).map((panel) => [
+          panel.getAttribute("data-code-panel"),
+          panel.querySelectorAll(".astro-code span[style*='color']").length,
+        ]),
+      );
+      return { labels, highlights };
+    });
+    assert.deepEqual(quickTabs.labels, ["CLI", "Rust", "Browser"]);
+    assert.ok(quickTabs.highlights.cli > 0 && quickTabs.highlights.rust > 0 && quickTabs.highlights.browser > 0, "all quick-start tabs must be syntax highlighted");
+    await page.click("#quick-tabs-tab-rust");
+    await page.waitForFunction(() => !document.querySelector("#quick-tabs-panel-rust")?.hasAttribute("hidden"));
     await assertNoOverflow(page, "/");
   });
 
@@ -172,6 +205,7 @@ try {
       h1: document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
       current: document.querySelector(".mw-tools .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
       cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
+      quickTabs: Array.from(document.querySelectorAll("#quick-tabs [data-code-tab]")).map((tab) => tab.textContent?.trim()),
     }));
     assert.equal(info.lang, "ru");
     assert.match(info.h1 ?? "", /Наберите формулу один раз/);
@@ -179,6 +213,7 @@ try {
     assert.equal(info.cardLinks[1], `${base}ru/docs/explanation/math-fonts-and-layout/`);
     assert.equal(info.cardLinks[2], `${base}ru/docs/explanation/determinism-and-performance/`);
     assert.equal(info.cardLinks[3], `${base}ru/docs/explanation/rendering-targets/`);
+    assert.deepEqual(info.quickTabs, ["CLI", "Rust", "Браузер"]);
     await assertNoOverflow(page, "/ru/");
   });
 

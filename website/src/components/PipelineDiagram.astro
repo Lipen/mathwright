@@ -58,25 +58,154 @@ const text = ru
         },
       ],
     };
+const flowId = "mw-pipeline";
 ---
 
-<div class="mw-flow-wrap" role="group" aria-label={text.region}>
-  <ol class="mw-flow">
+<div class="mw-flow-wrap" role="group" aria-label={text.region} data-pipeline>
+  <div class="mw-flow" role="tablist" aria-label={text.region}>
     {
       text.steps.map((step, index) => (
-        <li class:list={["mw-flow__step", { "mw-flow__step--accent": index === 1 }]}>
-          <div class="mw-flow__step-head">
+        <button
+          type="button"
+          class="mw-flow__step"
+          role="tab"
+          id={`${flowId}-step-${index}`}
+          aria-controls={`${flowId}-panel-${index}`}
+          aria-selected={index === 0 ? "true" : "false"}
+          tabindex={index === 0 ? 0 : -1}
+          data-pipeline-step={index}
+        >
+          <span class="mw-flow__step-head">
             <span class="mw-flow__num">{step.num}</span>
             <span class="mw-flow__label">{step.label}</span>
-          </div>
-          <div class="mw-flow__title">{step.title}</div>
-          <p class="mw-flow__body">{step.body}</p>
-          <p class="mw-flow__foot">{step.foot}</p>
-        </li>
+          </span>
+          <span class="mw-flow__title">{step.title}</span>
+        </button>
       ))
     }
-  </ol>
+  </div>
+  <div class="mw-flow__details">
+    {
+      text.steps.map((step, index) => (
+        <div
+          class:list={["mw-flow__detail", { "is-active": index === 0 }]}
+          role="tabpanel"
+          id={`${flowId}-panel-${index}`}
+          aria-labelledby={`${flowId}-step-${index}`}
+          aria-hidden={index === 0 ? "false" : "true"}
+          data-pipeline-panel={index}
+        >
+          <p class="mw-flow__detail-body">{step.body}</p>
+          <p class="mw-flow__detail-foot">{step.foot}</p>
+        </div>
+      ))
+    }
+  </div>
 </div>
+
+<script>
+  const PIPELINE_INTERVAL = 5200;
+
+  document.querySelectorAll<HTMLElement>("[data-pipeline]").forEach((root) => {
+    if (root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
+
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-pipeline-step]"));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-pipeline-panel]"));
+    if (!buttons.length || !panels.length) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let active = 0;
+    let hovering = false;
+    let focusWithin = false;
+    let timer = 0;
+
+    const render = (index: number, focus = false) => {
+      active = (index + buttons.length) % buttons.length;
+      buttons.forEach((button, buttonIndex) => {
+        const selected = buttonIndex === active;
+        button.setAttribute("aria-selected", String(selected));
+        button.tabIndex = selected ? 0 : -1;
+        if (selected && focus) button.focus();
+      });
+      panels.forEach((panel, panelIndex) => {
+        const selected = panelIndex === active;
+        panel.classList.toggle("is-active", selected);
+        panel.setAttribute("aria-hidden", String(!selected));
+      });
+    };
+
+    const stop = () => {
+      if (timer) window.clearInterval(timer);
+      timer = 0;
+    };
+
+    const canAutoPlay = () => !hovering && !focusWithin && !reducedMotion.matches && !document.hidden;
+
+    const start = () => {
+      stop();
+      if (!canAutoPlay()) return;
+      timer = window.setInterval(() => {
+        if (!canAutoPlay()) return;
+        render(active + 1);
+      }, PIPELINE_INTERVAL);
+    };
+
+    const syncPlayback = () => {
+      if (canAutoPlay()) start();
+      else stop();
+    };
+
+    root.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      hovering = true;
+      syncPlayback();
+    });
+    root.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      hovering = false;
+      syncPlayback();
+    });
+
+    buttons.forEach((button, index) => {
+      button.addEventListener("pointerenter", (event) => {
+        if (event.pointerType === "touch") return;
+        hovering = true;
+        render(index);
+        syncPlayback();
+      });
+      button.addEventListener("click", () => render(index));
+      button.addEventListener("focus", (event) => {
+        if (!(event.currentTarget as HTMLElement).matches(":focus-visible")) return;
+        focusWithin = true;
+        render(index);
+        syncPlayback();
+      });
+      button.addEventListener("keydown", (event) => {
+        if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % buttons.length;
+        if (event.key === "ArrowLeft") next = (index - 1 + buttons.length) % buttons.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = buttons.length - 1;
+        render(next, true);
+      });
+    });
+
+    root.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && root.contains(next)) return;
+      focusWithin = false;
+      syncPlayback();
+    });
+
+    reducedMotion.addEventListener?.("change", syncPlayback);
+    document.addEventListener("visibilitychange", syncPlayback);
+    render(0);
+    start();
+  });
+</script>
 
 <style>
   .mw-flow-wrap {
@@ -88,28 +217,37 @@ const text = ru
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
     align-items: stretch;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   .mw-flow__step {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
-    padding: 26px 24px;
+    padding: 24px;
     border: 1px solid var(--border);
     border-radius: 14px;
     background: var(--panel);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
     box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
   }
 
-  .mw-flow__step--accent {
+  .mw-flow__step:hover,
+  .mw-flow__step:focus-visible {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    transform: translateY(-2px);
+  }
+
+  .mw-flow__step[aria-selected="true"] {
     border-color: var(--accent);
     background: var(--accent);
     color: var(--accent-ink);
+    transform: translateY(-2px);
     box-shadow: 0 16px 36px color-mix(in srgb, var(--accent) 26%, transparent);
   }
 
@@ -130,7 +268,6 @@ const text = ru
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 2px;
   }
 
   .mw-flow__num {
@@ -151,12 +288,12 @@ const text = ru
     text-transform: uppercase;
   }
 
-  .mw-flow__step--accent .mw-flow__num {
+  .mw-flow__step[aria-selected="true"] .mw-flow__num {
     color: var(--accent-ink);
     opacity: 0.76;
   }
 
-  .mw-flow__step--accent .mw-flow__label {
+  .mw-flow__step[aria-selected="true"] .mw-flow__label {
     color: var(--accent-ink);
     opacity: 0.84;
   }
@@ -170,35 +307,61 @@ const text = ru
     line-height: 1.15;
   }
 
-  .mw-flow__step--accent .mw-flow__title {
+  .mw-flow__step[aria-selected="true"] .mw-flow__title {
     color: var(--accent-ink);
   }
 
-  .mw-flow__body {
+  .mw-flow__details {
+    display: grid;
+    margin-top: 22px;
+  }
+
+  .mw-flow__detail {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+    gap: 20px 32px;
+    align-items: start;
+    min-height: 138px;
+    padding: 24px 26px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--panel-2);
+    color: var(--ink);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(5px);
+    pointer-events: none;
+    transition: opacity 220ms ease, transform 220ms ease, visibility 220ms ease;
+  }
+
+  .mw-flow__detail.is-active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .mw-flow__detail-body {
     margin: 0;
-    color: var(--muted);
-    font-size: 16.5px;
-    line-height: 1.55;
-  }
-
-  .mw-flow__step--accent .mw-flow__body {
-    color: color-mix(in srgb, var(--accent-ink) 88%, transparent);
-  }
-
-  .mw-flow__foot {
-    margin: auto 0 0;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
-    color: var(--muted);
-    font-family: var(--font-body);
-    font-size: 14px;
+    color: var(--ink);
+    font-size: clamp(1.05rem, 1.45vw, 1.24rem);
+    font-weight: 520;
     line-height: 1.5;
+    letter-spacing: -0.012em;
   }
 
-  .mw-flow__step--accent .mw-flow__foot {
-    border-top-color: color-mix(in srgb, var(--accent-ink) 26%, transparent);
-    color: var(--accent-ink);
-    opacity: 0.86;
+  .mw-flow__detail-foot {
+    margin: 0;
+    align-self: start;
+    padding: 13px 15px;
+    border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
   }
 
   @container mw-flow (max-width: 860px) {
@@ -212,11 +375,28 @@ const text = ru
       left: 50%;
       transform: translateX(-50%) rotate(45deg);
     }
+
+    .mw-flow__detail {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      min-height: 0;
+    }
   }
 
   @media (max-width: 520px) {
     .mw-flow__step {
       padding: 20px 18px;
+    }
+
+    .mw-flow__detail {
+      padding: 20px 18px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mw-flow__step,
+    .mw-flow__detail {
+      transition: none;
     }
   }
 </style>

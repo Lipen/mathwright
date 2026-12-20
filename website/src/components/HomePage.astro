@@ -5,6 +5,7 @@ import BrandMark from "./BrandMark.astro";
 import CodeTabs from "./CodeTabs.astro";
 import PipelineDiagram from "./PipelineDiagram.astro";
 import SiteHeader from "./SiteHeader.astro";
+import ActionArrow from "./site/ActionArrow.astro";
 
 interface Props {
   locale: "en" | "ru";
@@ -51,28 +52,28 @@ const copy = ru
           title: "Канонический Math IR",
           body: "TeX, Typst math, MathML, UnicodeMath и AST JSON сводятся к семантическим узлам ещё до вёрстки.",
           link: `${base}${ru ? "ru/" : ""}docs/reference/input-formats/`,
-          linkLabel: "Входные форматы →",
+          linkLabel: "Входные форматы",
         },
         {
           num: "02",
           title: "OpenType MATH во время работы",
           body: "Высота оси, толщина линеек, масштаб скриптов и сборка глифов берутся из таблицы MATH выбранного шрифта.",
           link: `${base}ru/docs/explanation/math-fonts-and-layout/`,
-          linkLabel: "Как MATH управляет вёрсткой →",
+          linkLabel: "Как MATH управляет вёрсткой",
         },
         {
           num: "03",
           title: "Детерминированная Scene",
           body: "Одни и те же формулы и шрифты дают побитово одинаковую postcard Scene на разных платформах.",
           link: `${base}ru/docs/explanation/determinism-and-performance/`,
-          linkLabel: "Детерминизм и производительность →",
+          linkLabel: "Детерминизм и производительность",
         },
         {
           num: "04",
           title: "Вектор, растр и Canvas",
           body: "Одна Scene используется для SVG из контуров, векторного PDF, PNG и команд Canvas, без подмены шрифтов.",
           link: `${base}ru/docs/explanation/rendering-targets/`,
-          linkLabel: "Цели рендеринга →",
+          linkLabel: "Цели рендеринга",
         },
       ],
       specimensTitle: "Результат работы движка.",
@@ -94,33 +95,36 @@ const copy = ru
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
         },
       ],
-      specimensMore: "Все примеры и поверхности →",
+      specimensMore: "Все примеры и поверхности",
       pipelineTitle: "Три границы, одна Scene.",
       pipelineLead: "Смысл, геометрия и пиксели не смешиваются на всём пути от формулы до картинки.",
-      quickTitle: "Первая формула за одну команду.",
+      quickTitle: "Начните там, где удобно.",
       quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов. Тот же движок доступен через Rust-фасад, C ABI, WASM, Node.js и OpenHarmony.",
-      quickDocs: "Первая формула →",
-      quickReference: "Справочник по входным форматам →",
-      quickPlatforms: "Платформы и хосты →",
+      quickDocs: "Первая формула",
+      quickReference: "Справочник по входным форматам",
+      quickPlatforms: "Платформы и хосты",
       codeLabel: "Примеры команд",
       codeItems: [
         {
           id: "cli",
           label: "CLI",
+          lang: "bash",
           code: "cargo run -p mathwright-cli -- render \\\n  '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
-          note: "Latin Modern Math уже встроен. Настраивать шрифт не нужно.",
-        },
-        {
-          id: "typst",
-          label: "Typst math",
-          code: "cargo run -p mathwright-cli -- render \\\n  'root(3, x^3 + y^3)' \\\n  --format typst-math --display --svg root.svg",
-          note: "Typst math разбирается напрямую в Math IR, без вызова компилятора Typst.",
+          note: "Latin Modern Math уже встроен. Для Typst math, MathML, UnicodeMath и AST JSON есть --format.",
         },
         {
           id: "rust",
           label: "Rust",
+          lang: "rust",
           code: "let id = engine.register_math_font(\"lm\", font_data)?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r\"\\frac{a+b}{c}\", LayoutOptions::default())?;",
           note: "Фасад mathwright реэкспортирует ядро, вёрстку и рендер-бэкенды.",
+        },
+        {
+          id: "browser",
+          label: "Браузер",
+          lang: "ts",
+          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst font = engine.registerFont("lm", fontBytes);\nengine.setDefaultMathFont(font);\nconst svg = engine.renderSvg("(a+b)/c", { display: true, format: "typst-math" }, 32);`,
+          note: "Тот же WASM-движок работает в Playground.",
         },
       ],
       footerTagline: "Вёрстка математики на Rust.",
@@ -152,28 +156,28 @@ const copy = ru
           title: "Canonical Math IR",
           body: "TeX, Typst math, MathML, UnicodeMath and AST JSON converge into semantic nodes before layout starts.",
           link: `${base}docs/reference/input-formats/`,
-          linkLabel: "Input formats →",
+          linkLabel: "Input formats",
         },
         {
           num: "02",
           title: "OpenType MATH at runtime",
           body: "Axis height, rule thickness, script scaling and glyph assemblies come from the selected font's MATH table.",
           link: `${base}docs/explanation/math-fonts-and-layout/`,
-          linkLabel: "How MATH drives layout →",
+          linkLabel: "How MATH drives layout",
         },
         {
           num: "03",
           title: "Deterministic Scene",
           body: "The same input and fonts produce bit-identical postcard Scene bytes across platforms and hosts.",
           link: `${base}docs/explanation/determinism-and-performance/`,
-          linkLabel: "Determinism and performance →",
+          linkLabel: "Determinism and performance",
         },
         {
           num: "04",
           title: "Vector, raster and Canvas",
           body: "One Scene drives path-only SVG, vector PDF, PNG and Canvas commands without viewer font drift.",
           link: `${base}docs/explanation/rendering-targets/`,
-          linkLabel: "Choose a rendering target →",
+          linkLabel: "Choose a rendering target",
         },
       ],
       specimensTitle: "Rendered by the engine.",
@@ -195,33 +199,36 @@ const copy = ru
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
         },
       ],
-      specimensMore: "All examples and surfaces →",
+      specimensMore: "All examples and surfaces",
       pipelineTitle: "Three boundaries, one Scene.",
       pipelineLead: "Meaning, geometry and pixels stay separate from formula to final output.",
-      quickTitle: "Start from the CLI.",
+      quickTitle: "Start where you work.",
       quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup. The same engine is available through Rust, C ABI, WASM, Node.js and OpenHarmony hosts.",
-      quickDocs: "First formula →",
-      quickReference: "Input formats reference →",
-      quickPlatforms: "Platforms and hosts →",
+      quickDocs: "First formula",
+      quickReference: "Input formats reference",
+      quickPlatforms: "Platforms and hosts",
       codeLabel: "Run examples",
       codeItems: [
         {
           id: "cli",
           label: "CLI",
+          lang: "bash",
           code: "cargo run -p mathwright-cli -- render \\\n  '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
-          note: "Latin Modern Math is bundled. No separate font setup.",
-        },
-        {
-          id: "typst",
-          label: "Typst math",
-          code: "cargo run -p mathwright-cli -- render \\\n  'root(3, x^3 + y^3)' \\\n  --format typst-math --display --svg root.svg",
-          note: "Typst math parses directly into Math IR without invoking the Typst compiler.",
+          note: "Latin Modern Math is bundled. Pass --format for Typst math, MathML, UnicodeMath or AST JSON.",
         },
         {
           id: "rust",
           label: "Rust",
+          lang: "rust",
           code: "let id = engine.register_math_font(\"lm\", font_data)?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r\"\\frac{a+b}{c}\", LayoutOptions::default())?;",
           note: "The mathwright facade re-exports core, layout and backends.",
+        },
+        {
+          id: "browser",
+          label: "Browser",
+          lang: "ts",
+          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst font = engine.registerFont("lm", fontBytes);\nengine.setDefaultMathFont(font);\nconst svg = engine.renderSvg("(a+b)/c", { display: true, format: "typst-math" }, 32);`,
+          note: "The same WASM engine powers the Playground.",
         },
       ],
       footerTagline: "Deterministic math typesetting in Rust.",
@@ -298,7 +305,10 @@ const specimenHref = (source: string) =>
             <span class="mw-column__num">{item.num}</span>
             <h3>{item.title}</h3>
             <p>{item.body}</p>
-            <span class="mw-text-link">{item.linkLabel}</span>
+            <span class="mw-action mw-action--embedded">
+              <span>{item.linkLabel}</span>
+              <ActionArrow />
+            </span>
           </a>
         ))}
       </div>
@@ -326,7 +336,10 @@ const specimenHref = (source: string) =>
         ))}
       </div>
       <div class="mw-specimens__foot">
-        <a class="mw-text-link" href={`${docsHref}examples/`}>{copy.specimensMore}</a>
+        <a class="mw-action" href={`${docsHref}examples/`}>
+          <span>{copy.specimensMore}</span>
+          <ActionArrow />
+        </a>
       </div>
     </div>
   </section>
@@ -349,9 +362,18 @@ const specimenHref = (source: string) =>
         <h2>{copy.quickTitle}</h2>
         <p>{copy.quickBody}</p>
         <div class="mw-quick__links">
-          <a class="mw-text-link" href={`${docsHref}tutorials/first-formula/`}>{copy.quickDocs}</a>
-          <a class="mw-text-link" href={`${docsHref}reference/input-formats/`}>{copy.quickReference}</a>
-          <a class="mw-text-link" href={`${docsHref}explanation/platform-adapters/`}>{copy.quickPlatforms}</a>
+          <a class="mw-action" href={`${docsHref}tutorials/first-formula/`}>
+            <span>{copy.quickDocs}</span>
+            <ActionArrow />
+          </a>
+          <a class="mw-action" href={`${docsHref}reference/input-formats/`}>
+            <span>{copy.quickReference}</span>
+            <ActionArrow />
+          </a>
+          <a class="mw-action" href={`${docsHref}explanation/platform-adapters/`}>
+            <span>{copy.quickPlatforms}</span>
+            <ActionArrow />
+          </a>
         </div>
       </div>
       <CodeTabs id="quick-tabs" label={copy.codeLabel} items={copy.codeItems} />

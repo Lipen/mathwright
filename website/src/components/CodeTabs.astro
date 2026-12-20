@@ -1,7 +1,11 @@
 ---
+import { Code } from "astro:components";
+import type { CodeLanguage } from "astro";
+
 interface CodeItem {
   id: string;
   label: string;
+  lang?: string;
   code: string;
   note?: string;
 }
@@ -16,7 +20,7 @@ interface Props {
 const { id, label, items, note } = Astro.props;
 ---
 
-<div class="mw-code" data-code-tabs>
+<div class="mw-code" id={id} data-code-tabs>
   <div class="mw-code__tabs" role="tablist" aria-label={label}>
     {items.map((item, index) => (
       <button
@@ -41,7 +45,7 @@ const { id, label, items, note } = Astro.props;
       data-code-panel={item.id}
       hidden={index !== 0}
     >
-      <pre><code>{item.code}</code></pre>
+      <Code code={item.code} lang={(item.lang ?? "text") as CodeLanguage} theme="github-dark" />
       {item.note && <div class="mw-code__note">{item.note}</div>}
     </div>
   ))}
