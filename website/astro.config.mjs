@@ -3,6 +3,16 @@ import starlight from "@astrojs/starlight";
 
 const base = process.env.SITE_BASE ?? "/mathwright/";
 const site = process.env.SITE_URL ?? "https://lipen.github.io";
+const isDev = process.env.NODE_ENV !== "production";
+const labHead = isDev
+  ? [
+      {
+        tag: "script",
+        content:
+          "try{const a=localStorage.getItem('mw-accent');const f=localStorage.getItem('mw-font');if(a)document.documentElement.dataset.accent=a;if(f)document.documentElement.dataset.font=f;}catch{}",
+      },
+    ]
+  : [];
 
 export default defineConfig({
   site,
@@ -18,13 +28,7 @@ export default defineConfig({
         alt: "Mathwright",
       },
       favicon: "/favicon.svg",
-      head: [
-        {
-          tag: "script",
-          content:
-            "try{const a=localStorage.getItem('mw-accent');const f=localStorage.getItem('mw-font');if(a)document.documentElement.dataset.accent=a;if(f)document.documentElement.dataset.font=f;}catch{}",
-        },
-      ],
+      head: labHead,
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },
