@@ -60,9 +60,7 @@ cargo run -p mathwright-cli -- corpus --parallel
 cargo run -p mathwright-cli -- report --out /tmp/mathwright-report.html
 ```
 
-`golden` compares Scene JSON and SVG snapshots under `tests/corpus/snapshots`.
-`corpus` lays out every formula and reports item counts.
-`report` writes a self-contained HTML contact sheet for visual inspection.
+`golden` compares Scene JSON and SVG snapshots under `tests/corpus/snapshots`. `corpus` lays out every formula and reports item counts. `report` writes a self-contained HTML contact sheet for visual inspection.
 
 ## 6. Embed the engine in Rust
 
@@ -87,11 +85,19 @@ The `output.scene` value is a plain data structure that you can cache, serialize
 
 ## Where to go next
 
-- Need every CLI flag? Read the [CLI reference](../../reference/cli/).
-- Need to verify a change? Read [verify rendering](../../how-to/verify-rendering/).
-- Need SVG in a Rust service? Read [embed in Rust](../../how-to/embed-in-rust/).
-- Need a C header? Read [embed via C ABI](../../how-to/embed-via-c-abi/).
-- Need a browser widget? Read [render on the web](../../how-to/render-on-the-web/).
-- Need a PDF? Read [export a formula as PDF](../../how-to/export-pdf/).
-- Need a desktop app? Read [use the desktop viewer](../../how-to/use-desktop-viewer/).
-- Need an OpenHarmony plugin? Read [embed on OpenHarmony](../../how-to/embed-on-openharmony/).
+- Need every CLI flag?
+  Read the [CLI reference](../../reference/cli/).
+- Need to verify a change?
+  Read [verify rendering](../../how-to/verify-rendering/).
+- Need SVG in a Rust service?
+  Read [embed in Rust](../../how-to/embed-in-rust/).
+- Need a C header?
+  Read [embed via C ABI](../../how-to/embed-via-c-abi/).
+- Need a browser widget?
+  Read [render on the web](../../how-to/render-on-the-web/).
+- Need a PDF?
+  Read [export a formula as PDF](../../how-to/export-pdf/).
+- Need a desktop app?
+  Read [use the desktop viewer](../../how-to/use-desktop-viewer/).
+- Need an OpenHarmony plugin?
+  Read [embed on OpenHarmony](../../how-to/embed-on-openharmony/).

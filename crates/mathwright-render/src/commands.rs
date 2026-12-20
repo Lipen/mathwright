@@ -1,7 +1,6 @@
 //! Scene to path draw commands conversion for Canvas, Path2D and ArkUI hosts.
 //!
-//! Coordinates are in device pixels with x growing right and y growing down from the top
-//! left corner of the canvas, matching HTML Canvas, OHOS Path2D and SVG user space.
+//! Coordinates are in device pixels with x growing right and y growing down from the top left corner of the canvas, matching HTML Canvas, OHOS Path2D and SVG user space.
 
 use mathwright_font::{FontSet, MathwrightError};
 use mathwright_scene::{Color, PathCmd, Scene, SceneItem};

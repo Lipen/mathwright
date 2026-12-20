@@ -80,10 +80,7 @@ cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```
 
-`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` and `capabilities --json` use the `agent-response/1` envelope.
-`render --inspect` remains available for legacy inspection without rendering.
-`capabilities` without `--json` prints the raw `capabilities/1` document used by other hosts.
-`golden --hash` provides a deterministic Scene hash for regression checks.
+`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` and `capabilities --json` use the `agent-response/1` envelope. `render --inspect` remains available for legacy inspection without rendering. `capabilities` without `--json` prints the raw `capabilities/1` document used by other hosts. `golden --hash` provides a deterministic Scene hash for regression checks.
 
 ### Rust
 
@@ -189,8 +186,7 @@ See [Embed on OpenHarmony](../how-to/embed-on-openharmony/) and [Platform adapte
 
 Use `inspect` or `measure` to get geometry without loading a render backend.
 `Inspection` includes Math IR, virtual model blocks, font metrics, coverage and diagnostics.
-`Measurements` includes explicit `units`, width, ascent, descent, height, baseline, ink bounds, layout version and layout fingerprint.
-`measure --size 24` adds a `pixels` object with `units: "px"` and scaled geometry.
+`Measurements` includes explicit `units`, width, ascent, descent, height, baseline, ink bounds, layout version and layout fingerprint. `measure --size 24` adds a `pixels` object with `units: "px"` and scaled geometry.
 
 ### Debugging a failure
 
@@ -210,7 +206,5 @@ Add `--format auto` only when automatic detection is acceptable because ambiguou
 ### Agent-ready workflow
 
 Every operation accepts `--json` and returns one `agent-response/1` envelope with `ok`, `result`, `diagnostics`, `artifacts` and `engine`.
-An agent can parse, validate, inspect, measure, render, hash and verify without interactive questions.
-`verify` checks a file or the full corpus for expected errors and deterministic output.
-`mathwright-mcp` is a thin stdio MCP host over the same operations and schemas.
+An agent can parse, validate, inspect, measure, render, hash and verify without interactive questions. `verify` checks a file or the full corpus for expected errors and deterministic output. `mathwright-mcp` is a thin stdio MCP host over the same operations and schemas.
 See [Use Mathwright from agents](../how-to/use-mathwright-from-agents/) and the [agent surface reference](../reference/agent-surface/).

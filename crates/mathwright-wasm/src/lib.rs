@@ -1,8 +1,7 @@
 //! WASM adapter for Mathwright built with wasm-bindgen.
 //!
-//! The JavaScript class [`MathwrightEngine`] wraps the Rust engine for browser and SSR
-//! hosts. Errors are thrown as `Error` instances named `MathwrightError` carrying `code`,
-//! `kind` and optional `offset` properties.
+//! The JavaScript class [`MathwrightEngine`] wraps the Rust engine for browser and SSR hosts.
+//! Errors are thrown as `Error` instances named `MathwrightError` carrying `code`, `kind` and optional `offset` properties.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
@@ -286,8 +285,7 @@ impl MathwrightEngine {
 
     /// Lays out any input format and returns canvas draw commands in pixels.
     ///
-    /// The optional `color` field in `opts` overrides the default color for items without
-    /// an explicit color.
+    /// The optional `color` field in `opts` overrides the default color for items without an explicit color.
     #[wasm_bindgen(js_name = sceneToCommands)]
     pub fn scene_to_commands(
         &self,

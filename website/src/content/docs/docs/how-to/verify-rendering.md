@@ -39,9 +39,7 @@ just golden-update
 cargo run --locked -q -p mathwright-cli -- corpus --parallel
 ```
 
-`golden` compares Scene JSON and SVG snapshots under `tests/corpus/snapshots`.
-`golden-update` rewrites snapshots with insta and should be reviewed as a normal diff.
-`corpus` checks that every top-level formula lays out and every file under `tests/corpus/errors` fails as expected.
+`golden` compares Scene JSON and SVG snapshots under `tests/corpus/snapshots`. `golden-update` rewrites snapshots with insta and should be reviewed as a normal diff. `corpus` checks that every top-level formula lays out and every file under `tests/corpus/errors` fails as expected.
 
 ## Inspect the whole corpus visually
 

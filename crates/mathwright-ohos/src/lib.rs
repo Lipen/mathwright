@@ -1,10 +1,9 @@
 //! OpenHarmony N-API adapter for Mathwright.
 //!
 //! The module name is `mathwright_ohos` and the built library is `libmathwright_ohos.so`.
-//! Errors are returned as N-API errors whose message starts with `MW:<code>:` and may
-//! include `@<offset>` before the colon to carry the error code and byte offset.
-//! The module must never be unloaded because OHOS emulated TLS makes `dlclose` of a Rust
-//! library crash. `dispose()` only clears the layout cache.
+//! Errors are returned as N-API errors whose message starts with `MW:<code>:` and may include `@<offset>` before the colon to carry the error code and byte offset.
+//! The module must never be unloaded because OHOS emulated TLS makes `dlclose` of a Rust library crash.
+//! `dispose()` only clears the layout cache.
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 

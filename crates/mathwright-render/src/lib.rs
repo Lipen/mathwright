@@ -1,8 +1,6 @@
 //! RenderBackend driver for Mathwright Scene v1.
 //!
-//! The driver resolves glyph outlines through the [`FontSet`], applies the `em` to pixel
-//! transform (including glyph scale and the y-up to backend coordinate system convention is
-//! left to backends), validates glyph ids and dispatches primitives to a [`RenderBackend`].
+//! The driver resolves glyph outlines through the [`FontSet`], applies the `em` to pixel transform (including glyph scale and the y-up to backend coordinate system convention is left to backends), validates glyph ids and dispatches primitives to a [`RenderBackend`].
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

@@ -1,8 +1,7 @@
 //! tiny-skia raster backend for Mathwright.
 //!
 //! Renders Scene v1 into an RGBA buffer through tiny-skia with anti-aliasing.
-//! Output is straight (non-premultiplied) RGBA by default or premultiplied RGBA when
-//! requested for OHOS PixelMap interop.
+//! Output is straight (non-premultiplied) RGBA by default or premultiplied RGBA when requested for OHOS PixelMap interop.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

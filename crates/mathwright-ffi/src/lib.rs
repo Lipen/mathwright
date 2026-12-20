@@ -1,8 +1,7 @@
 //! C ABI for Mathwright.
 //!
-//! Every entry point catches panics and reports failures through [`mw_status`] plus the
-//! thread-local [`mw_last_error`] message. Opaque handles own their Rust memory and must be
-//! released with the matching `mw_*_destroy` function.
+//! Every entry point catches panics and reports failures through [`mw_status`] plus the thread-local [`mw_last_error`] message.
+//! Opaque handles own their Rust memory and must be released with the matching `mw_*_destroy` function.
 
 #![allow(unsafe_code)]
 #![allow(non_camel_case_types)]

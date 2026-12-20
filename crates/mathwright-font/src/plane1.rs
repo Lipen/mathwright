@@ -1,5 +1,4 @@
-//! Mapping of ASCII letters and digits into the Unicode Mathematical Alphanumeric Symbols
-//! block (plane 1, U+1D400–U+1D7FF) and its letterlike-symbol exceptions.
+//! Mapping of ASCII letters and digits into the Unicode Mathematical Alphanumeric Symbols block (plane 1, U+1D400–U+1D7FF) and its letterlike-symbol exceptions.
 
 use mathwright_ir::MathVariant;
 
@@ -56,8 +55,7 @@ impl MathStyle {
 
 /// Maps a character into the styled Unicode code point.
 ///
-/// Returns `None` when the style has no mapping for this character (punctuation, Greek, ...)
-/// so the caller can render it in the base style without inventing a code point.
+/// Returns `None` when the style has no mapping for this character (punctuation, Greek, ...) so the caller can render it in the base style without inventing a code point.
 pub fn styled_code_point(ch: char, style: MathStyle) -> Option<u32> {
     let cp = ch as u32;
     match style {
@@ -158,8 +156,7 @@ pub fn styled_code_point(ch: char, style: MathStyle) -> Option<u32> {
     }
 }
 
-/// Reverse mapping: returns the ASCII character for a plane-1 mathematical code point, when
-/// it exists. Used by MathML serialization and `verify-font` reports.
+/// Reverse mapping: returns the ASCII character for a plane-1 mathematical code point, when it exists. Used by MathML serialization and `verify-font` reports.
 pub fn ascii_of_styled(cp: u32) -> Option<(char, MathStyle)> {
     for style in [
         MathStyle::Bold,

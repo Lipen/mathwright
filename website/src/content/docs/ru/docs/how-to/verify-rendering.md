@@ -39,9 +39,7 @@ just golden-update
 cargo run --locked -q -p mathwright-cli -- corpus --parallel
 ```
 
-`golden` сравнивает снимки Scene JSON и SVG в `tests/corpus/snapshots`.
-`golden-update` перезаписывает снимки через insta, и их стоит просматривать как обычный diff.
-`corpus` проверяет, что каждая формула верхнего уровня верстается, а каждый файл в `tests/corpus/errors` падает с ожидаемой ошибкой.
+`golden` сравнивает снимки Scene JSON и SVG в `tests/corpus/snapshots`. `golden-update` перезаписывает снимки через insta, и их стоит просматривать как обычный diff. `corpus` проверяет, что каждая формула верхнего уровня верстается, а каждый файл в `tests/corpus/errors` падает с ожидаемой ошибкой.
 
 ## Просмотреть весь корпус визуально
 

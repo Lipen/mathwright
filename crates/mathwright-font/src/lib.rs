@@ -1,7 +1,6 @@
 //! OpenType MATH font provider for Mathwright.
 //!
-//! The font layer owns every binary font format detail (read-fonts, skrifa, harfrust) and
-//! exposes only glyph ids, `em` metrics and typed [`PathCmd`] outlines to the layout engine.
+//! The font layer owns every binary font format detail (read-fonts, skrifa, harfrust) and exposes only glyph ids, `em` metrics and typed [`PathCmd`] outlines to the layout engine.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
@@ -140,8 +139,7 @@ impl TextStyle {
     };
 }
 
-/// Every OpenType `MATH` constant, in specification order (their numeric values are the
-/// discriminant values and match HarfBuzz's `hb_ot_math_constant_t`).
+/// Every OpenType `MATH` constant, in specification order (their numeric values are the discriminant values and match HarfBuzz's `hb_ot_math_constant_t`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
 #[allow(missing_docs)]
@@ -343,8 +341,7 @@ impl MathConstant {
 
 /// The layout engine's single view of a math font.
 pub trait MathFontProvider {
-    /// Resolves a character in a mathematical style, or `None` when the style has no
-    /// mapping or the font has no glyph for it.
+    /// Resolves a character in a mathematical style, or `None` when the style has no mapping or the font has no glyph for it.
     fn glyph(&self, ch: char, style: MathStyle) -> Option<ResolvedGlyph>;
 
     /// Resolves glyph metrics by raw glyph id.
@@ -362,8 +359,7 @@ pub trait MathFontProvider {
     /// Returns the math italics correction of a glyph in `em`.
     fn italics_correction(&self, glyph: u32) -> f64;
 
-    /// Returns the top accent attachment point of a glyph in `em` (half the advance by
-    /// default).
+    /// Returns the top accent attachment point of a glyph in `em` (half the advance by default).
     fn top_accent_attachment(&self, glyph: u32) -> f64;
 
     /// Returns the script scale for a script level (`0` = base, `1` = script, `2` = scriptscript).

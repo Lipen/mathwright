@@ -3,9 +3,7 @@ title: "How to publish the documentation site"
 description: "Build the Astro documentation site locally and publish the static output to GitHub Pages."
 ---
 
-The documentation site lives in `website/` and is built with Astro and Starlight.
-`website/scripts/stage-local.mjs` stages the Playground, fonts and formula assets into `website/public/` before dev and build.
-`npm run build` writes the static site, Pagefind search index and sitemap into `website/dist/`.
+The documentation site lives in `website/` and is built with Astro and Starlight. `website/scripts/stage-local.mjs` stages the Playground, fonts and formula assets into `website/public/` before dev and build. `npm run build` writes the static site, Pagefind search index and sitemap into `website/dist/`.
 
 The `docs` job in `.github/workflows/ci.yml` builds and checks the site, then uploads `website/dist/` as the `mathwright-docs` artifact.
 The `deploy` job downloads that artifact and publishes it with the official GitHub Pages actions.
@@ -42,9 +40,7 @@ npm run build
 npm run preview
 ```
 
-`npm run check` validates Astro and TypeScript sources.
-`npm run build` stages local assets, builds every English and Russian route into `website/dist/` and generates the Pagefind search index.
-`npm run preview` serves the production build locally.
+`npm run check` validates Astro and TypeScript sources. `npm run build` stages local assets, builds every English and Russian route into `website/dist/` and generates the Pagefind search index. `npm run preview` serves the production build locally.
 
 ## Deploy job steps
 

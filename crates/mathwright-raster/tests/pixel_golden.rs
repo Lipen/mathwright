@@ -116,8 +116,7 @@ fn raster_matches_pixel_golden_within_tolerance() {
             differing_pixels <= allowed,
             "{name}: {differing_pixels} pixels differ beyond tolerance (allowed {allowed})"
         );
-        // Also verify no pixel exceeds the per-channel delta of 2 by more than the
-        // allowed fraction, and that the image is non-empty.
+        // Also verify no pixel exceeds the per-channel delta of 2 by more than the allowed fraction, and that the image is non-empty.
         assert!(
             image
                 .data

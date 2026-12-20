@@ -56,8 +56,7 @@ impl FontEntry {
 
 /// Registry of fonts used by layout and rendering.
 ///
-/// Font ids are indices in registration order. The fingerprint covers registered font bytes,
-/// names and default selections, so any change invalidates layout caches automatically.
+/// Font ids are indices in registration order. The fingerprint covers registered font bytes, names and default selections, so any change invalidates layout caches automatically.
 #[derive(Clone)]
 pub struct FontSet {
     entries: Vec<FontEntry>,
@@ -85,8 +84,7 @@ impl FontSet {
         }
     }
 
-    /// Registers an OpenType math font. Fails when the font lacks a valid `MATH` table or a
-    /// Unicode `cmap`.
+    /// Registers an OpenType math font. Fails when the font lacks a valid `MATH` table or a Unicode `cmap`.
     pub fn register_math_font(
         &mut self,
         name: &str,
@@ -136,8 +134,7 @@ impl FontSet {
         }
     }
 
-    /// Selects the text font used for `\text{}`. Defaults to the first registered text font,
-    /// falling back to the default math font.
+    /// Selects the text font used for `\text{}`. Defaults to the first registered text font, falling back to the default math font.
     pub fn set_default_text_font(&mut self, id: FontId) -> Result<(), MathwrightError> {
         match self.entries.get(id as usize) {
             Some(_) => {
@@ -171,8 +168,7 @@ impl FontSet {
         }
     }
 
-    /// Returns the font id used for `\text{}` glyphs (text font if registered, otherwise the
-    /// default math font).
+    /// Returns the font id used for `\text{}` glyphs (text font if registered, otherwise the default math font).
     pub fn text_font_id(&self) -> Option<FontId> {
         self.default_text.or(self.default_math)
     }
@@ -187,8 +183,7 @@ impl FontSet {
         self.entries.is_empty()
     }
 
-    /// Returns a hash of registered font names, bytes and default selections. Changes on every
-    /// registration or default switch.
+    /// Returns a hash of registered font names, bytes and default selections. Changes on every registration or default switch.
     pub fn fingerprint(&self) -> u64 {
         self.fingerprint
     }

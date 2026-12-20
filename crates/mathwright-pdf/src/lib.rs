@@ -1,8 +1,7 @@
 //! Vector PDF backend for Mathwright Scenes.
 //!
 //! Formulas are emitted as filled glyph outlines, rectangles and stroked paths.
-//! The PDF contains no embedded fonts and no text objects, so output is path-only,
-//! self-contained and deterministic for a given Scene and set of options.
+//! The PDF contains no embedded fonts and no text objects, so output is path-only, self-contained and deterministic for a given Scene and set of options.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

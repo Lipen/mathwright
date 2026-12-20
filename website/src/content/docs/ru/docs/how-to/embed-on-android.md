@@ -38,9 +38,7 @@ ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
 Gradle-сборка компилирует `mathwright-ffi` с `--locked --release --features jni` через clang-линкеры NDK и тот же `Cargo.lock`, что и остальные FFI-сборки.
 Архив пишется в `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` и занимает около 3.2 MiB (3 343 785 байт для сборки 0.2.0 с обоими ABI).
 Он содержит `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` и `META-INF/mathwright-version.properties`.
-В этом срезе архив распространяется как локальный или CI-артефакт и не публикуется в Maven Central.
-`tools/check_android_aar.py` проверяет записи архива, список классов, типы машин ELF, символы JNI, версию и отсутствие запросов разрешений.
-`tools/check_android_surface.py` держит `ErrorCode`, `NativeBridge` и Rust JNI-экспорты согласованными с `include/mathwright.h`.
+В этом срезе архив распространяется как локальный или CI-артефакт и не публикуется в Maven Central. `tools/check_android_aar.py` проверяет записи архива, список классов, типы машин ELF, символы JNI, версию и отсутствие запросов разрешений. `tools/check_android_surface.py` держит `ErrorCode`, `NativeBridge` и Rust JNI-экспорты согласованными с `include/mathwright.h`.
 
 `android-demo/` это минимальное приложение, которое использует release AAR как внешнюю файловую зависимость и рисует одну формулу из шрифта в assets:
 
@@ -81,10 +79,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
 Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
-Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка.
-`layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
-`renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
-`parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`.
+Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`.
 К публичным типам также относятся `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
 
 ## Шрифты и конвертация Bitmap
@@ -111,8 +106,7 @@ engine.setLimits(tight);
 engine.clearCache();
 ```
 
-`engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль.
-`capabilities()` возвращает JSON-документ `capabilities/1` с хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands` и `scene`, активными лимитами, моделью потоков и пустым массивом `deviations`.
+`engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль. `capabilities()` возвращает JSON-документ `capabilities/1` с хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands` и `scene`, активными лимитами, моделью потоков и пустым массивом `deviations`.
 Все операции C ABI доступны на Android, поэтому явное отклонение не объявляется.
 Отрисовка PDF, PNG и MathML не входит в срез Android-хоста, потому что C ABI не экспортирует эти операции.
 Обёртки синхронизируют вызовы одной ручки движка, независимые движки работают параллельно, а нативный движок реализует `Send + Sync`.
@@ -123,6 +117,7 @@ engine.clearCache();
 Локальные unit-тесты JVM покрывают capabilities, шрифты, вёрстку, сериализацию и жизненный цикл Scene, parse/inspect/measure/validate, SVG, RGBA, команды Canvas, лимиты, управление кэшем, неверные ручки, некорректный UTF-8, неподдерживаемые команды, отсутствующие глифы, несколько движков и детерминизм.
 Для этих тестов собирается host-библиотека JNI командой `cargo build --locked -p mathwright-ffi --features jni`.
 Инструментальные тесты на эмуляторе Android покрывают загрузку AAR и нативной библиотеки, шрифты из байтов, `AssetManager` и файлов, порядок каналов Bitmap, отсутствие сетевого разрешения, жизненный цикл, ошибки и детерминированные результаты.
-CI запускает unit-тесты, сборку release AAR, проверки AAR и поверхности, сборку демо и эмуляционные smoke-тесты на `x86_64` с образом API 30 `default` в программном режиме TCG, потому что стандартные hosted Linux runners не предоставляют `/dev/kvm`. Обе библиотеки `arm64-v8a` и `x86_64` кросс-собираются, линкуются с выравниванием страниц 16 КБ и проверяются внутри AAR, а эмуляционный smoke проверяет Java API, загрузку JNI и каналы Bitmap от начала до конца.
+CI запускает unit-тесты, сборку release AAR, проверки AAR и поверхности, сборку демо и эмуляционные smoke-тесты на `x86_64` с образом API 30 `default` в программном режиме TCG, потому что стандартные hosted Linux runners не предоставляют `/dev/kvm`.
+Обе библиотеки `arm64-v8a` и `x86_64` кросс-собираются, линкуются с выравниванием страниц 16 КБ и проверяются внутри AAR, а эмуляционный smoke проверяет Java API, загрузку JNI и каналы Bitmap от начала до конца.
 
 См. [Справочник по C API](../../reference/c-api/) и [Платформенные адаптеры](../../explanation/platform-adapters/) для общего контракта.

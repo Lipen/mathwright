@@ -49,7 +49,8 @@ Render results are returned as owned buffers or JavaScript typed arrays.
 C ABI handles are released with `mw_engine_destroy`, `mw_scene_destroy` and `mw_buf_free`.
 The Rust engine is `Send + Sync` and synchronizes its layout cache internally.
 Hosts with a single-threaded runtime serialize calls and report this in `capabilities.thread_model`.
-Panics never cross the C ABI, N-API or JNI boundary. FFI entry points catch panics and return `MW_ERR_INTERNAL`.
+Panics never cross the C ABI, N-API or JNI boundary.
+FFI entry points catch panics and return `MW_ERR_INTERNAL`.
 
 ## Error and limit parity
 
@@ -71,8 +72,7 @@ See [Embed in JVM](../../how-to/embed-in-jvm/) for the API and build steps.
 ## Apple host
 
 The Apple host lives in `apple/` and targets macOS 12+ and iOS 15+ with Swift 5.9 and Xcode 15.
-The Swift package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`.
-`apple/scripts/build-xcframework.sh` builds macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64 slices from `mathwright-ffi` with a reproducible `xcodebuild -create-xcframework` step.
+The Swift package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`. `apple/scripts/build-xcframework.sh` builds macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64 slices from `mathwright-ffi` with a reproducible `xcodebuild -create-xcframework` step.
 `MathwrightEngine` and `MathwrightScene` own their native handles and release them in `deinit` and `close()`.
 Native failures map to `MathwrightError` values with shared numeric `ErrorCode` values, `kind`, optional `stage` and `offset`, and native messages.
 `Limits`, `setLimits`, `clearCache` and `capabilities` use the shared C ABI contract.
@@ -87,8 +87,7 @@ The AAR first wave supports `arm64-v8a` and `x86_64` and contains classes, JNI l
 The build reads the AAR version and ABI version from the workspace `Cargo.toml` and generated C header, and cross-compiles with the pinned Android NDK and the shared `Cargo.lock`.
 Native Android libraries are linked with 16 KB page alignment for Android 15+ devices, and the AAR checker verifies the ELF `PT_LOAD` alignment.
 The API exposes `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` and `BitmapHelper`.
-`RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order.
-`capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
+`RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order. `capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
 PDF, PNG and MathML output are not part of the C ABI and therefore not claimed by the Android host.
 The CI job builds the AAR, runs host JVM unit tests and instrumented emulator smoke on `x86_64` using API 30 `default` images in software TCG mode, and checks both ABI libraries.
 See [Embed on Android](../../how-to/embed-on-android/) for the API and build steps.

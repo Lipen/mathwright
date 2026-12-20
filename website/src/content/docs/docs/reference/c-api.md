@@ -44,10 +44,7 @@ Build it with `cargo build --release -p mathwright-ffi --features jni`.
 | `mw_render_options_t` | Append-only struct | Fields `struct_size`, `px_per_em`, `rgba_color` as `0xRRGGBBAA` |
 
 Every option struct starts with its byte size in `struct_size`.
-Fields beyond `struct_size` are ignored for forward compatibility.
-`abi_version = 0` accepts the current ABI version.
-`mw_engine_options_t.max_cache_entries = 0` keeps the default cache size, while every field of `mw_limits_t` is a literal limit, so a zero value rejects matching work.
-`mw_engine_get_limits` writes only fields covered by the caller's `struct_size`, and `mw_engine_set_limits` preserves the current values for fields beyond the supplied `struct_size`.
+Fields beyond `struct_size` are ignored for forward compatibility. `abi_version = 0` accepts the current ABI version. `mw_engine_options_t.max_cache_entries = 0` keeps the default cache size, while every field of `mw_limits_t` is a literal limit, so a zero value rejects matching work. `mw_engine_get_limits` writes only fields covered by the caller's `struct_size`, and `mw_engine_set_limits` preserves the current values for fields beyond the supplied `struct_size`.
 A Scene snapshots the engine limits at layout or deserialization; JSON, serialized Scene, Canvas command and SVG outputs enforce `max_output_bytes`, while `mw_render_rgba` also enforces the snapshot's `max_dimension_px`, `max_pixels` and `max_font_size_px`.
 The C ABI capabilities document reports host `c-abi` with `thread_model.serialized_access = true` because one engine handle serializes calls with an internal mutex.
 
@@ -76,8 +73,7 @@ The C ABI capabilities document reports host `c-abi` with `thread_model.serializ
 | `mw_abi_version` | Return the numeric ABI version |
 | `mw_version_string` | Return the static package version string |
 
-`mw_engine_capabilities_json` reports host `c-abi`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, the available font, layout, scene, cache and limit operations, active limits and thread model.
-`mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` accept an explicit format or a NULL format for automatic detection.
+`mw_engine_capabilities_json` reports host `c-abi`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, the available font, layout, scene, cache and limit operations, active limits and thread model. `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` accept an explicit format or a NULL format for automatic detection.
 The Android JNI host exposes the same schema with host `android-jni` and an empty deviations list.
 Passing NULL where a pointer is required returns `MW_ERR_INVALID_ARGUMENT` unless the options pointer is explicitly optional.
 Every entry point catches Rust panics and converts them to `MW_ERR_INTERNAL`.
@@ -91,9 +87,7 @@ Pass the exact returned length for byte buffers and `strlen(svg) + 1` for NUL-te
 
 ## Threading
 
-`mw_engine_t` serializes internal access and may be shared across threads.
-`mw_scene_t` is immutable after creation and can be rendered from several threads.
-`mw_last_error()` is thread-local and remains valid until the next FFI call on that thread.
+`mw_engine_t` serializes internal access and may be shared across threads. `mw_scene_t` is immutable after creation and can be rendered from several threads. `mw_last_error()` is thread-local and remains valid until the next FFI call on that thread.
 
 ## Example
 

@@ -71,35 +71,21 @@ Comments `//` and `/* ... */` are ignored outside strings.
 Typst option values use the `#` prefix exactly as in Typst math.
 Supported option literals are `#true`, `#false`, `#none`, `#left`, `#center`, `#right`, `#("[", "]")`, relative lengths `#150%` and `#0.5em`, angles `#45deg` and `#45°`, named colors such as `#red`, and hex colors such as `#ff0000`.
 A relative length is evaluated as `percent / 100 + em` where applicable, so `#150%` and `#1.5em` both give a factor of 1.5.
-Arbitrary code expressions are rejected.
-`mat` and `vec` support `delim` with `#none`, one delimiter string or a two-string pair.
-`mat` and `vec` support `align` with `#left`, `#center` or `#right`.
-`cases` uses a left brace by default and rejects custom delimiter options in this subset.
-`class` supports roles `normal`, `punctuation`, `opening`, `closing`, `fence`, `relation` and `binary`.
+Arbitrary code expressions are rejected. `mat` and `vec` support `delim` with `#none`, one delimiter string or a two-string pair. `mat` and `vec` support `align` with `#left`, `#center` or `#right`. `cases` uses a left brace by default and rejects custom delimiter options in this subset. `class` supports roles `normal`, `punctuation`, `opening`, `closing`, `fence`, `relation` and `binary`.
 
 ## Accents, attachments and stretch
 
 The accent functions above map to `Accent` glyphs and stretched horizontal glyphs from OpenType `MATH` variants.
-A missing stretched bracket, parenthesis or shell variant returns `MissingGlyph` instead of substituting another shape.
-`accent(base, accent)` accepts the accent names in the table as well as a single character or a one-character string.
-The `size` option scales the accent glyph relative to its default size.
-`dotless: #true` is not representable by the current font contract and returns `typst_unsupported`.
-`attach` places `t` and `b` above and below the base and places `tl`, `bl`, `tr` and `br` in the four corners.
-An `attach` call with no attachments returns `typst_missing_operand`.
-`attach` options accept arbitrary math expressions and `#none`.
+A missing stretched bracket, parenthesis or shell variant returns `MissingGlyph` instead of substituting another shape. `accent(base, accent)` accepts the accent names in the table as well as a single character or a one-character string.
+The `size` option scales the accent glyph relative to its default size. `dotless: #true` is not representable by the current font contract and returns `typst_unsupported`. `attach` places `t` and `b` above and below the base and places `tl`, `bl`, `tr` and `br` in the four corners.
+An `attach` call with no attachments returns `typst_missing_operand`. `attach` options accept arbitrary math expressions and `#none`.
 
 `stretch` accepts one symbol or one-character string and maps vertical delimiters and large operators to vertical `Delimiter` geometry and horizontal relations, arrows and symbols to horizontal `Delimiter` geometry.
-A composite expression returns `typst_unsupported`.
-`mid` accepts one delimiter symbol and stretches it vertically to the height of its surrounding row.
+A composite expression returns `typst_unsupported`. `mid` accepts one delimiter symbol and stretches it vertically to the height of its surrounding row.
 
 ## Cancel
 
-`cancel(x)` without options keeps the baseline diagonal behavior.
-`length` accepts a relative length that scales the diagonal by its percentage and extends it by its `em` part.
-`inverted: #true` flips the diagonal direction.
-`cross: #true` draws both diagonal directions.
-`angle` accepts an angle literal and draws the line through the center of the block at that angle.
-`stroke` accepts an `em` or percentage width such as `#0.1em`, a named color such as `#red` or a color string such as `"#ff0000"`.
+`cancel(x)` without options keeps the baseline diagonal behavior. `length` accepts a relative length that scales the diagonal by its percentage and extends it by its `em` part. `inverted: #true` flips the diagonal direction. `cross: #true` draws both diagonal directions. `angle` accepts an angle literal and draws the line through the center of the block at that angle. `stroke` accepts an `em` or percentage width such as `#0.1em`, a named color such as `#red` or a color string such as `"#ff0000"`.
 A stroke dictionary, arbitrary paint or gradient returns `typst_invalid_option` or `typst_unexpected_token`.
 Negative lengths, angles outside 360 degrees, non-positive widths and duplicate options return `typst_invalid_option`.
 
@@ -108,11 +94,8 @@ Negative lengths, angles outside 360 degrees, non-positive widths and duplicate 
 The closed color wrapper `#text(fill: <color>, body)` and `#text(fill: <color>)[body]` maps to a `Color` node wrapping a math expression.
 The color is a named color string or hash literal or a hex string or hash literal such as `"#2563eb"` or `#2563eb`.
 This is the only accepted `#text` form and other code expressions or `#text` without `fill` return `typst_unsupported`.
-Standalone `fill` and `stroke` functions remain outside the subset.
-`scr(x)` maps to `MathVariant::Script` and `cal(x)` maps to `MathVariant::Calligraphic`.
-The font layer keeps distinct `MathStyle::Script` and `MathStyle::Calligraphic` styles that share the Unicode script block when a font has no stylistic-set difference.
-`round` is not a Typst math style or element and returns `typst_unsupported`.
-`cramped: #true` selects the cramped superscript shift constant when laying out scripts inside `display`, `inline`, `script` or `sscript`.
+Standalone `fill` and `stroke` functions remain outside the subset. `scr(x)` maps to `MathVariant::Script` and `cal(x)` maps to `MathVariant::Calligraphic`.
+The font layer keeps distinct `MathStyle::Script` and `MathStyle::Calligraphic` styles that share the Unicode script block when a font has no stylistic-set difference. `round` is not a Typst math style or element and returns `typst_unsupported`. `cramped: #true` selects the cramped superscript shift constant when laying out scripts inside `display`, `inline`, `script` or `sscript`.
 The `size` option on delimiters, accents and stretch expressions is stored as an append-only IR size or relative delimiter size and consumed by layout.
 The fraction `style` option accepts only `"vertical"` in this subset.
 Other styles such as `"skewed"` and `"horizontal"` return `typst_invalid_option`.
@@ -120,18 +103,13 @@ Other styles such as `"skewed"` and `"horizontal"` return `typst_invalid_option`
 ## Grid options
 
 `augment` accepts `#none` or an integer after which a vertical augmentation line is drawn.
-Positive values count columns from the left and negative values count from the right.
-`gap` sets both row and column gaps and explicit `row-gap` or `column-gap` overrides it.
-Gaps accept relative lengths and are converted to `em` for layout.
-`cases` accepts `delim` and `reverse`: normal cases draw the opening delimiter on the left, while `reverse: #true` moves the delimiter to the right and keeps branch and cell order unchanged.
-`mat` accepts `augment`, `align`, `delim`, `gap`, `row-gap` and `column-gap`; `vec` accepts `delim`, `align` and `gap`.
-`augment`, `gap`, `align`, `delim` and `reverse` are validated for types, ranges, duplicates and the function that supports them.
+Positive values count columns from the left and negative values count from the right. `gap` sets both row and column gaps and explicit `row-gap` or `column-gap` overrides it.
+Gaps accept relative lengths and are converted to `em` for layout. `cases` accepts `delim` and `reverse`: normal cases draw the opening delimiter on the left, while `reverse: #true` moves the delimiter to the right and keeps branch and cell order unchanged. `mat` accepts `augment`, `align`, `delim`, `gap`, `row-gap` and `column-gap`; `vec` accepts `delim`, `align` and `gap`. `augment`, `gap`, `align`, `delim` and `reverse` are validated for types, ranges, duplicates and the function that supports them.
 
 ## Symbols and names
 
 Greek names map to italic identifiers.
-Symbol names map to operators with neutral math roles.
-`dot` without parentheses is the binary dot symbol while `dot(x)` applies the dot accent.
+Symbol names map to operators with neutral math roles. `dot` without parentheses is the binary dot symbol while `dot(x)` applies the dot accent.
 Qualified names use dots, for example `phi.alt`, `dots.c`, `arrow.r.long`, `gt.eq.not` and `integral.double`.
 
 | Category | Supported names |

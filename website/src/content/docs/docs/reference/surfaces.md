@@ -50,13 +50,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 
 Agent commands accept `--json` for the `agent-response/1` envelope and shared limit flags.
 Useful `render` flags are `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
-Passing no output flag and no `--json` prints SVG to stdout.
-`inspect` accepts `--section`, `--depth`, `--limit` and `--offset`.
-`verify` accepts `--file`, `--corpus`, `--format`, `--display` and `--expect-error`.
-`golden` accepts `--update`, `--hash`, `--font` and `--dir`.
-`corpus` accepts `--font`, `--dir` and `--parallel`.
-`verify-font` accepts `--json`, `--corpus` and `--reference`.
-`report` accepts `--font`, `--dir`, `--out`, `--size` and `--limit`.
+Passing no output flag and no `--json` prints SVG to stdout. `inspect` accepts `--section`, `--depth`, `--limit` and `--offset`. `verify` accepts `--file`, `--corpus`, `--format`, `--display` and `--expect-error`. `golden` accepts `--update`, `--hash`, `--font` and `--dir`. `corpus` accepts `--font`, `--dir` and `--parallel`. `verify-font` accepts `--json`, `--corpus` and `--reference`. `report` accepts `--font`, `--dir`, `--out`, `--size` and `--limit`.
 
 ## Agent surface and MCP
 
@@ -86,8 +80,7 @@ Core groups are engine lifecycle, font registration, layout, Scene query, SVG re
 - `mw_render_rgba(scene, opts, out_data, out_width, out_height)` returns straight RGBA bytes.
 - `mw_buf_free(ptr, len)` releases owned buffers, and `mw_last_error()` returns the thread-local error message.
 
-Option structs begin with `struct_size` and are append-only for forward compatibility.
-`mw_render_options_t` carries `px_per_em` and `rgba_color` as `0xRRGGBBAA`.
+Option structs begin with `struct_size` and are append-only for forward compatibility. `mw_render_options_t` carries `px_per_em` and `rgba_color` as `0xRRGGBBAA`.
 
 ## PDF API
 
@@ -189,8 +182,7 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `renderPngDataUri(tex, opts, pxPerEm)` returns a base64 PNG data URI.
 - `dispose()` clears caches and releases the native handle without unloading the library.
 
-`parseMathwrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages.
-`abiVersion()` returns the native ABI version.
+`parseMathwrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages. `abiVersion()` returns the native ABI version.
 
 ## Node.js N-API API
 

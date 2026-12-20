@@ -1,7 +1,6 @@
 //! Office Math Markup Language (OMML) input frontend.
 //!
-//! The frontend parses one standalone OMML XML fragment with an `m:oMath` or `m:oMathPara` root
-//! in the OOXML Math namespace and lowers it into canonical Math IR.
+//! The frontend parses one standalone OMML XML fragment with an `m:oMath` or `m:oMathPara` root in the OOXML Math namespace and lowers it into canonical Math IR.
 
 use std::collections::BTreeMap;
 

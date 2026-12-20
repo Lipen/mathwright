@@ -26,8 +26,7 @@ cd java
 ./gradlew jar
 ```
 
-`./gradlew check` запускает smoke-набор без внешних зависимостей против настоящей нативной библиотеки.
-`./gradlew jar` создаёт `java/build/libs/mathwright-jvm-<version>.jar` с Java-классами, платформенной нативной библиотекой, лицензиями и `java/README.md`.
+`./gradlew check` запускает smoke-набор без внешних зависимостей против настоящей нативной библиотеки. `./gradlew jar` создаёт `java/build/libs/mathwright-jvm-<version>.jar` с Java-классами, платформенной нативной библиотекой, лицензиями и `java/README.md`.
 Первый срез распространяется как локальный или CI-артефакт и не публикуется в Maven Central.
 
 Если нативная библиотека собрана вне `target/debug`, передайте её каталог явно:
@@ -83,17 +82,13 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 }
 ```
 
-`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`.
-`registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию.
-`renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через `mw_engine_layout`; нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`.
-`layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
+`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через `mw_engine_layout`; нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
 Scene держит нативную библиотеку открытой до `close()`, даже если движок закрыт раньше.
 
 ## Ошибки, лимиты и capabilities
 
 Нативные ошибки превращаются в проверяемый `MathwrightException` с числовым статусом C ABI, стабильным `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` и нативным сообщением.
-Числовые коды совпадают с C ABI: неверный аргумент 1, разбор 2, неподдерживаемая конструкция 3, отсутствующий глиф 4, шрифт 5, лимит ресурсов 6, Scene 7, рендеринг 8, внутренняя ошибка 9, IR 10 и фронтенд 11.
-`null`-аргументы Java отклоняются до нативного вызова, а некорректные форматы, опции вёрстки и рендеринга валидирует нативный слой и возвращает общие коды.
+Числовые коды совпадают с C ABI: неверный аргумент 1, разбор 2, неподдерживаемая конструкция 3, отсутствующий глиф 4, шрифт 5, лимит ресурсов 6, Scene 7, рендеринг 8, внутренняя ошибка 9, IR 10 и фронтенд 11. `null`-аргументы Java отклоняются до нативного вызова, а некорректные форматы, опции вёрстки и рендеринга валидирует нативный слой и возвращает общие коды.
 
 ```java
 Limits active = engine.limits(); // нативный снимок всех 16 полей
@@ -104,8 +99,7 @@ engine.clearCache();
 
 `engine.limits()` читает активные лимиты из C ABI, а `engine.setLimits()` заменяет их и очищает кэш вёрстки.
 Каждое поле `mw_limits_t` буквально, включая ноль, поэтому нулевое поле запрещает соответствующую работу, а не выбирает значение по умолчанию.
-Это отличается от `mw_engine_options_t.max_cache_entries`, где ноль оставляет размер кэша по умолчанию.
-`new MathwrightEngine(new EngineOptions(17))` задаёт размер кэша при создании движка.
+Это отличается от `mw_engine_options_t.max_cache_entries`, где ноль оставляет размер кэша по умолчанию. `new MathwrightEngine(new EngineOptions(17))` задаёт размер кэша при создании движка.
 
 `capabilities()` возвращает сырой JSON-документ `capabilities/1` от хоста `c-abi`, включая входные форматы, выводы, активные лимиты, модель потоков и явные отклонения.
 C ABI сейчас предоставляет вёрстку TeX и нейтральные к формату JSON-операции; PDF и PNG не входят в этот срез JVM-хоста.

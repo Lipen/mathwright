@@ -12,8 +12,7 @@ The header is committed and verified in CI.
 cargo build --release -p mathwright-ffi
 ```
 
-Artifacts are `libmathwright_ffi.so` and `libmathwright_ffi.a` on Linux and `mathwright_ffi.dll` or `.lib` on Windows.
-`build.rs` writes `include/mathwright.h` during the build.
+Artifacts are `libmathwright_ffi.so` and `libmathwright_ffi.a` on Linux and `mathwright_ffi.dll` or `.lib` on Windows. `build.rs` writes `include/mathwright.h` during the build.
 Run `git diff --exit-code include/mathwright.h` to detect header drift.
 
 ## Minimal C program
@@ -87,15 +86,11 @@ Scenes are released with `mw_scene_destroy` and engines with `mw_engine_destroy`
 
 Every option struct starts with `struct_size`.
 New fields are appended and callers pass their struct size.
-Fields beyond `struct_size` are ignored, so older callers keep working after a minor upgrade.
-`mw_engine_options_t.abi_version` of zero accepts the current ABI version.
-`mw_abi_version()` and `mw_version_string()` report version numbers.
+Fields beyond `struct_size` are ignored, so older callers keep working after a minor upgrade. `mw_engine_options_t.abi_version` of zero accepts the current ABI version. `mw_abi_version()` and `mw_version_string()` report version numbers.
 
 ## Threading and panics
 
-`mw_engine_t` may be shared across threads because access is serialized internally.
-`mw_scene_t` is immutable and can be rendered from many threads at once.
-`mw_last_error()` returns a thread-local string valid until the next FFI call on that thread.
+`mw_engine_t` may be shared across threads because access is serialized internally. `mw_scene_t` is immutable and can be rendered from many threads at once. `mw_last_error()` returns a thread-local string valid until the next FFI call on that thread.
 Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with an error message.
 
 ## Status codes

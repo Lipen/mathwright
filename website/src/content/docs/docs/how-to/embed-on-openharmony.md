@@ -55,8 +55,7 @@ const id = engine.registerFont('lm-math', font);
 engine.setDefaultMathFont(id);
 ```
 
-The constructor takes an explicit options object because optional N-API arguments have ROM compatibility issues.
-`registerFont` selects the font as default when no math font is registered yet.
+The constructor takes an explicit options object because optional N-API arguments have ROM compatibility issues. `registerFont` selects the font as default when no math font is registered yet.
 
 ## Display formulas as PixelMap
 
@@ -146,8 +145,7 @@ try {
 
 ## Lifecycle and toolchain notes
 
-Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash.
-`dispose()` clears caches and releases the native handle without unloading the library.
+Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears caches and releases the native handle without unloading the library.
 Exclude `armeabi-v7a` prebuilt libraries with `buildOption.nativeLib.filter.excludes` when shipping only two architectures.
 Set `DEVECO_SDK_HOME` to the SDK root that contains version directories such as `20/`.
 The demo project lives in `ohos-demo/` and carries the full integration example.

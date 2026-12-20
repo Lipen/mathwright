@@ -1,7 +1,6 @@
 //! Agent-first response contracts and shared operations.
 //!
-//! This crate owns the stable JSON envelope, artifact metadata, deterministic hashes,
-//! capabilities assembly and the shared render operation used by the CLI and MCP hosts.
+//! This crate owns the stable JSON envelope, artifact metadata, deterministic hashes, capabilities assembly and the shared render operation used by the CLI and MCP hosts.
 
 use std::fmt;
 use std::str::FromStr;

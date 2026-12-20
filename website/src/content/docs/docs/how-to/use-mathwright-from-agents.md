@@ -24,8 +24,7 @@ mathwright capabilities --json
 
 ## Parse and validate first
 
-`parse` returns canonical Math IR with source map and diagnostics.
-`validate` checks input without layout or rendering.
+`parse` returns canonical Math IR with source map and diagnostics. `validate` checks input without layout or rendering.
 
 ```sh
 mathwright parse '\frac{a+b}{c}' --json

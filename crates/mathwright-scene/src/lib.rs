@@ -1,16 +1,13 @@
 //! Scene v1, the device-independent math layout contract.
 //!
 //! A [`Scene`] is the only interface between layout (`mathwright-core`) and render backends.
-//! It carries glyph ids (opaque to this crate), rules and vector paths in `em` units of the
-//! base font size, with the baseline at `y = 0` and the y axis pointing up.
+//! It carries glyph ids (opaque to this crate), rules and vector paths in `em` units of the base font size, with the baseline at `y = 0` and the y axis pointing up.
 //!
-//! Layout never depends on scale or color: backends multiply by `px_per_em` and substitute a
-//! default color wherever an item carries `color: None`.
+//! Layout never depends on scale or color: backends multiply by `px_per_em` and substitute a default color wherever an item carries `color: None`.
 //!
-//! Serialization is versioned. The binary wire format is
-//! `b"MWSC" || u32(version)` (little-endian) `|| postcard(Scene)`.
-//! JSON serialization (used for golden tests and debugging) is the bare `serde_json` encoding
-//! of the same schema with fields in declaration order.
+//! Serialization is versioned.
+//! The binary wire format is `b"MWSC" || u32(version)` (little-endian) `|| postcard(Scene)`.
+//! JSON serialization (used for golden tests and debugging) is the bare `serde_json` encoding of the same schema with fields in declaration order.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
@@ -182,8 +179,7 @@ impl Scene {
         })
     }
 
-    /// Validates the backend-independent schema invariants (finite numbers, non-negative
-    /// extents, glyph sizes in `(0, 8]`, group ranges within `items`).
+    /// Validates the backend-independent schema invariants (finite numbers, non-negative extents, glyph sizes in `(0, 8]`, group ranges within `items`).
     ///
     /// Glyph ids cannot be checked without a font.
     /// Backends validate them against their font set and return an error instead of panicking.
@@ -476,8 +472,7 @@ mod wire {
             .map_err(|error| SceneError::new(format!("json encode: {error}")))
     }
 
-    /// Deserializes a scene, auto-detecting the binary wire format by its magic prefix and
-    /// otherwise parsing JSON. Validates schema invariants on success.
+    /// Deserializes a scene, auto-detecting the binary wire format by its magic prefix and otherwise parsing JSON. Validates schema invariants on success.
     pub fn deserialize(bytes: &[u8]) -> Result<Scene, SceneError> {
         let scene = if bytes.starts_with(&SCENE_MAGIC) {
             if bytes.len() < 8 {

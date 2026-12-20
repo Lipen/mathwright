@@ -2,14 +2,7 @@
 
 **English** | [Русский](README.ru.md)
 
-[![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml)
-[![crates.io](https://img.shields.io/crates/v/mathwright.svg)](https://crates.io/crates/mathwright)
-[![npm mathwright](https://img.shields.io/npm/v/mathwright.svg)](https://www.npmjs.com/package/mathwright)
-[![npm @mathwright/core](https://img.shields.io/npm/v/%40mathwright%2Fcore.svg)](https://www.npmjs.com/package/@mathwright/core)
-[![docs.rs](https://img.shields.io/docsrs/mathwright)](https://docs.rs/mathwright)
-[![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/docs/)
-[![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT)
-[![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
+[![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml) [![crates.io](https://img.shields.io/crates/v/mathwright.svg)](https://crates.io/crates/mathwright) [![npm mathwright](https://img.shields.io/npm/v/mathwright.svg)](https://www.npmjs.com/package/mathwright) [![npm @mathwright/core](https://img.shields.io/npm/v/%40mathwright%2Fcore.svg)](https://www.npmjs.com/package/@mathwright/core) [![docs.rs](https://img.shields.io/docsrs/mathwright)](https://docs.rs/mathwright) [![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/docs/) [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT) [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **Rust engine for deterministic math typesetting.**
 
@@ -34,7 +27,8 @@ Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, bu
 
 ## Quick start
 
-Build the CLI and render the first formula. The CLI bundles Latin Modern Math, so no external font is required.
+Build the CLI and render the first formula.
+The CLI bundles Latin Modern Math, so no external font is required.
 
 ```sh
 cargo build
@@ -103,8 +97,7 @@ npm install @mathwright/wasm
 ```
 
 `@mathwright/core` is the native Node.js package with prebuilt platform packages for `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` and `win32-x64-msvc`.
-The unscoped `mathwright` package is a thin bridge that re-exports `@mathwright/core`.
-`@mathwright/wasm` is the browser WASM package.
+The unscoped `mathwright` package is a thin bridge that re-exports `@mathwright/core`. `@mathwright/wasm` is the browser WASM package.
 See [Publish npm packages](https://lipen.github.io/mathwright/docs/contributing/publish-npm/) for the package matrix and release flow.
 
 ## Hosts and integrations

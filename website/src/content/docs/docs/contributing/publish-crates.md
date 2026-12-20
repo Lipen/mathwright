@@ -44,7 +44,6 @@ Run the `Release` workflow manually once to verify OIDC token exchange before re
 
 ## Packaged assets
 
-`mathwright-cli` ships a copy of Latin Modern Math and its GUST license under `crates/mathwright-cli/fonts/`.
-`mathwright-ffi` ships the generated C header at `crates/mathwright-ffi/include/mathwright.h`.
+`mathwright-cli` ships a copy of Latin Modern Math and its GUST license under `crates/mathwright-cli/fonts/`. `mathwright-ffi` ships the generated C header at `crates/mathwright-ffi/include/mathwright.h`.
 The workspace build still refreshes both `include/mathwright.h` and the packaged FFI header copy.
 The packaged FFI build script skips header generation when the workspace root is absent.

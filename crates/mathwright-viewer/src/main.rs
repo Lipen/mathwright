@@ -1,7 +1,6 @@
 //! Desktop viewer and exporter for Mathwright.
 //!
-//! Edit TeX in the left panel, inspect the raster preview on the right, and export the
-//! same Scene as SVG, PNG or vector PDF.
+//! Edit TeX in the left panel, inspect the raster preview on the right, and export the same Scene as SVG, PNG or vector PDF.
 
 use std::path::PathBuf;
 use std::sync::Arc;

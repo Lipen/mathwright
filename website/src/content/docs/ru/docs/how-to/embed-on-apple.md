@@ -21,8 +21,7 @@ XCFramework содержит такие слайсы:
 | `ios-arm64` | iOS устройство arm64 |
 | `ios-arm64_x86_64-simulator` | iOS Simulator arm64 и x86_64 |
 
-CI собирает полный XCFramework на macOS x86_64 и macOS arm64, запускает `swift test` на обеих платформах и собирает Swift-пакет под iOS устройство и iOS Simulator на arm64.
-tvOS, watchOS, visionOS и Mac Catalyst не поддерживаются.
+CI собирает полный XCFramework на macOS x86_64 и macOS arm64, запускает `swift test` на обеих платформах и собирает Swift-пакет под iOS устройство и iOS Simulator на arm64. tvOS, watchOS, visionOS и Mac Catalyst не поддерживаются.
 Слайс, который не собирается и не проверяется в CI, не заявляется как поддерживаемый.
 
 ## Сборка XCFramework и тесты
@@ -37,8 +36,7 @@ swift test
 ```
 
 `build-xcframework.sh` читает версию рабочего пространства из `Cargo.toml`, проверяет совпадение `include/mathwright.h` и `crates/mathwright-ffi/include/mathwright.h`, собирает `mathwright-ffi` как статическую библиотеку под пять целей, объединяет пары архитектур macOS и симулятора через `lipo`, копирует заголовок и `apple/Support/module.modulemap` и запускает `xcodebuild -create-xcframework`.
-Результат лежит в `apple/Artifacts/MathwrightFFI.xcframework`.
-`swift test` запускает набор XCTest против слайса macOS со шрифтом `fonts/latinmodern-math.otf`.
+Результат лежит в `apple/Artifacts/MathwrightFFI.xcframework`. `swift test` запускает набор XCTest против слайса macOS со шрифтом `fonts/latinmodern-math.otf`.
 
 Соберите слайсы iOS из каталога `apple/` через Xcode:
 
@@ -91,16 +89,13 @@ let capabilities = try engine.capabilities()
 
 ## Шрифты, вёрстка и помощники рендеринга
 
-`registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации.
-`setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`.
+`registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации. `setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`.
 Mathwright никогда не откатывается к системному шрифту для математических глифов.
 Отсутствующий глиф завершается ошибкой `ErrorCode.missingGlyph`.
 
-`layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg(options:)`, `renderRgba(options:)` и `sceneToCommands(options:)`.
-`deserializeScene(_:)` читает postcard или JSON Scene через `mw_scene_deserialize`.
+`layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg(options:)`, `renderRgba(options:)` и `sceneToCommands(options:)`. `deserializeScene(_:)` читает postcard или JSON Scene через `mw_scene_deserialize`.
 Удобные методы `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX и отрисовывают его одним вызовом.
-Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или nil для автоопределения.
-`inspect` и `measure` принимают флаг `display`.
+Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или nil для автоопределения. `inspect` и `measure` принимают флаг `display`.
 
 ## RGBA и помощник CGImage
 
@@ -128,20 +123,17 @@ try engine.clearCache()
 
 `limits()` читает все 16 полей через `mw_engine_get_limits`, а `setLimits(_:)` заменяет их через `mw_engine_set_limits` и очищает кэш вёрстки.
 Каждое поле `Limits` буквально, включая ноль, поэтому нулевое поле отклоняет соответствующую работу, а не выбирает значение по умолчанию.
-Это отличается от `EngineOptions.maxCacheEntries`, где ноль оставляет размер кэша по умолчанию.
-`capabilities()` возвращает сырой JSON-документ `capabilities/1` от хоста `c-abi` со входами, выходами, активными лимитами, моделью потоков и явными отклонениями.
+Это отличается от `EngineOptions.maxCacheEntries`, где ноль оставляет размер кэша по умолчанию. `capabilities()` возвращает сырой JSON-документ `capabilities/1` от хоста `c-abi` со входами, выходами, активными лимитами, моделью потоков и явными отклонениями.
 
 `MathwrightEngine` и `MathwrightScene` синхронизируют доступ к дескрипторам блокировкой, что соответствует модели потоков C ABI.
-Scene владеет данными шрифта и может пережить движок, который её создал.
-`close()` освобождает нативный дескриптор, повторные вызовы `close()` безопасны, а `deinit` также закрывает дескриптор.
+Scene владеет данными шрифта и может пережить движок, который её создал. `close()` освобождает нативный дескриптор, повторные вызовы `close()` безопасны, а `deinit` также закрывает дескриптор.
 Публичные методы возвращают принадлежащие Swift значения и никогда не отдают указатели на нативные буферы.
 Методы после `close()` бросают `MathwrightError` с `invalidArgument`.
 
 ## Тесты, CI и ограничения
 
 Набор XCTest покрывает версию и capabilities, регистрацию шрифта из `Data` и по URL, вёрстку, метрики и сериализацию Scene, parse/inspect/measure/validate, SVG, RGBA и команды Canvas, лимиты, очистку кэша, некорректный UTF-8, неподдерживаемые команды, ошибки разбора, отсутствующие глифы, повторное закрытие, закрытые дескрипторы, несколько движков, детерминизм, порядок каналов RGBA и помощник `CGImage`.
-Тесты не делают внешних сетевых запросов.
-`tools/check_swift_surface.py` держит коды ошибок Swift, вызовы C ABI, module map и `Package.swift` в соответствии с `include/mathwright.h`.
+Тесты не делают внешних сетевых запросов. `tools/check_swift_surface.py` держит коды ошибок Swift, вызовы C ABI, module map и `Package.swift` в соответствии с `include/mathwright.h`.
 
 C ABI экспортирует SVG, RGBA, команды Canvas и нейтральные к формату JSON-операции parse, inspect, measure и validate.
 PDF и PNG не входят в этот первый срез Apple-хоста, потому что C ABI их не экспортирует.

@@ -1,8 +1,7 @@
 //! Public virtual model and font metrics contracts for Mathwright.
 //!
-//! The virtual model describes layout blocks and their geometry in `em` without exposing
-//! glyph ids, pixels or the internal Scene. Font metrics report public font capabilities and
-//! coverage independently of rendering backends.
+//! The virtual model describes layout blocks and their geometry in `em` without exposing glyph ids, pixels or the internal Scene.
+//! Font metrics report public font capabilities and coverage independently of rendering backends.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

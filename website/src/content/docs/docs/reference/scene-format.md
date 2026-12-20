@@ -49,8 +49,7 @@ Coordinates are in `em` with y downward.
 ## Semantic groups
 
 Each group references a half-open range of `items`.
-`GroupKind` values are `Row`, `Fraction`, `Radical`, `Scripts`, `Delim`, `Accent`, `Environment`, `Text` and `Op`.
-`tex` optionally stores the source snippet for debugging.
+`GroupKind` values are `Row`, `Fraction`, `Radical`, `Scripts`, `Delim`, `Accent`, `Environment`, `Text` and `Op`. `tex` optionally stores the source snippet for debugging.
 Groups are advisory metadata and do not affect painting order.
 
 ## Invariants checked by `Scene::validate`
@@ -67,8 +66,7 @@ Glyph ids are validated by each backend against the active font set.
 
 ## Binary encoding
 
-`SceneFormat::Postcard` writes the 4-byte magic `MWSC` followed by a postcard-encoded `Scene`.
-`deserialize` accepts both magic-prefixed postcard and JSON bytes.
+`SceneFormat::Postcard` writes the 4-byte magic `MWSC` followed by a postcard-encoded `Scene`. `deserialize` accepts both magic-prefixed postcard and JSON bytes.
 JSON serialization uses camelCase field names by default and snake_case for golden snapshots.
 Because postcard is deterministic, equal Scenes always produce equal bytes.
 

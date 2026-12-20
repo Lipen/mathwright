@@ -152,16 +152,14 @@ Shell quoting protects backslashes and primes.
 Named colors accepted by `--color` are `black`, `white`, `red`, `green` and `blue`.
 Hex colors accept three, four, six or eight digits, with or without a leading `#`.
 When `--color` is omitted, SVG output uses `currentColor` so it inherits the host text color.
-When `--color` is given, SVG output embeds the explicit color.
-`--size` must be finite and in `(0, 512]`.
+When `--color` is given, SVG output embeds the explicit color. `--size` must be finite and in `(0, 512]`.
 
 Multiple output flags can be combined in one invocation and share a single layout pass.
 The envelope `artifacts` array contains kind, format, size, SHA-256 and engine version for every rendered artifact.
 Raster artifacts also contain `width` and `height`.
 When an output path is given, the artifact record includes `path`.
 
-When no file output flag and no `--json` flag is given, the SVG string is printed to stdout.
-`--inspect` without `--json` prints the `Inspection` payload, while `--inspect --json` wraps it in the envelope.
+When no file output flag and no `--json` flag is given, the SVG string is printed to stdout. `--inspect` without `--json` prints the `Inspection` payload, while `--inspect --json` wraps it in the envelope.
 Loss entries carry a class such as `approximated_hint` or `dropped_attribute`, a stable code, a message and an optional source span or path.
 
 The `.json` extension selects pretty JSON for `--scene`.
@@ -213,9 +211,7 @@ mathwright golden [OPTIONS]
 | `--font <FONT>` | Font used for every formula |
 | `--dir <DIR>` | Corpus directory, defaults to `tests/corpus` |
 
-The command checks Scene JSON and SVG snapshots for every top-level `.tex` file in the corpus directory.
-`--update` re-executes the CLI with `INSTA_UPDATE=force` to rewrite snapshots.
-`--hash` does not inspect snapshots and is used by the cross-platform determinism job.
+The command checks Scene JSON and SVG snapshots for every top-level `.tex` file in the corpus directory. `--update` re-executes the CLI with `INSTA_UPDATE=force` to rewrite snapshots. `--hash` does not inspect snapshots and is used by the cross-platform determinism job.
 
 ## `verify-font`
 

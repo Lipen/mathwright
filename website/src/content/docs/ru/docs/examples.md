@@ -80,10 +80,7 @@ cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```
 
-`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` и `capabilities --json` используют конверт `agent-response/1`.
-`render --inspect` по-прежнему доступен для старой инспекции без рендеринга.
-`capabilities` без `--json` печатает исходный документ `capabilities/1`, которым пользуются другие хосты.
-`golden --hash` даёт детерминированный хеш Scene для регрессионных проверок.
+`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` и `capabilities --json` используют конверт `agent-response/1`. `render --inspect` по-прежнему доступен для старой инспекции без рендеринга. `capabilities` без `--json` печатает исходный документ `capabilities/1`, которым пользуются другие хосты. `golden --hash` даёт детерминированный хеш Scene для регрессионных проверок.
 
 ### Rust
 
@@ -189,8 +186,7 @@ const validation = JSON.parse(engine.validateJson("\\frac{", "tex"));
 
 Чтобы получить геометрию без загрузки бэкенда рендеринга, используйте `inspect` или `measure`.
 `Inspection` включает Math IR, блоки виртуальной модели, метрики шрифта, покрытие и диагностику.
-`Measurements` содержит явные `units`, ширину, подъём (ascent), спуск (descent), высоту, базовую линию, границы чернил, версию вёрстки и отпечаток вёрстки.
-`measure --size 24` добавляет объект `pixels` с `units: "px"` и масштабированной геометрией.
+`Measurements` содержит явные `units`, ширину, подъём (ascent), спуск (descent), высоту, базовую линию, границы чернил, версию вёрстки и отпечаток вёрстки. `measure --size 24` добавляет объект `pixels` с `units: "px"` и масштабированной геометрией.
 
 ### Отладка ошибки
 
@@ -210,7 +206,5 @@ const validation = JSON.parse(engine.validateJson("\\frac{", "tex"));
 ### Рабочий процесс для агентов
 
 Каждая операция принимает `--json` и возвращает конверт `agent-response/1` с полями `ok`, `result`, `diagnostics`, `artifacts` и `engine`.
-Агент может разобрать, проверить, проинспектировать, измерить, отрисовать, получить хеш и выполнить проверку без интерактивных вопросов.
-`verify` проверяет файл или весь корпус на ожидаемые ошибки и детерминированный вывод.
-`mathwright-mcp` это тонкий stdio-хост MCP поверх тех же операций и схем.
+Агент может разобрать, проверить, проинспектировать, измерить, отрисовать, получить хеш и выполнить проверку без интерактивных вопросов. `verify` проверяет файл или весь корпус на ожидаемые ошибки и детерминированный вывод. `mathwright-mcp` это тонкий stdio-хост MCP поверх тех же операций и схем.
 См. [Использование Mathwright из агентов](../how-to/use-mathwright-from-agents/) и [справочник поверхности для агентов](../reference/agent-surface/).

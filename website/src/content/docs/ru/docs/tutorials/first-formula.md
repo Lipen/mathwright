@@ -60,9 +60,7 @@ cargo run -p mathwright-cli -- corpus --parallel
 cargo run -p mathwright-cli -- report --out /tmp/mathwright-report.html
 ```
 
-`golden` сравнивает снимки Scene JSON и SVG в `tests/corpus/snapshots`.
-`corpus` верстает каждую формулу и сообщает количество элементов.
-`report` записывает самодостаточную HTML-страницу со всеми формулами для визуальной проверки.
+`golden` сравнивает снимки Scene JSON и SVG в `tests/corpus/snapshots`. `corpus` верстает каждую формулу и сообщает количество элементов. `report` записывает самодостаточную HTML-страницу со всеми формулами для визуальной проверки.
 
 ## 6. Встройте движок в Rust
 
@@ -87,11 +85,19 @@ fn main() -> Result<(), mathwright::MathwrightError> {
 
 ## Куда двигаться дальше
 
-- Нужны все флаги CLI? Читайте [справочник по CLI](../../reference/cli/).
-- Нужно проверить изменение? Читайте [проверку рендеринга](../../how-to/verify-rendering/).
-- Нужна SVG в сервисе на Rust? Читайте [встраивание в Rust](../../how-to/embed-in-rust/).
-- Нужен заголовок C? Читайте [встраивание через C ABI](../../how-to/embed-via-c-abi/).
-- Нужен виджет для браузера? Читайте [рендеринг в вебе](../../how-to/render-on-the-web/).
-- Нужен PDF? Читайте [экспорт формулы в PDF](../../how-to/export-pdf/).
-- Нужно настольное приложение? Читайте [использование настольного просмотрщика](../../how-to/use-desktop-viewer/).
-- Нужен плагин для OpenHarmony? Читайте [встраивание в OpenHarmony](../../how-to/embed-on-openharmony/).
+- Нужны все флаги CLI?
+  Читайте [справочник по CLI](../../reference/cli/).
+- Нужно проверить изменение?
+  Читайте [проверку рендеринга](../../how-to/verify-rendering/).
+- Нужна SVG в сервисе на Rust?
+  Читайте [встраивание в Rust](../../how-to/embed-in-rust/).
+- Нужен заголовок C?
+  Читайте [встраивание через C ABI](../../how-to/embed-via-c-abi/).
+- Нужен виджет для браузера?
+  Читайте [рендеринг в вебе](../../how-to/render-on-the-web/).
+- Нужен PDF?
+  Читайте [экспорт формулы в PDF](../../how-to/export-pdf/).
+- Нужно настольное приложение?
+  Читайте [использование настольного просмотрщика](../../how-to/use-desktop-viewer/).
+- Нужен плагин для OpenHarmony?
+  Читайте [встраивание в OpenHarmony](../../how-to/embed-on-openharmony/).

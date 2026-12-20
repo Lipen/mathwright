@@ -1,7 +1,6 @@
 //! Independent JSON oracle generator for OpenType math fonts.
 //!
-//! The generator reads an OTF file directly through read-fonts and skrifa and emits raw
-//! constants, glyph metrics, variants, assemblies and sample outlines in `em`.
+//! The generator reads an OTF file directly through read-fonts and skrifa and emits raw constants, glyph metrics, variants, assemblies and sample outlines in `em`.
 //! It intentionally does not depend on `mathwright-font` so it stays an independent check.
 
 #![deny(unsafe_code)]

@@ -6,8 +6,7 @@ use crate::{ShapedGlyph, TextStyle};
 
 /// Shapes `text` with `font` using full OpenType GSUB/GPOS through HarfRust.
 ///
-/// Positions are returned in `em` (font units divided by `units_per_em`). HarfRust reads the
-/// same `read-fonts` model as the rest of the font layer, so no font data is copied.
+/// Positions are returned in `em` (font units divided by `units_per_em`). HarfRust reads the same `read-fonts` model as the rest of the font layer, so no font data is copied.
 pub(crate) fn shape(
     font: &Font,
     units_per_em: f64,

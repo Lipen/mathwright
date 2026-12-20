@@ -1,8 +1,7 @@
 //! Self-contained SVG backend for Mathwright.
 //!
 //! Output uses only `<path>`, `<rect>`, `<title>` and plain attributes.
-//! No `<text>`, `@font-face`, CSS or external references are emitted, so the SVG renders
-//! identically in browsers, `<img>` tags and standalone SVG viewers.
+//! No `<text>`, `@font-face`, CSS or external references are emitted, so the SVG renders identically in browsers, `<img>` tags and standalone SVG viewers.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

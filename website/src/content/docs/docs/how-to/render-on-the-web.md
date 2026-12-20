@@ -42,9 +42,7 @@ The package contains `mathwright_wasm.js`, `mathwright_wasm_bg.wasm`, both decla
 The staged package manifest has name `@mathwright/wasm` and version equal to the workspace version.
 
 The WASM build contains no font data.
-The host must fetch or bundle an OpenType MATH font and pass its bytes.
-`registerFont` automatically selects the font as default when no default exists.
-`registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
+The host must fetch or bundle an OpenType MATH font and pass its bytes. `registerFont` automatically selects the font as default when no default exists. `registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
 
 ## Render SVG
 
@@ -77,8 +75,7 @@ for (const item of commands.items) {
 
 Commands use device pixel coordinates with y growing down from the top left.
 Every `d` string contains only `M`, `L`, `Q`, `C` and `Z`.
-Pass an optional `color` hex string in `opts` to override the default color for items without an explicit color.
-`sceneToCommands`, `renderRgba` and `renderPdf` honor this option, while SVG keeps `currentColor` inheritance.
+Pass an optional `color` hex string in `opts` to override the default color for items without an explicit color. `sceneToCommands`, `renderRgba` and `renderPdf` honor this option, while SVG keeps `currentColor` inheritance.
 
 ## Render RGBA pixels
 
@@ -158,8 +155,7 @@ const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
 ## Inspect, measure and validate without rendering
 
 The `MathwrightEngine` class exposes `capabilities()`, `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)`.
-These methods return JSON-compatible objects without rendering and use the same limits and error codes as every other host.
-`validate` returns `{ valid, format, diagnostics }` instead of throwing for invalid input.
+These methods return JSON-compatible objects without rendering and use the same limits and error codes as every other host. `validate` returns `{ valid, format, diagnostics }` instead of throwing for invalid input.
 A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 
 ## Try the playground

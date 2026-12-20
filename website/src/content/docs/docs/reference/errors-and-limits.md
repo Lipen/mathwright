@@ -117,5 +117,4 @@ Typst math option values are checked for types, ranges, duplicates and required 
 
 With `--json`, parse, layout, rendering limit and verification failures write one `agent-response/1` envelope to stdout with `ok: false` and structured diagnostics.
 Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
-Without `--json`, new agent commands write structured diagnostic JSON to stderr while `render --inspect` keeps its legacy error JSON.
-`verify-font --corpus` exits 1 when any corpus formula differs from the reference font.
+Without `--json`, new agent commands write structured diagnostic JSON to stderr while `render --inspect` keeps its legacy error JSON. `verify-font --corpus` exits 1 when any corpus formula differs from the reference font.

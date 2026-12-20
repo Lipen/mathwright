@@ -1,7 +1,6 @@
 //! Canonical Math IR input wrappers and internal layout lowering.
 //!
-//! Frontend parsing lives in `mathwright-input`; this module maps frontend results and
-//! structured errors into the core engine error model and lowers IR for layout.
+//! Frontend parsing lives in `mathwright-input`; this module maps frontend results and structured errors into the core engine error model and lowers IR for layout.
 
 use mathwright_font::{LimitKind, MathStyle, MathwrightError, TextStyle as FontTextStyle};
 use mathwright_input::{

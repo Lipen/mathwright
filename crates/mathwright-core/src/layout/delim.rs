@@ -714,8 +714,7 @@ mod tests {
 
     #[test]
     fn default_overlap_is_bounded_by_min_connectors() {
-        // MathML Core section 5.3: the default overlap is the smallest of the minimum
-        // connector overlap and the two adjacent connector lengths.
+        // MathML Core section 5.3: the default overlap is the smallest of the minimum connector overlap and the two adjacent connector lengths.
         let parts = vec![
             part(1, 0.0, 0.2, 1.0, false),
             part(2, 0.15, 0.3, 1.0, false),

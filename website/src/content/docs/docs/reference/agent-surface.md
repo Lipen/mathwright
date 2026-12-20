@@ -4,8 +4,7 @@ description: "Mathwright exposes one deterministic operation set to models, agen
 ---
 
 Mathwright exposes one deterministic operation set to models, agents and automation.
-The `mathwright-agent` crate owns the envelope, artifact and shared render contracts, and the thin `mathwright` facade re-exports backend-independent core helpers.
-`mathwright-agent` builds without any render backend for envelope, capability, inspection and verification use, while `svg`, `pdf`, `raster` and `render` features enable artifact rendering.
+The `mathwright-agent` crate owns the envelope, artifact and shared render contracts, and the thin `mathwright` facade re-exports backend-independent core helpers. `mathwright-agent` builds without any render backend for envelope, capability, inspection and verification use, while `svg`, `pdf`, `raster` and `render` features enable artifact rendering.
 Inspection filters, pixel measurement scaling and verification live in `mathwright-core` and remain available from the facade without a render backend.
 The CLI, the Rust API and the MCP host share the same inputs, limits, diagnostics and JSON conventions.
 The internal Scene is never part of this public JSON contract.
@@ -66,8 +65,7 @@ Missing-glyph details include the requested font, glyph identity, context and re
 | `verify` | Corpus or file property check | Formula, error and determinism report |
 
 `parse`, `validate`, `inspect`, `measure`, `hash` and `verify` accept `--input-file` or a positional input where applicable.
-All operations accept input format selection through `--format` with `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto`.
-`inspect` and `measure` work without a render backend.
+All operations accept input format selection through `--format` with `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto`. `inspect` and `measure` work without a render backend.
 
 ## Artifacts
 
@@ -115,10 +113,7 @@ Rejected values above the default produce a usage error.
 
 ## Inspection filters
 
-`inspect` accepts section and size controls for large outputs.
-`--section` selects one or more sections from `document`, `model`, `font_metrics`, `diagnostics` and `losses`.
-`--depth` limits the virtual-model tree depth.
-`--limit` and `--offset` paginate lists and add a `pagination` object with `offset`, `limit`, `truncated` and optional `depth`.
+`inspect` accepts section and size controls for large outputs. `--section` selects one or more sections from `document`, `model`, `font_metrics`, `diagnostics` and `losses`. `--depth` limits the virtual-model tree depth. `--limit` and `--offset` paginate lists and add a `pagination` object with `offset`, `limit`, `truncated` and optional `depth`.
 The filtered result stays valid JSON and keeps the same field names for selected sections.
 
 ## Comparison rules

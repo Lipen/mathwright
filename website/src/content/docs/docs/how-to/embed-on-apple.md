@@ -21,8 +21,7 @@ The XCFramework ships these slices:
 | `ios-arm64` | iOS device arm64 |
 | `ios-arm64_x86_64-simulator` | iOS Simulator arm64 and x86_64 |
 
-CI builds the full XCFramework on macOS x86_64 and macOS arm64, runs `swift test` on both, and builds the Swift package for iOS device and iOS Simulator on arm64.
-tvOS, watchOS, visionOS and Mac Catalyst are not supported.
+CI builds the full XCFramework on macOS x86_64 and macOS arm64, runs `swift test` on both, and builds the Swift package for iOS device and iOS Simulator on arm64. tvOS, watchOS, visionOS and Mac Catalyst are not supported.
 A slice that is not built and checked in CI is not advertised as supported.
 
 ## Build the XCFramework and test
@@ -37,8 +36,7 @@ swift test
 ```
 
 `build-xcframework.sh` reads the workspace version from `Cargo.toml`, checks that `include/mathwright.h` and `crates/mathwright-ffi/include/mathwright.h` match, builds `mathwright-ffi` as a static library for the five targets, combines macOS and Simulator architecture pairs with `lipo`, copies the header and `apple/Support/module.modulemap`, and runs `xcodebuild -create-xcframework`.
-The output is `apple/Artifacts/MathwrightFFI.xcframework`.
-`swift test` runs the XCTest suite against the macOS slice with `fonts/latinmodern-math.otf`.
+The output is `apple/Artifacts/MathwrightFFI.xcframework`. `swift test` runs the XCTest suite against the macOS slice with `fonts/latinmodern-math.otf`.
 
 Build the iOS package slices from `apple/` with Xcode:
 
@@ -91,16 +89,13 @@ let capabilities = try engine.capabilities()
 
 ## Fonts, layout and render helpers
 
-`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration.
-`setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id.
+`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id.
 Mathwright never falls back to a system font for math glyphs.
 A missing glyph fails with `ErrorCode.missingGlyph`.
 
-`layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`.
-`deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
+`layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`. `deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
 Convenience methods `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX and render it in one call.
-The format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or a nil format for auto-detection.
-`inspect` and `measure` accept a `display` flag.
+The format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or a nil format for auto-detection. `inspect` and `measure` accept a `display` flag.
 
 ## RGBA and CGImage helper
 
@@ -128,20 +123,17 @@ try engine.clearCache()
 
 `limits()` reads all 16 fields through `mw_engine_get_limits`, and `setLimits(_:)` replaces them through `mw_engine_set_limits` and clears the layout cache.
 Every `Limits` field is a literal limit including zero, so a zero field rejects matching work instead of selecting a default.
-This differs from `EngineOptions.maxCacheEntries`, where zero keeps the default cache size.
-`capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and explicit deviations.
+This differs from `EngineOptions.maxCacheEntries`, where zero keeps the default cache size. `capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and explicit deviations.
 
 `MathwrightEngine` and `MathwrightScene` synchronize handle access with a lock, matching the C ABI thread model.
-A Scene owns its font data and can outlive the engine that created it.
-`close()` releases the native handle, repeated `close()` calls are safe, and `deinit` also closes the handle.
+A Scene owns its font data and can outlive the engine that created it. `close()` releases the native handle, repeated `close()` calls are safe, and `deinit` also closes the handle.
 Public methods return owned Swift values and never expose pointers to native buffers.
 Methods called after `close()` throw `MathwrightError` with `invalidArgument`.
 
 ## Tests, CI and limitations
 
 The XCTest suite covers version and capabilities, font registration from `Data` and a URL, layout, Scene metrics and serialization, parse/inspect/measure/validate, SVG, RGBA and Canvas commands, limits, cache clearing, invalid UTF-8, unsupported commands, parse errors, missing glyphs, repeated close, closed handles, multiple engines, determinism, RGBA channel order and the `CGImage` helper.
-Tests make no external network requests.
-`tools/check_swift_surface.py` keeps Swift error codes, C ABI calls, the module map and `Package.swift` aligned with `include/mathwright.h`.
+Tests make no external network requests. `tools/check_swift_surface.py` keeps Swift error codes, C ABI calls, the module map and `Package.swift` aligned with `include/mathwright.h`.
 
 The C ABI exports SVG, RGBA, Canvas commands and format-neutral JSON parse, inspect, measure and validate operations.
 PDF and PNG rendering are not part of this first Apple host slice because the C ABI does not export them.

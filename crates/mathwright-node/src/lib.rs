@@ -1,9 +1,7 @@
 //! Node.js N-API adapter for Mathwright.
 //!
-//! This crate is a native Node addon that wraps the Mathwright engine for Node.js,
-//! Electron and server-side JavaScript. It is intentionally independent from the
-//! OpenHarmony N-API adapter and exposes structured JSON results for IR, inspection,
-//! measurement and validation.
+//! This crate is a native Node addon that wraps the Mathwright engine for Node.js, Electron and server-side JavaScript.
+//! It is intentionally independent from the OpenHarmony N-API adapter and exposes structured JSON results for IR, inspection, measurement and validation.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

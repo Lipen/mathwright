@@ -1,7 +1,6 @@
 //! Layout engine: turns the [`Expr`] IR into a Scene v1 display list in `em`.
 //!
-//! Metrics come from the runtime [`MathFontProvider`] and all coordinates are in `em` with
-//! the y axis pointing up.
+//! Metrics come from the runtime [`MathFontProvider`] and all coordinates are in `em` with the y axis pointing up.
 //! Boxes keep explicit ink bounds, script reach and italic correction metadata.
 
 mod accent;

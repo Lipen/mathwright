@@ -50,13 +50,7 @@ Mathwright поставляет одно ядро движка и несколь
 
 Команды для агентов принимают `--json` для обёртки `agent-response/1` и общие флаги лимитов.
 Полезные флаги `render`: `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
-Без флага вывода и без `--json` SVG печатается в stdout.
-`inspect` принимает `--section`, `--depth`, `--limit` и `--offset`.
-`verify` принимает `--file`, `--corpus`, `--format`, `--display` и `--expect-error`.
-`golden` принимает `--update`, `--hash`, `--font` и `--dir`.
-`corpus` принимает `--font`, `--dir` и `--parallel`.
-`verify-font` принимает `--json`, `--corpus` и `--reference`.
-`report` принимает `--font`, `--dir`, `--out`, `--size` и `--limit`.
+Без флага вывода и без `--json` SVG печатается в stdout. `inspect` принимает `--section`, `--depth`, `--limit` и `--offset`. `verify` принимает `--file`, `--corpus`, `--format`, `--display` и `--expect-error`. `golden` принимает `--update`, `--hash`, `--font` и `--dir`. `corpus` принимает `--font`, `--dir` и `--parallel`. `verify-font` принимает `--json`, `--corpus` и `--reference`. `report` принимает `--font`, `--dir`, `--out`, `--size` и `--limit`.
 
 ## Поверхность для агентов и MCP
 
@@ -86,8 +80,7 @@ MCP-хост общается по JSON-RPC через stdio, предостав
 - `mw_render_rgba(scene, opts, out_data, out_width, out_height)` возвращает байты прямого RGBA.
 - `mw_buf_free(ptr, len)` освобождает принадлежащие движку буферы, а `mw_last_error()` возвращает локальное для потока сообщение об ошибке.
 
-Структуры опций начинаются с `struct_size` и только дополняются для прямой совместимости.
-`mw_render_options_t` несёт `px_per_em` и `rgba_color` в виде `0xRRGGBBAA`.
+Структуры опций начинаются с `struct_size` и только дополняются для прямой совместимости. `mw_render_options_t` несёт `px_per_em` и `rgba_color` в виде `0xRRGGBBAA`.
 
 ## PDF API
 
@@ -190,8 +183,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `renderPngDataUri(tex, opts, pxPerEm)` возвращает data URI PNG в base64.
 - `dispose()` очищает кэши и освобождает нативную ручку, не выгружая библиотеку.
 
-`parseMathwrightError(error)` извлекает `{ code, offset?, message }` из сообщений `MW:<code>:...`.
-`abiVersion()` возвращает версию нативного ABI.
+`parseMathwrightError(error)` извлекает `{ code, offset?, message }` из сообщений `MW:<code>:...`. `abiVersion()` возвращает версию нативного ABI.
 
 ## API Node.js N-API
 

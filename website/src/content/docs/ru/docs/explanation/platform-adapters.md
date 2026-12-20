@@ -49,7 +49,8 @@ Mathwright держит вёрстку, Math IR и шрифты в общем я
 Дескрипторы C ABI освобождаются через `mw_engine_destroy`, `mw_scene_destroy` и `mw_buf_free`.
 Rust-движок реализует `Send + Sync` и синхронизирует кэш вёрстки внутри себя.
 Хосты с однопоточным временем выполнения сериализуют вызовы и сообщают об этом в `capabilities.thread_model`.
-Паника никогда не пересекает границу C ABI, N-API или JNI. Точки входа FFI перехватывают панику и возвращают `MW_ERR_INTERNAL`.
+Паника никогда не пересекает границу C ABI, N-API или JNI.
+Точки входа FFI перехватывают панику и возвращают `MW_ERR_INTERNAL`.
 
 ## Паритет ошибок и ограничений
 
@@ -71,8 +72,7 @@ JVM-хост живёт в `java/` и рассчитан на Java 22+ с Foreig
 ## Apple-хост
 
 Apple-хост живёт в `apple/` и рассчитан на macOS 12+ и iOS 15+ со Swift 5.9 и Xcode 15.
-Swift-пакет объединяет бинарную цель XCFramework `CMathwrightFFI` и Swift-цель обёртки `Mathwright`.
-`apple/scripts/build-xcframework.sh` собирает слайсы macOS arm64 и x86_64, iOS устройства arm64 и iOS Simulator arm64 и x86_64 из `mathwright-ffi` воспроизводимым шагом `xcodebuild -create-xcframework`.
+Swift-пакет объединяет бинарную цель XCFramework `CMathwrightFFI` и Swift-цель обёртки `Mathwright`. `apple/scripts/build-xcframework.sh` собирает слайсы macOS arm64 и x86_64, iOS устройства arm64 и iOS Simulator arm64 и x86_64 из `mathwright-ffi` воспроизводимым шагом `xcodebuild -create-xcframework`.
 `MathwrightEngine` и `MathwrightScene` владеют нативными дескрипторами и освобождают их в `deinit` и `close()`.
 Нативные ошибки превращаются в значения `MathwrightError` с общими числовыми `ErrorCode`, `kind`, необязательными `stage` и `offset`, а также нативным сообщением.
 `Limits`, `setLimits`, `clearCache` и `capabilities` используют общий контракт C ABI.
@@ -87,8 +87,7 @@ JNI-экспорты живут в `crates/mathwright-ffi` за функцией
 Сборка читает версию AAR из корневого `Cargo.toml`, а версию ABI из сгенерированного C-заголовка, и кросс-компилирует с закреплённым Android NDK и общим `Cargo.lock`.
 Нативные Android-библиотеки линкуются с выравниванием страниц 16 КБ для устройств Android 15+, а проверка AAR проверяет выравнивание ELF `PT_LOAD`.
 API предоставляет `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` и `BitmapHelper`.
-`RgbaImage` хранит прямой RGBA, а `BitmapHelper` преобразует его в `ARGB_8888` с проверенным порядком каналов.
-`capabilities()` сообщает хост `android-jni`, выводы `svg`, `rgba`, `canvas-commands` и `scene`, сериализованный доступ к одной ручке и пустой список отклонений, потому что доступны все операции C ABI.
+`RgbaImage` хранит прямой RGBA, а `BitmapHelper` преобразует его в `ARGB_8888` с проверенным порядком каналов. `capabilities()` сообщает хост `android-jni`, выводы `svg`, `rgba`, `canvas-commands` и `scene`, сериализованный доступ к одной ручке и пустой список отклонений, потому что доступны все операции C ABI.
 Вывод PDF, PNG и MathML не входит в C ABI и поэтому не заявляется Android-хостом.
 CI-задача собирает AAR, запускает host-JVM unit-тесты и инструментальные эмуляционные smoke-тесты на `x86_64` с образом API 30 `default` в программном режиме TCG и проверяет обе ABI-библиотеки.
 См. [Встроить в Android](../../how-to/embed-on-android/) для API и шагов сборки.

@@ -24,8 +24,7 @@ mathwright capabilities --json
 
 ## Сначала разберите и проверьте вход
 
-`parse` возвращает канонический Math IR с картой исходника и диагностикой.
-`validate` проверяет вход без вёрстки и рендеринга.
+`parse` возвращает канонический Math IR с картой исходника и диагностикой. `validate` проверяет вход без вёрстки и рендеринга.
 
 ```sh
 mathwright parse '\frac{a+b}{c}' --json
@@ -43,8 +42,7 @@ mathwright parse '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocu
 
 ## Инспекция и измерения без рендеринга
 
-`inspect` показывает IR, виртуальную модель, метрики шрифта и покрытие.
-`measure` помогает принимать решения о встроенной вёрстке, а `--size` добавляет значения в пикселях.
+`inspect` показывает IR, виртуальную модель, метрики шрифта и покрытие. `measure` помогает принимать решения о встроенной вёрстке, а `--size` добавляет значения в пикселях.
 
 ```sh
 mathwright inspect '\frac{a+b}{c}' --json --section model,diagnostics --depth 2 --limit 20

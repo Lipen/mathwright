@@ -1,8 +1,7 @@
 //! JNI exports for the Android host adapter.
 //!
-//! These functions are thin JNI wrappers over the C ABI entry points, compiled only when the
-//! `jni` feature is enabled. Each entry point catches panics and translates C ABI statuses into
-//! the message-prefixed `NativeFailure` exception expected by `org.mathwright.android`.
+//! These functions are thin JNI wrappers over the C ABI entry points, compiled only when the `jni` feature is enabled.
+//! Each entry point catches panics and translates C ABI statuses into the message-prefixed `NativeFailure` exception expected by `org.mathwright.android`.
 
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;

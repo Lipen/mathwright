@@ -1,7 +1,7 @@
 //! Canonical Math IR, diagnostics and serialization contract for Mathwright.
 //!
-//! This crate is independent of the TeX parser, font library, layout engine, Scene and
-//! platform adapters. Other layers depend on this crate instead of the other way around.
+//! This crate is independent of the TeX parser, font library, layout engine, Scene and platform adapters.
+//! Other layers depend on this crate instead of the other way around.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]

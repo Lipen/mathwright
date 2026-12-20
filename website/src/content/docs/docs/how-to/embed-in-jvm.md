@@ -26,8 +26,7 @@ cd java
 ./gradlew jar
 ```
 
-`./gradlew check` runs the dependency-free smoke suite against the real native library.
-`./gradlew jar` writes `java/build/libs/mathwright-jvm-<version>.jar` with the Java classes, the platform native library, licenses and `java/README.md`.
+`./gradlew check` runs the dependency-free smoke suite against the real native library. `./gradlew jar` writes `java/build/libs/mathwright-jvm-<version>.jar` with the Java classes, the platform native library, licenses and `java/README.md`.
 The first slice is distributed as a local or CI artifact and is not published to Maven Central.
 
 If the native library is built outside `target/debug`, pass its directory explicitly:
@@ -83,17 +82,13 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 }
 ```
 
-`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`.
-`registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font.
-`renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
-`layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
+`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`. `registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font. `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 A Scene keeps the native library loaded until the Scene is closed, even if the engine was closed first.
 
 ## Errors, limits and capabilities
 
 Native failures become checked `MathwrightException` instances with the C ABI numeric status, stable `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` and the native message.
-The numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10 and frontend 11.
-`null` Java arguments are rejected before the native call, while malformed input formats, invalid layout options and rendering options are validated by the native layer and reported with the shared codes.
+The numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10 and frontend 11. `null` Java arguments are rejected before the native call, while malformed input formats, invalid layout options and rendering options are validated by the native layer and reported with the shared codes.
 
 ```java
 Limits active = engine.limits(); // native-backed snapshot of all 16 fields
@@ -104,8 +99,7 @@ engine.clearCache();
 
 `engine.limits()` reads the active limits from the C ABI, and `engine.setLimits()` replaces them and clears the layout cache.
 Every field in `mw_limits_t` is literal, including zero, so a zero field rejects matching work instead of selecting a default.
-This differs from `mw_engine_options_t.max_cache_entries`, where zero keeps the default cache size.
-`new MathwrightEngine(new EngineOptions(17))` is the creation-time way to set the cache size.
+This differs from `mw_engine_options_t.max_cache_entries`, where zero keeps the default cache size. `new MathwrightEngine(new EngineOptions(17))` is the creation-time way to set the cache size.
 
 `capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host, including input formats, outputs, active limits, thread model and explicit deviations.
 The C ABI currently exposes layout for TeX and format-neutral JSON operations; PDF and PNG rendering are not part of this JVM host slice.

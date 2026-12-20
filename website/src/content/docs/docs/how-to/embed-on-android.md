@@ -38,9 +38,7 @@ ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
 The Gradle build compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.
 The archive is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` and measures about 3.2 MiB (3,343,785 bytes for the 0.2.0 build with both ABIs).
 It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
-The archive is distributed as a local or CI artifact and is not published to Maven Central in this slice.
-`tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests.
-`tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
+The archive is distributed as a local or CI artifact and is not published to Maven Central in this slice. `tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests. `tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
 
 `android-demo/` is a minimal application that consumes the release AAR as an external file dependency and renders one formula from an asset font:
 
@@ -81,10 +79,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
-A Scene holds its own native fonts, so it keeps rendering after the engine is closed.
-`layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
-`renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
-`parse`, `validate`, `inspect` and `measure` accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
+A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
 The public types also include `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
 
 ## Fonts and Bitmap conversion
@@ -111,8 +106,7 @@ engine.setLimits(tight);
 engine.clearCache();
 ```
 
-`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero.
-`capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, active limits, thread model and an empty `deviations` array.
+`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, active limits, thread model and an empty `deviations` array.
 Every C ABI operation is available on Android, so no explicit deviation is declared.
 PDF, PNG and MathML rendering are not part of the Android host slice because the C ABI does not export those operations.
 The wrappers synchronize calls on one engine handle, independent engines can run in parallel, and the native engine is `Send + Sync`.
@@ -123,6 +117,7 @@ The host makes no network requests and the AAR manifest requests no permissions.
 Local JVM unit tests cover capabilities, fonts, layout, Scene serialization and lifecycle, parse/inspect/measure/validate, SVG, RGBA, Canvas commands, limits, cache control, invalid handles, invalid UTF-8, unsupported commands, missing glyphs, multiple engines and determinism.
 The host JNI library is built with `cargo build --locked -p mathwright-ffi --features jni` for these tests.
 Instrumented tests run on an Android emulator and cover AAR and native library loading, fonts from bytes, `AssetManager` and files, Bitmap channel order, absence of network permission, lifecycle, errors and deterministic results.
-CI runs the unit tests, release AAR build, AAR and surface checkers, the demo build and emulator smoke tests on `x86_64` using API 30 `default` in software TCG mode because standard hosted Linux runners do not expose `/dev/kvm`. Both `arm64-v8a` and `x86_64` libraries are cross-built, linked with 16 KB page alignment and verified inside the AAR, and the emulator smoke validates the Java API, JNI loading and Bitmap channels end to end.
+CI runs the unit tests, release AAR build, AAR and surface checkers, the demo build and emulator smoke tests on `x86_64` using API 30 `default` in software TCG mode because standard hosted Linux runners do not expose `/dev/kvm`.
+Both `arm64-v8a` and `x86_64` libraries are cross-built, linked with 16 KB page alignment and verified inside the AAR, and the emulator smoke validates the Java API, JNI loading and Bitmap channels end to end.
 
 See the [C API reference](../../reference/c-api/) and [platform adapters](../../explanation/platform-adapters/) for the shared contract.

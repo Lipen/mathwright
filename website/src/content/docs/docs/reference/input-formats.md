@@ -179,10 +179,7 @@ Auto detection selects `omml` only for an unambiguous `oMath` or `oMathPara` roo
 | `m:m`, `m:mr`, `m:e` | `Grid` with `GridKind::Matrix` and optional `m:mcs` column alignments |
 | `m:eqArr`, `m:e` | `Grid` with `GridKind::Aligned` and one cell per equation line |
 
-Run properties map `m:sty` values `p`, `b`, `i` and `bi` to plain, bold, italic and bold italic styles.
-`m:scr` values `roman`, `script`, `fraktur`, `double-struck`, `sans-serif` and `monospace` map to `MathVariant` values, and combinations without an exact variant report `approximated_style`.
-`m:nor` and `m:lit` emit `Text` runs with bold, italic or monospace style.
-`m:brk`, `m:aln` and `m:ctrlPr` are reported as `dropped_document_hint`.
+Run properties map `m:sty` values `p`, `b`, `i` and `bi` to plain, bold, italic and bold italic styles. `m:scr` values `roman`, `script`, `fraktur`, `double-struck`, `sans-serif` and `monospace` map to `MathVariant` values, and combinations without an exact variant report `approximated_style`. `m:nor` and `m:lit` emit `Text` runs with bold, italic or monospace style. `m:brk`, `m:aln` and `m:ctrlPr` are reported as `dropped_document_hint`.
 WordprocessingML `w:rPr` formatting inside an OMML run or property is accepted only as a `dropped_document_hint` loss.
 Unknown attributes and visual properties that do not affect semantics are reported as `dropped_visual_property`.
 Every produced IR node carries a byte span in the original XML when an element is present, and the root source-map entry covers the root element.

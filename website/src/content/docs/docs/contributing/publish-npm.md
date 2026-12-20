@@ -15,8 +15,7 @@ Mathwright publishes eight npm packages for the first slice.
 
 `@mathwright/core` is the canonical Node.js package and declares the five platform packages as exact `optionalDependencies` in its release manifest.
 The `@mathwright` packages belong to the `mathwright` npm organization.
-The unscoped `mathwright` package is only a bridge that re-exports every `@mathwright/core` export line by line.
-`@mathwright/wasm` contains the generated browser WASM files and nothing else.
+The unscoped `mathwright` package is only a bridge that re-exports every `@mathwright/core` export line by line. `@mathwright/wasm` contains the generated browser WASM files and nothing else.
 The workspace version in `Cargo.toml` is the single source of truth for every npm package version.
 
 ## Preflight
@@ -28,8 +27,7 @@ just node-check
 just npm-check
 ```
 
-`just node-check` runs `npm ci`, builds the N-API addon with `@napi-rs/cli`, checks `binding.d.ts` against `index.d.ts`, runs the Node smoke test, verifies the bridge surface and validates npm metadata.
-`just npm-check` checks the bridge exporter names, exact dependency pins and lockfile version without downloading dependencies.
+`just node-check` runs `npm ci`, builds the N-API addon with `@napi-rs/cli`, checks `binding.d.ts` against `index.d.ts`, runs the Node smoke test, verifies the bridge surface and validates npm metadata. `just npm-check` checks the bridge exporter names, exact dependency pins and lockfile version without downloading dependencies.
 CI runs the same checks plus staged `npm pack --dry-run` checks for `@mathwright/core`, the Linux x64 platform package, the bridge and `@mathwright/wasm`.
 The release workflow also builds all five platform packages and validates the full staged set before publishing.
 

@@ -1,7 +1,7 @@
 //! Input frontends and the shared frontend contract for Mathwright.
 //!
-//! This crate depends only on the canonical Math IR and serialization libraries. Frontends
-//! never access fonts, layout, Scene, backends or platform hosts.
+//! This crate depends only on the canonical Math IR and serialization libraries.
+//! Frontends never access fonts, layout, Scene, backends or platform hosts.
 
 #![deny(unsafe_code)]
 #![allow(clippy::result_large_err)]

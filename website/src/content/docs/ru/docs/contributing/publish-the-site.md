@@ -3,9 +3,7 @@ title: "Как опубликовать сайт документации"
 description: "Собрать сайт документации Astro локально и опубликовать статический результат на GitHub Pages."
 ---
 
-Сайт документации находится в `website/` и собирается на Astro и Starlight.
-`website/scripts/stage-local.mjs` подготавливает Playground, шрифты и ассеты формул в `website/public/` перед разработкой и сборкой.
-`npm run build` записывает статический сайт, поисковый индекс Pagefind и карту сайта в `website/dist/`.
+Сайт документации находится в `website/` и собирается на Astro и Starlight. `website/scripts/stage-local.mjs` подготавливает Playground, шрифты и ассеты формул в `website/public/` перед разработкой и сборкой. `npm run build` записывает статический сайт, поисковый индекс Pagefind и карту сайта в `website/dist/`.
 
 Задача `docs` в `.github/workflows/ci.yml` собирает и проверяет сайт, затем загружает `website/dist/` как артефакт `mathwright-docs`.
 Задача `deploy` скачивает этот артефакт и публикует его официальными действиями GitHub Pages.
@@ -42,9 +40,7 @@ npm run build
 npm run preview
 ```
 
-`npm run check` проверяет исходники Astro и TypeScript.
-`npm run build` подготавливает локальные ассеты, собирает все английские и русские маршруты в `website/dist/` и генерирует поисковый индекс Pagefind.
-`npm run preview` локально обслуживает продакшен-сборку.
+`npm run check` проверяет исходники Astro и TypeScript. `npm run build` подготавливает локальные ассеты, собирает все английские и русские маршруты в `website/dist/` и генерирует поисковый индекс Pagefind. `npm run preview` локально обслуживает продакшен-сборку.
 
 ## Шаги задачи deploy
 

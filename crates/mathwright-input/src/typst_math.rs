@@ -1,7 +1,6 @@
 //! Typst math input frontend.
 //!
-//! The frontend parses a practical, closed subset of Typst math mode directly
-//! into the canonical Math IR without invoking the Typst compiler.
+//! The frontend parses a practical, closed subset of Typst math mode directly into the canonical Math IR without invoking the Typst compiler.
 
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, GridKind, IrColor, IrNode,

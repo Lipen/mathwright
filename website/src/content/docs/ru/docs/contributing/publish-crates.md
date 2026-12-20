@@ -40,14 +40,12 @@ just release --yes
 
 Первая публикация каждого крейта по-прежнему требует API-токена, потому что crates.io разрешает Trusted Publishing только после того, как крейт уже существует.
 Новым крейтам, добавленным после первого релиза, нужна одна локальная первая публикация с токеном с ограниченными правами или временный токен репозитория, прежде чем для них появятся настройки Trusted Publishing.
-Настройте Trusted Publishing для владельца `Lipen`, репозитория `mathwright`, workflow `release.yml` и окружения `release` для каждого крейта.
-`tools/configure-trustpub.sh` автоматизирует настройку через API crates.io, если у токена есть область `trusted-publishing`.
+Настройте Trusted Publishing для владельца `Lipen`, репозитория `mathwright`, workflow `release.yml` и окружения `release` для каждого крейта. `tools/configure-trustpub.sh` автоматизирует настройку через API crates.io, если у токена есть область `trusted-publishing`.
 После настройки релизному workflow не нужен секрет репозитория `CARGO_REGISTRY_TOKEN`.
 Запустите workflow `Release` вручную один раз, чтобы проверить обмен токена по OIDC перед удалением старого секрета.
 
 ## Упакованные ресурсы
 
-`mathwright-cli` поставляет копию Latin Modern Math и её лицензию GUST в `crates/mathwright-cli/fonts/`.
-`mathwright-ffi` поставляет сгенерированный заголовок C в `crates/mathwright-ffi/include/mathwright.h`.
+`mathwright-cli` поставляет копию Latin Modern Math и её лицензию GUST в `crates/mathwright-cli/fonts/`. `mathwright-ffi` поставляет сгенерированный заголовок C в `crates/mathwright-ffi/include/mathwright.h`.
 Сборка рабочего пространства по-прежнему обновляет и `include/mathwright.h`, и упакованную копию заголовка FFI.
 Упакованный сценарий сборки FFI пропускает генерацию заголовка, когда корень рабочего пространства отсутствует.

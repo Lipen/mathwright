@@ -67,8 +67,7 @@ The HAR entry point exports `parseMathwrightError(error)` which turns the prefix
 
 ## Toolchain limits
 
-The Rust `.so` is never unloaded because OHOS emulated TLS makes `dlclose` crash.
-`dispose()` clears caches only.
+The Rust `.so` is never unloaded because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears caches only.
 The demo excludes `armeabi-v7a` prebuilt libraries through `buildOption.nativeLib.filter.excludes`.
 On x86_64 emulators that require weak intrinsics, build with `-Z build-std-features=compiler-builtins-weak-intrinsics`.
 The module name `libmathwright_ohos.so` matches the N-API module name `mathwright_ohos`.

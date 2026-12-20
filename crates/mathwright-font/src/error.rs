@@ -1,7 +1,7 @@
 //! Error and diagnostic model shared by all Mathwright crates.
 //!
-//! The enum lives in `mathwright-font` (the lowest crate that needs it) so that the font layer
-//! can return the same error type as layout and FFI. `mathwright-core` re-exports it.
+//! The enum lives in `mathwright-font` (the lowest crate that needs it) so that the font layer can return the same error type as layout and FFI.
+//! `mathwright-core` re-exports it.
 
 use std::fmt;
 

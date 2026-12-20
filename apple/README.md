@@ -35,8 +35,7 @@ swift test
 ```
 
 `build-xcframework.sh` builds `mathwright-ffi` as a static library for each target, combines macOS and Simulator arch pairs with `lipo`, copies `mathwright.h` and `Support/module.modulemap`, and runs `xcodebuild -create-xcframework`.
-The output is `apple/Artifacts/MathwrightFFI.xcframework`.
-`swift test` runs the XCTest smoke suite against the macOS slice.
+The output is `apple/Artifacts/MathwrightFFI.xcframework`. `swift test` runs the XCTest smoke suite against the macOS slice.
 
 Build the iOS slices from the same directory with Xcode:
 
@@ -52,7 +51,8 @@ bash apple/scripts/package.sh
 ```
 
 The archive `dist/mathwright-apple-<version>.zip` contains `Package.swift`, `Sources`, `Tests`, `Artifacts/MathwrightFFI.xcframework`, `fonts/latinmodern-math.otf`, the font license, `LICENSE-MIT`, `LICENSE-APACHE`, `README.md` and `VERSION`.
-The artifact is local and CI-built. It is not published to the Swift Package Index or another registry.
+The artifact is local and CI-built.
+It is not published to the Swift Package Index or another registry.
 
 ## Use from an app
 
@@ -88,8 +88,7 @@ let capabilities = try engine.capabilities()
 
 `registerFont` copies font bytes into the native engine, so the source `Data` can be released after the call.
 There is no system font fallback for math glyphs, and a missing glyph returns `ErrorCode.missingGlyph`.
-`RgbaImage` stores straight RGBA8 bytes row-major with four bytes per pixel in `R`, `G`, `B`, `A` order and records `RgbaPixelFormat.straightRGBA8` and `RgbaColorSpace.sRGB`.
-`makeCGImage()` uses CoreGraphics only and does not require UIKit.
+`RgbaImage` stores straight RGBA8 bytes row-major with four bytes per pixel in `R`, `G`, `B`, `A` order and records `RgbaPixelFormat.straightRGBA8` and `RgbaColorSpace.sRGB`. `makeCGImage()` uses CoreGraphics only and does not require UIKit.
 The image uses straight alpha via `CGImageAlphaInfo.last`.
 
 ## Errors, limits, capabilities and threading
@@ -100,20 +99,16 @@ Empty byte inputs, empty font names, non-positive or non-finite `pxPerEm` values
 Native validation remains authoritative for syntax, formats, fonts and resource limits.
 
 `engine.limits()` reads the full 16-field `mw_limits_t` snapshot through `mw_engine_get_limits`, and `engine.setLimits(_:)` replaces it through `mw_engine_set_limits` and clears the layout cache.
-Every `Limits` field is a literal limit including zero, unlike `EngineOptions.maxCacheEntries` where zero keeps the default.
-`engine.clearCache()` calls `mw_engine_clear_cache`.
-`capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and deviations.
+Every `Limits` field is a literal limit including zero, unlike `EngineOptions.maxCacheEntries` where zero keeps the default. `engine.clearCache()` calls `mw_engine_clear_cache`. `capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and deviations.
 
 `MathwrightEngine` and `MathwrightScene` are `@unchecked Sendable` and synchronize handle access with a lock, matching the C ABI thread model.
 A `MathwrightScene` owns its immutable handle and font data and can outlive the engine that created it.
-Methods after `close()` throw `MathwrightError` with `invalidArgument`, and repeated `close()` calls are safe.
-`deinit` also releases native handles.
+Methods after `close()` throw `MathwrightError` with `invalidArgument`, and repeated `close()` calls are safe. `deinit` also releases native handles.
 
 ## Tests and CI
 
 The XCTest suite in `Tests/MathwrightTests` covers version and capabilities, font registration from `Data` and a URL, layout and scene lifecycle, Scene metrics and serialization, parse/inspect/measure/validate, SVG, RGBA and Canvas commands, limits, cache clearing, invalid UTF-8, unsupported commands, parse errors, missing glyphs, repeated close and closed-engine errors, multiple engines, determinism, RGBA channel order and the `CGImage` helper.
-CI builds and tests on macOS x86_64 and arm64 and builds the package for iOS device and iOS Simulator.
-`tools/check_swift_surface.py` keeps the Swift error codes, C ABI calls, module map and package manifest aligned with `include/mathwright.h`.
+CI builds and tests on macOS x86_64 and arm64 and builds the package for iOS device and iOS Simulator. `tools/check_swift_surface.py` keeps the Swift error codes, C ABI calls, module map and package manifest aligned with `include/mathwright.h`.
 Tests make no external network requests.
 
 ## Limitations
