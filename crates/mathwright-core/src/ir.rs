@@ -164,6 +164,8 @@ pub enum EnvKind {
     Cases {
         /// Whether the environment forces display style.
         display: bool,
+        /// Whether the brace is drawn on the right instead of the left.
+        reversed: bool,
     },
     /// `aligned`, `align`, `align*`, `split`.
     Aligned,

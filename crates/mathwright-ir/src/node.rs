@@ -564,7 +564,7 @@ pub enum NodeKind {
         /// Column gap in `em` (append-only, optional).
         #[serde(default)]
         column_gap: Option<f64>,
-        /// Reverse row and cell order (append-only, optional).
+        /// Reverse the cases direction so the brace is drawn on the right (append-only, optional).
         #[serde(default)]
         reverse: bool,
     },

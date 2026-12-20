@@ -20,7 +20,7 @@ impl Layout<'_> {
     ) -> Result<super::Box, MathwrightError> {
         let aligned = matches!(kind, EnvKind::Aligned | EnvKind::AlignedAt { .. });
         let gathered = matches!(kind, EnvKind::Gathered | EnvKind::Substack);
-        let display_cases = matches!(kind, EnvKind::Cases { display: true });
+        let display_cases = matches!(kind, EnvKind::Cases { display: true, .. });
         let cell_ctx = BuildCtx {
             display: ctx.display && (aligned || gathered || display_cases),
             script_level: ctx.script_level,
@@ -51,7 +51,7 @@ impl Layout<'_> {
                     }
                 }
                 EnvKind::Gathered | EnvKind::Substack => Align::Center,
-                EnvKind::Matrix { .. } => Align::Center,
+                EnvKind::Matrix { .. } => cols.get(column).copied().unwrap_or(Align::Center),
             }
         };
         let row_gap_em = row_gap.unwrap_or(0.34) * ctx.scale;
@@ -67,7 +67,12 @@ impl Layout<'_> {
         );
         match kind {
             EnvKind::Matrix { left, right } => self.wrap_delimiters(&grid, *left, *right, ctx),
-            EnvKind::Cases { .. } => self.wrap_delimiters(&grid, Some('{'), None, ctx),
+            EnvKind::Cases {
+                reversed: false, ..
+            } => self.wrap_delimiters(&grid, Some('{'), None, ctx),
+            EnvKind::Cases { reversed: true, .. } => {
+                self.wrap_delimiters(&grid, None, Some('}'), ctx)
+            }
             _ => Ok(grid),
         }
     }

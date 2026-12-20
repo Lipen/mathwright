@@ -23,7 +23,7 @@ const SUPPORTED: &[&str] = &[
     "scripts, primes, limits() and scripts() placement overrides",
     "matched delimiters, lr(), abs(), norm(), floor() and ceil() with relative size",
     "mat(), vec(), cases(), binom() and aligned equations with & and line breaks",
-    "grid options augment, gap, row-gap, column-gap and reverse",
+    "grid options delim, align, augment, gap, row-gap, column-gap and cases reverse",
     "accents, overline and underline, overbrace and underbrace, brackets, parentheses and shells",
     "general accent() with supported accent names and explicit size",
     "attach() with top, bottom and corner attachments",
@@ -2405,7 +2405,7 @@ impl<'a> Parser<'a> {
         let mut delimiter_right = Some(')');
         if function == "cases" {
             delimiter_left = Some('{');
-            delimiter_right = None;
+            delimiter_right = Some('}');
         }
         let mut align = Alignment::Center;
         let mut align_explicit = false;
@@ -2433,18 +2433,10 @@ impl<'a> Parser<'a> {
                 let allowed = match function {
                     "mat" => matches!(
                         name.as_str(),
-                        "delim"
-                            | "align"
-                            | "augment"
-                            | "gap"
-                            | "row-gap"
-                            | "column-gap"
-                            | "reverse"
+                        "delim" | "align" | "augment" | "gap" | "row-gap" | "column-gap"
                     ),
-                    "vec" => matches!(name.as_str(), "delim" | "align" | "gap" | "reverse"),
-                    "cases" => {
-                        matches!(name.as_str(), "gap" | "row-gap" | "column-gap" | "reverse")
-                    }
+                    "vec" => matches!(name.as_str(), "delim" | "align" | "gap"),
+                    "cases" => matches!(name.as_str(), "delim" | "reverse" | "gap"),
                     _ => false,
                 };
                 if !allowed {
@@ -2718,18 +2710,35 @@ impl<'a> Parser<'a> {
                 row_cells.push(empty);
             }
         }
-        let kind = if function == "cases" {
-            GridKind::Cases { display: false }
-        } else {
-            GridKind::Matrix {
-                left: delimiter_left,
-                right: delimiter_right,
+        let (kind, columns, reverse_direction) = if function == "cases" {
+            let (left, right) = if reverse {
+                (None, delimiter_right)
+            } else {
+                (delimiter_left, None)
+            };
+            if delimiter_left == Some('{') && delimiter_right == Some('}') {
+                (GridKind::Cases { display: false }, Vec::new(), reverse)
+            } else {
+                (
+                    GridKind::Matrix { left, right },
+                    vec![Alignment::Left; max_columns],
+                    false,
+                )
             }
-        };
-        let columns = if function != "cases" && align_explicit && align != Alignment::Center {
-            vec![align; max_columns]
         } else {
-            Vec::new()
+            let columns = if align_explicit && align != Alignment::Center {
+                vec![align; max_columns]
+            } else {
+                Vec::new()
+            };
+            (
+                GridKind::Matrix {
+                    left: delimiter_left,
+                    right: delimiter_right,
+                },
+                columns,
+                false,
+            )
         };
         let end = self.pos;
         Ok(self.node(
@@ -2740,7 +2749,7 @@ impl<'a> Parser<'a> {
                 augment,
                 row_gap,
                 column_gap,
-                reverse,
+                reverse: reverse_direction,
             },
             SourceSpan { start, end },
         ))

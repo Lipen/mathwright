@@ -274,6 +274,7 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
             row_gap,
             column_gap,
             augment,
+            reverse,
             ..
         } => {
             for (name, gap) in [("row", row_gap), ("column", column_gap)] {
@@ -290,6 +291,9 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
                 if *boundary == 0 || *boundary as usize > columns {
                     return Err(IrError::new("augmentation boundary must be in 1..=columns"));
                 }
+            }
+            if *reverse && !matches!(kind, GridKind::Cases { .. }) {
+                return Err(IrError::new("grid reverse is only supported for cases"));
             }
             if matches!(kind, GridKind::AlignedAt { columns: 0 }) {
                 return Err(IrError::new("alignedat columns must be positive"));

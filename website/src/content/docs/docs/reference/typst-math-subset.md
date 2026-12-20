@@ -41,9 +41,9 @@ Comments `//` and `/* ... */` are ignored outside strings.
 | `root(n, x)` | Two positional arguments | `Radical` with degree |
 | `frac(a, b)` | Two positional arguments, optional `style: "vertical"` | `Fraction` with bar |
 | `binom(n, k)` | Two positional arguments | Barless `Fraction` with round delimiters |
-| `mat(...)` | Rows separated by `;`, cells by `,`, options `delim`, `align`, `augment`, `gap`, `row-gap`, `column-gap` and `reverse` | `Matrix` grid |
-| `vec(...)` | Elements separated by `,`, options `delim`, `align`, `gap` and `reverse` | One-column `Matrix` grid |
-| `cases(...)` | Branches separated by `,`, cells inside a branch separated by `&`, options `gap`, `row-gap`, `column-gap` and `reverse` | `Cases` grid |
+| `mat(...)` | Rows separated by `;`, cells by `,`, options `delim`, `align`, `augment`, `gap`, `row-gap` and `column-gap` | `Matrix` grid |
+| `vec(...)` | Elements separated by `,`, options `delim`, `align` and `gap` | One-column `Matrix` grid |
+| `cases(...)` | Branches separated by `,`, cells inside a branch separated by `&`, options `delim`, `reverse` and `gap` | `Cases` grid; custom delimiters or reversed direction use a left-aligned `Matrix` grid when needed |
 | `lr(body, size: #150%)` | One parenthesized, bracketed, braced or bar-delimited body and optional relative `size` | `Fenced` with automatic or relative delimiters |
 | `abs(x)`, `norm(x)`, `floor(x)`, `ceil(x)` | One positional argument and optional relative `size` | `Fenced` with matching delimiters |
 | `hat(x)`, `tilde(x)`, `grave(x)`, `acute(x)`, `macron(x)`, `breve(x)`, `caron(x)`, `diaer(x)` | One positional argument, optional relative `size` and `dotless: #false` | `Accent` with matching combining accent |
@@ -123,9 +123,9 @@ Other styles such as `"skewed"` and `"horizontal"` return `typst_invalid_option`
 Positive values count columns from the left and negative values count from the right.
 `gap` sets both row and column gaps and explicit `row-gap` or `column-gap` overrides it.
 Gaps accept relative lengths and are converted to `em` for layout.
-`reverse: #true` reverses row order and the cell order inside every row.
-For `cases` it reverses branch order and the cells inside every branch while keeping the left brace.
-`augment`, `gap` and `reverse` are validated for types, ranges and duplicates.
+`cases` accepts `delim` and `reverse`: normal cases draw the opening delimiter on the left, while `reverse: #true` moves the delimiter to the right and keeps branch and cell order unchanged.
+`mat` accepts `augment`, `align`, `delim`, `gap`, `row-gap` and `column-gap`; `vec` accepts `delim`, `align` and `gap`.
+`augment`, `gap`, `align`, `delim` and `reverse` are validated for types, ranges, duplicates and the function that supports them.
 
 ## Symbols and names
 

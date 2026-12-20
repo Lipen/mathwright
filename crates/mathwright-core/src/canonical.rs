@@ -441,7 +441,7 @@ fn lower_node(
             column_gap,
             reverse,
         } => {
-            let mut lowered: Vec<Vec<Expr>> = rows
+            let lowered: Vec<Vec<Expr>> = rows
                 .iter()
                 .map(|row| {
                     row.iter()
@@ -449,14 +449,15 @@ fn lower_node(
                         .collect::<Result<Vec<_>, _>>()
                 })
                 .collect::<Result<Vec<_>, _>>()?;
-            if *reverse {
-                lowered.reverse();
-                for row in &mut lowered {
-                    row.reverse();
-                }
-            }
+            let kind = match *kind {
+                GridKind::Cases { display } => EnvKind::Cases {
+                    display,
+                    reversed: *reverse,
+                },
+                other => grid_kind_from_ir(other),
+            };
             Expr::Environment {
-                kind: grid_kind_from_ir(*kind),
+                kind,
                 cols: columns.iter().map(|align| align_from_ir(*align)).collect(),
                 rows: lowered,
                 augment: *augment,
@@ -727,7 +728,10 @@ fn grid_kind_from_ir(kind: GridKind) -> EnvKind {
     match kind {
         GridKind::Matrix { left, right } => EnvKind::Matrix { left, right },
         GridKind::Array => EnvKind::Array,
-        GridKind::Cases { display } => EnvKind::Cases { display },
+        GridKind::Cases { display } => EnvKind::Cases {
+            display,
+            reversed: false,
+        },
         GridKind::Aligned => EnvKind::Aligned,
         GridKind::AlignedAt { columns } => EnvKind::AlignedAt { columns },
         GridKind::Gathered => EnvKind::Gathered,

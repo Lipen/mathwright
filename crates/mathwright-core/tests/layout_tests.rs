@@ -883,11 +883,13 @@ fn typst_grid_options_change_geometry_and_reverse_order() {
     let tall = layout_typst(&engine, "mat(row-gap: #2em, 1, 2; 3, 4)", true).scene;
     assert!(tall.ascent + tall.descent > plain.ascent + plain.descent);
 
-    let reversed = layout_typst(&engine, "mat(reverse: #true, 1, 2; 3, 4)", true).scene;
+    let cases_left = layout_typst(&engine, "cases(a, b)", true).scene;
+    let cases_right = layout_typst(&engine, "cases(reverse: #true, a, b)", true).scene;
     assert_ne!(
-        serialize(&reversed, SceneFormat::Postcard).unwrap(),
-        serialize(&plain, SceneFormat::Postcard).unwrap()
+        serialize(&cases_left, SceneFormat::Postcard).unwrap(),
+        serialize(&cases_right, SceneFormat::Postcard).unwrap()
     );
+    cases_right.validate().unwrap();
 
     let cases = layout_typst(&engine, "cases(reverse: #true, gap: #1em, a, b)", true).scene;
     cases.validate().unwrap();

@@ -666,10 +666,13 @@ impl Writer {
     fn write_environment(&mut self, kind: &EnvKind, cols: &[crate::ir::Align], rows: &[Vec<Expr>]) {
         let (open, close) = match kind {
             EnvKind::Matrix { left, right } => (*left, *right),
-            EnvKind::Cases { .. } => (Some('{'), None),
+            EnvKind::Cases {
+                reversed: false, ..
+            } => (Some('{'), None),
+            EnvKind::Cases { reversed: true, .. } => (None, Some('}')),
             _ => (None, None),
         };
-        if open.is_some() {
+        if open.is_some() || close.is_some() {
             self.out.push_str("<mrow>");
             if let Some(symbol) = open {
                 let _ = write!(
@@ -694,7 +697,22 @@ impl Writer {
             EnvKind::Aligned | EnvKind::AlignedAt { .. } => Some("right left".to_string()),
             EnvKind::Cases { .. } => Some("left left".to_string()),
             EnvKind::Gathered | EnvKind::Substack => Some("center".to_string()),
-            EnvKind::Matrix { .. } => Some("center".to_string()),
+            EnvKind::Matrix { .. } => {
+                if cols.is_empty() {
+                    Some("center".to_string())
+                } else {
+                    Some(
+                        cols.iter()
+                            .map(|align| match align {
+                                crate::ir::Align::Left => "left",
+                                crate::ir::Align::Center => "center",
+                                crate::ir::Align::Right => "right",
+                            })
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                    )
+                }
+            }
         };
         match column_align {
             Some(align) => {
@@ -712,7 +730,7 @@ impl Writer {
             self.out.push_str("</mtr>");
         }
         self.out.push_str("</mtable>");
-        if open.is_some() {
+        if open.is_some() || close.is_some() {
             if let Some(symbol) = close {
                 let _ = write!(
                     self.out,

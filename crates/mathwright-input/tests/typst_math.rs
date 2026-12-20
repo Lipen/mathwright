@@ -505,7 +505,7 @@ fn typst_reports_stable_errors() {
         ("#let x = 1", "typst_unsupported"),
         ("frac(1, 2, style: \"skewed\")", "typst_invalid_option"),
         ("mat(1, 2, augment: #0)", "typst_invalid_option"),
-        ("cases(1, 2, delim: \"[\")", "typst_invalid_option"),
+        ("cases(align: #left, a, b)", "typst_invalid_option"),
         ("x^", "typst_missing_operand"),
         ("x^2^3", "typst_duplicate_attachment"),
         ("$x", "typst_unexpected_dollar"),
@@ -863,7 +863,7 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
     assert_eq!(right.size, DelimiterSize::Relative(1.5));
 
     let parsed = parse(
-        "mat(augment: #1, gap: #1em, row-gap: #0.5em, column-gap: #0.75em, reverse: #true, 1, 2; 3, 4)",
+        "mat(align: #right, augment: #1, gap: #1em, row-gap: #0.5em, column-gap: #0.75em, 1, 2; 3, 4)",
     );
     let children = root_children(&parsed.document.expression);
     let NodeKind::Grid {
@@ -872,6 +872,7 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
         column_gap,
         reverse,
         rows,
+        columns,
         ..
     } = &children[0].kind
     else {
@@ -880,7 +881,8 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
     assert_eq!(*augment, Some(1));
     assert_eq!(*row_gap, Some(0.5));
     assert_eq!(*column_gap, Some(0.75));
-    assert!(*reverse);
+    assert!(!*reverse);
+    assert_eq!(*columns, vec![Alignment::Right; 2]);
     assert_eq!(rows.len(), 2);
 
     let parsed = parse("cases(reverse: #true, gap: #0.5em, a, b)");
@@ -895,6 +897,34 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
             ..
         } if (*row_gap - 0.5).abs() < 1e-12 && (*column_gap - 0.5).abs() < 1e-12
     ));
+
+    let parsed = parse("cases(delim: \"[\", a, b)");
+    let children = root_children(&parsed.document.expression);
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Grid {
+            kind: GridKind::Matrix {
+                left: Some('['),
+                right: None,
+            },
+            columns,
+            reverse: false,
+            ..
+        } if *columns == vec![Alignment::Left]
+    ));
+
+    assert_eq!(
+        parse_err("mat(reverse: #true, 1, 2)").code,
+        "typst_invalid_option"
+    );
+    assert_eq!(
+        parse_err("vec(reverse: #true, 1, 2)").code,
+        "typst_invalid_option"
+    );
+    assert_eq!(
+        parse_err("cases(row-gap: #1em, a, b)").code,
+        "typst_invalid_option"
+    );
 
     assert_eq!(
         parse_err("mat(augment: #0, 1, 2)").code,

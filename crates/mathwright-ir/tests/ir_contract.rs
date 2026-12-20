@@ -274,8 +274,16 @@ fn validates_fenced_sizes_strike_conflicts_and_grid_augment() {
         },
     ));
     assert!(grid.validate().is_err());
-    if let NodeKind::Grid { augment, .. } = &mut grid.expression.kind {
+    if let NodeKind::Grid {
+        augment, reverse, ..
+    } = &mut grid.expression.kind
+    {
         *augment = Some(2);
+        *reverse = true;
+    }
+    assert!(grid.validate().is_err());
+    if let NodeKind::Grid { reverse, .. } = &mut grid.expression.kind {
+        *reverse = false;
     }
     grid.validate().unwrap();
 }

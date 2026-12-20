@@ -166,3 +166,21 @@ fn converts_extended_typst_nodes() {
     );
     assert!(report.valid, "{:?}", report.diagnostics);
 }
+
+#[test]
+fn exports_reversed_cases_with_right_brace() {
+    use mathwright_core::{InputFormat, ParseOptions, parse_input_text};
+    let parsed = parse_input_text(
+        "cases(reverse: #true, a, b)",
+        InputFormat::TypstMath,
+        ParseOptions::default(),
+        &Limits::default(),
+    )
+    .unwrap();
+    let output = to_math_ml_document(&parsed.document);
+    assert!(output.contains("<mo fence=\"true\" stretchy=\"true\">}</mo>"));
+    assert!(!output.contains("<mo fence=\"true\" stretchy=\"true\">{</mo>"));
+    let first = output.find("<mi>a</mi>").unwrap();
+    let second = output.find("<mi>b</mi>").unwrap();
+    assert!(first < second, "branch order changed: {output}");
+}
