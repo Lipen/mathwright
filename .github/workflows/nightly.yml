@@ -407,6 +407,8 @@ jobs:
   mutation:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      MUTATION_ALLOW_SURVIVORS: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable

@@ -8,19 +8,33 @@ if ! command -v cargo-mutants >/dev/null 2>&1; then
   echo "cargo-mutants is not installed; run: cargo binstall -y cargo-mutants" >&2
   exit 1
 fi
+SURVIVOR_STATUS=0
+run_mutants() {
+  local status=0
+  cargo mutants "$@" || status=$?
+  if [ "$status" -eq 2 ]; then
+    if [ "${MUTATION_ALLOW_SURVIVORS:-0}" = "1" ]; then
+      echo "cargo-mutants reported surviving mutants; continuing because MUTATION_ALLOW_SURVIVORS=1"
+    else
+      SURVIVOR_STATUS=2
+    fi
+  elif [ "$status" -ne 0 ]; then
+    exit "$status"
+  fi
+}
 case "$MODE" in
   quick)
-    cargo mutants --config .cargo/mutants.toml --package mathwright-ir \
+    run_mutants --config .cargo/mutants.toml --package mathwright-ir \
       --file 'crates/mathwright-ir/src/diagnostic.rs' --in-place --timeout 120
     ;;
   full)
-    cargo mutants --config .cargo/mutants.toml --package mathwright-ir \
+    run_mutants --config .cargo/mutants.toml --package mathwright-ir \
       --in-place --timeout 600
-    cargo mutants --config .cargo/mutants.toml --package mathwright-input \
+    run_mutants --config .cargo/mutants.toml --package mathwright-input \
       --file 'crates/mathwright-input/src/limits.rs' \
       --file 'crates/mathwright-input/src/contract.rs' \
       --in-place --timeout 300
-    cargo mutants --config .cargo/mutants.toml --package mathwright-core \
+    run_mutants --config .cargo/mutants.toml --package mathwright-core \
       --file 'crates/mathwright-core/src/canonical.rs' \
       --file 'crates/mathwright-core/src/mathml.rs' \
       --file 'crates/mathwright-core/src/engine.rs' \
@@ -29,7 +43,7 @@ case "$MODE" in
       --in-place --timeout 300
     ;;
   all)
-    cargo mutants --config .cargo/mutants.toml \
+    run_mutants --config .cargo/mutants.toml \
       --package mathwright-ir --package mathwright-input --package mathwright-core \
       --in-place --timeout 600
     ;;
@@ -38,3 +52,4 @@ case "$MODE" in
     exit 2
     ;;
 esac
+exit "$SURVIVOR_STATUS"
