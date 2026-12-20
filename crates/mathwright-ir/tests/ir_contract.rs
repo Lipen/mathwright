@@ -213,6 +213,74 @@ fn legacy_ir_json_without_new_fields_uses_defaults() {
 }
 
 #[test]
+fn validates_fenced_sizes_strike_conflicts_and_grid_augment() {
+    let mut fenced = MathIrDocument::new(IrNode::new(
+        0,
+        NodeKind::Fenced {
+            left: mathwright_ir::DelimiterSpec {
+                glyph: Some('('),
+                size: mathwright_ir::DelimiterSize::Fixed(0.0),
+            },
+            body: Box::new(IrNode::new(1, NodeKind::Space { em: 1.0 })),
+            right: mathwright_ir::DelimiterSpec {
+                glyph: Some(')'),
+                size: mathwright_ir::DelimiterSize::Auto,
+            },
+            middle: Vec::new(),
+        },
+    ));
+    assert!(fenced.validate().is_err());
+    if let NodeKind::Fenced { left, .. } = &mut fenced.expression.kind {
+        left.size = mathwright_ir::DelimiterSize::Relative(1.5);
+    }
+    fenced.validate().unwrap();
+
+    let mut strike = MathIrDocument::new(IrNode::new(
+        0,
+        NodeKind::Strike {
+            body: Box::new(IrNode::new(1, NodeKind::Space { em: 1.0 })),
+            kind: mathwright_ir::StrikeKind::Cross,
+            length_percent: None,
+            length_em: None,
+            inverted: false,
+            cross: true,
+            angle: None,
+            stroke_width: None,
+            stroke_color: None,
+        },
+    ));
+    assert!(strike.validate().is_err());
+    if let NodeKind::Strike { cross, .. } = &mut strike.expression.kind {
+        *cross = false;
+    }
+    strike.validate().unwrap();
+
+    let mut grid = MathIrDocument::new(IrNode::new(
+        0,
+        NodeKind::Grid {
+            kind: mathwright_ir::GridKind::Matrix {
+                left: None,
+                right: None,
+            },
+            columns: Vec::new(),
+            rows: vec![vec![
+                IrNode::new(1, NodeKind::Space { em: 1.0 }),
+                IrNode::new(2, NodeKind::Space { em: 1.0 }),
+            ]],
+            augment: Some(3),
+            row_gap: None,
+            column_gap: None,
+            reverse: false,
+        },
+    ));
+    assert!(grid.validate().is_err());
+    if let NodeKind::Grid { augment, .. } = &mut grid.expression.kind {
+        *augment = Some(2);
+    }
+    grid.validate().unwrap();
+}
+
+#[test]
 fn schema_exposes_versioned_envelope() {
     let schema = MathIrDocument::json_schema();
     assert_eq!(

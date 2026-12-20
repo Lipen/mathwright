@@ -40,6 +40,7 @@ if (status != MW_OK) {
 }
 ```
 
+Scenes snapshot engine limits at layout and deserialization; JSON, Scene, SVG and Canvas outputs reject results over `max_output_bytes`, and `mw_render_rgba` applies the snapshot's raster dimension, pixel and font-size limits.
 Buffers returned by the library are released with `mw_buf_free`, Scenes with `mw_scene_destroy` and engines with `mw_engine_destroy`.
 Engine limits and cache control are exposed through `mw_engine_get_limits`, `mw_engine_set_limits` and `mw_engine_clear_cache`.
 `mw_limits_t` fields are literal limits including zero, unlike `mw_engine_options_t.max_cache_entries` where zero keeps the default cache size.

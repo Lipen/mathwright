@@ -21,7 +21,7 @@ Mathwright держит вёрстку, Math IR и шрифты в общем я
 | OpenHarmony | N-API и HAR в `mathwright-ohos` | готово | SVG, PNG, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | кросс-сборка, проверка символов, HAR |
 | JVM | Java 22+ FFM поверх C ABI | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Linux x64, macOS arm64, Windows x64 JVM smoke |
 | Apple | Swift-пакет поверх C ABI с XCFramework | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Swift-тесты macOS arm64 и x86_64, сборки iOS устройства и симулятора |
-| Android | JNI поверх C ABI и AAR | готово | SVG, RGBA, команды Canvas, Scene, JSON-разбор, инспекция, измерение и валидация | unit-тесты, проверки AAR, эмуляционный smoke на arm64-v8a и x86_64 |
+| Android | JNI поверх C ABI и AAR | готово | SVG, RGBA, команды Canvas, Scene, JSON-разбор, инспекция, измерение и валидация | unit-тесты, проверки AAR, эмуляционный smoke на x86_64 |
 | GPU | Потребитель Scene или команд Canvas | исследование | GPU-холст хоста | сначала прототип |
 | no_std и MCU | Лёгкий проигрыватель Scene | исследование | Запечённые глифы и команды Scene | сначала прототип |
 
@@ -83,13 +83,14 @@ Swift-пакет объединяет бинарную цель XCFramework `CMa
 
 Android-хост живёт в `android/` и упаковывает AAR с пакетом Kotlin/Java API `org.mathwright.android`.
 JNI-экспорты живут в `crates/mathwright-ffi` за функцией `jni`, поэтому `unsafe` остаётся внутри существующего разрешённого крейта FFI, а символы C ABI не меняются.
-Первая волна AAR поддерживает `arm64-v8a` и `x86_64` и содержит классы, JNI-библиотеки, манифест, README, лицензии и метаданные версии.
-Сборка читает версию AAR из корневого `Cargo.toml` и кросс-компилирует с закреплённым Android NDK и общим `Cargo.lock`.
+Первая волна AAR поддерживает `arm64-v8a` и `x86_64` и содержит классы, JNI-библиотеки, манифест, README, лицензии, consumer-правила ProGuard и метаданные версии.
+Сборка читает версию AAR из корневого `Cargo.toml`, а версию ABI из сгенерированного C-заголовка, и кросс-компилирует с закреплённым Android NDK и общим `Cargo.lock`.
+Нативные Android-библиотеки линкуются с выравниванием страниц 16 КБ для устройств Android 15+, а проверка AAR проверяет выравнивание ELF `PT_LOAD`.
 API предоставляет `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` и `BitmapHelper`.
 `RgbaImage` хранит прямой RGBA, а `BitmapHelper` преобразует его в `ARGB_8888` с проверенным порядком каналов.
 `capabilities()` сообщает хост `android-jni`, выводы `svg`, `rgba`, `canvas-commands` и `scene`, сериализованный доступ к одной ручке и пустой список отклонений, потому что доступны все операции C ABI.
 Вывод PDF, PNG и MathML не входит в C ABI и поэтому не заявляется Android-хостом.
-CI-задача собирает AAR, запускает host-JVM unit-тесты и инструментальные эмуляционные smoke-тесты на `x86_64` и проверяет обе ABI-библиотеки.
+CI-задача собирает AAR, запускает host-JVM unit-тесты и инструментальные эмуляционные smoke-тесты на `x86_64` с образом API 30 `default` в программном режиме TCG и проверяет обе ABI-библиотеки.
 См. [Встроить в Android](../../how-to/embed-on-android/) для API и шагов сборки.
 
 ## Адаптеры Node.js

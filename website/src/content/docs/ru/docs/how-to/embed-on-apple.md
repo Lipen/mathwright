@@ -99,7 +99,7 @@ Mathwright никогда не откатывается к системному 
 `layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg(options:)`, `renderRgba(options:)` и `sceneToCommands(options:)`.
 `deserializeScene(_:)` читает postcard или JSON Scene через `mw_scene_deserialize`.
 Удобные методы `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX и отрисовывают его одним вызовом.
-Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` или nil для автоопределения.
+Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или nil для автоопределения.
 `inspect` и `measure` принимают флаг `display`.
 
 ## RGBA и помощник CGImage

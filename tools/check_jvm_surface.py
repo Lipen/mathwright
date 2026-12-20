@@ -11,11 +11,26 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "include/mathwright.h"
 ERROR_CODES = ROOT / "java/src/main/java/org/mathwright/ErrorCode.java"
 BINDINGS = ROOT / "java/src/main/java/org/mathwright/NativeBinding.java"
+LIMITS = ROOT / "java/src/main/java/org/mathwright/Limits.java"
+BUILD_GRADLE = ROOT / "java/build.gradle.kts"
 
 
 def strip_c_comments(text: str) -> str:
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//.*", "", text)
+
+
+def snake_to_camel(name: str) -> str:
+    parts = name.split("_")
+    return parts[0] + "".join(part.capitalize() for part in parts[1:])
+
+
+def header_limits_fields(clean: str) -> set[str]:
+    match = re.search(r"typedef struct mw_limits_t\s*\{(.*?)\}\s*mw_limits_t;", clean, flags=re.S)
+    if not match:
+        return set()
+    fields = re.findall(r"^\s*(?:size_t|uint64_t)\s+([a-z0-9_]+)\s*;", match.group(1), flags=re.M)
+    return {snake_to_camel(field) for field in fields if field != "struct_size"}
 
 
 def header_statuses(text: str) -> dict[str, int]:
@@ -30,9 +45,22 @@ def header_statuses(text: str) -> dict[str, int]:
 
 
 def java_error_codes(text: str) -> dict[str, int]:
+    clean = strip_c_comments(text)
     return {
         name: int(value)
-        for name, value in re.findall(r"^\s*([A-Z][A-Z0-9_]*)\((\d+)\s*,", text, flags=re.M)
+        for name, value in re.findall(r"^\s*([A-Z][A-Z0-9_]*)\((\d+)\s*,", clean, flags=re.M)
+    }
+
+
+def java_record_components(text: str) -> set[str]:
+    clean = strip_c_comments(text)
+    match = re.search(r"public record Limits\s*\((.*?)\)\s*\{", clean, flags=re.S)
+    if not match:
+        return set()
+    return {
+        component.strip().split()[-1]
+        for component in match.group(1).split(",")
+        if component.strip()
     }
 
 
@@ -64,13 +92,27 @@ def main() -> int:
             )
 
     expected_functions = header_functions(header)
-    actual_functions = java_symbols(BINDINGS.read_text(encoding="utf-8"))
+    actual_functions = java_symbols(strip_c_comments(BINDINGS.read_text(encoding="utf-8")))
     missing_functions = sorted(expected_functions - actual_functions)
     extra_functions = sorted(actual_functions - expected_functions)
     if missing_functions:
         problems.append(f"NativeBinding does not bind C functions: {', '.join(missing_functions)}")
     if extra_functions:
         problems.append(f"NativeBinding references missing C functions: {', '.join(extra_functions)}")
+
+    expected_fields = header_limits_fields(strip_c_comments(header))
+    actual_fields = java_record_components(LIMITS.read_text(encoding="utf-8"))
+    if expected_fields != actual_fields:
+        missing_fields = sorted(expected_fields - actual_fields)
+        extra_fields = sorted(actual_fields - expected_fields)
+        if missing_fields:
+            problems.append(f"Limits is missing C limit fields: {', '.join(missing_fields)}")
+        if extra_fields:
+            problems.append(f"Limits has unknown limit fields: {', '.join(extra_fields)}")
+
+    build_text = BUILD_GRADLE.read_text(encoding="utf-8")
+    if "MW_ABI_VERSION" not in build_text or "Mathwright-ABI-Version" not in build_text:
+        problems.append("java/build.gradle.kts must derive Mathwright-ABI-Version from MW_ABI_VERSION")
 
     if problems:
         print("\n".join(problems), file=sys.stderr)

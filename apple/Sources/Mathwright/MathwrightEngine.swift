@@ -19,8 +19,10 @@ public final class MathwrightEngine: @unchecked Sendable {
         raw.max_cache_entries = options.maxCacheEntries
         guard let created = mw_engine_create(&raw) else {
             let message = NativeSupport.lastErrorMessage()
+            let code: ErrorCode =
+                message.hasPrefix("internal error:") ? .internalError : .invalidArgument
             throw MathwrightError(
-                code: .invalidArgument,
+                code: code,
                 message: message.isEmpty ? "failed to create Mathwright engine" : message
             )
         }
@@ -74,7 +76,7 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
         return try withOpenHandle { handle in
             var id: UInt32 = 0
-            let status = try name.withCString { namePointer in
+            let status = try NativeSupport.withCString(name, label: "font name") { namePointer in
                 try data.withUnsafeBytes { raw -> mw_status in
                     guard let base = raw.bindMemory(to: UInt8.self).baseAddress else {
                         throw MathwrightError(code: .invalidArgument, message: "font data is empty")
@@ -340,7 +342,7 @@ public final class MathwrightEngine: @unchecked Sendable {
     ) throws -> OpaquePointer {
         var layoutOptions = NativeSupport.layoutOptions(options)
         var scene: OpaquePointer?
-        let status = tex.withCString { texPointer in
+        let status = try NativeSupport.withCString(tex, label: "tex") { texPointer in
             mw_engine_layout(handle, texPointer, &layoutOptions, &scene)
         }
         if !NativeSupport.isOK(status) {

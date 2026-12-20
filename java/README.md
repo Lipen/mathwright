@@ -23,6 +23,7 @@ cd java
 
 Pass `-Pmathwright.native.dir=/path/to/dir` when the native library is built outside `target/debug`.
 The tests cover version and capabilities, font registration, layout, parse/inspect/measure/validate, SVG, RGBA, Canvas commands, limits, errors, determinism and engine lifecycle.
+The JAR manifest includes the workspace version and the `Mathwright-ABI-Version` derived from `include/mathwright.h`.
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 
 ## Minimal usage

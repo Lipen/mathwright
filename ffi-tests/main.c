@@ -179,6 +179,8 @@ int main(int argc, char **argv) {
           "capabilities host");
     CHECK(memmem(capabilities, capabilities_len, "\"format\":\"omml\"", strlen("\"format\":\"omml\"")) != NULL,
           "capabilities omml input");
+    CHECK(memmem(capabilities, capabilities_len, "\"serialized_access\":true", strlen("\"serialized_access\":true")) != NULL,
+          "capabilities thread model");
     mw_buf_free(capabilities, capabilities_len);
 
     const char *tex_formula = "\\frac{a+b}{c}";
@@ -252,6 +254,39 @@ int main(int argc, char **argv) {
     CHECK(status == MW_ERR_RESOURCE_LIMIT, "input limit status");
     CHECK(limit_json == NULL, "limit failure leaves output null");
     CHECK(mw_engine_set_limits(engine, &limits) == MW_OK, "restore limits");
+
+    mw_limits_t output_tight = limits;
+    output_tight.max_output_bytes = 8;
+    CHECK(mw_engine_set_limits(engine, &output_tight) == MW_OK, "set output limit");
+    uint8_t *small_json = NULL;
+    size_t small_len = 0;
+    status = mw_engine_capabilities_json(engine, &small_json, &small_len);
+    CHECK(status == MW_ERR_RESOURCE_LIMIT, "output limit status");
+    CHECK(small_json == NULL, "output limit leaves pointer null");
+    CHECK(mw_engine_set_limits(engine, &limits) == MW_OK, "restore limits after output");
+
+    mw_limits_t raster_tight = limits;
+    raster_tight.max_pixels = 1;
+    CHECK(mw_engine_set_limits(engine, &raster_tight) == MW_OK, "set raster limit");
+    mw_scene_t *limited_scene = NULL;
+    status = mw_engine_layout(engine, tex_formula, NULL, &limited_scene);
+    CHECK(status == MW_OK && limited_scene != NULL, "layout under raster limit");
+    mw_render_options_t render_opts = {0};
+    render_opts.struct_size = sizeof(render_opts);
+    render_opts.px_per_em = 24.0;
+    render_opts.rgba_color = 0x000000FFu;
+    uint8_t *limited_bytes = NULL;
+    uint32_t limited_width = 0;
+    uint32_t limited_height = 0;
+    status = mw_render_rgba(
+        limited_scene, &render_opts, &limited_bytes, &limited_width, &limited_height);
+    CHECK(status == MW_ERR_RESOURCE_LIMIT, "raster limit status");
+    CHECK(limited_bytes == NULL, "raster limit leaves pointer null");
+    status = mw_render_rgba(scene, &render_opts, &limited_bytes, &limited_width, &limited_height);
+    CHECK(status == MW_OK && limited_bytes != NULL, "scene snapshot keeps previous limits");
+    mw_buf_free(limited_bytes, (size_t)limited_width * (size_t)limited_height * 4);
+    mw_scene_destroy(limited_scene);
+    CHECK(mw_engine_set_limits(engine, &limits) == MW_OK, "restore limits after raster");
 
     mw_scene_destroy(decoded_binary);
     mw_scene_destroy(decoded);

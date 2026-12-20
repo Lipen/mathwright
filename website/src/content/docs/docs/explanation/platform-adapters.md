@@ -21,7 +21,7 @@ Implementations may differ when a shared build would be lossy, heavy or awkward 
 | OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | cross build, symbol check, HAR |
 | JVM | Java 22+ FFM over C ABI | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | Linux x64, macOS arm64, Windows x64 JVM smoke |
 | Apple | Swift package over C ABI with XCFramework | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | macOS arm64 and x86_64 Swift tests, iOS device and simulator builds |
-| Android | JNI over C ABI and AAR | shipped | SVG, RGBA, Canvas commands, Scene, JSON parse, inspect, measure and validate | unit tests, AAR checks, emulator smoke on arm64-v8a and x86_64 |
+| Android | JNI over C ABI and AAR | shipped | SVG, RGBA, Canvas commands, Scene, JSON parse, inspect, measure and validate | unit tests, AAR checks, emulator smoke on x86_64 |
 | GPU | Consumer of Scene or Canvas commands | research | Host GPU canvas | prototype first |
 | no_std and MCU | Lightweight Scene player | research | Baked glyphs and Scene commands | prototype first |
 
@@ -83,13 +83,14 @@ See [Embed on Apple](../../how-to/embed-on-apple/) for API examples, build steps
 
 The Android host lives in `android/` and packages an AAR with Kotlin/Java API package `org.mathwright.android`.
 The JNI exports live in `crates/mathwright-ffi` behind the `jni` feature, so `unsafe` stays inside the existing allowed FFI crate and C ABI symbols remain unchanged.
-The AAR first wave supports `arm64-v8a` and `x86_64` and contains classes, JNI libraries, manifest, README, licenses and version metadata.
-The build reads the AAR version from the workspace `Cargo.toml` and cross-compiles with the pinned Android NDK and the shared `Cargo.lock`.
+The AAR first wave supports `arm64-v8a` and `x86_64` and contains classes, JNI libraries, manifest, README, licenses, consumer ProGuard rules and version metadata.
+The build reads the AAR version and ABI version from the workspace `Cargo.toml` and generated C header, and cross-compiles with the pinned Android NDK and the shared `Cargo.lock`.
+Native Android libraries are linked with 16 KB page alignment for Android 15+ devices, and the AAR checker verifies the ELF `PT_LOAD` alignment.
 The API exposes `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` and `BitmapHelper`.
 `RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order.
 `capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
 PDF, PNG and MathML output are not part of the C ABI and therefore not claimed by the Android host.
-The CI job builds the AAR, runs host JVM unit tests and instrumented emulator smoke on `x86_64` and checks both ABI libraries.
+The CI job builds the AAR, runs host JVM unit tests and instrumented emulator smoke on `x86_64` using API 30 `default` images in software TCG mode, and checks both ABI libraries.
 See [Embed on Android](../../how-to/embed-on-android/) for the API and build steps.
 
 ## Node.js adapters

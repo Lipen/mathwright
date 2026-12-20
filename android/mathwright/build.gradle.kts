@@ -16,6 +16,11 @@ val mathwrightVersion = Regex("(?m)^version\\s*=\\s*\"([^\"]+)\"")
     ?: error("Cannot read workspace version from ${File(repoRoot, "Cargo.toml").absolutePath}")
 val minSdkVersion = 24
 val ndkVersionString = "27.3.13750724"
+val abiVersion = Regex("""(?m)^#define\s+MW_ABI_VERSION\s+(\d+)""")
+    .find(File(repoRoot, "include/mathwright.h").readText())
+    ?.groupValues
+    ?.get(1)
+    ?: error("Cannot read MW_ABI_VERSION from include/mathwright.h")
 val abiTargets = listOf(
     "arm64-v8a" to "aarch64-linux-android",
     "x86_64" to "x86_64-linux-android",
@@ -85,6 +90,10 @@ for ((abi, target) in abiTargets) {
         }
         val targetEnv = target.uppercase(Locale.ROOT).replace('-', '_')
         environment("CARGO_TARGET_${targetEnv}_LINKER", clang.absolutePath)
+        environment(
+            "CARGO_TARGET_${targetEnv}_RUSTFLAGS",
+            "-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384",
+        )
         environment("CC_$target", clang.absolutePath)
         environment("AR_$target", File(clang.parentFile, "llvm-ar").absolutePath)
         environment("RANLIB_$target", File(clang.parentFile, "llvm-ranlib").absolutePath)
@@ -122,6 +131,7 @@ android {
     defaultConfig {
         minSdk = minSdkVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     compileOptions {
@@ -214,7 +224,7 @@ val finalizeAar = tasks.register("finalizeAar") {
             addFile("LICENSE-APACHE", File(repoRoot, "LICENSE-APACHE"))
             output.putNextEntry(ZipEntry("META-INF/mathwright-version.properties"))
             output.write(
-                "version=$mathwrightVersion\nabiVersion=1\nabis=${abiNames.joinToString(",")}\n".toByteArray(),
+                "version=$mathwrightVersion\nabiVersion=$abiVersion\nabis=${abiNames.joinToString(",")}\n".toByteArray(),
             )
             output.closeEntry()
         }

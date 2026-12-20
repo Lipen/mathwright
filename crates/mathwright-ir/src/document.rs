@@ -201,13 +201,44 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
                 ));
             }
         }
+        NodeKind::Fenced {
+            left,
+            right,
+            middle,
+            ..
+        } => {
+            for spec in std::iter::once(left)
+                .chain(std::iter::once(right))
+                .chain(middle.iter().map(|part| &part.delimiter))
+            {
+                match spec.size {
+                    crate::node::DelimiterSize::Auto => {}
+                    crate::node::DelimiterSize::Fixed(scale)
+                    | crate::node::DelimiterSize::Relative(scale) => {
+                        if !(scale.is_finite() && scale > 0.0 && scale <= 8.0) {
+                            return Err(IrError::new(
+                                "fenced delimiter scale must be finite and in (0, 8]",
+                            ));
+                        }
+                    }
+                }
+            }
+        }
         NodeKind::Strike {
+            kind,
+            inverted,
+            cross,
             length_percent,
             length_em,
             angle,
             stroke_width,
             ..
         } => {
+            if *kind != crate::node::StrikeKind::Single && (*inverted || *cross) {
+                return Err(IrError::new(
+                    "strike kind conflicts with inverted or cross options",
+                ));
+            }
             if let Some(percent) = length_percent
                 && !(percent.is_finite() && *percent >= 0.0)
             {
@@ -254,10 +285,11 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
                     )));
                 }
             }
-            if let Some(boundary) = augment
-                && *boundary == 0
-            {
-                return Err(IrError::new("augmentation boundary must be positive"));
+            if let Some(boundary) = augment {
+                let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
+                if *boundary == 0 || *boundary as usize > columns {
+                    return Err(IrError::new("augmentation boundary must be in 1..=columns"));
+                }
             }
             if matches!(kind, GridKind::AlignedAt { columns: 0 }) {
                 return Err(IrError::new("alignedat columns must be positive"));

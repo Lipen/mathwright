@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "include/mathwright.h"
 SWIFT_SOURCES = ROOT / "apple/Sources/Mathwright"
 ERROR_CODES = SWIFT_SOURCES / "ErrorCode.swift"
+LIMITS_SWIFT = SWIFT_SOURCES / "Limits.swift"
 MODULE_MAP = ROOT / "apple/Support/module.modulemap"
 PACKAGE_SWIFT = ROOT / "apple/Package.swift"
 
@@ -18,6 +19,29 @@ PACKAGE_SWIFT = ROOT / "apple/Package.swift"
 def strip_c_comments(text: str) -> str:
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return re.sub(r"//.*", "", text)
+
+
+def strip_swift_code(text: str) -> str:
+    text = strip_c_comments(text)
+    return re.sub(r'"(?:\\.|[^"\\])*"', '""', text)
+
+
+def snake_to_camel(name: str) -> str:
+    parts = name.split("_")
+    return parts[0] + "".join(part.capitalize() for part in parts[1:])
+
+
+def header_limits_fields(clean: str) -> set[str]:
+    match = re.search(r"typedef struct mw_limits_t\s*\{(.*?)\}\s*mw_limits_t;", clean, flags=re.S)
+    if not match:
+        return set()
+    fields = re.findall(r"^\s*(?:size_t|uint64_t)\s+([a-z0-9_]+)\s*;", match.group(1), flags=re.M)
+    return {snake_to_camel(field) for field in fields if field != "struct_size"}
+
+
+def swift_limits_fields(text: str) -> set[str]:
+    clean = strip_c_comments(text)
+    return set(re.findall(r"^\s*public\s+var\s+([A-Za-z0-9_]+)\s*:", clean, flags=re.M))
 
 
 def header_statuses(clean: str) -> dict[str, int]:
@@ -48,7 +72,9 @@ def main() -> int:
     swift_files = sorted(SWIFT_SOURCES.rglob("*.swift"))
     if not swift_files:
         problems.append("no Swift sources found under apple/Sources/Mathwright")
-    swift_text = "\n".join(path.read_text(encoding="utf-8") for path in swift_files)
+    swift_text = "\n".join(
+        strip_swift_code(path.read_text(encoding="utf-8")) for path in swift_files
+    )
     for path in swift_files:
         if re.search(r"^\s*import\s+UIKit\b", path.read_text(encoding="utf-8"), flags=re.M):
             problems.append(f"{path.relative_to(ROOT)} imports UIKit in the core package")
@@ -58,7 +84,7 @@ def main() -> int:
         name: int(value)
         for name, value in re.findall(
             r"^\s*case\s+([A-Za-z][A-Za-z0-9_]*)\s*=\s*(\d+)",
-            ERROR_CODES.read_text(encoding="utf-8"),
+            strip_c_comments(ERROR_CODES.read_text(encoding="utf-8")),
             flags=re.M,
         )
     }
@@ -81,6 +107,16 @@ def main() -> int:
         problems.append(f"Swift host does not call C functions: {', '.join(missing_functions)}")
     if extra_idents:
         problems.append(f"Swift host references unknown C identifiers: {', '.join(extra_idents)}")
+
+    expected_fields = header_limits_fields(clean_header)
+    actual_fields = swift_limits_fields(LIMITS_SWIFT.read_text(encoding="utf-8"))
+    if expected_fields != actual_fields:
+        missing_fields = sorted(expected_fields - actual_fields)
+        extra_fields = sorted(actual_fields - expected_fields)
+        if missing_fields:
+            problems.append(f"Limits is missing C limit fields: {', '.join(missing_fields)}")
+        if extra_fields:
+            problems.append(f"Limits has unknown limit fields: {', '.join(extra_fields)}")
 
     module_map = MODULE_MAP.read_text(encoding="utf-8") if MODULE_MAP.is_file() else ""
     if "module CMathwrightFFI" not in module_map or 'header "mathwright.h"' not in module_map:

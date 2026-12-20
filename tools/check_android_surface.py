@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "include/mathwright.h"
 JAVA_ROOT = ROOT / "android/mathwright/src/main/java/org/mathwright/android"
 ERROR_CODES = JAVA_ROOT / "ErrorCode.java"
+LIMITS_JAVA = JAVA_ROOT / "Limits.java"
 NATIVE_BRIDGE = JAVA_ROOT / "NativeBridge.java"
 JNI_EXPORTS = ROOT / "crates/mathwright-ffi/src/android_jni.rs"
 
@@ -25,6 +26,36 @@ def strip_c_comments(text: str) -> str:
     return re.sub(r"//.*", "", text)
 
 
+def strip_rust_code(text: str) -> str:
+    text = strip_c_comments(text)
+    return re.sub(r'"(?:\\.|[^"\\])*"', '""', text)
+
+
+def snake_to_camel(name: str) -> str:
+    parts = name.split("_")
+    return parts[0] + "".join(part.capitalize() for part in parts[1:])
+
+
+def header_limits_fields(clean: str) -> set[str]:
+    match = re.search(r"typedef struct mw_limits_t\s*\{(.*?)\}\s*mw_limits_t;", clean, flags=re.S)
+    if not match:
+        return set()
+    fields = re.findall(r"^\s*(?:size_t|uint64_t)\s+([a-z0-9_]+)\s*;", match.group(1), flags=re.M)
+    return {snake_to_camel(field) for field in fields if field != "struct_size"}
+
+
+def java_record_components(text: str) -> set[str]:
+    clean = strip_c_comments(text)
+    match = re.search(r"public record Limits\s*\((.*?)\)\s*\{", clean, flags=re.S)
+    if not match:
+        return set()
+    return {
+        component.strip().split()[-1]
+        for component in match.group(1).split(",")
+        if component.strip()
+    }
+
+
 def header_statuses(text: str) -> dict[str, int]:
     clean = strip_c_comments(text)
     statuses: dict[str, int] = {}
@@ -37,10 +68,11 @@ def header_statuses(text: str) -> dict[str, int]:
 
 
 def java_error_codes(text: str) -> dict[str, int]:
+    clean = strip_c_comments(text)
     return {
         name: int(value)
         for name, value in re.findall(
-            r"^\s*([A-Z][A-Z0-9_]*)\((\d+)\s*,", text, flags=re.M
+            r"^\s*([A-Z][A-Z0-9_]*)\((\d+)\s*,", clean, flags=re.M
         )
     }
 
@@ -99,7 +131,8 @@ def main() -> int:
 
     abi_version = header_abi_version(header)
     bridge_text = NATIVE_BRIDGE.read_text(encoding="utf-8")
-    java_abi_match = re.search(r"EXPECTED_ABI_VERSION\s*=\s*(\d+)", bridge_text)
+    clean_bridge = strip_c_comments(bridge_text)
+    java_abi_match = re.search(r"EXPECTED_ABI_VERSION\s*=\s*(\d+)", clean_bridge)
     if abi_version is not None:
         if not java_abi_match:
             problems.append("NativeBridge.EXPECTED_ABI_VERSION is missing")
@@ -109,8 +142,9 @@ def main() -> int:
                 f"header MW_ABI_VERSION = {abi_version}"
             )
 
-    declared = native_methods(bridge_text)
-    exported = jni_exported_methods(JNI_EXPORTS.read_text(encoding="utf-8"))
+    declared = native_methods(clean_bridge)
+    clean_jni = strip_rust_code(JNI_EXPORTS.read_text(encoding="utf-8"))
+    exported = jni_exported_methods(clean_jni)
     missing_exports = sorted(declared - exported)
     extra_exports = sorted(exported - declared)
     if missing_exports:
@@ -118,8 +152,18 @@ def main() -> int:
     if extra_exports:
         problems.append(f"JNI exports have unknown methods: {', '.join(extra_exports)}")
 
+    expected_fields = header_limits_fields(strip_c_comments(header))
+    actual_fields = java_record_components(LIMITS_JAVA.read_text(encoding="utf-8"))
+    if expected_fields != actual_fields:
+        missing_fields = sorted(expected_fields - actual_fields)
+        extra_fields = sorted(actual_fields - expected_fields)
+        if missing_fields:
+            problems.append(f"Limits is missing C limit fields: {', '.join(missing_fields)}")
+        if extra_fields:
+            problems.append(f"Limits has unknown limit fields: {', '.join(extra_fields)}")
+
     expected_functions = header_functions(header) - SHARED_HELPER_FUNCTIONS
-    calls = jni_c_calls(JNI_EXPORTS.read_text(encoding="utf-8"))
+    calls = jni_c_calls(clean_jni)
     missing_calls = sorted(expected_functions - calls)
     unexpected_calls = sorted(calls - header_functions(header))
     if missing_calls:

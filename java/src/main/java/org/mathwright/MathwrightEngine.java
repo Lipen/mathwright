@@ -25,7 +25,10 @@ public final class MathwrightEngine implements AutoCloseable {
         if (NativeBinding.isNull(created)) {
             String message = loaded.lastError();
             loaded.release();
-            throw new MathwrightException(ErrorCode.INVALID_ARGUMENT, message);
+            ErrorCode code = message.startsWith("internal error:")
+                    ? ErrorCode.INTERNAL
+                    : ErrorCode.INVALID_ARGUMENT;
+            throw new MathwrightException(code, message);
         }
         this.binding = loaded;
         this.handle = created;

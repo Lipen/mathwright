@@ -115,6 +115,7 @@ public final class SmokeTests {
                     check(capabilities.contains("\"host\":\"c-abi\""), "capabilities host");
                     check(capabilities.contains("\"limits\""), "capabilities limits");
                     check(capabilities.contains("\"outputs\""), "capabilities outputs");
+                    check(capabilities.contains("\"serialized_access\":true"), "capabilities thread model");
                 }
                 try (MathwrightEngine engine = new MathwrightEngine(new EngineOptions(17))) {
                     equal(engine.limits().maxCacheEntries(), 17L, "configured cache limit");
@@ -239,6 +240,33 @@ public final class SmokeTests {
                                 "input limit");
                     } finally {
                         engine.setLimits(original);
+                    }
+                    Limits outputTight = original.withMaxOutputBytes(8);
+                    engine.setLimits(outputTight);
+                    try {
+                        expectMathwright(
+                                ErrorCode.RESOURCE_LIMIT,
+                                () -> engine.parse("tex", "x"),
+                                "output limit");
+                    } finally {
+                        engine.setLimits(original);
+                    }
+                    engine.setLimits(original.withMaxPixels(1));
+                    try {
+                        try (MathwrightScene scene = engine.layout("\\frac{a+b}{c}", LayoutOptions.DISPLAY)) {
+                            expectMathwright(
+                                    ErrorCode.RESOURCE_LIMIT,
+                                    () -> scene.renderRgba(new RgbaOptions(24.0, 0x000000FF)),
+                                    "raster limit");
+                        }
+                    } finally {
+                        engine.setLimits(original);
+                    }
+                    try {
+                        engine.layout("x\0y", LayoutOptions.DEFAULT);
+                        throw new AssertionError("NUL in TeX input should be rejected");
+                    } catch (IllegalArgumentException expected) {
+                        check(expected.getMessage().contains("NUL"), "NUL rejection message");
                     }
                     expectMathwright(
                             ErrorCode.UNSUPPORTED,

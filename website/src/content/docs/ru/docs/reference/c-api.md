@@ -48,6 +48,8 @@ C API живёт в `crates/mathwright-ffi` и объявлен в сгенер�
 `abi_version = 0` принимает текущую версию ABI.
 `mw_engine_options_t.max_cache_entries = 0` оставляет размер кэша по умолчанию, а каждое поле `mw_limits_t` является буквальным лимитом, поэтому ноль запрещает соответствующую работу.
 `mw_engine_get_limits` записывает только поля в пределах `struct_size` вызывающего, а `mw_engine_set_limits` сохраняет текущие значения для полей за пределами переданного `struct_size`.
+Scene сохраняет снимок лимитов движка при вёрстке или десериализации; JSON, сериализованная Scene, команды Canvas и SVG соблюдают `max_output_bytes`, а `mw_render_rgba` дополнительно соблюдает из снимка `max_dimension_px`, `max_pixels` и `max_font_size_px`.
+Документ возможностей C ABI сообщает хост `c-abi` с `thread_model.serialized_access = true`, потому что одна ручка движка сериализует вызовы внутренним мьютексом.
 
 ## Функции
 

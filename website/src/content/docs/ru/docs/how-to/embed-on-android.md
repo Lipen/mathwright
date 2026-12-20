@@ -84,7 +84,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка.
 `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
 `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
-`parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` или `auto`.
+`parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`.
 К публичным типам также относятся `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
 
 ## Шрифты и конвертация Bitmap
@@ -123,6 +123,6 @@ engine.clearCache();
 Локальные unit-тесты JVM покрывают capabilities, шрифты, вёрстку, сериализацию и жизненный цикл Scene, parse/inspect/measure/validate, SVG, RGBA, команды Canvas, лимиты, управление кэшем, неверные ручки, некорректный UTF-8, неподдерживаемые команды, отсутствующие глифы, несколько движков и детерминизм.
 Для этих тестов собирается host-библиотека JNI командой `cargo build --locked -p mathwright-ffi --features jni`.
 Инструментальные тесты на эмуляторе Android покрывают загрузку AAR и нативной библиотеки, шрифты из байтов, `AssetManager` и файлов, порядок каналов Bitmap, отсутствие сетевого разрешения, жизненный цикл, ошибки и детерминированные результаты.
-CI запускает unit-тесты, сборку release AAR, проверки AAR и поверхности, сборку демо и эмуляционные smoke-тесты на `x86_64`. Обе библиотеки `arm64-v8a` и `x86_64` кросс-собираются и проверяются внутри AAR, а эмуляционный smoke проверяет Java API, загрузку JNI и каналы Bitmap от начала до конца.
+CI запускает unit-тесты, сборку release AAR, проверки AAR и поверхности, сборку демо и эмуляционные smoke-тесты на `x86_64` с образом API 30 `default` в программном режиме TCG, потому что стандартные hosted Linux runners не предоставляют `/dev/kvm`. Обе библиотеки `arm64-v8a` и `x86_64` кросс-собираются, линкуются с выравниванием страниц 16 КБ и проверяются внутри AAR, а эмуляционный smoke проверяет Java API, загрузку JNI и каналы Bitmap от начала до конца.
 
 См. [Справочник по C API](../../reference/c-api/) и [Платформенные адаптеры](../../explanation/platform-adapters/) для общего контракта.

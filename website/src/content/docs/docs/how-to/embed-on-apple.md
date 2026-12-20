@@ -99,7 +99,7 @@ A missing glyph fails with `ErrorCode.missingGlyph`.
 `layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`.
 `deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
 Convenience methods `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX and render it in one call.
-The format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` or a nil format for auto-detection.
+The format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or a nil format for auto-detection.
 `inspect` and `measure` accept a `display` flag.
 
 ## RGBA and CGImage helper

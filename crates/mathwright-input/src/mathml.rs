@@ -682,6 +682,7 @@ impl Converter {
             "msqrt" => self.convert_msqrt(element, path),
             "mroot" => self.convert_mroot(element, path),
             "msup" | "msub" | "msubsup" => self.convert_scripts(element, path),
+            "mmultiscripts" => self.convert_mmultiscripts(element, path),
             "munder" | "mover" | "munderover" => self.convert_under_over(element, path),
             "mtable" => self.convert_table(element, path),
             "semantics" => self.convert_semantics(element, path),
@@ -1020,12 +1021,11 @@ impl Converter {
                 );
             }
         }
-        let mut align: Option<Alignment> = None;
-        for attr in ["numalign", "denalign"] {
+        let parse_align = |attr: &str| -> Result<Option<Alignment>, InputError> {
             let Some(value) = element.attr(attr) else {
-                continue;
+                return Ok(None);
             };
-            let parsed = match value.trim() {
+            Ok(Some(match value.trim() {
                 "left" => Alignment::Left,
                 "center" => Alignment::Center,
                 "right" => Alignment::Right,
@@ -1037,22 +1037,33 @@ impl Converter {
                     .with_span(element.span)
                     .with_path(format!("{path}/@{attr}")));
                 }
-            };
-            match align {
-                None => align = Some(parsed),
-                Some(existing) if existing != parsed => {
-                    let span = element.span;
-                    self.loss(
-                        LossKind::DroppedAttribute,
-                        "dropped_attribute",
-                        format!("mismatched {attr} on <mfrac> is not represented in Math IR"),
-                        span,
-                        &format!("{path}/@{attr}"),
-                    );
-                }
-                Some(_) => {}
+            }))
+        };
+        let numalign = parse_align("numalign")?;
+        let denalign = parse_align("denalign")?;
+        let align = match (numalign, denalign) {
+            (Some(num), Some(den)) if num == den => Some(num),
+            (Some(_), Some(_)) | (Some(_), None) | (None, Some(_)) => {
+                let span = element.span;
+                let attr = if numalign.is_some() && denalign.is_some() {
+                    "denalign"
+                } else if numalign.is_some() {
+                    "numalign"
+                } else {
+                    "denalign"
+                };
+                self.loss(
+                    LossKind::DroppedAttribute,
+                    "dropped_attribute",
+                    "fraction alignment requires matching numalign and denalign values",
+                    span,
+                    &format!("{path}/@{attr}"),
+                );
+                None
             }
-        }
+            (None, None) => None,
+        };
+        let display = parse_bool_attr(element, "displaystyle", path)?;
         let mut node = self.node(
             NodeKind::Fraction {
                 numerator: Box::new(numerator),
@@ -1061,14 +1072,29 @@ impl Converter {
                 thickness,
                 left: None,
                 right: None,
-                forced_display: None,
+                forced_display: display,
             },
             element.span,
         );
         if let Some(align) = align {
             node.presentation.align = Some(align);
         }
-        self.apply_size_mode(node, element, path)
+        if element.attr("scriptlevel").is_some() {
+            let script_level = parse_script_level(
+                element.attr("scriptlevel").unwrap_or("0"),
+                &format!("{path}/@scriptlevel"),
+            )?;
+            node = self.node(
+                NodeKind::SizeMode {
+                    body: Box::new(node),
+                    display: display.unwrap_or(false),
+                    script_level,
+                    cramped: false,
+                },
+                element.span,
+            );
+        }
+        Ok(node)
     }
 
     fn apply_size_mode(
@@ -1149,6 +1175,111 @@ impl Converter {
                 superscript,
                 subscript,
                 limits: LimitsPlacement::Auto,
+            },
+            element.span,
+        ))
+    }
+
+    fn convert_mmultiscripts(
+        &mut self,
+        element: &Element,
+        path: &str,
+    ) -> Result<IrNode, InputError> {
+        self.check_attrs(element, &[], path)?;
+        let mut children = Vec::new();
+        for (index, child) in element.children.iter().enumerate() {
+            match child {
+                XmlNode::Text { text, .. } if text.trim().is_empty() => {}
+                XmlNode::Text { text, .. } => {
+                    return Err(InputError::new(
+                        "mathml_invalid_content",
+                        format!("unexpected text {text:?} inside <mmultiscripts>"),
+                    )
+                    .with_span(child_span(child))
+                    .with_path(format!("{path}/text({index})")));
+                }
+                XmlNode::Element(child) => children.push((index, child)),
+            }
+        }
+        let Some((base_index, base_element)) = children.first().cloned() else {
+            return Err(InputError::new(
+                "mathml_invalid_content",
+                "<mmultiscripts> requires a base expression",
+            )
+            .with_span(element.span)
+            .with_path(path));
+        };
+        let base = self.convert_element(
+            base_element,
+            &format!("{path}/{}({base_index})", base_element.name),
+        )?;
+        let mut post = Vec::new();
+        let mut pre = Vec::new();
+        let mut seen_marker = false;
+        for (index, child) in children.into_iter().skip(1) {
+            let child_path = format!("{path}/{}({index})", child.name);
+            if child.name == "mprescripts" {
+                self.check_attrs(child, &[], &child_path)?;
+                if seen_marker {
+                    return Err(InputError::new(
+                        "mathml_invalid_content",
+                        "<mmultiscripts> allows one <mprescripts/> marker",
+                    )
+                    .with_span(child.span)
+                    .with_path(child_path));
+                }
+                seen_marker = true;
+                continue;
+            }
+            let empty = child.name == "none"
+                || (child.name == "mrow"
+                    && child.children.iter().all(|nested| {
+                        matches!(nested, XmlNode::Text { text, .. } if text.trim().is_empty())
+                    }));
+            let slot = if empty {
+                self.check_attrs(child, &[], &child_path)?;
+                None
+            } else {
+                Some(self.convert_element(child, &child_path)?)
+            };
+            if seen_marker {
+                pre.push(slot);
+            } else {
+                post.push(slot);
+            }
+        }
+        if post.len() % 2 != 0 || pre.len() % 2 != 0 {
+            return Err(InputError::new(
+                "mathml_invalid_content",
+                "<mmultiscripts> requires subscript/superscript pairs",
+            )
+            .with_span(element.span)
+            .with_path(path));
+        }
+        if post.len() > 2 || pre.len() > 2 {
+            return Err(InputError::new(
+                "mathml_unsupported",
+                "<mmultiscripts> supports one postscript pair and one prescript pair",
+            )
+            .with_span(element.span)
+            .with_path(path));
+        }
+        let post_sub = post.first_mut().and_then(Option::take).map(Box::new);
+        let post_sup = post.get_mut(1).and_then(Option::take).map(Box::new);
+        let pre_sub = pre.first_mut().and_then(Option::take).map(Box::new);
+        let pre_sup = pre.get_mut(1).and_then(Option::take).map(Box::new);
+        if post_sub.is_none() && post_sup.is_none() && pre_sub.is_none() && pre_sup.is_none() {
+            return Ok(base);
+        }
+        Ok(self.node(
+            NodeKind::Attach {
+                base: Box::new(base),
+                top: None,
+                bottom: None,
+                top_left: pre_sup,
+                bottom_left: pre_sub,
+                top_right: post_sup,
+                bottom_right: post_sub,
             },
             element.span,
         ))
@@ -1569,8 +1700,55 @@ impl Converter {
     fn convert_menclose(&mut self, element: &Element, path: &str) -> Result<IrNode, InputError> {
         self.check_attrs(element, &["notation"], path)?;
         let body = self.convert_single_or_row(element, path)?;
-        match element.attr("notation").unwrap_or("box") {
-            "box" => Ok(self.node(
+        let notation = element.attr("notation").unwrap_or("box");
+        let mut boxed = false;
+        let mut up = false;
+        let mut down = false;
+        for token in notation.split_whitespace() {
+            match token {
+                "box" => boxed = true,
+                "updiagonalstrike" => up = true,
+                "downdiagonalstrike" => down = true,
+                "updowndiagonalstrike" => {
+                    up = true;
+                    down = true;
+                }
+                other => {
+                    return Err(InputError::new(
+                        "mathml_unknown_notation",
+                        format!("unknown menclose notation {other:?}"),
+                    )
+                    .with_span(element.span)
+                    .with_path(format!("{path}/@notation")));
+                }
+            }
+        }
+        let kind = match (up, down) {
+            (true, true) => Some(mathwright_ir::StrikeKind::Cross),
+            (true, false) => Some(mathwright_ir::StrikeKind::Reverse),
+            (false, true) => Some(mathwright_ir::StrikeKind::Single),
+            (false, false) => None,
+        };
+        let body = if let Some(kind) = kind {
+            self.node(
+                NodeKind::Strike {
+                    body: Box::new(body),
+                    kind,
+                    length_percent: None,
+                    length_em: None,
+                    inverted: false,
+                    cross: false,
+                    angle: None,
+                    stroke_width: None,
+                    stroke_color: None,
+                },
+                element.span,
+            )
+        } else {
+            body
+        };
+        if boxed || kind.is_none() {
+            Ok(self.node(
                 NodeKind::Frame {
                     body: Box::new(body),
                     background: None,
@@ -1578,34 +1756,9 @@ impl Converter {
                     border: true,
                 },
                 element.span,
-            )),
-            "updiagonalstrike" | "downdiagonalstrike" | "updowndiagonalstrike" => {
-                let kind = match element.attr("notation") {
-                    Some("downdiagonalstrike") => mathwright_ir::StrikeKind::Reverse,
-                    Some("updowndiagonalstrike") => mathwright_ir::StrikeKind::Cross,
-                    _ => mathwright_ir::StrikeKind::Single,
-                };
-                Ok(self.node(
-                    NodeKind::Strike {
-                        body: Box::new(body),
-                        kind,
-                        length_percent: None,
-                        length_em: None,
-                        inverted: false,
-                        cross: false,
-                        angle: None,
-                        stroke_width: None,
-                        stroke_color: None,
-                    },
-                    element.span,
-                ))
-            }
-            other => Err(InputError::new(
-                "mathml_unknown_notation",
-                format!("unknown menclose notation {other:?}"),
-            )
-            .with_span(element.span)
-            .with_path(format!("{path}/@notation"))),
+            ))
+        } else {
+            Ok(body)
         }
     }
 
@@ -1718,7 +1871,7 @@ impl Converter {
             .enumerate()
         {
             if let XmlNode::Element(child) = child {
-                if is_fence(child)
+                if is_middle_fence(child)
                     && let Some(glyph) = child.text_content()?.trim().chars().next()
                     && child.text_content()?.trim().chars().count() == 1
                 {
@@ -1882,6 +2035,12 @@ fn child_span(child: &XmlNode) -> SourceSpan {
 fn is_fence(element: &Element) -> bool {
     element.name == "mo"
         && (element.attr("fence") == Some("true") || element.attr("stretchy") == Some("true"))
+}
+
+fn is_middle_fence(element: &Element) -> bool {
+    element.name == "mo"
+        && element.attr("fence") == Some("true")
+        && element.attr("stretchy") == Some("true")
 }
 
 fn parse_bool_attr(element: &Element, name: &str, path: &str) -> Result<Option<bool>, InputError> {

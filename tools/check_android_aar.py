@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 AAR_DIR = ROOT / "android/mathwright/build/outputs/aar"
 CARGO_TOML = ROOT / "Cargo.toml"
+HEADER = ROOT / "include/mathwright.h"
 
 EXPECTED_ABIS = {"arm64-v8a": 183, "x86_64": 62}
 EXPECTED_CLASSES = {
@@ -51,6 +52,32 @@ def workspace_version() -> str:
     return match.group(1)
 
 
+def header_abi_version() -> str:
+    text = HEADER.read_text(encoding="utf-8")
+    match = re.search(r"(?m)^#define\s+MW_ABI_VERSION\s+(\d+)", text)
+    if not match:
+        raise SystemExit("Cannot read MW_ABI_VERSION from include/mathwright.h")
+    return match.group(1)
+
+
+def elf_load_alignments(payload: bytes) -> list[int]:
+    if len(payload) < 64 or payload[4] != 2 or payload[5] != 1:
+        return []
+    phoff = int.from_bytes(payload[32:40], "little")
+    phentsize = int.from_bytes(payload[54:56], "little")
+    phnum = int.from_bytes(payload[56:58], "little")
+    if phentsize < 56:
+        return []
+    alignments: list[int] = []
+    for index in range(phnum):
+        offset = phoff + index * phentsize
+        if offset + 56 > len(payload):
+            break
+        if int.from_bytes(payload[offset : offset + 4], "little") == 1:
+            alignments.append(int.from_bytes(payload[offset + 48 : offset + 56], "little"))
+    return alignments
+
+
 def find_aar(args: list[str]) -> Path:
     if args:
         return Path(args[0])
@@ -66,6 +93,7 @@ def main() -> int:
         print(f"AAR not found: {aar}", file=sys.stderr)
         return 1
     version = workspace_version()
+    abi_version = header_abi_version()
     problems: list[str] = []
 
     with zipfile.ZipFile(aar) as archive:
@@ -110,8 +138,10 @@ def main() -> int:
             problems.append(
                 f"AAR metadata version = {metadata.get('version')}, workspace version = {version}"
             )
-        if metadata.get("abiVersion") != "1":
-            problems.append(f"AAR metadata abiVersion = {metadata.get('abiVersion')}, expected 1")
+        if metadata.get("abiVersion") != abi_version:
+            problems.append(
+                f"AAR metadata abiVersion = {metadata.get('abiVersion')}, expected {abi_version}"
+            )
         expected_abis = ",".join(EXPECTED_ABIS)
         if metadata.get("abis") != expected_abis:
             problems.append(
@@ -139,6 +169,14 @@ def main() -> int:
             for symbol in sorted(EXPECTED_SYMBOLS):
                 if symbol.encode("ascii") not in payload:
                     problems.append(f"jni/{abi}/libmathwright_ffi.so is missing symbol {symbol}")
+            alignments = elf_load_alignments(payload)
+            if not alignments:
+                problems.append(f"jni/{abi}/libmathwright_ffi.so has no PT_LOAD segments")
+            elif any(alignment < 0x4000 for alignment in alignments):
+                problems.append(
+                    f"jni/{abi}/libmathwright_ffi.so is not aligned for 16 KB pages: "
+                    f"{[hex(alignment) for alignment in alignments]}"
+                )
 
         size = aar.stat().st_size
         total_classes = len(class_names)

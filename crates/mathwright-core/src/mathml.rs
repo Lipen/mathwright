@@ -314,14 +314,14 @@ impl Writer {
                 cross,
                 ..
             } => {
-                let notation = if *cross {
+                let both = *cross || matches!(kind, mathwright_ir::StrikeKind::Cross);
+                let reverse = *inverted || matches!(kind, mathwright_ir::StrikeKind::Reverse);
+                let notation = if both {
                     "updiagonalstrike downdiagonalstrike"
-                } else if matches!(kind, mathwright_ir::StrikeKind::Cross) && !*inverted {
-                    "updowndiagonalstrike"
-                } else if *inverted || matches!(kind, mathwright_ir::StrikeKind::Reverse) {
-                    "downdiagonalstrike"
-                } else {
+                } else if reverse {
                     "updiagonalstrike"
+                } else {
+                    "downdiagonalstrike"
                 };
                 let _ = write!(self.out, "<menclose notation=\"{notation}\">");
                 self.write_expr(body);
@@ -388,12 +388,27 @@ impl Writer {
             || top_right.is_some()
             || bottom_right.is_some();
         if has_corners {
-            self.out.push_str("<mmultiscripts>");
-            self.write_expr(base);
-            self.write_script_pair(bottom_right, top_right);
-            self.out.push_str("<mprescripts/>");
-            self.write_script_pair(bottom_left, top_left);
-            self.out.push_str("</mmultiscripts>");
+            let has_top = top.is_some();
+            let has_bottom = bottom.is_some();
+            match (has_top, has_bottom) {
+                (true, true) => self.out.push_str("<munderover>"),
+                (true, false) => self.out.push_str("<mover>"),
+                (false, true) => self.out.push_str("<munder>"),
+                (false, false) => {}
+            }
+            self.write_corner_scripts(base, top_left, bottom_left, top_right, bottom_right);
+            if let Some(bottom) = bottom {
+                self.write_expr(bottom);
+            }
+            if let Some(top) = top {
+                self.write_expr(top);
+            }
+            match (has_top, has_bottom) {
+                (true, true) => self.out.push_str("</munderover>"),
+                (true, false) => self.out.push_str("</mover>"),
+                (false, true) => self.out.push_str("</munder>"),
+                (false, false) => {}
+            }
             return;
         }
         match (top, bottom) {
@@ -418,6 +433,22 @@ impl Writer {
             }
             (None, None) => self.write_expr(base),
         }
+    }
+
+    fn write_corner_scripts(
+        &mut self,
+        base: &Expr,
+        top_left: Option<&Expr>,
+        bottom_left: Option<&Expr>,
+        top_right: Option<&Expr>,
+        bottom_right: Option<&Expr>,
+    ) {
+        self.out.push_str("<mmultiscripts>");
+        self.write_expr(base);
+        self.write_script_pair(bottom_right, top_right);
+        self.out.push_str("<mprescripts/>");
+        self.write_script_pair(bottom_left, top_left);
+        self.out.push_str("</mmultiscripts>");
     }
 
     fn write_script_pair(&mut self, sub: Option<&Expr>, sup: Option<&Expr>) {

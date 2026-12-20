@@ -84,7 +84,7 @@ Closed engines and scenes reject further use with `IllegalStateException`.
 A Scene holds its own native fonts, so it keeps rendering after the engine is closed.
 `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
-`parse`, `validate`, `inspect` and `measure` accept `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` or `auto`.
+`parse`, `validate`, `inspect` and `measure` accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
 The public types also include `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
 
 ## Fonts and Bitmap conversion
@@ -123,6 +123,6 @@ The host makes no network requests and the AAR manifest requests no permissions.
 Local JVM unit tests cover capabilities, fonts, layout, Scene serialization and lifecycle, parse/inspect/measure/validate, SVG, RGBA, Canvas commands, limits, cache control, invalid handles, invalid UTF-8, unsupported commands, missing glyphs, multiple engines and determinism.
 The host JNI library is built with `cargo build --locked -p mathwright-ffi --features jni` for these tests.
 Instrumented tests run on an Android emulator and cover AAR and native library loading, fonts from bytes, `AssetManager` and files, Bitmap channel order, absence of network permission, lifecycle, errors and deterministic results.
-CI runs the unit tests, release AAR build, AAR and surface checkers, the demo build and emulator smoke tests on `x86_64`. Both `arm64-v8a` and `x86_64` libraries are cross-built and verified inside the AAR, and the emulator smoke validates the Java API, JNI loading and Bitmap channels end to end.
+CI runs the unit tests, release AAR build, AAR and surface checkers, the demo build and emulator smoke tests on `x86_64` using API 30 `default` in software TCG mode because standard hosted Linux runners do not expose `/dev/kvm`. Both `arm64-v8a` and `x86_64` libraries are cross-built, linked with 16 KB page alignment and verified inside the AAR, and the emulator smoke validates the Java API, JNI loading and Bitmap channels end to end.
 
 See the [C API reference](../../reference/c-api/) and [platform adapters](../../explanation/platform-adapters/) for the shared contract.

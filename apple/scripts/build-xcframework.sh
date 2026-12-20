@@ -106,8 +106,37 @@ if [[ ! -f "$OUTPUT/Info.plist" ]]; then
   exit 1
 fi
 
-rm -rf "$STAGING_DIR" "$HEADERS_DIR"
+verify_slice() {
+  local slice_dir="$1"
+  local expected="$2"
+  local library="$OUTPUT/$slice_dir/libmathwright_ffi.a"
+  if [[ ! -f "$library" ]]; then
+    echo "missing XCFramework slice library: $library" >&2
+    exit 1
+  fi
+  if [[ ! -f "$OUTPUT/$slice_dir/Headers/mathwright.h" ]]; then
+    echo "missing XCFramework slice header: $OUTPUT/$slice_dir/Headers/mathwright.h" >&2
+    exit 1
+  fi
+  local info
+  info="$(lipo -info "$library")"
+  for arch in $expected; do
+    if [[ "$info" != *"$arch"* ]]; then
+      echo "slice $slice_dir is missing architecture $arch: $info" >&2
+      exit 1
+    fi
+  done
+  echo "  $slice_dir: $expected"
+}
+
 echo "built Mathwright $VERSION XCFramework at $OUTPUT"
-for slice in "$OUTPUT"/*.xcframework; do
-  echo "  $(basename "$slice")"
-done
+verify_slice "macos-arm64_x86_64" "arm64 x86_64"
+verify_slice "ios-arm64" "arm64"
+verify_slice "ios-arm64_x86_64-simulator" "arm64 x86_64"
+
+if compgen -G "$OUTPUT/*.xcframework" >/dev/null; then
+  echo "unexpected nested XCFramework bundle under $OUTPUT" >&2
+  exit 1
+fi
+
+rm -rf "$STAGING_DIR" "$HEADERS_DIR"

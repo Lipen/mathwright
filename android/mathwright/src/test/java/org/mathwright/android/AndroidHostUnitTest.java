@@ -217,6 +217,31 @@ public final class AndroidHostUnitTest {
                 engine.setLimits(original);
             }
 
+            engine.setLimits(original.withMaxOutputBytes(8));
+            try {
+                MathwrightException outputLimit = expectError(
+                        "output limit",
+                        () -> engine.parse("tex", "x"));
+                assertEquals(ErrorCode.RESOURCE_LIMIT, outputLimit.code());
+            } finally {
+                engine.setLimits(original);
+            }
+
+            engine.setLimits(original.withMaxPixels(1));
+            try (MathwrightScene limited = engine.layout("\\frac{a+b}{c}", LayoutOptions.DISPLAY)) {
+                MathwrightException rasterLimit = expectError(
+                        "raster limit",
+                        () -> limited.renderRgba(new RenderOptions(24.0, 0x000000FF)));
+                assertEquals(ErrorCode.RESOURCE_LIMIT, rasterLimit.code());
+            } finally {
+                engine.setLimits(original);
+            }
+
+            MathwrightException nulError = expectError(
+                    "NUL string",
+                    () -> engine.layout("x\0y", LayoutOptions.DEFAULT));
+            assertEquals(ErrorCode.INVALID_ARGUMENT, nulError.code());
+
             Limits smallFont = original.withMaxFontBytes(16);
             engine.setLimits(smallFont);
             try {

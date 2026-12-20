@@ -48,6 +48,8 @@ Fields beyond `struct_size` are ignored for forward compatibility.
 `abi_version = 0` accepts the current ABI version.
 `mw_engine_options_t.max_cache_entries = 0` keeps the default cache size, while every field of `mw_limits_t` is a literal limit, so a zero value rejects matching work.
 `mw_engine_get_limits` writes only fields covered by the caller's `struct_size`, and `mw_engine_set_limits` preserves the current values for fields beyond the supplied `struct_size`.
+A Scene snapshots the engine limits at layout or deserialization; JSON, serialized Scene, Canvas command and SVG outputs enforce `max_output_bytes`, while `mw_render_rgba` also enforces the snapshot's `max_dimension_px`, `max_pixels` and `max_font_size_px`.
+The C ABI capabilities document reports host `c-abi` with `thread_model.serialized_access = true` because one engine handle serializes calls with an internal mutex.
 
 ## Functions
 

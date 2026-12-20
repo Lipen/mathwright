@@ -40,11 +40,31 @@ enum NativeSupport {
         return text
     }
 
+    static func validateCString(_ string: String, label: String = "string") throws {
+        if string.utf8.contains(0) {
+            throw MathwrightError(
+                code: .invalidArgument,
+                message: "\(label) must not contain a NUL byte"
+            )
+        }
+    }
+
+    static func withCString<T>(
+        _ string: String,
+        label: String = "string",
+        _ body: (UnsafePointer<CChar>) throws -> T
+    ) throws -> T {
+        try validateCString(string, label: label)
+        return try string.withCString { try body($0) }
+    }
+
     static func withOptionalCString<T>(
         _ string: String?,
+        label: String = "string",
         _ body: (UnsafePointer<CChar>?) throws -> T
-    ) rethrows -> T {
+    ) throws -> T {
         if let string {
+            try validateCString(string, label: label)
             return try string.withCString { try body($0) }
         }
         return try body(nil)

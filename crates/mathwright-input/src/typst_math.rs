@@ -1108,7 +1108,7 @@ impl<'a> Parser<'a> {
                     start + 1,
                 )
                 .with_details(json!({ "position": start }))),
-            '#' if self.tail().starts_with("#text") => self.parse_text_color(depth),
+            '#' if self.is_text_call() => self.parse_text_color(depth),
             '#' => Err(self.unsupported_construct(
                 "code expression",
                 SourceSpan {
@@ -1140,16 +1140,29 @@ impl<'a> Parser<'a> {
         }
     }
 
+    fn is_text_call(&self) -> bool {
+        let rest = &self.source[self.pos..self.limit];
+        if !rest.starts_with("#text") {
+            return false;
+        }
+        self.source[self.pos + "#text".len()..self.limit]
+            .chars()
+            .next()
+            .is_none_or(|ch| !(ch.is_alphanumeric() || matches!(ch, '_' | '.')))
+    }
+
     fn parse_text_color(&mut self, depth: u64) -> Result<Primary, InputError> {
         let start = self.pos;
         self.pos += "#text".len();
         self.skip_trivia()?;
         let mut fill: Option<IrColor> = None;
         let mut positional: Vec<(ArgValue, SourceSpan)> = Vec::new();
+        let mut call_end = None;
         if self.peek() == Some('(') {
             let open_pos = self.pos;
             self.bump();
             let args = self.parse_call_args("text", open_pos, &["fill"], depth + 1)?;
+            call_end = Some(self.pos);
             for arg in args {
                 match (arg.name, arg.value) {
                     (Some(name), value) if name == "fill" => {
@@ -1179,8 +1192,9 @@ impl<'a> Parser<'a> {
                 .with_details(json!({ "construct": "text" })));
         }
         self.skip_trivia()?;
-        let body = if let Some((value, span)) = positional.into_iter().next() {
-            self.take_expr(value, span, "text")?
+        let (body, end) = if let Some((value, span)) = positional.into_iter().next() {
+            let body = self.take_expr(value, span, "text")?;
+            (body, call_end.unwrap_or(self.pos))
         } else if self.peek() == Some('[') {
             let bracket_start = self.pos;
             self.bump();
@@ -1189,8 +1203,9 @@ impl<'a> Parser<'a> {
             match stop {
                 SeqStop::Char(']') => {
                     self.bump();
-                    let body_end = self.pos - ']'.len_utf8();
-                    self.collapse_row(children, body_start, body_end)
+                    let end = self.pos;
+                    let body_end = end - ']'.len_utf8();
+                    (self.collapse_row(children, body_start, body_end), end)
                 }
                 SeqStop::End => {
                     return Err(self
@@ -1216,18 +1231,9 @@ impl<'a> Parser<'a> {
             ));
         };
         let Some(color) = fill else {
-            return Err(self.unsupported_construct(
-                "#text without fill",
-                SourceSpan {
-                    start,
-                    end: self.pos,
-                },
-            ));
+            return Err(self.unsupported_construct("#text without fill", SourceSpan { start, end }));
         };
-        let span = SourceSpan {
-            start,
-            end: self.pos,
-        };
+        let span = SourceSpan { start, end };
         Ok(Primary {
             node: self.node(
                 NodeKind::Color {
@@ -1877,14 +1883,17 @@ impl<'a> Parser<'a> {
             .sum::<usize>();
         if token_len > 0 {
             let token = &self.source[self.pos..self.pos + token_len];
+            let color_context =
+                option_context.is_some_and(|(_, option)| matches!(option, "fill" | "stroke"));
             let is_hex_color = matches!(token.len(), 3 | 4 | 6 | 8)
                 && token.chars().all(|ch| ch.is_ascii_hexdigit())
-                && token.chars().any(|ch| ch.is_ascii_alphabetic())
-                && token.chars().any(|ch| ch.is_ascii_digit())
+                && (color_context
+                    || (token.chars().any(|ch| ch.is_ascii_alphabetic())
+                        && token.chars().any(|ch| ch.is_ascii_digit())))
                 && self.source[self.pos + token_len..self.limit]
                     .chars()
                     .next()
-                    .is_none_or(|ch| !ch.is_ascii_alphanumeric());
+                    .is_none_or(|ch| !(ch.is_ascii_alphanumeric() || ch == '_'));
             if is_hex_color && let Some(color) = IrColor::parse_hex(token) {
                 self.pos += token_len;
                 return Ok(ArgValue::Color(color));
@@ -3660,10 +3669,12 @@ fn accent_spec_from_name(name: &str) -> Option<AccentSpec> {
         "acute" => AccentSpec::Above('\u{0301}'),
         "hat" => AccentSpec::Above('\u{0302}'),
         "tilde" => AccentSpec::Above('\u{0303}'),
-        "macron" | "dash" => AccentSpec::Overline,
+        "macron" => AccentSpec::Above('\u{0304}'),
+        "dash" => AccentSpec::Overline,
         "breve" => AccentSpec::Above('\u{0306}'),
         "dot" => AccentSpec::Dots { count: 1 },
-        "dot.double" | "diaer" => AccentSpec::Dots { count: 2 },
+        "dot.double" => AccentSpec::Dots { count: 2 },
+        "diaer" => AccentSpec::Above('\u{0308}'),
         "dot.triple" => AccentSpec::Dots { count: 3 },
         "circle" => AccentSpec::Above('\u{2218}'),
         "acute.double" => AccentSpec::Above('\u{030B}'),
@@ -3695,10 +3706,11 @@ fn accent_spec_from_char(ch: char) -> AccentSpec {
         '\u{00B4}' | '\u{0301}' => AccentSpec::Above('\u{0301}'),
         '^' | '\u{0302}' => AccentSpec::Above('\u{0302}'),
         '~' | '\u{0303}' => AccentSpec::Above('\u{0303}'),
-        '\u{0304}' | '-' => AccentSpec::Overline,
+        '\u{0304}' => AccentSpec::Above('\u{0304}'),
+        '-' => AccentSpec::Overline,
         '\u{0306}' => AccentSpec::Above('\u{0306}'),
         '\u{030C}' => AccentSpec::Above('\u{030C}'),
-        '\u{0308}' => AccentSpec::Dots { count: 2 },
+        '\u{0308}' => AccentSpec::Above('\u{0308}'),
         '\u{030B}' => AccentSpec::Above('\u{030B}'),
         '\u{20D7}' | '\u{2192}' => AccentSpec::ArrowAbove,
         '\u{2190}' => AccentSpec::StretchAbove('\u{2190}'),

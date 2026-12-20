@@ -127,7 +127,7 @@ It does not implement CSS, JavaScript, DOM events, external resources, DTD entit
 | `mo` | `Operator`, `LargeOperator` or `Delimiter` |
 | `mtext` | `Text` |
 | `mspace` | `Space` |
-| `mfrac` | `Fraction`, `linethickness="0"` sets `bar` to false, matching `numalign` and `denalign` set `Presentation.align` |
+| `mfrac` | `Fraction`, `linethickness="0"` sets `bar` to false, `displaystyle` sets `forced_display`, `scriptlevel` wraps `SizeMode`, and matching `numalign` and `denalign` set `Presentation.align` |
 | `msqrt` | `Radical` without degree |
 | `mroot` | `Radical` with degree |
 | `msup`, `msub`, `msubsup` | `Scripts` with auto side placement |
@@ -137,10 +137,11 @@ It does not implement CSS, JavaScript, DOM events, external resources, DTD entit
 | `mstyle` | `Frame` for `mathbackground`, `SizeMode`, `Color` or `Style` |
 | `mphantom` | `Phantom` |
 | `mpadded` | `Smash` when zero height or depth attributes are present |
-| `menclose` | `Frame` for `box`, `Strike` for `updiagonalstrike`, `downdiagonalstrike` and `updowndiagonalstrike` |
+| `mmultiscripts` | `Attach` with postscript and prescript corner pairs, including `<none/>` and empty script slots |
+| `menclose` | `Frame` for `box`, `Strike` for `updiagonalstrike`, `downdiagonalstrike` and both combined; `updowndiagonalstrike` remains a legacy alias for both |
 
 Supported attributes are `mathvariant`, `displaystyle`, `scriptlevel`, `stretchy`, `symmetric`, `largeop`, `movablelimits`, `accent`, `accentunder`, `linethickness`, `columnalign`, `rowalign`, `numalign`, `denalign`, `fence`, `separator`, `lspace`, `rspace`, `form`, `width`, `height`, `depth`, `notation`, `encoding`, `display`, `mathcolor`, `mathbackground` and `xmlns`.
-Matching `numalign` and `denalign` values map to fraction alignment while mismatched values report `dropped_attribute`.
+A matching `numalign` and `denalign` pair maps to fraction alignment, while a mismatched or single-sided attribute reports `dropped_attribute`.
 Interior `<mo fence="true" stretchy="true">` children inside a fenced `<mrow>` become `Fenced` middle delimiters.
 Unknown elements return `mathml_unknown_element`.
 Unknown attributes return `mathml_unknown_attribute`.
@@ -165,7 +166,7 @@ Auto detection selects `omml` only for an unambiguous `oMath` or `oMathPara` roo
 | OMML element | Math IR mapping |
 |---|---|
 | `m:oMath`, `m:oMathPara` | Root `Row`, `display` metadata and optional paragraph loss |
-| `m:e`, `m:num`, `m:den`, `m:sub`, `m:sup`, `m:deg`, `m:fName`, `m:lim` | Argument `Row` with optional leading `m:argPr` loss |
+| `m:e`, `m:num`, `m:den`, `m:sub`, `m:sup`, `m:deg`, `m:fName`, `m:lim` | Argument `Row` with optional leading `m:argPr` loss and optional trailing `m:ctrlPr` hint |
 | `m:r`, `m:t`, `m:rPr` | `Identifier`, `Number`, `Operator`, `LargeOperator`, `OperatorName` or `Text` with run styling |
 | `m:f`, `m:fPr`, `m:num`, `m:den` | `Fraction` with `bar`, `skw`, `lin` and `noBar` behavior |
 | `m:sSup`, `m:sSub`, `m:sSubSup`, `m:sPre` | `Scripts`, pre-script placement is reported as a loss |
@@ -196,14 +197,16 @@ Unknown characters inside `m:t` return `omml_unsupported` instead of being guess
 | `m:limUpp` | Map | `Scripts` with `LimitsPlacement::Forced` and a superscript for operators, `Over` with the base role for ordinary bases | Same structure and loss rules as `m:limLow` |
 | `m:bar` | Map | `Accent` with `Overline` for `pos="top"` and `Underline` for `pos="bot"` | Unknown `m:barPr/m:pos` returns `omml_invalid_property`, visual hints emit `dropped_visual_property` |
 | `m:borderBox` | Map with explicit losses | `Frame` around the body | Padding, background, thickness and other visual properties outside `Frame` are recorded as `dropped_visual_property`, strike variants return `omml_unsupported` |
-| `m:eqArr` | Map | `Grid` with `GridKind::Aligned`, each `m:e` becomes one row with one cell | Represented alignment is kept in the grid, unsupported alignment and spacing properties emit `dropped_visual_property`, wrong structure returns `omml_invalid_structure` |
+| `m:eqArr` | Map | `Grid` with `GridKind::Aligned`, each `m:e` becomes one row with one cell | Alignment and spacing properties such as `baseJc` emit `dropped_visual_property`, and wrong structure returns `omml_invalid_structure` |
 | Unknown OMML element | Reject | None | `omml_unsupported` with a byte span and no guessing |
 
 Fraction `m:type` maps `bar` to a rule, `noBar` to no rule, `skw` to a straight rule with a loss, and `lin` to a barless approximation with a loss.
-N-ary `m:limLoc` selects `LargeOperator.limits_default`, while hidden `m:subHide` and `m:supHide` remove the corresponding script.
+N-ary `m:limLoc` defaults to `undOvr`; explicit `undOvr` forces above/below limits, explicit `subSup` suppresses them, and an omitted value uses automatic placement with `limits_default = true`, while hidden `m:subHide` and `m:supHide` remove the corresponding script.
 Delimiter `begChr` and `endChr` accept empty values for invisible delimiters, and `grow="0"` selects a fixed-size delimiter.
 Matrix `m:mcs` column counts and justifications populate `Grid.columns`, while spacing and placeholder hints emit losses.
-Phantom `zerowid`, `zeroAsc`, `zeroDesc`, `show` and `transp` properties choose `Phantom` modes or emit losses when the IR cannot represent the exact visibility.
+Phantom `show` defaults to on, so an omitted `m:show` keeps the base visible as a group.
+When `m:show` is off, no zero flags map to a hidden full-size `Phantom`, `zeroWid` alone maps to `PhantomMode::Vertical`, and both `zeroAsc` with `zeroDesc` map to `PhantomMode::Horizontal`.
+The all-zero combination, partial vertical hiding and `transp` are approximated with explicit losses when Math IR cannot represent the exact dimensions.
 Empty arguments, missing required children and wrong child order return `omml_invalid_structure`.
 IR limit or validation failures return `resource_limit` with OMML context or `omml_ir_invalid`.
 OMML diagnostics use the codes `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` and `omml_ir_invalid` with stage `input`, format `omml` and byte spans.

@@ -34,12 +34,14 @@ ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
 ```
 
 The AAR is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar`.
-It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
+It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, consumer ProGuard rules, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
+The native libraries are linked with 16 KB page alignment, and the ABI metadata is derived from `include/mathwright.h`.
 
 The Gradle build cross-compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.
 Local unit tests run on the host JVM against a host build of the same crate with the `jni` feature.
 
-Run the instrumented smoke tests on a connected device or emulator:
+CI runs the emulator smoke on API 30 `default` x86_64 in software TCG mode because standard hosted Linux runners do not expose `/dev/kvm`.
+Run the instrumented smoke tests locally on a connected device or emulator:
 
 ```sh
 cd android

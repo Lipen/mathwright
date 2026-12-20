@@ -11,11 +11,21 @@ fn deterministic_sqrt(value: f64) -> f64 {
     if !value.is_finite() || value <= 0.0 {
         return 0.0;
     }
-    let mut guess = value;
-    for _ in 0..48 {
-        guess = (guess + value / guess) * 0.5;
+    let mut scaled = value;
+    let mut factor = 1.0_f64;
+    while scaled > 4.0 {
+        scaled /= 4.0;
+        factor *= 2.0;
     }
-    guess
+    while scaled < 0.25 {
+        scaled *= 4.0;
+        factor *= 0.5;
+    }
+    let mut guess = (scaled + 1.0) * 0.5;
+    for _ in 0..32 {
+        guess = (guess + scaled / guess) * 0.5;
+    }
+    guess * factor
 }
 
 fn deterministic_sin_cos_degrees(degrees: f64) -> (f64, f64) {
@@ -42,13 +52,17 @@ fn deterministic_sin_cos_degrees(degrees: f64) -> (f64, f64) {
             + x2 * (-0.16666666666666666
                 + x2 * (0.008333333333333333
                     + x2 * (-0.0001984126984126984
-                        + x2 * (0.0000027557319223985893 + x2 * (-0.00000002505210838544172))))));
+                        + x2 * (0.0000027557319223985893
+                            + x2 * (-0.00000002505210838544172
+                                + x2 * (1.6059043836821613e-10 + x2 * -7.647163731819816e-13)))))));
     let cos_small = 1.0
         + x2 * (-0.5
             + x2 * (0.041666666666666664
                 + x2 * (-0.001388888888888889
                     + x2 * (0.0000248015873015873
-                        + x2 * (-0.0000002755731922398589 + x2 * 0.00000000208767569878681)))));
+                        + x2 * (-0.0000002755731922398589
+                            + x2 * (0.00000000208767569878681
+                                + x2 * (-1.1470745597729725e-11 + x2 * 4.779477332387385e-14)))))));
     match quadrant {
         0 => (sin_small, cos_small),
         1 => (cos_small, -sin_small),
@@ -132,9 +146,12 @@ impl Layout<'_> {
         let content = self.build(body, ctx)?;
         let size = ctx.scale;
         let line_width = stroke_width.unwrap_or(0.06) * size;
+        let margin = line_width / 2.0;
         let color = stroke_color.or(ctx.color);
-        let has_typst_options =
-            length_percent.is_some() || length_em.is_some() || angle.is_some() || inverted || cross;
+        let effective_inverted = inverted || matches!(kind, StrikeKind::Reverse);
+        let effective_cross = cross || matches!(kind, StrikeKind::Cross);
+        let percent = length_percent.unwrap_or(100.0) / 100.0;
+        let extra = length_em.unwrap_or(0.0) * size;
         let ink_left = content.ink_left.unwrap_or(0.0);
         let ink_right = content.ink_right.unwrap_or(content.width);
         let ink_center = (ink_left + ink_right) / 2.0;
@@ -143,62 +160,27 @@ impl Layout<'_> {
         let half = (ink_center - union_left).max(union_right - ink_center);
         let box_width = half * 2.0;
         let content_x = half - ink_center;
-        if !has_typst_options {
-            let margin = line_width / 2.0;
-            let width = box_width + 2.0 * margin;
-            let ascent = content.ascent + margin;
-            let descent = content.descent + margin;
-            let mut items = super::shifted(&content, content_x + margin, 0.0);
-            let left = margin;
-            let right = margin + box_width;
-            let top = content.ascent;
-            let bottom = -content.descent;
-            let add_stroke = |items: &mut Vec<SceneItem>, start: (f64, f64), end: (f64, f64)| {
-                items.push(stroke_item(
-                    vec![PathCmd::M(start.0, start.1), PathCmd::L(end.0, end.1)],
-                    line_width,
-                    color,
-                ));
-            };
-            match kind {
-                StrikeKind::Single => add_stroke(&mut items, (left, top), (right, bottom)),
-                StrikeKind::Reverse => add_stroke(&mut items, (left, bottom), (right, top)),
-                StrikeKind::Cross => {
-                    add_stroke(&mut items, (left, top), (right, bottom));
-                    add_stroke(&mut items, (left, bottom), (right, top));
-                }
-            }
-            return Ok(super::Box {
-                width,
-                advance: content.advance,
-                ascent,
-                descent,
-                ink_top: Some(ascent),
-                ink_bottom: Some(-descent),
-                ink_left: Some(0.0),
-                ink_right: Some(width),
-                script_reach: None,
-                italic_correction: content.italic_correction,
-                items,
-            });
-        }
-        let effective_inverted = inverted || matches!(kind, StrikeKind::Reverse);
-        let effective_cross = cross || matches!(kind, StrikeKind::Cross);
-        let percent = length_percent.unwrap_or(100.0) / 100.0;
-        let extra = length_em.unwrap_or(0.0) * size;
         let center_x = half;
         let center_y = (content.ascent - content.descent) / 2.0;
-        let (dx, mut dy) = if let Some(degrees) = angle {
+        let (dx, dy) = if let Some(degrees) = angle {
             let diagonal = deterministic_sqrt(
                 box_width * box_width
                     + (content.ascent + content.descent) * (content.ascent + content.descent),
             );
             let half_length = (diagonal * percent + extra) / 2.0;
-            let (sin, cos) = deterministic_sin_cos_degrees(degrees);
+            let effective_degrees = if effective_inverted {
+                -degrees
+            } else {
+                degrees
+            };
+            let (sin, cos) = deterministic_sin_cos_degrees(effective_degrees);
             (cos * half_length, sin * half_length)
         } else {
             let dx = box_width / 2.0 * percent;
-            let dy = (content.ascent + content.descent) / 2.0 * percent;
+            let mut dy = (content.ascent + content.descent) / 2.0 * percent;
+            if effective_inverted {
+                dy = -dy;
+            }
             let length = deterministic_sqrt(dx * dx + dy * dy);
             if extra > 0.0 && length > 0.0 {
                 (
@@ -209,9 +191,6 @@ impl Layout<'_> {
                 (dx, dy)
             }
         };
-        if effective_inverted {
-            dy = -dy;
-        }
         let mut endpoints = vec![
             (center_x - dx, center_y + dy),
             (center_x + dx, center_y - dy),
@@ -219,7 +198,12 @@ impl Layout<'_> {
         if effective_cross {
             if let Some(degrees) = angle {
                 let length = deterministic_sqrt(dx * dx + dy * dy);
-                let (sin, cos) = deterministic_sin_cos_degrees(degrees + 90.0);
+                let effective_degrees = if effective_inverted {
+                    -degrees
+                } else {
+                    degrees
+                };
+                let (sin, cos) = deterministic_sin_cos_degrees(effective_degrees + 90.0);
                 let (px, py) = (cos * length, sin * length);
                 endpoints.push((center_x - px, center_y + py));
                 endpoints.push((center_x + px, center_y - py));
@@ -232,22 +216,26 @@ impl Layout<'_> {
             .iter()
             .map(|(x, _)| *x)
             .fold(0.0_f64, f64::min)
-            .min(0.0);
+            .min(0.0)
+            - margin;
         let max_x = endpoints
             .iter()
             .map(|(x, _)| *x)
             .fold(box_width, f64::max)
-            .max(box_width);
+            .max(box_width)
+            + margin;
         let min_y = endpoints
             .iter()
             .map(|(_, y)| *y)
             .fold(-content.descent, f64::min)
-            .min(-content.descent);
+            .min(-content.descent)
+            - margin;
         let max_y = endpoints
             .iter()
             .map(|(_, y)| *y)
             .fold(content.ascent, f64::max)
-            .max(content.ascent);
+            .max(content.ascent)
+            + margin;
         let offset_x = -min_x;
         let width = max_x - min_x;
         let ascent = max_y.max(0.0);
@@ -273,8 +261,8 @@ impl Layout<'_> {
             advance: content.advance,
             ascent,
             descent,
-            ink_top: None,
-            ink_bottom: None,
+            ink_top: Some(ascent),
+            ink_bottom: Some(-descent),
             ink_left: Some(0.0),
             ink_right: Some(width),
             script_reach: None,
@@ -436,5 +424,42 @@ impl Layout<'_> {
             boxed.descent = 0.0;
         }
         Ok(boxed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{deterministic_sin_cos_degrees, deterministic_sqrt};
+
+    #[test]
+    fn deterministic_sqrt_handles_extreme_scales() {
+        for (value, expected) in [(5.0625, 2.25), (1.0e-200, 1.0e-100), (1.0e60, 1.0e30)] {
+            let actual = deterministic_sqrt(value);
+            let relative_error = ((actual - expected) / expected).abs();
+            assert!(relative_error < 1e-12, "{value}: {actual} vs {expected}");
+        }
+        assert_eq!(deterministic_sqrt(0.0), 0.0);
+        assert_eq!(deterministic_sqrt(-1.0), 0.0);
+        assert_eq!(deterministic_sqrt(f64::NAN), 0.0);
+    }
+
+    #[test]
+    fn deterministic_sin_cos_matches_quarter_turns() {
+        for (degrees, expected_sin, expected_cos) in [
+            (0.0, 0.0, 1.0),
+            (90.0, 1.0, 0.0),
+            (180.0, 0.0, -1.0),
+            (-90.0, -1.0, 0.0),
+            (30.0, 0.5, 0.8660254037844386),
+            (
+                45.0,
+                std::f64::consts::FRAC_1_SQRT_2,
+                std::f64::consts::FRAC_1_SQRT_2,
+            ),
+        ] {
+            let (sin, cos) = deterministic_sin_cos_degrees(degrees);
+            assert!((sin - expected_sin).abs() < 1e-12, "{degrees}: sin={sin}");
+            assert!((cos - expected_cos).abs() < 1e-12, "{degrees}: cos={cos}");
+        }
     }
 }

@@ -9,6 +9,11 @@ val mathwrightVersion = Regex("(?m)^version\\s*=\\s*\"([^\"]+)\"")
     ?.groupValues
     ?.get(1)
     ?: "0.0.0"
+val abiVersion = Regex("""(?m)^#define\s+MW_ABI_VERSION\s+(\d+)""")
+    .find(layout.projectDirectory.file("../include/mathwright.h").asFile.readText())
+    ?.groupValues
+    ?.get(1)
+    ?: error("Cannot read MW_ABI_VERSION from include/mathwright.h")
 val nativePlatform: String = run {
     val os = System.getProperty("os.name").lowercase(Locale.ROOT)
     val arch = System.getProperty("os.arch").lowercase(Locale.ROOT)
@@ -86,6 +91,7 @@ tasks.jar {
         attributes(
             "Implementation-Title" to "Mathwright JVM host",
             "Implementation-Version" to mathwrightVersion,
+            "Mathwright-ABI-Version" to abiVersion,
         )
     }
     from(layout.projectDirectory.file("../LICENSE-MIT")) {

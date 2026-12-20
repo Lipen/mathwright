@@ -573,6 +573,9 @@ final class NativeBinding {
     }
 
     private static MemorySegment allocateCString(SegmentAllocator allocator, String value) {
+        if (value.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("string must not contain a NUL byte");
+        }
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         MemorySegment segment = allocator.allocate(bytes.length + 1L);
         MemorySegment.copy(bytes, 0, segment, ValueLayout.JAVA_BYTE, 0, bytes.length);

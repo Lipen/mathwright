@@ -223,6 +223,7 @@ pub struct mw_engine {
 pub struct mw_scene {
     scene: Scene,
     fonts: FontSet,
+    limits: Limits,
 }
 
 fn read_usize(base: *const u8) -> usize {
@@ -408,22 +409,70 @@ fn write_limit_u64(base: *mut u8, offset: usize, value: u64) {
 
 fn write_limits(base: *mut u8, struct_size: usize, limits: &Limits) {
     let fields = [
-        (8, limits.max_input_bytes),
-        (16, limits.max_scene_items),
-        (24, limits.max_recursion_depth),
-        (32, limits.max_depth),
-        (40, limits.max_nodes),
-        (48, limits.max_source_map_entries),
-        (56, limits.max_fonts),
-        (64, limits.max_font_bytes),
-        (72, limits.max_grid_rows),
-        (80, limits.max_grid_columns),
-        (88, limits.max_output_bytes),
-        (96, limits.max_assembly_extenders),
-        (104, limits.max_dimension_px),
-        (112, limits.max_pixels),
-        (120, limits.max_font_size_px),
-        (128, limits.max_cache_entries),
+        (
+            std::mem::offset_of!(mw_limits_t, max_input_bytes),
+            limits.max_input_bytes,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_scene_items),
+            limits.max_scene_items,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_recursion_depth),
+            limits.max_recursion_depth,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_depth),
+            limits.max_depth,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_nodes),
+            limits.max_nodes,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_source_map_entries),
+            limits.max_source_map_entries,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_fonts),
+            limits.max_fonts,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_font_bytes),
+            limits.max_font_bytes,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_grid_rows),
+            limits.max_grid_rows,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_grid_columns),
+            limits.max_grid_columns,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_output_bytes),
+            limits.max_output_bytes,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_assembly_extenders),
+            limits.max_assembly_extenders,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_dimension_px),
+            limits.max_dimension_px,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_pixels),
+            limits.max_pixels,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_font_size_px),
+            limits.max_font_size_px,
+        ),
+        (
+            std::mem::offset_of!(mw_limits_t, max_cache_entries),
+            limits.max_cache_entries,
+        ),
     ];
     for (offset, value) in fields {
         if struct_size >= offset + 8 {
@@ -439,53 +488,76 @@ fn read_limits(limits: *const mw_limits_t, current: &Limits) -> Result<Limits, m
         return Err(invalid_argument("mw_limits_t.struct_size is too small"));
     }
     let mut next = current.clone();
-    if let Some(value) = read_limit_u64(base, 8, struct_size) {
-        next.max_input_bytes = value;
-    }
-    if let Some(value) = read_limit_u64(base, 16, struct_size) {
-        next.max_scene_items = value;
-    }
-    if let Some(value) = read_limit_u64(base, 24, struct_size) {
-        next.max_recursion_depth = value;
-    }
-    if let Some(value) = read_limit_u64(base, 32, struct_size) {
-        next.max_depth = value;
-    }
-    if let Some(value) = read_limit_u64(base, 40, struct_size) {
-        next.max_nodes = value;
-    }
-    if let Some(value) = read_limit_u64(base, 48, struct_size) {
-        next.max_source_map_entries = value;
-    }
-    if let Some(value) = read_limit_u64(base, 56, struct_size) {
-        next.max_fonts = value;
-    }
-    if let Some(value) = read_limit_u64(base, 64, struct_size) {
-        next.max_font_bytes = value;
-    }
-    if let Some(value) = read_limit_u64(base, 72, struct_size) {
-        next.max_grid_rows = value;
-    }
-    if let Some(value) = read_limit_u64(base, 80, struct_size) {
-        next.max_grid_columns = value;
-    }
-    if let Some(value) = read_limit_u64(base, 88, struct_size) {
-        next.max_output_bytes = value;
-    }
-    if let Some(value) = read_limit_u64(base, 96, struct_size) {
-        next.max_assembly_extenders = value;
-    }
-    if let Some(value) = read_limit_u64(base, 104, struct_size) {
-        next.max_dimension_px = value;
-    }
-    if let Some(value) = read_limit_u64(base, 112, struct_size) {
-        next.max_pixels = value;
-    }
-    if let Some(value) = read_limit_u64(base, 120, struct_size) {
-        next.max_font_size_px = value;
-    }
-    if let Some(value) = read_limit_u64(base, 128, struct_size) {
-        next.max_cache_entries = value;
+    let fields: [(&mut u64, usize); 16] = [
+        (
+            &mut next.max_input_bytes,
+            std::mem::offset_of!(mw_limits_t, max_input_bytes),
+        ),
+        (
+            &mut next.max_scene_items,
+            std::mem::offset_of!(mw_limits_t, max_scene_items),
+        ),
+        (
+            &mut next.max_recursion_depth,
+            std::mem::offset_of!(mw_limits_t, max_recursion_depth),
+        ),
+        (
+            &mut next.max_depth,
+            std::mem::offset_of!(mw_limits_t, max_depth),
+        ),
+        (
+            &mut next.max_nodes,
+            std::mem::offset_of!(mw_limits_t, max_nodes),
+        ),
+        (
+            &mut next.max_source_map_entries,
+            std::mem::offset_of!(mw_limits_t, max_source_map_entries),
+        ),
+        (
+            &mut next.max_fonts,
+            std::mem::offset_of!(mw_limits_t, max_fonts),
+        ),
+        (
+            &mut next.max_font_bytes,
+            std::mem::offset_of!(mw_limits_t, max_font_bytes),
+        ),
+        (
+            &mut next.max_grid_rows,
+            std::mem::offset_of!(mw_limits_t, max_grid_rows),
+        ),
+        (
+            &mut next.max_grid_columns,
+            std::mem::offset_of!(mw_limits_t, max_grid_columns),
+        ),
+        (
+            &mut next.max_output_bytes,
+            std::mem::offset_of!(mw_limits_t, max_output_bytes),
+        ),
+        (
+            &mut next.max_assembly_extenders,
+            std::mem::offset_of!(mw_limits_t, max_assembly_extenders),
+        ),
+        (
+            &mut next.max_dimension_px,
+            std::mem::offset_of!(mw_limits_t, max_dimension_px),
+        ),
+        (
+            &mut next.max_pixels,
+            std::mem::offset_of!(mw_limits_t, max_pixels),
+        ),
+        (
+            &mut next.max_font_size_px,
+            std::mem::offset_of!(mw_limits_t, max_font_size_px),
+        ),
+        (
+            &mut next.max_cache_entries,
+            std::mem::offset_of!(mw_limits_t, max_cache_entries),
+        ),
+    ];
+    for (field, offset) in fields {
+        if let Some(value) = read_limit_u64(base, offset, struct_size) {
+            *field = value;
+        }
     }
     Ok(next)
 }
@@ -632,20 +704,39 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
     ] {
         capabilities = capabilities.with_operation(operation);
     }
+    capabilities.thread_model = ThreadModel {
+        parallel_calls: true,
+        serialized_access: true,
+        notes: if android {
+            "Java and Kotlin wrappers serialize calls on one engine handle; independent engines run in parallel; the native engine is Send + Sync".to_string()
+        } else {
+            "One C ABI engine handle serializes calls with an internal mutex; independent engines run in parallel".to_string()
+        },
+    };
     if android {
         capabilities = capabilities.with_feature("jni");
-        capabilities.thread_model = ThreadModel {
-            parallel_calls: true,
-            serialized_access: true,
-            notes: "Java and Kotlin wrappers serialize calls on one engine handle; independent engines run in parallel; the native engine is Send + Sync".to_string(),
-        };
     }
     capabilities
 }
 
-fn write_json<T: serde::Serialize>(value: &T, out: *mut *mut u8, out_len: *mut usize) -> mw_status {
+fn resource_limit_output(limit: u64, actual: usize) -> mw_status {
+    set_last_error(&format!(
+        "resource limit exceeded: output bytes (limit {limit}, actual {actual})"
+    ));
+    mw_status::MW_ERR_RESOURCE_LIMIT
+}
+
+fn write_json<T: serde::Serialize>(
+    value: &T,
+    out: *mut *mut u8,
+    out_len: *mut usize,
+    max_output_bytes: u64,
+) -> mw_status {
     match serde_json::to_vec(value) {
         Ok(bytes) => {
+            if bytes.len() as u64 > max_output_bytes {
+                return resource_limit_output(max_output_bytes, bytes.len());
+            }
             let (pointer, len) = leak_bytes(bytes);
             unsafe {
                 *out = pointer;
@@ -659,6 +750,15 @@ fn write_json<T: serde::Serialize>(value: &T, out: *mut *mut u8, out_len: *mut u
             ));
             mw_status::MW_ERR_INTERNAL
         }
+    }
+}
+
+fn raster_options_from_limits(limits: &Limits) -> RasterOptions {
+    RasterOptions {
+        max_dimension_px: u32::try_from(limits.max_dimension_px).unwrap_or(u32::MAX),
+        max_pixels: limits.max_pixels,
+        max_font_size_px: limits.max_font_size_px as f64,
+        ..RasterOptions::default()
     }
 }
 
@@ -680,7 +780,12 @@ pub unsafe extern "C" fn mw_engine_capabilities_json(
             Err(_) => return mw_status::MW_ERR_INTERNAL,
         };
         let capabilities = host_capabilities(&guard, "c-abi", false);
-        write_json(&capabilities, out_json, out_len)
+        write_json(
+            &capabilities,
+            out_json,
+            out_len,
+            guard.limits().max_output_bytes,
+        )
     })
 }
 
@@ -714,8 +819,9 @@ pub unsafe extern "C" fn mw_engine_parse_json(
             Ok(guard) => guard,
             Err(_) => return mw_status::MW_ERR_INTERNAL,
         };
+        let max_output_bytes = guard.limits().max_output_bytes;
         match guard.parse_input(bytes, format, Default::default()) {
-            Ok(parsed) => write_json(&parsed, out_json, out_len),
+            Ok(parsed) => write_json(&parsed, out_json, out_len, max_output_bytes),
             Err(error) => fail_with(&error),
         }
     })
@@ -757,8 +863,9 @@ pub unsafe extern "C" fn mw_engine_inspect_json(
         let options = LayoutOptions {
             display: display != 0,
         };
+        let max_output_bytes = guard.limits().max_output_bytes;
         match guard.inspect_input(bytes, format, options) {
-            Ok(inspection) => write_json(&inspection, out_json, out_len),
+            Ok(inspection) => write_json(&inspection, out_json, out_len, max_output_bytes),
             Err(error) => fail_with(&error),
         }
     })
@@ -800,8 +907,9 @@ pub unsafe extern "C" fn mw_engine_measure_json(
         let options = LayoutOptions {
             display: display != 0,
         };
+        let max_output_bytes = guard.limits().max_output_bytes;
         match guard.measure_input(bytes, format, options) {
-            Ok(measurements) => write_json(&measurements, out_json, out_len),
+            Ok(measurements) => write_json(&measurements, out_json, out_len, max_output_bytes),
             Err(error) => fail_with(&error),
         }
     })
@@ -839,8 +947,9 @@ pub unsafe extern "C" fn mw_engine_validate_json(
             Ok(guard) => guard,
             Err(_) => return mw_status::MW_ERR_INTERNAL,
         };
+        let max_output_bytes = guard.limits().max_output_bytes;
         let report = guard.validate_input(bytes, format);
-        write_json(&report, out_json, out_len)
+        write_json(&report, out_json, out_len, max_output_bytes)
     })
 }
 
@@ -875,6 +984,7 @@ pub unsafe extern "C" fn mw_engine_layout(
                 let scene = Box::into_raw(Box::new(mw_scene {
                     scene: output.scene,
                     fonts: guard.fonts().clone(),
+                    limits: guard.limits().clone(),
                 }));
                 unsafe {
                     *out = scene;
@@ -961,6 +1071,9 @@ pub unsafe extern "C" fn mw_scene_serialize(
         let scene_ref = unsafe { &*scene };
         match serialize(&scene_ref.scene, scene_format) {
             Ok(bytes) => {
+                if bytes.len() as u64 > scene_ref.limits.max_output_bytes {
+                    return resource_limit_output(scene_ref.limits.max_output_bytes, bytes.len());
+                }
                 let (ptr, len) = leak_bytes(bytes);
                 unsafe {
                     *out = ptr;
@@ -1005,6 +1118,7 @@ pub unsafe extern "C" fn mw_scene_deserialize(
         let handle = Box::into_raw(Box::new(mw_scene {
             scene,
             fonts: guard.fonts().clone(),
+            limits: guard.limits().clone(),
         }));
         unsafe {
             *out = handle;
@@ -1042,6 +1156,9 @@ pub unsafe extern "C" fn mw_scene_to_commands(
         };
         match serde_json::to_vec(&commands) {
             Ok(bytes) => {
+                if bytes.len() as u64 > scene_ref.limits.max_output_bytes {
+                    return resource_limit_output(scene_ref.limits.max_output_bytes, bytes.len());
+                }
                 let (ptr, len) = leak_bytes(bytes);
                 unsafe {
                     *out_json = ptr;
@@ -1092,6 +1209,10 @@ pub unsafe extern "C" fn mw_render_svg(
             &render_opts,
         ) {
             Ok(svg) => {
+                let output_len = svg.len().saturating_add(1);
+                if output_len as u64 > scene_ref.limits.max_output_bytes {
+                    return resource_limit_output(scene_ref.limits.max_output_bytes, output_len);
+                }
                 let pointer = leak_c_string(svg);
                 unsafe {
                     *out = pointer;
@@ -1127,13 +1248,20 @@ pub unsafe extern "C" fn mw_render_rgba(
             viewport: None,
         };
         let scene_ref = unsafe { &*scene };
+        let raster_options = raster_options_from_limits(&scene_ref.limits);
         match mathwright_render::render_scene(
             &scene_ref.scene,
             &scene_ref.fonts,
-            RasterBackend::new(RasterOptions::default()),
+            RasterBackend::new(raster_options),
             &render_opts,
         ) {
             Ok(image) => {
+                if image.data.len() as u64 > scene_ref.limits.max_output_bytes {
+                    return resource_limit_output(
+                        scene_ref.limits.max_output_bytes,
+                        image.data.len(),
+                    );
+                }
                 let image_width = image.width;
                 let image_height = image.height;
                 let (ptr, _len) = leak_bytes(image.data);

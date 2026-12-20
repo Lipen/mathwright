@@ -124,6 +124,27 @@ public record Limits(
                 maxCacheEntries);
     }
 
+    /** Returns a copy with a new serialized output byte limit. */
+    public Limits withMaxOutputBytes(long value) {
+        return new Limits(
+                maxInputBytes,
+                maxSceneItems,
+                maxRecursionDepth,
+                maxDepth,
+                maxNodes,
+                maxSourceMapEntries,
+                maxFonts,
+                maxFontBytes,
+                maxGridRows,
+                maxGridColumns,
+                value,
+                maxAssemblyExtenders,
+                maxDimensionPx,
+                maxPixels,
+                maxFontSizePx,
+                maxCacheEntries);
+    }
+
     /** Returns a copy with a new layout cache limit. */
     public Limits withMaxCacheEntries(long value) {
         return new Limits(

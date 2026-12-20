@@ -432,7 +432,7 @@ fn tex_frontend_reports_new_command_errors_with_ranges() {
 fn mathml_accepts_new_frame_strike_fraction_and_background_forms() {
     let parsed = parse(
         InputFormat::MathMl,
-        "<math><menclose notation=\"updowndiagonalstrike\"><mi>x</mi></menclose></math>",
+        "<math><menclose notation=\"updiagonalstrike downdiagonalstrike\"><mi>x</mi></menclose></math>",
     )
     .unwrap();
     let NodeKind::Row { children } = &parsed.document.expression.kind else {
@@ -444,6 +444,89 @@ fn mathml_accepts_new_frame_strike_fraction_and_background_forms() {
             kind: mathwright_ir::StrikeKind::Cross,
             ..
         }
+    ));
+    let legacy = parse(
+        InputFormat::MathMl,
+        "<math><menclose notation=\"updowndiagonalstrike\"><mi>x</mi></menclose></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &legacy.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Strike {
+            kind: mathwright_ir::StrikeKind::Cross,
+            ..
+        }
+    ));
+    for (notation, expected) in [
+        ("updiagonalstrike", mathwright_ir::StrikeKind::Reverse),
+        ("downdiagonalstrike", mathwright_ir::StrikeKind::Single),
+    ] {
+        let parsed = parse(
+            InputFormat::MathMl,
+            &format!("<math><menclose notation=\"{notation}\"><mi>x</mi></menclose></math>"),
+        )
+        .unwrap();
+        let NodeKind::Row { children } = &parsed.document.expression.kind else {
+            panic!("expected row");
+        };
+        assert!(matches!(
+            &children[0].kind,
+            NodeKind::Strike { kind, .. } if *kind == expected
+        ));
+    }
+
+    let display = parse(
+        InputFormat::MathMl,
+        "<math><mfrac displaystyle=\"true\"><mi>a</mi><mi>b</mi></mfrac></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &display.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Fraction {
+            forced_display: Some(true),
+            ..
+        }
+    ));
+
+    let scripts = parse(
+        InputFormat::MathMl,
+        "<math><mmultiscripts><mi>x</mi><mi>br</mi><mi>tr</mi><mprescripts/><mi>bl</mi><mi>tl</mi></mmultiscripts></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &scripts.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Attach {
+            top_left: Some(_),
+            bottom_left: Some(_),
+            top_right: Some(_),
+            bottom_right: Some(_),
+            ..
+        }
+    ));
+
+    let arrow = parse(
+        InputFormat::MathMl,
+        "<math><mrow><mo fence=\"true\" stretchy=\"true\">(</mo><mi>a</mi><mo stretchy=\"true\">→</mo><mi>b</mi><mo fence=\"true\" stretchy=\"true\">)</mo></mrow></math>",
+    )
+    .unwrap();
+    let NodeKind::Row { children } = &arrow.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Fenced {
+            middle,
+            ..
+        } if middle.is_empty()
     ));
 
     let parsed = parse(

@@ -126,6 +126,7 @@ final class MathwrightTests: XCTestCase {
         XCTAssertTrue(capabilities.contains("\"host\":\"c-abi\""))
         XCTAssertTrue(capabilities.contains("\"limits\""))
         XCTAssertTrue(capabilities.contains("\"outputs\""))
+        XCTAssertTrue(capabilities.contains("\"serialized_access\":true"))
 
         let configured = try MathwrightEngine(options: EngineOptions(maxCacheEntries: 17))
         defer { configured.close() }
@@ -254,6 +255,27 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(updated.maxInputBytes, 4)
         expectError(.resourceLimit) { _ = try engine.parse("x+y+z", format: "tex") }
         try engine.setLimits(original)
+
+        var outputTight = original
+        outputTight.maxOutputBytes = 8
+        try engine.setLimits(outputTight)
+        expectError(.resourceLimit) { _ = try engine.parse("x", format: "tex") }
+        try engine.setLimits(original)
+
+        var rasterTight = original
+        rasterTight.maxPixels = 1
+        try engine.setLimits(rasterTight)
+        let limitedScene = try engine.layout("\\frac{a+b}{c}", options: .displayStyle)
+        expectError(.resourceLimit) {
+            _ = try limitedScene.renderRgba(
+                options: RgbaOptions(pxPerEm: 24.0, rgbaColor: 0x000000FF)
+            )
+        }
+        limitedScene.close()
+        try engine.setLimits(original)
+
+        let nulError = expectFailure { _ = try engine.layout("x\u{0}y") }
+        XCTAssertEqual(nulError.code, .invalidArgument)
 
         let unsupported = expectFailure { _ = try engine.layout("\\unknowncommand{x}") }
         XCTAssertEqual(unsupported.code, .unsupported)

@@ -76,6 +76,17 @@ impl OmmlFrontend {
                 },
             )
         })?;
+        if let Some((offset, ch)) = text.char_indices().find(|(_, ch)| !is_xml_char(*ch)) {
+            return Err(InputError::new(
+                "omml_syntax",
+                format!("invalid XML character U+{:04X}", u32::from(ch)),
+            )
+            .with_span(SourceSpan {
+                start: offset,
+                end: offset + ch.len_utf8(),
+            })
+            .with_format(InputFormat::Omml));
+        }
         let mut parser = XmlParser::new(text, limits);
         let root = parser
             .parse_root()
@@ -772,6 +783,13 @@ impl<'a> XmlParser<'a> {
             return Err(self.error("omml_syntax", "unterminated attribute value", start));
         };
         let raw = &self.source[start..start + end];
+        if raw.contains('<') {
+            return Err(self.error(
+                "omml_syntax",
+                "raw '<' is not allowed in attribute values; use '&lt;'",
+                start + raw.find('<').unwrap_or(0),
+            ));
+        }
         let value = decode_entities(raw, start)?;
         self.at += end + 1;
         Ok(value)
@@ -859,6 +877,13 @@ fn resolve_attr_qname(
     }
 }
 
+fn is_xml_char(ch: char) -> bool {
+    matches!(ch, '\u{9}' | '\u{A}' | '\u{D}')
+        || ('\u{20}'..='\u{D7FF}').contains(&ch)
+        || ('\u{E000}'..='\u{FFFD}').contains(&ch)
+        || ('\u{10000}'..='\u{10FFFF}').contains(&ch)
+}
+
 fn decode_entities(raw: &str, base: usize) -> Result<String, InputError> {
     let mut out = String::with_capacity(raw.len());
     let bytes = raw.as_bytes();
@@ -866,6 +891,17 @@ fn decode_entities(raw: &str, base: usize) -> Result<String, InputError> {
     while at < bytes.len() {
         if bytes[at] != b'&' {
             let ch = raw[at..].chars().next().unwrap_or('\0');
+            if !is_xml_char(ch) {
+                return Err(InputError::new(
+                    "omml_syntax",
+                    format!("invalid XML character U+{:04X}", u32::from(ch)),
+                )
+                .with_span(SourceSpan {
+                    start: base + at,
+                    end: base + at + ch.len_utf8(),
+                })
+                .with_format(InputFormat::Omml));
+            }
             out.push(ch);
             at += ch.len_utf8();
             continue;
@@ -898,6 +934,17 @@ fn decode_entities(raw: &str, base: usize) -> Result<String, InputError> {
                 .ok_or_else(|| unknown_entity(entity, base + at, base + at + semi + 1))?,
             _ => return Err(unknown_entity(entity, base + at, base + at + semi + 1)),
         };
+        if !is_xml_char(decoded) {
+            return Err(InputError::new(
+                "omml_syntax",
+                format!("character reference &{entity}; is not a valid XML character"),
+            )
+            .with_span(SourceSpan {
+                start: base + at,
+                end: base + at + semi + 1,
+            })
+            .with_format(InputFormat::Omml));
+        }
         out.push(decoded);
         at += semi + 1;
     }
@@ -1087,10 +1134,10 @@ impl<'a> Converter<'a> {
     }
 
     fn check_depth(&self, depth: u64, span: SourceSpan) -> Result<(), InputError> {
-        if depth > self.limits.max_recursion_depth {
+        if depth > self.limits.max_depth {
             return Err(omml_limit_error(
-                InputLimitKind::RecursionDepth,
-                self.limits.max_recursion_depth,
+                InputLimitKind::Depth,
+                self.limits.max_depth,
                 depth,
                 span,
             ));
@@ -1226,9 +1273,6 @@ impl<'a> Converter<'a> {
         path: &str,
         depth: u64,
     ) -> Result<Vec<IrNode>, InputError> {
-        if is_argument_container(&element.local) {
-            return Ok(vec![self.convert_argument(element, path, depth)?]);
-        }
         self.ensure_omml(element, path)?;
         self.check_attrs(element, path);
         self.check_depth(depth, element.span)?;
@@ -1292,6 +1336,7 @@ impl<'a> Converter<'a> {
         let mut children = Vec::new();
         let mut seen_arg_pr = false;
         let mut seen_content = false;
+        let mut seen_ctrl_pr = false;
         for (idx, child) in element.children.iter().enumerate() {
             match child {
                 XmlNode::Text { text, span } => {
@@ -1310,6 +1355,13 @@ impl<'a> Converter<'a> {
                 }
                 XmlNode::Element(child) => {
                     let child_path = format!("{path}/{}({idx})", child.local);
+                    if seen_ctrl_pr {
+                        return Err(self.invalid_structure(
+                            child.span,
+                            "m:ctrlPr must be the last child of an argument container",
+                            &child_path,
+                        ));
+                    }
                     if child.local == "argPr" && child.namespace.as_deref() == Some(OMML_NAMESPACE)
                     {
                         if seen_arg_pr || seen_content {
@@ -1321,6 +1373,14 @@ impl<'a> Converter<'a> {
                         }
                         seen_arg_pr = true;
                         self.parse_arg_pr(child, &child_path, depth + 1)?;
+                        continue;
+                    }
+                    if child.local == "ctrlPr" && child.namespace.as_deref() == Some(OMML_NAMESPACE)
+                    {
+                        self.check_attrs(child, &child_path);
+                        self.check_depth(depth + 1, child.span)?;
+                        seen_ctrl_pr = true;
+                        self.record_ctrl_pr(child, &child_path);
                         continue;
                     }
                     seen_content = true;
@@ -1701,6 +1761,11 @@ impl<'a> Converter<'a> {
                 format!("<m:{}> is not allowed in this position", element.local),
                 path,
             )),
+            other if is_argument_container(other) => Err(self.invalid_structure(
+                element.span,
+                format!("argument container <m:{other}> is not allowed in this position"),
+                path,
+            )),
             other if other.ends_with("Pr") => Err(self.invalid_structure(
                 element.span,
                 format!("property element <m:{other}> is not allowed in math content"),
@@ -1975,7 +2040,12 @@ impl<'a> Converter<'a> {
             self.convert_argument(args[1].1, &format!("{path}/sup({})", args[1].0), depth + 1)?;
         let (operand_children, _) =
             self.convert_argument_parts(args[2].1, &format!("{path}/e({})", args[2].0), depth + 1)?;
-        let limits_default = lim_loc.unwrap_or_else(|| limits_default_for_symbol(chr));
+        let limits_default = lim_loc.unwrap_or(true);
+        let limits = match lim_loc {
+            Some(true) => LimitsPlacement::Forced,
+            Some(false) => LimitsPlacement::Suppressed,
+            None => LimitsPlacement::Auto,
+        };
         let span = element.span;
         let operator = self.node(
             NodeKind::LargeOperator {
@@ -1989,7 +2059,7 @@ impl<'a> Converter<'a> {
                 base: Box::new(operator),
                 superscript: if sup_hide { None } else { Some(Box::new(sup)) },
                 subscript: if sub_hide { None } else { Some(Box::new(sub)) },
-                limits: LimitsPlacement::Auto,
+                limits,
             },
             span,
         );
@@ -2285,9 +2355,23 @@ impl<'a> Converter<'a> {
             for (local, child, child_path) in self.prop_children(pr, &pr_path, depth + 1)? {
                 match local {
                     "ctrlPr" => self.record_ctrl_pr(child, &child_path),
-                    "opEmu" | "noBreak" | "diff" | "brk" | "aln" | "pad" | "shd" | "sz"
-                    | "color" | "thickness" | "bg" => {
+                    "opEmu" | "noBreak" | "diff" | "pad" | "shd" | "sz" | "color" | "thickness"
+                    | "bg" => {
                         self.record_visual_property(child, &child_path);
+                    }
+                    "brk" | "aln" => {
+                        if self.property_bool(child, &child_path)? {
+                            let name = if local == "brk" {
+                                "alignment break (brk)"
+                            } else {
+                                "alignment point (aln)"
+                            };
+                            self.document_hint(
+                                format!("{name} hint is not represented in Math IR"),
+                                child.span,
+                                &child_path,
+                            );
+                        }
                     }
                     _ => return Err(self.unsupported_property(child, &child_path)),
                 }
@@ -2351,15 +2435,12 @@ impl<'a> Converter<'a> {
         depth: u64,
     ) -> Result<IrNode, InputError> {
         let (prop, args) = self.children_with_props(element, path, &["phantPr"], &["e"])?;
-        let mut show = false;
-        let mut zero_wid = true;
-        let mut zero_asc = true;
-        let mut zero_desc = true;
+        let mut show = true;
+        let mut zero_wid = false;
+        let mut zero_asc = false;
+        let mut zero_desc = false;
         let mut transp = false;
         if let Some((idx, pr)) = prop {
-            zero_wid = false;
-            zero_asc = false;
-            zero_desc = false;
             let pr_path = format!("{path}/phantPr({idx})");
             for (local, child, child_path) in self.prop_children(pr, &pr_path, depth + 1)? {
                 match local {
@@ -2398,25 +2479,34 @@ impl<'a> Converter<'a> {
                 span,
             ));
         }
-        if !zero_wid && !zero_asc && !zero_desc {
-            return Ok(body);
-        }
-        let mode = if zero_wid && zero_asc && zero_desc {
+        let mode = if !zero_wid && !zero_asc && !zero_desc {
             PhantomMode::Full
         } else if zero_wid && !zero_asc && !zero_desc {
+            PhantomMode::Vertical
+        } else if !zero_wid && zero_asc && zero_desc {
             PhantomMode::Horizontal
         } else {
-            if zero_asc != zero_desc {
+            if zero_wid && zero_asc && zero_desc {
                 self.dropped_visual(
-                    "partial phantom vertical hiding is approximated as full vertical hiding",
+                    "zero-width and zero-height phantom is approximated as an invisible box with preserved dimensions",
                     span,
                     path,
                 );
-            }
-            if zero_wid {
+                PhantomMode::Full
+            } else if zero_wid {
+                self.dropped_visual(
+                    "partial phantom vertical hiding with zero width is approximated as an invisible box with preserved dimensions",
+                    span,
+                    path,
+                );
                 PhantomMode::Full
             } else {
-                PhantomMode::Vertical
+                self.dropped_visual(
+                    "partial phantom vertical hiding is approximated as hidden ascent and descent",
+                    span,
+                    path,
+                );
+                PhantomMode::Horizontal
             }
         };
         Ok(self.node(
@@ -2777,12 +2867,13 @@ impl<'a> Converter<'a> {
                     _ => return Err(self.unsupported_property(prop, &prop_path)),
                 }
             }
-            let total = out.len() as u64 + count;
-            if total > self.limits.max_grid_columns {
+            let current = out.len() as u64;
+            let remaining = self.limits.max_grid_columns.saturating_sub(current);
+            if count > remaining {
                 return Err(omml_limit_error(
                     InputLimitKind::GridColumns,
                     self.limits.max_grid_columns,
-                    total,
+                    current.saturating_add(count),
                     child.span,
                 ));
             }

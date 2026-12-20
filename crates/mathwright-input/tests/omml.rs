@@ -7,7 +7,7 @@ use mathwright_input::{
 };
 use mathwright_ir::{
     AccentSpec, Alignment, GridKind, LimitsPlacement, MathIrDocument, MathRole, MathVariant,
-    NodeKind,
+    NodeKind, PhantomMode,
 };
 
 const NS: &str = OMML_NAMESPACE;
@@ -291,7 +291,7 @@ fn omml_fraction_radical_scripts_and_nary_constructs() {
     else {
         panic!("expected n-ary scripts");
     };
-    assert_eq!(*limits, LimitsPlacement::Auto);
+    assert_eq!(*limits, LimitsPlacement::Forced);
     assert!(matches!(
         &base.kind,
         NodeKind::LargeOperator {
@@ -304,11 +304,12 @@ fn omml_fraction_radical_scripts_and_nary_constructs() {
         base,
         subscript,
         superscript,
-        ..
+        limits,
     } = &children[1].kind
     else {
         panic!("expected hidden n-ary scripts");
     };
+    assert_eq!(*limits, LimitsPlacement::Suppressed);
     assert!(matches!(
         &base.kind,
         NodeKind::LargeOperator {
@@ -413,7 +414,7 @@ fn omml_functions_limits_accents_boxes_and_phantoms() {
          <m:groupChr><m:e>{}</m:e></m:groupChr>\
          <m:box><m:boxPr><m:opEmu m:val=\"1\"/></m:boxPr><m:e>{}</m:e></m:box>\
          <m:borderBox><m:borderBoxPr><m:hideTop m:val=\"1\"/></m:borderBoxPr><m:e>{}</m:e></m:borderBox>\
-         <m:phant><m:phantPr><m:zeroWid m:val=\"1\"/></m:phantPr><m:e>{}</m:e></m:phant>\
+         <m:phant><m:phantPr><m:show m:val=\"0\"/><m:zeroWid m:val=\"1\"/></m:phantPr><m:e>{}</m:e></m:phant>\
          </m:oMath>",
         run("x"),
         run("y"),
@@ -486,7 +487,7 @@ fn omml_functions_limits_accents_boxes_and_phantoms() {
     assert!(matches!(
         &children[10].kind,
         NodeKind::Phantom {
-            mode: mathwright_ir::PhantomMode::Horizontal,
+            mode: mathwright_ir::PhantomMode::Vertical,
             ..
         }
     ));
@@ -783,6 +784,140 @@ fn omml_limits_include_format_stage_and_span() {
         &limits,
     )
     .unwrap_err();
+    assert_eq!(error.code, "resource_limit");
+}
+
+#[test]
+fn omml_phantom_defaults_nary_limits_ctrl_pr_and_hardening() {
+    for (body, expected) in [
+        (
+            r#"<m:phant><m:phantPr><m:show m:val="0"/></m:phantPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:phant>"#,
+            PhantomMode::Full,
+        ),
+        (
+            r#"<m:phant><m:phantPr><m:show m:val="0"/><m:zeroWid m:val="1"/></m:phantPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:phant>"#,
+            PhantomMode::Vertical,
+        ),
+        (
+            r#"<m:phant><m:phantPr><m:show m:val="0"/><m:zeroAsc m:val="1"/><m:zeroDesc m:val="1"/></m:phantPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:phant>"#,
+            PhantomMode::Horizontal,
+        ),
+    ] {
+        let parsed = parse(&doc(body));
+        let node = root_node(&parsed);
+        assert!(
+            matches!(&node.kind, NodeKind::Phantom { mode, .. } if *mode == expected),
+            "{body}: {:?}",
+            node.kind
+        );
+    }
+
+    let visible = parse(&doc(
+        r#"<m:phant><m:e><m:r><m:t>x</m:t></m:r></m:e></m:phant>"#,
+    ));
+    assert!(matches!(&root_node(&visible).kind, NodeKind::Group { .. }));
+
+    let hidden = parse(&doc(
+        r#"<m:phant><m:phantPr><m:show m:val="0"/></m:phantPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:phant>"#,
+    ));
+    assert!(matches!(
+        &root_node(&hidden).kind,
+        NodeKind::Phantom {
+            mode: PhantomMode::Full,
+            ..
+        }
+    ));
+
+    let zero_all = parse(&doc(
+        r#"<m:phant><m:phantPr><m:show m:val="0"/><m:zeroWid m:val="1"/><m:zeroAsc m:val="1"/><m:zeroDesc m:val="1"/></m:phantPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:phant>"#,
+    ));
+    assert!(
+        zero_all
+            .losses
+            .iter()
+            .any(|loss| loss.code == "dropped_visual_property")
+    );
+
+    let default_nary = parse(&doc(r#"<m:nary><m:sub/><m:sup/><m:e/></m:nary>"#));
+    let NodeKind::Row { children } = &default_nary.document.expression.kind else {
+        panic!("expected row");
+    };
+    let NodeKind::Scripts { limits, base, .. } = &children[0].kind else {
+        panic!("expected scripts");
+    };
+    assert_eq!(*limits, LimitsPlacement::Auto);
+    assert!(matches!(
+        &base.kind,
+        NodeKind::LargeOperator {
+            limits_default: true,
+            ..
+        }
+    ));
+
+    let sub_nary = parse(&doc(
+        r#"<m:nary><m:naryPr><m:chr m:val="∑"/><m:limLoc m:val="subSup"/></m:naryPr><m:sub/><m:sup/><m:e/></m:nary>"#,
+    ));
+    let NodeKind::Row { children } = &sub_nary.document.expression.kind else {
+        panic!("expected row");
+    };
+    let NodeKind::Scripts { limits, base, .. } = &children[0].kind else {
+        panic!("expected scripts");
+    };
+    assert_eq!(*limits, LimitsPlacement::Suppressed);
+    assert!(matches!(
+        &base.kind,
+        NodeKind::LargeOperator {
+            limits_default: false,
+            ..
+        }
+    ));
+
+    let ctrl = parse(&doc(
+        r#"<m:f><m:num><m:r><m:t>a</m:t></m:r><m:ctrlPr/></m:num><m:den><m:r><m:t>b</m:t></m:r><m:ctrlPr/></m:den></m:f>"#,
+    ));
+    assert!(matches!(&root_node(&ctrl).kind, NodeKind::Fraction { .. }));
+    let bad_ctrl = parse_error(&doc(
+        r#"<m:f><m:num><m:ctrlPr/><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f>"#,
+    ));
+    assert_eq!(bad_ctrl.code, "omml_invalid_structure");
+
+    let misplaced = parse_error(&doc(
+        r#"<m:r><m:t>a</m:t></m:r><m:e><m:r><m:t>b</m:t></m:r></m:e>"#,
+    ));
+    assert_eq!(misplaced.code, "omml_invalid_structure");
+    let misplaced_num = parse_error(&doc(
+        r#"<m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f><m:den/>"#,
+    ));
+    assert_eq!(misplaced_num.code, "omml_invalid_structure");
+
+    let invalid_char = parse_error(&doc(r#"<m:r><m:t>a&#x0;b</m:t></m:r>"#));
+    assert_eq!(invalid_char.code, "omml_syntax");
+    let raw_invalid = parse_error(&doc("<m:r><m:t>\u{0}</m:t></m:r>"));
+    assert_eq!(raw_invalid.code, "omml_syntax");
+    let raw_lt = parse_error(&format!(
+        "<m:oMath xmlns:m=\"{NS}\"><m:r><m:t x=\"a<b\"/></m:r></m:oMath>"
+    ));
+    assert_eq!(raw_lt.code, "omml_syntax");
+
+    let box_hint = parse(&doc(
+        r#"<m:box><m:boxPr><m:brk m:val="1"/><m:aln m:val="1"/></m:boxPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:box>"#,
+    ));
+    assert!(
+        box_hint
+            .losses
+            .iter()
+            .filter(|loss| loss.code == "dropped_document_hint")
+            .count()
+            >= 2
+    );
+
+    let overflowing = format!(
+        "<m:oMath xmlns:m=\"{NS}\"><m:m><m:mPr><m:mcs>\
+         <m:mc><m:mcPr><m:count m:val=\"1\"/><m:mcJc m:val=\"left\"/></m:mcPr></m:mc>\
+         <m:mc><m:mcPr><m:count m:val=\"18446744073709551615\"/><m:mcJc m:val=\"left\"/></m:mcPr></m:mc>\
+         </m:mcs></m:mPr><m:mr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:mr></m:m></m:oMath>"
+    );
+    let error = parse_error(&overflowing);
     assert_eq!(error.code, "resource_limit");
 }
 

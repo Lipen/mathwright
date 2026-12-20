@@ -972,6 +972,64 @@ fn typst_extended_source_spans_limits_and_ast_json_roundtrip() {
 }
 
 #[test]
+fn typst_color_contexts_text_spans_and_combining_accents() {
+    let colored = parse("cancel(a, stroke: #123456) + #text(fill: #654321, b)");
+    let children = root_children(&colored.document.expression);
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Strike {
+            stroke_color: Some(color),
+            ..
+        } if *color == mathwright_ir::IrColor::rgb(0x12, 0x34, 0x56)
+    ));
+    assert!(matches!(
+        &children[2].kind,
+        NodeKind::Color { color, .. }
+            if *color == mathwright_ir::IrColor::rgb(0x65, 0x43, 0x21)
+    ));
+
+    let input = "#text(fill: #ff0000, x) + y";
+    let parsed = parse(input);
+    let children = root_children(&parsed.document.expression);
+    let end = input.find(')').unwrap() + 1;
+    assert_eq!(children[0].span.map(|span| span.end), Some(end));
+
+    assert_eq!(parse_err("#textual").code, "typst_unsupported");
+    assert_eq!(parse_err("#text.foo").code, "typst_unsupported");
+
+    let accents = parse("macron(x) + diaer(y) + dot.double(z) + overline(w)");
+    let children = root_children(&accents.document.expression);
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Accent {
+            accent: AccentSpec::Above('\u{0304}'),
+            ..
+        }
+    ));
+    assert!(matches!(
+        &children[2].kind,
+        NodeKind::Accent {
+            accent: AccentSpec::Above('\u{0308}'),
+            ..
+        }
+    ));
+    assert!(matches!(
+        &children[4].kind,
+        NodeKind::Accent {
+            accent: AccentSpec::Dots { count: 2 },
+            ..
+        }
+    ));
+    assert!(matches!(
+        &children[6].kind,
+        NodeKind::Accent {
+            accent: AccentSpec::Overline,
+            ..
+        }
+    ));
+}
+
+#[test]
 fn typst_version_one_inputs_keep_previous_semantics() {
     let old_inputs = [
         "(a+b)/c",

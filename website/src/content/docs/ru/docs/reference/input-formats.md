@@ -127,7 +127,7 @@ AST JSON это программный вход, а не синтаксис дл
 | `mo` | `Operator`, `LargeOperator` или `Delimiter` |
 | `mtext` | `Text` |
 | `mspace` | `Space` |
-| `mfrac` | `Fraction`, `linethickness="0"` задаёт `bar` равным false, совпадающие `numalign` и `denalign` задают `Presentation.align` |
+| `mfrac` | `Fraction`, `linethickness="0"` задаёт `bar` равным false, `displaystyle` задаёт `forced_display`, `scriptlevel` оборачивает `SizeMode`, а совпадающие `numalign` и `denalign` задают `Presentation.align` |
 | `msqrt` | `Radical` без степени |
 | `mroot` | `Radical` со степенью |
 | `msup`, `msub`, `msubsup` | `Scripts` с автоматическим выбором стороны |
@@ -137,10 +137,11 @@ AST JSON это программный вход, а не синтаксис дл
 | `mstyle` | `Frame` для `mathbackground`, `SizeMode`, `Color` или `Style` |
 | `mphantom` | `Phantom` |
 | `mpadded` | `Smash` при нулевых атрибутах height или depth |
-| `menclose` | `Frame` для `box`, `Strike` для `updiagonalstrike`, `downdiagonalstrike` и `updowndiagonalstrike` |
+| `mmultiscripts` | `Attach` с постскриптами и прескриптами по углам, включая `<none/>` и пустые позиции скриптов |
+| `menclose` | `Frame` для `box`, `Strike` для `updiagonalstrike`, `downdiagonalstrike` и их комбинации; `updowndiagonalstrike` остаётся устаревшим псевдонимом для обеих диагоналей |
 
 Поддерживаемые атрибуты: `mathvariant`, `displaystyle`, `scriptlevel`, `stretchy`, `symmetric`, `largeop`, `movablelimits`, `accent`, `accentunder`, `linethickness`, `columnalign`, `rowalign`, `numalign`, `denalign`, `fence`, `separator`, `lspace`, `rspace`, `form`, `width`, `height`, `depth`, `notation`, `encoding`, `display`, `mathcolor`, `mathbackground` и `xmlns`.
-Совпадающие значения `numalign` и `denalign` задают выравнивание дроби, а несовпадающие возвращают `dropped_attribute`.
+Совпадающая пара `numalign` и `denalign` задаёт выравнивание дроби, а несовпадающие или одиночные атрибуты возвращают `dropped_attribute`.
 Внутренние дочерние элементы `<mo fence="true" stretchy="true">` внутри `<mrow>` со скобками становятся средними разделителями `Fenced`.
 Неизвестные элементы возвращают `mathml_unknown_element`.
 Неизвестные атрибуты возвращают `mathml_unknown_attribute`.
@@ -165,7 +166,7 @@ XML-декларация, пробелы, комментарии и инстру
 | Элемент OMML | Отображение в Math IR |
 |---|---|
 | `m:oMath`, `m:oMathPara` | Корневой `Row`, метаданные `display` и необязательная потеря абзаца |
-| `m:e`, `m:num`, `m:den`, `m:sub`, `m:sup`, `m:deg`, `m:fName`, `m:lim` | Аргумент `Row` с необязательной потерей ведущего `m:argPr` |
+| `m:e`, `m:num`, `m:den`, `m:sub`, `m:sup`, `m:deg`, `m:fName`, `m:lim` | Аргумент `Row` с необязательной потерей ведущего `m:argPr` и необязательной подсказкой завершающего `m:ctrlPr` |
 | `m:r`, `m:t`, `m:rPr` | `Identifier`, `Number`, `Operator`, `LargeOperator`, `OperatorName` или `Text` со стилями run |
 | `m:f`, `m:fPr`, `m:num`, `m:den` | `Fraction` с поведением `bar`, `skw`, `lin` и `noBar` |
 | `m:sSup`, `m:sSub`, `m:sSubSup`, `m:sPre` | `Scripts`, размещение pre-скрипта сообщается как потеря |
@@ -196,14 +197,16 @@ XML-декларация, пробелы, комментарии и инстру
 | `m:limUpp` | Map | `Scripts` с `LimitsPlacement::Forced` и верхним индексом для операторов, `Over` с ролью основания для обычных оснований | Те же правила структуры и потерь, что и для `m:limLow` |
 | `m:bar` | Map | `Accent` с `Overline` для `pos="top"` и `Underline` для `pos="bot"` | Неизвестный `m:barPr/m:pos` возвращает `omml_invalid_property`, визуальные подсказки дают `dropped_visual_property` |
 | `m:borderBox` | Map с явными потерями | `Frame` вокруг тела | Отступы, фон, толщины и другие визуальные свойства вне `Frame` фиксируются как `dropped_visual_property`, варианты strike возвращают `omml_unsupported` |
-| `m:eqArr` | Map | `Grid` с `GridKind::Aligned`, каждый `m:e` становится строкой с одной ячейкой | Представимое выравнивание сохраняется в сетке, неподдерживаемые выравнивания и интервалы дают `dropped_visual_property`, неверная структура возвращает `omml_invalid_structure` |
+| `m:eqArr` | Map | `Grid` с `GridKind::Aligned`, каждый `m:e` становится строкой с одной ячейкой | Свойства выравнивания и интервалов, включая `baseJc`, дают `dropped_visual_property`, а неверная структура возвращает `omml_invalid_structure` |
 | Неизвестный элемент OMML | Reject | Нет | `omml_unsupported` с байтовым диапазоном и без угадывания |
 
 Тип дроби `m:type` отображает `bar` в черту, `noBar` в отсутствие черты, `skw` в прямую черту с потерей, а `lin` в приближение без черты с потерей.
-`m:limLoc` у n-арного оператора задаёт `LargeOperator.limits_default`, а скрытые `m:subHide` и `m:supHide` убирают соответствующий скрипт.
+`m:limLoc` у n-арного оператора по умолчанию равен `undOvr`; явный `undOvr` принудительно ставит пределы сверху и снизу, явный `subSup` подавляет их, а отсутствие значения включает автоматическое размещение с `limits_default = true`, при этом скрытые `m:subHide` и `m:supHide` убирают соответствующий скрипт.
 Значения `begChr` и `endChr` разделителя принимают пустые значения для невидимых разделителей, а `grow="0"` выбирает разделитель фиксированного размера.
 Столбцы и выравнивания `m:mcs` матрицы заполняют `Grid.columns`, а интервалы и подсказки скрытия дают потери.
-Свойства `phant` `zerowid`, `zeroAsc`, `zeroDesc`, `show` и `transp` выбирают режимы `Phantom` или дают потери, когда IR не может представить точную видимость.
+Свойство `show` у `phant` по умолчанию включено, поэтому отсутствующий `m:show` оставляет базу видимой как группу.
+При выключенном `m:show` без флагов обнуления получается скрытый полноразмерный `Phantom`, один `zeroWid` даёт `PhantomMode::Vertical`, а `zeroAsc` вместе с `zeroDesc` дают `PhantomMode::Horizontal`.
+Комбинация всех нулевых флагов, частичное скрытие по вертикали и `transp` приближаются с явными потерями, когда Math IR не может представить точные размеры.
 Пустые аргументы, отсутствующие обязательные дети и неверный порядок детей возвращают `omml_invalid_structure`.
 Нарушение лимитов IR или ошибка валидации возвращают `resource_limit` с контекстом OMML или `omml_ir_invalid`.
 Диагностики OMML используют коды `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` и `omml_ir_invalid` со стадией `input`, форматом `omml` и байтовыми диапазонами.

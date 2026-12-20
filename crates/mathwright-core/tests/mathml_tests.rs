@@ -79,7 +79,7 @@ fn converts_accents_braces_and_misc() {
     let boxed = mathml(r"\boxed{x}");
     assert!(boxed.contains("<menclose notation=\"box\">"));
     let canceled = mathml(r"\cancel{x}");
-    assert!(canceled.contains("updiagonalstrike"));
+    assert!(canceled.contains("downdiagonalstrike"));
     let phantom = mathml(r"\phantom{x}");
     assert!(phantom.contains("<mphantom>"));
 }
@@ -90,8 +90,8 @@ fn converts_new_tex_subset_constructs() {
     let colored = mathml(r"\colorbox{red}{x}");
     assert!(colored.contains("<mstyle mathbackground=\"#ff0000\">"));
     assert!(!colored.contains("menclose"));
-    assert!(mathml(r"\bcancel{x}").contains("downdiagonalstrike"));
-    assert!(mathml(r"\xcancel{x}").contains("updowndiagonalstrike"));
+    assert!(mathml(r"\bcancel{x}").contains("notation=\"updiagonalstrike\""));
+    assert!(mathml(r"\xcancel{x}").contains("notation=\"updiagonalstrike downdiagonalstrike\""));
     let middle = mathml(r"\left( a \middle| b \right)");
     assert_eq!(middle.matches("fence=\"true\"").count(), 3);
     assert!(mathml(r"\boldsymbol{x}").contains("mathvariant=\"bold-italic\""));
@@ -151,6 +151,10 @@ fn converts_extended_typst_nodes() {
     let output = to_math_ml_document(&parsed.document);
     assert!(output.contains("<mmultiscripts>"));
     assert!(output.contains("<mprescripts/>"));
+    assert!(output.contains("<munderover>"));
+    for expected in [">a<", ">c<", ">1<", ">2<"] {
+        assert!(output.contains(expected), "missing {expected} in {output}");
+    }
     assert!(output.contains("notation=\"updiagonalstrike downdiagonalstrike\""));
     assert!(output.contains("<mo fence=\"true\" stretchy=\"true\">|</mo>"));
     assert!(output.contains("<mo stretchy=\"true\">⎴</mo>"));
