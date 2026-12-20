@@ -34,9 +34,6 @@ const defaults = {
 
 const copy = ru
   ? {
-      title: "Mathwright — вёрстка математики на Rust",
-      description:
-        "Движок на Rust для TeX, Typst math, MathML, UnicodeMath и AST JSON. Вёрстка по OpenType MATH, вывод в SVG, PDF, PNG, Canvas и доступный MathML.",
       altHref: `${base}`,
       kicker: "Движок для математики на Rust · TeX · Typst · OpenType MATH",
       heroTitle: "Наберите формулу один раз.",
@@ -158,9 +155,6 @@ const copy = ru
       footerLicense: "MIT OR Apache-2.0",
     }
   : {
-      title: "Mathwright — deterministic math typesetting in Rust",
-      description:
-        "A deterministic Rust engine for TeX, Typst math, MathML, UnicodeMath and AST JSON. OpenType MATH layout to SVG, PDF, PNG, Canvas and accessible MathML.",
       altHref: `${base}ru/`,
       kicker: "Rust math engine · TeX · Typst · OpenType MATH",
       heroTitle: "Typeset once.",
@@ -226,24 +220,18 @@ const copy = ru
           title: "Fraction and radical",
           body: "Grouping parentheses disappear into a clean fraction while the radical sign is balanced from the font's MATH table.",
           source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
-          image: `${base}assets/examples/quadratic-v2.svg`,
-          alt: "Rendered fraction a plus b over c equals square root of x squared plus y squared",
         },
         {
           tag: "Matrix",
           title: "Matrix",
           body: "Parentheses stretch to fit every cell while columns keep a quiet, centered rhythm.",
           source: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
-          image: `${base}assets/examples/matrix-v2.svg`,
-          alt: "Rendered two by two matrix in parentheses",
         },
         {
           tag: "Display limits",
           title: "Integral with limits",
           body: "Limits, fractions and spacing come from one layout pass and land in the same deterministic Scene.",
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
-          image: `${base}assets/examples/integral-v2.svg`,
-          alt: "Rendered integral from zero to infinity of e to the minus x squared equals square root of pi over two",
         },
       ],
       specimensMore: "All examples and surfaces →",
