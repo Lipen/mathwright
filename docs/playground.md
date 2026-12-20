@@ -57,7 +57,7 @@ just web-demo
 ```
 
 The recipe builds the WASM package, stages only the playground files, fonts and `pkg/` into `target/web-demo`, and serves that directory on a free loopback port.
-The same source files are staged into the documentation site by `just docs-stage-playground`.
+The same source files are staged into the documentation site by `just docs-build`.
 
 ## Reproduce a view from the CLI or library
 

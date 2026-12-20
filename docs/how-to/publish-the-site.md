@@ -81,14 +81,7 @@ gh run list --workflow ci.yml --limit 5
 gh run watch <run-id> --exit-status
 ```
 
-Short Just recipes wrap the same commands.
-
-```sh
-just ci-run          # trigger CI on master
-just ci              # trigger CI on master and watch the new run
-just ci-runs         # list recent runs
-just ci-watch        # watch the latest run with exit status
-```
+`just ci` triggers CI on `master` and watches the new run.
 
 ## Troubleshooting
 

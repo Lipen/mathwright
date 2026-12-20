@@ -1,7 +1,7 @@
 # How to verify Mathwright rendering
 
 Mathwright checks layout in several independent ways.
-Use the full check once before a change is ready and use individual recipes while iterating.
+Use the full check once before a change is ready and run individual commands while iterating.
 
 ## Run all local checks
 
@@ -15,12 +15,14 @@ The PDF smoke test runs `qpdf --check` when `qpdf` is installed.
 ## Run the core checks manually
 
 ```sh
-just fmt-check
-just clippy
-just test
-just doc
-just deny
-just clippy-viewer
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo check --locked -p mathwright --no-default-features
+cargo check --locked -p mathwright-agent --no-default-features
+cargo test --locked
+cargo doc --locked --no-deps
+cargo deny check licenses bans sources
+cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
 ```
 
 `cargo test --locked` covers frontend conformance and limits, shared errors and losses, parser limits, layout geometry, Scene invariants and serialization, font oracles, SVG output, raster pixel goldens, PDF structure and MathML output.
@@ -31,7 +33,7 @@ PDF tests call `qpdf --check` automatically when `qpdf` is on `PATH`.
 ```sh
 just golden
 just golden-update
-just corpus
+cargo run --locked -q -p mathwright-cli -- corpus --parallel
 ```
 
 `golden` compares Scene JSON and SVG snapshots under `tests/corpus/snapshots`.
@@ -50,7 +52,7 @@ Each card contains the TeX source, inline SVG preview and Scene metrics.
 ## Check deterministic Scene hashes
 
 ```sh
-just hash
+cargo run --locked -q -p mathwright-cli -- golden --hash
 ```
 
 The command prints the aggregate SHA-256 over postcard serializations of the corpus.
@@ -59,7 +61,7 @@ Native, qemu-aarch64 and WASI builds must print the same value in CI.
 ## Validate PDF documents
 
 ```sh
-just pdf-smoke
+cargo run --locked -q -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2}' --display --size 32 --pdf target/pdf-smoke.pdf
 qpdf --check target/pdf-smoke.pdf
 pdfinfo target/pdf-smoke.pdf
 ```
@@ -70,10 +72,9 @@ The PDF backend tests also verify fixed page sizes, colors, alpha ExtGState reso
 
 ```sh
 just web-build
-just web-size
 ```
 
-`web-size` enforces the CI limits of 2.5 MiB raw and 800 KiB gzip.
+`just web-build` enforces the CI limits of 2.5 MiB raw and 800 KiB gzip.
 The WASM class can be smoke-tested under Node with a Node.js target build.
 
 ```sh
@@ -85,10 +86,10 @@ Exercise `renderSvg`, `renderRgba`, `renderPdf` and `renderMathMl` against a fon
 ## Verify custom font subsets
 
 ```sh
-just subset-check /tmp/mathwrightlm-Subset.otf
+cargo run --locked -q -p mathwright-cli -- verify-font /tmp/mathwrightlm-Subset.otf --corpus tests/corpus --reference fonts/latinmodern-math.otf
 ```
 
-The recipe lays out every corpus formula with the candidate and reference fonts and compares postcard bytes.
+The command lays out every corpus formula with the candidate and reference fonts and compares postcard bytes.
 
 ## Run fuzz targets
 
@@ -114,16 +115,20 @@ Open the site locally with `just docs-serve`, which binds a free loopback port.
 ## Check the C ABI smoke
 
 ```sh
-just ffi-smoke
+cargo build --locked -p mathwright-ffi
+cc -std=gnu11 -Wall -Wextra -I include ffi-tests/main.c \
+  -L target/debug -lmathwright_ffi -Wl,-rpath,"$PWD/target/debug" \
+  -lm -ldl -lpthread -o target/ffi-smoke
+./target/ffi-smoke fonts/latinmodern-math.otf
 ```
 
-The recipe builds `mathwright-ffi`, compiles `ffi-tests/main.c` against `include/mathwright.h` and runs the program on the bundled Latin Modern Math font.
+CI also verifies that the generated headers match `include/mathwright.h` and `crates/mathwright-ffi/include/mathwright.h`.
 
 ## Check the desktop viewer
 
 ```sh
-just viewer-check
-just clippy-viewer
+cargo check --locked -p mathwright-viewer --all-targets
+cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
 ```
 
 The viewer needs a display server to run interactively.
