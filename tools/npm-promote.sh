@@ -33,11 +33,30 @@ mathwright
 for name in $packages; do
   npm dist-tag add "$name@$version" latest
 done
-for name in $packages; do
-  got="$(npm dist-tag ls "$name" | sed -n 's/^latest: //p')"
-  if [ "$got" != "$version" ]; then
-    echo "npm-promote: $name latest is $got, expected $version" >&2
+
+# New package versions can take several minutes to become visible in the
+# public packument after npm reports a successful publish. Poll before failing
+# so a slow registry propagation does not fail the release job.
+attempt=1
+while [ "$attempt" -le 60 ]; do
+  failed=""
+  for name in $packages; do
+    got="$(npm dist-tag ls "$name" 2>/dev/null | sed -n 's/^latest: //p' || true)"
+    if [ "$got" != "$version" ]; then
+      failed="$failed $name=$got"
+    fi
+  done
+  if [ -z "$failed" ]; then
+    echo "npm-promote: latest -> $version for all packages"
+    exit 0
+  fi
+  if [ "$attempt" -eq 60 ]; then
+    echo "npm-promote: latest did not reach $version:$failed" >&2
     exit 1
   fi
+  if [ $((attempt % 6)) -eq 0 ]; then
+    echo "npm-promote: waiting for registry propagation:$failed" >&2
+  fi
+  sleep 10
+  attempt=$((attempt + 1))
 done
-echo "npm-promote: latest -> $version for all packages"
