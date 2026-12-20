@@ -98,8 +98,8 @@ hide:
 <div class="mw-section-head"><p class="mw-eyebrow">Quick start</p><h2>From repository to output in a few commands.</h2><p class="mw-lead">The Justfile wraps checks, rendering, corpus reports and demo builds.</p></div>
 <div class="mw-quick-grid">
 <div class="mw-terminal"><div class="mw-terminal-head"><span>terminal</span></div><pre><span class="mw-prompt">$</span> cargo build --locked
-<span class="mw-prompt">$</span> just svg '\frac{a+b}{c}' out.svg --display
-<span class="mw-prompt">$</span> just pdf '\sum_{i=1}^{n} i^2' out.pdf --display
+<span class="mw-prompt">$</span> just render '\frac{a+b}{c}' out.svg --display
+<span class="mw-prompt">$</span> just render '\sum_{i=1}^{n} i^2' out.pdf --display
 <span class="mw-prompt">$</span> just report
 <span class="mw-prompt">$</span> just check-all
 <span class="mw-prompt">$</span> just web-demo</pre></div>

@@ -23,39 +23,29 @@ check:
     cargo doc --locked --no-deps
     cargo deny check licenses bans sources
 
-# Run every local check including the viewer and PDF smoke.
+# Run the release preflight: standard checks, viewer clippy and PDF smoke.
 [group('check')]
 check-all: check
-    #!/usr/bin/env bash
-    set -euo pipefail
     cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
-    {{ cli }} render '\frac{a+b}{c} = \sqrt{x^2}' --display --size 32 --pdf target/pdf-smoke.pdf
-    if command -v qpdf >/dev/null 2>&1; then
-        qpdf --check target/pdf-smoke.pdf
-    else
-        echo "qpdf not found, skipped structural check"
-    fi
-    if command -v pdfinfo >/dev/null 2>&1; then
-        pdfinfo target/pdf-smoke.pdf | grep -q 'Pages:           1'
-    else
-        echo "pdfinfo not found, skipped page count check"
-    fi
+    bash tools/pdf_smoke.sh
 
-# Render TeX to SVG.
+# Render TeX to SVG, PNG, PDF or MathML based on the output extension.
 [group('render')]
 [positional-arguments]
-svg tex out="formula.svg" *flags:
+render tex out *flags:
     #!/usr/bin/env bash
     set -euo pipefail
-    exec {{ cli }} render "$1" --svg "$2" "${@:3}"
-
-# Render TeX to vector PDF.
-[group('render')]
-[positional-arguments]
-pdf tex out="formula.pdf" *flags:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    exec {{ cli }} render "$1" --pdf "$2" "${@:3}"
+    case "$2" in
+        *.svg) flag=--svg ;;
+        *.png) flag=--png ;;
+        *.pdf) flag=--pdf ;;
+        *.mml|*.mathml) flag=--mathml ;;
+        *)
+            echo "usage: just render TEX OUT.{svg,png,pdf,mml} [FLAGS...]" >&2
+            exit 2
+            ;;
+    esac
+    exec {{ cli }} render "$1" "$flag" "$2" "${@:3}"
 
 # Run the corpus golden snapshots.
 [group('corpus')]
@@ -82,8 +72,10 @@ web-build:
     raw=$(stat -c%s "$wasm")
     gz=$(gzip -c "$wasm" | wc -c | tr -d ' ')
     echo "raw=$raw gzip=$gz"
-    test "$raw" -le 2621440
-    test "$gz" -le 819200
+    if ((raw > 2621440 || gz > 819200)); then
+        echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 819200)" >&2
+        exit 1
+    fi
 
 # Stage the playground with its WASM package and fonts under target/web-demo.
 [group('web')]
@@ -98,19 +90,7 @@ web-demo port="0": web-stage
 # Build the Node addon and run all npm checks.
 [group('npm')]
 node-check:
-    cd crates/mathwright-node && npm ci --no-audit --no-fund && npm run build
-    node tools/check-node-dts.mjs
-    node crates/mathwright-node/test/smoke.cjs crates/mathwright-node/mathwright.linux-x64-gnu.node fonts/latinmodern-math.otf
-    sh tools/check-bridge-surface.sh
-    node tools/check-npm.mjs
-    node tools/stage-npm.mjs core target/npm/core --release
-    node tools/stage-npm.mjs platform linux-x64-gnu crates/mathwright-node/mathwright.linux-x64-gnu.node target/npm/linux-x64-gnu
-    node tools/check-npm-stage.mjs --core target/npm/core --platform linux-x64-gnu=target/npm/linux-x64-gnu
-    node tools/check-npm-pack.mjs crates/mathwright-node index.js,index.d.ts,binding.cjs,README.md,package.json
-    node tools/check-npm-pack.mjs target/npm/core index.js,index.d.ts,binding.cjs,README.md,package.json
-    node tools/check-npm-pack.mjs target/npm/linux-x64-gnu index.node,package.json
-    node tools/check-npm-pack.mjs packaging/npm-bridge index.js,index.d.ts,README.md,package.json
-    node --check crates/mathwright-node/index.js
+    bash tools/check-node.sh
 
 # Check npm versions and the bridge surface without building.
 [group('npm')]
@@ -154,10 +134,14 @@ docs-render-assets:
 docs-check-assets:
     bash tools/render_docs_assets.sh --check
 
-# Stage the playground and build the Zensical documentation site into site/.
-[group('docs')]
-docs-build: web-build
+# Stage the playground and fonts into the documentation tree.
+[private]
+docs-stage: web-build
     bash tools/stage_playground.sh docs/assets/playground
+
+# Build the Zensical documentation site into site/.
+[group('docs')]
+docs-build: docs-stage
     uvx --from 'zensical==0.1.7' zensical build --clean --strict
 
 # Build the documentation site and check assets and internal links.
@@ -171,10 +155,9 @@ check-agent-examples:
     cargo build --locked -q -p mathwright-cli
     uv run --no-project python tools/check_agent_examples.py target/debug/mathwright
 
-# Stage the playground and serve the documentation site on a free loopback port.
+# Serve the documentation site on a free loopback port.
 [group('docs')]
-docs-serve: web-build
-    bash tools/stage_playground.sh docs/assets/playground
+docs-serve: docs-stage
     uvx --from 'zensical==0.1.7' zensical serve --dev-addr 127.0.0.1:0
 
 # Run the desktop viewer.

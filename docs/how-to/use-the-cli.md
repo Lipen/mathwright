@@ -40,10 +40,10 @@ Shell quoting protects TeX backslashes and primes.
 cargo run -p mathwright-cli -- render "f'(x) = f''(x)" --display --pdf prime.pdf
 ```
 
-The Justfile wrappers use positional shell arguments for the same reason.
+The Justfile render wrapper uses positional shell arguments for the same reason.
 
 ```sh
-just pdf "f'(x) = f''(x)" /tmp/prime.pdf --display --size 32
+just render "f'(x) = f''(x)" /tmp/prime.pdf --display --size 32
 ```
 
 ## Choose a font and color
@@ -102,8 +102,8 @@ Unexpected visual changes should be explained by a layout change, not by a blind
 
 ```sh
 just --list
-just svg '\frac{a}{b}' /tmp/formula.svg --display
-just pdf '\sum_{i=1}^{n} i' /tmp/sum.pdf --display
+just render '\frac{a}{b}' /tmp/formula.svg --display
+just render '\sum_{i=1}^{n} i' /tmp/sum.pdf --display
 just report
 ```
 

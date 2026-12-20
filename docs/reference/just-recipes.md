@@ -9,18 +9,16 @@ Run `just --list` to see all recipes with descriptions and groups.
 |---|---|
 | `just fmt` | `cargo fmt --all` |
 | `just check` | Format check, clippy, facade checks, tests, rustdoc and `cargo deny` |
-| `just check-all` | `check`, desktop viewer clippy and PDF smoke validation |
+| `just check-all` | Release preflight: `check`, desktop viewer clippy and PDF smoke validation |
 
 ## Render
 
 | Recipe | Example |
 |---|---|
-| `just svg TEX [OUT] [FLAGS...]` | `just svg "f'(x)" /tmp/f.svg --display` |
-| `just pdf TEX [OUT] [FLAGS...]` | `just pdf '\sum_{i=1}^n i' /tmp/f.pdf --display` |
+| `just render TEX OUT [FLAGS...]` | `just render '\frac{a}{b}' /tmp/f.svg --display` |
 
-The render recipes forward positional arguments through quoted shell variables.
-TeX containing single quotes such as primes is safe without escaping.
-Use `mathwright render` directly for PNG, MathML, RGBA, Canvas commands or Scene output.
+The render recipe chooses `--svg`, `--png`, `--pdf` or `--mathml` from `.svg`, `.png`, `.pdf`, `.mml` or `.mathml` output extensions.
+It forwards positional arguments through quoted shell variables, so TeX containing single quotes such as primes is safe without escaping.
 
 ## Corpus
 

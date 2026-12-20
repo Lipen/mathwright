@@ -89,8 +89,8 @@ CLI содержит встроенный Latin Modern Math, поэтому пе
 
 ```sh
 just check-all
-just svg '\frac{a+b}{c}' out.svg --display
-just pdf '\sum_{i=1}^{n} i^2' out.pdf --display
+just render '\frac{a+b}{c}' out.svg --display
+just render '\sum_{i=1}^{n} i^2' out.pdf --display
 just report
 just web-demo
 ```
