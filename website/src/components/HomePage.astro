@@ -94,13 +94,14 @@ const copy = ru
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
         },
       ],
-      specimensMore: "Попробовать в Playground →",
+      specimensMore: "Все примеры и поверхности →",
       pipelineTitle: "Три границы, одна Scene.",
       pipelineLead: "Смысл, геометрия и пиксели не смешиваются на всём пути от формулы до картинки.",
       quickTitle: "Первая формула за одну команду.",
       quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов.",
       quickDocs: "Первая формула →",
       quickReference: "Справочник по входным форматам →",
+      quickPlatforms: "Платформы и хосты →",
       codeLabel: "Примеры команд",
       codeItems: [
         {
@@ -201,6 +202,7 @@ const copy = ru
       quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup.",
       quickDocs: "First formula →",
       quickReference: "Input formats reference →",
+      quickPlatforms: "Platforms and hosts →",
       codeLabel: "Run examples",
       codeItems: [
         {
@@ -324,7 +326,7 @@ const specimenHref = (source: string) =>
         ))}
       </div>
       <div class="mw-specimens__foot">
-        <a class="mw-text-link" href={playgroundHref}>{copy.specimensMore}</a>
+        <a class="mw-text-link" href={`${docsHref}examples/`}>{copy.specimensMore}</a>
       </div>
     </div>
   </section>
@@ -349,6 +351,7 @@ const specimenHref = (source: string) =>
         <div class="mw-quick__links">
           <a class="mw-text-link" href={`${docsHref}tutorials/first-formula/`}>{copy.quickDocs}</a>
           <a class="mw-text-link" href={`${docsHref}reference/input-formats/`}>{copy.quickReference}</a>
+          <a class="mw-text-link" href={`${docsHref}explanation/platform-adapters/`}>{copy.quickPlatforms}</a>
         </div>
       </div>
       <CodeTabs id="quick-tabs" label={copy.codeLabel} items={copy.codeItems} />

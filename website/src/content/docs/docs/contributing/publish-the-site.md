@@ -21,6 +21,8 @@ The workflow uses the `github-pages` environment and the built-in `GITHUB_TOKEN`
 `website/astro.config.mjs` reads `SITE_BASE`, defaulting to `/mathwright/`, and `SITE_URL`, defaulting to `https://lipen.github.io`.
 The built site uses that base path for pages, Playground assets and generated links.
 Update the defaults when the repository moves or gets a custom domain.
+The same configuration keeps redirects from the pre-migration `/how-to`, `/reference`, `/explanation`, `/tutorials` and `/examples` routes to their `/docs/` locations.
+Staging also keeps JSON schema copies under both `/docs/reference/schemas/` and `/reference/schemas/` for older consumers.
 
 ## Build and check locally
 
@@ -58,6 +60,17 @@ The `docs` job waits for the WASM build and then:
 The `deploy` job waits for the existing lint, test, FFI, golden, PDF, docs, viewer, OHOS, WASM, Node and scene-hash jobs, downloads `mathwright-docs`, uploads it with `actions/upload-pages-artifact` and deploys with `actions/deploy-pages` inside the `github-pages` environment.
 
 The `pages` concurrency group keeps deployments serialized, while the workflow-level concurrency group cancels superseded runs on the same ref.
+
+## Link checker
+
+```sh
+python3 tools/check_site_links.py website/dist
+python3 tools/check_i18n.py
+```
+
+The link checker reads `SITE_BASE` or `website/astro.config.mjs`, scans every HTML page, resolves relative and base-relative links, verifies fragments and README publication URLs, and skips external schemes.
+The bilingual checker verifies that every English documentation page has a matching Russian page with title and description metadata.
+Browser checks run separately with `cd website && npm run check:browser` and cover desktop and mobile layouts, theme and language controls, Playground header and localization, redirects and legacy schema URLs.
 
 ## Manual deployment
 

@@ -4,9 +4,46 @@ import starlight from "@astrojs/starlight";
 const base = process.env.SITE_BASE ?? "/mathwright/";
 const site = process.env.SITE_URL ?? "https://lipen.github.io";
 
+const legacyRedirects = Object.fromEntries(
+  [
+    ["examples", "docs/examples"],
+    ["explanation/architecture", "docs/explanation/architecture"],
+    ["explanation/determinism-and-performance", "docs/explanation/determinism-and-performance"],
+    ["explanation/math-fonts-and-layout", "docs/explanation/math-fonts-and-layout"],
+    ["explanation/platform-adapters", "docs/explanation/platform-adapters"],
+    ["explanation/rendering-targets", "docs/explanation/rendering-targets"],
+    ["how-to/embed-in-rust", "docs/how-to/embed-in-rust"],
+    ["how-to/embed-on-openharmony", "docs/how-to/embed-on-openharmony"],
+    ["how-to/embed-via-c-abi", "docs/how-to/embed-via-c-abi"],
+    ["how-to/export-pdf", "docs/how-to/export-pdf"],
+    ["how-to/publish-crates", "docs/contributing/publish-crates"],
+    ["how-to/publish-npm", "docs/contributing/publish-npm"],
+    ["how-to/publish-the-site", "docs/contributing/publish-the-site"],
+    ["how-to/render-on-the-web", "docs/how-to/render-on-the-web"],
+    ["how-to/use-desktop-viewer", "docs/how-to/use-desktop-viewer"],
+    ["how-to/use-mathwright-from-agents", "docs/how-to/use-mathwright-from-agents"],
+    ["how-to/use-the-cli", "docs/how-to/use-the-cli"],
+    ["how-to/verify-font-subsets", "docs/how-to/verify-font-subsets"],
+    ["how-to/verify-rendering", "docs/how-to/verify-rendering"],
+    ["reference/agent-surface", "docs/reference/agent-surface"],
+    ["reference/c-api", "docs/reference/c-api"],
+    ["reference/cli", "docs/reference/cli"],
+    ["reference/errors-and-limits", "docs/reference/errors-and-limits"],
+    ["reference/input-formats", "docs/reference/input-formats"],
+    ["reference/just-recipes", "docs/contributing/just-recipes"],
+    ["reference/scene-format", "docs/reference/scene-format"],
+    ["reference/schemas", "docs/reference/schemas"],
+    ["reference/surfaces", "docs/reference/surfaces"],
+    ["reference/tex-subset", "docs/reference/tex-subset"],
+    ["reference/typst-math-subset", "docs/reference/typst-math-subset"],
+    ["tutorials/first-formula", "docs/tutorials/first-formula"],
+  ].map(([from, to]) => [`/${from}`, `${base}${to}/`]),
+);
+
 export default defineConfig({
   site,
   base,
+  redirects: legacyRedirects,
   devToolbar: { enabled: false },
   integrations: [
     starlight({

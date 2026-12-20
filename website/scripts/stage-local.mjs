@@ -34,13 +34,18 @@ for (const folder of ["examples", "readme"]) {
   cpSync(join(assetsRoot, folder), join(assetsTarget, folder), { recursive: true });
 }
 
-const schemasTarget = join(publicRoot, "docs", "reference", "schemas");
-rmSync(schemasTarget, { recursive: true, force: true });
-mkdirSync(schemasTarget, { recursive: true });
-for (const file of readdirSync(join(assetsRoot, "schemas"))) {
-  if (file.endsWith(".json")) {
-    cpSync(join(assetsRoot, "schemas", file), join(schemasTarget, file));
+const schemasSource = join(websiteRoot, "assets", "schemas");
+for (const schemasTarget of [
+  join(publicRoot, "docs", "reference", "schemas"),
+  join(publicRoot, "reference", "schemas"),
+]) {
+  rmSync(schemasTarget, { recursive: true, force: true });
+  mkdirSync(schemasTarget, { recursive: true });
+  for (const file of readdirSync(schemasSource)) {
+    if (file.endsWith(".json")) {
+      cpSync(join(schemasSource, file), join(schemasTarget, file));
+    }
   }
 }
 
-console.log("stage-local: staged public/playground, public/assets and public/docs/reference/schemas");
+console.log("stage-local: staged public/playground, public/assets and schema copies");

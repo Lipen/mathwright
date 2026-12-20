@@ -24,6 +24,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Documentation guides now describe the Astro staging, build, link checking and publishing workflow, and remove the legacy Zensical pipeline and Python tooling dependencies.
 - Landing sections now use the approved Russian copy adaptation, clickable feature and formula cards, larger readable light-theme typography and a three-block architecture flow.
 
+### Fixed
+
+- Pre-migration documentation URLs under `/how-to`, `/reference`, `/explanation`, `/tutorials` and `/examples` now redirect to their `/docs/` pages, and JSON schemas remain available under the old `/reference/schemas/` paths.
+- The landing page links to the docs Examples page and platform adapter guide again, and the publish-site guide documents the link checker and bilingual checks.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

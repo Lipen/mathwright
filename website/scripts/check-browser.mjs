@@ -82,7 +82,11 @@ const { server, origin } = await startServer();
 const browser = await chromium.launch({ headless: true });
 let checks = 0;
 
-async function pageCheck(context, route, fn, { expectStatus = 200, allowConsoleErrors = false } = {}) {
+function urlFor(route) {
+  return `${origin}${route.replace(/^\/+/, "")}`;
+}
+
+async function pageCheck(context, route, fn, { expectStatus = 200, allowConsoleErrors = false, skipFonts = false } = {}) {
   const page = await context.newPage();
   const errors = [];
   const external = [];
@@ -99,9 +103,9 @@ async function pageCheck(context, route, fn, { expectStatus = 200, allowConsoleE
       external.push(request.url());
     }
   });
-  const response = await page.goto(`${origin}${route.replace(/^\/+/, "")}`, { waitUntil: "load" });
+  const response = await page.goto(urlFor(route), { waitUntil: "load" });
   assert.equal(response?.status(), expectStatus, `${route}: unexpected HTTP status`);
-  await page.evaluate(() => document.fonts.ready);
+  if (!skipFonts) await page.evaluate(() => document.fonts.ready);
   await fn(page, route);
   assert.deepEqual(errors, [], `${route}: page errors`);
   assert.deepEqual(external, [], `${route}: external runtime requests`);
@@ -136,12 +140,16 @@ try {
       tools: Array.from(document.querySelectorAll(".mw-tools > *"))
         .filter((el) => !(el instanceof HTMLScriptElement))
         .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
+      examplesHref: document.querySelector(".mw-specimens__foot a")?.getAttribute("href"),
+      quickLinks: Array.from(document.querySelectorAll(".mw-quick__links a")).map((a) => a.getAttribute("href")),
     }));
     assert.equal(header.brand, "Mathwright");
     assert.deepEqual(header.nav, ["Docs", "Examples", "Playground"]);
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
     assert.equal(header.tabs[0].current, "page");
     assert.equal(rightmost(header.tools).cls, "mw-gh-link", "GitHub must be the rightmost header control");
+    assert.equal(header.examplesHref, `${base}docs/examples/`);
+    assert.ok(header.quickLinks.includes(`${base}docs/explanation/platform-adapters/`));
     const before = await page.locator("[data-hero-render] svg").boundingBox();
     await page.click("[data-hero-run]");
     await page.waitForFunction(() => document.querySelector("[data-hero-status]")?.getAttribute("data-state") === "ready");
@@ -315,6 +323,25 @@ try {
     await page.waitForSelector("body");
     await assertNoOverflow(page, "/missing-page/");
   }, { expectStatus: 404, allowConsoleErrors: true });
+
+  for (const [legacy, destination] of [
+    ["/how-to/use-the-cli/", "/docs/how-to/use-the-cli/"],
+    ["/how-to/publish-npm/", "/docs/contributing/publish-npm/"],
+    ["/reference/input-formats/", "/docs/reference/input-formats/"],
+    ["/explanation/architecture/", "/docs/explanation/architecture/"],
+    ["/tutorials/first-formula/", "/docs/tutorials/first-formula/"],
+    ["/examples/", "/docs/examples/"],
+  ]) {
+    await pageCheck(desktop, legacy, async (page) => {
+      await page.waitForURL(urlFor(destination), { timeout: 5000 });
+      await page.waitForSelector("h1");
+      await page.evaluate(() => document.fonts.ready);
+      await assertNoOverflow(page, legacy);
+    }, { skipFonts: true });
+  }
+  const legacySchema = await desktop.request.get(urlFor("/reference/schemas/agent-response-1.json"));
+  assert.equal(legacySchema.status(), 200, "legacy schema URL should stay available");
+  assert.equal((await legacySchema.json()).$schema?.includes("json-schema"), true);
 
   const dark = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
   await pageCheck(dark, "/docs/", async (page) => {
