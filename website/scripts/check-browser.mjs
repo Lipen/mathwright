@@ -153,7 +153,7 @@ try {
     assert.ok(header.quickLinks.includes(`${base}docs/explanation/platform-adapters/`));
     assert.equal(header.cardLinks[1], `${base}docs/explanation/math-fonts-and-layout/`);
     assert.equal(header.cardLinks[2], `${base}docs/explanation/determinism-and-performance/`);
-    assert.equal(header.cardLinks[3], `${base}playground/`);
+    assert.equal(header.cardLinks[3], `${base}docs/explanation/rendering-targets/`);
     const before = await page.locator("[data-hero-render] svg").boundingBox();
     await page.click("[data-hero-run]");
     await page.waitForFunction(() => document.querySelector("[data-hero-status]")?.getAttribute("data-state") === "ready");
@@ -176,7 +176,7 @@ try {
     assert.equal(info.current, "RU");
     assert.equal(info.cardLinks[1], `${base}ru/docs/explanation/math-fonts-and-layout/`);
     assert.equal(info.cardLinks[2], `${base}ru/docs/explanation/determinism-and-performance/`);
-    assert.equal(info.cardLinks[3], `${base}ru/playground/`);
+    assert.equal(info.cardLinks[3], `${base}ru/docs/explanation/rendering-targets/`);
     await assertNoOverflow(page, "/ru/");
   });
 
