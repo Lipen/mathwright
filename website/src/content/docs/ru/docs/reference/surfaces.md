@@ -114,6 +114,24 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 У хоста нет JNI или JNA транспорта, и в этом срезе он не заявляет PDF или PNG.
 Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.
 
+## Apple Swift API
+
+Apple-хост живёт в `apple/` и представляет собой Swift 5.9 пакет для macOS 12+ и iOS 15+.
+Пакет объединяет бинарную цель XCFramework `CMathwrightFFI`, собираемую из `mathwright-ffi` скриптом `apple/scripts/build-xcframework.sh`, и Swift-цель обёртки `Mathwright`.
+
+- `MathwrightEngine(options:)` создаёт движок; `close()` и `deinit` освобождают нативный дескриптор.
+- `registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта, а `setDefaultMathFont(_:)` выбирает математический шрифт по умолчанию.
+- `parse`, `validate`, `inspect` и `measure` принимают `String` или `Data` с явным форматом либо nil для `auto` и возвращают JSON-строки; `capabilities()` возвращает JSON-строку `capabilities/1`.
+- `layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg`, `renderRgba` и `sceneToCommands`, а `deserializeScene(_:)` читает postcard или JSON Scene.
+- `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
+- `limits()`, `setLimits(_:)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
+- `RgbaImage` владеет прямыми байтами RGBA8 с явными метаданными `RgbaPixelFormat.straightRGBA8` и `RgbaColorSpace.sRGB`; `makeCGImage()` строит `CGImage` с прямым альфа-каналом sRGB через CoreGraphics без UIKit.
+- Нативные ошибки бросают `MathwrightError` с общим числовым `ErrorCode`, kind, необязательными stage, format и offset, а также нативным сообщением.
+
+Поддерживаемые слайсы: macOS arm64 и x86_64, iOS устройство arm64 и iOS Simulator arm64 и x86_64.
+CI запускает `swift test` на macOS arm64 и x86_64 и собирает цели пакета под iOS устройство и Simulator.
+Хост статически слинкован через XCFramework, не содержит движка или парсера на Swift и не заявляет PDF или PNG в этом срезе.
+
 ## WebAssembly API
 
 `MathwrightEngine` это класс wasm-bindgen со следующими методами.

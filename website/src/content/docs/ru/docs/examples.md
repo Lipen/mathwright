@@ -14,6 +14,7 @@ description: "Готовые примеры для входных формато
 | CLI | бинарник `mathwright` | Скрипты, CI, отладка и пакетные задачи | [Использовать CLI](../how-to/use-the-cli/) |
 | Rust | фасад `mathwright` | Нативные приложения и сервисы | [Встроить в Rust](../how-to/embed-in-rust/) |
 | C ABI | `mathwright-ffi` и `mathwright.h` | Хосты на C, C++, JNI и FFI | [Встроить через C ABI](../how-to/embed-via-c-abi/) |
+| Apple Swift | пакет `Mathwright` в `apple/` | Приложения macOS и iOS | [Встроить на Apple](../how-to/embed-on-apple/) |
 | Browser WASM | npm-пакет `@mathwright/wasm` | Веб-страницы и сборщики | [Рендеринг в браузере](../how-to/render-on-the-web/) |
 | Node.js WASM | цель `nodejs` у `mathwright-wasm` | Серверный JavaScript без нативных бинарников | [Проверка Node](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
 | Node.js N-API | npm-пакеты `@mathwright/core` и `mathwright` | Нативный Node.js, Electron и worker threads | [Публикация в npm](../contributing/publish-npm/) |

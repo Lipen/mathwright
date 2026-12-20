@@ -28,3 +28,6 @@
 /java/.gradle
 /java/build
 !/java/gradle/wrapper/gradle-wrapper.jar
+/apple/Artifacts
+/apple/.build
+/apple/.swiftpm

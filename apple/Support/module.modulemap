@@ -1,0 +1,4 @@
+module CMathwrightFFI {
+    header "mathwright.h"
+    export *
+}

@@ -57,6 +57,8 @@ jobs:
         run: cargo build --locked -p mathwright-ffi
       - name: Verify generated header
         run: git diff --exit-code include/mathwright.h crates/mathwright-ffi/include/mathwright.h
+      - name: Check Swift host surface
+        run: python3 tools/check_swift_surface.py
       - name: Compile C smoke
         run: |
           cc -std=gnu11 -Wall -Wextra -I include ffi-tests/main.c \
@@ -88,6 +90,47 @@ jobs:
         working-directory: java
         shell: bash
         run: ./gradlew check jar --no-daemon --console=plain
+
+  apple:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-13
+            arch: x86_64
+          - os: macos-14
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Add Apple Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+      - name: Check Swift host surface
+        run: python3 tools/check_swift_surface.py
+      - name: Build XCFramework
+        run: bash apple/scripts/build-xcframework.sh
+      - name: Swift tests
+        working-directory: apple
+        run: swift test
+      - name: Build iOS device slice
+        if: matrix.arch == 'arm64'
+        working-directory: apple
+        run: xcodebuild -scheme Mathwright -destination 'generic/platform=iOS' -derivedDataPath .build/ios-device CODE_SIGNING_ALLOWED=NO build
+      - name: Build iOS simulator slice
+        if: matrix.arch == 'arm64'
+        working-directory: apple
+        run: xcodebuild -scheme Mathwright -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-simulator CODE_SIGNING_ALLOWED=NO build
+      - name: Package Swift artifact
+        if: matrix.arch == 'arm64'
+        env:
+          MATHWRIGHT_APPLE_SKIP_BUILD: "1"
+        run: bash apple/scripts/package.sh
+      - uses: actions/upload-artifact@v7
+        if: matrix.arch == 'arm64'
+        with:
+          name: mathwright-apple
+          path: dist/mathwright-apple-*.zip
 
   golden:
     runs-on: ubuntu-latest
@@ -352,7 +395,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/master'
-    needs: [lint, test, ffi, jvm, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
+    needs: [lint, test, ffi, jvm, apple, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
     runs-on: ubuntu-latest
     permissions:
       contents: read

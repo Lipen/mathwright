@@ -20,8 +20,8 @@ Implementations may differ when a shared build would be lossy, heavy or awkward 
 | Node.js N-API | `@mathwright/core` from `mathwright-node` | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke, npm staging, consumer verification |
 | OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | cross build, symbol check, HAR |
 | JVM | Java 22+ FFM over C ABI | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | Linux x64, macOS arm64, Windows x64 JVM smoke |
+| Apple | Swift package over C ABI with XCFramework | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | macOS arm64 and x86_64 Swift tests, iOS device and simulator builds |
 | Android | JNI over C ABI | planned | Thin wrapper over C ABI | planned build and smoke |
-| Apple | Swift or Objective-C over C ABI | planned | Thin wrapper over C ABI | planned Xcode smoke |
 | GPU | Consumer of Scene or Canvas commands | research | Host GPU canvas | prototype first |
 | no_std and MCU | Lightweight Scene player | research | Baked glyphs and Scene commands | prototype first |
 
@@ -67,6 +67,17 @@ The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 Native failures map to checked `MathwrightException` values with the shared status codes, while library loading failures use a separate `MathwrightLoadException`.
 The C ABI limits snapshot and clear-cache operations back `MathwrightEngine.limits()`, `setLimits()` and `clearCache()`.
 See [Embed in JVM](../../how-to/embed-in-jvm/) for the API and build steps.
+
+## Apple host
+
+The Apple host lives in `apple/` and targets macOS 12+ and iOS 15+ with Swift 5.9 and Xcode 15.
+The Swift package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`.
+`apple/scripts/build-xcframework.sh` builds macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64 slices from `mathwright-ffi` with a reproducible `xcodebuild -create-xcframework` step.
+`MathwrightEngine` and `MathwrightScene` own their native handles and release them in `deinit` and `close()`.
+Native failures map to `MathwrightError` values with shared numeric `ErrorCode` values, `kind`, optional `stage` and `offset`, and native messages.
+`Limits`, `setLimits`, `clearCache` and `capabilities` use the shared C ABI contract.
+The supported CI matrix is macOS x86_64 and arm64 Swift tests plus iOS device and Simulator builds.
+See [Embed on Apple](../../how-to/embed-on-apple/) for API examples, build steps and limitations.
 
 ## Node.js adapters
 

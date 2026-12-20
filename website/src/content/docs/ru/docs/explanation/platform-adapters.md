@@ -20,8 +20,8 @@ Mathwright держит вёрстку, Math IR и шрифты в общем я
 | Node.js N-API | `@mathwright/core` из `mathwright-node` | готово | SVG, PDF, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | Node smoke, npm staging, проверка потребителем |
 | OpenHarmony | N-API и HAR в `mathwright-ohos` | готово | SVG, PNG, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | кросс-сборка, проверка символов, HAR |
 | JVM | Java 22+ FFM поверх C ABI | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Linux x64, macOS arm64, Windows x64 JVM smoke |
+| Apple | Swift-пакет поверх C ABI с XCFramework | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Swift-тесты macOS arm64 и x86_64, сборки iOS устройства и симулятора |
 | Android | JNI поверх C ABI | планируется | Тонкая обёртка поверх C ABI | запланированная сборка и smoke |
-| Apple | Swift или Objective-C поверх C ABI | планируется | Тонкая обёртка поверх C ABI | запланированный Xcode smoke |
 | GPU | Потребитель Scene или команд Canvas | исследование | GPU-холст хоста | сначала прототип |
 | no_std и MCU | Лёгкий проигрыватель Scene | исследование | Запечённые глифы и команды Scene | сначала прототип |
 
@@ -67,6 +67,17 @@ JVM-хост живёт в `java/` и рассчитан на Java 22+ с Foreig
 Нативные ошибки превращаются в проверяемый `MathwrightException` с общими статусами, а ошибки загрузки библиотеки используют отдельный `MathwrightLoadException`.
 Операции снимка лимитов и очистки кэша в C ABI обеспечивают `MathwrightEngine.limits()`, `setLimits()` и `clearCache()`.
 См. [Встроить в JVM](../../how-to/embed-in-jvm/) для API и шагов сборки.
+
+## Apple-хост
+
+Apple-хост живёт в `apple/` и рассчитан на macOS 12+ и iOS 15+ со Swift 5.9 и Xcode 15.
+Swift-пакет объединяет бинарную цель XCFramework `CMathwrightFFI` и Swift-цель обёртки `Mathwright`.
+`apple/scripts/build-xcframework.sh` собирает слайсы macOS arm64 и x86_64, iOS устройства arm64 и iOS Simulator arm64 и x86_64 из `mathwright-ffi` воспроизводимым шагом `xcodebuild -create-xcframework`.
+`MathwrightEngine` и `MathwrightScene` владеют нативными дескрипторами и освобождают их в `deinit` и `close()`.
+Нативные ошибки превращаются в значения `MathwrightError` с общими числовыми `ErrorCode`, `kind`, необязательными `stage` и `offset`, а также нативным сообщением.
+`Limits`, `setLimits`, `clearCache` и `capabilities` используют общий контракт C ABI.
+Поддерживаемая матрица CI это Swift-тесты macOS x86_64 и arm64 плюс сборки под iOS устройство и Simulator.
+См. [Встроить на Apple](../../how-to/embed-on-apple/) для примеров API, шагов сборки и ограничений.
 
 ## Адаптеры Node.js
 

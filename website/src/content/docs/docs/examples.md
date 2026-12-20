@@ -14,6 +14,7 @@ For interactive checks use the [Playground](/mathwright/playground/).
 | CLI | `mathwright` binary | Scripts, CI, debugging and batch jobs | [Use the CLI](../how-to/use-the-cli/) |
 | Rust | `mathwright` facade | Native applications and services | [Embed in Rust](../how-to/embed-in-rust/) |
 | C ABI | `mathwright-ffi` and `mathwright.h` | C, C++, JNI and FFI hosts | [Embed via C ABI](../how-to/embed-via-c-abi/) |
+| Apple Swift | `Mathwright` package in `apple/` | macOS and iOS applications | [Embed on Apple](../how-to/embed-on-apple/) |
 | Browser WASM | npm `@mathwright/wasm` | Web pages and bundlers | [Render on the web](../how-to/render-on-the-web/) |
 | Node.js WASM | `mathwright-wasm` nodejs target | Server-side JavaScript without native binaries | [Node smoke](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
 | Node.js N-API | npm `@mathwright/core` and `mathwright` | Native Node.js, Electron and worker threads | [Publish npm](../contributing/publish-npm/) |

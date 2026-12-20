@@ -1,0 +1,398 @@
+import Foundation
+import XCTest
+import Mathwright
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
+
+final class MathwrightTests: XCTestCase {
+    private func fontFileURL() -> URL {
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        for _ in 0..<8 {
+            let candidate = directory.appendingPathComponent("fonts/latinmodern-math.otf")
+            if FileManager.default.fileExists(atPath: candidate.path) {
+                return candidate
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        return URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("fonts")
+            .appendingPathComponent("latinmodern-math.otf")
+    }
+
+    private func loadFont() throws -> Data {
+        try Data(contentsOf: fontFileURL())
+    }
+
+    private func makeEngine(font: Data) throws -> MathwrightEngine {
+        let engine = try MathwrightEngine()
+        let id = try engine.registerFont(name: "lm-math", data: font)
+        try engine.setDefaultMathFont(id)
+        return engine
+    }
+
+    private func expectError(
+        _ code: ErrorCode,
+        _ body: () throws -> Void,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        do {
+            try body()
+            XCTFail("expected MathwrightError \(code.kind)", file: file, line: line)
+        } catch let error as MathwrightError {
+            XCTAssertEqual(error.code, code, file: file, line: line)
+            XCTAssertEqual(error.kind, code.kind, file: file, line: line)
+            XCTAssertFalse(error.message.isEmpty, file: file, line: line)
+        } catch {
+            XCTFail("expected MathwrightError, got \(error)", file: file, line: line)
+        }
+    }
+
+    private func expectFailure(
+        _ body: () throws -> Void,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> MathwrightError {
+        do {
+            try body()
+            XCTFail("expected MathwrightError", file: file, line: line)
+            return MathwrightError(code: .internalError, message: "missing failure")
+        } catch let error as MathwrightError {
+            XCTAssertFalse(error.message.isEmpty, file: file, line: line)
+            return error
+        } catch {
+            XCTFail("expected MathwrightError, got \(error)", file: file, line: line)
+            return MathwrightError(code: .internalError, message: "\(error)")
+        }
+    }
+
+    private func findRedPixel(_ data: Data) -> Bool {
+        let bytes = [UInt8](data)
+        var index = 0
+        while index + 3 < bytes.count {
+            let red = Int(bytes[index])
+            let green = Int(bytes[index + 1])
+            let blue = Int(bytes[index + 2])
+            let alpha = Int(bytes[index + 3])
+            if alpha > 200 && red > 180 && green < 80 && blue < 80 {
+                return true
+            }
+            index += 4
+        }
+        return false
+    }
+
+    func testErrorCodesMatchSharedContract() {
+        let expected: [(ErrorCode, Int32, String, String?)] = [
+            (.ok, 0, "ok", "host"),
+            (.invalidArgument, 1, "invalid_argument", "host"),
+            (.parse, 2, "parse", "input"),
+            (.unsupported, 3, "unsupported", "input"),
+            (.missingGlyph, 4, "missing_glyph", "font"),
+            (.font, 5, "font", "font"),
+            (.resourceLimit, 6, "resource_limit", nil),
+            (.scene, 7, "scene", "scene"),
+            (.render, 8, "render", "render"),
+            (.internalError, 9, "internal", "host"),
+            (.ir, 10, "ir", "ir"),
+            (.frontend, 11, "frontend", "input"),
+        ]
+        for (code, raw, kind, stage) in expected {
+            XCTAssertEqual(code.rawValue, raw)
+            XCTAssertEqual(code.code, raw)
+            XCTAssertEqual(code.kind, kind)
+            XCTAssertEqual(code.stage, stage)
+        }
+        XCTAssertEqual(ErrorCode.allCases.count, expected.count)
+        XCTAssertEqual(ErrorCode(statusCode: 99), .internalError)
+    }
+
+    func testVersionCapabilitiesAndEngineOptions() throws {
+        let engine = try MathwrightEngine()
+        defer { engine.close() }
+        let abi = try engine.abiVersion()
+        XCTAssertEqual(abi, 1)
+        XCTAssertEqual(MathwrightEngine.supportedABIVersion, abi)
+        let version = try engine.version()
+        XCTAssertFalse(version.isEmpty)
+        XCTAssertEqual(MathwrightEngine.packageVersion, version)
+        let capabilities = try engine.capabilities()
+        XCTAssertTrue(capabilities.contains("\"schema_version\":\"capabilities/1\""))
+        XCTAssertTrue(capabilities.contains("\"host\":\"c-abi\""))
+        XCTAssertTrue(capabilities.contains("\"limits\""))
+        XCTAssertTrue(capabilities.contains("\"outputs\""))
+
+        let configured = try MathwrightEngine(options: EngineOptions(maxCacheEntries: 17))
+        defer { configured.close() }
+        let limits = try configured.limits()
+        XCTAssertEqual(limits.maxCacheEntries, 17)
+    }
+
+    func testFontLayoutSerializationAndSceneLifecycle() throws {
+        let font = try loadFont()
+        let engine = try MathwrightEngine()
+        let fontId = try engine.registerFont(name: "lm-math", data: font)
+        try engine.setDefaultMathFont(fontId)
+        let scene = try engine.layout("\\frac{a+b}{c}", options: .displayStyle)
+        let metrics = try scene.metrics()
+        XCTAssertGreaterThan(metrics.width, 1.0)
+        XCTAssertGreaterThan(metrics.ascent, 0.5)
+        XCTAssertGreaterThan(metrics.descent, 0.2)
+        let itemCount = try scene.itemCount()
+        XCTAssertGreaterThanOrEqual(itemCount, 3)
+        let json = try scene.serialize(format: .json)
+        XCTAssertTrue(String(decoding: json, as: UTF8.self).hasPrefix("{"))
+        let postcard = try scene.serialize(format: .postcard)
+        XCTAssertGreaterThan(postcard.count, 8)
+        XCTAssertEqual(Array(postcard.prefix(4)), Array("MWSC".utf8))
+        let decoded = try engine.deserializeScene(postcard)
+        let decodedMetrics = try decoded.metrics()
+        XCTAssertEqual(decodedMetrics.width, metrics.width, accuracy: 1e-9)
+
+        engine.close()
+        engine.close()
+        let svg = try scene.renderSvg()
+        XCTAssertTrue(svg.contains("<svg"))
+        decoded.close()
+        decoded.close()
+        scene.close()
+        scene.close()
+
+        expectError(.invalidArgument) { _ = try scene.renderSvg() }
+        expectError(.invalidArgument) { _ = try scene.metrics() }
+        expectError(.invalidArgument) { _ = try engine.version() }
+        expectError(.invalidArgument) { try engine.clearCache() }
+        expectError(.invalidArgument) { _ = try engine.registerFont(name: "x", data: font) }
+    }
+
+    func testRegisterFontFromURL() throws {
+        let engine = try MathwrightEngine()
+        defer { engine.close() }
+        let id = try engine.registerFont(name: "lm-url", url: fontFileURL())
+        try engine.setDefaultMathFont(id)
+        let svg = try engine.renderSvg("x")
+        XCTAssertTrue(svg.contains("<svg"))
+    }
+
+    func testParseInspectMeasureAndValidate() throws {
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        defer { engine.close() }
+        let parsed = try engine.parse("\\frac{a+b}{c}", format: "tex")
+        XCTAssertTrue(parsed.contains("\"format\":\"tex\""))
+        let auto = try engine.parse(Data("\\frac{a+b}{c}".utf8))
+        XCTAssertFalse(auto.isEmpty)
+        let typst = try engine.parse("(a+b)/c", format: "typst-math")
+        XCTAssertTrue(typst.contains("\"format\":\"typst-math\""))
+        let inspected = try engine.inspect("x^2", format: "tex", display: true)
+        XCTAssertTrue(inspected.contains("\"font_metrics\""))
+        let measured = try engine.measure("x^2", format: "tex", display: true)
+        XCTAssertTrue(measured.contains("\"width\""))
+        let valid = try engine.validate("x+1", format: "tex")
+        XCTAssertTrue(valid.contains("\"valid\":true"))
+        let invalid = try engine.validate("\\frac{", format: "tex")
+        XCTAssertTrue(invalid.contains("\"valid\":false"))
+    }
+
+    func testRenderSvgRgbaAndCanvasCommands() throws {
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        defer { engine.close() }
+        let svg = try engine.renderSvg(
+            "\\frac{a+b}{c}",
+            layout: .displayStyle,
+            options: SvgOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+        )
+        XCTAssertTrue(svg.contains("<svg"))
+        XCTAssertTrue(svg.contains("<path"))
+        XCTAssertTrue(svg.contains("<rect"))
+        let image = try engine.renderRgba(
+            "\\frac{a+b}{c}",
+            layout: .displayStyle,
+            options: RgbaOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+        )
+        XCTAssertGreaterThan(image.width, 10)
+        XCTAssertGreaterThan(image.height, 10)
+        XCTAssertEqual(image.rgba.count, image.width * image.height * 4)
+        XCTAssertEqual(image.bytesPerRow, image.width * 4)
+        XCTAssertEqual(image.pixelFormat, .straightRGBA8)
+        XCTAssertEqual(image.colorSpace, .sRGB)
+        let bytes = [UInt8](image.rgba)
+        var painted = false
+        var index = 3
+        while index < bytes.count {
+            if bytes[index] > 0 {
+                painted = true
+                break
+            }
+            index += 4
+        }
+        XCTAssertTrue(painted)
+        let commands = try engine.sceneToCommands(
+            "\\frac{a+b}{c}",
+            layout: .displayStyle,
+            options: RenderOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+        )
+        XCTAssertTrue(commands.contains("\"items\""))
+    }
+
+    func testLimitsCacheAndErrors() throws {
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        let original = try engine.limits()
+        XCTAssertEqual(original.maxInputBytes, 4096)
+        try engine.clearCache()
+        var tight = original
+        tight.maxInputBytes = 4
+        try engine.setLimits(tight)
+        let updated = try engine.limits()
+        XCTAssertEqual(updated.maxInputBytes, 4)
+        expectError(.resourceLimit) { _ = try engine.parse("x+y+z", format: "tex") }
+        try engine.setLimits(original)
+
+        let unsupported = expectFailure { _ = try engine.layout("\\unknowncommand{x}") }
+        XCTAssertEqual(unsupported.code, .unsupported)
+        XCTAssertEqual(unsupported.kind, "unsupported")
+        XCTAssertEqual(unsupported.stage, "input")
+
+        let parseError = expectFailure { _ = try engine.layout("\\frac{a") }
+        XCTAssertEqual(parseError.code, .parse)
+        XCTAssertEqual(parseError.kind, "parse")
+        XCTAssertEqual(parseError.stage, "input")
+        XCTAssertEqual(parseError.format, "tex")
+        XCTAssertNotNil(parseError.offset)
+        XCTAssertTrue(parseError.message.contains("parse error"))
+
+        let utf8Error = expectFailure {
+            _ = try engine.parse(Data([0xFF, 0xFE]), format: "tex")
+        }
+        XCTAssertNotEqual(utf8Error.code, .ok)
+        XCTAssertEqual(utf8Error.format, "tex")
+
+        let astCjk =
+            "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":" +
+            "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"中\"," +
+            "\"variant\":\"normal\",\"role\":\"ordinary\"}}}"
+        let missing = expectFailure {
+            _ = try engine.measure(Data(astCjk.utf8), format: "ast-json", display: false)
+        }
+        XCTAssertEqual(missing.code, .missingGlyph)
+        XCTAssertEqual(missing.stage, "font")
+        engine.close()
+    }
+
+    func testMultipleEnginesDeterminismAndRgbaChannels() throws {
+        let font = try loadFont()
+        let formula = "\\textcolor{red}{x}"
+        let first = try makeEngine(font: font)
+        let svgFirst = try first.renderSvg(
+            formula,
+            options: SvgOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+        )
+        let imageFirst = try first.renderRgba(
+            formula,
+            options: RgbaOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+        )
+        XCTAssertTrue(findRedPixel(imageFirst.rgba))
+        var copy = imageFirst.rgba
+        copy[0] ^= 0x7F
+        XCTAssertNotEqual(imageFirst.rgba[0], copy[0])
+        first.close()
+
+        let second = try makeEngine(font: font)
+        let svgSecond = try second.renderSvg(
+            formula,
+            options: SvgOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+        )
+        let imageSecond = try second.renderRgba(
+            formula,
+            options: RgbaOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+        )
+        XCTAssertEqual(svgSecond, svgFirst)
+        XCTAssertEqual(imageSecond.rgba, imageFirst.rgba)
+        second.close()
+    }
+
+    func testValidationAndSizeChecks() throws {
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        let original = try engine.limits()
+        expectError(.invalidArgument) { _ = try engine.parse(Data(), format: "tex") }
+        expectError(.invalidArgument) { _ = try engine.validate("", format: "tex") }
+        expectError(.invalidArgument) { _ = try engine.inspect(Data(), format: "tex") }
+        expectError(.invalidArgument) { _ = try engine.measure(Data(), format: "tex") }
+        expectError(.invalidArgument) { _ = try engine.registerFont(name: "lm", data: Data()) }
+        expectError(.invalidArgument) { _ = try engine.registerFont(name: "", data: font) }
+        expectError(.invalidArgument) { _ = try engine.deserializeScene(Data()) }
+        expectError(.invalidArgument) {
+            _ = try engine.renderSvg("x", options: SvgOptions(pxPerEm: 0))
+        }
+        expectError(.invalidArgument) {
+            _ = try engine.renderSvg("x", options: SvgOptions(pxPerEm: -1))
+        }
+        expectError(.invalidArgument) {
+            _ = try engine.renderSvg("x", options: SvgOptions(pxPerEm: .infinity))
+        }
+        expectError(.invalidArgument) {
+            _ = try engine.renderRgba("x", options: RgbaOptions(pxPerEm: .nan))
+        }
+        expectError(.invalidArgument) {
+            _ = try engine.sceneToCommands("x", options: RenderOptions(pxPerEm: 0))
+        }
+        expectError(.invalidArgument) {
+            _ = try RgbaImage(width: 0, height: 1, rgba: Data())
+        }
+        expectError(.invalidArgument) {
+            _ = try RgbaImage(width: 2, height: 2, rgba: Data([0, 1, 2]))
+        }
+        let scene = try engine.layout("x")
+        scene.close()
+        expectError(.invalidArgument) { _ = try scene.metrics() }
+        expectError(.invalidArgument) { _ = try scene.itemCount() }
+        expectError(.invalidArgument) { _ = try scene.serialize() }
+        expectError(.invalidArgument) { _ = try scene.renderSvg() }
+        expectError(.invalidArgument) { _ = try scene.renderRgba() }
+        expectError(.invalidArgument) { _ = try scene.sceneToCommands() }
+        engine.close()
+        expectError(.invalidArgument) { _ = try engine.capabilities() }
+        expectError(.invalidArgument) { try engine.setDefaultMathFont(0) }
+        expectError(.invalidArgument) { try engine.setLimits(original) }
+        expectError(.invalidArgument) { _ = try engine.limits() }
+    }
+
+    func testCGImageHelper() throws {
+        #if canImport(CoreGraphics)
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        defer { engine.close() }
+        let image = try engine.renderRgba(
+            "\\frac{a+b}{c}",
+            options: RgbaOptions(pxPerEm: 24.0)
+        )
+        let cgImage = try image.makeCGImage()
+        XCTAssertEqual(cgImage.width, image.width)
+        XCTAssertEqual(cgImage.height, image.height)
+        XCTAssertEqual(cgImage.bitsPerComponent, 8)
+        XCTAssertEqual(cgImage.bitsPerPixel, 32)
+        XCTAssertEqual(cgImage.alphaInfo, .last)
+        if let name = cgImage.colorSpace?.name {
+            XCTAssertEqual(name as String, CGColorSpace.sRGB as String)
+        } else {
+            XCTFail("CGImage should have a named sRGB color space")
+        }
+        if let providerData = cgImage.dataProvider?.data {
+            let bytes = providerData as Data
+            XCTAssertEqual(bytes.prefix(image.rgba.count), image.rgba.prefix(image.rgba.count))
+        } else {
+            XCTFail("CGImage should have a data provider")
+        }
+        #else
+        throw XCTSkip("CoreGraphics is unavailable on this platform")
+        #endif
+    }
+}

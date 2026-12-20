@@ -28,7 +28,7 @@ Mathwright takes TeX, Typst math, MathML Core, UnicodeMath or AST JSON, builds c
 | Inputs | TeX subset, Typst math, MathML Core, UnicodeMath and AST JSON lower into one canonical Math IR. |
 | Layout | OpenType `MATH` constants, glyph variants and assemblies drive the virtual model, metrics and Scene in `em`. |
 | Output | SVG, vector PDF, PNG/RGBA, Canvas commands and MathML Core are built from the same layout result. |
-| Hosts | Rust, C ABI, JVM, CLI/WASI, browser WASM, Node.js, OpenHarmony and MCP expose the same engine and error codes. |
+| Hosts | Rust, C ABI, Swift/Apple, JVM, CLI/WASI, browser WASM, Node.js, OpenHarmony and MCP expose the same engine and error codes. |
 | Determinism | Equal input, options, font bytes and layout version produce byte-identical Scene and PDF output. |
 | Strictness | Unsupported syntax returns a structured error with code and byte offset instead of a silently broken formula. |
 
@@ -117,6 +117,7 @@ See [Publish npm packages](https://lipen.github.io/mathwright/docs/contributing/
 | Node.js | `@mathwright/core`, `mathwright`, Node WASM build | [Examples](https://lipen.github.io/mathwright/docs/examples/) |
 | C ABI | `include/mathwright.h`, `libmathwright_ffi` | [Embed via C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
 | JVM | Java 22+ FFM host in `java/` | [Embed in JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
+| Apple | Swift package with XCFramework in `apple/` | [Embed on Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
 | OpenHarmony | `mathwright-ohos` N-API module and HAR | [Embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |
 | Desktop | `mathwright-viewer` | [Use the desktop viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) |
 | Agents and MCP | `mathwright-agent`, `mathwright-mcp` | [Agent surface](https://lipen.github.io/mathwright/docs/reference/agent-surface/) |

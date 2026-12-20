@@ -114,6 +114,24 @@ The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and
 The host has no JNI or JNA transport and does not claim PDF or PNG output in this slice.
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 
+## Apple Swift API
+
+The Apple host lives in `apple/` and is a Swift 5.9 package for macOS 12+ and iOS 15+.
+The package combines a binary XCFramework target `CMathwrightFFI`, built from `mathwright-ffi` by `apple/scripts/build-xcframework.sh`, with the Swift wrapper target `Mathwright`.
+
+- `MathwrightEngine(options:)` creates an engine; `close()` and `deinit` release the native handle.
+- `registerFont(name:data:)` and `registerFont(name:url:)` copy font bytes, and `setDefaultMathFont(_:)` selects the default math font.
+- `parse`, `validate`, `inspect` and `measure` accept `String` or `Data` with an explicit format or nil for `auto`, and return JSON strings; `capabilities()` returns the `capabilities/1` JSON string.
+- `layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg`, `renderRgba` and `sceneToCommands`, and `deserializeScene(_:)` reads postcard or JSON Scenes.
+- `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
+- `limits()`, `setLimits(_:)` and `clearCache()` expose the C ABI limits snapshot and cache control.
+- `RgbaImage` owns straight RGBA8 bytes with explicit `RgbaPixelFormat.straightRGBA8` and `RgbaColorSpace.sRGB` metadata; `makeCGImage()` builds a straight-alpha sRGB `CGImage` through CoreGraphics without UIKit.
+- Native failures throw `MathwrightError` with the shared numeric `ErrorCode`, kind, optional stage, format and offset, and native message.
+
+The supported slices are macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64.
+CI runs `swift test` on macOS arm64 and x86_64 and builds the iOS device and Simulator package targets.
+The host is statically linked through the XCFramework, has no Swift-side engine or parser, and does not claim PDF or PNG output in this slice.
+
 ## WebAssembly API
 
 `MathwrightEngine` is a wasm-bindgen class with these methods.

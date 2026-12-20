@@ -126,6 +126,11 @@ export default defineConfig({
               slug: "docs/how-to/embed-in-jvm",
             },
             {
+              label: "Embed on Apple",
+              translations: { ru: "Встроить на Apple" },
+              slug: "docs/how-to/embed-on-apple",
+            },
+            {
               label: "Render on the web",
               translations: { ru: "Работа в браузере" },
               slug: "docs/how-to/render-on-the-web",

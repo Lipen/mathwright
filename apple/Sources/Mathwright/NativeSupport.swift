@@ -1,0 +1,120 @@
+import CMathwrightFFI
+import Darwin
+import Foundation
+
+enum NativeSupport {
+    static func isOK(_ status: mw_status) -> Bool {
+        Int32(truncatingIfNeeded: status.rawValue) == 0
+    }
+
+    static func lastErrorMessage() -> String {
+        guard let pointer = mw_last_error() else { return "" }
+        return String(cString: pointer)
+    }
+
+    static func makeError(
+        status: mw_status,
+        format: String? = nil,
+        input: Data? = nil
+    ) -> MathwrightError {
+        let code = ErrorCode(status: status)
+        let message = lastErrorMessage()
+        return MathwrightError.from(
+            code: code,
+            message: message.isEmpty ? code.kind : message,
+            format: format,
+            input: input
+        )
+    }
+
+    static func copyAndFreeBytes(_ pointer: UnsafeMutablePointer<UInt8>, length: Int) -> Data {
+        let data = Data(bytes: pointer, count: length)
+        mw_buf_free(pointer, length)
+        return data
+    }
+
+    static func copyAndFreeString(_ pointer: UnsafeMutablePointer<CChar>) -> String {
+        let text = String(cString: pointer)
+        let length = strlen(pointer) + 1
+        mw_buf_free(UnsafeMutableRawPointer(pointer).assumingMemoryBound(to: UInt8.self), length)
+        return text
+    }
+
+    static func withOptionalCString<T>(
+        _ string: String?,
+        _ body: (UnsafePointer<CChar>?) throws -> T
+    ) rethrows -> T {
+        if let string {
+            return try string.withCString { try body($0) }
+        }
+        return try body(nil)
+    }
+
+    static func withInputBytes<T>(
+        _ data: Data,
+        _ body: (UnsafePointer<UInt8>, Int) throws -> T
+    ) throws -> T {
+        try data.withUnsafeBytes { raw in
+            guard let base = raw.bindMemory(to: UInt8.self).baseAddress else {
+                throw MathwrightError(code: .invalidArgument, message: "input is empty")
+            }
+            return try body(base, raw.count)
+        }
+    }
+
+    static func validateInput(_ data: Data) throws {
+        if data.isEmpty {
+            throw MathwrightError(code: .invalidArgument, message: "input is empty")
+        }
+    }
+
+    static func jsonString(
+        format: String? = nil,
+        input: Data? = nil,
+        _ call: (
+            UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>,
+            UnsafeMutablePointer<Int>
+        ) -> mw_status
+    ) throws -> String {
+        var pointer: UnsafeMutablePointer<UInt8>?
+        var length = 0
+        let status = call(&pointer, &length)
+        if !NativeSupport.isOK(status) {
+            throw makeError(status: status, format: format, input: input)
+        }
+        guard let pointer else {
+            throw MathwrightError(
+                code: .internalError,
+                message: "native call returned a null JSON buffer",
+                format: format
+            )
+        }
+        let data = copyAndFreeBytes(pointer, length: length)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static func layoutOptions(_ options: LayoutOptions) -> mw_layout_options_t {
+        var raw = mw_layout_options_t()
+        raw.struct_size = MemoryLayout<mw_layout_options_t>.size
+        raw.flags = options.display ? UInt32(MW_LAYOUT_DISPLAY) : 0
+        return raw
+    }
+
+    static func validateRenderOptions(_ options: RenderOptions) throws {
+        guard options.pxPerEm.isFinite, options.pxPerEm > 0 else {
+            throw MathwrightError(
+                code: .invalidArgument,
+                message: "pxPerEm must be finite and positive, got \(options.pxPerEm)"
+            )
+        }
+    }
+
+    static func renderOptions(_ options: RenderOptions) throws -> mw_render_options_t {
+        try validateRenderOptions(options)
+        var raw = mw_render_options_t()
+        raw.struct_size = MemoryLayout<mw_render_options_t>.size
+        raw.px_per_em = options.pxPerEm
+        raw.rgba_color = options.rgbaColor
+        return raw
+    }
+}

@@ -19,6 +19,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Java 22+ JVM host in `java/` using the Foreign Function and Memory API over the C ABI, with a Gradle wrapper, packaged platform native library, `MathwrightEngine`/`MathwrightScene`, limits and cache control, dependency-free smoke tests and Linux/macOS/Windows CI.
 - Additive C ABI support for `mw_engine_clear_cache`, `mw_limits_t`, `mw_engine_get_limits` and `mw_engine_set_limits`, plus the C-ABI/JVM surface checker.
 - JVM host guide in English and Russian, updated host matrix, README entries and JVM CI checks.
+- Apple host in `apple/` with a Swift 5.9 package, binary `CMathwrightFFI` XCFramework target, `MathwrightEngine`/`MathwrightScene`, `MathwrightError` and shared `ErrorCode` values, limits and cache control, straight RGBA image handling with a CoreGraphics `CGImage` helper, XCFramework build and packaging scripts and an XCTest smoke suite.
+- macOS x86_64 and arm64 Swift test jobs, iOS device and Simulator package builds, the Swift surface checker and the Apple host guide in English and Russian.
 
 ### Changed
 
