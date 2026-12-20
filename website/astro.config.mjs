@@ -14,7 +14,8 @@ export default defineConfig({
       description:
         "Deterministic TeX and Typst math rendering in Rust with OpenType MATH layout, SVG, PDF, PNG, Canvas and accessible MathML.",
       logo: {
-        src: "./src/assets/logo.svg",
+        light: "./src/assets/logo-light.svg",
+        dark: "./src/assets/logo-dark.svg",
         alt: "Mathwright",
       },
       favicon: "/favicon.svg",
