@@ -14,21 +14,21 @@ const text = ru
           label: "Смысл",
           title: "Math IR",
           body: "Пять входных форматов сводятся к одному MathIrDocument с байтовыми диапазонами, диагностикой и явными потерями.",
-          foot: "TeX · Typst math · MathML · UnicodeMath · AST JSON",
+          foot: "Входы: TeX, Typst math, MathML, UnicodeMath и AST JSON.",
         },
         {
           num: "02",
           label: "Геометрия",
           title: "Scene в em",
           body: "OpenType MATH задаёт ось, линейки, варианты и сборки глифов. Вёрстка детерминирована и зависит только от IR, display-режима и шрифта.",
-          foot: "OpenType MATH → id глифов · линейки · контуры",
+          foot: "Результат: id глифов, линейки и контуры в единицах em.",
         },
         {
           num: "03",
           label: "Отрисовка",
           title: "Любая цель",
           body: "SVG, PDF, PNG и Canvas рисуют Scene. MathML строится из Math IR, а не из Scene.",
-          foot: "SVG · PDF · PNG · Canvas · MathML",
+          foot: "Цели: SVG, PDF, PNG, Canvas и MathML.",
         },
       ],
     }
@@ -40,21 +40,21 @@ const text = ru
           label: "Meaning",
           title: "Math IR",
           body: "Five input formats lower to one MathIrDocument with byte spans, diagnostics and explicit losses.",
-          foot: "TeX · Typst math · MathML · UnicodeMath · AST JSON",
+          foot: "Inputs: TeX, Typst math, MathML, UnicodeMath and AST JSON.",
         },
         {
           num: "02",
           label: "Geometry",
           title: "Scene in em",
           body: "OpenType MATH supplies axis, rules, variants and assemblies. Layout stays deterministic from IR, display mode and font.",
-          foot: "OpenType MATH → glyph ids · rules · paths",
+          foot: "Output: glyph ids, rules and paths in em units.",
         },
         {
           num: "03",
           label: "Paint",
           title: "Every target",
           body: "SVG, PDF, PNG and Canvas paint the Scene. MathML is exported from Math IR, not from Scene.",
-          foot: "SVG · PDF · PNG · Canvas · MathML",
+          foot: "Targets: SVG, PDF, PNG, Canvas and MathML.",
         },
       ],
     };
@@ -145,9 +145,9 @@ const text = ru
   .mw-flow__label {
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 12.5px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
   }
 
@@ -177,7 +177,7 @@ const text = ru
   .mw-flow__body {
     margin: 0;
     color: var(--muted);
-    font-size: 15.5px;
+    font-size: 16.5px;
     line-height: 1.55;
   }
 
@@ -187,12 +187,12 @@ const text = ru
 
   .mw-flow__foot {
     margin: auto 0 0;
-    padding-top: 12px;
+    padding-top: 14px;
     border-top: 1px solid var(--border);
     color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1.55;
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   .mw-flow__step--accent .mw-flow__foot {

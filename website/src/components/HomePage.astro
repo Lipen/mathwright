@@ -29,23 +29,20 @@ const defaults = {
 
 const copy = ru
   ? {
-      kicker: "Движок для математики на Rust · TeX · Typst · OpenType MATH",
       heroTitle: "Наберите формулу один раз.",
       heroEm: "Отрисуйте её где угодно.",
       lead: "Mathwright принимает TeX, Typst math, MathML, UnicodeMath и AST JSON, разбирает формулу один раз, рассчитывает вёрстку по OpenType MATH и выдаёт детерминированный результат в виде SVG, PDF, PNG, Canvas-команд и доступного MathML.",
       ctaPlayground: "Открыть Playground",
       ctaDocs: "Открыть документацию",
-      heroMeta: "Rust · C ABI · WASM · Node.js · OpenHarmony",
       editorLabel: "Живой предпросмотр",
       editorRun: "Запустить",
       editorInput: "Исходная формула",
       formatLabel: "Формат ввода",
       statusStatic: "Статичный предпросмотр. Нажмите «Запустить» или начните вводить формулу.",
       statusLoading: "Загружаем движок…",
-      statusReady: "Готово · вёрстка по OpenType MATH",
+      statusReady: "Готово: вёрстка по OpenType MATH",
       statusError: "Ошибка",
       openPlayground: "Открыть Playground ↗",
-      coreKicker: "01 / Ядро",
       coreTitle: "Одно ядро и строгие границы.",
       coreLead: "Разбор, вёрстка по OpenType MATH и рендеринг разделены, поэтому на каждом хосте получается одинаковый результат.",
       core: [
@@ -78,34 +75,28 @@ const copy = ru
           linkLabel: "Попробовать в браузере →",
         },
       ],
-      specimensKicker: "02 / Примеры",
       specimensTitle: "Результат работы движка.",
       specimensLead: "Формулы из корпуса репозитория встроены прямо в страницу и не зависят от загрузки картинок.",
       specimens: [
         {
-          tag: "TeX · дробь и корень",
           title: "Дробь и корень",
           body: "Скобки группировки уходят в дробь, а знак корня выравнивается по константам MATH выбранного шрифта.",
           source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
         },
         {
-          tag: "Матрица · 2×2",
           title: "Матрица",
           body: "Скобки растягиваются по высоте ячеек, а столбцы выровнены по центру.",
           source: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
         },
         {
-          tag: "Интеграл · пределы",
           title: "Интеграл с пределами",
           body: "Пределы, дробь и интервалы рассчитываются за один проход вёрстки и попадают в ту же Scene.",
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
         },
       ],
       specimensMore: "Попробовать в Playground →",
-      pipelineKicker: "03 / Как это работает",
       pipelineTitle: "Три границы, одна Scene.",
       pipelineLead: "Смысл, геометрия и пиксели не смешиваются на всём пути от формулы до картинки.",
-      quickKicker: "04 / Быстрый старт",
       quickTitle: "Первая формула за одну команду.",
       quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов.",
       quickDocs: "Первая формула →",
@@ -138,23 +129,20 @@ const copy = ru
       footerLicense: "MIT OR Apache-2.0",
     }
   : {
-      kicker: "Rust math engine · TeX · Typst · OpenType MATH",
       heroTitle: "Typeset once.",
       heroEm: "Render anywhere.",
       lead: "Mathwright takes TeX, Typst math, MathML, UnicodeMath or AST JSON, parses once, lays out with OpenType MATH and renders a deterministic result as SVG, PDF, PNG, Canvas commands or accessible MathML.",
       ctaPlayground: "Open Playground",
       ctaDocs: "Read the docs",
-      heroMeta: "Rust · C ABI · WASM · Node.js · OpenHarmony",
-      editorLabel: "Live specimen",
+      editorLabel: "Live preview",
       editorRun: "Run live",
       editorInput: "Formula source",
       formatLabel: "Input format",
       statusStatic: "Static preview. Click or type to go live.",
       statusLoading: "Loading engine…",
-      statusReady: "Live · OpenType MATH layout",
+      statusReady: "Live: OpenType MATH layout",
       statusError: "Error",
       openPlayground: "Open full Playground ↗",
-      coreKicker: "01 / The core",
       coreTitle: "One core, strict boundaries.",
       coreLead: "Frontends, OpenType MATH layout and rendering stay separate so every host gets the same result.",
       core: [
@@ -187,34 +175,28 @@ const copy = ru
           linkLabel: "Try it in the browser →",
         },
       ],
-      specimensKicker: "02 / Specimens",
       specimensTitle: "Rendered by the engine.",
       specimensLead: "Real output from the repository corpus. Formulas are inlined so they never depend on image loading.",
       specimens: [
         {
-          tag: "TeX / fraction + radical",
           title: "Fraction and radical",
           body: "Grouping parentheses disappear into a clean fraction while the radical sign is balanced from the font's MATH table.",
           source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
         },
         {
-          tag: "Matrix",
           title: "Matrix",
           body: "Parentheses stretch to fit every cell while columns keep a quiet, centered rhythm.",
           source: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
         },
         {
-          tag: "Display limits",
           title: "Integral with limits",
           body: "Limits, fractions and spacing come from one layout pass and land in the same deterministic Scene.",
           source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
         },
       ],
       specimensMore: "All examples and surfaces →",
-      pipelineKicker: "03 / Pipeline",
       pipelineTitle: "Three boundaries, one Scene.",
       pipelineLead: "Meaning, geometry and pixels stay separate from formula to final output.",
-      quickKicker: "04 / Start",
       quickTitle: "Start from the CLI.",
       quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup.",
       quickDocs: "First formula →",
@@ -259,14 +241,12 @@ const specimenHref = (source: string) =>
   <section class="mw-hero">
     <div class="mw-wrap mw-hero__grid">
       <div>
-        <p class="mw-kicker">{copy.kicker}</p>
         <h1 class="mw-display">{copy.heroTitle}<em>{copy.heroEm}</em></h1>
         <p class="mw-lead">{copy.lead}</p>
         <div class="mw-actions">
           <a class="mw-btn mw-btn--primary" href={playgroundHref}>{copy.ctaPlayground} <span aria-hidden="true">↗</span></a>
           <a class="mw-btn" href={docsHref}>{copy.ctaDocs}</a>
         </div>
-        <p class="mw-hero__meta">{copy.heroMeta}</p>
       </div>
 
       <aside
@@ -305,7 +285,6 @@ const specimenHref = (source: string) =>
   <section class="mw-section mw-section--first" id="core">
     <div class="mw-wrap">
       <div class="mw-section__head">
-        <p class="mw-kicker">{copy.coreKicker}</p>
         <div>
           <h2>{copy.coreTitle}</h2>
           <p class="mw-section__lead">{copy.coreLead}</p>
@@ -327,7 +306,6 @@ const specimenHref = (source: string) =>
   <section class="mw-section" id="specimens">
     <div class="mw-wrap">
       <div class="mw-section__head">
-        <p class="mw-kicker">{copy.specimensKicker}</p>
         <div>
           <h2>{copy.specimensTitle}</h2>
           <p class="mw-section__lead">{copy.specimensLead}</p>
@@ -338,7 +316,6 @@ const specimenHref = (source: string) =>
           <a class="mw-specimen" href={specimenHref(item.source)} aria-label={item.title}>
             <div class="mw-specimen__stage mw-formula-render" set:html={specimenSvgs[index]}></div>
             <div class="mw-specimen__body">
-              <span class="mw-specimen__tag">{item.tag}</span>
               <h3>{item.title}</h3>
               <p>{item.body}</p>
             </div>
@@ -355,7 +332,6 @@ const specimenHref = (source: string) =>
   <section class="mw-section" id="pipeline">
     <div class="mw-wrap">
       <div class="mw-section__head">
-        <p class="mw-kicker">{copy.pipelineKicker}</p>
         <div>
           <h2>{copy.pipelineTitle}</h2>
           <p class="mw-section__lead">{copy.pipelineLead}</p>
@@ -368,7 +344,6 @@ const specimenHref = (source: string) =>
   <section class="mw-section" id="start">
     <div class="mw-wrap mw-quick">
       <div class="mw-quick__copy">
-        <p class="mw-kicker">{copy.quickKicker}</p>
         <h2>{copy.quickTitle}</h2>
         <p>{copy.quickBody}</p>
         <div class="mw-quick__links">
@@ -386,13 +361,13 @@ const specimenHref = (source: string) =>
     <a class="mw-foot__brand" href={ru ? `${base}ru/` : base}>
       <BrandMark />
       <span class="mw-brand__name">Mathwright</span>
-      <span class="mw-foot__meta">· {copy.footerTagline}</span>
+      <span class="mw-foot__meta">{copy.footerTagline}</span>
     </a>
     <div class="mw-foot__links">
       <a href={docsHref}>{copy.footerDocs}</a>
       <a href={playgroundHref}>{copy.footerPlayground}</a>
       <a href="https://github.com/Lipen/mathwright" target="_blank" rel="noopener">{copy.footerGithub}</a>
-      <span class="mw-foot__meta">v{version} · {copy.footerLicense}</span>
+      <span class="mw-foot__meta">v{version} ({copy.footerLicense})</span>
     </div>
   </div>
 </footer>
