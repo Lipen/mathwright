@@ -16,13 +16,17 @@ use std::ptr;
 use std::sync::Mutex;
 
 use mathwright_core::{
-    Engine, InputFormat, LayoutOptions, Limits, MathwrightError, parse_input_format,
+    Capabilities, Engine, InputFormat, LayoutOptions, Limits, MathwrightError, ThreadModel,
+    parse_input_format,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
 use mathwright_render::{RenderOptions, scene_to_commands};
 use mathwright_scene::{Color, Scene, SceneFormat, serialize};
 use mathwright_svg::{SvgBackend, SvgOptions};
+
+#[cfg(feature = "jni")]
+mod android_jni;
 
 /// C ABI version.
 pub const MW_ABI_VERSION: u32 = 1;
@@ -610,6 +614,35 @@ fn parse_format_argument(format: *const c_char) -> Result<InputFormat, mw_status
     parse_input_format(text).map_err(invalid_argument)
 }
 
+fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities {
+    let mut capabilities = guard.host_capabilities(host);
+    capabilities.outputs.clear();
+    for output in ["svg", "rgba", "canvas-commands", "scene"] {
+        capabilities = capabilities.with_output(output);
+    }
+    for operation in [
+        "version",
+        "registerFont",
+        "setDefaultMathFont",
+        "render",
+        "sceneSerialize",
+        "sceneDeserialize",
+        "clearCache",
+        "limits",
+    ] {
+        capabilities = capabilities.with_operation(operation);
+    }
+    if android {
+        capabilities = capabilities.with_feature("jni");
+        capabilities.thread_model = ThreadModel {
+            parallel_calls: true,
+            serialized_access: true,
+            notes: "Java and Kotlin wrappers serialize calls on one engine handle; independent engines run in parallel; the native engine is Send + Sync".to_string(),
+        };
+    }
+    capabilities
+}
+
 fn write_json<T: serde::Serialize>(value: &T, out: *mut *mut u8, out_len: *mut usize) -> mw_status {
     match serde_json::to_vec(value) {
         Ok(bytes) => {
@@ -646,15 +679,7 @@ pub unsafe extern "C" fn mw_engine_capabilities_json(
             Ok(guard) => guard,
             Err(_) => return mw_status::MW_ERR_INTERNAL,
         };
-        let capabilities = guard
-            .host_capabilities("c-abi")
-            .with_output("svg")
-            .with_output("png")
-            .with_output("pdf")
-            .with_output("rgba")
-            .with_output("canvas-commands")
-            .with_output("scene")
-            .with_operation("render");
+        let capabilities = host_capabilities(&guard, "c-abi", false);
         write_json(&capabilities, out_json, out_len)
     })
 }

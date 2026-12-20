@@ -1,0 +1,128 @@
+---
+title: "Встроить Mathwright в Android-приложение"
+description: "Использование Android AAR Mathwright из Kotlin или Java поверх C ABI через JNI, конвертация Bitmap и шрифты из AssetManager."
+---
+
+Android-хост это тонкая Kotlin/Java-обёртка над C ABI Mathwright.
+Он упаковывает `libmathwright_ffi.so` под Android ABI и предоставляет публичный API из пакета `org.mathwright.android`.
+JNI-экспорты живут в `crates/mathwright-ffi/src/android_jni.rs` за функцией `jni`, поэтому хост переиспользует существующий крейт с разрешённым `unsafe` и не меняет символы C ABI.
+В Kotlin или Java нет парсера, движка вёрстки или рендерера.
+
+## Требования и поддерживаемые ABI
+
+- Минимальный Android API 24 при compile SDK 36 и build tools 36.0.0.
+- Android NDK 27.3.13750724.
+- Gradle 9.9.3 и Android Gradle Plugin 9.5.3.
+- Java 17 для сборки Gradle и никаких runtime-зависимостей Java кроме платформы Android.
+- Rust-таргеты `aarch64-linux-android` и `x86_64-linux-android`.
+- Поддерживаемые ABI первой волны: `arm64-v8a` для устройств и `x86_64` для эмулятора.
+- Другие ABI вроде `armeabi-v7a` не заявляются до их проверки в CI.
+- Версия AAR читается из корневого `Cargo.toml`, поэтому `just bump` автоматически обновляет версию Gradle-артефакта.
+
+## Сборка AAR без Android Studio
+
+Установите Rust-таргеты один раз:
+
+```sh
+rustup target add aarch64-linux-android x86_64-linux-android
+```
+
+Соберите release AAR, запустите локальные unit-тесты и проверьте архив:
+
+```sh
+cd android
+ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
+  :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
+```
+
+Gradle-сборка компилирует `mathwright-ffi` с `--locked --release --features jni` через clang-линкеры NDK и тот же `Cargo.lock`, что и остальные FFI-сборки.
+Архив пишется в `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` и занимает около 3.2 MiB (3 343 785 байт для сборки 0.2.0 с обоими ABI).
+Он содержит `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` и `META-INF/mathwright-version.properties`.
+В этом срезе архив распространяется как локальный или CI-артефакт и не публикуется в Maven Central.
+`tools/check_android_aar.py` проверяет записи архива, список классов, типы машин ELF, символы JNI, версию и отсутствие запросов разрешений.
+`tools/check_android_surface.py` держит `ErrorCode`, `NativeBridge` и Rust JNI-экспорты согласованными с `include/mathwright.h`.
+
+`android-demo/` это минимальное приложение, которое использует release AAR как внешнюю файловую зависимость и рисует одну формулу из шрифта в assets:
+
+```sh
+cd android && ./gradlew assembleRelease
+cd ../android-demo && ./gradlew assembleDebug
+```
+
+## Использование API
+
+```java
+import android.graphics.Bitmap;
+import org.mathwright.android.*;
+
+byte[] font = FontLoader.readAsset(getAssets(), "latinmodern-math.otf");
+try (MathwrightEngine engine = new MathwrightEngine()) {
+    int fontId = engine.registerFont("latinmodern", font);
+    engine.setDefaultMathFont(fontId);
+
+    String svg = engine.renderSvg(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new RenderOptions(32.0, 0x000000FF));
+    RgbaImage image = engine.renderRgba(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new RenderOptions(32.0, 0x000000FF));
+    Bitmap bitmap = BitmapHelper.toBitmap(image);
+    String commands = engine.sceneToCommands("\\frac{a+b}{c}");
+
+    String parsed = engine.parse("tex", "\\frac{a+b}{c}");
+    String validated = engine.validate("tex", "\\frac{a+b}{c}");
+    String inspected = engine.inspect("tex", "\\frac{a+b}{c}", true);
+    String measured = engine.measure("tex", "\\frac{a+b}{c}", true);
+    Capabilities capabilities = engine.capabilities();
+}
+```
+
+`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
+Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
+Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка.
+`layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
+`renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
+`parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` или `auto`.
+К публичным типам также относятся `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
+
+## Шрифты и конвертация Bitmap
+
+`FontLoader.readAsset(AssetManager, String)` читает шрифт из assets приложения, `FontLoader.readFile(File)` и `FontLoader.readPath(String)` читают файлы приложения, а `registerFont` также принимает массивы байтов.
+Движок копирует байты шрифта при регистрации, поэтому вызывающий может освободить буферы после вызова.
+Отсутствующий или повреждённый шрифт возвращает `ErrorCode.FONT`, а отсутствующий математический глиф возвращает `ErrorCode.MISSING_GLYPH`.
+Latin Modern Math лежит в assets инструментальных тестов и демо-приложения, но не внутри AAR.
+
+Растровый вывод Mathwright хранится как прямой RGBA в `RgbaImage` с положительными шириной и высотой и точной длиной `width * height * 4` байт.
+`BitmapHelper.toBitmap` создаёт `ARGB_8888` bitmap и упаковывает каждый пиксель как `(alpha << 24) | (red << 16) | (green << 8) | blue`.
+Инструментальный тест проверяет порядок красного и синего каналов на однотонных пикселях и на отрисованной красной формуле.
+
+## Ошибки, лимиты, capabilities и потоки
+
+Нативные ошибки превращаются в проверяемый `MathwrightException` с общим числовым статусом, `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` и нативным сообщением.
+Точки входа JNI перехватывают паники Rust и переводят их в `ErrorCode.INTERNAL`, а нулевые и закрытые ручки отклоняются понятными сообщениями о неверном аргументе.
+Ошибки загрузки библиотеки и несовпадение ABI бросают `MathwrightLoadException` с ожидаемым именем библиотеки и поддерживаемыми ABI.
+
+```java
+Limits active = engine.limits();
+Limits tight = active.withMaxInputBytes(4);
+engine.setLimits(tight);
+engine.clearCache();
+```
+
+`engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль.
+`capabilities()` возвращает JSON-документ `capabilities/1` с хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands` и `scene`, активными лимитами, моделью потоков и пустым массивом `deviations`.
+Все операции C ABI доступны на Android, поэтому явное отклонение не объявляется.
+Отрисовка PDF, PNG и MathML не входит в срез Android-хоста, потому что C ABI не экспортирует эти операции.
+Обёртки синхронизируют вызовы одной ручки движка, независимые движки работают параллельно, а нативный движок реализует `Send + Sync`.
+Хост не делает сетевых запросов, а манифест AAR не запрашивает разрешения.
+
+## Тесты и CI
+
+Локальные unit-тесты JVM покрывают capabilities, шрифты, вёрстку, сериализацию и жизненный цикл Scene, parse/inspect/measure/validate, SVG, RGBA, команды Canvas, лимиты, управление кэшем, неверные ручки, некорректный UTF-8, неподдерживаемые команды, отсутствующие глифы, несколько движков и детерминизм.
+Для этих тестов собирается host-библиотека JNI командой `cargo build --locked -p mathwright-ffi --features jni`.
+Инструментальные тесты на эмуляторе Android покрывают загрузку AAR и нативной библиотеки, шрифты из байтов, `AssetManager` и файлов, порядок каналов Bitmap, отсутствие сетевого разрешения, жизненный цикл, ошибки и детерминированные результаты.
+CI запускает unit-тесты, сборку release AAR, проверки AAR и поверхности, сборку демо и эмуляционные smoke-тесты на `x86_64`. Обе библиотеки `arm64-v8a` и `x86_64` кросс-собираются и проверяются внутри AAR, а эмуляционный smoke проверяет Java API, загрузку JNI и каналы Bitmap от начала до конца.
+
+См. [Справочник по C API](../../reference/c-api/) и [Платформенные адаптеры](../../explanation/platform-adapters/) для общего контракта.

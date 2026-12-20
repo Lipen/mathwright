@@ -132,6 +132,55 @@ jobs:
           name: mathwright-apple
           path: dist/mathwright-apple-*.zip
 
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platforms;android-36" "build-tools;36.0.0" "platform-tools" \
+            "ndk;27.3.13750724"
+      - name: Check Android host and C ABI surface
+        run: python3 tools/check_android_surface.py
+      - name: Android unit tests and AAR packaging
+        working-directory: android
+        shell: bash
+        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar --no-daemon --console=plain
+      - name: Verify AAR contents and native symbols
+        run: python3 tools/check_android_aar.py
+      - name: Build demo application against the AAR
+        working-directory: android-demo
+        shell: bash
+        run: ./gradlew assembleDebug --no-daemon --console=plain
+      - name: Instrumented Android smoke on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain
+            cd ../android-demo && ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mathwright-android-aar
+          path: android/mathwright/build/outputs/aar/*-release.aar
+          if-no-files-found: error
+
   golden:
     runs-on: ubuntu-latest
     steps:
@@ -395,7 +444,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/master'
-    needs: [lint, test, ffi, jvm, apple, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
+    needs: [lint, test, ffi, jvm, apple, android, golden, pdf, docs, viewer, ohos, wasm, node, scene-hash]
     runs-on: ubuntu-latest
     permissions:
       contents: read

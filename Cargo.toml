@@ -66,6 +66,7 @@ napi-derive-ohos = "=1.2.0"
 napi = { version = "=3.17.0", features = ["serde-json"] }
 napi-derive = "=3.8.0"
 napi-build = "=2.7.0"
+jni = "=0.21.1"
 
 [workspace.lints.rust]
 missing_docs = "warn"

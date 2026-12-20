@@ -5,6 +5,8 @@ description: "C API живёт в crates/mathwright-ffi и объявлен в �
 
 C API живёт в `crates/mathwright-ffi` и объявлен в сгенерированном заголовке `include/mathwright.h`.
 Библиотека собирает цели `cdylib` и `staticlib`.
+Опциональная функция `jni` добавляет JNI-экспорты в `crates/mathwright-ffi/src/android_jni.rs` для Android-хоста, не меняя заголовок C API и `MW_ABI_VERSION`.
+Сборка: `cargo build --release -p mathwright-ffi --features jni`.
 
 ## Константы
 
@@ -72,6 +74,9 @@ C API живёт в `crates/mathwright-ffi` и объявлен в сгенер�
 | `mw_abi_version` | Вернуть числовую версию ABI |
 | `mw_version_string` | Вернуть статическую строку версии пакета |
 
+`mw_engine_capabilities_json` сообщает хост `c-abi`, выводы `svg`, `rgba`, `canvas-commands` и `scene`, доступные операции шрифтов, вёрстки, Scene, кэша и лимитов, активные лимиты и модель потоков.
+`mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` и `mw_engine_validate_json` принимают явный формат или NULL для автоопределения.
+Android JNI-хост предоставляет ту же схему с хостом `android-jni` и пустым списком отклонений.
 Передача NULL там, где требуется указатель, возвращает `MW_ERR_INVALID_ARGUMENT`, если только указатель на опции не объявлен явно необязательным.
 Каждая точка входа перехватывает паники Rust и преобразует их в `MW_ERR_INTERNAL`.
 

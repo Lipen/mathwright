@@ -5,6 +5,8 @@ description: "The C API lives in crates/mathwright-ffi and is declared in the ge
 
 The C API lives in `crates/mathwright-ffi` and is declared in the generated header `include/mathwright.h`.
 The library builds both `cdylib` and `staticlib` targets.
+The optional `jni` feature adds JNI exports in `crates/mathwright-ffi/src/android_jni.rs` for the Android host without changing the C header or `MW_ABI_VERSION`.
+Build it with `cargo build --release -p mathwright-ffi --features jni`.
 
 ## Constants
 
@@ -72,6 +74,9 @@ Fields beyond `struct_size` are ignored for forward compatibility.
 | `mw_abi_version` | Return the numeric ABI version |
 | `mw_version_string` | Return the static package version string |
 
+`mw_engine_capabilities_json` reports host `c-abi`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, the available font, layout, scene, cache and limit operations, active limits and thread model.
+`mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` accept an explicit format or a NULL format for automatic detection.
+The Android JNI host exposes the same schema with host `android-jni` and an empty deviations list.
 Passing NULL where a pointer is required returns `MW_ERR_INVALID_ARGUMENT` unless the options pointer is explicitly optional.
 Every entry point catches Rust panics and converts them to `MW_ERR_INTERNAL`.
 

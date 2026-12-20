@@ -1,0 +1,102 @@
+# Mathwright Android host
+
+Thin Kotlin/Java host for Mathwright over the C ABI through JNI.
+
+The host packages the C ABI library as `libmathwright_ffi.so` per Android ABI and exposes the public API from package `org.mathwright.android`.
+The JNI exports live in `crates/mathwright-ffi/src/android_jni.rs` behind the `jni` feature, so `unsafe` stays inside the existing allowed crate and the C ABI symbols are unchanged.
+The host contains no parser, layout engine or renderer logic.
+
+## Supported platforms and toolchain
+
+- Minimum Android API 24.
+- Compile SDK 36 with build tools 36.0.0.
+- Android NDK 27.3.13750724.
+- Gradle 9.9.3 with Android Gradle Plugin 9.5.3.
+- Java 17 for the Android Gradle build.
+- Rust targets `aarch64-linux-android` and `x86_64-linux-android`.
+- ABI first wave: `arm64-v8a` for devices and `x86_64` for the emulator.
+- The AAR version is read from the workspace `Cargo.toml`, so `just bump` keeps it in sync.
+
+## Build the AAR and run checks
+
+Install the Rust targets once:
+
+```sh
+rustup target add aarch64-linux-android x86_64-linux-android
+```
+
+Build the release AAR without Android Studio:
+
+```sh
+cd android
+ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
+  :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
+```
+
+The AAR is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar`.
+It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
+
+The Gradle build cross-compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.
+Local unit tests run on the host JVM against a host build of the same crate with the `jni` feature.
+
+Run the instrumented smoke tests on a connected device or emulator:
+
+```sh
+cd android
+ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
+  :mathwright:connectedDebugAndroidTest
+```
+
+## Demo module
+
+`android-demo/` is a minimal application that consumes the release AAR as an external file dependency.
+It renders one formula from an asset font and converts the result to an Android `Bitmap`.
+
+```sh
+cd android && ./gradlew assembleRelease
+cd ../android-demo && ./gradlew assembleDebug connectedDebugAndroidTest
+```
+
+## Minimal usage
+
+```java
+import android.graphics.Bitmap;
+import org.mathwright.android.*;
+
+byte[] font = FontLoader.readAsset(getAssets(), "latinmodern-math.otf");
+try (MathwrightEngine engine = new MathwrightEngine()) {
+    int fontId = engine.registerFont("latinmodern", font);
+    engine.setDefaultMathFont(fontId);
+
+    RgbaImage image = engine.renderRgba(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new RenderOptions(32.0, 0x000000FF));
+    Bitmap bitmap = BitmapHelper.toBitmap(image);
+}
+```
+
+The public surface is `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `EngineOptions`, `LayoutOptions`, `RenderOptions`, `RgbaImage`, `Capabilities`, `Limits`, `SceneMetrics`, `SceneFormat`, `FontLoader` and `BitmapHelper`.
+`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable` and repeated `close()` calls are safe.
+A Scene keeps its native fonts independent of the engine handle, so it can render after the engine closes.
+
+## Fonts, Bitmap and memory
+
+`registerFont` accepts byte arrays, application files and `AssetManager` assets, and the engine copies the font bytes during registration.
+`RgbaImage` stores straight RGBA bytes with positive width and height and exact `width * height * 4` length.
+`BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap and maps straight RGBA to Android ARGB ints with the red, green and blue channels in the expected order.
+Bundled Latin Modern Math is used as a test and demo asset and is not embedded in the AAR.
+
+## Errors, limits, capabilities and threading
+
+Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` and native message.
+JNI entry points catch Rust panics and translate them to `ErrorCode.INTERNAL` with a structured message.
+Library load failures and ABI version mismatches throw `MathwrightLoadException` with the expected library name and supported ABIs.
+Zero or closed handles are rejected by the JNI bridge with clear invalid argument messages, while the public wrappers reject use after close with `IllegalStateException`.
+`limits()`, `setLimits()` and `clearCache()` call the C ABI directly and keep all 16 `mw_limits_t` fields as literal limits, including zero.
+`capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, thread model, active limits and an empty deviations list because every C ABI operation is available.
+PDF, PNG and MathML output are not exposed because the C ABI does not provide those operations.
+Calls on one engine handle are synchronized by the wrappers, independent engines can run in parallel and the native engine itself is `Send + Sync`.
+Rendering and all host operations make no network requests and the manifest requests no permissions.
+
+See the [Android host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) for the full contract and limitations.

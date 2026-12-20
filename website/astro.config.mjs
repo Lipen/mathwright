@@ -131,6 +131,11 @@ export default defineConfig({
               slug: "docs/how-to/embed-on-apple",
             },
             {
+              label: "Embed on Android",
+              translations: { ru: "Встроить в Android" },
+              slug: "docs/how-to/embed-on-android",
+            },
+            {
               label: "Render on the web",
               translations: { ru: "Работа в браузере" },
               slug: "docs/how-to/render-on-the-web",

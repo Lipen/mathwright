@@ -25,7 +25,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
 | `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP host | Thin JSON-RPC adapter exposing the same agent operations over stdio |
-| `mathwright-ffi` | C ABI | `libmathwright_ffi` and `include/mathwright.h` |
+| `mathwright-ffi` | C ABI and optional Android JNI | `libmathwright_ffi`, `include/mathwright.h` and JNI exports behind `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers and npm package `@mathwright/wasm` |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
 | `mathwright-node` | Node.js N-API | npm package `@mathwright/core`, five platform packages and bridge `mathwright` |
@@ -131,6 +131,25 @@ The package combines a binary XCFramework target `CMathwrightFFI`, built from `m
 The supported slices are macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64.
 CI runs `swift test` on macOS arm64 and x86_64 and builds the iOS device and Simulator package targets.
 The host is statically linked through the XCFramework, has no Swift-side engine or parser, and does not claim PDF or PNG output in this slice.
+
+## Android API
+
+The Android host lives in `android/` and builds an AAR for `arm64-v8a` and `x86_64` with JNI exports from `mathwright-ffi` feature `jni`.
+The package is `org.mathwright.android` and the AAR includes classes, JNI libraries, manifest, README, licenses and version metadata.
+The version is read from the workspace `Cargo.toml`.
+
+- `new MathwrightEngine()` and `new MathwrightEngine(EngineOptions)` create an engine, and `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`.
+- `registerFont(name, bytes)`, `registerFont(name, File)`, `registerFont(name, AssetManager, path)` and `setDefaultMathFont(id)` configure fonts.
+- `parse`, `validate`, `inspect` and `measure` accept an explicit format or `auto` and return JSON strings.
+- `capabilities()` returns `Capabilities` with the raw `capabilities/1` JSON, host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, and an empty deviations list.
+- `layout(tex, LayoutOptions)` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
+- `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
+- `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
+- `RgbaImage` carries straight RGBA with positive dimensions, `BitmapHelper.toBitmap` returns an `ARGB_8888` bitmap, and `FontLoader` reads assets, files and paths.
+- Native failures throw checked `MathwrightException` with the shared numeric code, kind, nullable offset, stage, format and message, while load failures throw `MathwrightLoadException`.
+
+The host does not claim PDF, PNG or MathML output because the C ABI does not export those operations.
+Local JVM unit tests and instrumented emulator smoke tests cover the API, and CI builds and verifies the AAR.
 
 ## WebAssembly API
 

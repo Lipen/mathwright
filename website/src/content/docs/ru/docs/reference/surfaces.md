@@ -25,7 +25,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-viewer` | Настольный бинарник | Просмотрщик на `eframe` с экспортом SVG, PNG и PDF |
 | `mathwright-cli` | Крейт CLI и тестов | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio-хост MCP | Тонкий адаптер JSON-RPC, предоставляющий те же операции агента через stdio |
-| `mathwright-ffi` | C ABI | `libmathwright_ffi` и `include/mathwright.h` |
+| `mathwright-ffi` | C ABI и опциональный Android JNI | `libmathwright_ffi`, `include/mathwright.h` и JNI-экспорты за `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine` для браузеров и npm-пакет `@mathwright/wasm` |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` и HAR |
 | `mathwright-node` | Node.js N-API | npm-пакет `@mathwright/core`, пять платформенных пакетов и мост `mathwright` |
@@ -131,6 +131,25 @@ Apple-хост живёт в `apple/` и представляет собой Swi
 Поддерживаемые слайсы: macOS arm64 и x86_64, iOS устройство arm64 и iOS Simulator arm64 и x86_64.
 CI запускает `swift test` на macOS arm64 и x86_64 и собирает цели пакета под iOS устройство и Simulator.
 Хост статически слинкован через XCFramework, не содержит движка или парсера на Swift и не заявляет PDF или PNG в этом срезе.
+
+## Android API
+
+Android-хост живёт в `android/` и собирает AAR для `arm64-v8a` и `x86_64` с JNI-экспортами из `mathwright-ffi` за функцией `jni`.
+Пакет называется `org.mathwright.android`, а AAR содержит классы, JNI-библиотеки, манифест, README, лицензии и метаданные версии.
+Версия читается из корневого `Cargo.toml`.
+
+- `new MathwrightEngine()` и `new MathwrightEngine(EngineOptions)` создают движок, а `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`.
+- `registerFont(name, bytes)`, `registerFont(name, File)`, `registerFont(name, AssetManager, path)` и `setDefaultMathFont(id)` настраивают шрифты.
+- `parse`, `validate`, `inspect` и `measure` принимают явный формат или `auto` и возвращают JSON-строки.
+- `capabilities()` возвращает `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands` и `scene` и пустым списком отклонений.
+- `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
+- `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
+- `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
+- `RgbaImage` хранит прямой RGBA с положительными размерами, `BitmapHelper.toBitmap` возвращает `ARGB_8888` bitmap, а `FontLoader` читает assets, файлы и пути.
+- Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, nullable offset, stage, format и сообщением, а ошибки загрузки бросают `MathwrightLoadException`.
+
+Хост не заявляет вывод PDF, PNG или MathML, потому что C ABI не экспортирует эти операции.
+Локальные JVM unit-тесты и инструментальные эмуляционные smoke-тесты покрывают API, а CI собирает и проверяет AAR.
 
 ## WebAssembly API
 

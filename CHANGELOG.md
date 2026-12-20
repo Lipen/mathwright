@@ -21,9 +21,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - JVM host guide in English and Russian, updated host matrix, README entries and JVM CI checks.
 - Apple host in `apple/` with a Swift 5.9 package, binary `CMathwrightFFI` XCFramework target, `MathwrightEngine`/`MathwrightScene`, `MathwrightError` and shared `ErrorCode` values, limits and cache control, straight RGBA image handling with a CoreGraphics `CGImage` helper, XCFramework build and packaging scripts and an XCTest smoke suite.
 - macOS x86_64 and arm64 Swift test jobs, iOS device and Simulator package builds, the Swift surface checker and the Apple host guide in English and Russian.
+- Android JNI host in `android/` with Kotlin/Java API `org.mathwright.android`, `MathwrightEngine`/`MathwrightScene`, `Capabilities`, limits and cache control, AssetManager/bytes/file font helpers, straight-RGBA `RgbaImage` and an `ARGB_8888` `BitmapHelper` with channel-order tests.
+- Android Gradle/NDK build producing an AAR for `arm64-v8a` and `x86_64` with native libraries, manifest, README, licenses and version metadata, plus the minimal `android-demo/` application consuming the AAR.
+- `jni` feature in `mathwright-ffi` with panic-safe JNI exports, truthful per-host capabilities and no C header changes, covered by `tools/check_android_surface.py` and `tools/check_android_aar.py`.
+- Android host guide in English and Russian, host matrix, surfaces reference, README entries, local JVM unit tests, instrumented emulator smoke setup and Android CI job.
 
 ### Changed
 
+- C ABI capabilities now report host `c-abi` with truthful outputs `svg`, `rgba`, `canvas-commands` and `scene` plus font, layout, scene and cache operations, while the Android JNI host reports host `android-jni` with the same schema and an empty deviations list.
 - Capabilities schema versions now include `typst_math`, and the documented format lists include `typst-math`.
 - Documentation sources, formula assets, schemas and the asset manifest moved from `docs/` to `website/`, and CI, GitHub Pages deployment and Just recipes now build and check the Astro site instead of Zensical.
 - Documentation guides now describe the Astro staging, build, link checking and publishing workflow, and remove the legacy Zensical pipeline and Python tooling dependencies.

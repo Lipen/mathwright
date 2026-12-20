@@ -19,6 +19,13 @@ cargo build --release -p mathwright-ffi
 ```
 
 The artifacts are `libmathwright_ffi.so` and `libmathwright_ffi.a` on Linux and `mathwright_ffi.dll` or `.lib` on Windows.
+The optional `jni` feature adds JNI exports for the Android host without changing the C header:
+
+```sh
+cargo build --release -p mathwright-ffi --features jni
+```
+
+Android builds pass `--target aarch64-linux-android` or `--target x86_64-linux-android` through the Android Gradle project in `android/`.
 
 ## Example
 

@@ -31,3 +31,12 @@
 /apple/Artifacts
 /apple/.build
 /apple/.swiftpm
+/android/.gradle
+/android/build
+/android/mathwright/build
+/android/local.properties
+/android-demo/.gradle
+/android-demo/app/build
+/android-demo/local.properties
+!/android/gradle/wrapper/gradle-wrapper.jar
+!/android-demo/gradle/wrapper/gradle-wrapper.jar

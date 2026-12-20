@@ -1,0 +1,128 @@
+---
+title: "Embed Mathwright in an Android application"
+description: "Use the Mathwright Android AAR with Kotlin or Java over the C ABI through JNI, Bitmap conversion and AssetManager fonts."
+---
+
+The Android host is a thin Kotlin/Java wrapper around the Mathwright C ABI.
+It packages `libmathwright_ffi.so` for Android ABIs and exposes the public API from package `org.mathwright.android`.
+The JNI exports live in `crates/mathwright-ffi/src/android_jni.rs` behind the `jni` feature, so the host reuses the existing allowed `unsafe` crate and keeps the C ABI symbols unchanged.
+There is no parser, layout engine or renderer logic in Kotlin or Java.
+
+## Requirements and supported ABIs
+
+- Minimum Android API 24 with compile SDK 36 and build tools 36.0.0.
+- Android NDK 27.3.13750724.
+- Gradle 9.9.3 and Android Gradle Plugin 9.5.3.
+- Java 17 for the Gradle build, and no runtime Java dependencies beyond the Android platform.
+- Rust targets `aarch64-linux-android` and `x86_64-linux-android`.
+- Supported ABI first wave: `arm64-v8a` for devices and `x86_64` for the emulator.
+- Other ABIs such as `armeabi-v7a` are not claimed until CI verifies them.
+- The AAR version is read from the workspace `Cargo.toml`, so `just bump` updates the Gradle artifact version automatically.
+
+## Build the AAR without Android Studio
+
+Install the Rust targets once:
+
+```sh
+rustup target add aarch64-linux-android x86_64-linux-android
+```
+
+Build the release AAR, run the local unit tests and verify the archive:
+
+```sh
+cd android
+ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
+  :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
+```
+
+The Gradle build compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.
+The archive is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` and measures about 3.2 MiB (3,343,785 bytes for the 0.2.0 build with both ABIs).
+It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
+The archive is distributed as a local or CI artifact and is not published to Maven Central in this slice.
+`tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests.
+`tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
+
+`android-demo/` is a minimal application that consumes the release AAR as an external file dependency and renders one formula from an asset font:
+
+```sh
+cd android && ./gradlew assembleRelease
+cd ../android-demo && ./gradlew assembleDebug
+```
+
+## Use the API
+
+```java
+import android.graphics.Bitmap;
+import org.mathwright.android.*;
+
+byte[] font = FontLoader.readAsset(getAssets(), "latinmodern-math.otf");
+try (MathwrightEngine engine = new MathwrightEngine()) {
+    int fontId = engine.registerFont("latinmodern", font);
+    engine.setDefaultMathFont(fontId);
+
+    String svg = engine.renderSvg(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new RenderOptions(32.0, 0x000000FF));
+    RgbaImage image = engine.renderRgba(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new RenderOptions(32.0, 0x000000FF));
+    Bitmap bitmap = BitmapHelper.toBitmap(image);
+    String commands = engine.sceneToCommands("\\frac{a+b}{c}");
+
+    String parsed = engine.parse("tex", "\\frac{a+b}{c}");
+    String validated = engine.validate("tex", "\\frac{a+b}{c}");
+    String inspected = engine.inspect("tex", "\\frac{a+b}{c}", true);
+    String measured = engine.measure("tex", "\\frac{a+b}{c}", true);
+    Capabilities capabilities = engine.capabilities();
+}
+```
+
+`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
+Closed engines and scenes reject further use with `IllegalStateException`.
+A Scene holds its own native fonts, so it keeps rendering after the engine is closed.
+`layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
+`renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
+`parse`, `validate`, `inspect` and `measure` accept `tex`, `typst-math`, `mathml`, `unicodemath`, `ast-json` or `auto`.
+The public types also include `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
+
+## Fonts and Bitmap conversion
+
+`FontLoader.readAsset(AssetManager, String)` reads a font from application assets, `FontLoader.readFile(File)` and `FontLoader.readPath(String)` read application files, and `registerFont` also accepts byte arrays.
+The engine copies font bytes during registration, so callers can release their buffers afterwards.
+A missing font or malformed font table returns `ErrorCode.FONT`, and a missing math glyph returns `ErrorCode.MISSING_GLYPH`.
+Latin Modern Math is packaged as an asset in the instrumented tests and the demo application, not inside the AAR.
+
+Mathwright raster output is straight RGBA in `RgbaImage`, with positive width and height and exact `width * height * 4` bytes.
+`BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap and maps each pixel to `(alpha << 24) | (red << 16) | (green << 8) | blue`.
+An instrumented test checks the red and blue channel order with constant-color pixels and with a red formula render.
+
+## Errors, limits, capabilities and threads
+
+Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` and native message.
+JNI entry points catch Rust panics and translate them to `ErrorCode.INTERNAL`, and zero or closed handles are rejected with clear invalid argument messages.
+Library load failures and ABI mismatches throw `MathwrightLoadException` with the expected library name and supported ABIs.
+
+```java
+Limits active = engine.limits();
+Limits tight = active.withMaxInputBytes(4);
+engine.setLimits(tight);
+engine.clearCache();
+```
+
+`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero.
+`capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, active limits, thread model and an empty `deviations` array.
+Every C ABI operation is available on Android, so no explicit deviation is declared.
+PDF, PNG and MathML rendering are not part of the Android host slice because the C ABI does not export those operations.
+The wrappers synchronize calls on one engine handle, independent engines can run in parallel, and the native engine is `Send + Sync`.
+The host makes no network requests and the AAR manifest requests no permissions.
+
+## Tests and CI
+
+Local JVM unit tests cover capabilities, fonts, layout, Scene serialization and lifecycle, parse/inspect/measure/validate, SVG, RGBA, Canvas commands, limits, cache control, invalid handles, invalid UTF-8, unsupported commands, missing glyphs, multiple engines and determinism.
+The host JNI library is built with `cargo build --locked -p mathwright-ffi --features jni` for these tests.
+Instrumented tests run on an Android emulator and cover AAR and native library loading, fonts from bytes, `AssetManager` and files, Bitmap channel order, absence of network permission, lifecycle, errors and deterministic results.
+CI runs the unit tests, release AAR build, AAR and surface checkers, the demo build and emulator smoke tests on `x86_64`. Both `arm64-v8a` and `x86_64` libraries are cross-built and verified inside the AAR, and the emulator smoke validates the Java API, JNI loading and Bitmap channels end to end.
+
+See the [C API reference](../../reference/c-api/) and [platform adapters](../../explanation/platform-adapters/) for the shared contract.

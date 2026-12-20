@@ -21,7 +21,7 @@ Mathwright держит вёрстку, Math IR и шрифты в общем я
 | OpenHarmony | N-API и HAR в `mathwright-ohos` | готово | SVG, PNG, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | кросс-сборка, проверка символов, HAR |
 | JVM | Java 22+ FFM поверх C ABI | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Linux x64, macOS arm64, Windows x64 JVM smoke |
 | Apple | Swift-пакет поверх C ABI с XCFramework | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Swift-тесты macOS arm64 и x86_64, сборки iOS устройства и симулятора |
-| Android | JNI поверх C ABI | планируется | Тонкая обёртка поверх C ABI | запланированная сборка и smoke |
+| Android | JNI поверх C ABI и AAR | готово | SVG, RGBA, команды Canvas, Scene, JSON-разбор, инспекция, измерение и валидация | unit-тесты, проверки AAR, эмуляционный smoke на arm64-v8a и x86_64 |
 | GPU | Потребитель Scene или команд Canvas | исследование | GPU-холст хоста | сначала прототип |
 | no_std и MCU | Лёгкий проигрыватель Scene | исследование | Запечённые глифы и команды Scene | сначала прототип |
 
@@ -49,7 +49,7 @@ Mathwright держит вёрстку, Math IR и шрифты в общем я
 Дескрипторы C ABI освобождаются через `mw_engine_destroy`, `mw_scene_destroy` и `mw_buf_free`.
 Rust-движок реализует `Send + Sync` и синхронизирует кэш вёрстки внутри себя.
 Хосты с однопоточным временем выполнения сериализуют вызовы и сообщают об этом в `capabilities.thread_model`.
-Паника никогда не пересекает границу C ABI или N-API, точки входа FFI перехватывают панику и возвращают `MW_ERR_INTERNAL`.
+Паника никогда не пересекает границу C ABI, N-API или JNI. Точки входа FFI перехватывают панику и возвращают `MW_ERR_INTERNAL`.
 
 ## Паритет ошибок и ограничений
 
@@ -78,6 +78,19 @@ Swift-пакет объединяет бинарную цель XCFramework `CMa
 `Limits`, `setLimits`, `clearCache` и `capabilities` используют общий контракт C ABI.
 Поддерживаемая матрица CI это Swift-тесты macOS x86_64 и arm64 плюс сборки под iOS устройство и Simulator.
 См. [Встроить на Apple](../../how-to/embed-on-apple/) для примеров API, шагов сборки и ограничений.
+
+## Android-хост
+
+Android-хост живёт в `android/` и упаковывает AAR с пакетом Kotlin/Java API `org.mathwright.android`.
+JNI-экспорты живут в `crates/mathwright-ffi` за функцией `jni`, поэтому `unsafe` остаётся внутри существующего разрешённого крейта FFI, а символы C ABI не меняются.
+Первая волна AAR поддерживает `arm64-v8a` и `x86_64` и содержит классы, JNI-библиотеки, манифест, README, лицензии и метаданные версии.
+Сборка читает версию AAR из корневого `Cargo.toml` и кросс-компилирует с закреплённым Android NDK и общим `Cargo.lock`.
+API предоставляет `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` и `BitmapHelper`.
+`RgbaImage` хранит прямой RGBA, а `BitmapHelper` преобразует его в `ARGB_8888` с проверенным порядком каналов.
+`capabilities()` сообщает хост `android-jni`, выводы `svg`, `rgba`, `canvas-commands` и `scene`, сериализованный доступ к одной ручке и пустой список отклонений, потому что доступны все операции C ABI.
+Вывод PDF, PNG и MathML не входит в C ABI и поэтому не заявляется Android-хостом.
+CI-задача собирает AAR, запускает host-JVM unit-тесты и инструментальные эмуляционные smoke-тесты на `x86_64` и проверяет обе ABI-библиотеки.
+См. [Встроить в Android](../../how-to/embed-on-android/) для API и шагов сборки.
 
 ## Адаптеры Node.js
 
