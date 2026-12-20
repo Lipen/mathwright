@@ -5,15 +5,15 @@ expression: scene_json
 {
   "version": 2,
   "width": 4.8963222222222225,
-  "ascent": 1.6150999999999998,
-  "descent": 1.4249000000000003,
+  "ascent": 1.7755999999999998,
+  "descent": 1.2644000000000002,
   "items": [
     {
       "Glyph": {
         "font": 0,
         "glyph": 3084,
         "x": 0.0,
-        "y": -0.17490000000000028,
+        "y": -0.01440000000000019,
         "size": 1.0,
         "color": null
       }
@@ -21,7 +21,7 @@ expression: scene_json
     {
       "Rule": {
         "x": 0.98,
-        "y_top": 1.6150999999999998,
+        "y_top": 1.7755999999999998,
         "width": 3.916322222222222,
         "thickness": 0.04,
         "color": null

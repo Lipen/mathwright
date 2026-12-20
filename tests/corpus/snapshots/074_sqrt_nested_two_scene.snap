@@ -5,15 +5,15 @@ expression: scene_json
 {
   "version": 2,
   "width": 4.342444444444444,
-  "ascent": 1.082,
-  "descent": 0.7579999999999998,
+  "ascent": 1.296,
+  "descent": 0.5439999999999999,
   "items": [
     {
       "Glyph": {
         "font": 0,
         "glyph": 3082,
         "x": 0.0,
-        "y": -0.10799999999999982,
+        "y": 0.1060000000000001,
         "size": 1.0,
         "color": null
       }
@@ -21,7 +21,7 @@ expression: scene_json
     {
       "Rule": {
         "x": 0.98,
-        "y_top": 1.082,
+        "y_top": 1.296,
         "width": 3.362444444444445,
         "thickness": 0.04,
         "color": null
@@ -52,7 +52,7 @@ expression: scene_json
         "font": 0,
         "glyph": 3081,
         "x": 2.6979444444444445,
-        "y": -0.015999999999999903,
+        "y": 0.02200000000000002,
         "size": 1.0,
         "color": null
       }
@@ -60,7 +60,7 @@ expression: scene_json
     {
       "Rule": {
         "x": 3.677944444444445,
-        "y_top": 0.8740000000000001,
+        "y_top": 0.912,
         "width": 0.58,
         "thickness": 0.04,
         "color": null
