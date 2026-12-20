@@ -27,15 +27,16 @@ The npm publishing flow, trusted publishing and release order are documented in 
 
 ## Math capabilities and explicit limits
 
-Supported inputs are TeX subset, UnicodeMath subset, presentation MathML Core subset and AST JSON.
-Unknown fields and unsupported TeX commands are hard errors with byte offsets and stable codes.
+Supported inputs are TeX subset, Typst math subset, UnicodeMath subset, presentation MathML Core subset and AST JSON.
+Unknown fields and unsupported TeX or Typst constructs are hard errors with byte offsets and stable codes.
 Lossy MathML hints and UnicodeMath ASCII aliases are reported as explicit `Loss` warnings.
-Typst math and OMML are planned inputs and are not part of the current support matrix.
+OMML remains an on-demand planned input and is not part of the current support matrix.
 
 | Question | Answer |
 |---|---|
 | Which TeX constructs work | [Supported TeX subset](reference/tex-subset.md) |
 | Which TeX constructs fail | [Explicitly unsupported](reference/tex-subset.md#explicitly-unsupported) |
+| Which Typst math constructs work | [Supported Typst math subset](reference/typst-math-subset.md) |
 | Which input formats exist | [Input formats reference](reference/input-formats.md) |
 | Which loss classes exist | [Loss matrix](reference/input-formats.md#loss-matrix) |
 | Which limits apply | [Errors and limits](reference/errors-and-limits.md) |
@@ -58,6 +59,7 @@ cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
 cargo run -p mathwright-cli -- hash '\frac{a+b}{c}' --display --artifact svg --json
 cargo run -p mathwright-cli -- verify --corpus --json
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
+cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --json
 cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```

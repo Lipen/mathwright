@@ -47,6 +47,7 @@ Reference pages describe exact interfaces, formats and limits.
 
 - [Input formats](reference/input-formats.md)
 - [Supported TeX subset](reference/tex-subset.md)
+- [Supported Typst math subset](reference/typst-math-subset.md)
 - [CLI reference](reference/cli.md)
 - [Just recipes reference](reference/just-recipes.md)
 - [Scene format](reference/scene-format.md)

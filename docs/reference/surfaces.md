@@ -9,7 +9,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 |---|---|---|
 | `mathwright` | Thin Rust facade | Re-exports core, font, scene and optional render APIs |
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
-| `mathwright-input` | Rust library | `Frontend` contract, TeX, AST JSON, MathML and UnicodeMath adapters, loss model |
+| `mathwright-input` | Rust library | `Frontend` contract, TeX, AST JSON, MathML, UnicodeMath and Typst math adapters, loss model |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and font metrics report |
 | `mathwright-core` | Rust library | Frontend integration, layout engine, limits, cache, inspection filters, measurements, verification and MathML |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
@@ -102,14 +102,14 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 - `registerTextFont(name, bytes)` returns a text font id.
 - `setDefaultMathFont(id)` selects the default math font.
 - `capabilities()` returns the host capabilities document.
-- `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)` accept `tex`, `ast-json`, `mathml`, `unicodemath` or `auto`.
+- `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` or `auto`.
 - `layout(input, { display, format })` returns `{ width, ascent, descent }` in `em`.
 - `sceneToCommands(input, { display, format }, pxPerEm)` returns `{ width, height, items }`.
 - `renderSvg(input, { display, format }, pxPerEm)` returns a complete SVG string.
 - `renderRgba(input, { display, format }, pxPerEm)` returns `{ width, height, data }` with an `ArrayBuffer` of straight RGBA bytes.
 - `renderPdf(input, { display, format }, ptPerEm)` returns a `Uint8Array` containing a vector PDF document.
 - `renderMathMl(input, { display, format })` returns a MathML Core `<math>` string.
-Render options accept `format` with values `tex`, `unicodemath`, `mathml`, `ast-json` or `auto`, defaulting to `tex`.
+Render options accept `format` with values `tex`, `typst-math`, `unicodemath`, `mathml`, `ast-json` or `auto`, defaulting to `tex`.
 
 The module also exports `version()` returning the crate version.
 Commands items have `d`, `fill`, `stroke` and optional `strokeWidth`.

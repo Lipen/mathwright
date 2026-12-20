@@ -21,7 +21,7 @@ Resource limit flags only tighten defaults and appear in every engine command ta
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath` or `auto` |
+| `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` or `auto` |
 | `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
 | `--display` | off | Use display style at the root |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |

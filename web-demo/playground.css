@@ -20,6 +20,7 @@
   --stage: #f8fafd;
   --stage-grid: #dce4ef;
   --fmt-tex: #2f6fed;
+  --fmt-typst: #c2410c;
   --fmt-unicodemath: #0b8778;
   --fmt-mathml: #ae6608;
   --fmt-ast: #7656e8;
@@ -54,6 +55,7 @@
     --stage: #0e1520;
     --stage-grid: #1b2738;
     --fmt-tex: #7db0ff;
+    --fmt-typst: #ff9f6e;
     --fmt-unicodemath: #5dd3c1;
     --fmt-mathml: #e7ab4d;
     --fmt-ast: #b29bff;
@@ -85,6 +87,7 @@
   --stage: #0e1520;
   --stage-grid: #1b2738;
   --fmt-tex: #7db0ff;
+  --fmt-typst: #ff9f6e;
   --fmt-unicodemath: #5dd3c1;
   --fmt-mathml: #e7ab4d;
   --fmt-ast: #b29bff;
@@ -1020,6 +1023,7 @@ textarea:focus {
 }
 
 .badge[data-format="tex"] { --badge-color: var(--fmt-tex); }
+.badge[data-format="typst-math"] { --badge-color: var(--fmt-typst); }
 .badge[data-format="unicodemath"] { --badge-color: var(--fmt-unicodemath); }
 .badge[data-format="mathml"] { --badge-color: var(--fmt-mathml); }
 .badge[data-format="ast-json"] { --badge-color: var(--fmt-ast); }

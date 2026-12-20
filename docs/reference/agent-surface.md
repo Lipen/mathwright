@@ -32,8 +32,9 @@ Process exit code `0` appears only with `ok: true`.
       "ast_json": "ast-json/1",
       "mathml": "mathml-core-subset/1",
       "unicode_math": "unicodemath-subset/1",
+      "typst_math": "typst-math-subset/1",
       "scene_internal": 2,
-      "layout": 3,
+      "layout": 4,
       "diagnostic": "diagnostic/1",
       "measurements": "measurements/1"
     }
@@ -61,7 +62,7 @@ Missing-glyph details include the requested font, glyph identity, context and re
 | `verify` | Corpus or file property check | Formula, error and determinism report |
 
 `parse`, `validate`, `inspect`, `measure`, `hash` and `verify` accept `--input-file` or a positional input where applicable.
-All operations accept input format selection through `--format` with `tex`, `ast-json`, `mathml`, `unicodemath` or `auto`.
+All operations accept input format selection through `--format` with `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` or `auto`.
 `inspect` and `measure` work without a render backend.
 
 ## Artifacts

@@ -6,17 +6,20 @@ use crate::error::InputError;
 use crate::limits::InputLimits;
 use crate::mathml::MathMlFrontend;
 use crate::tex::TexFrontend;
+use crate::typst_math::{TypstMathFrontend, is_supported_function_name};
 use crate::unicodemath::UnicodeMathFrontend;
 
 static TEX_FRONTEND: TexFrontend = TexFrontend;
 static AST_JSON_FRONTEND: AstJsonFrontend = AstJsonFrontend;
 static MATHML_FRONTEND: MathMlFrontend = MathMlFrontend;
 static UNICODEMATH_FRONTEND: UnicodeMathFrontend = UnicodeMathFrontend;
-static FRONTENDS: [&dyn Frontend; 4] = [
+static TYPST_MATH_FRONTEND: TypstMathFrontend = TypstMathFrontend;
+static FRONTENDS: [&dyn Frontend; 5] = [
     &TEX_FRONTEND,
     &AST_JSON_FRONTEND,
     &MATHML_FRONTEND,
     &UNICODEMATH_FRONTEND,
+    &TYPST_MATH_FRONTEND,
 ];
 
 /// Returns the frontend for an explicit non-auto format.
@@ -26,6 +29,7 @@ pub fn frontend(format: InputFormat) -> Option<&'static dyn Frontend> {
         InputFormat::AstJson => Some(&AST_JSON_FRONTEND),
         InputFormat::MathMl => Some(&MATHML_FRONTEND),
         InputFormat::UnicodeMath => Some(&UNICODEMATH_FRONTEND),
+        InputFormat::TypstMath => Some(&TYPST_MATH_FRONTEND),
         InputFormat::Auto => None,
     }
 }
@@ -113,6 +117,12 @@ fn detect_format(trimmed: &str) -> Option<InputFormat> {
     if trimmed.starts_with('{') {
         return Some(InputFormat::AstJson);
     }
+    if trimmed.starts_with('$') && trimmed.ends_with('$') && trimmed.len() >= 2 {
+        return Some(InputFormat::TypstMath);
+    }
+    if starts_with_typst_call(trimmed) {
+        return Some(InputFormat::TypstMath);
+    }
     if trimmed.contains('\\') {
         return Some(InputFormat::Tex);
     }
@@ -120,6 +130,26 @@ fn detect_format(trimmed: &str) -> Option<InputFormat> {
         return Some(InputFormat::UnicodeMath);
     }
     None
+}
+
+fn starts_with_typst_call(text: &str) -> bool {
+    let mut end = 0;
+    for (index, ch) in text.char_indices() {
+        if ch.is_ascii_alphabetic() || (index > 0 && (ch.is_ascii_alphanumeric() || ch == '.')) {
+            end = index + ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    if end == 0 {
+        return false;
+    }
+    let name = &text[..end];
+    if !is_supported_function_name(name) {
+        return false;
+    }
+    let rest = text[end..].trim_start();
+    rest.starts_with('(')
 }
 
 fn is_unicodemath_marker(ch: char) -> bool {

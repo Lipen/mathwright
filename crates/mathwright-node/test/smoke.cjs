@@ -31,12 +31,14 @@ check(fontId === 0, 'font id');
 const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'node-napi', 'capabilities host');
-check(capabilities.inputs.length === 4, 'capabilities inputs');
+check(capabilities.inputs.length === 5, 'capabilities inputs');
 check(capabilities.deviations.length === 0, 'capabilities deviations');
 
 const parsed = engine.parse('\\frac{a+b}{c}', 'tex', { display: true });
 check(parsed.format === 'tex', 'parse format');
 check(parsed.document.expression.kind, 'parse document');
+const typstParsed = engine.parse('root(3, x)', 'typst-math', { display: true });
+check(typstParsed.format === 'typst-math', 'typst parse format');
 
 const inspected = engine.inspect('\\frac{a+b}{c}', 'tex', { display: true });
 check(inspected.model.blocks.length > 0, 'inspect blocks');

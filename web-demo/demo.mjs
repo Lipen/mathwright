@@ -101,6 +101,7 @@ const AST_PRESENTATION_SAMPLE = astDocument({
 
 const FORMAT_BADGES = {
   tex: "TeX",
+  "typst-math": "Typst math",
   unicodemath: "UnicodeMath",
   mathml: "MathML",
   "ast-json": "AST JSON",
@@ -108,6 +109,7 @@ const FORMAT_BADGES = {
 
 const SAMPLE_GROUPS = [
   { format: "tex", label: "TeX", primary: true },
+  { format: "typst-math", label: "Typst math" },
   { format: "unicodemath", label: "UnicodeMath" },
   { format: "mathml", label: "MathML" },
   { format: "ast-json", label: "AST JSON" },
@@ -128,6 +130,10 @@ const SAMPLES = [
   { id: "tex-underbrace", format: "tex", label: "Underbrace annotation", input: "\\underbrace{1+2+\\cdots+n}_{n} = \\frac{n(n+1)}{2}" },
   { id: "tex-text", format: "tex", label: "Text and operator names", input: "\\text{if } x > 0 \\text{ then } \\operatorname{sgn}(x) = 1" },
   { id: "tex-error", format: "tex", label: "Invalid input", input: "\\frac{" },
+  { id: "typst-fraction", format: "typst-math", label: "Fraction and root", input: "(a+b)/c = sqrt(x^2 + y^2)" },
+  { id: "typst-sum", format: "typst-math", label: "Sum of squares", input: "sum_(i=1)^n i^2 = (n(n+1)(2n+1))/6" },
+  { id: "typst-matrix", format: "typst-math", label: "Matrix", input: "mat(a, b; c, d)" },
+  { id: "typst-cases", format: "typst-math", label: "Piecewise function", input: "cases(x^2 & \"if\" x >= 0, -x & \"otherwise\")" },
   { id: "unicodemath-root", format: "unicodemath", label: "Square root", input: "√(x² + y²)" },
   { id: "unicodemath-fraction", format: "unicodemath", label: "Fraction", input: "{a+b}/c = d" },
   { id: "unicodemath-matrix", format: "unicodemath", label: "Matrix", input: "■(a&b@c&d)" },

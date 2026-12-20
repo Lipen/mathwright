@@ -1,11 +1,11 @@
 # Architecture
 
 Mathwright separates typography from pixels.
-TeX, AST JSON, MathML or UnicodeMath becomes canonical Math IR, layout builds a virtual model and internal Scene from that IR, and backends turn the Scene into SVG, PDF, raster pixels or Canvas commands.
+TeX, AST JSON, MathML, UnicodeMath or Typst math becomes canonical Math IR, layout builds a virtual model and internal Scene from that IR, and backends turn the Scene into SVG, PDF, raster pixels or Canvas commands.
 
 ```mermaid
 flowchart LR
-  Inputs[TeX, AST JSON, MathML, UnicodeMath] --> Frontends[mathwright-input frontends]
+  Inputs[TeX, AST JSON, MathML, UnicodeMath, Typst math] --> Frontends[mathwright-input frontends]
   Frontends --> IR[Canonical Math IR]
   IR --> Layout[Layout engine + LRU]
   Fonts[FontSet + MATH provider] --> Layout
@@ -37,10 +37,11 @@ When a font lacks a styled target, the vocabulary layer falls back to plain lett
 
 ## Parser and limits
 
-`mathwright-input` hosts four independent frontends that target the same canonical `MathIrDocument`.
+`mathwright-input` hosts five independent frontends that target the same canonical `MathIrDocument`.
 The TeX frontend is a hand-written recursive descent tokenizer with byte offsets on every diagnostic.
 AST JSON validates a versioned envelope around canonical nodes and reports JSON Pointer paths for unknown fields.
 MathML Core parses presentation elements into neutral nodes, and UnicodeMath parses its documented subset with explicit ambiguity errors and loss warnings.
+Typst math parses a closed Typst math mode subset with explicit errors and no lossy approximation.
 Frontends depend only on `mathwright-ir` and serialization libraries, never on fonts, layout, Scene or platforms.
 Limits are checked during input parsing and layout to bound input bytes, nesting depth, node count, source map size and Scene item count.
 

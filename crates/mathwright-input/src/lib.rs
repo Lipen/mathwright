@@ -15,6 +15,7 @@ pub mod mathml;
 pub mod registry;
 mod roles;
 pub mod tex;
+pub mod typst_math;
 pub mod unicodemath;
 
 pub use ast_json::{AST_JSON_SCHEMA_VERSION, AstJsonFrontend};
@@ -26,4 +27,5 @@ pub use limits::{InputLimitKind, InputLimits, validate_ir_limits};
 pub use mathml::{MATHML_INPUT_VERSION, MathMlFrontend};
 pub use registry::{frontend, frontends, parse_auto, parse_with_format};
 pub use tex::{TEX_INPUT_VERSION, TexFrontend};
+pub use typst_math::{TYPST_MATH_INPUT_VERSION, TypstMathFrontend};
 pub use unicodemath::{UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend};

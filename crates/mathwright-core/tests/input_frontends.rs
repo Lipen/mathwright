@@ -62,6 +62,9 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
     let unicode = engine
         .parse_input_text("{a+b}/c", InputFormat::UnicodeMath, ParseOptions::default())
         .unwrap();
+    let typst = engine
+        .parse_input_text("(a+b)/c", InputFormat::TypstMath, ParseOptions::default())
+        .unwrap();
     let ast = engine
         .parse_input_text(
             &ast_json(&tex.document),
@@ -72,10 +75,12 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
 
     assert_eq!(mathml.format, InputFormat::MathMl);
     assert_eq!(unicode.format, InputFormat::UnicodeMath);
+    assert_eq!(typst.format, InputFormat::TypstMath);
     assert_eq!(ast.format, InputFormat::AstJson);
     let reference = layout_bytes(&engine, &tex.document);
     assert_eq!(layout_bytes(&engine, &mathml.document), reference);
     assert_eq!(layout_bytes(&engine, &unicode.document), reference);
+    assert_eq!(layout_bytes(&engine, &typst.document), reference);
     assert_eq!(layout_bytes(&engine, &ast.document), reference);
 
     let lossy = engine

@@ -20,12 +20,13 @@ Use `--json` to print width, ascent, descent, item count, diagnostics and losses
 
 ## Use another input format
 
-`--format` selects `tex`, `ast-json`, `mathml`, `unicodemath` or explicit `auto` detection.
+`--format` selects `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math` or explicit `auto` detection.
 The selected format is recorded in `--json` and `--inspect` output.
 
 ```sh
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --svg fraction.svg
 cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml --inspect
+cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --inspect
 cargo run -p mathwright-cli -- render 'x <= 1' --format unicodemath --json
 ```
 

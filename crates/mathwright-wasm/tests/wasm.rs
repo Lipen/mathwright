@@ -85,7 +85,7 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
         "wasm-browser"
     );
     let inputs = property(&capabilities, "inputs");
-    assert_eq!(js_sys::Array::from(&inputs).length(), 4);
+    assert_eq!(js_sys::Array::from(&inputs).length(), 5);
     let outputs = property(&capabilities, "outputs");
     assert!(js_sys::Array::from(&outputs).length() >= 4);
 
@@ -128,5 +128,9 @@ fn render_methods_accept_format_option() {
 
     let unicode_opts = js_sys::JSON::parse(r#"{"display":false,"format":"unicodemath"}"#).unwrap();
     let info = engine.layout("{a+b}/c", unicode_opts).unwrap();
+    assert!(property(&info, "width").as_f64().unwrap() > 0.0);
+
+    let typst_opts = js_sys::JSON::parse(r#"{"display":false,"format":"typst-math"}"#).unwrap();
+    let info = engine.layout("root(3, x)", typst_opts).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
 }

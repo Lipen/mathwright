@@ -20,6 +20,8 @@ pub enum InputFormat {
     MathMl,
     /// UnicodeMath and ASCII-compatible notation subset.
     UnicodeMath,
+    /// Typst math mode subset.
+    TypstMath,
     /// Explicit auto-detection mode.
     Auto,
 }
@@ -32,6 +34,7 @@ impl InputFormat {
             InputFormat::AstJson => "ast-json",
             InputFormat::MathMl => "mathml",
             InputFormat::UnicodeMath => "unicodemath",
+            InputFormat::TypstMath => "typst-math",
             InputFormat::Auto => "auto",
         }
     }
@@ -43,6 +46,7 @@ impl InputFormat {
             InputFormat::AstJson,
             InputFormat::MathMl,
             InputFormat::UnicodeMath,
+            InputFormat::TypstMath,
         ]
     }
 
@@ -53,6 +57,7 @@ impl InputFormat {
             "ast-json" | "ast_json" | "json" => Some(InputFormat::AstJson),
             "mathml" | "mml" => Some(InputFormat::MathMl),
             "unicodemath" | "unicode-math" | "unicode_math" => Some(InputFormat::UnicodeMath),
+            "typst-math" | "typst_math" | "typst" => Some(InputFormat::TypstMath),
             "auto" => Some(InputFormat::Auto),
             _ => None,
         }

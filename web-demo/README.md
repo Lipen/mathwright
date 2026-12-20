@@ -1,7 +1,7 @@
 # Mathwright Playground
 
 The playground is a single static page backed by the Mathwright WASM build.
-It runs TeX, UnicodeMath, MathML and AST JSON inputs locally in the browser.
+It runs TeX, Typst math, UnicodeMath, MathML and AST JSON inputs locally in the browser.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 
 ## Features
 
-- Input formats: TeX subset, UnicodeMath, MathML Core, AST JSON and automatic detection.
+- Input formats: TeX subset, Typst math, UnicodeMath, MathML Core, AST JSON and automatic detection.
 - Live reactive rendering with debounce plus immediate Ctrl/Cmd + Enter and explicit Render button.
 - Top toolbar with input format, font, size, display, live and Right/Below render layout controls.
 - Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary.

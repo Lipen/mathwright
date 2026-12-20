@@ -24,7 +24,7 @@ engine.registerFont('lm-math', new Uint8Array(font));
 const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'wasm-browser', 'capabilities host');
-check(capabilities.inputs.length === 4, 'capabilities inputs');
+check(capabilities.inputs.length === 5, 'capabilities inputs');
 
 const parsed = engine.parse('x^2', 'tex', { display: true });
 check(parsed.format === 'tex', 'parse format');
@@ -62,5 +62,7 @@ const mathmlSvg = engine.renderSvg(
 check(mathmlSvg.includes('<svg') && mathmlSvg.includes('<path'), 'mathml format render');
 const unicodeMetrics = engine.layout('{a+b}/c', { display: false, format: 'unicodemath' });
 check(unicodeMetrics.width > 0 && unicodeMetrics.ascent > 0, 'unicodemath format layout');
+const typstMetrics = engine.layout('root(3, x)', { display: false, format: 'typst-math' });
+check(typstMetrics.width > 0 && typstMetrics.ascent > 0, 'typst-math format layout');
 
 console.log('node-wasm-smoke: ok');

@@ -1,6 +1,6 @@
 ---
 title: Playground
-description: Run Mathwright in the browser with TeX, UnicodeMath, MathML and AST JSON inputs, rendering tabs and inspection tools.
+description: Run Mathwright in the browser with TeX, Typst math, UnicodeMath, MathML and AST JSON inputs, rendering tabs and inspection tools.
 playground: true
 hide:
   - toc
@@ -17,7 +17,7 @@ If the embedded playground does not fit your window, open the [standalone playgr
 ## What to try
 
 - Open Examples under the editor to pick a previewed sample grouped by format, with TeX first and an invalid input for error handling.
-- Choose TeX, UnicodeMath, MathML, AST JSON or automatic detection in the input format selector.
+- Choose TeX, Typst math, UnicodeMath, MathML, AST JSON or automatic detection in the input format selector.
 - Use the Right and Below buttons in the toolbar to place the render beside the input or under it.
 - Type or paste a formula and watch it re-render reactively with live mode enabled.
 - Switch between Render and Inspect modes.

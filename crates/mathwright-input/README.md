@@ -8,7 +8,7 @@ Input frontends and the shared frontend contract for Mathwright.
   <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
 </picture>
 
-The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core and UnicodeMath.
+The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core, UnicodeMath and Typst math.
 Every adapter lowers input to the canonical `MathIrDocument` and reports explicit losses without touching fonts, layout, Scene or platform hosts.
 
 ## Usage
@@ -35,4 +35,4 @@ for loss in &parsed.losses {
 Use `parse_auto` to auto-detect the input format or `frontend` and `frontends` to work with the `Frontend` trait directly.
 Unsupported syntax returns a structured error with a message and byte offset instead of a partial tree.
 
-See the [input formats reference](https://lipen.github.io/mathwright/reference/input-formats/), the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) and [errors and limits](https://lipen.github.io/mathwright/reference/errors-and-limits/).
+See the [input formats reference](https://lipen.github.io/mathwright/reference/input-formats/), the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/), the [Typst math subset reference](https://lipen.github.io/mathwright/reference/typst-math-subset/) and [errors and limits](https://lipen.github.io/mathwright/reference/errors-and-limits/).

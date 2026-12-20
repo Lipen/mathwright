@@ -29,6 +29,8 @@ pub struct SchemaVersions {
     pub mathml: String,
     /// Versioned UnicodeMath input identifier.
     pub unicode_math: String,
+    /// Versioned Typst math input identifier.
+    pub typst_math: String,
     /// Internal Scene display list version.
     pub scene_internal: u32,
     /// Layout algorithm version.
@@ -50,6 +52,7 @@ impl SchemaVersions {
             ast_json: mathwright_input::AST_JSON_SCHEMA_VERSION.to_string(),
             mathml: mathwright_input::MATHML_INPUT_VERSION.to_string(),
             unicode_math: mathwright_input::UNICODEMATH_INPUT_VERSION.to_string(),
+            typst_math: mathwright_input::TYPST_MATH_INPUT_VERSION.to_string(),
             scene_internal: mathwright_scene::SCENE_FORMAT_VERSION,
             layout: crate::layout::LAYOUT_VERSION,
             diagnostic: mathwright_ir::DIAGNOSTIC_SCHEMA_VERSION.to_string(),
@@ -308,7 +311,7 @@ pub struct ValidationReport {
 pub fn parse_input_format(format: &str) -> Result<InputFormat, String> {
     InputFormat::parse(format).ok_or_else(|| {
         format!(
-            "unknown input format {format:?}, expected tex, ast-json, mathml, unicodemath or auto"
+            "unknown input format {format:?}, expected tex, ast-json, mathml, unicodemath, typst-math or auto"
         )
     })
 }

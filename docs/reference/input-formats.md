@@ -1,6 +1,6 @@
 # Input formats reference
 
-Mathwright parses four input formats into one canonical `MathIrDocument`.
+Mathwright parses five input formats into one canonical `MathIrDocument`.
 Every frontend implements the `Frontend` trait from `mathwright-input`.
 The trait lives in a crate that depends only on `mathwright-ir` and serialization libraries.
 Frontends never read fonts, layout, Scene or platforms.
@@ -13,9 +13,9 @@ Frontends never read fonts, layout, Scene or platforms.
 | `ast-json` | Supported | `AstJsonFrontend` | Stable programmatic envelope around Math IR nodes |
 | `mathml` | Supported | `MathMlFrontend` | Presentation MathML Core subset |
 | `unicodemath` | Supported | `UnicodeMathFrontend` | Compact UnicodeMath and ASCII-compatible subset |
+| `typst-math` | Supported | `TypstMathFrontend` | Typst math mode subset |
 | `auto` | Explicit mode | `parse_auto` | Detects a format and reports the selected format |
-| `typst-math` | Planned | none | Not part of the public support matrix |
-| `omml` | Planned on demand | none | Not part of the first input wave |
+| `omml` | Planned on demand | none | Not part of the public support matrix |
 
 Format selection is explicit in Rust through `InputFormat` and in the CLI through `--format`.
 Auto detection is available only as the explicit `auto` mode.
@@ -27,6 +27,8 @@ Auto detection uses these rules.
 |---|---|
 | Starts with `<math` or `<?xml` | `mathml` |
 | Starts with `{` | `ast-json` |
+| Starts and ends with a dollar-sign pair | `typst-math` |
+| Starts with a supported Typst function call such as `sqrt(...)` or `root(...)` | `typst-math` |
 | Contains a backslash control sequence | `tex` |
 | Contains a UnicodeMath marker such as `√`, `■`, `∑`, `∫`, `²` or Greek letters | `unicodemath` |
 | Anything else | `auto_format_ambiguous` |
@@ -51,7 +53,7 @@ Frontends never allocate unbounded structures beyond these limits.
 
 All frontend errors carry a stable `code`, a human message, an optional source `span`, an optional structured `path` and the selected `format`.
 TeX syntax errors use `parse` and `unsupported`, matching the core error codes.
-Other formats use format-specific codes such as `ast_json_unknown_field`, `mathml_unknown_attribute` or `unicodemath_ambiguous`.
+Other formats use format-specific codes such as `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous` or `typst_unknown_name`.
 Byte offsets refer to the original input buffer.
 AST JSON and MathML paths use slash-separated JSON Pointer or element paths.
 
@@ -166,6 +168,15 @@ TeX control sequences are rejected with `unicodemath_unsupported` and require ex
 Unknown characters return `unicodemath_unknown_character` with a byte offset.
 ASCII alias normalization emits `approx_hint` losses in the loss report and warning diagnostics.
 
+## Typst math subset
+
+Typst math is a closed subset of Typst math mode parsed directly into canonical Math IR without invoking the Typst compiler.
+The format id is `typst-math` and the subset version is `typst-math-subset/1`.
+It accepts an optional single outer `$...$` pair, where spaces inside the pair select display mode, and supports fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, accents, braces, styles, sizes, text runs and aligned equations.
+Option literals use the Typst `#` form such as `#true`, `#none`, `#left` and `#("[", "]")`.
+Unsupported Typst constructs fail with stable `typst_*` codes instead of silent loss.
+See the [Typst math subset reference](typst-math-subset.md) for the complete function, option, symbol and error tables.
+
 ## Loss matrix
 
 | Format | Loss class | Code | Trigger |
@@ -175,15 +186,17 @@ ASCII alias normalization emits `approx_hint` losses in the loss report and warn
 | `mathml` | `approximated_hint` | `approx_hint` | Named `linethickness`, root `mathvariant` |
 | `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, cell spans, unused `<mo>` hints |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII aliases `<=`, `>=`, `!=`, `->`, `<-`, `=>` and `*` |
+| `typst-math` | none | none | Unsupported constructs and options are hard errors |
 
 ## Conformance corpus and error corpus
 
 The shared conformance corpus lives in `crates/mathwright-input/tests/conformance.rs`.
 Each case links TeX, AST JSON, MathML and UnicodeMath inputs, compares normalized semantic trees and checks expected loss classes.
+Typst math cases are checked against TeX reference cases in the same corpus.
 Normalization flattens single-child rows and ignores source spans, document metadata and extension maps.
 The error corpus checks stable codes, stages, byte offsets and structured paths for every frontend.
 Property tests feed arbitrary bytes to every frontend and verify that errors never panic and parsed documents always validate.
-Fuzz targets `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml` and `fuzz_parse_unicodemath` mirror the same contract.
+Fuzz targets `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath` and `fuzz_parse_typst_math` mirror the same contract.
 
 ## Limits
 
@@ -192,7 +205,7 @@ Fuzz targets `fuzz_parse`, `fuzz_parse_ast_json`, `fuzz_parse_mathml` and `fuzz_
 | `max_input_bytes` | 4096 | Raw input check before format parsing |
 | `max_recursion_depth` | 64 | TeX parser recursion |
 | `max_nodes` | 16384 | IR node count after parsing |
-| `max_depth` | 64 | IR tree depth and XML or UnicodeMath nesting |
+| `max_depth` | 64 | IR tree depth and XML, UnicodeMath or Typst nesting |
 | `max_source_map_entries` | 4096 | Source map size |
 | `max_grid_rows` | 128 | Grid rows |
 | `max_grid_columns` | 128 | Grid columns |

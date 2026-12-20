@@ -56,5 +56,11 @@ path = "fuzz_targets/fuzz_parse_unicodemath.rs"
 test = false
 doc = false
 
+[[bin]]
+name = "fuzz_parse_typst_math"
+path = "fuzz_targets/fuzz_parse_typst_math.rs"
+test = false
+doc = false
+
 [workspace]
 members = ["."]

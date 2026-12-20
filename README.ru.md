@@ -12,7 +12,7 @@
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **Математика на входе, детерминированная Scene на выходе.**
-Mathwright это движок на Rust, который разбирает TeX, AST JSON, MathML Core или UnicodeMath в канонический Math IR, выполняет layout по OpenType MATH в независимую от устройства **Scene** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
+Mathwright это движок на Rust, который разбирает TeX, AST JSON, MathML Core, UnicodeMath или Typst math в канонический Math IR, выполняет layout по OpenType MATH в независимую от устройства **Scene** в единицах `em` и рендерит одну Scene в SVG, PNG, векторный PDF, команды Canvas и доступный MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
@@ -22,7 +22,7 @@ Mathwright это движок на Rust, который разбирает TeX,
 
 ## Зачем
 
-- **Четыре входа, один IR**: TeX, AST JSON, MathML Core и UnicodeMath делят один канонический Math IR и общий conformance-корпус с явными потерями и стабильными ошибками.
+- **Пять входов, один IR**: TeX, AST JSON, MathML Core, UnicodeMath и Typst math делят один канонический Math IR и общий conformance-корпус с явными потерями и стабильными ошибками.
 - **Один layout, много целей**: layout один раз собирает Scene, а SVG, PNG, векторный PDF, команды Canvas и MathML используют один результат.
 - **Настоящая OpenType MATH**: высота оси, толщина линеек, масштаб скриптов, варианты глифов, сборки и italic corrections берутся из таблицы `MATH` выбранного шрифта в рантайме.
 - **Детерминизм по построению**: одинаковый TeX и одинаковые шрифты дают побайтово одинаковую postcard-Scene на любой платформе и архитектуре.
@@ -50,7 +50,7 @@ Layout читает таблицу OpenType `MATH` шрифта и записы�
 
 ```mermaid
 flowchart LR
-    Inputs["TeX, AST JSON, MathML, UnicodeMath"] --> Frontends["Входные фронтенды"]
+    Inputs["TeX, AST JSON, MathML, UnicodeMath, Typst math"] --> Frontends["Входные фронтенды"]
     Frontends --> IR["Канонический Math IR"]
     IR --> Layout["Layout и OpenType MATH"]
     Layout --> Scene["Scene в em"]
@@ -74,6 +74,7 @@ cargo run -p mathwright-cli -- render '\int_0^1 x^2\,dx' --display --png out.png
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml out.mml
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --inspect
 cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml
+cargo run -p mathwright-cli -- render 'root(3, x)' --format typst-math --inspect
 cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
 cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' --json --section model,diagnostics
 cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
@@ -133,7 +134,7 @@ Workspace держит каждую поверхность в отдельном
 
 | Цель | Крейт | Точка входа |
 | --- | --- | --- |
-| Входные фронтенды | `mathwright-input` | контракт `Frontend`, TeX, AST JSON, MathML, UnicodeMath, отчёт о потерях |
+| Входные фронтенды | `mathwright-input` | контракт `Frontend`, TeX, AST JSON, MathML, UnicodeMath, Typst math, отчёт о потерях |
 | Node.js N-API | крейт `mathwright-node` | npm `@mathwright/core`, платформенные пакеты и bridge `mathwright` |
 | Math IR | `mathwright-ir` | `MathIrDocument`, валидация, JSON-схема |
 | Виртуальная модель | `mathwright-model` | `VirtualModel`, метрики шрифтов и покрытие |
@@ -159,7 +160,7 @@ Mathwright работает с math-mode TeX, а не с полной TeX-дис
 Поддерживаются дроби, корни, скрипты, пределы, растяжимые разделители, акценты, матричные и выравнивающие окружения, шейпинг `\text{}`, стили шрифтов, цвета и размеры.
 Неподдерживаемые команды возвращают `MathwrightError::Unsupported` с именем команды и байтовым смещением вместо сломанной формулы.
 Макросы, TikZ, нумерация и файловые или URL-команды намеренно вне подмножества.
-Полный список, матрица потерь и коды ошибок лежат в [справочнике по входным форматам](https://lipen.github.io/mathwright/reference/input-formats/) и [справочнике по TeX-подмножеству](https://lipen.github.io/mathwright/reference/tex-subset/).
+Полный список, матрица потерь и коды ошибок лежат в [справочнике по входным форматам](https://lipen.github.io/mathwright/reference/input-formats/), [справочнике по TeX-подмножеству](https://lipen.github.io/mathwright/reference/tex-subset/) и [справочнике по Typst math](https://lipen.github.io/mathwright/reference/typst-math-subset/).
 
 ## Интеграции
 

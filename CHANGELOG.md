@@ -7,6 +7,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- `TypstMathFrontend` with format id `typst-math` and subset version `typst-math-subset/1`, covering fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, binomials, accents, braces, styles, sizes, text runs, aligned equations and explicit `typst_*` diagnostics.
+- `InputFormat::TypstMath` with aliases `typst-math`, `typst_math` and `typst`, conservative auto-detection, capabilities reporting and integration across CLI, WASM, Node.js, FFI, OpenHarmony, agent and MCP hosts.
+- Typst math conformance and error tests, limits tests, property coverage, the `fuzz_parse_typst_math` fuzz target, the `docs/reference/typst-math-subset.md` reference and Typst math samples in the browser Playground.
+
+### Changed
+
+- Capabilities schema versions now include `typst_math`, and the documented format lists include `typst-math`.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

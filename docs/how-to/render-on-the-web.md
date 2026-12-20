@@ -141,7 +141,7 @@ The module also exports `version()` returning the package version string.
 
 Render methods accept an optional `format` field in the options object.
 The default format is `tex`.
-The other values are `unicodemath`, `mathml`, `ast-json` and `auto`.
+The other values are `typst-math`, `unicodemath`, `mathml`, `ast-json` and `auto`.
 
 ```js
 const mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
@@ -177,7 +177,7 @@ uv run --no-project python -u -m http.server 8765 --bind 127.0.0.1 --directory t
 ```
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
-It exposes four input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
+It exposes five input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
 The Examples dialog previews grouped samples, the Canvas supports pan, zoom and ink colors, MathML and JSON outputs select and copy, and PDF downloads on demand.
 Every view and action is backed by the same WASM engine.
 The documentation build stages the identical playground into `docs/assets/playground/`.

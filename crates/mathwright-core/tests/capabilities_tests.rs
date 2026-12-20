@@ -17,13 +17,17 @@ fn engine_capabilities_describe_contract_and_limits() {
     let capabilities = engine.capabilities();
     assert_eq!(capabilities.schema_version, CAPABILITIES_SCHEMA_VERSION);
     assert_eq!(capabilities.host, "rust");
-    assert_eq!(capabilities.inputs.len(), 4);
+    assert_eq!(capabilities.inputs.len(), 5);
     let formats: Vec<&str> = capabilities
         .inputs
         .iter()
         .map(|input| input.format.as_str())
         .collect();
-    assert_eq!(formats, ["tex", "ast-json", "mathml", "unicodemath"]);
+    assert_eq!(
+        formats,
+        ["tex", "ast-json", "mathml", "unicodemath", "typst-math"]
+    );
+    assert_eq!(capabilities.schemas.typst_math, "typst-math-subset/1");
     assert_eq!(capabilities.limits.max_input_bytes, 128);
     assert_eq!(capabilities.limits.max_nodes, 64);
     assert_eq!(capabilities.limits.max_pixels, Limits::default().max_pixels);

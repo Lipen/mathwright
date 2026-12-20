@@ -12,7 +12,7 @@
 [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **Math in, deterministic Scene out.**
-Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath into canonical Math IR, lays it out with OpenType MATH into a device-independent **Scene** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
+Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core, UnicodeMath or Typst math into canonical Math IR, lays it out with OpenType MATH into a device-independent **Scene** in `em` units and renders that one Scene to SVG, PNG, vector PDF, Canvas commands and accessible MathML.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
@@ -22,7 +22,7 @@ Mathwright is a Rust engine that turns TeX, AST JSON, MathML Core or UnicodeMath
 
 ## Why Mathwright
 
-- **Four inputs, one IR**: TeX, AST JSON, MathML Core and UnicodeMath share one canonical Math IR and one conformance corpus, with explicit losses and stable errors.
+- **Five inputs, one IR**: TeX, AST JSON, MathML Core, UnicodeMath and Typst math share one canonical Math IR and one conformance corpus, with explicit losses and stable errors.
 - **Embeddable anywhere**: Rust, C ABI, CLI, WASI, browser WASM, Node.js WASM, Node.js N-API and OpenHarmony N-API share the same engine and error codes.
 - **One layout, every target**: layout emits one Scene, and SVG, PNG, vector PDF, Canvas commands and MathML all consume the same result.
 - **Real OpenType MATH**: axis height, rule thickness, script scaling, glyph variants, assemblies and italic corrections come from the registered font at runtime.
@@ -51,7 +51,7 @@ Layout reads the font's OpenType `MATH` table and writes Scene in `em`, while re
 
 ```mermaid
 flowchart LR
-    Inputs["TeX, AST JSON, MathML, UnicodeMath"] --> Frontends["Input frontends"]
+    Inputs["TeX, AST JSON, MathML, UnicodeMath, Typst math"] --> Frontends["Input frontends"]
     Frontends --> IR["Canonical Math IR"]
     IR --> Layout["Layout + OpenType MATH"]
     Layout --> Scene["Scene in em"]
@@ -75,6 +75,7 @@ cargo run -p mathwright-cli -- render '\int_0^1 x^2\,dx' --display --png out.png
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml out.mml
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --inspect
 cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml
+cargo run -p mathwright-cli -- render 'root(3, x)' --format typst-math --inspect
 cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
 cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' --json --section model,diagnostics
 cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
@@ -133,7 +134,7 @@ The workspace keeps each surface in its own crate, with layout and font work sha
 
 | Target | Crate | Entry point |
 | --- | --- | --- |
-| Input frontends | `mathwright-input` | `Frontend` contract, TeX, AST JSON, MathML, UnicodeMath, loss report |
+| Input frontends | `mathwright-input` | `Frontend` contract, TeX, AST JSON, MathML, UnicodeMath, Typst math, loss report |
 | Node.js N-API | `mathwright-node` crate | npm `@mathwright/core`, platform packages and unscoped bridge `mathwright` |
 | Math IR | `mathwright-ir` | `MathIrDocument`, validation, JSON schema |
 | Virtual model | `mathwright-model` | `VirtualModel`, font metrics and coverage |
@@ -159,7 +160,7 @@ Mathwright targets math-mode TeX, not a full TeX distribution.
 It supports fractions, roots, scripts, limits, stretchy delimiters, accents, matrix and alignment environments, `\text{}` shaping, font styles, colors and sizing.
 Unsupported commands return `MathwrightError::Unsupported` with the command name and byte offset instead of producing a broken formula.
 Macros, TikZ, numbering and file or URL commands are intentionally outside the subset.
-See the [Input formats reference](https://lipen.github.io/mathwright/reference/input-formats/) and the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) for the exact list, loss matrix and error codes.
+See the [Input formats reference](https://lipen.github.io/mathwright/reference/input-formats/), the [TeX subset reference](https://lipen.github.io/mathwright/reference/tex-subset/) and the [Typst math subset reference](https://lipen.github.io/mathwright/reference/typst-math-subset/) for the exact list, loss matrix and error codes.
 
 ## Integrations
 
