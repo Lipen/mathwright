@@ -267,10 +267,6 @@
   height: 100%;
 }
 
-.mw-head--docs .mw-head__search {
-  margin-left: 4px;
-}
-
 @media (max-width: 50rem) {
   .mw-head--docs .mw-nav,
   .mw-head--docs .mw-tools {

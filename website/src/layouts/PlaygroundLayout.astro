@@ -97,9 +97,13 @@ const canonical = ru ? ruUrl : enUrl;
         --panel: #ffffff;
         --ink: #0b0d10;
         --muted: #4b5563;
+        --faint: #667085;
         --border: #dfe3e9;
         --border-strong: #c6ced9;
-        --accent: #2563eb;
+        --accent-base: #2563eb;
+        --accent: var(--accent-base);
+        --accent-hover: color-mix(in srgb, var(--accent-base) 86%, #000000);
+        --accent-soft: color-mix(in srgb, var(--accent-base) 12%, transparent);
         --accent-ink: #ffffff;
       }
 
@@ -109,10 +113,30 @@ const canonical = ru ? ruUrl : enUrl;
         --panel: #10141b;
         --ink: #e8edf5;
         --muted: #a7b3c3;
+        --faint: #8b96a8;
         --border: #232a36;
         --border-strong: #343d4c;
-        --accent: color-mix(in srgb, #2563eb 58%, #ffffff);
+        --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
+        --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
+        --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
         --accent-ink: #071018;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .pg-site .mw-head {
+          --bg: #090b0f;
+          --bg-2: #0f131a;
+          --panel: #10141b;
+          --ink: #e8edf5;
+          --muted: #a7b3c3;
+          --faint: #8b96a8;
+          --border: #232a36;
+          --border-strong: #343d4c;
+          --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
+          --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
+          --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+          --accent-ink: #071018;
+        }
       }
 
       .pg-site .app-header {

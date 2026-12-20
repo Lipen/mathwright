@@ -55,6 +55,13 @@ const langRuHref = ruHref ?? `${base}ru/`;
       <BrandMark />
       <span class="mw-brand__name">Mathwright</span>
     </a>
+    {
+      variant === "docs" && (
+        <div class="mw-head__search">
+          <slot name="search" />
+        </div>
+      )
+    }
     <nav class="mw-nav" aria-label={labels.mainNav}>
       {
         navItems.map((item) => (
@@ -64,13 +71,6 @@ const langRuHref = ruHref ?? `${base}ru/`;
         ))
       }
     </nav>
-    {
-      variant === "docs" && (
-        <div class="mw-head__search">
-          <slot name="search" />
-        </div>
-      )
-    }
     <div class="mw-tools">
       <LanguageTabs locale={locale} enHref={langEnHref} ruHref={langRuHref} />
       <ThemeToggle />

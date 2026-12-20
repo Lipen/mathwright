@@ -294,6 +294,8 @@ try {
       })),
       tabs: Array.from(document.querySelectorAll(".mw-head .mw-lang-tabs a")).map((a) => a.textContent?.trim()),
       themeToggle: document.querySelectorAll(".mw-head .mw-theme-toggle").length,
+      brandFont: getComputedStyle(document.querySelector(".mw-head .mw-brand__name")).fontFamily,
+      navFont: getComputedStyle(document.querySelector(".mw-head .mw-nav a")).fontFamily,
       tools: Array.from(document.querySelectorAll(".mw-tools > *"))
         .filter((el) => !(el instanceof HTMLScriptElement))
         .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
@@ -307,6 +309,8 @@ try {
     ]);
     assert.deepEqual(info.tabs, ["EN", "RU"]);
     assert.equal(info.themeToggle, 1);
+    assert.match(info.brandFont, /Unbounded Variable/);
+    assert.match(info.navFont, /Golos Text Variable/);
     assert.equal(rightmost(info.tools).cls, "mw-gh-link");
     await page.evaluate(() => localStorage.removeItem("starlight-theme"));
     await page.reload();
