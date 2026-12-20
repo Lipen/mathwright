@@ -109,5 +109,5 @@ hide:
 </div>
 </div>
 </section>
-<p class="mw-footnote">Mathwright 0.1.0 · MIT OR Apache-2.0 · Bundled fonts keep their own licenses in <code>fonts/</code>.</p>
+<p class="mw-footnote">Mathwright 0.2.0 · MIT OR Apache-2.0 · Bundled fonts keep their own licenses in <code>fonts/</code>.</p>
 </div>

@@ -214,7 +214,7 @@ Run `just ci` to trigger CI on `master` and watch the run through the GitHub CLI
 
 ## Status
 
-The project is in active 0.1.0 development.
+The project is in active 0.2.0 development.
 See [CHANGELOG.md](CHANGELOG.md) for landed changes and [architecture notes](docs/explanation/architecture.md) for design details.
 
 ## License

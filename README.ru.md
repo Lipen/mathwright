@@ -214,7 +214,7 @@ just check-all
 
 ## Статус
 
-Проект в активной разработке версии 0.1.0.
+Проект в активной разработке версии 0.2.0.
 Что уже сделано, см. в [CHANGELOG.md](CHANGELOG.md), а заметки об архитектуре в [docs/explanation/architecture.md](docs/explanation/architecture.md).
 
 ## Лицензия
