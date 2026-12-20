@@ -26,7 +26,7 @@ description: "Готовые примеры для входных формато
 
 ## Возможности математики и явные ограничения
 
-Поддерживаются подмножества TeX, Typst math, UnicodeMath и presentation MathML Core, подмножество OMML, а также AST JSON.
+Поддерживаются подмножества TeX, Typst math версии 2, UnicodeMath и presentation MathML Core, подмножество OMML, а также AST JSON.
 Неизвестные поля и неподдерживаемые конструкции TeX, Typst или OMML считаются жёсткими ошибками с байтовыми смещениями и стабильными кодами.
 Потери в подсказках MathML, ASCII-алиасах UnicodeMath и визуальных свойствах OMML сообщаются как явные предупреждения `Loss`.
 OMML принимает один отдельный XML-фрагмент `oMath` или `oMathPara` из пространства имён OOXML Math и явно сообщает о неподдерживаемых конструкциях Office.
@@ -75,6 +75,7 @@ cargo run -p mathwright-cli -- verify --corpus --json
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --json
 cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>' --format omml --json
+cargo run -p mathwright-cli -- render 'overbracket(a+b) + cancel(x, cross: #true, stroke: #dc2626) + attach(y, t: 1, b: 2)' --format typst-math --display --svg typst.svg
 cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```

@@ -44,7 +44,8 @@ impl MathStyle {
                 }
             }
             MathVariant::BoldItalic => MathStyle::BoldItalic,
-            MathVariant::Script => MathStyle::Calligraphic,
+            MathVariant::Calligraphic => MathStyle::Calligraphic,
+            MathVariant::Script => MathStyle::Script,
             MathVariant::Fraktur | MathVariant::BoldFraktur => MathStyle::Fraktur,
             MathVariant::DoubleStruck => MathStyle::Blackboard,
             MathVariant::SansSerif => MathStyle::SansSerif,
@@ -234,6 +235,22 @@ mod tests {
         assert_eq!(styled_code_point('g', MathStyle::Fraktur), Some(0x1D524));
         assert_eq!(styled_code_point('7', MathStyle::Typewriter), Some(0x1D7FD));
         assert_eq!(styled_code_point('(', MathStyle::Bold), None);
+    }
+
+    #[test]
+    fn script_and_calligraphic_variants_are_distinct() {
+        assert_eq!(
+            MathStyle::from_variant(MathVariant::Script),
+            MathStyle::Script
+        );
+        assert_eq!(
+            MathStyle::from_variant(MathVariant::Calligraphic),
+            MathStyle::Calligraphic
+        );
+        assert_eq!(
+            styled_code_point('L', MathStyle::Script),
+            styled_code_point('L', MathStyle::Calligraphic)
+        );
     }
 
     #[test]

@@ -884,6 +884,7 @@ impl Converter {
                     glyph: symbol,
                     scale: 1.0,
                     role: role_for_char(symbol),
+                    horizontal: false,
                 },
                 element.span,
             );
@@ -1090,6 +1091,7 @@ impl Converter {
                 body: Box::new(node),
                 display,
                 script_level,
+                cramped: false,
             },
             element.span,
         ))
@@ -1178,6 +1180,7 @@ impl Converter {
                 NodeKind::Accent {
                     base: Box::new(base),
                     accent: accent_from_node(&over, true).unwrap_or(AccentSpec::ArrowAbove),
+                    scale: None,
                 },
                 element.span,
             ));
@@ -1188,6 +1191,7 @@ impl Converter {
                 NodeKind::Accent {
                     base: Box::new(base),
                     accent: accent_from_node(&under, false).unwrap_or(AccentSpec::Underline),
+                    scale: None,
                 },
                 element.span,
             ));
@@ -1384,6 +1388,10 @@ impl Converter {
                 kind,
                 columns,
                 rows,
+                augment: None,
+                row_gap: None,
+                column_gap: None,
+                reverse: false,
             },
             element.span,
         );
@@ -1495,6 +1503,7 @@ impl Converter {
                     body: Box::new(nodes),
                     display,
                     script_level,
+                    cramped: false,
                 },
                 element.span,
             );
@@ -1580,6 +1589,13 @@ impl Converter {
                     NodeKind::Strike {
                         body: Box::new(body),
                         kind,
+                        length_percent: None,
+                        length_em: None,
+                        inverted: false,
+                        cross: false,
+                        angle: None,
+                        stroke_width: None,
+                        stroke_color: None,
                     },
                     element.span,
                 ))
@@ -1613,6 +1629,10 @@ impl Converter {
                         kind: GridKind::Cases { display: false },
                         columns: Vec::new(),
                         rows,
+                        augment: None,
+                        row_gap: None,
+                        column_gap: None,
+                        reverse: false,
                     },
                     element.span,
                 )));
@@ -1638,6 +1658,7 @@ impl Converter {
                 kind: _,
                 columns,
                 rows,
+                ..
             } = inner_node.kind
             {
                 let kind = match (left, right) {
@@ -1654,6 +1675,10 @@ impl Converter {
                         kind,
                         columns,
                         rows,
+                        augment: None,
+                        row_gap: None,
+                        column_gap: None,
+                        reverse: false,
                     },
                     element.span,
                 )));

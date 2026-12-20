@@ -147,16 +147,49 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
                 }))
                 .collect::<Vec<_>>(),
         }),
-        NodeKind::Delimiter { glyph, scale, role } => serde_json::json!({
+        NodeKind::Delimiter {
+            glyph,
+            scale,
+            role,
+            horizontal,
+        } => serde_json::json!({
             "type": "delimiter",
             "glyph": glyph,
             "scale": scale,
             "role": role,
+            "horizontal": horizontal,
         }),
-        NodeKind::Accent { base, accent } => serde_json::json!({
+        NodeKind::Middle { glyph } => serde_json::json!({
+            "type": "middle",
+            "glyph": glyph,
+        }),
+        NodeKind::Accent {
+            base,
+            accent,
+            scale,
+        } => serde_json::json!({
             "type": "accent",
             "base": normalize_node(base),
             "accent": accent,
+            "scale": scale,
+        }),
+        NodeKind::Attach {
+            base,
+            top,
+            bottom,
+            top_left,
+            bottom_left,
+            top_right,
+            bottom_right,
+        } => serde_json::json!({
+            "type": "attach",
+            "base": normalize_node(base),
+            "top": top.as_deref().map(normalize_node),
+            "bottom": bottom.as_deref().map(normalize_node),
+            "top_left": top_left.as_deref().map(normalize_node),
+            "bottom_left": bottom_left.as_deref().map(normalize_node),
+            "top_right": top_right.as_deref().map(normalize_node),
+            "bottom_right": bottom_right.as_deref().map(normalize_node),
         }),
         NodeKind::Brace {
             body,
@@ -177,21 +210,31 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             body,
             display,
             script_level,
+            cramped,
         } => serde_json::json!({
             "type": "size_mode",
             "body": normalize_node(body),
             "display": display,
             "script_level": script_level,
+            "cramped": cramped,
         }),
         NodeKind::Space { em } => serde_json::json!({ "type": "space", "em": em }),
         NodeKind::Grid {
             kind,
             columns,
             rows,
+            augment,
+            row_gap,
+            column_gap,
+            reverse,
         } => serde_json::json!({
             "type": "grid",
             "kind": kind,
             "columns": columns,
+            "augment": augment,
+            "row_gap": row_gap,
+            "column_gap": column_gap,
+            "reverse": reverse,
             "rows": rows
                 .iter()
                 .map(|row| row.iter().map(normalize_node).collect::<Vec<_>>())
@@ -229,10 +272,27 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             "padding": padding,
             "border": border,
         }),
-        NodeKind::Strike { body, kind } => serde_json::json!({
+        NodeKind::Strike {
+            body,
+            kind,
+            length_percent,
+            length_em,
+            inverted,
+            cross,
+            angle,
+            stroke_width,
+            stroke_color,
+        } => serde_json::json!({
             "type": "strike",
             "body": normalize_node(body),
             "kind": kind,
+            "length_percent": length_percent,
+            "length_em": length_em,
+            "inverted": inverted,
+            "cross": cross,
+            "angle": angle,
+            "stroke_width": stroke_width,
+            "stroke_color": stroke_color,
         }),
         NodeKind::Phantom { body, mode } => serde_json::json!({
             "type": "phantom",
@@ -578,6 +638,7 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
                 glyph: '(',
                 scale: 1.0,
                 role: MathRole::Opening,
+                horizontal: false,
             },
         ),
         (
@@ -585,6 +646,7 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             NodeKind::Accent {
                 base: Box::new(leaf(1)),
                 accent: AccentSpec::Dots { count: 2 },
+                scale: None,
             },
         ),
         (
@@ -615,6 +677,7 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
                 body: Box::new(leaf(1)),
                 display: true,
                 script_level: 1,
+                cramped: false,
             },
         ),
         ("space", NodeKind::Space { em: 0.5 }),
@@ -627,6 +690,10 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
                 },
                 columns: vec![Alignment::Left, Alignment::Center],
                 rows: vec![vec![leaf(1), leaf(2)]],
+                augment: None,
+                row_gap: None,
+                column_gap: None,
+                reverse: false,
             },
         ),
         (
@@ -668,6 +735,13 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             NodeKind::Strike {
                 body: Box::new(leaf(1)),
                 kind: mathwright_ir::StrikeKind::Single,
+                length_percent: None,
+                length_em: None,
+                inverted: false,
+                cross: false,
+                angle: None,
+                stroke_width: None,
+                stroke_color: None,
             },
         ),
         (
@@ -675,6 +749,13 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             NodeKind::Strike {
                 body: Box::new(leaf(1)),
                 kind: mathwright_ir::StrikeKind::Cross,
+                length_percent: None,
+                length_em: None,
+                inverted: false,
+                cross: false,
+                angle: None,
+                stroke_width: None,
+                stroke_color: None,
             },
         ),
         (

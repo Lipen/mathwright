@@ -105,6 +105,7 @@ Typst math frontend errors use stable `typst_*` codes with stage `input`, format
 OMML frontend errors use `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` and `omml_ir_invalid` with stage `input`, format `omml` and byte spans, and loss warnings use `dropped_visual_property`, `approximated_style` and `dropped_document_hint`.
 New TeX commands use `parse` for misplaced `\middle` and malformed arguments, `invalid_argument` for invalid `\genfrac` thickness or delimiters and `unsupported` for unsupported `\genfrac` styles.
 Their diagnostics include byte spans, the command name and argument details where applicable with stage `input`.
+Typst math option values are checked for types, ranges, duplicates and required arguments and invalid values return `typst_invalid_option`, while recognized constructs outside the subset return `typst_unsupported`.
 
 ## CLI exit codes
 

@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use mathwright_core::{
-    Engine, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant, MathwrightError,
-    NodeKind, layout_ir,
+    Engine, InputFormat, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant,
+    MathwrightError, NodeKind, layout_ir,
 };
 use mathwright_font::{FontData, MathFontProvider, MathStyle};
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
@@ -775,4 +775,189 @@ fn set_limits_clears_cache_and_enforces_scene_limits() {
         matches!(error, MathwrightError::ResourceLimit { .. }),
         "{error:?}"
     );
+}
+
+fn layout_typst(engine: &Engine, input: &str, display: bool) -> mathwright_core::LayoutOutput {
+    engine
+        .layout_with_format(input, InputFormat::TypstMath, LayoutOptions { display })
+        .unwrap_or_else(|error| panic!("Typst layout failed for {input:?}: {error}"))
+}
+
+#[test]
+fn typst_accents_cancel_attach_stretch_and_mid_layout() {
+    let engine = engine_with_lm();
+    for input in [
+        "overbracket(x + y)",
+        "underbracket(x)",
+        "overparen(x)",
+        "underparen(x)",
+        "overshell(x)",
+        "undershell(x)",
+        "accent(x, hat, size: #200%)",
+        "cancel(x, length: #200%, inverted: #true, cross: #true, angle: #45deg)",
+        "cancel(x, stroke: #0.2em)",
+        "cancel(x, stroke: #ff0000)",
+        "attach(Pi, t: alpha, b: beta, tl: 1, tr: 2, bl: 3, br: 4)",
+        "attach(x, t: alpha, b: beta)",
+        "stretch(arrow.r, size: #300%)",
+        "stretch(\"(\", size: #200%)",
+        "a mid(|) b",
+        "(a/b) mid(|) c",
+        "#text(fill: #ff0000, x + 1)",
+        "display(x^2, cramped: #true)",
+        "lr((a + b), size: #200%)",
+    ] {
+        let output = layout_typst(&engine, input, true);
+        output.scene.validate().unwrap();
+        assert!(!output.scene.items.is_empty(), "empty scene for {input}");
+    }
+
+    let plain_cancel = layout_typst(&engine, "cancel(x)", false).scene;
+    let long_cancel = layout_typst(
+        &engine,
+        "cancel(x, length: #200%, inverted: #true, cross: #true)",
+        false,
+    )
+    .scene;
+    assert!(long_cancel.width > plain_cancel.width);
+    assert_eq!(count_paths(&plain_cancel), 1);
+    assert_eq!(count_paths(&long_cancel), 2);
+
+    let red = layout_typst(&engine, "cancel(x, stroke: #ff0000)", false).scene;
+    let stroke = red
+        .items
+        .iter()
+        .find_map(|item| match item {
+            SceneItem::Path(path) => path.stroke,
+            _ => None,
+        })
+        .expect("cancel stroke");
+    assert_eq!(stroke.color, Some(Color::rgb(255, 0, 0)));
+
+    let thick = layout_typst(&engine, "cancel(x, stroke: #0.2em)", false).scene;
+    let stroke = thick
+        .items
+        .iter()
+        .find_map(|item| match item {
+            SceneItem::Path(path) => path.stroke,
+            _ => None,
+        })
+        .expect("cancel stroke");
+    assert!(
+        (stroke.width - 0.2).abs() < 1e-9,
+        "width = {}",
+        stroke.width
+    );
+
+    let scaled_accent = layout_typst(&engine, "accent(x, hat, size: #200%)", false).scene;
+    assert!(
+        scaled_accent.glyphs().any(|glyph| glyph.size > 1.5),
+        "accent size must scale the accent glyph"
+    );
+
+    let small_stretch = layout_typst(&engine, "stretch(arrow.r)", false).scene;
+    let large_stretch = layout_typst(&engine, "stretch(arrow.r, size: #300%)", false).scene;
+    assert!(large_stretch.width > small_stretch.width);
+
+    let scaled_lr = layout_typst(&engine, "lr((x), size: #300%)", false).scene;
+    let plain_lr = layout_typst(&engine, "lr((x))", false).scene;
+    assert!(scaled_lr.ascent + scaled_lr.descent > plain_lr.ascent + plain_lr.descent);
+
+    let red_text = layout_typst(&engine, "#text(fill: #ff0000, x + 1)", false).scene;
+    assert!(
+        red_text
+            .glyphs()
+            .all(|glyph| glyph.color == Some(Color::rgb(255, 0, 0)))
+    );
+}
+
+#[test]
+fn typst_grid_options_change_geometry_and_reverse_order() {
+    let engine = engine_with_lm();
+    let plain = layout_typst(&engine, "mat(1, 2; 3, 4)", true).scene;
+    let augment = layout_typst(&engine, "mat(augment: #1, 1, 2; 3, 4)", true).scene;
+    assert_eq!(count_paths(&augment), count_paths(&plain) + 1);
+
+    let wide = layout_typst(&engine, "mat(gap: #2em, 1, 2; 3, 4)", true).scene;
+    assert!(wide.width > plain.width);
+    let tall = layout_typst(&engine, "mat(row-gap: #2em, 1, 2; 3, 4)", true).scene;
+    assert!(tall.ascent + tall.descent > plain.ascent + plain.descent);
+
+    let reversed = layout_typst(&engine, "mat(reverse: #true, 1, 2; 3, 4)", true).scene;
+    assert_ne!(
+        serialize(&reversed, SceneFormat::Postcard).unwrap(),
+        serialize(&plain, SceneFormat::Postcard).unwrap()
+    );
+
+    let cases = layout_typst(&engine, "cases(reverse: #true, gap: #1em, a, b)", true).scene;
+    cases.validate().unwrap();
+
+    let nested_error = engine.layout_with_format(
+        "mat(1 & 2, 3; 4, 5)",
+        InputFormat::TypstMath,
+        LayoutOptions { display: true },
+    );
+    assert!(nested_error.is_err());
+}
+
+#[test]
+fn presentation_size_and_cramped_hints_are_consumed() {
+    let engine = engine_with_lm();
+    let base = MathIrDocument::new(IrNode::new(
+        0,
+        NodeKind::Identifier {
+            text: "x".to_string(),
+            variant: MathVariant::Italic,
+            role: MathRole::Ordinary,
+        },
+    ));
+    let base_scene = layout_ir(&base, engine.fonts(), &Limits::default(), false)
+        .unwrap()
+        .scene;
+    let mut scaled_doc = base.clone();
+    scaled_doc.expression.presentation.size = Some(2.0);
+    let scaled_scene = layout_ir(&scaled_doc, engine.fonts(), &Limits::default(), false)
+        .unwrap()
+        .scene;
+    assert!(
+        (scaled_scene.width - base_scene.width * 2.0).abs() < 1e-6,
+        "{} vs {}",
+        scaled_scene.width,
+        base_scene.width
+    );
+
+    let scripts = MathIrDocument::new(IrNode::new(
+        0,
+        NodeKind::Scripts {
+            base: Box::new(IrNode::new(
+                1,
+                NodeKind::Identifier {
+                    text: "x".to_string(),
+                    variant: MathVariant::Italic,
+                    role: MathRole::Ordinary,
+                },
+            )),
+            superscript: Some(Box::new(IrNode::new(
+                2,
+                NodeKind::Number {
+                    text: "2".to_string(),
+                    variant: MathVariant::Normal,
+                    role: MathRole::Ordinary,
+                },
+            ))),
+            subscript: None,
+            limits: mathwright_ir::LimitsPlacement::Auto,
+        },
+    ));
+    let plain = layout_ir(&scripts, engine.fonts(), &Limits::default(), false)
+        .unwrap()
+        .scene;
+    let mut cramped_doc = scripts.clone();
+    cramped_doc.expression.presentation.cramped = Some(true);
+    let cramped = layout_ir(&cramped_doc, engine.fonts(), &Limits::default(), false)
+        .unwrap()
+        .scene;
+    plain.validate().unwrap();
+    cramped.validate().unwrap();
+    assert_eq!(plain.width, cramped.width);
 }

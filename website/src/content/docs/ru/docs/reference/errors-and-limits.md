@@ -105,6 +105,7 @@ C ABI возвращает значения `mw_status`, такие как `MW_O
 Ошибки фронтенда OMML используют `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property` и `omml_ir_invalid` со стадией `input`, форматом `omml` и байтовыми диапазонами, а предупреждения о потерях используют `dropped_visual_property`, `approximated_style` и `dropped_document_hint`.
 Новые команды TeX используют `parse` для `\middle` не на месте и некорректных аргументов, `invalid_argument` для некорректной толщины или разделителей `\genfrac` и `unsupported` для неподдерживаемых стилей `\genfrac`.
 Их диагностика содержит байтовые диапазоны, имя команды и подробности аргумента там, где это применимо, со стадией `input`.
+Значения опций Typst math проверяются на типы, диапазоны, дубликаты и обязательные аргументы, а неподдерживаемые конструкции возвращают `typst_unsupported`.
 
 ## Коды выхода CLI
 

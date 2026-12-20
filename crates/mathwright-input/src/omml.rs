@@ -2119,6 +2119,7 @@ impl<'a> Converter<'a> {
             NodeKind::Accent {
                 base: Box::new(base),
                 accent: accent_spec_from_char(chr),
+                scale: None,
             },
             span,
         ))
@@ -2167,6 +2168,7 @@ impl<'a> Converter<'a> {
             NodeKind::Accent {
                 base: Box::new(base),
                 accent,
+                scale: None,
             },
             span,
         ))
@@ -2257,6 +2259,7 @@ impl<'a> Converter<'a> {
                     NodeKind::Accent {
                         base: Box::new(body),
                         accent,
+                        scale: None,
                     },
                     span,
                 ))
@@ -2333,6 +2336,9 @@ impl<'a> Converter<'a> {
         Ok(self.node(
             NodeKind::Frame {
                 body: Box::new(body),
+                background: None,
+                padding: None,
+                border: true,
             },
             span,
         ))
@@ -2509,6 +2515,10 @@ impl<'a> Converter<'a> {
                             },
                             columns,
                             rows,
+                            augment: None,
+                            row_gap: None,
+                            column_gap: None,
+                            reverse: false,
                         },
                         span,
                     ));
@@ -2531,6 +2541,7 @@ impl<'a> Converter<'a> {
                         glyph: end_chr,
                         size,
                     },
+                    middle: Vec::new(),
                 },
                 span,
             ));
@@ -2570,6 +2581,7 @@ impl<'a> Converter<'a> {
                     glyph: end_chr,
                     size,
                 },
+                middle: Vec::new(),
             },
             span,
         ))
@@ -2667,6 +2679,10 @@ impl<'a> Converter<'a> {
                 },
                 columns,
                 rows,
+                augment: None,
+                row_gap: None,
+                column_gap: None,
+                reverse: false,
             },
             span,
         ))
@@ -2831,6 +2847,10 @@ impl<'a> Converter<'a> {
                 kind: GridKind::Aligned,
                 columns: Vec::new(),
                 rows,
+                augment: None,
+                row_gap: None,
+                column_gap: None,
+                reverse: false,
             },
             span,
         ))

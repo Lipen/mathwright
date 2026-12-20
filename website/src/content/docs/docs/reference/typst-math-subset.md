@@ -4,8 +4,9 @@ description: "Mathwright parses a closed subset of Typst math mode directly into
 ---
 
 Mathwright parses a closed subset of Typst math mode directly into canonical Math IR.
-The format identifier is `typst-math` and the supported subset version is `typst-math-subset/1`.
+The format identifier is `typst-math` and the supported subset version is `typst-math-subset/2`.
 The parser does not invoke the Typst compiler and accepts one mathematical expression fragment.
+The version 2 subset keeps all version 1 inputs and their semantics and adds accents, corner attachments, stretchable glyphs, middle delimiters, cancel options, styles, colors, cramped sizes and grid options.
 
 ## Input and display mode
 
@@ -40,36 +41,91 @@ Comments `//` and `/* ... */` are ignored outside strings.
 | `root(n, x)` | Two positional arguments | `Radical` with degree |
 | `frac(a, b)` | Two positional arguments, optional `style: "vertical"` | `Fraction` with bar |
 | `binom(n, k)` | Two positional arguments | Barless `Fraction` with round delimiters |
-| `mat(...)` | Rows separated by `;`, cells by `,`, options `delim` and `align` | `Matrix` grid |
-| `vec(...)` | Elements separated by `,`, options `delim` and `align` | One-column `Matrix` grid |
-| `cases(...)` | Branches separated by `,`, cells inside a branch separated by `&` | `Cases` grid |
-| `lr(body)` | One parenthesized, bracketed, braced or bar-delimited body | `Fenced` with automatic delimiters |
-| `abs(x)` | One positional argument | `Fenced` with `|` |
-| `norm(x)` | One positional argument | `Fenced` with `‖` |
-| `floor(x)` | One positional argument | `Fenced` with `⌊` and `⌋` |
-| `ceil(x)` | One positional argument | `Fenced` with `⌈` and `⌉` |
-| `hat(x)`, `tilde(x)`, `grave(x)`, `acute(x)`, `macron(x)`, `breve(x)`, `caron(x)`, `diaer(x)` | One positional argument | `Accent` with matching combining accent |
-| `dot(x)`, `dot.double(x)` | One positional argument | `Accent` with one or two dots |
-| `arrow(x)` | One positional argument | `Accent` arrow above |
-| `underline(x)`, `overline(x)` | One positional argument | `Accent` underline or overline |
+| `mat(...)` | Rows separated by `;`, cells by `,`, options `delim`, `align`, `augment`, `gap`, `row-gap`, `column-gap` and `reverse` | `Matrix` grid |
+| `vec(...)` | Elements separated by `,`, options `delim`, `align`, `gap` and `reverse` | One-column `Matrix` grid |
+| `cases(...)` | Branches separated by `,`, cells inside a branch separated by `&`, options `gap`, `row-gap`, `column-gap` and `reverse` | `Cases` grid |
+| `lr(body, size: #150%)` | One parenthesized, bracketed, braced or bar-delimited body and optional relative `size` | `Fenced` with automatic or relative delimiters |
+| `abs(x)`, `norm(x)`, `floor(x)`, `ceil(x)` | One positional argument and optional relative `size` | `Fenced` with matching delimiters |
+| `hat(x)`, `tilde(x)`, `grave(x)`, `acute(x)`, `macron(x)`, `breve(x)`, `caron(x)`, `diaer(x)` | One positional argument, optional relative `size` and `dotless: #false` | `Accent` with matching combining accent |
+| `dot(x)`, `dot.double(x)`, `dot.triple(x)` | One positional argument, optional relative `size` | `Accent` with one, two or three dots |
+| `arrow(x)`, `arrow.l(x)`, `arrow.l.r(x)` | One positional argument, optional relative `size` | `Accent` arrow variants |
+| `underline(x)`, `overline(x)` | One positional argument, optional relative `size` | `Accent` underline or overline |
+| `overbracket(x)`, `underbracket(x)` | One positional argument, optional relative `size` | `Accent` with horizontal bracket glyphs |
+| `overparen(x)`, `underparen(x)` | One positional argument, optional relative `size` | `Accent` with horizontal parenthesis glyphs |
+| `overshell(x)`, `undershell(x)` | One positional argument, optional relative `size` | `Accent` with horizontal shell glyphs |
+| `accent(base, accent, size: #150%)` | Base expression and accent name or single character, optional relative `size` and `dotless: #false` | `Accent` |
 | `underbrace(body)` or `underbrace(body, note)` | One or two positional arguments, `#none` omits annotation | `Brace` below |
 | `overbrace(body)` or `overbrace(body, note)` | One or two positional arguments, `#none` omits annotation | `Brace` above |
-| `cancel(x)` | One positional argument | `Strike` |
+| `attach(base, t: ..., b: ..., tl: ..., bl: ..., tr: ..., br: ...)` | One base and any non-empty subset of named content attachments, `#none` omits an attachment | `Attach` |
+| `stretch(symbol, size: #150%)` | One single-symbol argument and optional relative `size` | Horizontal or vertical `Delimiter` |
+| `mid(delimiter)` | One single delimiter symbol | `Middle` stretched to its surrounding row height |
+| `cancel(x)` | One positional argument, options `length`, `inverted`, `cross`, `angle` and `stroke` | `Strike` |
 | `class("role", x)` | Role string and expression | `RoleOverride` |
 | `op("name")` or `op("name", limits: #true)` | String name and optional boolean `limits` | `OperatorName` |
 | `limits(x)` | One positional argument | Forced limits on attachments to `x` |
 | `scripts(x)` | One positional argument | Suppressed limits on attachments to `x` |
-| `display(x)`, `inline(x)`, `script(x)`, `sscript(x)` | One positional argument | `SizeMode` |
+| `display(x)`, `inline(x)`, `script(x)`, `sscript(x)` | One positional argument and optional `cramped: #true` | `SizeMode` |
 | `upright(x)`, `italic(x)`, `bold(x)` | One positional argument | `Style` with matching variant |
-| `serif(x)`, `sans(x)`, `frak(x)`, `mono(x)`, `bb(x)`, `cal(x)` | One positional argument | `Style` with matching variant |
+| `serif(x)`, `sans(x)`, `frak(x)`, `mono(x)`, `bb(x)`, `cal(x)`, `scr(x)` | One positional argument | `Style` with `Calligraphic` for `cal` and `Script` for `scr` |
 
 Typst option values use the `#` prefix exactly as in Typst math.
-Supported option literals are `#true`, `#false`, `#none`, `#left`, `#center`, `#right` and `#("[", "]")`.
+Supported option literals are `#true`, `#false`, `#none`, `#left`, `#center`, `#right`, `#("[", "]")`, relative lengths `#150%` and `#0.5em`, angles `#45deg` and `#45°`, named colors such as `#red`, and hex colors such as `#ff0000`.
+A relative length is evaluated as `percent / 100 + em` where applicable, so `#150%` and `#1.5em` both give a factor of 1.5.
 Arbitrary code expressions are rejected.
 `mat` and `vec` support `delim` with `#none`, one delimiter string or a two-string pair.
 `mat` and `vec` support `align` with `#left`, `#center` or `#right`.
 `cases` uses a left brace by default and rejects custom delimiter options in this subset.
 `class` supports roles `normal`, `punctuation`, `opening`, `closing`, `fence`, `relation` and `binary`.
+
+## Accents, attachments and stretch
+
+The accent functions above map to `Accent` glyphs and stretched horizontal glyphs from OpenType `MATH` variants.
+A missing stretched bracket, parenthesis or shell variant returns `MissingGlyph` instead of substituting another shape.
+`accent(base, accent)` accepts the accent names in the table as well as a single character or a one-character string.
+The `size` option scales the accent glyph relative to its default size.
+`dotless: #true` is not representable by the current font contract and returns `typst_unsupported`.
+`attach` places `t` and `b` above and below the base and places `tl`, `bl`, `tr` and `br` in the four corners.
+An `attach` call with no attachments returns `typst_missing_operand`.
+`attach` options accept arbitrary math expressions and `#none`.
+
+`stretch` accepts one symbol or one-character string and maps vertical delimiters and large operators to vertical `Delimiter` geometry and horizontal relations, arrows and symbols to horizontal `Delimiter` geometry.
+A composite expression returns `typst_unsupported`.
+`mid` accepts one delimiter symbol and stretches it vertically to the height of its surrounding row.
+
+## Cancel
+
+`cancel(x)` without options keeps the baseline diagonal behavior.
+`length` accepts a relative length that scales the diagonal by its percentage and extends it by its `em` part.
+`inverted: #true` flips the diagonal direction.
+`cross: #true` draws both diagonal directions.
+`angle` accepts an angle literal and draws the line through the center of the block at that angle.
+`stroke` accepts an `em` or percentage width such as `#0.1em`, a named color such as `#red` or a color string such as `"#ff0000"`.
+A stroke dictionary, arbitrary paint or gradient returns `typst_invalid_option` or `typst_unexpected_token`.
+Negative lengths, angles outside 360 degrees, non-positive widths and duplicate options return `typst_invalid_option`.
+
+## Colors, sizes and styles
+
+The closed color wrapper `#text(fill: <color>, body)` and `#text(fill: <color>)[body]` maps to a `Color` node wrapping a math expression.
+The color is a named color string or hash literal or a hex string or hash literal such as `"#2563eb"` or `#2563eb`.
+This is the only accepted `#text` form and other code expressions or `#text` without `fill` return `typst_unsupported`.
+Standalone `fill` and `stroke` functions remain outside the subset.
+`scr(x)` maps to `MathVariant::Script` and `cal(x)` maps to `MathVariant::Calligraphic`.
+The font layer keeps distinct `MathStyle::Script` and `MathStyle::Calligraphic` styles that share the Unicode script block when a font has no stylistic-set difference.
+`round` is not a Typst math style or element and returns `typst_unsupported`.
+`cramped: #true` selects the cramped superscript shift constant when laying out scripts inside `display`, `inline`, `script` or `sscript`.
+The `size` option on delimiters, accents and stretch expressions is stored as an append-only IR size or relative delimiter size and consumed by layout.
+The fraction `style` option accepts only `"vertical"` in this subset.
+Other styles such as `"skewed"` and `"horizontal"` return `typst_invalid_option`.
+
+## Grid options
+
+`augment` accepts `#none` or an integer after which a vertical augmentation line is drawn.
+Positive values count columns from the left and negative values count from the right.
+`gap` sets both row and column gaps and explicit `row-gap` or `column-gap` overrides it.
+Gaps accept relative lengths and are converted to `em` for layout.
+`reverse: #true` reverses row order and the cell order inside every row.
+For `cases` it reverses branch order and the cells inside every branch while keeping the left brace.
+`augment`, `gap` and `reverse` are validated for types, ranges and duplicates.
 
 ## Symbols and names
 
@@ -118,14 +174,14 @@ The frontend has no loss codes and an empty loss report because unsupported cons
 - Typst document markup, code expressions and directives such as `#let`, `#set`, `#show`, `#if`, `#import` and user functions.
 - Packages, modules, templates and user macros.
 - `set math.*` and `show math.*` rules.
-- `attach` corner attachments, `stretch`, `mid` and general `accent`.
-- `overbracket`, `underbracket`, `overparen`, `underparen`, `overshell` and `undershell`.
-- `round`, `scr`, colors, fills, strokes and layout functions such as `box`, `hide`, `pad`, `place`, `move`, `scale` and `rotate`.
-- Layout-only options including `frac` styles other than `"vertical"`, `size`, `augment`, `gap`, `row-gap`, `column-gap`, `reverse` and `cramped`.
-- `cancel` options `length`, `inverted`, `cross`, `angle` and `stroke`.
-- Array and dictionary arguments outside the delimiter pair literal `#("[", "]")`.
-- Nested alignment or line breaks inside groups and function arguments, except `&` inside `cases`.
-- `op` with non-string content and matrices aligned with nested `&` inside cells.
+- `frac` styles other than `"vertical"`, `round` and standalone `fill` or `stroke` functions.
+- Layout functions such as `box`, `hide`, `pad`, `place`, `move`, `scale` and `rotate`.
+- `accent` with `dotless: #true` and composite accent expressions.
+- `attach` without attachments and `stretch` or `mid` with composite expressions.
+- `cancel` stroke dictionaries, gradients and arbitrary paint operations.
+- Array and dictionary arguments outside the delimiter pair literal `#("[", "]")` and the closed color wrapper.
+- Nested alignment or line breaks inside groups, function arguments and grid cells, except `&` inside `cases`.
+- `op` with non-string content and `cases` custom delimiter options.
 
 ## Limits and auto-detection
 

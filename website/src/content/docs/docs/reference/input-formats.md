@@ -241,9 +241,10 @@ ASCII alias normalization emits `approx_hint` losses in the loss report and warn
 ## Typst math subset
 
 Typst math is a closed subset of Typst math mode parsed directly into canonical Math IR without invoking the Typst compiler.
-The format id is `typst-math` and the subset version is `typst-math-subset/1`.
-It accepts an optional single outer `$...$` pair, where spaces inside the pair select display mode, and supports fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, accents, braces, styles, sizes, text runs and aligned equations.
-Option literals use the Typst `#` form such as `#true`, `#none`, `#left` and `#("[", "]")`.
+The format id is `typst-math` and the subset version is `typst-math-subset/2`.
+It accepts an optional single outer `$...$` pair, where spaces inside the pair select display mode, and supports fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, accents, brackets, shells, attachments, stretch, middle delimiters, cancel options, styles, colors, cramped sizes, grid options, text runs and aligned equations.
+Option literals use the Typst `#` form such as `#true`, `#none`, `#left`, `#("[", "]")`, `#150%`, `#0.5em`, `#45deg`, `#red` and `#ff0000`.
+Version 1 inputs remain valid with their previous semantics.
 Unsupported Typst constructs fail with stable `typst_*` codes instead of silent loss.
 See the [Typst math subset reference](../typst-math-subset/) for the complete function, option, symbol and error tables.
 

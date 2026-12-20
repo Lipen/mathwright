@@ -376,14 +376,29 @@ fn lower_node(
                 })
                 .collect::<Result<Vec<_>, MathwrightError>>()?,
         },
-        NodeKind::Delimiter { glyph, scale, role } => Expr::FixedDelim {
+        NodeKind::Delimiter {
+            glyph,
+            scale,
+            role,
+            horizontal,
+        } => Expr::FixedDelim {
             glyph: *glyph,
             scale: *scale,
             class: atom_from_role(*role),
+            horizontal: *horizontal,
         },
-        NodeKind::Accent { base, accent } => Expr::Accent {
+        NodeKind::Middle { glyph } => Expr::Middle {
+            glyph: *glyph,
+            class: AtomClass::Inner,
+        },
+        NodeKind::Accent {
+            base,
+            accent,
+            scale,
+        } => Expr::Accent {
             base: Box::new(lower_node(base, limits, depth + 1, state)?),
             kind: accent_from_ir(accent),
+            scale: *scale,
         },
         NodeKind::Brace {
             body,
@@ -409,28 +424,46 @@ fn lower_node(
             body,
             display,
             script_level,
+            cramped,
         } => Expr::SizeMode {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
             display: *display,
             script_level: *script_level,
+            cramped: *cramped,
         },
         NodeKind::Space { em } => Expr::Space { em: *em },
         NodeKind::Grid {
             kind,
             columns,
             rows,
-        } => Expr::Environment {
-            kind: grid_kind_from_ir(*kind),
-            cols: columns.iter().map(|align| align_from_ir(*align)).collect(),
-            rows: rows
+            augment,
+            row_gap,
+            column_gap,
+            reverse,
+        } => {
+            let mut lowered: Vec<Vec<Expr>> = rows
                 .iter()
                 .map(|row| {
                     row.iter()
                         .map(|cell| lower_node(cell, limits, depth + 1, state))
                         .collect::<Result<Vec<_>, _>>()
                 })
-                .collect::<Result<Vec<_>, _>>()?,
-        },
+                .collect::<Result<Vec<_>, _>>()?;
+            if *reverse {
+                lowered.reverse();
+                for row in &mut lowered {
+                    row.reverse();
+                }
+            }
+            Expr::Environment {
+                kind: grid_kind_from_ir(*kind),
+                cols: columns.iter().map(|align| align_from_ir(*align)).collect(),
+                rows: lowered,
+                augment: *augment,
+                row_gap: *row_gap,
+                column_gap: *column_gap,
+            }
+        }
         NodeKind::Over {
             annotation,
             base,
@@ -460,9 +493,61 @@ fn lower_node(
             padding: *padding,
             border: *border,
         },
-        NodeKind::Strike { body, kind } => Expr::Cancel {
+        NodeKind::Strike {
+            body,
+            kind,
+            length_percent,
+            length_em,
+            inverted,
+            cross,
+            angle,
+            stroke_width,
+            stroke_color,
+        } => Expr::Cancel {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
             kind: *kind,
+            length_percent: *length_percent,
+            length_em: *length_em,
+            inverted: *inverted,
+            cross: *cross,
+            angle: *angle,
+            stroke_width: *stroke_width,
+            stroke_color: stroke_color.map(color_from_ir),
+        },
+        NodeKind::Attach {
+            base,
+            top,
+            bottom,
+            top_left,
+            bottom_left,
+            top_right,
+            bottom_right,
+        } => Expr::Attach {
+            base: Box::new(lower_node(base, limits, depth + 1, state)?),
+            top: top
+                .as_deref()
+                .map(|node| lower_node(node, limits, depth + 1, state).map(Box::new))
+                .transpose()?,
+            bottom: bottom
+                .as_deref()
+                .map(|node| lower_node(node, limits, depth + 1, state).map(Box::new))
+                .transpose()?,
+            top_left: top_left
+                .as_deref()
+                .map(|node| lower_node(node, limits, depth + 1, state).map(Box::new))
+                .transpose()?,
+            bottom_left: bottom_left
+                .as_deref()
+                .map(|node| lower_node(node, limits, depth + 1, state).map(Box::new))
+                .transpose()?,
+            top_right: top_right
+                .as_deref()
+                .map(|node| lower_node(node, limits, depth + 1, state).map(Box::new))
+                .transpose()?,
+            bottom_right: bottom_right
+                .as_deref()
+                .map(|node| lower_node(node, limits, depth + 1, state).map(Box::new))
+                .transpose()?,
         },
         NodeKind::Phantom { body, mode } => Expr::Phantom {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
@@ -491,6 +576,17 @@ fn lower_node(
     if let Some(color) = node.presentation.color {
         expr = Expr::Color {
             color: color_from_ir(color),
+            body: Box::new(expr),
+        };
+    }
+    if let Some(size) = node.presentation.size {
+        expr = Expr::Scale {
+            body: Box::new(expr),
+            factor: size,
+        };
+    }
+    if node.presentation.cramped == Some(true) {
+        expr = Expr::Cramped {
             body: Box::new(expr),
         };
     }
@@ -567,7 +663,8 @@ fn style_from_variant(variant: MathVariant) -> MathStyle {
         MathVariant::Bold => MathStyle::Bold,
         MathVariant::BoldItalic => MathStyle::BoldItalic,
         MathVariant::BoldScript => MathStyle::Bold,
-        MathVariant::Script => MathStyle::Calligraphic,
+        MathVariant::Calligraphic => MathStyle::Calligraphic,
+        MathVariant::Script => MathStyle::Script,
         MathVariant::Fraktur | MathVariant::BoldFraktur => MathStyle::Fraktur,
         MathVariant::DoubleStruck => MathStyle::Blackboard,
         MathVariant::SansSerif | MathVariant::SansSerifBold => MathStyle::SansSerif,
@@ -595,6 +692,7 @@ fn delimiter_spec_from_ir(spec: DelimiterSpec) -> DelimSpec {
         size: match spec.size {
             DelimiterSize::Auto => DelimSize::Auto,
             DelimiterSize::Fixed(scale) => DelimSize::Fixed(scale),
+            DelimiterSize::Relative(scale) => DelimSize::Relative(scale),
         },
     }
 }

@@ -7,6 +7,56 @@ use mathwright_scene::{Color, PathCmd, RuleItem, SceneItem};
 use super::{BuildCtx, Layout, stroke_item};
 use crate::ir::{Expr, PhantomMode, SmashMode};
 
+fn deterministic_sqrt(value: f64) -> f64 {
+    if !(value > 0.0) {
+        return 0.0;
+    }
+    let mut guess = value;
+    for _ in 0..32 {
+        guess = (guess + value / guess) * 0.5;
+    }
+    guess
+}
+
+fn deterministic_sin_cos_degrees(degrees: f64) -> (f64, f64) {
+    let mut angle = degrees;
+    let mut quadrant = 0i32;
+    while angle > 45.0 {
+        angle -= 90.0;
+        quadrant += 1;
+    }
+    while angle < -45.0 {
+        angle += 90.0;
+        quadrant -= 1;
+    }
+    while quadrant < 0 {
+        quadrant += 4;
+    }
+    while quadrant >= 4 {
+        quadrant -= 4;
+    }
+    let x = angle * 0.017453292519943295_f64;
+    let x2 = x * x;
+    let sin_small = x
+        * (1.0
+            + x2 * (-0.16666666666666666
+                + x2 * (0.008333333333333333
+                    + x2 * (-0.0001984126984126984
+                        + x2 * (0.0000027557319223985893 + x2 * (-0.00000002505210838544172))))));
+    let cos_small = 1.0
+        + x2 * (-0.5
+            + x2 * (0.041666666666666664
+                + x2 * (-0.001388888888888889
+                    + x2 * (0.0000248015873015873
+                        + x2 * (-0.0000002755731922398589 + x2 * 0.00000000208767569878681)))));
+    match quadrant {
+        0 => (sin_small, cos_small),
+        1 => (cos_small, -sin_small),
+        2 => (-sin_small, -cos_small),
+        _ => (-cos_small, sin_small),
+    }
+}
+
 impl Layout<'_> {
     pub(crate) fn build_boxed(
         &mut self,
@@ -65,14 +115,26 @@ impl Layout<'_> {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn build_cancel(
         &mut self,
         body: &Expr,
         kind: StrikeKind,
+        length_percent: Option<f64>,
+        length_em: Option<f64>,
+        inverted: bool,
+        cross: bool,
+        angle: Option<f64>,
+        stroke_width: Option<f64>,
+        stroke_color: Option<Color>,
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let content = self.build(body, ctx)?;
         let size = ctx.scale;
+        let line_width = stroke_width.unwrap_or(0.06) * size;
+        let color = stroke_color.or(ctx.color);
+        let has_typst_options =
+            length_percent.is_some() || length_em.is_some() || angle.is_some() || inverted || cross;
         let ink_left = content.ink_left.unwrap_or(0.0);
         let ink_right = content.ink_right.unwrap_or(content.width);
         let ink_center = (ink_left + ink_right) / 2.0;
@@ -81,29 +143,129 @@ impl Layout<'_> {
         let half = (ink_center - union_left).max(union_right - ink_center);
         let box_width = half * 2.0;
         let content_x = half - ink_center;
-        let stroke_width = 0.06 * size;
-        let margin = stroke_width / 2.0;
-        let width = box_width + 2.0 * margin;
-        let ascent = content.ascent + margin;
-        let descent = content.descent + margin;
-        let mut items = super::shifted(&content, content_x + margin, 0.0);
-        let left = margin;
-        let right = margin + box_width;
-        let top = content.ascent;
-        let bottom = -content.descent;
-        let add_stroke = |items: &mut Vec<SceneItem>, start: (f64, f64), end: (f64, f64)| {
+        if !has_typst_options {
+            let margin = line_width / 2.0;
+            let width = box_width + 2.0 * margin;
+            let ascent = content.ascent + margin;
+            let descent = content.descent + margin;
+            let mut items = super::shifted(&content, content_x + margin, 0.0);
+            let left = margin;
+            let right = margin + box_width;
+            let top = content.ascent;
+            let bottom = -content.descent;
+            let add_stroke = |items: &mut Vec<SceneItem>, start: (f64, f64), end: (f64, f64)| {
+                items.push(stroke_item(
+                    vec![PathCmd::M(start.0, start.1), PathCmd::L(end.0, end.1)],
+                    line_width,
+                    color,
+                ));
+            };
+            match kind {
+                StrikeKind::Single => add_stroke(&mut items, (left, top), (right, bottom)),
+                StrikeKind::Reverse => add_stroke(&mut items, (left, bottom), (right, top)),
+                StrikeKind::Cross => {
+                    add_stroke(&mut items, (left, top), (right, bottom));
+                    add_stroke(&mut items, (left, bottom), (right, top));
+                }
+            }
+            return Ok(super::Box {
+                width,
+                advance: content.advance,
+                ascent,
+                descent,
+                ink_top: Some(ascent),
+                ink_bottom: Some(-descent),
+                ink_left: Some(0.0),
+                ink_right: Some(width),
+                script_reach: None,
+                italic_correction: content.italic_correction,
+                items,
+            });
+        }
+        let effective_inverted = inverted || matches!(kind, StrikeKind::Reverse);
+        let effective_cross = cross || matches!(kind, StrikeKind::Cross);
+        let percent = length_percent.unwrap_or(100.0) / 100.0;
+        let extra = length_em.unwrap_or(0.0) * size;
+        let center_x = half;
+        let center_y = (content.ascent - content.descent) / 2.0;
+        let (dx, mut dy) = if let Some(degrees) = angle {
+            let diagonal = deterministic_sqrt(
+                box_width * box_width
+                    + (content.ascent + content.descent) * (content.ascent + content.descent),
+            );
+            let half_length = (diagonal * percent + extra) / 2.0;
+            let (sin, cos) = deterministic_sin_cos_degrees(degrees);
+            (cos * half_length, sin * half_length)
+        } else {
+            let dx = box_width / 2.0 * percent;
+            let dy = (content.ascent + content.descent) / 2.0 * percent;
+            let length = deterministic_sqrt(dx * dx + dy * dy);
+            if extra > 0.0 && length > 0.0 {
+                (
+                    dx + extra / 2.0 * dx / length,
+                    dy + extra / 2.0 * dy / length,
+                )
+            } else {
+                (dx, dy)
+            }
+        };
+        if effective_inverted {
+            dy = -dy;
+        }
+        let mut endpoints = vec![
+            (center_x - dx, center_y + dy),
+            (center_x + dx, center_y - dy),
+        ];
+        if effective_cross {
+            if let Some(degrees) = angle {
+                let length = deterministic_sqrt(dx * dx + dy * dy);
+                let (sin, cos) = deterministic_sin_cos_degrees(degrees + 90.0);
+                let (px, py) = (cos * length, sin * length);
+                endpoints.push((center_x - px, center_y + py));
+                endpoints.push((center_x + px, center_y - py));
+            } else {
+                endpoints.push((center_x - dx, center_y - dy));
+                endpoints.push((center_x + dx, center_y + dy));
+            }
+        }
+        let min_x = endpoints
+            .iter()
+            .map(|(x, _)| *x)
+            .fold(0.0_f64, f64::min)
+            .min(0.0);
+        let max_x = endpoints
+            .iter()
+            .map(|(x, _)| *x)
+            .fold(box_width, f64::max)
+            .max(box_width);
+        let min_y = endpoints
+            .iter()
+            .map(|(_, y)| *y)
+            .fold(-content.descent, f64::min)
+            .min(-content.descent);
+        let max_y = endpoints
+            .iter()
+            .map(|(_, y)| *y)
+            .fold(content.ascent, f64::max)
+            .max(content.ascent);
+        let offset_x = -min_x;
+        let width = max_x - min_x;
+        let ascent = max_y.max(0.0);
+        let descent = (-min_y).max(0.0);
+        let mut items = super::shifted(&content, content_x + offset_x, 0.0);
+        let push_line = |a: (f64, f64), b: (f64, f64), items: &mut Vec<SceneItem>| {
             items.push(stroke_item(
-                vec![PathCmd::M(start.0, start.1), PathCmd::L(end.0, end.1)],
-                stroke_width,
-                ctx.color,
+                vec![
+                    PathCmd::M(a.0 + offset_x, a.1),
+                    PathCmd::L(b.0 + offset_x, b.1),
+                ],
+                line_width,
+                color,
             ));
         };
-        match kind {
-            StrikeKind::Single => add_stroke(&mut items, (left, top), (right, bottom)),
-            StrikeKind::Reverse => add_stroke(&mut items, (left, bottom), (right, top)),
-            StrikeKind::Cross => {
-                add_stroke(&mut items, (left, top), (right, bottom));
-                add_stroke(&mut items, (left, bottom), (right, top));
+        for pair in endpoints.chunks(2) {
+            if let [a, b] = pair {
+                push_line(*a, *b, &mut items);
             }
         }
         Ok(super::Box {
@@ -111,12 +273,133 @@ impl Layout<'_> {
             advance: content.advance,
             ascent,
             descent,
-            ink_top: Some(ascent),
-            ink_bottom: Some(-descent),
+            ink_top: None,
+            ink_bottom: None,
             ink_left: Some(0.0),
             ink_right: Some(width),
             script_reach: None,
             italic_correction: content.italic_correction,
+            items,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn build_attach(
+        &mut self,
+        base: &Expr,
+        top: Option<&Expr>,
+        bottom: Option<&Expr>,
+        top_left: Option<&Expr>,
+        bottom_left: Option<&Expr>,
+        top_right: Option<&Expr>,
+        bottom_right: Option<&Expr>,
+        ctx: &BuildCtx,
+    ) -> Result<super::Box, MathwrightError> {
+        let base_box = self.build(base, ctx)?;
+        let script_ctx = self.script_ctx(ctx);
+        let build = |layout: &mut Self,
+                     expr: Option<&Expr>|
+         -> Result<Option<super::Box>, MathwrightError> {
+            expr.map(|expr| layout.build(expr, &script_ctx)).transpose()
+        };
+        let top_box = build(self, top)?;
+        let bottom_box = build(self, bottom)?;
+        let top_left_box = build(self, top_left)?;
+        let bottom_left_box = build(self, bottom_left)?;
+        let top_right_box = build(self, top_right)?;
+        let bottom_right_box = build(self, bottom_right)?;
+        let size = ctx.scale;
+        let gap = 0.08 * size;
+        let left_width = top_left_box
+            .as_ref()
+            .map(|value| value.width)
+            .unwrap_or(0.0)
+            .max(
+                bottom_left_box
+                    .as_ref()
+                    .map(|value| value.width)
+                    .unwrap_or(0.0),
+            );
+        let right_width = top_right_box
+            .as_ref()
+            .map(|value| value.width)
+            .unwrap_or(0.0)
+            .max(
+                bottom_right_box
+                    .as_ref()
+                    .map(|value| value.width)
+                    .unwrap_or(0.0),
+            );
+        let base_x = if left_width > 0.0 {
+            left_width + gap
+        } else {
+            0.0
+        };
+        let width = base_x
+            + base_box.width
+            + if right_width > 0.0 {
+                gap + right_width
+            } else {
+                0.0
+            };
+        let mut items = super::shifted(&base_box, base_x, 0.0);
+        let mut ascent = base_box.ascent;
+        let mut descent = base_box.descent;
+        let top_line = base_box.ascent + gap;
+        let bottom_line = -(base_box.descent + gap);
+        if let Some(boxed) = &top_box {
+            let baseline = top_line + boxed.descent;
+            let x = base_x + (base_box.width - boxed.width) / 2.0;
+            items.extend(super::shifted(boxed, x, baseline));
+            ascent = ascent.max(baseline + boxed.ascent);
+        }
+        if let Some(boxed) = &top_left_box {
+            let baseline = top_line + boxed.descent;
+            let x = left_width - boxed.width;
+            items.extend(super::shifted(boxed, x, baseline));
+            ascent = ascent.max(baseline + boxed.ascent);
+        }
+        if let Some(boxed) = &top_right_box {
+            let baseline = top_line + boxed.descent;
+            items.extend(super::shifted(
+                boxed,
+                base_x + base_box.width + gap,
+                baseline,
+            ));
+            ascent = ascent.max(baseline + boxed.ascent);
+        }
+        if let Some(boxed) = &bottom_box {
+            let baseline = bottom_line - boxed.ascent;
+            let x = base_x + (base_box.width - boxed.width) / 2.0;
+            items.extend(super::shifted(boxed, x, baseline));
+            descent = descent.max(-baseline + boxed.descent);
+        }
+        if let Some(boxed) = &bottom_left_box {
+            let baseline = bottom_line - boxed.ascent;
+            let x = left_width - boxed.width;
+            items.extend(super::shifted(boxed, x, baseline));
+            descent = descent.max(-baseline + boxed.descent);
+        }
+        if let Some(boxed) = &bottom_right_box {
+            let baseline = bottom_line - boxed.ascent;
+            items.extend(super::shifted(
+                boxed,
+                base_x + base_box.width + gap,
+                baseline,
+            ));
+            descent = descent.max(-baseline + boxed.descent);
+        }
+        Ok(super::Box {
+            width,
+            advance: None,
+            ascent,
+            descent,
+            ink_top: None,
+            ink_bottom: None,
+            ink_left: None,
+            ink_right: None,
+            script_reach: None,
+            italic_correction: None,
             items,
         })
     }

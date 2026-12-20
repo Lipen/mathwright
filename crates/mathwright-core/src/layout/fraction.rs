@@ -54,6 +54,7 @@ impl Layout<'_> {
             scale: child_scale,
             color: ctx.color,
             style: ctx.style,
+            cramped: ctx.cramped,
         };
         let numerator = self.build(num, &child)?;
         let denominator = self.build(den, &child)?;

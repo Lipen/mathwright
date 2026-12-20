@@ -613,6 +613,7 @@ fn parses_cfrac_and_genfrac_variants() {
         body,
         display,
         script_level,
+        ..
     } = &wrapper.kind
     else {
         panic!("expected size mode, got {:?}", wrapper.kind);

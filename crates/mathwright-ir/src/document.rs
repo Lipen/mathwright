@@ -170,26 +170,25 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
                 ));
             }
         }
-        NodeKind::Delimiter { scale, .. } => {
+        NodeKind::Delimiter {
+            scale, horizontal, ..
+        } => {
             if !(scale.is_finite() && *scale > 0.0) {
                 return Err(IrError::new("delimiter scale must be finite and positive"));
             }
-        }
-        NodeKind::Space { em } => {
-            if !em.is_finite() {
-                return Err(IrError::new("space width must be finite"));
+            if *horizontal && *scale > 8.0 {
+                return Err(IrError::new("horizontal stretch scale must be at most 8"));
             }
         }
-        NodeKind::SizeMode { script_level, .. } => {
-            if *script_level > 2 {
-                return Err(IrError::new("script level must be in 0..=2"));
+        NodeKind::Accent { accent, scale, .. } => {
+            if let Some(scale) = scale
+                && !(scale.is_finite() && *scale > 0.0 && *scale <= 8.0)
+            {
+                return Err(IrError::new("accent scale must be finite and in (0, 8]"));
             }
-        }
-        NodeKind::Accent {
-            accent: crate::node::AccentSpec::Dots { count },
-            ..
-        } => {
-            if !(1..=3).contains(count) {
+            if let crate::node::AccentSpec::Dots { count } = accent
+                && !(1..=3).contains(count)
+            {
                 return Err(IrError::new("accent dot count must be in 1..=3"));
             }
         }
@@ -202,7 +201,64 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
                 ));
             }
         }
-        NodeKind::Grid { kind, rows, .. } => {
+        NodeKind::Strike {
+            length_percent,
+            length_em,
+            angle,
+            stroke_width,
+            ..
+        } => {
+            if let Some(percent) = length_percent
+                && !(percent.is_finite() && *percent >= 0.0)
+            {
+                return Err(IrError::new(
+                    "strike length percentage must be finite and non-negative",
+                ));
+            }
+            if let Some(em) = length_em
+                && !(em.is_finite() && *em >= 0.0)
+            {
+                return Err(IrError::new(
+                    "strike length in em must be finite and non-negative",
+                ));
+            }
+            if let Some(angle) = angle
+                && !(angle.is_finite() && angle.abs() <= 360.0)
+            {
+                return Err(IrError::new(
+                    "strike angle must be finite and within 360 degrees",
+                ));
+            }
+            if let Some(width) = stroke_width
+                && !(width.is_finite() && *width > 0.0 && *width <= 4.0)
+            {
+                return Err(IrError::new(
+                    "strike stroke width must be finite and in (0, 4]",
+                ));
+            }
+        }
+        NodeKind::Grid {
+            kind,
+            rows,
+            row_gap,
+            column_gap,
+            augment,
+            ..
+        } => {
+            for (name, gap) in [("row", row_gap), ("column", column_gap)] {
+                if let Some(gap) = gap
+                    && !(gap.is_finite() && *gap >= 0.0 && *gap <= 64.0)
+                {
+                    return Err(IrError::new(format!(
+                        "{name} gap must be finite and in [0, 64] em"
+                    )));
+                }
+            }
+            if let Some(boundary) = augment
+                && *boundary == 0
+            {
+                return Err(IrError::new("augmentation boundary must be positive"));
+            }
             if matches!(kind, GridKind::AlignedAt { columns: 0 }) {
                 return Err(IrError::new("alignedat columns must be positive"));
             }
@@ -210,6 +266,28 @@ fn validate_kind(kind: &NodeKind) -> Result<(), IrError> {
                 return Err(IrError::new("grid has too many rows"));
             }
         }
+        NodeKind::Space { em } => {
+            if !em.is_finite() {
+                return Err(IrError::new("space width must be finite"));
+            }
+        }
+        NodeKind::SizeMode { script_level, .. } => {
+            if *script_level > 2 {
+                return Err(IrError::new("script level must be in 0..=2"));
+            }
+        }
+        NodeKind::Attach {
+            top: None,
+            bottom: None,
+            top_left: None,
+            bottom_left: None,
+            top_right: None,
+            bottom_right: None,
+            ..
+        } => {
+            return Err(IrError::new("attach requires at least one attachment"));
+        }
+        NodeKind::Attach { .. } => {}
         _ => {}
     }
     Ok(())

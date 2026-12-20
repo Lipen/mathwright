@@ -26,7 +26,7 @@ The npm publishing flow, trusted publishing and release order are documented in 
 
 ## Math capabilities and explicit limits
 
-Supported inputs are TeX subset, Typst math subset, UnicodeMath subset, presentation MathML Core subset, OMML subset and AST JSON.
+Supported inputs are TeX subset, Typst math subset version 2, UnicodeMath subset, presentation MathML Core subset, OMML subset and AST JSON.
 Unknown fields and unsupported TeX, Typst or OMML constructs are hard errors with byte offsets and stable codes.
 Lossy MathML hints, UnicodeMath ASCII aliases and OMML visual properties are reported as explicit `Loss` warnings.
 OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML Math namespace and reports unsupported Office constructs explicitly.
@@ -75,6 +75,7 @@ cargo run -p mathwright-cli -- verify --corpus --json
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --json
 cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>' --format omml --json
+cargo run -p mathwright-cli -- render 'overbracket(a+b) + cancel(x, cross: #true, stroke: #dc2626) + attach(y, t: 1, b: 2)' --format typst-math --display --svg typst.svg
 cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```

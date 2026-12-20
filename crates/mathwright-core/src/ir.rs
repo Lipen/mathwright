@@ -80,6 +80,8 @@ pub enum DelimSize {
     Auto,
     /// Fixed scale relative to the base size.
     Fixed(f64),
+    /// Relative scale against the natural body-aware delimiter height.
+    Relative(f64),
 }
 
 /// Delimiter specification.
@@ -288,6 +290,15 @@ pub enum Expr {
         scale: f64,
         /// Spacing class.
         class: AtomClass,
+        /// Whether the glyph stretches horizontally.
+        horizontal: bool,
+    },
+    /// Middle delimiter that stretches to its surrounding row height.
+    Middle {
+        /// Delimiter glyph.
+        glyph: char,
+        /// Spacing class.
+        class: AtomClass,
     },
     /// Accent, overline or underline over a base.
     Accent {
@@ -295,6 +306,8 @@ pub enum Expr {
         base: Box<Expr>,
         /// Accent kind.
         kind: AccentKind,
+        /// Optional accent size scale.
+        scale: Option<f64>,
     },
     /// Overbrace or underbrace with a semantic annotation slot.
     Brace {
@@ -327,6 +340,20 @@ pub enum Expr {
         display: bool,
         /// Script level (`0`, `1` or `2`).
         script_level: u8,
+        /// Whether cramped style is active.
+        cramped: bool,
+    },
+    /// Explicit cramped style wrapper.
+    Cramped {
+        /// Body expression.
+        body: Box<Expr>,
+    },
+    /// Explicit scale multiplier wrapper.
+    Scale {
+        /// Body expression.
+        body: Box<Expr>,
+        /// Positive scale factor.
+        factor: f64,
     },
     /// Explicit horizontal space in `em`.
     Space {
@@ -341,6 +368,12 @@ pub enum Expr {
         cols: Vec<Align>,
         /// Rows of cells.
         rows: Vec<Vec<Expr>>,
+        /// Augmentation line boundary in columns.
+        augment: Option<u32>,
+        /// Row gap in `em`.
+        row_gap: Option<f64>,
+        /// Column gap in `em`.
+        column_gap: Option<f64>,
     },
     /// Annotation above a base (`\overset`, `\stackrel`).
     Overset {
@@ -377,6 +410,37 @@ pub enum Expr {
         body: Box<Expr>,
         /// Stroke pattern.
         kind: StrikeKind,
+        /// Relative length percentage of the diagonal.
+        length_percent: Option<f64>,
+        /// Extra length in `em` added to the diagonal.
+        length_em: Option<f64>,
+        /// Whether the strike line is inverted.
+        inverted: bool,
+        /// Whether two crossing strike lines are drawn.
+        cross: bool,
+        /// Explicit strike angle in degrees.
+        angle: Option<f64>,
+        /// Explicit stroke width in `em`.
+        stroke_width: Option<f64>,
+        /// Explicit stroke color.
+        stroke_color: Option<Color>,
+    },
+    /// Base with optional corner or limit attachments.
+    Attach {
+        /// Base expression.
+        base: Box<Expr>,
+        /// Top centered attachment.
+        top: Option<Box<Expr>>,
+        /// Bottom centered attachment.
+        bottom: Option<Box<Expr>>,
+        /// Top-left corner attachment.
+        top_left: Option<Box<Expr>>,
+        /// Bottom-left corner attachment.
+        bottom_left: Option<Box<Expr>>,
+        /// Top-right corner attachment.
+        top_right: Option<Box<Expr>>,
+        /// Bottom-right corner attachment.
+        bottom_right: Option<Box<Expr>>,
     },
     /// Invisible box preserving dimensions.
     Phantom {
@@ -421,11 +485,14 @@ impl Expr {
             Expr::OpName { class, .. } => *class,
             Expr::Delim { .. } => AtomClass::Inner,
             Expr::FixedDelim { class, .. } => *class,
+            Expr::Middle { class, .. } => *class,
             Expr::Accent { .. } => AtomClass::Ord,
             Expr::Brace { .. } => AtomClass::Ord,
             Expr::Text { .. } => AtomClass::Ord,
             Expr::FontStyle { body, .. } => body.class(),
             Expr::SizeMode { body, .. } => body.class(),
+            Expr::Cramped { body } => body.class(),
+            Expr::Scale { body, .. } => body.class(),
             Expr::Space { .. } => AtomClass::Ord,
             Expr::Environment { .. } => AtomClass::Ord,
             Expr::Overset { class, .. } => *class,
@@ -436,6 +503,7 @@ impl Expr {
             Expr::Smash { .. } => AtomClass::Ord,
             Expr::Color { body, .. } => body.class(),
             Expr::Class { class, .. } => *class,
+            Expr::Attach { base, .. } => base.class(),
         }
     }
 
@@ -451,6 +519,9 @@ impl Expr {
             Expr::Brace { .. } => true,
             Expr::FontStyle { body, .. } => body.default_limits(),
             Expr::SizeMode { body, .. } => body.default_limits(),
+            Expr::Cramped { body } => body.default_limits(),
+            Expr::Scale { body, .. } => body.default_limits(),
+            Expr::Attach { base, .. } => base.default_limits(),
             Expr::Class { body, .. } => body.default_limits(),
             _ => false,
         }

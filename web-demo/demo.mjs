@@ -351,6 +351,8 @@ const SAMPLES = [
   { id: "typst-sum", format: "typst-math", label: "Sum of squares", input: "sum_(i=1)^n i^2 = (n(n+1)(2n+1))/6" },
   { id: "typst-matrix", format: "typst-math", label: "Matrix", input: "mat(a, b; c, d)" },
   { id: "typst-cases", format: "typst-math", label: "Piecewise function", input: "cases(x^2 & \"if\" x >= 0, -x & \"otherwise\")" },
+  { id: "typst-accents-cancel", format: "typst-math", label: "Accents, cancel and attach", input: "overbracket(a + b) + cancel(x, cross: #true, stroke: #dc2626) + attach(y, t: 1, b: 2)" },
+  { id: "typst-matrix-options", format: "typst-math", label: "Matrix options and color", input: "mat(augment: #1, gap: #0.4em, 1, 2; 3, 4) + #text(fill: #2563eb, x^2)" },
   { id: "unicodemath-root", format: "unicodemath", label: "Square root", input: "√(x² + y²)" },
   { id: "unicodemath-fraction", format: "unicodemath", label: "Fraction", input: "{a+b}/c = d" },
   { id: "unicodemath-matrix", format: "unicodemath", label: "Matrix", input: "■(a&b@c&d)" },

@@ -336,6 +336,7 @@ fn omml_delimiters_matrices_and_equation_arrays() {
         kind,
         columns,
         rows,
+        ..
     } = &root_node(&parsed).kind
     else {
         panic!("expected matrix grid");
@@ -366,7 +367,10 @@ fn omml_delimiters_matrices_and_equation_arrays() {
         run("b")
     );
     let parsed = parse(&delimiters);
-    let NodeKind::Fenced { left, body, right } = &root_node(&parsed).kind else {
+    let NodeKind::Fenced {
+        left, body, right, ..
+    } = &root_node(&parsed).kind
+    else {
         panic!("expected fenced delimiter");
     };
     assert_eq!(left.glyph, Some('{'));

@@ -118,10 +118,12 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
             glyph: *glyph,
             scale: *scale,
             role: role_from_atom(*class),
+            horizontal: false,
         },
         Expr::Accent { base, kind } => NodeKind::Accent {
             base: Box::new(expr_to_node(base, next_id)),
             accent: accent_to_ir(kind),
+            scale: None,
         },
         Expr::Brace {
             body,
@@ -150,6 +152,7 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
             body: Box::new(expr_to_node(body, next_id)),
             display: *display,
             script_level: *script_level,
+            cramped: false,
         },
         Expr::Space { em } => NodeKind::Space { em: *em },
         Expr::Environment { kind, cols, rows } => NodeKind::Grid {
@@ -159,6 +162,10 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
                 .iter()
                 .map(|row| row.iter().map(|cell| expr_to_node(cell, next_id)).collect())
                 .collect(),
+            augment: None,
+            row_gap: None,
+            column_gap: None,
+            reverse: false,
         },
         Expr::Overset { over, body, class } => NodeKind::Over {
             annotation: Box::new(expr_to_node(over, next_id)),
@@ -185,6 +192,13 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
         Expr::Cancel { body, kind } => NodeKind::Strike {
             body: Box::new(expr_to_node(body, next_id)),
             kind: *kind,
+            length_percent: None,
+            length_em: None,
+            inverted: false,
+            cross: false,
+            angle: None,
+            stroke_width: None,
+            stroke_color: None,
         },
         Expr::Phantom { body, mode } => NodeKind::Phantom {
             body: Box::new(expr_to_node(body, next_id)),
@@ -262,7 +276,8 @@ fn variant_from_style(style: MathStyle) -> MathVariant {
         MathStyle::BoldItalic => MathVariant::BoldItalic,
         MathStyle::Italic => MathVariant::Italic,
         MathStyle::Blackboard => MathVariant::DoubleStruck,
-        MathStyle::Calligraphic | MathStyle::Script => MathVariant::Script,
+        MathStyle::Calligraphic => MathVariant::Calligraphic,
+        MathStyle::Script => MathVariant::Script,
         MathStyle::Fraktur => MathVariant::Fraktur,
         MathStyle::SansSerif => MathVariant::SansSerif,
         MathStyle::Typewriter => MathVariant::Monospace,

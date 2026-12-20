@@ -2,15 +2,20 @@
 
 use mathwright_font::MathwrightError;
 
-use super::{BuildCtx, Layout};
+use super::{BuildCtx, Layout, stroke_item};
 use crate::ir::{Align, EnvKind, Expr};
+use mathwright_scene::PathCmd;
 
 impl Layout<'_> {
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn build_environment(
         &mut self,
         kind: &EnvKind,
         cols: &[Align],
         rows: &[Vec<Expr>],
+        augment: Option<u32>,
+        row_gap: Option<f64>,
+        column_gap: Option<f64>,
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let aligned = matches!(kind, EnvKind::Aligned | EnvKind::AlignedAt { .. });
@@ -22,6 +27,7 @@ impl Layout<'_> {
             scale: ctx.scale,
             color: ctx.color,
             style: ctx.style,
+            cramped: ctx.cramped,
         };
         let mut built_rows: Vec<Vec<super::Box>> = Vec::new();
         for row in rows {
@@ -48,7 +54,17 @@ impl Layout<'_> {
                 EnvKind::Matrix { .. } => Align::Center,
             }
         };
-        let grid = self.grid_box(&built_rows, ctx.scale, &align_of);
+        let row_gap_em = row_gap.unwrap_or(0.34) * ctx.scale;
+        let column_gap_em = column_gap.unwrap_or(0.55) * ctx.scale;
+        let grid = self.grid_box(
+            &built_rows,
+            ctx.scale,
+            row_gap_em,
+            column_gap_em,
+            augment,
+            ctx.color,
+            &align_of,
+        );
         match kind {
             EnvKind::Matrix { left, right } => self.wrap_delimiters(&grid, *left, *right, ctx),
             EnvKind::Cases { .. } => self.wrap_delimiters(&grid, Some('{'), None, ctx),
@@ -56,10 +72,15 @@ impl Layout<'_> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn grid_box(
         &self,
         rows: &[Vec<super::Box>],
         size: f64,
+        row_gap: f64,
+        column_gap: f64,
+        augment: Option<u32>,
+        color: Option<mathwright_scene::Color>,
         align_of: &dyn Fn(usize) -> Align,
     ) -> super::Box {
         if rows.is_empty() {
@@ -78,8 +99,6 @@ impl Layout<'_> {
             }
             heights.push((ascent, descent));
         }
-        let row_gap = 0.34 * size;
-        let column_gap = 0.55 * size;
         let total_height: f64 = heights
             .iter()
             .map(|(ascent, descent)| ascent + descent)
@@ -123,6 +142,22 @@ impl Layout<'_> {
                 x += column_width + column_gap;
             }
             top -= row_ascent + row_descent + row_gap;
+        }
+        if let Some(boundary) = augment
+            && boundary > 0
+            && (boundary as usize) < widths.len().max(1) + 1
+        {
+            let boundary = boundary as usize;
+            let columns_before = boundary.min(widths.len());
+            let line_x: f64 = widths.iter().take(columns_before).sum::<f64>()
+                + column_gap
+                    * (columns_before as f64 - if columns_before == 0 { 0.0 } else { 0.5 });
+            let line_x = line_x.min(total_width);
+            items.push(stroke_item(
+                vec![PathCmd::M(line_x, -descent), PathCmd::L(line_x, ascent)],
+                0.04 * size,
+                color,
+            ));
         }
         let has_ink = ink_complete && ink_left.is_some() && ink_right.is_some();
         super::Box {

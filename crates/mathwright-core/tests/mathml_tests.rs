@@ -133,3 +133,32 @@ fn output_is_well_formed_xml_shape() {
     }
     assert_eq!(depth, 0, "unbalanced tags in {output}");
 }
+
+#[test]
+fn converts_extended_typst_nodes() {
+    use mathwright_core::{
+        Engine, InputFormat, LayoutOptions, ParseOptions, parse_input_text, validate_input,
+    };
+    let engine = Engine::new();
+    let _ = LayoutOptions::default();
+    let parsed = parse_input_text(
+        "attach(x, t: a, b: c, tl: 1, tr: 2) + cancel(x, cross: #true) + a mid(|) b + overbracket(a + b) + mat(augment: #1, gap: #0.5em, 1, 2) + #text(fill: #2563eb, x^2)",
+        InputFormat::TypstMath,
+        ParseOptions::default(),
+        &Limits::default(),
+    )
+    .unwrap();
+    let output = to_math_ml_document(&parsed.document);
+    assert!(output.contains("<mmultiscripts>"));
+    assert!(output.contains("<mprescripts/>"));
+    assert!(output.contains("notation=\"updiagonalstrike downdiagonalstrike\""));
+    assert!(output.contains("<mo fence=\"true\" stretchy=\"true\">|</mo>"));
+    assert!(output.contains("<mo stretchy=\"true\">⎴</mo>"));
+    assert!(output.contains("mathcolor=\"#2563eb\""));
+    let report = validate_input(
+        &engine,
+        b"attach(x, t: a, b: c, tl: 1, tr: 2) + overbracket(a + b)",
+        InputFormat::TypstMath,
+    );
+    assert!(report.valid, "{:?}", report.diagnostics);
+}

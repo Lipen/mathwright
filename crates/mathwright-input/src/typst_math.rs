@@ -4,8 +4,9 @@
 //! into the canonical Math IR without invoking the Typst compiler.
 
 use mathwright_ir::{
-    AccentSpec, Alignment, DelimiterSize, DelimiterSpec, GridKind, IrNode, LimitsPlacement,
-    MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, SourceMapEntry, SourceSpan, TextStyle,
+    AccentSpec, Alignment, DelimiterSize, DelimiterSpec, GridKind, IrColor, IrNode,
+    LimitsPlacement, MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, SourceMapEntry,
+    SourceSpan, TextStyle,
 };
 use serde_json::{Value, json};
 
@@ -14,27 +15,33 @@ use crate::error::InputError;
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported Typst math subset.
-pub const TYPST_MATH_INPUT_VERSION: &str = "typst-math-subset/1";
+pub const TYPST_MATH_INPUT_VERSION: &str = "typst-math-subset/2";
 
 const SUPPORTED: &[&str] = &[
     "math mode identifiers, numbers, symbols and shorthands",
     "fractions with / and frac(), roots with sqrt() and root()",
     "scripts, primes, limits() and scripts() placement overrides",
-    "matched delimiters, lr(), abs(), norm(), floor() and ceil()",
+    "matched delimiters, lr(), abs(), norm(), floor() and ceil() with relative size",
     "mat(), vec(), cases(), binom() and aligned equations with & and line breaks",
-    "accents, overline and underline, underbrace and overbrace, cancel()",
-    "class(), op(), display sizes and math styles",
+    "grid options augment, gap, row-gap, column-gap and reverse",
+    "accents, overline and underline, overbrace and underbrace, brackets, parentheses and shells",
+    "general accent() with supported accent names and explicit size",
+    "attach() with top, bottom and corner attachments",
+    "stretch() for stretchable horizontal and vertical glyphs and mid() middle delimiters",
+    "cancel() options length, inverted, cross, angle and stroke color or width",
+    "class(), op(), display sizes, cramped mode and math styles including cal() and scr()",
+    "closed #text(fill: ...) color wrapper mapped to Math IR Color",
     "quoted text runs and explicit thin, med, thick, quad and wide spaces",
 ];
 
 const UNSUPPORTED: &[&str] = &[
     "Typst document markup and code expressions",
     "set rules, show rules, user functions and packages",
-    "attach() corner attachments, stretch(), mid() and general accent()",
-    "overbracket, underbracket, overparen, underparen, overshell and undershell",
-    "round(), scr(), color, fill, stroke and layout functions",
-    "layout-only options such as size, gap, augment, reverse and cramped",
-    "array and dictionary option values outside delim pair literals",
+    "frac styles other than vertical, round(), fill() and stroke() options",
+    "layout functions such as box, hide, pad, place, move, scale and rotate",
+    "arbitrary arrays, dictionaries, gradients and stroke or fill operations outside cancel",
+    "nested alignment points or line breaks inside cells and function arguments",
+    "op with non-string content and arbitrary composite arguments",
 ];
 
 const FUNCTIONS: &[&str] = &[
@@ -60,11 +67,24 @@ const FUNCTIONS: &[&str] = &[
     "diaer",
     "dot",
     "dot.double",
+    "dot.triple",
     "arrow",
+    "arrow.l",
+    "arrow.l.r",
     "underline",
     "overline",
     "underbrace",
     "overbrace",
+    "overbracket",
+    "underbracket",
+    "overparen",
+    "underparen",
+    "overshell",
+    "undershell",
+    "accent",
+    "attach",
+    "stretch",
+    "mid",
     "cancel",
     "class",
     "op",
@@ -83,6 +103,11 @@ const FUNCTIONS: &[&str] = &[
     "mono",
     "bb",
     "cal",
+    "scr",
+];
+
+const UNSUPPORTED_FUNCTIONS: &[&str] = &[
+    "box", "hide", "pad", "place", "move", "scale", "rotate", "round", "fill", "stroke",
 ];
 
 const GREEK: &[(&str, char)] = &[
@@ -417,6 +442,10 @@ enum ArgValue {
     None,
     Alignment(Alignment),
     StringPair(String, String),
+    Integer(i64),
+    Relative { percent: f64, em: f64 },
+    Angle(f64),
+    Color(IrColor),
 }
 
 #[derive(Debug)]
@@ -714,6 +743,10 @@ impl<'a> Parser<'a> {
                     kind: GridKind::Aligned,
                     columns,
                     rows,
+                    augment: None,
+                    row_gap: None,
+                    column_gap: None,
+                    reverse: false,
                 },
                 full_span,
             ))
@@ -1075,6 +1108,7 @@ impl<'a> Parser<'a> {
                     start + 1,
                 )
                 .with_details(json!({ "position": start }))),
+            '#' if self.tail().starts_with("#text") => self.parse_text_color(depth),
             '#' => Err(self.unsupported_construct(
                 "code expression",
                 SourceSpan {
@@ -1103,6 +1137,128 @@ impl<'a> Parser<'a> {
             _ if ch.is_ascii_alphabetic() => self.parse_name_or_call(depth),
             _ if ch.is_alphabetic() => self.parse_unicode_letter(),
             _ => self.parse_operator_token(),
+        }
+    }
+
+    fn parse_text_color(&mut self, depth: u64) -> Result<Primary, InputError> {
+        let start = self.pos;
+        self.pos += "#text".len();
+        self.skip_trivia()?;
+        let mut fill: Option<IrColor> = None;
+        let mut positional: Vec<(ArgValue, SourceSpan)> = Vec::new();
+        if self.peek() == Some('(') {
+            let open_pos = self.pos;
+            self.bump();
+            let args = self.parse_call_args("text", open_pos, &["fill"], depth + 1)?;
+            for arg in args {
+                match (arg.name, arg.value) {
+                    (Some(name), value) if name == "fill" => {
+                        fill = Some(self.color_from_value(value, "text", "fill", arg.span)?);
+                    }
+                    (None, value) => positional.push((value, arg.span)),
+                    (Some(name), value) => {
+                        return Err(self.invalid_option(
+                            "text",
+                            &name,
+                            arg.span.start,
+                            arg.span.end,
+                            arg_value_label(&value),
+                        ));
+                    }
+                }
+            }
+        }
+        if positional.len() > 1 {
+            return Err(self
+                .error_span(
+                    "typst_syntax",
+                    "too many arguments for '#text'",
+                    start,
+                    self.pos,
+                )
+                .with_details(json!({ "construct": "text" })));
+        }
+        self.skip_trivia()?;
+        let body = if let Some((value, span)) = positional.into_iter().next() {
+            self.take_expr(value, span, "text")?
+        } else if self.peek() == Some('[') {
+            let bracket_start = self.pos;
+            self.bump();
+            let body_start = self.pos;
+            let (children, stop) = self.parse_sequence_until(&[']'], false, false, depth + 1)?;
+            match stop {
+                SeqStop::Char(']') => {
+                    self.bump();
+                    let body_end = self.pos - ']'.len_utf8();
+                    self.collapse_row(children, body_start, body_end)
+                }
+                SeqStop::End => {
+                    return Err(self
+                        .error_span(
+                            "typst_unclosed",
+                            "unclosed '[' in #text color wrapper",
+                            bracket_start,
+                            self.limit,
+                        )
+                        .with_details(json!({ "delimiter": "[" })));
+                }
+                _ => {
+                    return Err(self.unexpected_token(self.pos, "]"));
+                }
+            }
+        } else {
+            return Err(self.missing_operand(
+                "text",
+                SourceSpan {
+                    start,
+                    end: self.pos,
+                },
+            ));
+        };
+        let Some(color) = fill else {
+            return Err(self.unsupported_construct(
+                "#text without fill",
+                SourceSpan {
+                    start,
+                    end: self.pos,
+                },
+            ));
+        };
+        let span = SourceSpan {
+            start,
+            end: self.pos,
+        };
+        Ok(Primary {
+            node: self.node(
+                NodeKind::Color {
+                    color,
+                    body: Box::new(body),
+                },
+                span,
+            ),
+            grouped: false,
+        })
+    }
+
+    fn color_from_value(
+        &self,
+        value: ArgValue,
+        function: &str,
+        option: &str,
+        span: SourceSpan,
+    ) -> Result<IrColor, InputError> {
+        match value {
+            ArgValue::Color(color) => Ok(color),
+            ArgValue::String(text) => parse_color_literal(&text).ok_or_else(|| {
+                self.invalid_option(function, option, span.start, span.end, json!(text))
+            }),
+            other => Err(self.invalid_option(
+                function,
+                option,
+                span.start,
+                span.end,
+                arg_value_label(&other),
+            )),
         }
     }
 
@@ -1265,6 +1421,15 @@ impl<'a> Parser<'a> {
         let name_end = self.pos;
         self.skip_trivia()?;
         let has_call = self.peek() == Some('(');
+        if UNSUPPORTED_FUNCTIONS.contains(&name.as_str()) {
+            return Err(self.unsupported_construct(
+                &name,
+                SourceSpan {
+                    start,
+                    end: name_end,
+                },
+            ));
+        }
         if has_call && is_supported_function_name(&name) {
             let open_pos = self.pos;
             self.bump();
@@ -1704,10 +1869,107 @@ impl<'a> Parser<'a> {
             return Ok(ArgValue::StringPair(left, right));
         }
         let literal_start = self.pos;
+        let token_len = self
+            .tail()
+            .chars()
+            .take_while(|ch| ch.is_ascii_alphanumeric())
+            .map(char::len_utf8)
+            .sum::<usize>();
+        if token_len > 0 {
+            let token = &self.source[self.pos..self.pos + token_len];
+            let is_hex_color = matches!(token.len(), 3 | 4 | 6 | 8)
+                && token.chars().all(|ch| ch.is_ascii_hexdigit())
+                && token.chars().any(|ch| ch.is_ascii_alphabetic())
+                && token.chars().any(|ch| ch.is_ascii_digit())
+                && self.source[self.pos + token_len..self.limit]
+                    .chars()
+                    .next()
+                    .is_none_or(|ch| !ch.is_ascii_alphanumeric());
+            if is_hex_color && let Some(color) = IrColor::parse_hex(token) {
+                self.pos += token_len;
+                return Ok(ArgValue::Color(color));
+            }
+        }
+        if self.peek().is_some_and(|ch| {
+            ch.is_ascii_digit()
+                || matches!(ch, '-' | '+')
+                || (ch == '.'
+                    && self.tail()[1..]
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_digit()))
+        }) {
+            let mut negative = false;
+            if matches!(self.peek(), Some('-' | '+')) {
+                negative = self.peek() == Some('-');
+                self.bump();
+            }
+            let digits_start = self.pos;
+            let mut saw_dot = false;
+            while let Some(ch) = self.peek() {
+                if ch.is_ascii_digit() {
+                    self.bump();
+                } else if ch == '.' && !saw_dot {
+                    saw_dot = true;
+                    self.bump();
+                } else {
+                    break;
+                }
+            }
+            let number_text = &self.source[digits_start..self.pos];
+            if number_text.is_empty() || number_text == "." {
+                return Err(self.hash_value_error(
+                    option_context,
+                    start,
+                    self.pos,
+                    json!(format!("#{}", &self.source[literal_start..self.pos])),
+                ));
+            }
+            let value: f64 = number_text.parse().map_err(|_| {
+                self.hash_value_error(
+                    option_context,
+                    start,
+                    self.pos,
+                    json!(format!("#{}", &self.source[literal_start..self.pos])),
+                )
+            })?;
+            let value = if negative { -value } else { value };
+            if self.peek() == Some('%') {
+                self.bump();
+                return Ok(ArgValue::Relative {
+                    percent: value,
+                    em: 0.0,
+                });
+            }
+            if self.tail().starts_with("em") {
+                self.pos += 2;
+                return Ok(ArgValue::Relative {
+                    percent: 0.0,
+                    em: value,
+                });
+            }
+            if self.tail().starts_with("deg") {
+                self.pos += 3;
+                return Ok(ArgValue::Angle(value));
+            }
+            if self.peek() == Some('°') {
+                self.bump();
+                return Ok(ArgValue::Angle(value));
+            }
+            if !saw_dot && value.fract() == 0.0 {
+                return Ok(ArgValue::Integer(value as i64));
+            }
+            return Err(self.hash_value_error(
+                option_context,
+                start,
+                self.pos,
+                json!(format!("#{}", &self.source[literal_start..self.pos])),
+            ));
+        }
         if !self.peek().is_some_and(|ch| ch.is_ascii_alphabetic()) {
             return Err(self.hash_value_error(option_context, start, self.pos, Value::Null));
         }
-        while self.peek().is_some_and(|ch| ch.is_ascii_alphabetic()) {
+        while self.peek().is_some_and(|ch| ch.is_ascii_alphanumeric()) {
             self.bump();
         }
         let word = self.source[literal_start..self.pos].to_string();
@@ -1718,12 +1980,17 @@ impl<'a> Parser<'a> {
             "left" => Ok(ArgValue::Alignment(Alignment::Left)),
             "center" => Ok(ArgValue::Alignment(Alignment::Center)),
             "right" => Ok(ArgValue::Alignment(Alignment::Right)),
-            _ => Err(self.hash_value_error(
-                option_context,
-                start,
-                self.pos,
-                json!(format!("#{word}")),
-            )),
+            _ => {
+                if let Some(color) = parse_color_literal(&word) {
+                    return Ok(ArgValue::Color(color));
+                }
+                Err(self.hash_value_error(
+                    option_context,
+                    start,
+                    self.pos,
+                    json!(format!("#{word}")),
+                ))
+            }
         }
     }
 
@@ -1750,10 +2017,21 @@ impl<'a> Parser<'a> {
     ) -> Result<IrNode, InputError> {
         match name {
             "mat" | "vec" | "cases" => self.parse_grid_call(name, start, open_pos, depth),
+            "accent" => self.parse_accent_call(start, open_pos, depth),
             _ => {
                 let allowed: &[&str] = match name {
                     "frac" => &["style"],
                     "op" => &["limits"],
+                    "cancel" => &["length", "inverted", "cross", "angle", "stroke"],
+                    "display" | "inline" | "script" | "sscript" => &["cramped"],
+                    "lr" | "abs" | "norm" | "floor" | "ceil" | "stretch" => &["size"],
+                    "hat" | "tilde" | "grave" | "acute" | "macron" | "breve" | "caron"
+                    | "diaer" | "dot" | "dot.double" | "dot.triple" | "arrow" | "arrow.l"
+                    | "arrow.l.r" | "underline" | "overline" | "overbracket" | "underbracket"
+                    | "overparen" | "underparen" | "overshell" | "undershell" => {
+                        &["size", "dotless"]
+                    }
+                    "attach" => &["t", "b", "tl", "bl", "tr", "br"],
                     _ => &[],
                 };
                 let args = self.parse_call_args(name, open_pos, allowed, depth)?;
@@ -1766,6 +2044,233 @@ impl<'a> Parser<'a> {
         }
     }
 
+    fn parse_accent_call(
+        &mut self,
+        start: usize,
+        open_pos: usize,
+        depth: u64,
+    ) -> Result<IrNode, InputError> {
+        let mut base: Option<(IrNode, SourceSpan)> = None;
+        let mut accent: Option<(ArgValue, SourceSpan)> = None;
+        let mut named: Vec<Argument> = Vec::new();
+        loop {
+            self.skip_trivia()?;
+            if self.pos >= self.limit {
+                return Err(self.unclosed_call(open_pos));
+            }
+            if self.peek() == Some(')') {
+                self.bump();
+                break;
+            }
+            if let Some((name, name_start, after_colon)) = self.try_named_arg_head()? {
+                if !matches!(name.as_str(), "size" | "dotless") {
+                    return Err(self.invalid_option(
+                        "accent",
+                        &name,
+                        name_start,
+                        after_colon,
+                        Value::Null,
+                    ));
+                }
+                if named
+                    .iter()
+                    .any(|arg| arg.name.as_deref() == Some(name.as_str()))
+                {
+                    return Err(self.invalid_option(
+                        "accent",
+                        &name,
+                        name_start,
+                        after_colon,
+                        json!("duplicate"),
+                    ));
+                }
+                self.skip_trivia()?;
+                let value_start = self.pos;
+                let value = self.parse_option_value("accent", &name, value_start)?;
+                named.push(Argument {
+                    name: Some(name),
+                    value,
+                    span: SourceSpan {
+                        start: name_start,
+                        end: self.pos,
+                    },
+                });
+            } else if base.is_none() {
+                let arg_start = self.pos;
+                let (children, _) =
+                    self.parse_sequence_until(&[',', ')'], false, false, depth + 1)?;
+                let arg_end = self.pos;
+                let node = self.collapse_row(children, arg_start, arg_end);
+                base = Some((
+                    node,
+                    SourceSpan {
+                        start: arg_start,
+                        end: arg_end,
+                    },
+                ));
+            } else if accent.is_none() {
+                let arg_start = self.pos;
+                let value = if self.peek() == Some('"') {
+                    let (text, _) = self.parse_string_literal()?;
+                    ArgValue::String(text)
+                } else if self.peek() == Some('`') {
+                    self.bump();
+                    ArgValue::String("`".to_string())
+                } else if self.peek().is_some_and(|ch| ch.is_ascii_alphabetic()) {
+                    let name = self.scan_qualified_name();
+                    if self.peek() == Some('(') {
+                        let (children, _) =
+                            self.parse_sequence_until(&[',', ')'], false, false, depth + 1)?;
+                        let end = self.pos;
+                        ArgValue::Expr(self.collapse_row(children, arg_start, end))
+                    } else if name.is_empty() {
+                        return Err(self.invalid_option(
+                            "accent",
+                            "accent",
+                            arg_start,
+                            self.pos,
+                            Value::Null,
+                        ));
+                    } else {
+                        ArgValue::String(name)
+                    }
+                } else {
+                    let (children, _) =
+                        self.parse_sequence_until(&[',', ')'], false, false, depth + 1)?;
+                    let arg_end = self.pos;
+                    ArgValue::Expr(self.collapse_row(children, arg_start, arg_end))
+                };
+                accent = Some((
+                    value,
+                    SourceSpan {
+                        start: arg_start,
+                        end: self.pos,
+                    },
+                ));
+            } else {
+                return Err(self
+                    .error_span(
+                        "typst_syntax",
+                        "too many arguments for 'accent'",
+                        start,
+                        self.pos,
+                    )
+                    .with_details(json!({ "construct": "accent" })));
+            }
+            self.skip_trivia()?;
+            if self.pos >= self.limit {
+                return Err(self.unclosed_call(open_pos));
+            }
+            match self.peek() {
+                Some(',') => {
+                    self.bump();
+                }
+                Some(')') => {
+                    self.bump();
+                    break;
+                }
+                Some(ch) => return Err(self.unexpected_token(self.pos, ch.to_string())),
+                None => return Err(self.unclosed_call(open_pos)),
+            }
+        }
+        let call_span = SourceSpan {
+            start,
+            end: self.pos,
+        };
+        let Some((base, _)) = base else {
+            return Err(self.missing_operand("accent", call_span));
+        };
+        let Some((accent_value, accent_span)) = accent else {
+            return Err(self.missing_operand("accent", call_span));
+        };
+        let accent = self.accent_spec_from_value(accent_value, accent_span)?;
+        let mut scale = None;
+        for arg in &named {
+            match (arg.name.as_deref(), &arg.value) {
+                (Some("size"), value) => {
+                    let Some(factor) = relative_factor(value) else {
+                        return Err(self.invalid_option(
+                            "accent",
+                            "size",
+                            arg.span.start,
+                            arg.span.end,
+                            arg_value_label(value),
+                        ));
+                    };
+                    if !(factor.is_finite() && factor > 0.0 && factor <= 8.0) {
+                        return Err(self.invalid_option(
+                            "accent",
+                            "size",
+                            arg.span.start,
+                            arg.span.end,
+                            arg_value_label(value),
+                        ));
+                    }
+                    scale = Some(factor);
+                }
+                (Some("dotless"), ArgValue::Bool(false)) => {}
+                (Some("dotless"), ArgValue::Bool(true)) => {
+                    return Err(self.unsupported_construct("accent dotless", arg.span));
+                }
+                (Some(name), value) => {
+                    return Err(self.invalid_option(
+                        "accent",
+                        name,
+                        arg.span.start,
+                        arg.span.end,
+                        arg_value_label(value),
+                    ));
+                }
+                _ => {}
+            }
+        }
+        Ok(self.node(
+            NodeKind::Accent {
+                base: Box::new(base),
+                accent,
+                scale,
+            },
+            call_span,
+        ))
+    }
+
+    fn accent_spec_from_value(
+        &self,
+        value: ArgValue,
+        span: SourceSpan,
+    ) -> Result<AccentSpec, InputError> {
+        let text = match value {
+            ArgValue::String(text) => text,
+            ArgValue::Expr(node) => match extract_single_glyph(&node) {
+                Some(ch) => ch.to_string(),
+                None => {
+                    return Err(
+                        self.unsupported_construct("accent with composite accent expression", span)
+                    );
+                }
+            },
+            other => {
+                return Err(self.invalid_option(
+                    "accent",
+                    "accent",
+                    span.start,
+                    span.end,
+                    arg_value_label(&other),
+                ));
+            }
+        };
+        if let Some(spec) = accent_spec_from_name(&text) {
+            return Ok(spec);
+        }
+        let mut chars = text.chars();
+        if let Some(first) = chars.next()
+            && chars.next().is_none()
+        {
+            return Ok(accent_spec_from_char(first));
+        }
+        Err(self.invalid_option("accent", "accent", span.start, span.end, json!(text)))
+    }
+
     fn parse_call_args(
         &mut self,
         function: &str,
@@ -1773,7 +2278,8 @@ impl<'a> Parser<'a> {
         allowed_options: &[&str],
         depth: u64,
     ) -> Result<Vec<Argument>, InputError> {
-        let mut args = Vec::new();
+        let mut args: Vec<Argument> = Vec::new();
+        let mut seen_options: Vec<String> = Vec::new();
         loop {
             self.skip_trivia()?;
             if self.pos >= self.limit {
@@ -1793,9 +2299,36 @@ impl<'a> Parser<'a> {
                         Value::Null,
                     ));
                 }
+                if seen_options.iter().any(|seen| seen == &name) {
+                    return Err(self.invalid_option(
+                        function,
+                        &name,
+                        name_start,
+                        after_colon,
+                        json!("duplicate"),
+                    ));
+                }
+                seen_options.push(name.clone());
                 self.skip_trivia()?;
                 let value_start = self.pos;
-                let value = self.parse_option_value(function, &name, value_start)?;
+                let value = if function == "attach" {
+                    match self.peek() {
+                        Some('"') => {
+                            let (text, _) = self.parse_string_literal()?;
+                            ArgValue::String(text)
+                        }
+                        Some('#') => self.parse_hash_value(Some((function, &name)))?,
+                        _ => {
+                            let start = self.pos;
+                            let (children, _) =
+                                self.parse_sequence_until(&[',', ')'], false, false, depth + 1)?;
+                            let end = self.pos;
+                            ArgValue::Expr(self.collapse_row(children, start, end))
+                        }
+                    }
+                } else {
+                    self.parse_option_value(function, &name, value_start)?
+                };
                 let span = SourceSpan {
                     start: name_start,
                     end: self.pos,
@@ -1867,8 +2400,12 @@ impl<'a> Parser<'a> {
         }
         let mut align = Alignment::Center;
         let mut align_explicit = false;
-        let mut delimiter_seen = false;
-        let mut align_seen = false;
+        let mut augment: Option<i64> = None;
+        let mut gap: Option<f64> = None;
+        let mut row_gap: Option<f64> = None;
+        let mut column_gap: Option<f64> = None;
+        let mut reverse = false;
+        let mut seen_options: Vec<String> = Vec::new();
         let mut positional_seen = false;
         let mut after_alignment = false;
         loop {
@@ -1884,8 +2421,23 @@ impl<'a> Parser<'a> {
                 break;
             }
             if let Some((name, name_start, after_colon)) = self.try_named_arg_head()? {
-                let allowed =
-                    matches!(function, "mat" | "vec") && matches!(name.as_str(), "delim" | "align");
+                let allowed = match function {
+                    "mat" => matches!(
+                        name.as_str(),
+                        "delim"
+                            | "align"
+                            | "augment"
+                            | "gap"
+                            | "row-gap"
+                            | "column-gap"
+                            | "reverse"
+                    ),
+                    "vec" => matches!(name.as_str(), "delim" | "align" | "gap" | "reverse"),
+                    "cases" => {
+                        matches!(name.as_str(), "gap" | "row-gap" | "column-gap" | "reverse")
+                    }
+                    _ => false,
+                };
                 if !allowed {
                     return Err(self.invalid_option(
                         function,
@@ -1895,7 +2447,7 @@ impl<'a> Parser<'a> {
                         Value::Null,
                     ));
                 }
-                if (name == "delim" && delimiter_seen) || (name == "align" && align_seen) {
+                if seen_options.iter().any(|seen| seen == &name) {
                     return Err(self.invalid_option(
                         function,
                         &name,
@@ -1904,6 +2456,7 @@ impl<'a> Parser<'a> {
                         json!("duplicate"),
                     ));
                 }
+                seen_options.push(name.clone());
                 self.skip_trivia()?;
                 let value_start = self.pos;
                 let value = self.parse_option_value(function, &name, value_start)?;
@@ -1912,7 +2465,6 @@ impl<'a> Parser<'a> {
                     ("delim", ArgValue::None) => {
                         delimiter_left = None;
                         delimiter_right = None;
-                        delimiter_seen = true;
                     }
                     ("delim", ArgValue::String(text)) => {
                         let chars: Vec<char> = text.chars().collect();
@@ -1937,7 +2489,6 @@ impl<'a> Parser<'a> {
                         };
                         delimiter_left = Some(left);
                         delimiter_right = Some(right);
-                        delimiter_seen = true;
                     }
                     ("delim", ArgValue::StringPair(left, right)) => {
                         let Some(left) = parse_delimiter_part(&left) else {
@@ -1960,12 +2511,53 @@ impl<'a> Parser<'a> {
                         };
                         delimiter_left = left;
                         delimiter_right = right;
-                        delimiter_seen = true;
                     }
                     ("align", ArgValue::Alignment(value)) => {
                         align = value;
                         align_explicit = true;
-                        align_seen = true;
+                    }
+                    ("reverse", ArgValue::Bool(value)) => {
+                        reverse = value;
+                    }
+                    ("augment", ArgValue::None) => {
+                        augment = None;
+                    }
+                    ("augment", ArgValue::Integer(value)) => {
+                        if value == 0 {
+                            return Err(self.invalid_option(
+                                function,
+                                "augment",
+                                name_start,
+                                value_end,
+                                json!(value),
+                            ));
+                        }
+                        augment = Some(value);
+                    }
+                    ("gap" | "row-gap" | "column-gap", value) => {
+                        let Some(em) = relative_em(&value) else {
+                            return Err(self.invalid_option(
+                                function,
+                                &name,
+                                name_start,
+                                value_end,
+                                arg_value_label(&value),
+                            ));
+                        };
+                        if !(em.is_finite() && (0.0..=64.0).contains(&em)) {
+                            return Err(self.invalid_option(
+                                function,
+                                &name,
+                                name_start,
+                                value_end,
+                                arg_value_label(&value),
+                            ));
+                        }
+                        match name.as_str() {
+                            "gap" => gap = Some(em),
+                            "row-gap" => row_gap = Some(em),
+                            _ => column_gap = Some(em),
+                        }
                     }
                     (_, other) => {
                         return Err(self.invalid_option(
@@ -2079,6 +2671,29 @@ impl<'a> Parser<'a> {
             .with_format(InputFormat::TypstMath));
         }
         let max_columns = rows.iter().map(Vec::len).max().unwrap_or(0);
+        let augment = match augment {
+            None => None,
+            Some(value) => {
+                let columns = max_columns as i64;
+                if value.unsigned_abs() as i64 > columns {
+                    return Err(self.invalid_option(
+                        function,
+                        "augment",
+                        start,
+                        self.pos,
+                        json!(value),
+                    ));
+                }
+                let boundary = if value > 0 {
+                    value
+                } else {
+                    columns + value + 1
+                };
+                Some(boundary.max(1) as u32)
+            }
+        };
+        let row_gap = row_gap.or(gap);
+        let column_gap = column_gap.or(gap);
         let column_count = max_columns as u64;
         if column_count > self.limits.max_grid_columns {
             return Err(InputError::limit_actual(
@@ -2113,6 +2728,10 @@ impl<'a> Parser<'a> {
                 kind,
                 columns,
                 rows,
+                augment,
+                row_gap,
+                column_gap,
+                reverse,
             },
             SourceSpan { start, end },
         ))
@@ -2133,19 +2752,23 @@ impl<'a> Parser<'a> {
                 positional.push((arg.value, arg.span));
             }
         }
-        if named.len() > 1 {
-            let (_, _, span) = named
-                .get(1)
-                .map(|(_, _, span)| ("", "", *span))
-                .unwrap_or(("", "", call_span));
+        if let Some(first) = named.first()
+            && named
+                .iter()
+                .enumerate()
+                .any(|(index, candidate)| index > 0 && candidate.0 == first.0)
+        {
             return Err(self.invalid_option(
                 function,
-                "duplicate",
-                span.start,
-                span.end,
+                &first.0,
+                first.2.start,
+                first.2.end,
                 json!("duplicate"),
             ));
         }
+        let named_value = |key: &str| -> Option<&(String, ArgValue, SourceSpan)> {
+            named.iter().find(|(name, _, _)| name == key)
+        };
         match function {
             "sqrt" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
@@ -2178,7 +2801,7 @@ impl<'a> Parser<'a> {
             }
             "frac" => {
                 self.require_args(function, &positional, 2, 2, call_span)?;
-                if let Some((_, value, span)) = named.first() {
+                if let Some((_, value, span)) = named_value("style") {
                     match value {
                         ArgValue::String(style) if style == "vertical" => {}
                         other => {
@@ -2234,13 +2857,15 @@ impl<'a> Parser<'a> {
             }
             "lr" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
+                let size = self.named_relative_factor(function, &named, "size")?;
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let arg = self.take_expr(value, span, function)?;
-                self.build_lr(arg, call_span)
+                self.build_lr(arg, size, call_span)
             }
             "abs" | "norm" | "floor" | "ceil" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
+                let size = self.named_relative_factor(function, &named, "size")?;
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let body = self.take_expr(value, span, function)?;
@@ -2250,41 +2875,42 @@ impl<'a> Parser<'a> {
                     "floor" => ('⌊', '⌋'),
                     _ => ('⌈', '⌉'),
                 };
+                let delimiter_size = size
+                    .map(DelimiterSize::Relative)
+                    .unwrap_or(DelimiterSize::Auto);
                 Ok(self.node(
                     NodeKind::Fenced {
-                        left: DelimiterSpec::auto(Some(left)),
+                        left: DelimiterSpec {
+                            glyph: Some(left),
+                            size: delimiter_size,
+                        },
                         body: Box::new(body),
-                        right: DelimiterSpec::auto(Some(right)),
+                        right: DelimiterSpec {
+                            glyph: Some(right),
+                            size: delimiter_size,
+                        },
                         middle: Vec::new(),
                     },
                     call_span,
                 ))
             }
             "hat" | "tilde" | "grave" | "acute" | "macron" | "breve" | "caron" | "diaer"
-            | "dot" | "dot.double" | "arrow" | "underline" | "overline" => {
+            | "dot" | "dot.double" | "dot.triple" | "arrow" | "arrow.l" | "arrow.l.r"
+            | "underline" | "overline" | "overbracket" | "underbracket" | "overparen"
+            | "underparen" | "overshell" | "undershell" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let base = self.take_expr(value, span, function)?;
-                let accent = match function {
-                    "hat" => AccentSpec::Above('\u{0302}'),
-                    "tilde" => AccentSpec::Above('\u{0303}'),
-                    "grave" => AccentSpec::Above('\u{0300}'),
-                    "acute" => AccentSpec::Above('\u{0301}'),
-                    "macron" => AccentSpec::Above('\u{0304}'),
-                    "breve" => AccentSpec::Above('\u{0306}'),
-                    "caron" => AccentSpec::Above('\u{030C}'),
-                    "diaer" => AccentSpec::Above('\u{0308}'),
-                    "dot" => AccentSpec::Dots { count: 1 },
-                    "dot.double" => AccentSpec::Dots { count: 2 },
-                    "arrow" => AccentSpec::ArrowAbove,
-                    "underline" => AccentSpec::Underline,
-                    _ => AccentSpec::Overline,
-                };
+                let accent = accent_spec_from_name(function)
+                    .unwrap_or_else(|| accent_spec_from_char('\u{0302}'));
+                let scale = self.named_relative_factor(function, &named, "size")?;
+                self.check_dotless_option(function, &named)?;
                 Ok(self.node(
                     NodeKind::Accent {
                         base: Box::new(base),
                         accent,
+                        scale,
                     },
                     call_span,
                 ))
@@ -2313,10 +2939,94 @@ impl<'a> Parser<'a> {
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let body = self.take_expr(value, span, function)?;
+                let mut length_percent = None;
+                let mut length_em = None;
+                let mut inverted = false;
+                let mut cross = false;
+                let mut angle = None;
+                let mut stroke_width = None;
+                let mut stroke_color = None;
+                for (name, value, span) in &named {
+                    match (name.as_str(), value) {
+                        ("length", ArgValue::Relative { percent, em }) => {
+                            if !(percent.is_finite() && em.is_finite())
+                                || percent < &0.0
+                                || em < &0.0
+                                || (percent == &0.0 && em == &0.0)
+                            {
+                                return Err(self.invalid_option(
+                                    function,
+                                    "length",
+                                    span.start,
+                                    span.end,
+                                    arg_value_label(value),
+                                ));
+                            }
+                            length_percent = Some(*percent);
+                            length_em = Some(*em);
+                        }
+                        ("inverted", ArgValue::Bool(value)) => inverted = *value,
+                        ("cross", ArgValue::Bool(value)) => cross = *value,
+                        ("angle", ArgValue::Angle(degrees)) => {
+                            if !(degrees.is_finite() && degrees.abs() <= 360.0) {
+                                return Err(self.invalid_option(
+                                    function,
+                                    "angle",
+                                    span.start,
+                                    span.end,
+                                    arg_value_label(value),
+                                ));
+                            }
+                            angle = Some(*degrees);
+                        }
+                        ("stroke", ArgValue::Color(color)) => stroke_color = Some(*color),
+                        ("stroke", ArgValue::String(text)) => {
+                            let Some(color) = parse_color_literal(text) else {
+                                return Err(self.invalid_option(
+                                    function,
+                                    "stroke",
+                                    span.start,
+                                    span.end,
+                                    arg_value_label(value),
+                                ));
+                            };
+                            stroke_color = Some(color);
+                        }
+                        ("stroke", ArgValue::Relative { percent, em }) => {
+                            let width = em + percent / 100.0;
+                            if !(width.is_finite() && width > 0.0 && width <= 4.0) {
+                                return Err(self.invalid_option(
+                                    function,
+                                    "stroke",
+                                    span.start,
+                                    span.end,
+                                    arg_value_label(value),
+                                ));
+                            }
+                            stroke_width = Some(width);
+                        }
+                        (_, other) => {
+                            return Err(self.invalid_option(
+                                function,
+                                name,
+                                span.start,
+                                span.end,
+                                arg_value_label(other),
+                            ));
+                        }
+                    }
+                }
                 Ok(self.node(
                     NodeKind::Strike {
                         body: Box::new(body),
                         kind: mathwright_ir::StrikeKind::Single,
+                        length_percent,
+                        length_em,
+                        inverted,
+                        cross,
+                        angle,
+                        stroke_width,
+                        stroke_color,
                     },
                     call_span,
                 ))
@@ -2368,7 +3078,7 @@ impl<'a> Parser<'a> {
             "op" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
                 let mut limits_default = false;
-                if let Some((_, value, span)) = named.first() {
+                if let Some((_, value, span)) = named_value("limits") {
                     match value {
                         ArgValue::Bool(value) => limits_default = *value,
                         other => {
@@ -2425,6 +3135,21 @@ impl<'a> Parser<'a> {
             }
             "display" | "inline" | "script" | "sscript" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
+                let mut cramped = false;
+                if let Some((_, value, span)) = named_value("cramped") {
+                    match value {
+                        ArgValue::Bool(value) => cramped = *value,
+                        other => {
+                            return Err(self.invalid_option(
+                                function,
+                                "cramped",
+                                span.start,
+                                span.end,
+                                arg_value_label(other),
+                            ));
+                        }
+                    }
+                }
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let body = self.take_expr(value, span, function)?;
@@ -2439,11 +3164,13 @@ impl<'a> Parser<'a> {
                         body: Box::new(body),
                         display,
                         script_level,
+                        cramped,
                     },
                     call_span,
                 ))
             }
-            "upright" | "italic" | "bold" | "serif" | "sans" | "frak" | "mono" | "bb" | "cal" => {
+            "upright" | "italic" | "bold" | "serif" | "sans" | "frak" | "mono" | "bb" | "cal"
+            | "scr" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
@@ -2456,6 +3183,7 @@ impl<'a> Parser<'a> {
                     "frak" => MathVariant::Fraktur,
                     "mono" => MathVariant::Monospace,
                     "bb" => MathVariant::DoubleStruck,
+                    "cal" => MathVariant::Calligraphic,
                     _ => MathVariant::Script,
                 };
                 Ok(self.node(
@@ -2466,12 +3194,201 @@ impl<'a> Parser<'a> {
                     call_span,
                 ))
             }
+            "attach" => {
+                self.require_args(function, &positional, 1, 1, call_span)?;
+                let mut iter = positional.into_iter();
+                let (base_value, base_span) = self.next_arg(&mut iter, function, call_span)?;
+                let base = self.take_expr(base_value, base_span, function)?;
+                let mut attachments: std::collections::BTreeMap<String, IrNode> =
+                    std::collections::BTreeMap::new();
+                for (name, value, span) in named {
+                    if matches!(value, ArgValue::None) {
+                        continue;
+                    }
+                    let node = self.take_expr(value, span, &name)?;
+                    attachments.insert(name, node);
+                }
+                if attachments.is_empty() {
+                    return Err(self.missing_operand(
+                        "attach",
+                        SourceSpan {
+                            start: call_span.start,
+                            end: call_span.end,
+                        },
+                    ));
+                }
+                let take =
+                    |key: &str,
+                     map: &mut std::collections::BTreeMap<String, IrNode>|
+                     -> Option<Box<IrNode>> { map.remove(key).map(Box::new) };
+                Ok(self.node(
+                    NodeKind::Attach {
+                        base: Box::new(base),
+                        top: take("t", &mut attachments),
+                        bottom: take("b", &mut attachments),
+                        top_left: take("tl", &mut attachments),
+                        bottom_left: take("bl", &mut attachments),
+                        top_right: take("tr", &mut attachments),
+                        bottom_right: take("br", &mut attachments),
+                    },
+                    call_span,
+                ))
+            }
+            "stretch" => {
+                self.require_args(function, &positional, 1, 1, call_span)?;
+                let mut iter = positional.into_iter();
+                let (value, span) = self.next_arg(&mut iter, function, call_span)?;
+                let glyph = match &value {
+                    ArgValue::String(text) => {
+                        let mut chars = text.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(ch), None) => ch,
+                            _ => {
+                                return Err(
+                                    self.unsupported_construct("stretch of non-single glyph", span)
+                                );
+                            }
+                        }
+                    }
+                    ArgValue::Expr(node) => match extract_single_glyph(node) {
+                        Some(ch) => ch,
+                        None => {
+                            return Err(
+                                self.unsupported_construct("stretch of composite expression", span)
+                            );
+                        }
+                    },
+                    other => {
+                        return Err(self.invalid_option(
+                            function,
+                            "body",
+                            span.start,
+                            span.end,
+                            arg_value_label(other),
+                        ));
+                    }
+                };
+                let scale = self
+                    .named_relative_factor(function, &named, "size")?
+                    .unwrap_or(1.0);
+                let horizontal = stretch_is_horizontal(glyph);
+                let role = symbol_role_for_char(glyph);
+                Ok(self.node(
+                    NodeKind::Delimiter {
+                        glyph,
+                        scale,
+                        role,
+                        horizontal,
+                    },
+                    call_span,
+                ))
+            }
+            "mid" => {
+                self.require_args(function, &positional, 1, 1, call_span)?;
+                let mut iter = positional.into_iter();
+                let (value, span) = self.next_arg(&mut iter, function, call_span)?;
+                let glyph = match &value {
+                    ArgValue::String(text) => {
+                        let mut chars = text.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(ch), None) => ch,
+                            _ => {
+                                return Err(self
+                                    .unsupported_construct("mid with non-single delimiter", span));
+                            }
+                        }
+                    }
+                    ArgValue::Expr(node) => match extract_single_glyph(node) {
+                        Some(ch) => ch,
+                        None => {
+                            return Err(
+                                self.unsupported_construct("mid with composite content", span)
+                            );
+                        }
+                    },
+                    other => {
+                        return Err(self.invalid_option(
+                            function,
+                            "body",
+                            span.start,
+                            span.end,
+                            arg_value_label(other),
+                        ));
+                    }
+                };
+                Ok(self.node(NodeKind::Middle { glyph }, call_span))
+            }
             _ => Err(self.unknown_function(function, call_span)),
         }
     }
 
-    fn build_lr(&mut self, node: IrNode, call_span: SourceSpan) -> Result<IrNode, InputError> {
+    fn named_relative_factor(
+        &self,
+        function: &str,
+        named: &[(String, ArgValue, SourceSpan)],
+        key: &str,
+    ) -> Result<Option<f64>, InputError> {
+        for (name, value, span) in named {
+            if name == key {
+                let Some(factor) = relative_factor(value) else {
+                    return Err(self.invalid_option(
+                        function,
+                        key,
+                        span.start,
+                        span.end,
+                        arg_value_label(value),
+                    ));
+                };
+                if !(factor.is_finite() && factor > 0.0 && factor <= 8.0) {
+                    return Err(self.invalid_option(
+                        function,
+                        key,
+                        span.start,
+                        span.end,
+                        arg_value_label(value),
+                    ));
+                }
+                return Ok(Some(factor));
+            }
+        }
+        Ok(None)
+    }
+
+    fn check_dotless_option(
+        &self,
+        function: &str,
+        named: &[(String, ArgValue, SourceSpan)],
+    ) -> Result<(), InputError> {
+        for (name, value, span) in named {
+            if name == "dotless" {
+                match value {
+                    ArgValue::Bool(false) => {}
+                    ArgValue::Bool(true) => {
+                        return Err(self.unsupported_construct("accent dotless", *span));
+                    }
+                    other => {
+                        return Err(self.invalid_option(
+                            function,
+                            "dotless",
+                            span.start,
+                            span.end,
+                            arg_value_label(other),
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn build_lr(
+        &mut self,
+        node: IrNode,
+        size: Option<f64>,
+        call_span: SourceSpan,
+    ) -> Result<IrNode, InputError> {
         let span = node.span.unwrap_or(call_span);
+        let size = size.map(DelimiterSize::Relative);
         match node.kind {
             NodeKind::Fenced {
                 left, body, right, ..
@@ -2480,11 +3397,18 @@ impl<'a> Parser<'a> {
                 && matches!(left.size, DelimiterSize::Auto)
                 && matches!(right.size, DelimiterSize::Auto) =>
             {
+                let delimiter_size = size.unwrap_or(DelimiterSize::Auto);
                 Ok(self.node(
                     NodeKind::Fenced {
-                        left,
+                        left: DelimiterSpec {
+                            glyph: left.glyph,
+                            size: delimiter_size,
+                        },
                         body,
-                        right,
+                        right: DelimiterSpec {
+                            glyph: right.glyph,
+                            size: delimiter_size,
+                        },
                         middle: Vec::new(),
                     },
                     call_span,
@@ -2528,11 +3452,18 @@ impl<'a> Parser<'a> {
                     .and_then(|item| item.span.map(|span| span.end))
                     .unwrap_or(span.end);
                 let body = self.collapse_row(children, body_start, body_end);
+                let delimiter_size = size.unwrap_or(DelimiterSize::Auto);
                 Ok(self.node(
                     NodeKind::Fenced {
-                        left: DelimiterSpec::auto(Some('|')),
+                        left: DelimiterSpec {
+                            glyph: Some('|'),
+                            size: delimiter_size,
+                        },
                         body: Box::new(body),
-                        right: DelimiterSpec::auto(Some('|')),
+                        right: DelimiterSpec {
+                            glyph: Some('|'),
+                            size: delimiter_size,
+                        },
                         middle: Vec::new(),
                     },
                     call_span,
@@ -2594,7 +3525,13 @@ impl<'a> Parser<'a> {
                 span,
             )),
             ArgValue::None => Err(self.unsupported_construct("bare #none", span)),
-            ArgValue::Bool(_) | ArgValue::Alignment(_) | ArgValue::StringPair(..) => Err(self
+            ArgValue::Bool(_)
+            | ArgValue::Alignment(_)
+            | ArgValue::StringPair(..)
+            | ArgValue::Integer(_)
+            | ArgValue::Relative { .. }
+            | ArgValue::Angle(_)
+            | ArgValue::Color(_) => Err(self
                 .error_span(
                     "typst_unexpected_token",
                     format!("option literal is not a valid expression in '{function}'"),
@@ -2697,6 +3634,165 @@ fn parse_delimiter_part(text: &str) -> Option<Option<char>> {
     }
 }
 
+fn relative_factor(value: &ArgValue) -> Option<f64> {
+    match value {
+        ArgValue::Relative { percent, em } => {
+            let factor = percent / 100.0 + em;
+            factor.is_finite().then_some(factor)
+        }
+        _ => None,
+    }
+}
+
+fn relative_em(value: &ArgValue) -> Option<f64> {
+    match value {
+        ArgValue::Relative { percent, em } => {
+            let em = percent / 100.0 + em;
+            em.is_finite().then_some(em)
+        }
+        _ => None,
+    }
+}
+
+fn accent_spec_from_name(name: &str) -> Option<AccentSpec> {
+    let spec = match name {
+        "grave" => AccentSpec::Above('\u{0300}'),
+        "acute" => AccentSpec::Above('\u{0301}'),
+        "hat" => AccentSpec::Above('\u{0302}'),
+        "tilde" => AccentSpec::Above('\u{0303}'),
+        "macron" | "dash" => AccentSpec::Overline,
+        "breve" => AccentSpec::Above('\u{0306}'),
+        "dot" => AccentSpec::Dots { count: 1 },
+        "dot.double" | "diaer" => AccentSpec::Dots { count: 2 },
+        "dot.triple" => AccentSpec::Dots { count: 3 },
+        "circle" => AccentSpec::Above('\u{2218}'),
+        "acute.double" => AccentSpec::Above('\u{030B}'),
+        "caron" => AccentSpec::Above('\u{030C}'),
+        "arrow" => AccentSpec::ArrowAbove,
+        "arrow.r" | "->" => AccentSpec::ArrowAbove,
+        "arrow.l" | "<-" => AccentSpec::StretchAbove('\u{2190}'),
+        "arrow.l.r" | "<->" => AccentSpec::StretchAbove('\u{2194}'),
+        "harpoon" => AccentSpec::Above('\u{20D1}'),
+        "harpoon.lt" => AccentSpec::Above('\u{20D0}'),
+        "underline" => AccentSpec::Underline,
+        "overline" => AccentSpec::Overline,
+        "overbrace" => AccentSpec::StretchAbove('\u{23DE}'),
+        "underbrace" => AccentSpec::StretchBelow('\u{23DF}'),
+        "overbracket" => AccentSpec::StretchAbove('\u{23B4}'),
+        "underbracket" => AccentSpec::StretchBelow('\u{23B5}'),
+        "overparen" => AccentSpec::StretchAbove('\u{23DC}'),
+        "underparen" => AccentSpec::StretchBelow('\u{23DD}'),
+        "overshell" => AccentSpec::StretchAbove('\u{23E0}'),
+        "undershell" => AccentSpec::StretchBelow('\u{23E1}'),
+        _ => return None,
+    };
+    Some(spec)
+}
+
+fn accent_spec_from_char(ch: char) -> AccentSpec {
+    match ch {
+        '`' | '\u{0300}' => AccentSpec::Above('\u{0300}'),
+        '\u{00B4}' | '\u{0301}' => AccentSpec::Above('\u{0301}'),
+        '^' | '\u{0302}' => AccentSpec::Above('\u{0302}'),
+        '~' | '\u{0303}' => AccentSpec::Above('\u{0303}'),
+        '\u{0304}' | '-' => AccentSpec::Overline,
+        '\u{0306}' => AccentSpec::Above('\u{0306}'),
+        '\u{030C}' => AccentSpec::Above('\u{030C}'),
+        '\u{0308}' => AccentSpec::Dots { count: 2 },
+        '\u{030B}' => AccentSpec::Above('\u{030B}'),
+        '\u{20D7}' | '\u{2192}' => AccentSpec::ArrowAbove,
+        '\u{2190}' => AccentSpec::StretchAbove('\u{2190}'),
+        '\u{2194}' => AccentSpec::StretchAbove('\u{2194}'),
+        '\u{2218}' => AccentSpec::Above('\u{2218}'),
+        '_' => AccentSpec::Underline,
+        '\u{23B4}' => AccentSpec::StretchAbove('\u{23B4}'),
+        '\u{23B5}' => AccentSpec::StretchBelow('\u{23B5}'),
+        '\u{23DC}' => AccentSpec::StretchAbove('\u{23DC}'),
+        '\u{23DD}' => AccentSpec::StretchBelow('\u{23DD}'),
+        '\u{23E0}' => AccentSpec::StretchAbove('\u{23E0}'),
+        '\u{23E1}' => AccentSpec::StretchBelow('\u{23E1}'),
+        '\u{23DE}' => AccentSpec::StretchAbove('\u{23DE}'),
+        '\u{23DF}' => AccentSpec::StretchBelow('\u{23DF}'),
+        other => AccentSpec::Above(other),
+    }
+}
+
+fn extract_single_glyph(node: &IrNode) -> Option<char> {
+    match &node.kind {
+        NodeKind::Row { children } if children.len() == 1 => extract_single_glyph(&children[0]),
+        NodeKind::Operator { symbol, .. } => {
+            let mut chars = symbol.chars();
+            match (chars.next(), chars.next()) {
+                (Some(ch), None) => Some(ch),
+                _ => None,
+            }
+        }
+        NodeKind::LargeOperator { symbol, .. } => Some(*symbol),
+        NodeKind::Identifier { text, .. } => {
+            let mut chars = text.chars();
+            match (chars.next(), chars.next()) {
+                (Some(ch), None) => Some(ch),
+                _ => None,
+            }
+        }
+        NodeKind::Delimiter { glyph, .. } | NodeKind::Middle { glyph } => Some(*glyph),
+        NodeKind::Text { text, .. } | NodeKind::Number { text, .. } => {
+            let mut chars = text.chars();
+            match (chars.next(), chars.next()) {
+                (Some(ch), None) => Some(ch),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn stretch_is_horizontal(glyph: char) -> bool {
+    !matches!(
+        glyph,
+        '(' | ')'
+            | '['
+            | ']'
+            | '{'
+            | '}'
+            | '|'
+            | '‖'
+            | '⌊'
+            | '⌋'
+            | '⌈'
+            | '⌉'
+            | '/'
+            | '\\'
+            | '⟨'
+            | '⟩'
+            | '∑'
+            | '∏'
+            | '⋃'
+            | '⋂'
+            | '∫'
+            | '∬'
+            | '∭'
+            | '∮'
+    )
+}
+
+fn symbol_role_for_char(ch: char) -> MathRole {
+    if let Some(role) = delimiter_role(ch) {
+        return role;
+    }
+    match ch {
+        '=' | '<' | '>' | '≤' | '≥' | '≠' | '≈' | '≡' | '∼' | '∈' | '∉' | '⊂' | '⊆' | '⊃' | '⊇'
+        | '→' | '←' | '↑' | '↓' | '⇒' | '⇔' | '↔' | '⟶' | '↦' | '⟹' | '⟺' | '⇀' | '↼' => {
+            MathRole::Relation
+        }
+        '+' | '−' | '-' | '×' | '÷' | '·' | '∗' | '∪' | '∩' | '±' | '∓' => {
+            MathRole::Binary
+        }
+        '∑' | '∏' | '∫' | '∬' | '∭' | '∮' | '⋃' | '⋂' => MathRole::Operator,
+        _ => MathRole::Ordinary,
+    }
+}
+
 fn arg_value_label(value: &ArgValue) -> Value {
     match value {
         ArgValue::Expr(_) => json!("expression"),
@@ -2709,5 +3805,33 @@ fn arg_value_label(value: &ArgValue) -> Value {
             Alignment::Right => "right",
         }),
         ArgValue::StringPair(left, right) => json!([left, right]),
+        ArgValue::Integer(value) => json!(value),
+        ArgValue::Relative { percent, em } => {
+            json!({ "percent": percent, "em": em })
+        }
+        ArgValue::Angle(degrees) => json!({ "degrees": degrees }),
+        ArgValue::Color(color) => json!(color),
     }
+}
+
+fn parse_named_color(name: &str) -> Option<IrColor> {
+    match name.to_ascii_lowercase().as_str() {
+        "black" => Some(IrColor::rgb(0, 0, 0)),
+        "white" => Some(IrColor::rgb(255, 255, 255)),
+        "red" => Some(IrColor::rgb(255, 0, 0)),
+        "green" => Some(IrColor::rgb(0, 128, 0)),
+        "blue" => Some(IrColor::rgb(0, 0, 255)),
+        "yellow" => Some(IrColor::rgb(255, 255, 0)),
+        "orange" => Some(IrColor::rgb(255, 165, 0)),
+        "purple" => Some(IrColor::rgb(128, 0, 128)),
+        "gray" | "grey" => Some(IrColor::rgb(128, 128, 128)),
+        "teal" => Some(IrColor::rgb(0, 128, 128)),
+        "cyan" => Some(IrColor::rgb(0, 255, 255)),
+        "magenta" => Some(IrColor::rgb(255, 0, 255)),
+        _ => None,
+    }
+}
+
+fn parse_color_literal(text: &str) -> Option<IrColor> {
+    parse_named_color(text.trim()).or_else(|| IrColor::parse_hex(text.trim()))
 }

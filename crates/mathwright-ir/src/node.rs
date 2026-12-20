@@ -63,7 +63,9 @@ pub enum MathVariant {
     Bold,
     /// Bold italic.
     BoldItalic,
-    /// Script.
+    /// Calligraphic (chancery) script.
+    Calligraphic,
+    /// Script (roundhand) style.
     Script,
     /// Bold script.
     BoldScript,
@@ -123,6 +125,8 @@ pub enum DelimiterSize {
     Auto,
     /// Fixed scale relative to the base size.
     Fixed(f64),
+    /// Relative scale against the natural body-aware delimiter height.
+    Relative(f64),
 }
 
 /// Delimiter specification in a fenced expression.
@@ -378,6 +382,8 @@ pub struct Presentation {
     pub align: Option<Alignment>,
     /// Alphabet variant hint.
     pub variant: Option<MathVariant>,
+    /// Cramped style hint.
+    pub cramped: Option<bool>,
 }
 
 /// Semantics of one Math IR node.
@@ -487,6 +493,9 @@ pub enum NodeKind {
         scale: f64,
         /// Spacing role.
         role: MathRole,
+        /// Whether the glyph stretches horizontally.
+        #[serde(default)]
+        horizontal: bool,
     },
     /// Accent, overline or underline over a base.
     Accent {
@@ -494,6 +503,9 @@ pub enum NodeKind {
         base: Box<IrNode>,
         /// Accent kind.
         accent: AccentSpec,
+        /// Optional accent size scale relative to the default accent size.
+        #[serde(default)]
+        scale: Option<f64>,
     },
     /// Overbrace or underbrace with optional annotation.
     Brace {
@@ -526,6 +538,9 @@ pub enum NodeKind {
         display: bool,
         /// Script level (`0`, `1` or `2`).
         script_level: u8,
+        /// Whether cramped style is active.
+        #[serde(default)]
+        cramped: bool,
     },
     /// Explicit horizontal space in `em`.
     Space {
@@ -540,6 +555,18 @@ pub enum NodeKind {
         columns: Vec<Alignment>,
         /// Rows of cells.
         rows: Vec<Vec<IrNode>>,
+        /// Augmentation line boundary in columns (append-only, optional).
+        #[serde(default)]
+        augment: Option<u32>,
+        /// Row gap in `em` (append-only, optional).
+        #[serde(default)]
+        row_gap: Option<f64>,
+        /// Column gap in `em` (append-only, optional).
+        #[serde(default)]
+        column_gap: Option<f64>,
+        /// Reverse row and cell order (append-only, optional).
+        #[serde(default)]
+        reverse: bool,
     },
     /// Annotation above a base.
     Over {
@@ -580,6 +607,27 @@ pub enum NodeKind {
         /// Stroke pattern.
         #[serde(default, skip_serializing_if = "is_default_strike_kind")]
         kind: StrikeKind,
+        /// Relative length percentage of the diagonal (append-only).
+        #[serde(default)]
+        length_percent: Option<f64>,
+        /// Extra length in `em` added to the diagonal (append-only).
+        #[serde(default)]
+        length_em: Option<f64>,
+        /// Whether the strike line is inverted (append-only).
+        #[serde(default)]
+        inverted: bool,
+        /// Whether two crossing strike lines are drawn (append-only).
+        #[serde(default)]
+        cross: bool,
+        /// Explicit strike angle in degrees (append-only).
+        #[serde(default)]
+        angle: Option<f64>,
+        /// Explicit stroke width in `em` (append-only).
+        #[serde(default)]
+        stroke_width: Option<f64>,
+        /// Explicit stroke color (append-only).
+        #[serde(default)]
+        stroke_color: Option<IrColor>,
     },
     /// Invisible box preserving dimensions.
     Phantom {
@@ -601,6 +649,34 @@ pub enum NodeKind {
         color: IrColor,
         /// Body.
         body: Box<IrNode>,
+    },
+    /// Base with optional corner or limit attachments.
+    Attach {
+        /// Base expression.
+        base: Box<IrNode>,
+        /// Top centered attachment.
+        #[serde(default)]
+        top: Option<Box<IrNode>>,
+        /// Bottom centered attachment.
+        #[serde(default)]
+        bottom: Option<Box<IrNode>>,
+        /// Top-left corner attachment.
+        #[serde(default)]
+        top_left: Option<Box<IrNode>>,
+        /// Bottom-left corner attachment.
+        #[serde(default)]
+        bottom_left: Option<Box<IrNode>>,
+        /// Top-right corner attachment.
+        #[serde(default)]
+        top_right: Option<Box<IrNode>>,
+        /// Bottom-right corner attachment.
+        #[serde(default)]
+        bottom_right: Option<Box<IrNode>>,
+    },
+    /// Middle delimiter that stretches to its surrounding group height.
+    Middle {
+        /// Delimiter glyph.
+        glyph: char,
     },
     /// Explicit spacing role override.
     RoleOverride {
@@ -665,6 +741,7 @@ impl IrNode {
             | NodeKind::SizeMode { body, .. }
             | NodeKind::Color { body, .. }
             | NodeKind::Group { body } => body.role(),
+            NodeKind::Attach { base, .. } => base.role(),
             _ => MathRole::Ordinary,
         }
     }
@@ -682,6 +759,7 @@ impl IrNode {
             NodeKind::Style { body, .. }
             | NodeKind::SizeMode { body, .. }
             | NodeKind::RoleOverride { body, .. } => body.default_limits(),
+            NodeKind::Attach { base, .. } => base.default_limits(),
             _ => false,
         }
     }
@@ -733,6 +811,23 @@ impl IrNode {
                     visitor(subscript);
                 }
             }
+            NodeKind::Attach {
+                base,
+                top,
+                bottom,
+                top_left,
+                bottom_left,
+                top_right,
+                bottom_right,
+            } => {
+                visitor(base);
+                for child in [top, bottom, top_left, bottom_left, top_right, bottom_right]
+                    .into_iter()
+                    .flatten()
+                {
+                    visitor(child);
+                }
+            }
             NodeKind::Fenced { body, middle, .. } => {
                 visitor(body);
                 for part in middle {
@@ -779,6 +874,7 @@ impl IrNode {
             | NodeKind::LargeOperator { .. }
             | NodeKind::OperatorName { .. }
             | NodeKind::Delimiter { .. }
+            | NodeKind::Middle { .. }
             | NodeKind::Text { .. }
             | NodeKind::Space { .. } => {}
         }

@@ -227,7 +227,14 @@ impl Writer {
                     escape_text(&glyph.to_string())
                 );
             }
-            Expr::Accent { base, kind } => self.write_accent(base, kind),
+            Expr::Middle { glyph, .. } => {
+                let _ = write!(
+                    self.out,
+                    "<mo fence=\"true\" stretchy=\"true\">{}</mo>",
+                    escape_text(&glyph.to_string())
+                );
+            }
+            Expr::Accent { base, kind, .. } => self.write_accent(base, kind),
             Expr::Brace {
                 body,
                 annotation,
@@ -246,6 +253,7 @@ impl Writer {
                 body,
                 display,
                 script_level,
+                ..
             } => {
                 let _ = write!(
                     self.out,
@@ -259,7 +267,10 @@ impl Writer {
             Expr::Space { em } => {
                 let _ = write!(self.out, "<mspace width=\"{em}em\"/>");
             }
-            Expr::Environment { kind, cols, rows } => self.write_environment(kind, cols, rows),
+            Expr::Environment {
+                kind, cols, rows, ..
+            } => self.write_environment(kind, cols, rows),
+            Expr::Cramped { body } | Expr::Scale { body, .. } => self.write_expr(body),
             Expr::Overset { over, body, .. } => {
                 self.out.push_str("<mover>");
                 self.write_expr(body);
@@ -296,16 +307,43 @@ impl Writer {
                     self.out.push_str("</mstyle>");
                 }
             }
-            Expr::Cancel { body, kind } => {
-                let notation = match kind {
-                    mathwright_ir::StrikeKind::Single => "updiagonalstrike",
-                    mathwright_ir::StrikeKind::Reverse => "downdiagonalstrike",
-                    mathwright_ir::StrikeKind::Cross => "updowndiagonalstrike",
+            Expr::Cancel {
+                body,
+                kind,
+                inverted,
+                cross,
+                ..
+            } => {
+                let notation = if *cross {
+                    "updiagonalstrike downdiagonalstrike"
+                } else if matches!(kind, mathwright_ir::StrikeKind::Cross) && !*inverted {
+                    "updowndiagonalstrike"
+                } else if *inverted || matches!(kind, mathwright_ir::StrikeKind::Reverse) {
+                    "downdiagonalstrike"
+                } else {
+                    "updiagonalstrike"
                 };
                 let _ = write!(self.out, "<menclose notation=\"{notation}\">");
                 self.write_expr(body);
                 self.out.push_str("</menclose>");
             }
+            Expr::Attach {
+                base,
+                top,
+                bottom,
+                top_left,
+                bottom_left,
+                top_right,
+                bottom_right,
+            } => self.write_attach(
+                base,
+                top.as_deref(),
+                bottom.as_deref(),
+                top_left.as_deref(),
+                bottom_left.as_deref(),
+                top_right.as_deref(),
+                bottom_right.as_deref(),
+            ),
             Expr::Phantom { body, .. } => {
                 self.out.push_str("<mphantom>");
                 self.write_expr(body);
@@ -331,6 +369,65 @@ impl Writer {
                 self.out.push_str("</mstyle>");
             }
             Expr::Class { body, .. } => self.write_expr(body),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn write_attach(
+        &mut self,
+        base: &Expr,
+        top: Option<&Expr>,
+        bottom: Option<&Expr>,
+        top_left: Option<&Expr>,
+        bottom_left: Option<&Expr>,
+        top_right: Option<&Expr>,
+        bottom_right: Option<&Expr>,
+    ) {
+        let has_corners = top_left.is_some()
+            || bottom_left.is_some()
+            || top_right.is_some()
+            || bottom_right.is_some();
+        if has_corners {
+            self.out.push_str("<mmultiscripts>");
+            self.write_expr(base);
+            self.write_script_pair(bottom_right, top_right);
+            self.out.push_str("<mprescripts/>");
+            self.write_script_pair(bottom_left, top_left);
+            self.out.push_str("</mmultiscripts>");
+            return;
+        }
+        match (top, bottom) {
+            (Some(top), Some(bottom)) => {
+                self.out.push_str("<munderover>");
+                self.write_expr(base);
+                self.write_expr(bottom);
+                self.write_expr(top);
+                self.out.push_str("</munderover>");
+            }
+            (Some(top), None) => {
+                self.out.push_str("<mover>");
+                self.write_expr(base);
+                self.write_expr(top);
+                self.out.push_str("</mover>");
+            }
+            (None, Some(bottom)) => {
+                self.out.push_str("<munder>");
+                self.write_expr(base);
+                self.write_expr(bottom);
+                self.out.push_str("</munder>");
+            }
+            (None, None) => self.write_expr(base),
+        }
+    }
+
+    fn write_script_pair(&mut self, sub: Option<&Expr>, sup: Option<&Expr>) {
+        match sub {
+            Some(sub) => self.write_expr(sub),
+            None => self.out.push_str("<mrow></mrow>"),
+        }
+        match sup {
+            Some(sup) => self.write_expr(sup),
+            None => self.out.push_str("<mrow></mrow>"),
         }
     }
 

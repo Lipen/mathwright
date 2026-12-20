@@ -107,6 +107,7 @@ fn document_rejects_invalid_spans_and_numeric_values() {
         glyph: '(',
         scale: -1.0,
         role: MathRole::Fence,
+        horizontal: false,
     };
     assert!(document.validate().is_err());
 
@@ -139,6 +140,7 @@ fn node_helpers_expose_role_and_limits() {
         NodeKind::Accent {
             base: Box::new(IrNode::new(2, NodeKind::Space { em: 0.25 })),
             accent: AccentSpec::Dots { count: 3 },
+            scale: None,
         },
     );
     assert_eq!(accent.role(), MathRole::Ordinary);

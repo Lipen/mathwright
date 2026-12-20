@@ -712,6 +712,10 @@ impl<'a> Parser<'a> {
                 },
                 columns: Vec::new(),
                 rows,
+                augment: None,
+                row_gap: None,
+                column_gap: None,
+                reverse: false,
             },
             SourceSpan { start, end },
         ))

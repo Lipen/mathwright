@@ -1,6 +1,6 @@
 //! Accent, overline, underline and over/underbrace layout.
 
-use mathwright_font::MathwrightError;
+use mathwright_font::{GlyphRef, MathwrightError};
 use mathwright_scene::{Color, PathCmd, RuleItem, SceneItem};
 
 use super::{BuildCtx, Layout, line_stroke, stroke_item};
@@ -11,10 +11,15 @@ impl Layout<'_> {
         &mut self,
         base: &Expr,
         kind: &AccentKind,
+        scale: Option<f64>,
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let base_box = self.build(base, ctx)?;
-        Ok(self.accent_box(&base_box, kind, ctx))
+        let mut accent_ctx = *ctx;
+        if let Some(scale) = scale {
+            accent_ctx.scale = ctx.scale * scale;
+        }
+        self.accent_box(&base_box, kind, &accent_ctx)
     }
 
     pub(crate) fn build_brace(
@@ -86,7 +91,12 @@ impl Layout<'_> {
         })
     }
 
-    fn accent_box(&mut self, base: &super::Box, kind: &AccentKind, ctx: &BuildCtx) -> super::Box {
+    fn accent_box(
+        &mut self,
+        base: &super::Box,
+        kind: &AccentKind,
+        ctx: &BuildCtx,
+    ) -> Result<super::Box, MathwrightError> {
         let size = ctx.scale;
         let thickness = 0.06 * size;
         let gap = 0.08 * size;
@@ -98,7 +108,25 @@ impl Layout<'_> {
         match kind {
             AccentKind::Above(character) => {
                 if let Some(accent) = self.accent_using_glyph(base, *character, 0.0, ctx) {
-                    return accent;
+                    return Ok(accent);
+                }
+                if !matches!(
+                    *character,
+                    '\u{0302}'
+                        | '\u{0303}'
+                        | '\u{20D7}'
+                        | '\u{0301}'
+                        | '\u{0300}'
+                        | '\u{0304}'
+                        | '\u{0306}'
+                        | '\u{030C}'
+                        | '\u{0308}'
+                ) {
+                    return Err(MathwrightError::MissingGlyph {
+                        font: self.math_font,
+                        what: GlyphRef::Char(*character),
+                        context: "math accent".to_string(),
+                    });
                 }
                 match *character {
                     '\u{0303}' => {
@@ -126,7 +154,21 @@ impl Layout<'_> {
             }
             AccentKind::StretchAbove(character) => {
                 if let Some(accent) = self.accent_using_glyph(base, *character, base.width, ctx) {
-                    return accent;
+                    if is_framing_stretch(*character) && accent.width + 0.01 < base.width {
+                        return Err(MathwrightError::MissingGlyph {
+                            font: self.math_font,
+                            what: GlyphRef::Char(*character),
+                            context: "stretch accent".to_string(),
+                        });
+                    }
+                    return Ok(accent);
+                }
+                if is_framing_stretch(*character) {
+                    return Err(MathwrightError::MissingGlyph {
+                        font: self.math_font,
+                        what: GlyphRef::Char(*character),
+                        context: "stretch accent".to_string(),
+                    });
                 }
                 match *character {
                     '\u{0303}' => {
@@ -154,13 +196,27 @@ impl Layout<'_> {
             }
             AccentKind::Below(character) => {
                 if let Some(accent) = self.below_accent_glyph(base, *character, ctx) {
-                    return accent;
+                    return Ok(accent);
                 }
                 descent = descent.max(base.descent + gap + 0.1 * size);
             }
             AccentKind::StretchBelow(character) => {
                 if let Some(accent) = self.below_accent_glyph(base, *character, ctx) {
-                    return accent;
+                    if is_framing_stretch(*character) && accent.width + 0.01 < base.width {
+                        return Err(MathwrightError::MissingGlyph {
+                            font: self.math_font,
+                            what: GlyphRef::Char(*character),
+                            context: "stretch accent".to_string(),
+                        });
+                    }
+                    return Ok(accent);
+                }
+                if is_framing_stretch(*character) {
+                    return Err(MathwrightError::MissingGlyph {
+                        font: self.math_font,
+                        what: GlyphRef::Char(*character),
+                        context: "stretch accent".to_string(),
+                    });
                 }
                 descent = descent.max(base.descent + gap + 0.1 * size);
             }
@@ -239,7 +295,7 @@ impl Layout<'_> {
                 ascent = ascent.max(cy + radius);
             }
         }
-        super::Box {
+        Ok(super::Box {
             width: base.width,
             advance: None,
             ascent,
@@ -251,7 +307,7 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
-        }
+        })
     }
 
     fn below_accent_glyph(
@@ -493,4 +549,11 @@ impl Layout<'_> {
             items,
         }
     }
+}
+
+fn is_framing_stretch(character: char) -> bool {
+    matches!(
+        character,
+        '\u{23B4}' | '\u{23B5}' | '\u{23DC}' | '\u{23DD}' | '\u{23E0}' | '\u{23E1}'
+    )
 }

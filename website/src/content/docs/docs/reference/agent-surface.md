@@ -35,10 +35,10 @@ Process exit code `0` appears only with `ok: true`.
       "ast_json": "ast-json/1",
       "mathml": "mathml-core-subset/1",
       "unicode_math": "unicodemath-subset/1",
-      "typst_math": "typst-math-subset/1",
+      "typst_math": "typst-math-subset/2",
       "omml": "omml-subset/1",
       "scene_internal": 2,
-      "layout": 4,
+      "layout": 5,
       "diagnostic": "diagnostic/1",
       "measurements": "measurements/1"
     }

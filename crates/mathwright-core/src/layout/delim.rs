@@ -7,7 +7,7 @@ use mathwright_font::{
 use mathwright_scene::{FontId, GlyphItem, SceneItem};
 
 use super::{BuildCtx, Layout, shifted};
-use crate::ir::{DelimMiddle, DelimSpec, Expr};
+use crate::ir::{DelimMiddle, DelimSize, DelimSpec, Expr};
 use mathwright_font::LimitKind;
 
 #[derive(Clone)]
@@ -29,7 +29,7 @@ impl Layout<'_> {
     ) -> Result<super::Box, MathwrightError> {
         let content = self.build(body, ctx)?;
         if middle.is_empty() {
-            return self.wrap_delimiters_specs(&content, left.glyph, right.glyph, ctx);
+            return self.wrap_delimiters_specs(&content, left, right, ctx);
         }
         let mut segments = Vec::with_capacity(middle.len() + 1);
         segments.push(content);
@@ -44,9 +44,17 @@ impl Layout<'_> {
         }
         let metrics = super::Box::plain(0.0, ascent, descent, Vec::new());
         let size = ctx.scale;
+        let natural = (ascent + descent + 0.16 * size).max(size * 1.08);
+        let target = |spec: &DelimSpec| -> Option<f64> {
+            match spec.size {
+                DelimSize::Auto => None,
+                DelimSize::Fixed(scale) => Some(scale * size),
+                DelimSize::Relative(factor) => Some(natural * factor),
+            }
+        };
         let mut boxes = Vec::with_capacity(segments.len() * 2 + 1);
         if let Some(glyph) = left.glyph {
-            boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, None, None)?);
+            boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, target(left), None)?);
         }
         let mut segment_iter = segments.into_iter();
         if let Some(first) = segment_iter.next() {
@@ -54,12 +62,18 @@ impl Layout<'_> {
         }
         for (part, segment) in middle.iter().zip(segment_iter) {
             if let Some(glyph) = part.delim.glyph {
-                boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, None, None)?);
+                boxes.push(self.delimiter_box(
+                    Some(glyph),
+                    &metrics,
+                    ctx,
+                    target(&part.delim),
+                    None,
+                )?);
             }
             boxes.push(segment);
         }
         if let Some(glyph) = right.glyph {
-            boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, None, None)?);
+            boxes.push(self.delimiter_box(Some(glyph), &metrics, ctx, target(right), None)?);
         }
         Ok(super::row_box(&boxes, 0.05 * size))
     }
@@ -68,9 +82,21 @@ impl Layout<'_> {
         &mut self,
         glyph: char,
         scale: f64,
+        horizontal: bool,
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let size = ctx.scale;
+        if horizontal {
+            let target = scale * size;
+            if let Some(boxed) = self.horizontal_glyph_box(glyph, target, ctx) {
+                return Ok(boxed);
+            }
+            return Err(MathwrightError::MissingGlyph {
+                font: self.math_font,
+                what: GlyphRef::Char(glyph),
+                context: "horizontal stretch glyph".to_string(),
+            });
+        }
         let target = Some(scale * size);
         let axis = self.constant(MathConstant::AxisHeight, size, 0.25);
         self.delimiter_box(Some(glyph), &super::Box::empty(), ctx, target, Some(axis))
@@ -83,24 +109,34 @@ impl Layout<'_> {
         right: Option<char>,
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
-        self.wrap_delimiters_specs(content, left, right, ctx)
+        let left = DelimSpec::auto(left);
+        let right = DelimSpec::auto(right);
+        self.wrap_delimiters_specs(content, &left, &right, ctx)
     }
 
     fn wrap_delimiters_specs(
         &mut self,
         content: &super::Box,
-        left: Option<char>,
-        right: Option<char>,
+        left: &DelimSpec,
+        right: &DelimSpec,
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let size = ctx.scale;
         let mut boxes = Vec::new();
-        if let Some(left) = left {
-            boxes.push(self.delimiter_box(Some(left), content, ctx, None, None)?);
+        let natural = (content.ascent + content.descent + 0.16 * size).max(size * 1.08);
+        let target = |spec: &DelimSpec| -> Option<f64> {
+            match spec.size {
+                DelimSize::Auto => None,
+                DelimSize::Fixed(scale) => Some(scale * size),
+                DelimSize::Relative(factor) => Some(natural * factor),
+            }
+        };
+        if let Some(glyph) = left.glyph {
+            boxes.push(self.delimiter_box(Some(glyph), content, ctx, target(left), None)?);
         }
         boxes.push(content.clone());
-        if let Some(right) = right {
-            boxes.push(self.delimiter_box(Some(right), content, ctx, None, None)?);
+        if let Some(glyph) = right.glyph {
+            boxes.push(self.delimiter_box(Some(glyph), content, ctx, target(right), None)?);
         }
         Ok(super::row_box(&boxes, 0.05 * size))
     }

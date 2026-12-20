@@ -107,6 +107,7 @@ pub(crate) struct BuildCtx {
     pub scale: f64,
     pub color: Option<Color>,
     pub style: Option<MathStyle>,
+    pub cramped: bool,
 }
 
 impl BuildCtx {
@@ -117,6 +118,7 @@ impl BuildCtx {
             scale,
             color: self.color,
             style: self.style,
+            cramped: self.cramped,
         }
     }
 }
@@ -188,6 +190,7 @@ impl<'a> Layout<'a> {
             scale: 1.0,
             color: None,
             style: None,
+            cramped: false,
         }
     }
 
@@ -229,8 +232,13 @@ impl<'a> Layout<'a> {
                 glyph,
                 scale,
                 class: _,
-            } => self.build_fixed_delim(*glyph, *scale, ctx),
-            Expr::Accent { base, kind } => self.build_accent(base, kind, ctx),
+                horizontal,
+            } => self.build_fixed_delim(*glyph, *scale, *horizontal, ctx),
+            Expr::Middle { glyph, .. } => {
+                let boxed = self.build_middle(*glyph, 1.08 * ctx.scale, 0.0, ctx)?;
+                Ok(boxed)
+            }
+            Expr::Accent { base, kind, scale } => self.build_accent(base, kind, *scale, ctx),
             Expr::Brace {
                 body,
                 annotation,
@@ -246,15 +254,34 @@ impl<'a> Layout<'a> {
                 body,
                 display,
                 script_level,
+                cramped,
             } => {
                 let mut next = *ctx;
                 next.display = *display;
                 next.script_level = *script_level;
                 next.scale = self.provider.script_scale(*script_level);
+                next.cramped = *cramped;
+                self.build(body, &next)
+            }
+            Expr::Cramped { body } => {
+                let mut next = *ctx;
+                next.cramped = true;
+                self.build(body, &next)
+            }
+            Expr::Scale { body, factor } => {
+                let mut next = *ctx;
+                next.scale = ctx.scale * *factor;
                 self.build(body, &next)
             }
             Expr::Space { em } => Ok(Box::plain(em * ctx.scale, 0.0, 0.0, Vec::new())),
-            Expr::Environment { kind, cols, rows } => self.build_environment(kind, cols, rows, ctx),
+            Expr::Environment {
+                kind,
+                cols,
+                rows,
+                augment,
+                row_gap,
+                column_gap,
+            } => self.build_environment(kind, cols, rows, *augment, *row_gap, *column_gap, ctx),
             Expr::Overset { over, body, .. } => self.build_overset(over, body, true, ctx),
             Expr::Underset { under, body, .. } => self.build_overset(under, body, false, ctx),
             Expr::Boxed {
@@ -263,7 +290,46 @@ impl<'a> Layout<'a> {
                 padding,
                 border,
             } => self.build_boxed(body, *background, *padding, *border, ctx),
-            Expr::Cancel { body, kind } => self.build_cancel(body, *kind, ctx),
+            Expr::Cancel {
+                body,
+                kind,
+                length_percent,
+                length_em,
+                inverted,
+                cross,
+                angle,
+                stroke_width,
+                stroke_color,
+            } => self.build_cancel(
+                body,
+                *kind,
+                *length_percent,
+                *length_em,
+                *inverted,
+                *cross,
+                *angle,
+                *stroke_width,
+                *stroke_color,
+                ctx,
+            ),
+            Expr::Attach {
+                base,
+                top,
+                bottom,
+                top_left,
+                bottom_left,
+                top_right,
+                bottom_right,
+            } => self.build_attach(
+                base,
+                top.as_deref(),
+                bottom.as_deref(),
+                top_left.as_deref(),
+                bottom_left.as_deref(),
+                top_right.as_deref(),
+                bottom_right.as_deref(),
+                ctx,
+            ),
             Expr::Phantom { body, mode } => self.build_phantom(body, *mode, ctx),
             Expr::Smash { body, mode } => self.build_smash(body, *mode, ctx),
             Expr::Color { color, body } => {
@@ -350,16 +416,61 @@ impl<'a> Layout<'a> {
             return Ok(Box::empty());
         }
         let mut built: Vec<(Box, usize)> = Vec::with_capacity(atoms.len());
+        let mut middle_indices: Vec<(usize, char)> = Vec::new();
         for atom in atoms {
             let class = if atom.is_space() {
                 SPACE_CLASS
             } else {
                 class_index(atom.class())
             };
+            if let Expr::Middle { glyph, .. } = atom {
+                built.push((Box::empty(), class));
+                middle_indices.push((built.len() - 1, *glyph));
+                continue;
+            }
             let boxed = self.build(atom, ctx)?;
             built.push((boxed, class));
         }
+        if !middle_indices.is_empty() {
+            let mut ascent = 0.0_f64;
+            let mut descent = 0.0_f64;
+            for (index, (boxed, _)) in built.iter().enumerate() {
+                if middle_indices.iter().any(|(middle, _)| *middle == index) {
+                    continue;
+                }
+                ascent = ascent.max(boxed.ascent);
+                descent = descent.max(boxed.descent);
+            }
+            let pad = 0.08 * ctx.scale;
+            let height = (ascent + descent + 2.0 * pad).max(ctx.scale * 1.08);
+            let center = (ascent - descent) / 2.0;
+            for &(index, glyph) in &middle_indices {
+                built[index].0 = self.build_middle(glyph, height, center, ctx)?;
+            }
+        }
         Ok(math_row_box(&built, ctx.scale))
+    }
+
+    pub(crate) fn build_middle(
+        &mut self,
+        glyph: char,
+        target_height: f64,
+        center_y: f64,
+        ctx: &BuildCtx,
+    ) -> Result<Box, MathwrightError> {
+        let content = Box::plain(0.0, 0.0, 0.0, Vec::new());
+        self.delimiter_box(
+            Some(glyph),
+            &content,
+            ctx,
+            Some(target_height),
+            Some(center_y),
+        )
+        .map(|mut boxed| {
+            boxed.ascent = boxed.ascent.max(target_height / 2.0 + center_y);
+            boxed.descent = boxed.descent.max(target_height / 2.0 - center_y);
+            boxed
+        })
     }
 
     fn build_op_name(&mut self, name: &str, ctx: &BuildCtx) -> Result<Box, MathwrightError> {
@@ -540,6 +651,7 @@ impl<'a> Layout<'a> {
                 sub_box.as_ref(),
                 ctx.scale,
                 self,
+                ctx.cramped,
             ))
         }
     }
@@ -867,6 +979,7 @@ fn script_box(
     sub: Option<&Box>,
     size: f64,
     layout: &Layout<'_>,
+    cramped: bool,
 ) -> Box {
     let gap = layout.constant(MathConstant::SpaceAfterScript, size, 0.06);
     let italic = if sup.map(|value| value.width == 0.0).unwrap_or(true) {
@@ -881,7 +994,11 @@ fn script_box(
     } + gap;
     let mut sup_shift = 0.0;
     if let Some(sup) = sup {
-        let min_up = layout.constant(MathConstant::SuperscriptShiftUp, size, 0.363);
+        let min_up = if cramped {
+            layout.constant(MathConstant::SuperscriptShiftUpCramped, size, 0.363)
+        } else {
+            layout.constant(MathConstant::SuperscriptShiftUp, size, 0.363)
+        };
         let drop_max = layout.constant(MathConstant::SuperscriptBaselineDropMax, size, 0.25);
         let bottom_min = layout.constant(MathConstant::SuperscriptBottomMin, size, 0.108);
         sup_shift = min_up
