@@ -160,6 +160,60 @@ impl Layout<'_> {
         let half = (ink_center - union_left).max(union_right - ink_center);
         let box_width = half * 2.0;
         let content_x = half - ink_center;
+        let has_typst_options = length_percent.is_some()
+            || length_em.is_some()
+            || angle.is_some()
+            || inverted
+            || cross
+            || stroke_width.is_some()
+            || stroke_color.is_some();
+        if !has_typst_options {
+            let width = box_width + 2.0 * margin;
+            let ascent = content.ascent + margin;
+            let descent = content.descent + margin;
+            let left = margin;
+            let right = margin + box_width;
+            let top = content.ascent;
+            let bottom = -content.descent;
+            let mut items = super::shifted(&content, content_x + margin, 0.0);
+            match kind {
+                StrikeKind::Single => items.push(stroke_item(
+                    vec![PathCmd::M(left, top), PathCmd::L(right, bottom)],
+                    line_width,
+                    color,
+                )),
+                StrikeKind::Reverse => items.push(stroke_item(
+                    vec![PathCmd::M(left, bottom), PathCmd::L(right, top)],
+                    line_width,
+                    color,
+                )),
+                StrikeKind::Cross => {
+                    items.push(stroke_item(
+                        vec![PathCmd::M(left, top), PathCmd::L(right, bottom)],
+                        line_width,
+                        color,
+                    ));
+                    items.push(stroke_item(
+                        vec![PathCmd::M(left, bottom), PathCmd::L(right, top)],
+                        line_width,
+                        color,
+                    ));
+                }
+            }
+            return Ok(super::Box {
+                width,
+                advance: content.advance,
+                ascent,
+                descent,
+                ink_top: Some(ascent),
+                ink_bottom: Some(-descent),
+                ink_left: Some(0.0),
+                ink_right: Some(width),
+                script_reach: None,
+                italic_correction: content.italic_correction,
+                items,
+            });
+        }
         let center_x = half;
         let center_y = (content.ascent - content.descent) / 2.0;
         let (dx, dy) = if let Some(degrees) = angle {
