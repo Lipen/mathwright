@@ -197,50 +197,35 @@ Shared core symbols are bound across frontends through one registry:
 
 ## Comparison
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<strong>MathJax</strong><br>
-<strong>Strengths:</strong> browser and Node.js DOM math, broad TeX and MathML support.<br>
-<strong>Limits:</strong> DOM-adapter metrics and a large JS runtime.<br>
-<strong>Mathwright:</strong> no-DOM Rust layout, deterministic Scene, native hosts and PDF output.
-</td>
-<td width="50%" valign="top">
-<strong>KaTeX</strong><br>
-<strong>Strengths:</strong> fast synchronous TeX in the browser.<br>
-<strong>Limits:</strong> CSS and font driven layout, no native hosts or Scene pipeline.<br>
-<strong>Mathwright:</strong> OpenType MATH from registered fonts, one Scene for web, native, PDF and PNG.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<strong>Typst</strong><br>
-<strong>Strengths:</strong> document compiler with integrated math and modern syntax.<br>
-<strong>Limits:</strong> document tool, not a multi-input formula kernel.<br>
-<strong>Mathwright:</strong> six inputs into Math IR and an embeddable Scene, with document layout left to the host.
-</td>
-<td width="50%" valign="top">
-<strong>LaTeX / TeX</strong><br>
-<strong>Strengths:</strong> full documents, macros and packages.<br>
-<strong>Limits:</strong> full toolchain and macro model, not an embeddable formula engine.<br>
-<strong>Mathwright:</strong> curated math subset and extension batteries with structured unsupported errors.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<strong>MathML Core</strong><br>
-<strong>Strengths:</strong> standard semantics in browsers.<br>
-<strong>Limits:</strong> browser-dependent layout and fonts.<br>
-<strong>Mathwright:</strong> MathML serialized from Math IR while geometry lives in a deterministic Scene.
-</td>
-<td width="50%" valign="top">
-<strong>MathLive</strong><br>
-<strong>Strengths:</strong> interactive formula editor UI.<br>
-<strong>Limits:</strong> editor, not a layout or rendering backend.<br>
-<strong>Mathwright:</strong> headless layout and rendering engine behind your editor UI.
-</td>
-</tr>
-</table>
+**MathJax**<br>
+Strengths: browser and Node.js DOM math, broad TeX and MathML support.<br>
+Limits: DOM-adapter metrics and a large JS runtime.<br>
+Mathwright: no-DOM Rust layout, deterministic Scene, native hosts and PDF output.
+
+**KaTeX**<br>
+Strengths: fast synchronous TeX in the browser.<br>
+Limits: CSS and font driven layout, no native hosts or Scene pipeline.<br>
+Mathwright: OpenType MATH from registered fonts, one Scene for web, native, PDF and PNG.
+
+**Typst**<br>
+Strengths: document compiler with integrated math and modern syntax.<br>
+Limits: document tool, not a multi-input formula kernel.<br>
+Mathwright: six inputs into Math IR and an embeddable Scene, with document layout left to the host.
+
+**LaTeX / TeX**<br>
+Strengths: full documents, macros and packages.<br>
+Limits: full toolchain and macro model, not an embeddable formula engine.<br>
+Mathwright: curated math subset and extension batteries with structured unsupported errors.
+
+**MathML Core**<br>
+Strengths: standard semantics in browsers.<br>
+Limits: browser-dependent layout and fonts.<br>
+Mathwright: MathML serialized from Math IR while geometry lives in a deterministic Scene.
+
+**MathLive**<br>
+Strengths: interactive formula editor UI.<br>
+Limits: editor, not a layout or rendering backend.<br>
+Mathwright: headless layout and rendering engine behind your editor UI.
 
 MathJax remains stronger for rich DOM pages.
 Mathwright targets deterministic formula pipelines.
