@@ -8,7 +8,7 @@ use std::sync::Arc;
 use eframe::egui::{self, ColorImage, RichText, TextureHandle, TextureOptions};
 use mathwright::{
     Engine, FontData, LayoutOptions, LayoutOutput, PdfOptions, RasterBackend, RasterOptions,
-    RenderOptions, SvgBackend, SvgOptions, encode_png, render_pdf, render_scene,
+    RenderOptions, RgbaBuf, SvgBackend, SvgOptions, encode_png, render_pdf, render_scene,
 };
 use mathwright_scene::Color;
 
@@ -73,11 +73,51 @@ impl ExportInk {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PngBackground {
+    Transparent,
+    White,
+    Dark,
+}
+
+impl PngBackground {
+    fn rgb(self) -> Option<[u8; 3]> {
+        match self {
+            Self::Transparent => None,
+            Self::White => Some([255, 255, 255]),
+            Self::Dark => Some([15, 23, 42]),
+        }
+    }
+}
+
 fn preview_color(dark: bool) -> Color {
     if dark {
         PREVIEW_DARK_INK
     } else {
         PREVIEW_LIGHT_INK
+    }
+}
+
+fn flatten_rgba(image: &RgbaBuf, background: [u8; 3]) -> RgbaBuf {
+    let mut data = Vec::with_capacity(image.data.len());
+    let (pixels, _) = image.data.as_chunks::<4>();
+    for pixel in pixels {
+        let alpha = u16::from(pixel[3]);
+        let inverse = 255 - alpha;
+        let blend = |channel: u8, background: u8| -> u8 {
+            ((u16::from(channel) * alpha + u16::from(background) * inverse + 127) / 255) as u8
+        };
+        data.extend_from_slice(&[
+            blend(pixel[0], background[0]),
+            blend(pixel[1], background[1]),
+            blend(pixel[2], background[2]),
+            255,
+        ]);
+    }
+    RgbaBuf {
+        width: image.width,
+        height: image.height,
+        data,
     }
 }
 
@@ -90,6 +130,7 @@ struct ViewerApp {
     size: f64,
     export_dir: String,
     export_ink: ExportInk,
+    png_background: PngBackground,
     theme_preference: egui::ThemePreference,
     rendered_color: Option<Color>,
     output: Option<LayoutOutput>,
@@ -120,6 +161,7 @@ impl ViewerApp {
                         size: 32.0,
                         export_dir: "exports".to_string(),
                         export_ink: ExportInk::Black,
+                        png_background: PngBackground::White,
                         theme_preference: egui::ThemePreference::System,
                         rendered_color: None,
                         output: None,
@@ -143,6 +185,7 @@ impl ViewerApp {
             size: 32.0,
             export_dir: "exports".to_string(),
             export_ink: ExportInk::Black,
+            png_background: PngBackground::White,
             theme_preference: egui::ThemePreference::System,
             rendered_color: None,
             output: None,
@@ -253,6 +296,10 @@ impl ViewerApp {
             &opts,
         )
         .map_err(|error| error.message())?;
+        let image = match self.png_background.rgb() {
+            Some(background) => flatten_rgba(&image, background),
+            None => image,
+        };
         let png = encode_png(&image).map_err(|error| error.message())?;
         self.write_file("formula.png", &png)?;
         Ok("formula.png".to_string())
@@ -423,11 +470,45 @@ impl eframe::App for ViewerApp {
                     ui.label(RichText::new("Export").strong());
                     ui.label(RichText::new("Directory").size(12.0).weak());
                     ui.text_edit_singleline(&mut self.export_dir);
+                    ui.label(RichText::new("PNG background").size(12.0).weak());
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Ink").size(12.0).weak());
+                        let before_background = self.png_background;
+                        ui.selectable_value(
+                            &mut self.png_background,
+                            PngBackground::Transparent,
+                            "Transparent",
+                        );
+                        ui.selectable_value(
+                            &mut self.png_background,
+                            PngBackground::White,
+                            "White",
+                        );
+                        ui.selectable_value(&mut self.png_background, PngBackground::Dark, "Dark");
+                        if self.png_background != before_background {
+                            match self.png_background {
+                                PngBackground::White => self.export_ink = ExportInk::Black,
+                                PngBackground::Dark => self.export_ink = ExportInk::White,
+                                PngBackground::Transparent => {}
+                            }
+                        }
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("PNG/PDF ink").size(12.0).weak())
+                            .on_hover_text("SVG export stays fill=\"currentColor\".");
                         ui.selectable_value(&mut self.export_ink, ExportInk::Black, "Black");
                         ui.selectable_value(&mut self.export_ink, ExportInk::White, "White");
                     });
+                    if matches!(
+                        (self.png_background, self.export_ink),
+                        (PngBackground::White, ExportInk::White)
+                            | (PngBackground::Dark, ExportInk::Black)
+                    ) {
+                        ui.label(
+                            RichText::new("Low contrast PNG colors")
+                                .size(11.5)
+                                .color(ui.visuals().warn_fg_color),
+                        );
+                    }
                     ui.horizontal(|ui| {
                         if ui.button("SVG").clicked() {
                             self.status = match self.export_svg() {
@@ -532,9 +613,12 @@ impl eframe::App for ViewerApp {
                                 if let Some(texture) = &self.texture {
                                     let ppp = ctx.pixels_per_point();
                                     let size = texture.size_vec2() / ppp;
-                                    let padding = ((ui.available_width() - size.x) * 0.5).max(0.0);
+                                    let available = ui.available_size();
+                                    let h_pad = ((available.x - size.x) * 0.5).max(0.0);
+                                    let v_pad = ((available.y - size.y) * 0.5).max(0.0);
+                                    ui.add_space(v_pad);
                                     ui.horizontal(|ui| {
-                                        ui.add_space(padding);
+                                        ui.add_space(h_pad);
                                         ui.image((texture.id(), size));
                                     });
                                 } else {
@@ -579,6 +663,23 @@ mod tests {
         assert_eq!(preview_color(true), PREVIEW_DARK_INK);
         assert_eq!(ExportInk::Black.color(), Color::BLACK);
         assert_eq!(ExportInk::White.color(), EXPORT_WHITE_INK);
+    }
+
+    #[test]
+    fn png_background_flattens_alpha_pixels() {
+        let source = RgbaBuf {
+            width: 1,
+            height: 1,
+            data: vec![255, 0, 0, 128],
+        };
+        assert_eq!(
+            flatten_rgba(&source, [255, 255, 255]).data,
+            vec![255, 127, 127, 255]
+        );
+        assert_eq!(flatten_rgba(&source, [0, 0, 0]).data, vec![128, 0, 0, 255]);
+        assert_eq!(PngBackground::Transparent.rgb(), None);
+        assert_eq!(PngBackground::White.rgb(), Some([255, 255, 255]));
+        assert_eq!(PngBackground::Dark.rgb(), Some([15, 23, 42]));
     }
 
     #[test]

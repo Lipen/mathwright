@@ -25,7 +25,8 @@ It registers Latin Modern Math and STIX Two Math from the bundled `fonts/` direc
 - The math font selector switches between Latin Modern Math and STIX Two Math.
 - The preview shows metric cards for width, ascent, descent, item count and warning count, plus an expandable warning list.
 - Export directory defaults to `exports` relative to the working directory.
-- Export ink switches between `Black` and `White` independently of the preview theme.
+- PNG background switches between `Transparent`, `White` and `Dark`, and opaque presets pick a contrasting default ink.
+- PNG/PDF ink switches between `Black` and `White` independently of the preview theme, while SVG keeps `fill="currentColor"`.
 - SVG, PNG and PDF buttons write `formula.svg`, `formula.png` and `formula.pdf` into that directory.
 
 The preview is re-rasterized with the current display pixel ratio and theme ink so text stays crisp and readable on HiDPI screens and dark themes.

@@ -9,7 +9,7 @@ Desktop viewer and exporter for Mathwright.
 </picture>
 
 `mathwright-viewer` is an `eframe` and `egui` desktop workbench for editing TeX, inspecting a raster preview and exporting the same Scene as SVG, PNG or vector PDF.
-It registers the bundled Latin Modern Math and STIX Two Math fonts, offers TeX presets, switches `System`, `Light` and `Dark` themes with theme-aware preview ink, shows metric cards and warnings, and lets exports choose black or white ink independently of the preview theme.
+It registers the bundled Latin Modern Math and STIX Two Math fonts, offers TeX presets, switches `System`, `Light` and `Dark` themes with theme-aware preview ink, shows metric cards and warnings, and lets PNG exports choose `Transparent`, `White` or `Dark` backgrounds with independent PNG/PDF ink while SVG keeps `currentColor`.
 
 ## Run
 
