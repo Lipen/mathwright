@@ -389,7 +389,7 @@ jobs:
       - name: Node package syntax
         run: node --check crates/mathwright-node/index.js
 
-  mutation:
+  mutation-quick:
     name: Mutation (quick)
     runs-on: ubuntu-latest
     timeout-minutes: 15
