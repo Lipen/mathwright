@@ -18,7 +18,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Refined the comparison documentation with fair MathJax DOM-adapter wording, corrected JVM, C ABI, WASM and Scene facts, an embedding-surface table, and current Math IR and source-map details.
 - Repositioned public package and site metadata from a TeX-centric tagline to deterministic math typesetting across TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON.
-- Redesigned README EN/RU with custom light and dark hero and pipeline illustrations, a quick-start render preview and Rust SVG example, a rendered formula gallery with inline TeX sources and Playground links, inline Playground showcase, host matrix, concise feature cards, per-project Mathwright comparison cards, a quality-gates overview and documented limits, and aligned Playground documentation cards with all six input formats.
+- Redesigned README EN/RU with custom light and dark hero and pipeline illustrations, a quick-start render preview and Rust SVG example, a rendered formula gallery with inline TeX sources and Playground links, inline Playground showcase, host matrix, product-focused feature cards, an input format table, a compact single-column comparison, clear scope and documentation sections, and aligned Playground documentation cards with all six input formats.
 
 ## [0.4.0] - 2026-12-21
 

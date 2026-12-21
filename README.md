@@ -24,12 +24,12 @@
 
 </div>
 
-Deterministic math typesetting in Rust.
-Mathwright accepts TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON, lowers every input to one canonical Math IR, and lays formulas out with OpenType `MATH` tables from the font you register.
-It is a compiled Rust engine with no DOM or browser dependency, and it produces one deterministic `Scene` for SVG, PDF, PNG and Canvas plus MathML Core from the same Math IR.
+Mathwright is a deterministic math typesetting engine written in Rust.
+It turns TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON into one canonical Math IR, lays formulas out with OpenType `MATH` tables from the font you provide, and renders the result as SVG, PDF, PNG, Canvas commands or MathML Core.
+Every host gets the same layout, the same structured errors and byte-identical output.
 
 <p align="center">
-<a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#extensions">Extensions</a> · <a href="#comparison">Comparison</a> · <a href="#quality">Quality</a> · <a href="#boundaries">Boundaries</a>
+<a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#input-formats">Input formats</a> · <a href="#comparison">Comparison</a> · <a href="#scope">Scope</a>
 </p>
 
 ## Why Mathwright
@@ -37,22 +37,22 @@ It is a compiled Rust engine with no DOM or browser dependency, and it produces 
 <table>
 <tr>
 <td width="50%" valign="top">
-<strong>Deterministic layout and output</strong><br>
-Same input, options, font bytes and layout version give byte-identical <code>Scene</code> values and PDF files on every host.
+<strong>Typeset like a publisher</strong><br>
+Metrics, variants and stretchy assemblies come from OpenType <code>MATH</code> tables in the font you register, with no CSS approximation and no system fallback.
 </td>
 <td width="50%" valign="top">
-<strong>OpenType MATH, explicit fonts</strong><br>
-Metrics, variants and assemblies come from the registered font, with no system fallback and structured <code>MissingGlyph</code> errors.
+<strong>Deterministic by design</strong><br>
+Same input, options, font bytes and layout version produce byte-identical <code>Scene</code> and PDF files on every platform, ready for caching and regression tests.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<strong>One Math IR, one Scene</strong><br>
-The six input formats share diagnostics, source spans and limits, and SVG, PDF, PNG and Canvas paint the same Scene while MathML Core comes from Math IR.
+<strong>One engine, every target</strong><br>
+SVG, PDF, PNG and Canvas paint the same Scene in <code>em</code> units, and MathML Core is exported from Math IR for accessibility and search.
 </td>
 <td width="50%" valign="top">
-<strong>Errors and limits</strong><br>
-Unsupported syntax returns a stable error code and byte offset, limits are explicit on every host, and parse, inspect and measure work without rendering.
+<strong>Runs where your app runs</strong><br>
+A compiled Rust core powers the CLI, Rust, C and C++, JVM, Swift, Android, OpenHarmony, Node.js, browser WASM and MCP hosts with explicit limits and structured errors.
 </td>
 </tr>
 </table>
@@ -179,89 +179,59 @@ Install the JavaScript packages with `npm install @mathwright/core` for Node.js 
 | [Desktop viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) | `mathwright-viewer` |
 | [Agents and MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) | `mathwright-mcp` |
 
-## Extensions
+## Input formats
 
-> **Batteries, not LaTeX parity:** the default TeX profile is a curated `amsmath`/`mathtools` battery.
-> `TexExtensions::STRICT` keeps the base subset, and rare package commands stay unsupported.
+| Format | What it covers |
+|---|---|
+| TeX | Practical math-mode subset covering fractions, roots, scripts, matrices, integrals, limits, accents, stretchy delimiters, `\text{}`, colors, cancel and framing |
+| Typst math | Fractions, roots, superscripts and subscripts, matrices, cases, accents, cancel, text and styles |
+| MathML Core | Presentation MathML subset for interchange and accessible semantics |
+| UnicodeMath | Compact Unicode math notation and ASCII-compatible subset |
+| OMML | Word and Office formula XML fragments |
+| AST JSON | Versioned programmatic envelope around canonical Math IR |
 
-The default profile includes commands such as `\xrightarrow`, `\coloneqq`, `\eqqcolon` and `\mathclap`.
-Shared core symbols are bound across frontends through one registry:
+All frontends share diagnostics, source spans, resource limits and the same Math IR.
 
-| Core symbol | TeX | UnicodeMath | Typst math |
-|---|---|---|---|
-| `≔` | `\coloneqq` | `≔` | `≔` |
-| `≕` | `\eqqcolon` | `≕` | `≕` |
-| `∷` | `\dblcolon` | `∷` | `∷` |
-
-[Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) · [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/)
+[Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/)
 
 ## Comparison
 
-**MathJax**<br>
-Strengths: browser and Node.js DOM math, broad TeX and MathML support.<br>
-Limits: DOM-adapter metrics and a large JS runtime.<br>
-Mathwright: no-DOM Rust layout, deterministic Scene, native hosts and PDF output.
+**MathJax:** rich browser and Node.js DOM typesetting with broad TeX and MathML coverage.
+Mathwright targets compiled layout, deterministic output and native or PDF workflows outside the DOM.
 
-**KaTeX**<br>
-Strengths: fast synchronous TeX in the browser.<br>
-Limits: CSS and font driven layout, no native hosts or Scene pipeline.<br>
-Mathwright: OpenType MATH from registered fonts, one Scene for web, native, PDF and PNG.
+**KaTeX:** fast lightweight TeX in the browser.
+Mathwright provides font-accurate OpenType MATH layout and one Scene for web, native, PDF and PNG targets.
 
-**Typst**<br>
-Strengths: document compiler with integrated math and modern syntax.<br>
-Limits: document tool, not a multi-input formula kernel.<br>
-Mathwright: six inputs into Math IR and an embeddable Scene, with document layout left to the host.
+**Typst:** complete document typesetting with modern math syntax.
+Mathwright is a formula kernel for multiple inputs that embeds into applications instead of compiling documents.
 
-**LaTeX / TeX**<br>
-Strengths: full documents, macros and packages.<br>
-Limits: full toolchain and macro model, not an embeddable formula engine.<br>
-Mathwright: curated math subset and extension batteries with structured unsupported errors.
+**LaTeX / TeX:** complete document production with macros and packages.
+Mathwright covers formulas with a practical subset and structured errors rather than a full TeX toolchain.
 
-**MathML Core**<br>
-Strengths: standard semantics in browsers.<br>
-Limits: browser-dependent layout and fonts.<br>
-Mathwright: MathML serialized from Math IR while geometry lives in a deterministic Scene.
+**MathML Core:** semantic math in browsers.
+Mathwright reads and writes MathML while keeping layout independent of browser fonts and CSS.
 
-**MathLive**<br>
-Strengths: interactive formula editor UI.<br>
-Limits: editor, not a layout or rendering backend.<br>
-Mathwright: headless layout and rendering engine behind your editor UI.
+**MathLive:** interactive formula editing UI.
+Mathwright is the headless layout and rendering engine you can put behind it.
 
-MathJax remains stronger for rich DOM pages.
-Mathwright targets deterministic formula pipelines.
+MathJax remains the strongest choice for rich DOM pages.
+Mathwright is built for deterministic formula pipelines.
 
 [Detailed comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/)
 
-## Quality
+## Scope
 
-Output stability is part of the API, so every change runs through layered checks.
+Mathwright lays out one formula at a time, so line breaking, paragraph layout, equation numbering and document classes stay with the host.
 
-| Gate | What it protects |
-|---|---|
-| Golden corpus | Scene JSON and SVG snapshots for every corpus formula |
-| Pixel goldens | Raster anti-aliasing and blending within the golden pixel tolerance |
-| Determinism hashes | Equal aggregate Scene SHA-256 across native, qemu and WASI builds |
-| Fuzzing | Parsers, layout, fonts and Scene serialization never panic on arbitrary input |
-| Model and formal checks | Stateright engine lifecycle, Kani limit predicates and Miri contract tests |
-| Lint and supply chain | `clippy -D warnings`, denied `unwrap_used`/`expect_used`, rustdoc and `cargo deny` |
-
-Sample `--quick` baselines on a development x86_64 machine: 16.8 µs for a quadratic layout and 61.2 ns for a cache hit.
-
-See [Verification](https://lipen.github.io/mathwright/docs/how-to/verify-rendering/), [Determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) and [Benchmark baselines](https://github.com/Lipen/mathwright/blob/master/crates/mathwright-core/benches/baselines.md).
-
-## Boundaries
-
-> **Design boundary:** Mathwright lays out one formula at a time.
-> Line breaking, paragraph layout and document classes stay with the host.
-
-- TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON share limits, diagnostics and source spans.
+- SVG and PDF outputs are path-only, with no embedded fonts, selectable text or tagged PDF structure.
+- MathML Core is serialized from Math IR for accessibility and semantic search.
 - Unsupported syntax returns a stable error code and byte offset.
-- TeX macros, `.sty` loading, TikZ, document classes and arbitrary code execution are out of scope.
-- SVG and PDF outputs are path-only, so selectable text, embedded fonts and tagged PDF structure are out of scope today.
+- Resource limits are explicit on every host.
+- TeX macros, package loading, TikZ and arbitrary code execution are out of scope.
 
 [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/)
 
-## Docs and checks
+## Documentation
 
 Docs follow Diátaxis and cover tutorials, guides, reference and explanation.
 
@@ -272,13 +242,8 @@ Docs follow Diátaxis and cover tutorials, guides, reference and explanation.
 | Use the CLI or agent API | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) · [Agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/) |
 | Embed in a host | [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
 | Check supported syntax | [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) |
-| Understand internals | [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) · [Comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/) |
-
-Local checks:
-
-```sh
-just check-all
-just docs-check
-```
+| Compare approaches | [Comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/) |
+| Verify output and determinism | [Verify rendering](https://lipen.github.io/mathwright/docs/how-to/verify-rendering/) · [Determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) |
+| Understand internals | [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) |
 
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [font licenses](fonts/PROVENANCE.md)
