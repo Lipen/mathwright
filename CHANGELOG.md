@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added a header-only C++ RAII wrapper at `include/mathwright.hpp`, a `Mathwright::mathwright` CMake package config in `cmake/`, and working CMake and Meson C++ smoke projects in `ffi-tests/cpp/`.
 - Added a format-neutral `ExtensionRegistry` and `mathwright-extension-pack/1` prototype in `mathwright-input`, routing existing TeX symbol, lap and arrow extensions through declarative packs, sharing the `binom` template across TeX and Typst math bindings, and lowering declarative template bodies into canonical Fraction nodes, with Typst math `binom` using the shared lowering helper.
 - Added registry-backed `≔`, `≕` and `∷` relation symbols to UnicodeMath and Typst math alongside TeX commands, bumped UnicodeMath to `unicodemath-subset/2` and Typst math to `typst-math-subset/3`, and documented cross-frontend symbol bindings and inline presets.
 - Added a concept guide for extensions with a layered flow diagram, terminology cards, worked examples, default and strict profiles, and an inline WASM playground that renders extension presets directly in the documentation.

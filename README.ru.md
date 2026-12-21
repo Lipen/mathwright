@@ -194,7 +194,7 @@ mathwright parse '\frac{a+b}{c}' --json
 ## Встраивание
 
 Ниже пример через фасад Rust.
-C ABI, JVM, Swift, Android, OpenHarmony, Node.js, браузерный WASM и MCP оборачивают тот же движок.
+C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, браузерный WASM и MCP оборачивают тот же движок.
 
 ```toml
 [dependencies]
@@ -225,6 +225,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Node.js, Electron, сервер | `@mathwright/core` | [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs) |
 | JVM | Java 22+ FFM-хост | [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) |
 | C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) |
+| C++ | `include/mathwright.hpp`, CMake config и Meson-рецепт | [C ABI и C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) |
 | Apple (Swift) | Swift-пакет `apple/` с XCFramework поверх C ABI | [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) |
 | Android | JNI AAR | [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) |
 | OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) |

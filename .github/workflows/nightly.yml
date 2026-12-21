@@ -45,7 +45,9 @@ jobs:
       - name: Build C ABI library
         run: cargo build --locked -p mathwright-ffi
       - name: Verify generated header
-        run: git diff --exit-code include/mathwright.h crates/mathwright-ffi/include/mathwright.h
+        run: |
+          git diff --exit-code include/mathwright.h crates/mathwright-ffi/include/mathwright.h
+          cmp include/mathwright.hpp crates/mathwright-ffi/include/mathwright.hpp
       - name: Check Swift host surface
         run: python3 tools/check_swift_surface.py
       - name: Compile C smoke
@@ -55,6 +57,14 @@ jobs:
             -lm -ldl -lpthread -o ffi-smoke
       - name: Run C smoke
         run: ./ffi-smoke fonts/latinmodern-math.otf
+      - name: Compile and run C++ CMake smoke
+        run: |
+          cmake -S ffi-tests/cpp -B build/cpp-smoke \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DMathwright_DIR="$PWD/cmake" \
+            -DMATHWRIGHT_ROOT="$PWD"
+          cmake --build build/cpp-smoke
+          ./build/cpp-smoke/mathwright_cpp_smoke fonts/latinmodern-math.otf
 
   jvm:
     strategy:

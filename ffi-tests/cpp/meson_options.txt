@@ -1,0 +1,2 @@
+option('mathwright_root', type: 'string', value: '',
+  description: 'Mathwright source or install root')

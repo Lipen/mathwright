@@ -9,6 +9,8 @@ C ABI for Mathwright.
 </picture>
 
 The crate builds `staticlib` and `cdylib` targets and ships the generated header at `include/mathwright.h`.
+A header-only RAII wrapper lives at `include/mathwright.hpp`, and `cmake/MathwrightConfig.cmake` provides a `Mathwright::mathwright` CMake target.
+Working C++ smoke projects for CMake and Meson live in `ffi-tests/cpp/`.
 Every entry point catches Rust panics and reports failures through `mw_status` plus the thread-local `mw_last_error()` message.
 Opaque handles own their Rust memory, and option structs start with `struct_size` so fields can be appended without breaking older callers.
 
