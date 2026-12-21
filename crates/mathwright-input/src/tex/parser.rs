@@ -3,9 +3,11 @@
 //! The parser consumes pure TeX math without `$` delimiters and produces an internal TeX AST.
 //! Every error carries a byte offset into the original input.
 
-use mathwright_ir::{IrColor as Color, SourceSpan, StrikeKind, TextStyle};
+use mathwright_ir::{IrColor as Color, MathRole, SourceSpan, StrikeKind, TextStyle};
 
+use crate::contract::InputFormat;
 use crate::error::InputError;
+use crate::extension::{ExtensionTarget, ResolvedExtension, builtin_registry};
 use crate::limits::{InputLimitKind as LimitKind, InputLimits as Limits};
 use crate::tex::TexExtensions;
 use crate::tex::ir::{
@@ -724,6 +726,13 @@ impl<'a> Parser<'a> {
                 class,
             })));
         }
+        if let Some(resolved) = builtin_registry().resolve_binding(InputFormat::Tex, command_str)
+            && self.extension_pack_enabled(resolved.pack_id)
+            && let Some(step) =
+                self.parse_extension_binding(&resolved, command_start, command_str, depth)?
+        {
+            return Ok(step);
+        }
         match command_str {
             "frac" | "dfrac" | "tfrac" => {
                 let kind = match command_str {
@@ -1034,74 +1043,6 @@ impl<'a> Parser<'a> {
                     },
                 );
                 return Ok(Step::Atom(Some(ParsedAtom { expr, class })));
-            }
-            "coloneqq" | "eqqcolon" | "dblcolon" | "vcentcolon" => {
-                if !self.extensions.contains(TexExtensions::MATHTOOLS) {
-                    return Err(self.unsupported(command_str, command_start));
-                }
-                let Some(glyph) = vocabulary::mathtools_relation(command_str) else {
-                    return Err(self.unsupported(command_str, command_start));
-                };
-                let class = AtomClass::Rel;
-                let expr = self.spanned(
-                    command_start,
-                    Expr::Symbol {
-                        ch: glyph,
-                        class,
-                        style: MathStyle::Roman,
-                    },
-                );
-                return Ok(Step::Atom(Some(ParsedAtom { expr, class })));
-            }
-            "mathclap" | "mathllap" | "mathrlap" => {
-                if !self.extensions.contains(TexExtensions::MATHTOOLS) {
-                    return Err(self.unsupported(command_str, command_start));
-                }
-                let body = self.parse_argument(self.ctx, depth + 1)?;
-                let align = match command_str {
-                    "mathclap" => Align::Center,
-                    "mathllap" => Align::Right,
-                    _ => Align::Left,
-                };
-                let expr = self.spanned(
-                    command_start,
-                    Expr::Lap {
-                        body: Box::new(body),
-                        align,
-                    },
-                );
-                return Ok(Step::Atom(Some(ParsedAtom {
-                    expr,
-                    class: AtomClass::Ord,
-                })));
-            }
-            "xrightarrow" | "xleftarrow" | "xleftrightarrow" => {
-                if !self.extensions.contains(TexExtensions::AMSMATH) {
-                    return Err(self.unsupported(command_str, command_start));
-                }
-                let annotation_ctx = ParseCtx {
-                    display: false,
-                    script_level: (self.ctx.script_level + 1).min(2),
-                };
-                let below = self.parse_optional_bracket_argument(annotation_ctx, depth + 1)?;
-                let above = self.parse_argument(annotation_ctx, depth + 1)?;
-                let symbol = match command_str {
-                    "xrightarrow" => '→',
-                    "xleftarrow" => '←',
-                    _ => '↔',
-                };
-                let expr = self.spanned(
-                    command_start,
-                    Expr::StretchyArrow {
-                        symbol,
-                        above: Box::new(above),
-                        below: below.map(Box::new),
-                    },
-                );
-                return Ok(Step::Atom(Some(ParsedAtom {
-                    expr,
-                    class: AtomClass::Rel,
-                })));
             }
             "left" => {
                 let left = self.read_delimiter("left")?;
@@ -1492,6 +1433,82 @@ impl<'a> Parser<'a> {
             },
             class,
         })))
+    }
+
+    fn extension_pack_enabled(&self, pack_id: &str) -> bool {
+        match pack_id {
+            "amsmath" => self.extensions.contains(TexExtensions::AMSMATH),
+            "mathtools" => self.extensions.contains(TexExtensions::MATHTOOLS),
+            "common-math" => true,
+            "tex-declarations" => self.extensions.contains(TexExtensions::TEX_DECLARATIONS),
+            _ => false,
+        }
+    }
+
+    fn parse_extension_binding(
+        &mut self,
+        resolved: &ResolvedExtension<'_>,
+        command_start: usize,
+        command_str: &str,
+        depth: usize,
+    ) -> Result<Option<Step>, InputError> {
+        match resolved.target {
+            ExtensionTarget::Symbol { .. } => {
+                let Some(symbol) = resolved.symbol else {
+                    return Err(self.unsupported(command_str, command_start));
+                };
+                let class = atom_class_from_role(symbol.role);
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Symbol {
+                        ch: symbol.glyph,
+                        class,
+                        style: MathStyle::Roman,
+                    },
+                );
+                Ok(Some(Step::Atom(Some(ParsedAtom { expr, class }))))
+            }
+            ExtensionTarget::Template { .. } => Ok(None),
+            ExtensionTarget::Lap { align } => {
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let align = match align {
+                    mathwright_ir::Alignment::Left => Align::Left,
+                    mathwright_ir::Alignment::Center => Align::Center,
+                    mathwright_ir::Alignment::Right => Align::Right,
+                };
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Lap {
+                        body: Box::new(body),
+                        align,
+                    },
+                );
+                Ok(Some(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Ord,
+                }))))
+            }
+            ExtensionTarget::StretchyArrow { symbol } => {
+                let annotation_ctx = ParseCtx {
+                    display: false,
+                    script_level: (self.ctx.script_level + 1).min(2),
+                };
+                let below = self.parse_optional_bracket_argument(annotation_ctx, depth + 1)?;
+                let above = self.parse_argument(annotation_ctx, depth + 1)?;
+                let expr = self.spanned(
+                    command_start,
+                    Expr::StretchyArrow {
+                        symbol: *symbol,
+                        above: Box::new(above),
+                        below: below.map(Box::new),
+                    },
+                );
+                Ok(Some(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Rel,
+                }))))
+            }
+        }
     }
 
     fn parse_optional_bracket_argument(
@@ -2027,6 +2044,19 @@ fn parse_style_command(command: &str, ctx: ParseCtx) -> Option<(bool, u8)> {
         "scriptstyle" => Some((false, ctx.script_level.max(1))),
         "scriptscriptstyle" => Some((false, ctx.script_level.max(2))),
         _ => None,
+    }
+}
+
+fn atom_class_from_role(role: MathRole) -> AtomClass {
+    match role {
+        MathRole::Ordinary => AtomClass::Ord,
+        MathRole::Operator => AtomClass::Op,
+        MathRole::Binary => AtomClass::Bin,
+        MathRole::Relation => AtomClass::Rel,
+        MathRole::Opening => AtomClass::Open,
+        MathRole::Closing => AtomClass::Close,
+        MathRole::Punctuation => AtomClass::Punct,
+        MathRole::Fence | MathRole::Inner => AtomClass::Inner,
     }
 }
 

@@ -9,7 +9,7 @@ use crate::error::InputError;
 use crate::limits::InputLimits;
 
 /// Stable identifier of an input format.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum InputFormat {
     /// Mathwright TeX math subset.

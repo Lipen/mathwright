@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Added a format-neutral `ExtensionRegistry` and `mathwright-extension-pack/1` prototype in `mathwright-input`, routing existing TeX symbol, lap and arrow extensions through declarative packs and sharing the `binom` template across TeX and Typst math bindings.
+
 ### Changed
 
 - Refined the comparison documentation with fair MathJax DOM-adapter wording, corrected JVM, C ABI, WASM and Scene facts, an embedding-surface table, and current Math IR and source-map details.

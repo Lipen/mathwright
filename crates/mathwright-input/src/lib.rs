@@ -10,6 +10,7 @@
 pub mod ast_json;
 pub mod contract;
 pub mod error;
+pub mod extension;
 pub mod limits;
 pub mod mathml;
 pub mod omml;
@@ -24,6 +25,11 @@ pub use contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, LossKind, ParseOptions, ParsedInput,
 };
 pub use error::InputError;
+pub use extension::{
+    EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding, ExtensionError, ExtensionPack,
+    ExtensionRegistry, ExtensionSymbol, ExtensionTarget, ExtensionTemplate, ResolvedExtension,
+    builtin_packs, builtin_registry,
+};
 pub use limits::{InputLimitKind, InputLimits, validate_ir_limits};
 pub use mathml::{MATHML_INPUT_VERSION, MathMlFrontend};
 pub use omml::{OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend};
