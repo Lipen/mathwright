@@ -149,6 +149,8 @@ try {
       })),
       platformCards: document.querySelectorAll("#platforms .mw-platform").length,
       platformIcons: document.querySelectorAll("#platforms .mw-platform__icon svg").length,
+      platformTitles: document.querySelectorAll("#platforms .mw-platform__heading .mw-platform__name").length,
+      platformSubtitles: document.querySelectorAll("#platforms .mw-platform__heading .mw-platform__group").length,
       platformColumns: getComputedStyle(document.querySelector("#platforms .mw-platform-grid")).gridTemplateColumns.split(" ").length,
       platformHrefs: Array.from(document.querySelectorAll("#platforms .mw-platform")).map((a) => a.getAttribute("href")),
       sectionOrder: Array.from(document.querySelectorAll("main > section[id]")).map((section) => section.id),
@@ -181,6 +183,8 @@ try {
     ]);
     assert.equal(header.platformCards, 12);
     assert.equal(header.platformIcons, 12, "every platform card should carry an SVG icon");
+    assert.equal(header.platformTitles, 12, "every platform card should lead with its name beside the icon");
+    assert.equal(header.platformSubtitles, 12, "every platform card should show its category subtitle under the name");
     assert.equal(header.platformColumns, 4, "desktop platform cards should form a balanced four-column grid");
     assert.equal(header.platformHrefs.length, 12);
     assert.ok(header.platformHrefs.every((href) => href?.startsWith(base) && href.includes("/docs/")));
