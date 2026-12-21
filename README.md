@@ -196,26 +196,28 @@ All frontends share diagnostics, source spans, resource limits and the same Math
 
 ## Comparison
 
-**MathJax:** rich browser and Node.js DOM typesetting with broad TeX and MathML coverage.
-Mathwright targets compiled layout, deterministic output and native or PDF workflows outside the DOM.
+Here is how **Mathwright** fits next to the tools you already know.
 
-**KaTeX:** fast lightweight TeX in the browser.
-Mathwright provides font-accurate OpenType MATH layout and one Scene for web, native, PDF and PNG targets.
+MathJax brings rich browser and Node.js DOM typesetting with broad TeX and MathML coverage.
+**Mathwright** moves the engine out of the DOM, with compiled Rust layout, deterministic scenes and native or PDF output.
 
-**Typst:** complete document typesetting with modern math syntax.
-Mathwright is a formula kernel for multiple inputs that embeds into applications instead of compiling documents.
+KaTeX delivers fast, lightweight TeX for web pages.
+**Mathwright** pairs font-accurate OpenType MATH geometry with one Scene for web, native, PDF and PNG.
 
-**LaTeX / TeX:** complete document production with macros and packages.
-Mathwright covers formulas with a practical subset and structured errors rather than a full TeX toolchain.
+Typst shines when you want a full document compiler with modern math syntax.
+**Mathwright** is the focused formula kernel you embed in your own app, with six input formats and a deterministic Scene.
 
-**MathML Core:** semantic math in browsers.
-Mathwright reads and writes MathML while keeping layout independent of browser fonts and CSS.
+LaTeX and TeX own full documents, macros and packages.
+**Mathwright** gives you a practical formula subset with structured errors and predictable output instead of a full toolchain.
 
-**MathLive:** interactive formula editing UI.
-Mathwright is the headless layout and rendering engine you can put behind it.
+MathML Core carries semantic math into browsers and leaves layout to the browser.
+**Mathwright** reads and writes MathML while computing geometry itself in a deterministic Scene.
+
+MathLive gives users an interactive formula editor.
+**Mathwright** is the headless layout and rendering engine you can put behind it.
 
 MathJax remains the strongest choice for rich DOM pages.
-Mathwright is built for deterministic formula pipelines.
+**Mathwright** is built for deterministic formula pipelines.
 
 [Detailed comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/)
 
