@@ -16,6 +16,24 @@ bash ohos-demo/tools/build-ohos.sh
 The script builds `arm64-v8a` and `x86_64` libraries with `cargo ohos build`, stages the HAR layout under `dist/har/package`, writes `dist/mathwright-ohos.har`, and copies the HAR and `fonts/latinmodern-math.otf` into the demo.
 When `ohpm` and `hvigorw` are available it also assembles the demo HAP.
 
+## Add the HAR to an app
+
+Add the HAR to the module `oh-package.json5` dependencies and run `ohpm install`.
+
+```json5
+{
+  "dependencies": {
+    "mathwright-ohos": "file:../libs/mathwright-ohos.har"
+  }
+}
+```
+
+```sh
+ohpm install
+```
+
+The full minimal ArkTS page, `build-profile.json5` ABI filter and PixelMap/ImageSpan examples live in the [OpenHarmony host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/).
+
 ## Load fonts from rawfile
 
 Place math fonts under `entry/src/main/resources/rawfile/fonts`.

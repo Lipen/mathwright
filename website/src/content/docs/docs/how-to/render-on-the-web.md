@@ -28,6 +28,31 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
+Serve `mathwright_wasm.js` and `mathwright_wasm_bg.wasm` from the same directory or let your bundler emit the `.wasm` asset.
+
+## Use from Node.js
+
+For Node.js, Electron or server-side JavaScript install the native addon package.
+
+```sh
+npm install @mathwright/core
+```
+
+```js
+const fs = require("node:fs");
+const { MathwrightEngine } = require("@mathwright/core");
+
+const engine = new MathwrightEngine({ cacheEntries: 16 });
+const font = fs.readFileSync("fonts/latinmodern-math.otf");
+const fontId = engine.registerFont("lm-math", font);
+engine.setDefaultMathFont(fontId);
+
+console.log(engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32));
+```
+
+`@mathwright/core` selects a prebuilt platform package for Linux x64, Linux arm64, macOS x64, macOS arm64 or Windows x64.
+The unscoped `mathwright` package re-exports the same API.
+
 The CI size gate requires raw size at most 2.5 MiB and gzip size at most 900 KiB.
 The measured size after wasm-opt is under 2.2 MiB raw and under 850 KiB gzip.
 

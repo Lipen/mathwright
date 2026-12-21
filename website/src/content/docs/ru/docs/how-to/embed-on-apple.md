@@ -60,6 +60,35 @@ bash apple/scripts/package.sh
 
 Добавьте каталог пакета `apple/` или распакованный каталог `mathwright-apple-<version>/` как локальную зависимость Swift Package, затем подключите продукт `Mathwright` и импортируйте `Mathwright`.
 
+### Настройка Xcode или SwiftPM
+
+Распакуйте `dist/mathwright-apple-<version>.zip`.
+В Xcode выберите **File > Add Package Dependencies > Add Local**, укажите распакованный каталог или `apple/` и добавьте продукт **Mathwright** в цель приложения.
+Добавьте `fonts/latinmodern-math.otf` в Copy Bundle Resources цели приложения, чтобы `Bundle.main` загружал шрифт в рантайме.
+
+Для потребителя `Package.swift` назовите локальный каталог пакета `Mathwright` и подключите продукт.
+
+```swift
+// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "MathDemo",
+    platforms: [.macOS(.v12), .iOS(.v15)],
+    dependencies: [
+        .package(path: "../Mathwright"),
+    ],
+    targets: [
+        .executableTarget(
+            name: "MathDemo",
+            dependencies: [
+                .product(name: "Mathwright", package: "Mathwright"),
+            ]
+        ),
+    ]
+)
+```
+
 ```swift
 import Foundation
 import Mathwright
@@ -88,7 +117,55 @@ let commands = try engine.sceneToCommands("\\frac{a+b}{c}", layout: .displayStyl
 let capabilities = try engine.capabilities()
 ```
 
-## Шрифты, вёрстка и помощники рендеринга
+### Показать формулу в SwiftUI
+
+`RgbaImage.makeCGImage()` возвращает `CGImage`, который SwiftUI показывает напрямую.
+
+```swift
+import CoreGraphics
+import SwiftUI
+import Mathwright
+
+struct FormulaView: View {
+    private let image: CGImage?
+
+    init(tex: String) {
+        image = Self.render(tex)
+    }
+
+    var body: some View {
+        if let image {
+            Image(decorative: image, scale: 1.0)
+                .resizable()
+                .scaledToFit()
+        }
+    }
+
+    private static func render(_ tex: String) -> CGImage? {
+        guard let fontURL = Bundle.main.url(forResource: "latinmodern-math", withExtension: "otf") else {
+            return nil
+        }
+        do {
+            let engine = try MathwrightEngine()
+            let fontId = try engine.registerFont(name: "lm-math", url: fontURL)
+            try engine.setDefaultMathFont(fontId)
+            let image = try engine.renderRgba(
+                tex,
+                layout: .displayStyle,
+                options: RgbaOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+            )
+            return try image.makeCGImage()
+        } catch {
+            return nil
+        }
+    }
+}
+```
+
+Используйте представление в SwiftUI как `FormulaView(tex: "\\frac{a+b}{c}")`.
+`CGImage` использует straight alpha и также оборачивается в `UIImage` на iOS или `NSImage` на macOS.
+
+## Шрифты, вёрстка и помощники отрисовки
 
 `registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации. `setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`.
 Mathwright никогда не откатывается к системному шрифту для математических глифов.

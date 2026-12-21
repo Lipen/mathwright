@@ -1,10 +1,11 @@
 ---
 title: "Встроить Mathwright в JVM-приложение"
-description: "Java 22+ хост Mathwright поверх C ABI через Foreign Function and Memory API."
+description: "Java 22+ хост Mathwright для Java и Kotlin поверх C ABI через Foreign Function and Memory API."
 ---
 
 JVM-хост это тонкая Java 22+ обёртка над C ABI Mathwright.
 Он использует Java Foreign Function and Memory API (`java.lang.foreign`) напрямую и не добавляет JNI-прослойку, зависимость JNA или парсер и layout на Java.
+Публичный API состоит из обычных Java-классов, поэтому Kotlin/JVM-приложения используют тот же jar и классы напрямую без отдельной обёртки.
 
 ## Требования и поддерживаемые платформы
 
@@ -36,6 +37,96 @@ cd java
 ./gradlew check -Pmathwright.native.dir=/path/to/native/library/dir
 ```
 
+## Использование из Gradle
+
+Сначала соберите JAR для целевой ОС и архитектуры.
+Скопируйте `java/build/libs/mathwright-jvm-<version>.jar` в каталог `libs/` приложения как `libs/mathwright-jvm.jar`.
+JAR содержит Java API и нативную библиотеку для платформы, на которой он собран.
+
+Для Java-приложения используйте такую настройку `build.gradle.kts`.
+
+```kotlin
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.compile.JavaCompile
+
+plugins {
+    application
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(files("libs/mathwright-jvm.jar"))
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_22
+    targetCompatibility = JavaVersion.VERSION_22
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(22)
+}
+
+application {
+    mainClass.set("org.example.Main")
+}
+
+tasks.named<JavaExec>("run") {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+```
+
+Для Kotlin/JVM-приложения используйте плагин Kotlin и ориентируйтесь на JVM 22.
+
+```kotlin
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.compile.JavaCompile
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    kotlin("jvm") version "2.2.10"
+    application
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(files("libs/mathwright-jvm.jar"))
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_22
+    targetCompatibility = JavaVersion.VERSION_22
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(22)
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_22)
+    }
+}
+
+application {
+    mainClass.set("MainKt")
+}
+
+tasks.named<JavaExec>("run") {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+```
+
+Флаг `--enable-native-access=ALL-UNNAMED` убирает предупреждения FFM на JDK 24 и новее и безвреден на JDK 22.
+Чтобы загрузить нативную библиотеку из другого каталога, добавьте `-Dmathwright.native.library=/path/to/libmathwright_ffi.so` в тот же `jvmArgs` или задайте `MATHWRIGHT_NATIVE_LIBRARY`.
+Собирайте JAR на каждой целевой ОС и архитектуре, чтобы ресурс classpath был доступен.
+
 ## Загрузка нативной библиотеки
 
 Загрузчик ищет библиотеку в таком порядке:
@@ -53,6 +144,8 @@ Java 24 и новее может требовать флаг JVM `--enable-nativ
 Gradle-задача smoke уже передаёт этот флаг.
 
 ## Использование API
+
+### Java
 
 ```java
 import java.nio.file.Files;
@@ -81,6 +174,37 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     String capabilities = engine.capabilities();
 }
 ```
+
+### Kotlin
+
+Kotlin/JVM вызывает те же классы без отдельной обёртки.
+`AutoCloseable.use` закрывает нативный движок после блока.
+
+```kotlin
+import java.nio.file.Files
+import java.nio.file.Path
+import org.mathwright.LayoutOptions
+import org.mathwright.MathwrightEngine
+import org.mathwright.SvgOptions
+
+fun main() {
+    MathwrightEngine().use { engine ->
+        val font = Files.readAllBytes(Path.of("fonts/latinmodern-math.otf"))
+        val fontId = engine.registerFont("latinmodern", font)
+        engine.setDefaultMathFont(fontId)
+
+        val svg = engine.renderSvg(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            SvgOptions(32.0, 0x000000FF),
+        )
+        println(svg)
+    }
+}
+```
+
+Kotlin не требует объявлять checked-исключения для `MathwrightException`.
+Перехватывайте его явно, когда нужны `code()`, `kind()`, `offset()` или `stage()`.
 
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через `mw_engine_layout`; нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
 Scene держит нативную библиотеку открытой до `close()`, даже если движок закрыт раньше.

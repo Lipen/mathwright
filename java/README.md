@@ -26,7 +26,39 @@ The tests cover version and capabilities, font registration, layout, parse/inspe
 The JAR manifest includes the workspace version and the `Mathwright-ABI-Version` derived from `include/mathwright.h`.
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 
+## Use from Gradle
+
+Build the JAR for the target OS and architecture, then copy `java/build/libs/mathwright-jvm-<version>.jar` into your application's `libs/` directory as `libs/mathwright-jvm.jar`.
+The jar contains the Java API and the native library for the platform that built it.
+Kotlin/JVM applications use the same jar and Java classes directly.
+
+```kotlin
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(files("libs/mathwright-jvm.jar"))
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_22
+    targetCompatibility = JavaVersion.VERSION_22
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_22)
+    }
+}
+```
+
+Add `--enable-native-access=ALL-UNNAMED` to the application `jvmArgs` on JDK 24 and newer.
+To load a native library outside the jar, pass `-Dmathwright.native.library=/path/to/libmathwright_ffi.so` or set `MATHWRIGHT_NATIVE_LIBRARY`.
+
 ## Minimal usage
+
+Java usage:
 
 ```java
 import java.nio.file.Files;
@@ -37,8 +69,35 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     byte[] font = Files.readAllBytes(Path.of("fonts/latinmodern-math.otf"));
     int fontId = engine.registerFont("latinmodern", font);
     engine.setDefaultMathFont(fontId);
-    String svg = engine.renderSvg("\\frac{a+b}{c}");
+    String svg = engine.renderSvg(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new SvgOptions(32.0, 0x000000FF));
     System.out.println(svg);
+}
+```
+
+Kotlin usage:
+
+```kotlin
+import java.nio.file.Files
+import java.nio.file.Path
+import org.mathwright.LayoutOptions
+import org.mathwright.MathwrightEngine
+import org.mathwright.SvgOptions
+
+fun main() {
+    MathwrightEngine().use { engine ->
+        val font = Files.readAllBytes(Path.of("fonts/latinmodern-math.otf"))
+        val fontId = engine.registerFont("latinmodern", font)
+        engine.setDefaultMathFont(fontId)
+        val svg = engine.renderSvg(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            SvgOptions(32.0, 0x000000FF),
+        )
+        println(svg)
+    }
 }
 ```
 

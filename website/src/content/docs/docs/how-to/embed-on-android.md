@@ -48,7 +48,66 @@ cd android && ./gradlew assembleRelease
 cd ../android-demo && ./gradlew assembleDebug
 ```
 
+## Add the AAR to an Android app
+
+Copy the release AAR into your app module's `libs/` directory.
+
+```sh
+mkdir -p app/libs
+cp android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar app/libs/mathwright-android.aar
+```
+
+Add it as a file dependency and keep `minSdk` at 24 or newer.
+
+```kotlin
+android {
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 24
+    }
+}
+
+dependencies {
+    implementation(files("libs/mathwright-android.aar"))
+}
+```
+
+The AAR carries its own manifest and JNI libraries for `arm64-v8a` and `x86_64`.
+Put `latinmodern-math.otf` under `app/src/main/assets/fonts/` and read it with `FontLoader.readAsset`.
+
 ## Use the API
+
+### Kotlin
+
+Kotlin is the primary Android integration path and calls the same Java API in `org.mathwright.android`.
+
+```kotlin
+import android.app.Activity
+import android.graphics.Bitmap
+import android.widget.ImageView
+import org.mathwright.android.BitmapHelper
+import org.mathwright.android.FontLoader
+import org.mathwright.android.LayoutOptions
+import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.RenderOptions
+
+fun renderFormula(activity: Activity, imageView: ImageView) {
+    val font = FontLoader.readAsset(activity.assets, "latinmodern-math.otf")
+    MathwrightEngine().use { engine ->
+        val fontId = engine.registerFont("latinmodern", font)
+        engine.setDefaultMathFont(fontId)
+        val image = engine.renderRgba(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            RenderOptions(32.0, 0x000000FF),
+        )
+        val bitmap: Bitmap = BitmapHelper.toBitmap(image)
+        imageView.setImageBitmap(bitmap)
+    }
+}
+```
+
+### Java
 
 ```java
 import android.graphics.Bitmap;

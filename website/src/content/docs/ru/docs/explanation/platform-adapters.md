@@ -78,7 +78,7 @@ Android, Apple и OpenHarmony приложения линкуют то же Rust
 | Node.js WASM | цель nodejs у `mathwright-wasm` | готово | SVG, PDF, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | Node smoke |
 | Node.js N-API | `@mathwright/core` из `mathwright-node` | готово | SVG, PDF, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | Node smoke, npm staging, проверка потребителем |
 | OpenHarmony | N-API и HAR в `mathwright-ohos` | готово | SVG, PNG, RGBA, команды Canvas, MathML, JSON-разбор, инспекция, измерение и валидация | кросс-сборка, проверка символов, HAR |
-| JVM | Java 22+ FFM поверх C ABI | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Linux x64, macOS arm64, Windows x64 JVM smoke |
+| JVM | Java 22+ FFM поверх C ABI для Java и Kotlin | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Linux x64, macOS arm64, Windows x64 JVM smoke |
 | Apple | Swift-пакет поверх C ABI с XCFramework | готово | SVG, RGBA, команды Canvas, JSON-разбор, инспекция, измерение и валидация | Swift-тесты macOS arm64 и x86_64, сборки iOS устройства и симулятора |
 | Android | JNI поверх C ABI и AAR | готово | SVG, RGBA, команды Canvas, Scene, JSON-разбор, инспекция, измерение и валидация | unit-тесты, проверки AAR, эмуляционный smoke на x86_64 |
 | GPU | Потребитель Scene или команд Canvas | исследование | GPU-холст хоста | сначала прототип |
@@ -121,6 +121,7 @@ C ABI возвращает `mw_status`, адаптеры N-API добавляю�
 ## JVM-хост
 
 JVM-хост живёт в `java/` и рассчитан на Java 22+ с Foreign Function and Memory API поверх C ABI.
+Публичный API состоит из Java-классов, поэтому Kotlin/JVM-приложения используют тот же jar напрямую.
 В нём нет JNI или JNA-моста и runtime-зависимостей; нативная библиотека `mathwright-ffi` упаковывается как ресурс classpath для каждой платформы.
 Загрузчик проверяет `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY`, а затем упакованный ресурс, и при ошибке сообщает все проверенные пути и определённую платформу.
 Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.

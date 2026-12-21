@@ -29,6 +29,7 @@ Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, bu
 
 Build the CLI and render the first formula.
 The CLI bundles Latin Modern Math, so no external font is required.
+Install the binary with `cargo install mathwright-cli --locked` to use `mathwright` outside the repository.
 
 ```sh
 cargo build
@@ -73,6 +74,12 @@ Every formula below is rendered from TeX by Mathwright with the bundled Latin Mo
 ## Use from Rust
 
 The `mathwright` facade re-exports the parser, font provider, layout engine, Scene types and enabled renderers.
+Add it from crates.io with `cargo add mathwright --features raster` or add the dependency to `Cargo.toml`.
+
+```toml
+[dependencies]
+mathwright = { version = "0.3", features = ["svg", "pdf", "raster"] }
+```
 
 ```rust
 use std::sync::Arc;
@@ -126,6 +133,11 @@ See [Publish npm packages](https://lipen.github.io/mathwright/docs/contributing/
 
 The JVM host targets Java 22+ with the Foreign Function and Memory API and loads the native library from `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` or the packaged classpath resource.
 Build the native library with `cargo build --locked -p mathwright-ffi` and package the host with `cd java && ./gradlew jar`.
+Copy `java/build/libs/mathwright-jvm-<version>.jar` into your application as `libs/mathwright-jvm.jar`.
+For Gradle add `implementation(files("libs/mathwright-jvm.jar"))`, target JVM 22, and pass `--enable-native-access=ALL-UNNAMED` to the run task.
+The public surface is plain Java classes and works from Java and Kotlin.
+
+### Java
 
 ```java
 import java.nio.file.Files;
@@ -148,14 +160,39 @@ public final class RenderFormula {
 }
 ```
 
+### Kotlin
+
+```kotlin
+import java.nio.file.Files
+import java.nio.file.Path
+import org.mathwright.LayoutOptions
+import org.mathwright.MathwrightEngine
+import org.mathwright.SvgOptions
+
+fun main() {
+    MathwrightEngine().use { engine ->
+        val font = Files.readAllBytes(Path.of("fonts/latinmodern-math.otf"))
+        val fontId = engine.registerFont("latinmodern", font)
+        engine.setDefaultMathFont(fontId)
+        val svg = engine.renderSvg(
+            "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+            LayoutOptions.DISPLAY,
+            SvgOptions(32.0, 0x000000FF),
+        )
+        println(svg)
+    }
+}
+```
+
 The JVM slice exposes SVG, RGBA, Canvas commands, parsing, inspection, measurement, validation, limits and capabilities.
-See [Embed in JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) for loading rules and API details.
+See [Embed in JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) for Gradle setup, loading rules and API details.
 
 ## Use via C ABI
 
 `mathwright-ffi` builds a static library and shared library with the generated `include/mathwright.h` header.
 C, C++ and other FFI hosts share this boundary, including the Swift, Android and JVM wrappers.
 Build it with `cargo build --release -p mathwright-ffi`.
+Link with `-I include -L target/release -lmathwright_ffi` or use the CMake setup in the C ABI guide.
 
 ```c
 #include <mathwright.h>
@@ -222,6 +259,8 @@ See the host guides for packaging, loading and limits.
 
 ### Apple
 
+Add the extracted package directory as a local Swift package in Xcode or as `.package(path: "../Mathwright")` in `Package.swift`, then add the `Mathwright` product to the target and include `fonts/latinmodern-math.otf` in Copy Bundle Resources.
+
 ```swift
 import Foundation
 import Mathwright
@@ -243,26 +282,39 @@ See [Embed on Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-app
 
 ### Android
 
-```java
-import android.graphics.Bitmap;
-import org.mathwright.android.*;
+For Gradle copy the release AAR as `libs/mathwright-android.aar` and add `implementation(files("libs/mathwright-android.aar"))` to the app module.
 
-byte[] font = FontLoader.readAsset(getAssets(), "latinmodern-math.otf");
-try (MathwrightEngine engine = new MathwrightEngine()) {
-    int fontId = engine.registerFont("latinmodern", font);
-    engine.setDefaultMathFont(fontId);
+```kotlin
+import android.app.Activity
+import android.graphics.Bitmap
+import android.widget.ImageView
+import org.mathwright.android.BitmapHelper
+import org.mathwright.android.FontLoader
+import org.mathwright.android.LayoutOptions
+import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.RenderOptions
 
-    RgbaImage image = engine.renderRgba(
+fun renderFormula(activity: Activity, imageView: ImageView) {
+    val font = FontLoader.readAsset(activity.assets, "latinmodern-math.otf")
+    MathwrightEngine().use { engine ->
+        val fontId = engine.registerFont("latinmodern", font)
+        engine.setDefaultMathFont(fontId)
+        val image = engine.renderRgba(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
-            new RenderOptions(32.0, 0x000000FF));
-    Bitmap bitmap = BitmapHelper.toBitmap(image);
+            RenderOptions(32.0, 0x000000FF),
+        )
+        val bitmap: Bitmap = BitmapHelper.toBitmap(image)
+        imageView.setImageBitmap(bitmap)
+    }
 }
 ```
 
 See [Embed on Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) for the AAR and JNI setup.
 
 ### OpenHarmony
+
+Add `"mathwright-ohos": "file:../libs/mathwright-ohos.har"` to the module `oh-package.json5` and run `ohpm install`.
 
 ```ts
 import { MathwrightEngine } from 'mathwright-ohos';
@@ -285,7 +337,7 @@ See [Embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-
 | Browser | `@mathwright/wasm`, interactive [Playground](https://lipen.github.io/mathwright/playground/) | [Render on the web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
 | Node.js | `@mathwright/core`, `mathwright`, Node WASM build | [Examples](https://lipen.github.io/mathwright/docs/examples/) |
 | C ABI | `include/mathwright.h`, `libmathwright_ffi` | [Embed via C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
-| JVM | Java 22+ FFM host in `java/` | [Embed in JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
+| JVM | Java 22+ FFM host in `java/` for Java and Kotlin | [Embed in JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
 | Apple | Swift package with XCFramework in `apple/` | [Embed on Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
 | Android | JNI host and AAR in `android/` | [Embed on Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) |
 | OpenHarmony | `mathwright-ohos` N-API module and HAR | [Embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |

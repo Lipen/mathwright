@@ -18,6 +18,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Desktop viewer now has System/Light/Dark theme switching with contrast-aware preview math, TeX preset buttons, metric cards, warning details, PNG background presets and independent PNG/PDF ink while SVG stays `currentColor`.
 - README now states that MathML Core is serialized from canonical Math IR while SVG, PDF, PNG and Canvas render Scene, and notes that line breaking remains host-side.
 - Desktop viewer TeX editor now highlights commands, numbers, braces, operators and comments, and the documentation shows the viewer, Playground, cropped viewer components and native Android, Apple and OpenHarmony phone mockups.
+- Integration guides now include Kotlin examples for JVM and Android, Gradle setup for the JVM JAR and Android AAR, Xcode/SwiftPM and SwiftUI setup for Apple, a minimal OpenHarmony ArkTS page with ohpm flow, CMake setup for the C ABI, and install/setup steps for Rust, CLI, browser WASM and Node.js.
 
 ## [0.3.0] - 2026-12-21
 

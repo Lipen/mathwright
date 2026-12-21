@@ -30,6 +30,10 @@ int main(void) {
     if (!engine) return 2;
 
     FILE *file = fopen("fonts/latinmodern-math.otf", "rb");
+    if (!file) {
+        mw_engine_destroy(engine);
+        return 2;
+    }
     fseek(file, 0, SEEK_END);
     long size = ftell(file);
     rewind(file);
@@ -75,6 +79,30 @@ cc -std=gnu11 -I include ffi-tests/main.c \
   -lm -ldl -lpthread -o ffi-smoke
 ./ffi-smoke
 ```
+
+## Добавьте библиотеку в CMake-проект
+
+Цель CMake может подключить `include/mathwright.h` и слинковаться с собранной библиотекой `mathwright_ffi` напрямую.
+
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(math_demo C)
+
+set(MATHWRIGHT_ROOT "/path/to/mathwright")
+add_executable(math_demo main.c)
+target_include_directories(math_demo PRIVATE "${MATHWRIGHT_ROOT}/include")
+
+find_library(MATHWRIGHT_FFI mathwright_ffi HINTS "${MATHWRIGHT_ROOT}/target/release" REQUIRED)
+find_package(Threads REQUIRED)
+target_link_libraries(math_demo PRIVATE ${MATHWRIGHT_FFI} Threads::Threads ${CMAKE_DL_LIBS})
+if(UNIX AND NOT APPLE)
+    target_link_libraries(math_demo PRIVATE m)
+endif()
+set_target_properties(math_demo PROPERTIES BUILD_RPATH "${MATHWRIGHT_ROOT}/target/release")
+```
+
+Настройте и соберите проект командами `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` и `cmake --build build`.
+Для статической линковки добавьте системные библиотеки выше, а macOS использует системные библиотеки через `Threads::Threads` и `CMAKE_DL_LIBS`.
 
 ## Правила памяти
 

@@ -93,6 +93,7 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 ## JVM API
 
 The Java 22+ host lives in `java/` and wraps the C ABI through the Foreign Function and Memory API.
+The public classes are also callable from Kotlin/JVM with the same jar.
 The package is `org.mathwright`; the Gradle JAR includes Java classes, the platform native library, licenses and the host README.
 The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and the classpath resource `org/mathwright/native/<platform>/<library>` in that order.
 

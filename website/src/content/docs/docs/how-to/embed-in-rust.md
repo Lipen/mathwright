@@ -3,6 +3,18 @@ title: "How to embed Mathwright in a Rust application"
 description: "Create one Engine per process or per service worker."
 ---
 
+## Add the dependency
+
+Add the facade crate to `Cargo.toml`.
+The `svg` and `pdf` features are enabled by default, and `raster` adds PNG/RGBA output.
+
+```toml
+[dependencies]
+mathwright = { version = "0.3", features = ["svg", "pdf", "raster"] }
+```
+
+Use an OpenType MATH font such as `fonts/latinmodern-math.otf` from this repository or your application bundle.
+
 ## Register fonts once
 
 Create one `Engine` per process or per service worker.

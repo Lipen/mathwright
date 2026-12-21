@@ -78,7 +78,7 @@ The phone mockups below show how native APIs expose rendered formulas inside pla
 | Node.js WASM | `mathwright-wasm` nodejs target | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke |
 | Node.js N-API | `@mathwright/core` from `mathwright-node` | shipped | SVG, PDF, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | Node smoke, npm staging, consumer verification |
 | OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, Canvas commands, MathML, JSON parse, inspect, measure and validate | cross build, symbol check, HAR |
-| JVM | Java 22+ FFM over C ABI | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | Linux x64, macOS arm64, Windows x64 JVM smoke |
+| JVM | Java 22+ FFM over C ABI for Java and Kotlin clients | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | Linux x64, macOS arm64, Windows x64 JVM smoke |
 | Apple | Swift package over C ABI with XCFramework | shipped | SVG, RGBA, Canvas commands, JSON parse, inspect, measure and validate | macOS arm64 and x86_64 Swift tests, iOS device and simulator builds |
 | Android | JNI over C ABI and AAR | shipped | SVG, RGBA, Canvas commands, Scene, JSON parse, inspect, measure and validate | unit tests, AAR checks, emulator smoke on x86_64 |
 | GPU | Consumer of Scene or Canvas commands | research | Host GPU canvas | prototype first |
@@ -121,6 +121,7 @@ Input parse errors use the `input` diagnostic stage and structured diagnostic re
 ## JVM host
 
 The JVM host lives in `java/` and targets Java 22+ with the Foreign Function and Memory API over the C ABI.
+The public API is plain Java classes, so Kotlin/JVM applications use the same jar directly.
 It has no JNI or JNA bridge and no runtime dependencies; the native `mathwright-ffi` library is packaged as a classpath resource per platform.
 The loader checks `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and then the packaged resource, and reports every searched location and the detected platform on failure.
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.

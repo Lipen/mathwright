@@ -6,6 +6,17 @@ description: "The CLI renders TeX formulas, inspects fonts, checks the golden co
 The CLI renders TeX formulas, inspects fonts, checks the golden corpus and builds visual reports.
 Run commands from the repository root or install the binary and use the same arguments anywhere.
 
+## Install
+
+Install the CLI from crates.io.
+
+```sh
+cargo install mathwright-cli --locked
+```
+
+Then call `mathwright` directly instead of `cargo run -p mathwright-cli --`.
+The examples below use `cargo run` so they also work from a repository checkout.
+
 ## Render one formula to every format
 
 ```sh

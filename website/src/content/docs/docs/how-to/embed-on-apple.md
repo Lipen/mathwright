@@ -60,6 +60,35 @@ The first slice is a local and CI artifact and is not published to the Swift Pac
 
 Add the package directory `apple/` or the extracted `mathwright-apple-<version>/` directory as a local Swift package dependency, then depend on the `Mathwright` product and import `Mathwright`.
 
+### Xcode or SwiftPM setup
+
+Extract `dist/mathwright-apple-<version>.zip`.
+In Xcode choose **File > Add Package Dependencies > Add Local**, select the extracted directory or `apple/`, and add the **Mathwright** product to the app target.
+Add `fonts/latinmodern-math.otf` to the app target's Copy Bundle Resources so `Bundle.main` can load it at runtime.
+
+For a `Package.swift` consumer, name the local package directory `Mathwright` and depend on the product.
+
+```swift
+// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "MathDemo",
+    platforms: [.macOS(.v12), .iOS(.v15)],
+    dependencies: [
+        .package(path: "../Mathwright"),
+    ],
+    targets: [
+        .executableTarget(
+            name: "MathDemo",
+            dependencies: [
+                .product(name: "Mathwright", package: "Mathwright"),
+            ]
+        ),
+    ]
+)
+```
+
 ```swift
 import Foundation
 import Mathwright
@@ -87,6 +116,54 @@ let validated = try engine.validate("\\frac{a+b}{c}", format: "tex")
 let commands = try engine.sceneToCommands("\\frac{a+b}{c}", layout: .displayStyle)
 let capabilities = try engine.capabilities()
 ```
+
+### Show a rendered formula in SwiftUI
+
+`RgbaImage.makeCGImage()` returns a `CGImage` that SwiftUI can display directly.
+
+```swift
+import CoreGraphics
+import SwiftUI
+import Mathwright
+
+struct FormulaView: View {
+    private let image: CGImage?
+
+    init(tex: String) {
+        image = Self.render(tex)
+    }
+
+    var body: some View {
+        if let image {
+            Image(decorative: image, scale: 1.0)
+                .resizable()
+                .scaledToFit()
+        }
+    }
+
+    private static func render(_ tex: String) -> CGImage? {
+        guard let fontURL = Bundle.main.url(forResource: "latinmodern-math", withExtension: "otf") else {
+            return nil
+        }
+        do {
+            let engine = try MathwrightEngine()
+            let fontId = try engine.registerFont(name: "lm-math", url: fontURL)
+            try engine.setDefaultMathFont(fontId)
+            let image = try engine.renderRgba(
+                tex,
+                layout: .displayStyle,
+                options: RgbaOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+            )
+            return try image.makeCGImage()
+        } catch {
+            return nil
+        }
+    }
+}
+```
+
+Use the view from SwiftUI as `FormulaView(tex: "\\frac{a+b}{c}")`.
+The `CGImage` uses straight alpha and can also be wrapped in `UIImage` on iOS or `NSImage` on macOS.
 
 ## Fonts, layout and render helpers
 

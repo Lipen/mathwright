@@ -56,7 +56,25 @@ It is not published to the Swift Package Index or another registry.
 
 ## Use from an app
 
-Add the staged package directory as a local Swift package dependency and import `Mathwright`.
+Extract `dist/mathwright-apple-<version>.zip`.
+In Xcode choose **File > Add Package Dependencies > Add Local**, select the extracted directory or `apple/`, add the `Mathwright` product to the app target and add `fonts/latinmodern-math.otf` to Copy Bundle Resources.
+For a `Package.swift` consumer, put the package in a directory named `Mathwright` and add:
+
+```swift
+dependencies: [
+    .package(path: "../Mathwright"),
+],
+targets: [
+    .target(
+        name: "MathDemo",
+        dependencies: [
+            .product(name: "Mathwright", package: "Mathwright"),
+        ]
+    ),
+]
+```
+
+Import `Mathwright` and render from Swift.
 
 ```swift
 import Foundation
@@ -90,6 +108,9 @@ let capabilities = try engine.capabilities()
 There is no system font fallback for math glyphs, and a missing glyph returns `ErrorCode.missingGlyph`.
 `RgbaImage` stores straight RGBA8 bytes row-major with four bytes per pixel in `R`, `G`, `B`, `A` order and records `RgbaPixelFormat.straightRGBA8` and `RgbaColorSpace.sRGB`. `makeCGImage()` uses CoreGraphics only and does not require UIKit.
 The image uses straight alpha via `CGImageAlphaInfo.last`.
+
+Show the returned image directly in SwiftUI with `Image(decorative: cgImage, scale: 1.0)`.
+The full SwiftUI view example and Xcode resource steps are in the [Apple host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/).
 
 ## Errors, limits, capabilities and threading
 

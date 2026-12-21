@@ -23,6 +23,24 @@ bash ohos-demo/tools/build-ohos.sh
 
 The script builds `arm64-v8a` and `x86_64` libraries, stages the package and zips `dist/mathwright-ohos.har`.
 
+## Add to an app
+
+Add the HAR to the module `oh-package.json5` dependencies and run `ohpm install`.
+
+```json5
+{
+  "dependencies": {
+    "mathwright-ohos": "file:../libs/mathwright-ohos.har"
+  }
+}
+```
+
+```sh
+ohpm install
+```
+
+See the [OpenHarmony host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) for a minimal ArkTS page and the ABI filter.
+
 ## Example
 
 ```ts

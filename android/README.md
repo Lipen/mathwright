@@ -59,7 +59,56 @@ cd android && ./gradlew assembleRelease
 cd ../android-demo && ./gradlew assembleDebug connectedDebugAndroidTest
 ```
 
+## Consume the AAR from Gradle
+
+Copy `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` into your app module's `libs/` directory as `libs/mathwright-android.aar`.
+
+```kotlin
+android {
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 24
+    }
+}
+
+dependencies {
+    implementation(files("libs/mathwright-android.aar"))
+}
+```
+
+Put the OpenType MATH font under `src/main/assets/fonts/` and read it with `FontLoader.readAsset`.
+
 ## Minimal usage
+
+Kotlin:
+
+```kotlin
+import android.app.Activity
+import android.graphics.Bitmap
+import android.widget.ImageView
+import org.mathwright.android.BitmapHelper
+import org.mathwright.android.FontLoader
+import org.mathwright.android.LayoutOptions
+import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.RenderOptions
+
+fun renderFormula(activity: Activity, imageView: ImageView) {
+    val font = FontLoader.readAsset(activity.assets, "latinmodern-math.otf")
+    MathwrightEngine().use { engine ->
+        val fontId = engine.registerFont("latinmodern", font)
+        engine.setDefaultMathFont(fontId)
+        val image = engine.renderRgba(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            RenderOptions(32.0, 0x000000FF),
+        )
+        val bitmap: Bitmap = BitmapHelper.toBitmap(image)
+        imageView.setImageBitmap(bitmap)
+    }
+}
+```
+
+Java:
 
 ```java
 import android.graphics.Bitmap;

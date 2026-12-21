@@ -30,12 +30,110 @@ package/
   libs/x86_64/libmathwright_ohos.so
 ```
 
-Добавьте HAR в зависимости модуля.
+Добавьте HAR в зависимости модуля и выполните `ohpm install` из корня проекта.
 
 ```json5
 {
   "dependencies": {
     "mathwright-ohos": "file:../libs/mathwright-ohos.har"
+  }
+}
+```
+
+```sh
+ohpm install
+```
+
+Для готового продукта исключите prebuilt-библиотеки `armeabi-v7a` в `build-profile.json5`, если продукт поставляет только проверенные ABI.
+
+```json5
+{
+  "app": {
+    "products": [
+      {
+        "name": "default",
+        "compileSdkVersion": "20",
+        "targetSdkVersion": "20",
+        "compatibleSdkVersion": "20",
+        "runtimeOS": "OpenHarmony",
+        "buildOption": {
+          "nativeLib": {
+            "filter": {
+              "excludes": ["**/armeabi-v7a/*.so"]
+            }
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+## Минимальная страница ArkTS
+
+Положите `fonts/latinmodern-math.otf` в `entry/src/main/resources/rawfile/fonts/` и скопируйте эту страницу в `entry/src/main/ets/pages/Index.ets`.
+
+```ts
+import common from '@ohos.app.ability.common';
+import image from '@ohos.multimedia.image';
+import { MathwrightEngine, parseMathwrightError } from 'mathwright-ohos';
+
+interface FormulaPreview {
+  pixels: image.PixelMap;
+  width: number;
+  height: number;
+}
+
+@Entry
+@Component
+struct FormulaPage {
+  @State preview: FormulaPreview | undefined = undefined;
+  @State errorText: string = '';
+  private engine: MathwrightEngine | undefined = undefined;
+
+  async aboutToAppear(): Promise<void> {
+    try {
+      const context = getContext(this) as common.UIAbilityContext;
+      const engine = new MathwrightEngine({ cacheEntries: 256 });
+      const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-math.otf');
+      const fontId = engine.registerFont('lm-math', font);
+      engine.setDefaultMathFont(fontId);
+      const result = engine.renderRgba('\\frac{a+b}{c}', { display: true }, vp2px(28));
+      const pixels = await image.createPixelMap(result.data.buffer as ArrayBuffer, {
+        size: { width: result.width, height: result.height },
+        pixelFormat: image.PixelMapPixelFormat.RGBA_8888,
+        alphaType: image.AlphaType.UNPREMUL,
+        editable: false,
+      });
+      this.engine = engine;
+      this.preview = { pixels, width: result.width, height: result.height };
+    } catch (error) {
+      this.errorText = parseMathwrightError(error as Error).message;
+    }
+  }
+
+  aboutToDisappear(): void {
+    this.engine?.dispose();
+    this.engine = undefined;
+  }
+
+  build() {
+    Column({ space: 12 }) {
+      if (this.preview !== undefined) {
+        Image(this.preview.pixels)
+          .width(px2vp(this.preview.width))
+          .height(px2vp(this.preview.height))
+          .objectFit(ImageFit.None)
+      }
+      if (this.errorText.length > 0) {
+        Text(this.errorText)
+          .fontSize(13)
+          .fontColor('#B42318')
+      }
+    }
+    .padding(24)
+    .width('100%')
+    .height('100%')
   }
 }
 ```

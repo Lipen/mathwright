@@ -93,6 +93,7 @@ MCP-хост общается по JSON-RPC через stdio, предостав
 ## JVM API
 
 Java 22+ хост живёт в `java/` и оборачивает C ABI через Foreign Function and Memory API.
+Публичные классы также вызываются из Kotlin/JVM с тем же jar.
 Пакет называется `org.mathwright`; Gradle JAR включает Java-классы, платформенную нативную библиотеку, лицензии и README хоста.
 Загрузчик выбирает `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` и ресурс classpath `org/mathwright/native/<platform>/<library>` в этом порядке.
 
