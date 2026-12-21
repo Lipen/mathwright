@@ -5,15 +5,15 @@ expression: scene_json
 {
   "version": 2,
   "width": 2.5165555555555557,
-  "ascent": 0.7200000000000001,
-  "descent": 0.7200000000000001,
+  "ascent": 0.9700000000000001,
+  "descent": 0.4700000000000001,
   "items": [
     {
       "Glyph": {
         "font": 0,
         "glyph": 1319,
         "x": 0.04600000000000026,
-        "y": 0.2780000000000001,
+        "y": 0.528,
         "size": 1.0,
         "color": null
       }
@@ -23,7 +23,7 @@ expression: scene_json
         "font": 0,
         "glyph": 30,
         "x": 0.895777777777778,
-        "y": 0.2780000000000001,
+        "y": 0.528,
         "size": 1.0,
         "color": null
       }
@@ -33,7 +33,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1320,
         "x": 1.9515555555555557,
-        "y": 0.2780000000000001,
+        "y": 0.528,
         "size": 1.0,
         "color": null
       }
@@ -43,7 +43,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1321,
         "x": -0.008999999999999897,
-        "y": -0.7090000000000001,
+        "y": -0.459,
         "size": 1.0,
         "color": null
       }
@@ -53,7 +53,7 @@ expression: scene_json
         "font": 0,
         "glyph": 30,
         "x": 0.7357777777777779,
-        "y": -0.7090000000000001,
+        "y": -0.459,
         "size": 1.0,
         "color": null
       }
@@ -63,7 +63,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1318,
         "x": 1.7915555555555556,
-        "y": -0.7090000000000001,
+        "y": -0.459,
         "size": 1.0,
         "color": null
       }

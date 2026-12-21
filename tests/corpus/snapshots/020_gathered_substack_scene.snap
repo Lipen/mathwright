@@ -5,15 +5,15 @@ expression: scene_json
 {
   "version": 2,
   "width": 3.7094444444444443,
-  "ascent": 1.1455,
-  "descent": 1.1455,
+  "ascent": 1.3955,
+  "descent": 0.8955,
   "items": [
     {
       "Glyph": {
         "font": 0,
         "glyph": 1296,
         "x": -0.013000000000000123,
-        "y": 0.253,
+        "y": 0.5030000000000001,
         "size": 1.0,
         "color": null
       }
@@ -23,7 +23,7 @@ expression: scene_json
         "font": 0,
         "glyph": 12,
         "x": 0.7382222222222221,
-        "y": 0.253,
+        "y": 0.5030000000000001,
         "size": 1.0,
         "color": null
       }
@@ -33,7 +33,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1297,
         "x": 1.7384444444444445,
-        "y": 0.253,
+        "y": 0.5030000000000001,
         "size": 1.0,
         "color": null
       }
@@ -43,7 +43,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1298,
         "x": -0.016000000000000014,
-        "y": -0.864,
+        "y": -0.6139999999999999,
         "size": 1.0,
         "color": null
       }
@@ -53,7 +53,7 @@ expression: scene_json
         "font": 0,
         "glyph": 12,
         "x": 0.6392222222222221,
-        "y": -0.864,
+        "y": -0.6139999999999999,
         "size": 1.0,
         "color": null
       }
@@ -63,7 +63,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1299,
         "x": 1.6394444444444445,
-        "y": -0.864,
+        "y": -0.6139999999999999,
         "size": 1.0,
         "color": null
       }
@@ -73,7 +73,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1296,
         "x": 3.1759444444444442,
-        "y": 0.7035,
+        "y": 0.9535,
         "size": 1.0,
         "color": null
       }
@@ -83,7 +83,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1297,
         "x": 3.2139444444444445,
-        "y": -0.3415,
+        "y": -0.09150000000000003,
         "size": 1.0,
         "color": null
       }
@@ -93,7 +93,7 @@ expression: scene_json
         "font": 0,
         "glyph": 1298,
         "x": 3.2094444444444443,
-        "y": -1.1345,
+        "y": -0.8845000000000001,
         "size": 1.0,
         "color": null
       }

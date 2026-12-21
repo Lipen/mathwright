@@ -1,6 +1,6 @@
 //! Grid and environment layout: matrices, arrays, cases, aligned, gathered and substack.
 
-use mathwright_font::MathwrightError;
+use mathwright_font::{MathConstant, MathwrightError};
 
 use super::{BuildCtx, Layout, stroke_item};
 use crate::ir::{Align, EnvKind, Expr};
@@ -111,8 +111,10 @@ impl Layout<'_> {
             + row_gap * (rows.len() as f64 - 1.0).max(0.0);
         let total_width: f64 =
             widths.iter().sum::<f64>() + column_gap * (columns as f64 - 1.0).max(0.0);
-        let ascent = total_height / 2.0;
-        let descent = total_height - ascent;
+        let axis = self.constant(MathConstant::AxisHeight, size, 0.25);
+        let ascent = total_height / 2.0 + axis;
+        let bottom = ascent - total_height;
+        let descent = (-bottom).max(0.0);
         let mut items = Vec::new();
         let mut ink_left: Option<f64> = None;
         let mut ink_right: Option<f64> = None;
@@ -159,7 +161,7 @@ impl Layout<'_> {
                     * (columns_before as f64 - if columns_before == 0 { 0.0 } else { 0.5 });
             let line_x = line_x.min(total_width);
             items.push(stroke_item(
-                vec![PathCmd::M(line_x, -descent), PathCmd::L(line_x, ascent)],
+                vec![PathCmd::M(line_x, bottom), PathCmd::L(line_x, ascent)],
                 0.04 * size,
                 color,
             ));

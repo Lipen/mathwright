@@ -21,6 +21,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Redesigned README EN/RU with custom light and dark hero and pipeline illustrations, a quick-start render preview and Rust SVG example, a rendered formula gallery with inline TeX sources and Playground links, inline Playground showcase, host matrix, product-focused feature cards, an input format table, a compact single-column comparison, clear scope and documentation sections, and aligned Playground documentation cards with all six input formats.
 - README and crate README images now use repository-relative paths for local previews and GitHub, while crate and npm publication steps rewrite them to absolute site URLs before packaging.
 
+### Fixed
+
+- Grid environments such as `cases`, matrices, arrays, aligned and gathered blocks now center on the font math axis, aligning `f(x) =` and other surrounding expressions with the brace or delimiter.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

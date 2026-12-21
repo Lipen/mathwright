@@ -27,7 +27,7 @@ use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 
 /// Version of the visual layout rules, bumped on any visible layout change.
-pub const LAYOUT_VERSION: u32 = 5;
+pub const LAYOUT_VERSION: u32 = 6;
 
 /// Output of a layout pass.
 #[derive(Clone, Debug, PartialEq)]

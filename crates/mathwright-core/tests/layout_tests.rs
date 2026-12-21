@@ -7,7 +7,7 @@ use mathwright_core::{
     Engine, InputFormat, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant,
     MathwrightError, NodeKind, layout_ir, to_math_ml_document,
 };
-use mathwright_font::{FontData, MathFontProvider, MathStyle};
+use mathwright_font::{FontData, MathConstant, MathFontProvider, MathStyle};
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
 
 fn engine_with_font(name: &str, file: &str) -> Engine {
@@ -480,6 +480,29 @@ fn matrices_cases_and_aligned_layout() {
     .scene;
     assert!(array.width > 1.5, "array width = {}", array.width);
     assert!(array.ascent + array.descent > 1.0);
+}
+
+#[test]
+fn cases_and_matrices_center_on_the_math_axis() {
+    for engine in [engine_with_lm(), engine_with_stix()] {
+        let axis = engine
+            .fonts()
+            .default_math()
+            .expect("default math font")
+            .constant(MathConstant::AxisHeight);
+        for tex in [
+            r"f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}",
+            r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
+            r"\begin{cases} 1 & x=0 \\ 0 & x \ne 0 \end{cases}",
+        ] {
+            let scene = layout(&engine, tex).scene;
+            let center = (scene.ascent - scene.descent) / 2.0;
+            assert!(
+                (center - axis).abs() < 1e-9,
+                "{tex:?}: vertical center {center} != math axis {axis}"
+            );
+        }
+    }
 }
 
 #[test]
