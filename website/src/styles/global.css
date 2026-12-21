@@ -777,20 +777,13 @@ svg {
 }
 
 .mw-specimen:hover,
-.mw-specimen:focus-visible,
-.mw-specimen.is-active {
+.mw-specimen:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 }
 
-.mw-specimen.is-active {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.1);
-}
-
 .mw-specimen__stage {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -800,33 +793,6 @@ svg {
   border-bottom: 1px solid var(--border);
   background: var(--panel-2);
   color: var(--ink);
-}
-
-.mw-specimen__stage::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--accent);
-  content: "";
-  transform: scaleX(0);
-  transform-origin: left center;
-  opacity: 0;
-}
-
-.mw-specimen.is-active .mw-specimen__stage::after {
-  opacity: 1;
-  animation: mw-specimen-progress 3600ms linear both;
-}
-
-.mw-specimens.is-paused .mw-specimen.is-active .mw-specimen__stage::after {
-  animation-play-state: paused;
-}
-
-@keyframes mw-specimen-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
 }
 
 @supports (animation-timeline: view()) {

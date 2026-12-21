@@ -11,6 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Landing pipeline detail diagrams now show the full process at once without looping internal animations, and the quick-start code block no longer shows a blinking cursor.
 - Landing page `Runs everywhere` now uses a balanced four-column icon card grid with a category legend and per-group accent tones instead of uneven platform columns.
+- Landing examples now stay static without automatic spotlight cycling or progress bars, while hover and focus states remain.
 
 ## [0.3.0] - 2026-12-21
 

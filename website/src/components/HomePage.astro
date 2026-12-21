@@ -178,7 +178,7 @@ const copy = ru
         },
       ],
       specimensTitle: "Результат работы движка.",
-      specimensLead: "Шесть примеров из корпуса встроены прямо в страницу: они переключаются сами и открываются в Playground по клику.",
+      specimensLead: "Шесть примеров из корпуса встроены прямо в страницу и открываются в Playground по клику.",
       specimens: [
         {
           title: "Дробь и корень",
@@ -393,7 +393,7 @@ const copy = ru
         },
       ],
       specimensTitle: "Rendered by the engine.",
-      specimensLead: "Six repository examples live inline, cycle through a quiet spotlight and open in the Playground on click.",
+      specimensLead: "Six repository examples live inline and open in the Playground on click.",
       specimens: [
         {
           title: "Fraction and radical",
@@ -620,16 +620,9 @@ const specimenHref = (source: string) =>
           <p class="mw-section__lead">{copy.specimensLead}</p>
         </div>
       </div>
-      <div class="mw-specimens" data-specimen-gallery>
+      <div class="mw-specimens">
         {copy.specimens.map((item, index) => (
-          <a
-            class:list={["mw-specimen", { "is-active": index === 0 }]}
-            href={specimenHref(item.source)}
-            aria-label={item.title}
-            data-specimen={index}
-            data-reveal
-            style={`--reveal-delay: ${index * 60}ms`}
-          >
+          <a class="mw-specimen" href={specimenHref(item.source)} aria-label={item.title}>
             <div class="mw-specimen__stage mw-formula-render" set:html={specimenSvgs[index]}></div>
             <div class="mw-specimen__body">
               <h3>{item.title}</h3>
@@ -830,68 +823,4 @@ const specimenHref = (source: string) =>
 
     updateLink();
   }
-</script>
-
-<script>
-  const SPECIMEN_INTERVAL = 3600;
-  document.querySelectorAll<HTMLElement>("[data-specimen-gallery]").forEach((gallery) => {
-    if (gallery.dataset.bound === "1") return;
-    gallery.dataset.bound = "1";
-    const cards = Array.from(gallery.querySelectorAll<HTMLElement>("[data-specimen]"));
-    if (!cards.length) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let active = Math.max(0, cards.findIndex((card) => card.classList.contains("is-active")));
-    let hovering = false;
-    let focusWithin = false;
-    let timer = 0;
-
-    const render = (index: number) => {
-      active = (index + cards.length) % cards.length;
-      cards.forEach((card, cardIndex) => {
-        card.classList.toggle("is-active", cardIndex === active);
-      });
-    };
-    const canAutoPlay = () => !hovering && !focusWithin && !reducedMotion.matches && !document.hidden;
-    const syncPlayback = () => {
-      if (timer) window.clearInterval(timer);
-      timer = 0;
-      const allowed = canAutoPlay();
-      gallery.classList.toggle("is-paused", !allowed);
-      if (!allowed) return;
-      timer = window.setInterval(() => {
-        if (canAutoPlay()) render(active + 1);
-      }, SPECIMEN_INTERVAL);
-    };
-
-    gallery.addEventListener("pointerenter", (event) => {
-      if (event.pointerType === "touch") return;
-      hovering = true;
-      syncPlayback();
-    });
-    gallery.addEventListener("pointerleave", (event) => {
-      if (event.pointerType === "touch") return;
-      hovering = false;
-      syncPlayback();
-    });
-    cards.forEach((card, index) => {
-      card.addEventListener("pointerenter", (event) => {
-        if (event.pointerType === "touch") return;
-        hovering = true;
-        render(index);
-        syncPlayback();
-      });
-      card.addEventListener("focus", () => {
-        focusWithin = true;
-        render(index);
-        syncPlayback();
-      });
-      card.addEventListener("blur", () => {
-        focusWithin = false;
-        syncPlayback();
-      });
-    });
-    document.addEventListener("visibilitychange", syncPlayback);
-    reducedMotion.addEventListener("change", syncPlayback);
-    syncPlayback();
-  });
 </script>

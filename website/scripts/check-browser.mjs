@@ -153,12 +153,12 @@ try {
       platformHrefs: Array.from(document.querySelectorAll("#platforms .mw-platform")).map((a) => a.getAttribute("href")),
       sectionOrder: Array.from(document.querySelectorAll("main > section[id]")).map((section) => section.id),
       heroFormats: Array.from(document.querySelectorAll(".mw-format-switch button")).map((button) => button.textContent?.trim()),
-      specimens: document.querySelectorAll("[data-specimen-gallery] [data-specimen]").length,
-      activeSpecimens: document.querySelectorAll("[data-specimen-gallery] .mw-specimen.is-active").length,
+      specimens: document.querySelectorAll("#specimens .mw-specimen").length,
+      specimenSpotlights: document.querySelectorAll("#specimens .mw-specimen.is-active").length,
     }));
     assert.equal(header.brand, "Mathwright");
     assert.equal(header.specimens, 6, "specimen gallery should show six examples");
-    assert.equal(header.activeSpecimens, 1, "specimen spotlight should start on one card");
+    assert.equal(header.specimenSpotlights, 0, "specimen gallery must not run an automatic spotlight");
     assert.deepEqual(header.heroFormats, ["TeX", "Typst"]);
     assert.deepEqual(header.nav, ["Home", "Docs", "Examples", "Playground"]);
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
