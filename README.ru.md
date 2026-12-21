@@ -2,7 +2,7 @@
 
 [English](README.md) | **Русский**
 
-[![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml) [![crates.io](https://img.shields.io/crates/v/mathwright.svg)](https://crates.io/crates/mathwright) [![npm mathwright](https://img.shields.io/npm/v/mathwright.svg)](https://www.npmjs.com/package/mathwright) [![npm @mathwright/core](https://img.shields.io/npm/v/%40mathwright%2Fcore.svg)](https://www.npmjs.com/package/@mathwright/core) [![docs.rs](https://img.shields.io/docsrs/mathwright)](https://docs.rs/mathwright) [![docs](https://img.shields.io/badge/docs-online-2f81f7)](https://lipen.github.io/mathwright/ru/docs/) [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT) [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
+[![CI](https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Lipen/mathwright/actions/workflows/ci.yml) [![site](https://img.shields.io/badge/site-GitHub%20Pages-2f81f7)](https://lipen.github.io/mathwright/ru/) [![docs.rs](https://img.shields.io/docsrs/mathwright)](https://docs.rs/mathwright) [![license](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1)](LICENSE-MIT) [![crates.io](https://img.shields.io/crates/v/mathwright.svg)](https://crates.io/crates/mathwright) [![npm](https://img.shields.io/npm/v/%40mathwright%2Fcore.svg)](https://www.npmjs.com/package/@mathwright/core) [![MSRV](https://img.shields.io/badge/MSRV-1.88-orange)](Cargo.toml)
 
 **Движок на Rust для детерминированной вёрстки математики.**
 
