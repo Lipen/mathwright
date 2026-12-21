@@ -20,7 +20,7 @@ fi
 VERSION="$version" perl -0pi -e 's/(\[workspace\.package\]\nversion = ")[^"]+(")/${1}$ENV{VERSION}$2/' Cargo.toml
 VERSION="$version" perl -0pi -e 's/(mathwright(?:-[a-z]+)?\s*=\s*\{[^}\n]*\bversion\s*=\s*")[^"]+(")/${1}$ENV{VERSION}$2/g' Cargo.toml crates/*/Cargo.toml
 VERSION="$version" perl -pi -e 's/in active [0-9]+\.[0-9]+\.[0-9]+ development/in active $ENV{VERSION} development/' README.md
-VERSION="$version" perl -pi -e 's/версии [0-9]+\.[0-9]+\.[0-9]+\./версии $ENV{VERSION}./' README.ru.md
+VERSION="$version" perl -pi -e 's/текущая версия [0-9]+\.[0-9]+\.[0-9]+\./текущая версия $ENV{VERSION}./' README.ru.md
 VERSION="$version" perl -0pi -e 's/(\[package\]\nname = "mathwright-fuzz"\nversion = ")[^"]+(")/${1}$ENV{VERSION}$2/' fuzz/Cargo.toml
 IFS=. read -r major minor patch <<< "$version"
 version_code=$((10#$major * 1000000000 + 10#$minor * 1000000 + 10#$patch * 1000))
