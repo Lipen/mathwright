@@ -25,7 +25,8 @@
 </div>
 
 Deterministic math typesetting in Rust.
-Six input formats -> canonical Math IR -> OpenType `MATH` layout -> one `Scene` -> SVG, PDF, PNG, Canvas and accessible MathML.
+Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, lowers it to one canonical Math IR, and lays it out with the font's OpenType `MATH` tables.
+The result is one deterministic `Scene` for SVG, PDF, PNG, Canvas and accessible MathML.
 
 <p align="center">
 <a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#extensions">Extensions</a> · <a href="#comparison">Comparison</a> · <a href="#boundaries">Boundaries</a>

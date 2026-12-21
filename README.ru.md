@@ -25,7 +25,8 @@
 </div>
 
 Детерминированная вёрстка математики на Rust.
-Шесть входных форматов -> канонический Math IR -> вёрстка по OpenType `MATH` -> одна `Scene` -> SVG, PDF, PNG, Canvas и доступный MathML.
+Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML или AST JSON, сводит формулу в канонический Math IR и верстает по таблицам OpenType `MATH` выбранного шрифта.
+На выходе получается одна детерминированная `Scene` для SVG, PDF, PNG, Canvas и доступного MathML.
 
 <p align="center">
 <a href="#почему-mathwright">Почему</a> · <a href="#конвейер">Конвейер</a> · <a href="#быстрый-старт">Быстрый старт</a> · <a href="#playground">Playground</a> · <a href="#галерея">Галерея</a> · <a href="#встраивание">Встраивание</a> · <a href="#расширения">Расширения</a> · <a href="#сравнение">Сравнение</a> · <a href="#границы">Границы</a>
