@@ -55,8 +55,8 @@ wait_visible() {
   name="$1"
   url="$(tarball_url "$name")"
   try=1
-  limit="${VERIFY_WAIT_ATTEMPTS:-30}"
-  pause="${VERIFY_WAIT_SECONDS:-5}"
+  limit="${VERIFY_WAIT_ATTEMPTS:-90}"
+  pause="${VERIFY_WAIT_SECONDS:-10}"
   while [ "$try" -le "$limit" ]; do
     if "$probe" npm "$name" "$version" >/dev/null 2>&1 && curl -fsSIL --max-time 10 "$url" >/dev/null 2>&1; then
       return 0

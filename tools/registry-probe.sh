@@ -1,6 +1,6 @@
 #!/bin/sh
-# Ask the npm registry whether a package version is served.
-# Reads the version document directly, never the CDN-cached packument or npm view.
+# Ask the npm registry whether a package version is fully served.
+# Reads the version document directly and checks that its tarball URL is reachable.
 #
 #   registry-probe.sh npm <name> <version> [attempts [interval]]
 #
@@ -30,7 +30,22 @@ encoded="$(printf '%s' "$name" | sed 's|/|%2F|g')"
 url="https://registry.npmjs.org/$encoded/$version"
 
 visible() {
-  curl -fsS --max-time 15 -A 'mathwright-release' "$url" >/dev/null 2>&1
+  local document tarball
+  document=$(curl -fsS --max-time 15 -A 'mathwright-release' "$url" 2>/dev/null) || return 1
+  tarball=$(printf '%s' "$document" | node -e '
+    let input = "";
+    process.stdin.on("data", (chunk) => { input += chunk; });
+    process.stdin.on("end", () => {
+      try {
+        const parsed = JSON.parse(input);
+        process.stdout.write(String(parsed?.dist?.tarball ?? ""));
+      } catch {
+        process.exit(1);
+      }
+    });
+  ' 2>/dev/null) || return 1
+  [ -n "$tarball" ] || return 1
+  curl -fsS --max-time 15 -A 'mathwright-release' -I "$tarball" >/dev/null 2>&1
 }
 
 attempt=1
