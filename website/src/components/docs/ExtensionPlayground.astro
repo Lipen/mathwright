@@ -1,0 +1,238 @@
+---
+interface Props {
+  locale?: "en" | "ru";
+}
+
+const { locale = "en" } = Astro.props;
+const ru = locale === "ru";
+const baseRaw = import.meta.env.BASE_URL;
+const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+const playgroundHref = `${base}${ru ? "ru/" : ""}playground/`;
+const copy = ru
+  ? {
+      label: "Попробуйте расширения прямо здесь",
+      presetsLabel: "Примеры расширений",
+      run: "Отрисовать",
+      loading: "Загружаю движок…",
+      ready: "Отрисовано тем же WASM-движком, что и Playground",
+      error: "Ошибка",
+      input: "Исходная формула",
+      open: "Открыть полный Playground",
+    }
+  : {
+      label: "Try extensions right here",
+      presetsLabel: "Extension examples",
+      run: "Render",
+      loading: "Loading engine…",
+      ready: "Rendered by the same WASM engine as Playground",
+      error: "Error",
+      input: "Formula source",
+      open: "Open the full Playground",
+    };
+const presets = [
+  { label: "relation", format: "tex", source: "a \\coloneqq b + c" },
+  { label: "mathclap", format: "tex", source: "\\sum_{i=1}^{n} \\mathclap{i}" },
+  { label: "xrightarrow", format: "tex", source: "f \\xrightarrow[n\\to\\infty]{} g" },
+  { label: "binom · TeX", format: "tex", source: "\\binom{n}{k} = \\frac{n!}{k!(n-k)!}" },
+  { label: "binom · Typst", format: "typst-math", source: "binom(a, b)" },
+];
+---
+
+<div
+  class="mw-editor mw-ext-demo"
+  data-ext-demo
+  data-base={base}
+  data-format="tex"
+  data-playground={playgroundHref}
+  data-status-loading={copy.loading}
+  data-status-ready={copy.ready}
+  data-status-error={copy.error}
+>
+  <div class="mw-editor__bar">
+    <span class="mw-editor__label"><span class="mw-dot" aria-hidden="true"></span>{copy.label}</span>
+    <div class="mw-ext-demo__presets" role="group" aria-label={copy.presetsLabel}>
+      {
+        presets.map((preset, index) => (
+          <button
+            type="button"
+            class="mw-ext-demo__preset"
+            data-ext-preset={index}
+            data-source={preset.source}
+            data-preset-format={preset.format}
+            aria-pressed={index === 0 ? "true" : "false"}
+          >
+            <code>{preset.label}</code>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <div class="mw-editor__stage mw-formula-render" data-ext-render aria-live="polite">
+    <span class="mw-ext-demo__placeholder">{copy.loading}</span>
+  </div>
+  <div class="mw-editor__input">
+    <div class="mw-editor__field">
+      <textarea
+        id="ext-demo-source"
+        data-ext-source
+        rows="2"
+        spellcheck="false"
+        autocomplete="off"
+        aria-label={copy.input}>{presets[0].source}</textarea>
+    </div>
+    <button class="mw-btn mw-btn--primary mw-editor__run" type="button" data-ext-run>{copy.run}</button>
+  </div>
+  <div class="mw-editor__foot">
+    <span class="mw-editor__status" data-ext-status data-state="loading" aria-live="polite">{copy.loading}</span>
+    <a class="mw-editor__link" data-ext-link href={playgroundHref}>{copy.open}</a>
+  </div>
+</div>
+
+<script>
+  interface ExtensionEngine {
+    renderSvg(source: string, options: { display: boolean; format: string }, pxPerEm: number): string;
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-ext-demo]").forEach((root) => {
+    if (root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
+    const base = root.dataset.base ?? "/";
+    const input = root.querySelector<HTMLTextAreaElement>("[data-ext-source]");
+    const render = root.querySelector<HTMLElement>("[data-ext-render]");
+    const status = root.querySelector<HTMLElement>("[data-ext-status]");
+    const run = root.querySelector<HTMLButtonElement>("[data-ext-run]");
+    const link = root.querySelector<HTMLAnchorElement>("[data-ext-link]");
+    const presets = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ext-preset]"));
+    const loadingLabel = root.dataset.statusLoading ?? "Loading engine…";
+    const readyLabel = root.dataset.statusReady ?? "Rendered";
+    const errorLabel = root.dataset.statusError ?? "Error";
+    let format = root.dataset.format ?? "tex";
+    let engine: ExtensionEngine | null = null;
+    let enginePromise: Promise<ExtensionEngine> | null = null;
+    let timer = 0;
+    let sequence = 0;
+
+    const setStatus = (message: string, state: string) => {
+      if (!status) return;
+      status.textContent = message;
+      status.dataset.state = state;
+    };
+
+    const updateLink = () => {
+      if (!link || !input) return;
+      const params = new URLSearchParams({ format, source: input.value });
+      link.href = `${root.dataset.playground ?? base}?${params.toString()}`;
+    };
+
+    const getEngine = (): Promise<ExtensionEngine> => {
+      if (engine) return Promise.resolve(engine);
+      if (!enginePromise) {
+        enginePromise = (async () => {
+          const module = await import(/* @vite-ignore */ `${base}playground/pkg/mathwright_wasm.js`);
+          await module.default();
+          const instance = new module.MathwrightEngine() as ExtensionEngine & {
+            registerFont(name: string, data: Uint8Array): number;
+            setDefaultMathFont(id: number): void;
+          };
+          const response = await fetch(`${base}playground/fonts/latinmodern-math.otf`);
+          if (!response.ok) throw new Error(`cannot load font: HTTP ${response.status}`);
+          const fontId = instance.registerFont("lm-math", new Uint8Array(await response.arrayBuffer()));
+          instance.setDefaultMathFont(fontId);
+          engine = instance;
+          return instance;
+        })().catch((error: unknown) => {
+          enginePromise = null;
+          throw error;
+        });
+      }
+      return enginePromise;
+    };
+
+    const renderNow = async () => {
+      if (!input || !render) return;
+      const source = input.value.trim();
+      if (!source) return;
+      const current = ++sequence;
+      setStatus(loadingLabel, "loading");
+      try {
+        const instance = await getEngine();
+        if (current !== sequence) return;
+        render.innerHTML = instance.renderSvg(source, { display: true, format }, 28);
+        setStatus(readyLabel, "ready");
+      } catch (error: unknown) {
+        if (current !== sequence) return;
+        const message = error instanceof Error ? error.message : String(error);
+        setStatus(`${errorLabel}: ${message}`, "error");
+      }
+    };
+
+    const selectPreset = (button: HTMLButtonElement) => {
+      if (!input) return;
+      format = button.dataset.presetFormat ?? "tex";
+      input.value = button.dataset.source ?? "";
+      presets.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+      updateLink();
+      void renderNow();
+    };
+
+    presets.forEach((button) => button.addEventListener("click", () => selectPreset(button)));
+    input?.addEventListener("input", () => {
+      updateLink();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void renderNow(), 240);
+    });
+    run?.addEventListener("click", () => void renderNow());
+    updateLink();
+    void renderNow();
+  });
+</script>
+
+<style>
+  .mw-ext-demo {
+    margin: 1.5rem 0 1.8rem;
+  }
+
+  .mw-ext-demo__presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .mw-ext-demo__preset {
+    min-height: 30px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel-2);
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+
+  .mw-ext-demo__preset code {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .mw-ext-demo__preset[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .mw-ext-demo .mw-editor__stage {
+    min-height: 210px;
+  }
+
+  .mw-ext-demo__placeholder {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+</style>

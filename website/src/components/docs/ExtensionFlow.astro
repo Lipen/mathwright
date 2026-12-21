@@ -1,0 +1,265 @@
+---
+interface Props {
+  locale?: "en" | "ru";
+}
+
+const { locale = "en" } = Astro.props;
+const ru = locale === "ru";
+const copy = ru
+  ? {
+      label: "Как формула проходит через слои расширений",
+      steps: [
+        {
+          num: "01",
+          kicker: "Синтаксис",
+          title: "Знакомая запись",
+          body: "Вы пишете формулу в TeX, Typst math, MathML или AST JSON. Авторский синтаксис остаётся на периферии.",
+          chips: ["\\coloneqq", "binom(a, b)", "MathML", "AST JSON"],
+        },
+        {
+          num: "02",
+          kicker: "Frontend binding",
+          title: "Привязка к смыслу",
+          body: "Пакет говорит, какой синтаксис какому core target соответствует. Это тонкий адаптер, а не второй движок.",
+          chips: ["Symbol", "Template", "Lap", "StretchyArrow"],
+        },
+        {
+          num: "03",
+          kicker: "Core extension",
+          title: "Общая возможность",
+          body: "Ядро получает Math IR-узел, layout-примитив или семантическую мета-возможность без привязки к TeX.",
+          chips: ["Math IR", "Layout", "Semantics", "Scene"],
+        },
+      ],
+      branches: [
+        {
+          tag: "По умолчанию",
+          title: "Встроенные адаптеры",
+          body: "amsmath и mathtools уже включены. Знакомые формулы работают без установки пакетов и преамбулы.",
+        },
+        {
+          tag: "Данные",
+          title: "Декларативные packs",
+          body: "Символы, шаблоны и bindings без исполняемого кода. Их можно передать в память на WASM, мобильном и серверном хосте.",
+        },
+        {
+          tag: "Код",
+          title: "Нативные плагины",
+          body: "Доверенный статический Rust-код для новых layout-примитивов. Dynamic ABI отложен до реальной внешней экосистемы.",
+        },
+      ],
+    }
+  : {
+      label: "How a formula travels through extension layers",
+      steps: [
+        {
+          num: "01",
+          kicker: "Syntax",
+          title: "Familiar notation",
+          body: "You write a formula in TeX, Typst math, MathML or AST JSON. Author syntax stays at the edge.",
+          chips: ["\\coloneqq", "binom(a, b)", "MathML", "AST JSON"],
+        },
+        {
+          num: "02",
+          kicker: "Frontend binding",
+          title: "Map to meaning",
+          body: "A pack says which syntax maps to which core target. This is a thin adapter, not a second engine.",
+          chips: ["Symbol", "Template", "Lap", "StretchyArrow"],
+        },
+        {
+          num: "03",
+          kicker: "Core extension",
+          title: "Shared capability",
+          body: "The core receives a Math IR node, a layout primitive or semantic metadata without TeX-specific rules.",
+          chips: ["Math IR", "Layout", "Semantics", "Scene"],
+        },
+      ],
+      branches: [
+        {
+          tag: "Default",
+          title: "Built-in adapters",
+          body: "amsmath and mathtools ship enabled. Familiar formulas work without package installation or a preamble.",
+        },
+        {
+          tag: "Data",
+          title: "Declarative packs",
+          body: "Symbols, templates and bindings without executable code. Hosts can pass them in memory on WASM, mobile and servers.",
+        },
+        {
+          tag: "Code",
+          title: "Native plugins",
+          body: "Trusted static Rust code for new layout primitives. Dynamic ABI waits for a real external ecosystem.",
+        },
+      ],
+    };
+---
+
+<div class="mw-ext-flow" role="group" aria-label={copy.label} data-ext-flow>
+  <div class="mw-ext-flow__lane">
+    {
+      copy.steps.map((step, index) => (
+        <>
+          <article class="mw-ext-flow__step">
+            <div class="mw-ext-flow__head">
+              <span class="mw-ext-flow__num">{step.num}</span>
+              <span class="mw-ext-flow__kicker">{step.kicker}</span>
+            </div>
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+            <div class="mw-ext-flow__chips">
+              {step.chips.map((chip) => <code>{chip}</code>)}
+            </div>
+          </article>
+          {index < copy.steps.length - 1 && <span class="mw-ext-flow__arrow" aria-hidden="true">→</span>}
+        </>
+      ))
+    }
+  </div>
+  <div class="mw-ext-flow__branches">
+    {
+      copy.branches.map((branch) => (
+        <article class="mw-ext-flow__branch">
+          <span class="mw-ext-flow__tag">{branch.tag}</span>
+          <h3>{branch.title}</h3>
+          <p>{branch.body}</p>
+        </article>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .mw-ext-flow {
+    display: grid;
+    gap: 14px;
+    margin: 1.4rem 0 1.8rem;
+  }
+
+  .mw-ext-flow__lane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .mw-ext-flow__step,
+  .mw-ext-flow__branch {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mw-ext-flow__step {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mw-ext-flow__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .mw-ext-flow__num {
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+
+  .mw-ext-flow__kicker,
+  .mw-ext-flow__tag {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .mw-ext-flow__step h3,
+  .mw-ext-flow__branch h3 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+
+  .mw-ext-flow__step p,
+  .mw-ext-flow__branch p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.48;
+  }
+
+  .mw-ext-flow__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: auto;
+  }
+
+  .mw-ext-flow__chips code {
+    padding: 3px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--panel-2);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+
+  .mw-ext-flow__arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  .mw-ext-flow__branches {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mw-ext-flow__branch {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--panel-2);
+    box-shadow: none;
+  }
+
+  .mw-ext-flow__tag {
+    color: var(--accent);
+  }
+
+  @media (max-width: 760px) {
+    .mw-ext-flow__lane {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mw-ext-flow__arrow {
+      transform: rotate(90deg);
+      line-height: 1;
+    }
+
+    .mw-ext-flow__branches {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

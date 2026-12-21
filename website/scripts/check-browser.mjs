@@ -434,6 +434,26 @@ try {
     await assertNoOverflow(page, "/docs/how-to/render-on-the-web/");
   });
 
+  await pageCheck(desktop, "/docs/explanation/extensions/", async (page) => {
+    await page.waitForSelector(".mw-ext-flow");
+    await page.waitForSelector(".mw-ext-demo .mw-ext-demo__preset");
+    const data = await page.evaluate(() => ({
+      concepts: document.querySelectorAll(".mw-ext-concept").length,
+      presets: document.querySelectorAll(".mw-ext-demo__preset").length,
+      buttons: document.querySelectorAll(".mw-ext-demo__preset").length,
+      text: document.querySelector(".sl-markdown-content")?.textContent ?? "",
+    }));
+    assert.equal(data.concepts, 10, "extensions page should show concept and roadmap cards");
+    assert.ok(data.presets >= 4, "extensions page should show inline playground presets");
+    assert.match(data.text, /\\coloneqq/);
+    assert.match(data.text, /\\mathclap/);
+    const before = await page.inputValue("[data-ext-source]");
+    await page.click(".mw-ext-demo__preset:nth-child(2)");
+    const after = await page.inputValue("[data-ext-source]");
+    assert.notEqual(before, after, "preset click should change the inline source");
+    await assertNoOverflow(page, "/docs/explanation/extensions/");
+  });
+
   await pageCheck(desktop, "/docs/explanation/comparison/", async (page) => {
     await page.waitForSelector(".sl-markdown-content table");
     const data = await page.evaluate(() => ({

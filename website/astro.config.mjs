@@ -235,6 +235,11 @@ export default defineConfig({
               slug: "docs/explanation/architecture",
             },
             {
+              label: "Extensions",
+              translations: { ru: "Расширения" },
+              slug: "docs/explanation/extensions",
+            },
+            {
               label: "How it compares",
               translations: { ru: "Сравнение с другими" },
               slug: "docs/explanation/comparison",

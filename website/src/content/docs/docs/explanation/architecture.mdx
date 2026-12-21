@@ -22,7 +22,7 @@ A Scene is deterministic because layout is a pure function of the canonical Math
 ## Font layer
 
 `mathwright-font` wraps `read-fonts` and `skrifa` for table access, cmap lookup, glyph outlines and OpenType `MATH` constants.
-`harfrust` shapes text runs for `\text{}` and styles.
+The `harfrust` crate shapes text runs for `\text{}` and styles.
 The provider exposes cmap, metrics and instructions to layout without leaking font crate types into core.
 
 Styled letters map to Unicode plane-1 mathematical alphanumerics before glyph lookup.
@@ -64,3 +64,4 @@ The OHOS adapter adds ArkTS types, rawfile loading and PNG data URI helpers.
 The Node.js adapter ships a native N-API addon with package metadata and TypeScript declarations, and Node WASM reuses the browser package.
 The web playground and desktop viewer exercise the same Scene and backend APIs for manual and automated verification.
 See [platform adapters](../platform-adapters/) for the host matrix, capability contract and plugin boundaries.
+See [Extensions](../extensions/) for core extensions, frontend bindings, package adapters and declarative packs.

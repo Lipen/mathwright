@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - Added a format-neutral `ExtensionRegistry` and `mathwright-extension-pack/1` prototype in `mathwright-input`, routing existing TeX symbol, lap and arrow extensions through declarative packs, sharing the `binom` template across TeX and Typst math bindings, and lowering declarative template bodies into canonical Fraction nodes, with Typst math `binom` using the shared lowering helper.
+- Added a concept guide for extensions with a layered flow diagram, terminology cards, worked examples, default and strict profiles, and an inline WASM playground that renders extension presets directly in the documentation.
 
 ### Changed
 

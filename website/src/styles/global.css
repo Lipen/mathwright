@@ -1764,6 +1764,103 @@ mobile-starlight-toc details[open] .toggle::after {
   }
 }
 
+/* Extension concept storytelling blocks. */
+
+.mw-ext-diagram {
+  margin: 1.4rem 0 2rem;
+}
+
+.mw-ext-concepts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 1.5rem 0 1.8rem;
+}
+
+.mw-ext-concept {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.mw-ext-concept__tag {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mw-ext-concept h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.mw-ext-concept p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.mw-ext-story {
+  display: grid;
+  gap: 10px;
+  margin: 1.25rem 0 1.6rem;
+  padding-left: 1.25rem;
+}
+
+.mw-ext-story li {
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.mw-ext-story strong {
+  color: var(--ink);
+}
+
+.mw-ext-demo-caption {
+  margin: -0.5rem 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.mw-ext-callout {
+  margin: 1.5rem 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  color: var(--ink);
+}
+
+.mw-ext-callout p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.mw-ext-callout strong {
+  color: var(--ink);
+}
+
 /* Documentation cards and pagination. */
 
 .mw-doc-grid {
