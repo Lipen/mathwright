@@ -184,7 +184,6 @@ const flowId = "mw-pipeline";
                   <div class="mw-demo__source">
                     <span class="mw-demo__caption">TeX</span>
                     <code>{"\\frac{a+b}{c}"}</code>
-                    <span class="mw-demo__scan"></span>
                   </div>
                   <span class="mw-demo__arrow"></span>
                   <div class="mw-demo__tree">
@@ -632,39 +631,6 @@ const flowId = "mw-pipeline";
     overflow-wrap: anywhere;
   }
 
-  .mw-demo__scan {
-    position: absolute;
-    top: 8px;
-    bottom: 8px;
-    left: 0;
-    width: 2px;
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
-    opacity: 0;
-  }
-
-  .mw-flow__detail.is-active .mw-demo__scan {
-    animation: mw-demo-scan 2.4s ease-in-out infinite;
-  }
-
-  @keyframes mw-demo-scan {
-    0%,
-    100% {
-      left: 8%;
-      opacity: 0;
-    }
-    18% {
-      opacity: 0.9;
-    }
-    82% {
-      opacity: 0.9;
-    }
-    92% {
-      left: 90%;
-      opacity: 0;
-    }
-  }
-
   .mw-demo__arrow {
     position: relative;
     display: block;
@@ -683,41 +649,6 @@ const flowId = "mw-pipeline";
     border-right: 2px solid var(--accent);
     content: "";
     transform: translateY(-50%) rotate(45deg);
-  }
-
-  .mw-demo__arrow::after {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 9px color-mix(in srgb, var(--accent) 70%, transparent);
-    content: "";
-    opacity: 0;
-    transform: translateY(-50%);
-  }
-
-  .mw-flow__detail.is-active .mw-demo__arrow::after {
-    animation: mw-demo-packet 1.7s ease-in-out infinite;
-  }
-
-  @keyframes mw-demo-packet {
-    0% {
-      left: 0;
-      opacity: 0;
-    }
-    20% {
-      opacity: 1;
-    }
-    85% {
-      opacity: 1;
-    }
-    100% {
-      left: calc(100% - 5px);
-      opacity: 0;
-    }
   }
 
   .mw-demo__node {
@@ -749,18 +680,6 @@ const flowId = "mw-pipeline";
     gap: 6px;
   }
 
-  .mw-flow__detail.is-active .mw-demo__node {
-    animation: mw-demo-pop 420ms ease both;
-  }
-
-  .mw-flow__detail.is-active .mw-demo__children .mw-demo__node:nth-child(2) {
-    animation-delay: 160ms;
-  }
-
-  .mw-flow__detail.is-active .mw-demo__mini-tree .mw-demo__node:nth-child(3) {
-    animation-delay: 140ms;
-  }
-
   .mw-demo__mini-tree {
     gap: 6px;
   }
@@ -784,20 +703,6 @@ const flowId = "mw-pipeline";
     width: 72%;
     height: 2px;
     background: var(--ink);
-    transform-origin: left center;
-  }
-
-  .mw-flow__detail.is-active .mw-demo__rule {
-    animation: mw-demo-rule 1.4s ease both;
-  }
-
-  @keyframes mw-demo-rule {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
   }
 
   .mw-demo__axis {
@@ -840,10 +745,6 @@ const flowId = "mw-pipeline";
     font-size: 10.5px;
   }
 
-  .mw-flow__detail.is-active .mw-demo__scene-chip strong {
-    animation: mw-demo-pulse 1.8s ease-in-out infinite;
-  }
-
   .mw-demo__outputs {
     display: flex;
     flex-wrap: wrap;
@@ -868,39 +769,6 @@ const flowId = "mw-pipeline";
   .mw-demo__output--ir {
     border-color: var(--border-strong);
     color: var(--muted);
-  }
-
-  .mw-flow__detail.is-active .mw-demo__output {
-    animation: mw-demo-pop 420ms ease both;
-  }
-
-  .mw-flow__detail.is-active .mw-demo__output:nth-child(1) { animation-delay: 60ms; }
-  .mw-flow__detail.is-active .mw-demo__output:nth-child(2) { animation-delay: 130ms; }
-  .mw-flow__detail.is-active .mw-demo__output:nth-child(3) { animation-delay: 200ms; }
-  .mw-flow__detail.is-active .mw-demo__output:nth-child(4) { animation-delay: 270ms; }
-  .mw-flow__detail.is-active .mw-demo__output:nth-child(5) { animation-delay: 340ms; }
-
-  @keyframes mw-demo-pop {
-    from {
-      opacity: 0;
-      transform: translateY(4px) scale(0.97);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
-  @keyframes mw-demo-pulse {
-    0%,
-    100% {
-      opacity: 0.72;
-      transform: scale(0.96);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.04);
-    }
   }
 
   .mw-flow__detail-body {
@@ -1025,33 +893,6 @@ const flowId = "mw-pipeline";
       bottom: 0;
       transform: translateX(50%) rotate(135deg);
     }
-
-    .mw-demo__arrow::after {
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-    }
-
-    .mw-flow__detail.is-active .mw-demo__arrow::after {
-      animation: mw-demo-packet-vertical 1.7s ease-in-out infinite;
-    }
-
-    @keyframes mw-demo-packet-vertical {
-      0% {
-        top: 0;
-        opacity: 0;
-      }
-      20% {
-        opacity: 1;
-      }
-      85% {
-        opacity: 1;
-      }
-      100% {
-        top: calc(100% - 6px);
-        opacity: 0;
-      }
-    }
   }
 
   @media (max-width: 520px) {
@@ -1075,13 +916,7 @@ const flowId = "mw-pipeline";
       transition: none;
     }
 
-    .mw-flow__step[aria-selected="true"]::after,
-    .mw-flow__detail.is-active .mw-demo__scan,
-    .mw-flow__detail.is-active .mw-demo__arrow::after,
-    .mw-flow__detail.is-active .mw-demo__node,
-    .mw-flow__detail.is-active .mw-demo__rule,
-    .mw-flow__detail.is-active .mw-demo__scene-chip strong,
-    .mw-flow__detail.is-active .mw-demo__output {
+    .mw-flow__step[aria-selected="true"]::after {
       animation: none;
     }
   }

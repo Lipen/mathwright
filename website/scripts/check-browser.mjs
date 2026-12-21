@@ -193,7 +193,14 @@ try {
       })),
     );
     assert.ok(pipelineBlocks.every((block) => block.summary.length >= 40 && block.tags >= 4), "pipeline blocks must have substantive summaries and tags");
-    assert.equal(await page.locator(".mw-flow__visual").count(), 3, "every pipeline stage should have an animated visual");
+    assert.equal(await page.locator(".mw-flow__visual").count(), 3, "every pipeline stage should have a visual");
+    const visualAnimations = await page.locator(".mw-flow__visual").evaluateAll((visuals) =>
+      visuals.reduce((count, visual) => {
+        const nodes = [visual, ...Array.from(visual.querySelectorAll("*"))];
+        return count + nodes.filter((node) => getComputedStyle(node).animationName !== "none").length;
+      }, 0),
+    );
+    assert.equal(visualAnimations, 0, "pipeline detail visuals must show everything immediately without looping animations");
     const initialDetail = await page.locator(".mw-flow__details").boundingBox();
     assert.ok(initialDetail, "pipeline detail panel missing");
     for (const index of [0, 1, 2]) {
@@ -223,11 +230,13 @@ try {
         ]),
       );
       const progress = document.querySelectorAll("#quick-tabs .mw-code__progress").length;
-      return { labels, highlights, progress };
+      const carets = document.querySelectorAll("#quick-tabs .mw-code__caret").length;
+      return { labels, highlights, progress, carets };
     });
     assert.deepEqual(quickTabs.labels, ["CLI", "Rust", "Browser"]);
     assert.ok(quickTabs.highlights.cli > 0 && quickTabs.highlights.rust > 0 && quickTabs.highlights.browser > 0, "all quick-start tabs must be syntax highlighted");
     assert.equal(quickTabs.progress, 3, "every quick-start tab should expose a cycle progress line");
+    assert.equal(quickTabs.carets, 0, "quick-start code blocks must not show a blinking caret");
     await page.click("#quick-tabs-tab-rust");
     await page.waitForFunction(() => !document.querySelector("#quick-tabs-panel-rust")?.hasAttribute("hidden"));
     await assertNoOverflow(page, "/");

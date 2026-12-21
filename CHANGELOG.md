@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Landing pipeline detail diagrams now show the full process at once without looping internal animations, and the quick-start code block no longer shows a blinking cursor.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

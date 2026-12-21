@@ -47,10 +47,7 @@ const { id, label, items, note } = Astro.props;
       data-code-panel={item.id}
       hidden={index !== 0}
     >
-      <div class="mw-code__body">
-        <Code code={item.code} lang={(item.lang ?? "text") as CodeLanguage} theme="github-dark" />
-        <span class="mw-code__caret" aria-hidden="true"></span>
-      </div>
+      <Code code={item.code} lang={(item.lang ?? "text") as CodeLanguage} theme="github-dark" />
       {item.note && <div class="mw-code__note">{item.note}</div>}
     </div>
   ))}
