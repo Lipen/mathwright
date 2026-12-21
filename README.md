@@ -62,7 +62,7 @@ flowchart LR
 
 | Project | Main role | Strengths | Tradeoffs |
 |---|---|---|---|
-| MathJax | Browser and Node.js DOM math typesetting | Broad TeX/MathML/AsciiMath support, CHTML/SVG output, speech and Explorer ecosystem | DOM and browser oriented, much larger JS runtime, no device-independent formula Scene contract |
+| MathJax | Browser and Node.js DOM-oriented math typesetting | Broad TeX/MathML/AsciiMath support, CHTML/SVG output, speech and Explorer ecosystem | Browser and DOM-adapter based rendering and metrics, much larger JS runtime, deterministic device-independent geometry is not an engine contract |
 | KaTeX | Synchronous JavaScript TeX renderer | Very fast web rendering, small API, HTML/CSS and MathML output | Browser CSS and font driven layout, TeX subset, no native hosts or Scene/PDF/PNG pipeline |
 | Typst | Rust document compiler with math mode | Modern syntax, integrated document PDF/SVG output | Document compiler rather than a multi-input formula IR and Scene library |
 | LaTeX / TeX | Full document typesetting and macro ecosystem | Broadest package and macro coverage, high typographic fidelity | Full document toolchain, not a lightweight embeddable formula kernel, Mathwright is not full LaTeX |
