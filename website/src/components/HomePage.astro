@@ -523,7 +523,10 @@ const specimenHref = (source: string) =>
         <div class="mw-editor__stage mw-formula-render" data-hero-render set:html={staticFormula}></div>
         <div class="mw-editor__input">
           <label class="sr-only" for="hero-source" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">{copy.editorInput}</label>
-          <textarea id="hero-source" data-hero-source spellcheck="false" autocomplete="off" rows="2" aria-label={copy.editorInput}>{defaults.tex}</textarea>
+          <div class="mw-editor__field">
+            <pre class="mw-editor__highlight" data-hero-highlight aria-hidden="true"></pre>
+            <textarea id="hero-source" data-hero-source spellcheck="false" autocomplete="off" rows="2" aria-label={copy.editorInput}>{defaults.tex}</textarea>
+          </div>
           <button class="mw-btn mw-btn--primary mw-editor__run" type="button" data-hero-run>{copy.editorRun}</button>
         </div>
         <div class="mw-editor__foot">
@@ -724,6 +727,8 @@ const specimenHref = (source: string) =>
     const run = editor.querySelector<HTMLButtonElement>("[data-hero-run]");
     const link = editor.querySelector<HTMLAnchorElement>("[data-hero-link]");
     const formatButtons = Array.from(editor.querySelectorAll<HTMLButtonElement>("[data-hero-format]"));
+    const field = input?.closest<HTMLElement>(".mw-editor__field") ?? null;
+    const highlight = editor.querySelector<HTMLElement>(".mw-editor__highlight");
     const defaults: Record<string, string> = {
       tex: editor.dataset.defaultTex ?? "",
       "typst-math": editor.dataset.defaultTypst ?? "",
@@ -739,6 +744,62 @@ const specimenHref = (source: string) =>
     let engine: HeroEngine | null = null;
     let timer = 0;
     let renderSeq = 0;
+
+    const highlightRules: Record<string, { pattern: RegExp; classes: string[] }> = {
+      tex: {
+        pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}^_])|([+\-*/=<>|!&,:;])/g,
+        classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
+      },
+      "typst-math": {
+        pattern: /(\/\/[^\n]*)|(#[A-Za-z][A-Za-z0-9-]*)|("(?:[^"\\]|\\.)*")|(\d+(?:\.\d+)?)|([()\[\]{}^_])|([+\-*/=<>|!&,:;])/g,
+        classes: ["tok-comment", "tok-command", "tok-string", "tok-number", "tok-brace", "tok-operator"],
+      },
+    };
+
+    const updateHighlight = () => {
+      if (!input || !highlight || !field) return;
+      const value = input.value;
+      const rule = highlightRules[currentFormat] ?? highlightRules.tex;
+      const fragment = document.createDocumentFragment();
+      const append = (text: string, className?: string) => {
+        if (!text) return;
+        if (!className) {
+          fragment.append(document.createTextNode(text));
+          return;
+        }
+        const span = document.createElement("span");
+        span.className = className;
+        span.textContent = text;
+        fragment.append(span);
+      };
+      rule.pattern.lastIndex = 0;
+      let cursor = 0;
+      let match: RegExpExecArray | null;
+      while ((match = rule.pattern.exec(value))) {
+        append(value.slice(cursor, match.index));
+        let className: string | undefined;
+        for (let group = 1; group <= rule.classes.length; group += 1) {
+          if (match[group] !== undefined) {
+            className = rule.classes[group - 1];
+            break;
+          }
+        }
+        append(match[0], className);
+        cursor = rule.pattern.lastIndex;
+      }
+      append(value.slice(cursor));
+      if (value.endsWith("\n")) append(" ");
+      highlight.replaceChildren(fragment);
+      highlight.scrollTop = input.scrollTop;
+      highlight.scrollLeft = input.scrollLeft;
+      field.classList.add("is-highlighted");
+    };
+
+    const syncHighlightScroll = () => {
+      if (!input || !highlight) return;
+      highlight.scrollTop = input.scrollTop;
+      highlight.scrollLeft = input.scrollLeft;
+    };
 
     const setStatus = (text: string, state: string) => {
       if (!status) return;
@@ -817,6 +878,7 @@ const specimenHref = (source: string) =>
         if (input && (!input.value.trim() || input.value === defaults[previous])) {
           input.value = defaults[next] ?? "";
         }
+        updateHighlight();
         updateLink();
         renderNow();
       });
@@ -826,11 +888,16 @@ const specimenHref = (source: string) =>
       input.addEventListener("focus", () => {
         if (!engine && !enginePromise) renderNow();
       });
-      input.addEventListener("input", () => schedule());
+      input.addEventListener("input", () => {
+        updateHighlight();
+        schedule();
+      });
+      input.addEventListener("scroll", syncHighlightScroll);
     }
 
     if (run) run.addEventListener("click", () => renderNow());
 
+    updateHighlight();
     updateLink();
   }
 </script>

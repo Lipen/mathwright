@@ -365,25 +365,104 @@ svg {
   border-bottom: 1px solid var(--border);
 }
 
+.mw-editor__field {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.mw-editor__field:focus-within {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 0;
+}
+
+.mw-editor__highlight,
 .mw-editor textarea {
   display: block;
   width: 100%;
   min-height: 64px;
-  resize: vertical;
+  margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--panel-2);
-  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  tab-size: 2;
+}
+
+.mw-editor__highlight {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: transparent;
+  color: var(--ink);
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
+.mw-editor__highlight::-webkit-scrollbar {
+  display: none;
+}
+
+.mw-editor__field:not(.is-highlighted) .mw-editor__highlight {
+  display: none;
+}
+
+.mw-editor textarea {
+  position: relative;
+  z-index: 1;
+  resize: vertical;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--ink);
+}
+
+.mw-editor__field.is-highlighted textarea {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.mw-editor__field.is-highlighted textarea::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .mw-editor textarea:focus {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent-soft);
-  outline-offset: 0;
+  outline: none;
+}
+
+.mw-editor__field .tok-command {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.mw-editor__field .tok-number {
+  color: var(--tone-warm);
+}
+
+.mw-editor__field .tok-brace {
+  color: var(--faint);
+}
+
+.mw-editor__field .tok-operator {
+  color: color-mix(in srgb, var(--ink) 72%, var(--muted));
+}
+
+.mw-editor__field .tok-comment {
+  color: var(--faint);
+  font-style: italic;
+}
+
+.mw-editor__field .tok-string {
+  color: var(--success);
 }
 
 .mw-editor__run {

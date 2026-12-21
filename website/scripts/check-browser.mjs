@@ -190,6 +190,31 @@ try {
     const after = await page.locator("[data-hero-render] svg").boundingBox();
     assert.ok(before && after, "hero SVG missing");
     assert.ok(Math.abs(before.width - after.width) < 1 && Math.abs(before.height - after.height) < 1, "hero formula size changed in live mode");
+    const initialHighlight = await page.evaluate(() => ({
+      commands: Array.from(document.querySelectorAll("[data-hero-highlight] .tok-command")).map((el) => el.textContent),
+      text: document.querySelector("[data-hero-highlight]")?.textContent,
+      value: document.querySelector("[data-hero-source]")?.value,
+    }));
+    assert.ok(initialHighlight.commands.includes("\\frac") && initialHighlight.commands.includes("\\sqrt"), "hero TeX input should highlight commands");
+    assert.equal(initialHighlight.text, initialHighlight.value, "hero highlight overlay should match the textarea text");
+    await page.fill("[data-hero-source]", "\\sqrt{x} + y");
+    await page.waitForFunction(() => document.querySelector("[data-hero-highlight]")?.textContent === "\\sqrt{x} + y");
+    assert.deepEqual(
+      await page.evaluate(() => Array.from(document.querySelectorAll("[data-hero-highlight] .tok-command")).map((el) => el.textContent)),
+      ["\\sqrt"],
+      "hero highlight should update while typing",
+    );
+    await page.click('[data-hero-format="typst-math"]');
+    await page.fill("[data-hero-source]", "#left( a + b ) // note");
+    await page.waitForFunction(() => document.querySelector("[data-hero-highlight] .tok-command")?.textContent === "#left");
+    const typstHighlight = await page.evaluate(() => ({
+      commands: Array.from(document.querySelectorAll("[data-hero-highlight] .tok-command")).map((el) => el.textContent),
+      comments: Array.from(document.querySelectorAll("[data-hero-highlight] .tok-comment")).map((el) => el.textContent),
+    }));
+    assert.deepEqual(typstHighlight.commands, ["#left"]);
+    assert.deepEqual(typstHighlight.comments, ["// note"]);
+    await page.click('[data-hero-format="tex"]');
+    await page.fill("[data-hero-source]", "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}");
 
     assert.ok(await page.locator(".mw-action .mw-action__icon svg").count() >= 8, "landing action links should use the designed arrow pattern");
 
