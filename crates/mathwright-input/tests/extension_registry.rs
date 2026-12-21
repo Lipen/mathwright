@@ -3,10 +3,11 @@
 
 use mathwright_input::{
     EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding, ExtensionPack, ExtensionRegistry,
-    ExtensionSymbol, ExtensionTarget, ExtensionTemplate, InputFormat, InputLimits, ParseOptions,
-    builtin_packs, builtin_registry, parse_with_format,
+    ExtensionSymbol, ExtensionTarget, ExtensionTemplate, ExtensionTemplateBody, InputFormat,
+    InputLimits, ParseOptions, TexExtensions, TexFrontend, builtin_packs, builtin_registry,
+    parse_with_format,
 };
-use mathwright_ir::{Alignment, MathIrDocument, MathRole, NodeKind};
+use mathwright_ir::{Alignment, IrNode, MathIrDocument, MathRole, MathVariant, NodeKind};
 
 fn parse_ir(format: InputFormat, input: &str) -> MathIrDocument {
     parse_with_format(
@@ -107,6 +108,200 @@ fn builtin_registry_resolves_symbols_laps_arrows_and_shared_templates() {
 }
 
 #[test]
+fn builtin_bindings_pin_all_relation_lap_and_arrow_mappings() {
+    let registry = builtin_registry();
+
+    for (command, glyph) in [
+        ("coloneqq", '≔'),
+        ("eqqcolon", '≕'),
+        ("dblcolon", '∷'),
+        ("vcentcolon", ':'),
+    ] {
+        let resolved = registry.resolve_binding(InputFormat::Tex, command).unwrap();
+        let symbol = resolved.symbol.unwrap();
+        assert_eq!(symbol.glyph, glyph, "{command}");
+        assert_eq!(symbol.role, MathRole::Relation, "{command}");
+        let document = parse_ir(InputFormat::Tex, &format!("\\{command}"));
+        let NodeKind::Operator {
+            symbol: parsed_glyph,
+            role,
+            ..
+        } = &root_node(&document).kind
+        else {
+            panic!("expected operator for \\{command}");
+        };
+        assert_eq!(parsed_glyph, &glyph.to_string(), "{command}");
+        assert_eq!(*role, MathRole::Relation, "{command}");
+    }
+
+    for (command, align) in [
+        ("mathclap", Alignment::Center),
+        ("mathllap", Alignment::Right),
+        ("mathrlap", Alignment::Left),
+    ] {
+        let resolved = registry.resolve_binding(InputFormat::Tex, command).unwrap();
+        assert_eq!(
+            resolved.target,
+            &ExtensionTarget::Lap { align },
+            "{command}"
+        );
+        let document = parse_ir(InputFormat::Tex, &format!("\\{command}{{x}}"));
+        let NodeKind::Lap {
+            align: parsed_align,
+            ..
+        } = &root_node(&document).kind
+        else {
+            panic!("expected lap for \\{command}");
+        };
+        assert_eq!(parsed_align, &align, "{command}");
+    }
+
+    for (command, symbol) in [
+        ("xrightarrow", '→'),
+        ("xleftarrow", '←'),
+        ("xleftrightarrow", '↔'),
+    ] {
+        let resolved = registry.resolve_binding(InputFormat::Tex, command).unwrap();
+        assert_eq!(
+            resolved.target,
+            &ExtensionTarget::StretchyArrow { symbol },
+            "{command}"
+        );
+        let document = parse_ir(InputFormat::Tex, &format!("\\{command}{{x}}"));
+        let NodeKind::StretchyArrow {
+            symbol: parsed_symbol,
+            ..
+        } = &root_node(&document).kind
+        else {
+            panic!("expected stretchy arrow for \\{command}");
+        };
+        assert_eq!(parsed_symbol, &symbol, "{command}");
+    }
+}
+
+#[test]
+fn strict_profile_keeps_unsupported_code_offset_and_details() {
+    for (input, command) in [
+        (r"\coloneqq", "coloneqq"),
+        (r"\eqqcolon", "eqqcolon"),
+        (r"\dblcolon", "dblcolon"),
+        (r"\vcentcolon", "vcentcolon"),
+        (r"\mathclap{x}", "mathclap"),
+        (r"\mathllap{x}", "mathllap"),
+        (r"\mathrlap{x}", "mathrlap"),
+        (r"\xrightarrow{x}", "xrightarrow"),
+        (r"\xleftarrow[a]{b}", "xleftarrow"),
+        (r"\xleftrightarrow{c}", "xleftrightarrow"),
+    ] {
+        let prefixed = format!("x + {input}");
+        let error = TexFrontend::parse_text_with_extensions(
+            &prefixed,
+            &ParseOptions::default(),
+            &InputLimits::default(),
+            TexExtensions::STRICT,
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "unsupported", "{input}");
+        assert_eq!(error.offset(), Some(4), "{input}");
+        assert_eq!(error.format, Some(InputFormat::Tex), "{input}");
+        assert_eq!(
+            error
+                .details
+                .as_ref()
+                .and_then(|value| value.get("command"))
+                .and_then(serde_json::Value::as_str),
+            Some(command),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn template_errors_keep_per_frontend_codes_and_spans() {
+    let tex_error = parse_with_format(
+        br"\binom{a}",
+        InputFormat::Tex,
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap_err();
+    assert_eq!(tex_error.code, "parse");
+    assert_eq!(tex_error.format, Some(InputFormat::Tex));
+    assert_eq!(
+        tex_error.span.map(|span| (span.start, span.end)),
+        Some((9, 9))
+    );
+
+    let typst_error = parse_with_format(
+        b"binom(a)",
+        InputFormat::TypstMath,
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap_err();
+    assert_eq!(typst_error.code, "typst_missing_operand");
+    assert_eq!(typst_error.format, Some(InputFormat::TypstMath));
+    assert_eq!(
+        typst_error.span.map(|span| (span.start, span.end)),
+        Some((0, 8))
+    );
+}
+
+#[test]
+fn template_body_lowers_to_canonical_fraction_kind() {
+    let registry = builtin_registry();
+    let template = registry.template("binom").unwrap();
+    assert_eq!(
+        template.body,
+        Some(ExtensionTemplateBody::FencedFraction {
+            left: '(',
+            right: ')',
+            bar: false,
+        })
+    );
+    let numerator = IrNode::new(
+        10,
+        NodeKind::Identifier {
+            text: "a".to_string(),
+            variant: MathVariant::Italic,
+            role: MathRole::Ordinary,
+        },
+    );
+    let denominator = IrNode::new(
+        11,
+        NodeKind::Identifier {
+            text: "b".to_string(),
+            variant: MathVariant::Italic,
+            role: MathRole::Ordinary,
+        },
+    );
+    let lowered = registry
+        .lower_template("binom", numerator.clone(), denominator.clone())
+        .unwrap();
+    let NodeKind::Fraction {
+        numerator: lowered_num,
+        denominator: lowered_den,
+        bar,
+        left,
+        right,
+        ..
+    } = lowered
+    else {
+        panic!("expected lowered fraction");
+    };
+    assert!(!bar);
+    assert_eq!(left, Some('('));
+    assert_eq!(right, Some(')'));
+    assert_eq!(*lowered_num, numerator);
+    assert_eq!(*lowered_den, denominator);
+    assert!(
+        registry
+            .lower_template("missing", numerator, denominator)
+            .is_none()
+    );
+}
+
+#[test]
 fn registry_bindings_match_builtin_parser_results() {
     let registry = builtin_registry();
     let coloneqq = registry
@@ -164,7 +359,7 @@ fn registry_bindings_match_builtin_parser_results() {
     else {
         panic!("expected fraction for Typst binom");
     };
-    assert_eq!(tex_bar, &false);
+    assert!(!*tex_bar);
     assert_eq!(tex_bar, typst_bar);
     assert_eq!(tex_left, &Some('('));
     assert_eq!(tex_left, typst_left);
@@ -246,6 +441,7 @@ fn extension_packs_validate_and_roundtrip_json() {
         templates: vec![ExtensionTemplate {
             id: "first.template".to_string(),
             description: String::new(),
+            body: None,
         }],
         bindings: Vec::new(),
     };

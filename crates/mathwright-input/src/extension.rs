@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::OnceLock;
 
-use mathwright_ir::{Alignment, MathRole};
+use mathwright_ir::{Alignment, IrNode, MathRole, NodeKind};
 use serde::{Deserialize, Serialize};
 
 use crate::contract::InputFormat;
@@ -29,6 +29,21 @@ pub struct ExtensionSymbol {
     pub role: MathRole,
 }
 
+/// Declarative body of a core template.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ExtensionTemplateBody {
+    /// Fraction with optional bar and fixed delimiters.
+    FencedFraction {
+        /// Left delimiter.
+        left: char,
+        /// Right delimiter.
+        right: char,
+        /// Whether a fraction rule is drawn.
+        bar: bool,
+    },
+}
+
 /// One core template definition inside an extension pack.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -38,6 +53,9 @@ pub struct ExtensionTemplate {
     /// Human-readable template description.
     #[serde(default)]
     pub description: String,
+    /// Optional declarative body used by common lowering.
+    #[serde(default)]
+    pub body: Option<ExtensionTemplateBody>,
 }
 
 /// Core action targeted by a frontend binding.
@@ -379,6 +397,28 @@ impl ExtensionRegistry {
     pub fn template(&self, id: &str) -> Option<&ExtensionTemplate> {
         self.templates.get(id)
     }
+
+    /// Lowers a two-argument template into a canonical Math IR node.
+    pub fn lower_template(
+        &self,
+        id: &str,
+        numerator: IrNode,
+        denominator: IrNode,
+    ) -> Option<NodeKind> {
+        match self.templates.get(id)?.body.as_ref()? {
+            ExtensionTemplateBody::FencedFraction { left, right, bar } => {
+                Some(NodeKind::Fraction {
+                    numerator: Box::new(numerator),
+                    denominator: Box::new(denominator),
+                    bar: *bar,
+                    thickness: None,
+                    left: Some(*left),
+                    right: Some(*right),
+                    forced_display: None,
+                })
+            }
+        }
+    }
 }
 
 /// Returns the built-in extension packs in deterministic order.
@@ -498,6 +538,11 @@ pub fn builtin_packs() -> Vec<ExtensionPack> {
             templates: vec![ExtensionTemplate {
                 id: "binom".to_string(),
                 description: "Binomial coefficient without a fraction bar.".to_string(),
+                body: Some(ExtensionTemplateBody::FencedFraction {
+                    left: '(',
+                    right: ')',
+                    bar: false,
+                }),
             }],
             bindings: vec![
                 ExtensionBinding {

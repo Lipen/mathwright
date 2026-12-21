@@ -217,6 +217,58 @@ fn radical_rule_meets_sign_top_across_fonts_and_styles() {
 }
 
 #[test]
+fn registry_template_binom_matches_across_tex_and_typst() {
+    let engine = engine_with_lm();
+    let registry = mathwright_input::builtin_registry();
+    let tex_binding = registry.resolve_binding(InputFormat::Tex, "binom").unwrap();
+    let typst_binding = registry
+        .resolve_binding(InputFormat::TypstMath, "binom")
+        .unwrap();
+    assert_eq!(tex_binding.target, typst_binding.target);
+
+    let tex = engine
+        .parse_input_text(
+            r"\binom{a}{b}",
+            InputFormat::Tex,
+            mathwright_core::ParseOptions::default(),
+        )
+        .unwrap();
+    let typst = engine
+        .parse_input_text(
+            "binom(a, b)",
+            InputFormat::TypstMath,
+            mathwright_core::ParseOptions::default(),
+        )
+        .unwrap();
+    for (parsed, input) in [(&tex, r"\binom{a}{b}"), (&typst, "binom(a, b)")] {
+        assert!(
+            parsed
+                .document
+                .source_map
+                .iter()
+                .any(|entry| entry.span.start == 0 && entry.span.end == input.len()),
+            "missing full-source span for {input}: {:?}",
+            parsed.document.source_map
+        );
+    }
+
+    let tex_layout = engine
+        .layout_ir(&tex.document, LayoutOptions::default())
+        .unwrap();
+    let typst_layout = engine
+        .layout_ir(&typst.document, LayoutOptions::default())
+        .unwrap();
+    assert_eq!(
+        serialize(&tex_layout.scene, SceneFormat::Postcard).unwrap(),
+        serialize(&typst_layout.scene, SceneFormat::Postcard).unwrap()
+    );
+    assert_eq!(
+        to_math_ml_document(&tex.document),
+        to_math_ml_document(&typst.document)
+    );
+}
+
+#[test]
 fn extension_commands_lay_out_and_serialize_to_mathml() {
     for engine in [engine_with_lm(), engine_with_stix()] {
         for relation in [
