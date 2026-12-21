@@ -423,6 +423,11 @@ svg {
   background: transparent;
   color: var(--ink);
   caret-color: var(--ink);
+  scrollbar-width: none;
+}
+
+.mw-editor textarea::-webkit-scrollbar {
+  display: none;
 }
 
 .mw-editor__field.is-highlighted textarea {

@@ -204,6 +204,30 @@ try {
       ["\\sqrt"],
       "hero highlight should update while typing",
     );
+    const longSource = Array.from({ length: 12 }, (_, index) => `\\frac{a_{${index}}+b}{c} = \\sqrt{x^2 + y_${index}}`).join("\n");
+    await page.fill("[data-hero-source]", longSource);
+    await page.waitForFunction(
+      (value) => document.querySelector("[data-hero-highlight]")?.textContent === value,
+      longSource,
+    );
+    const scrollSync = await page.evaluate(() => {
+      const textarea = document.querySelector("[data-hero-source]");
+      const highlight = document.querySelector(".mw-editor__highlight");
+      textarea.scrollTop = 42;
+      textarea.dispatchEvent(new Event("scroll"));
+      return {
+        textareaScroll: textarea.scrollTop,
+        highlightScroll: highlight.scrollTop,
+        textareaWidth: textarea.clientWidth,
+        highlightWidth: highlight.clientWidth,
+        textareaText: textarea.value,
+        highlightText: highlight.textContent,
+      };
+    });
+    assert.ok(scrollSync.textareaScroll > 0, "long hero input should overflow the textarea");
+    assert.equal(scrollSync.highlightScroll, scrollSync.textareaScroll, "hero highlight scroll should follow the textarea");
+    assert.ok(Math.abs(scrollSync.textareaWidth - scrollSync.highlightWidth) <= 1, "hero highlight overlay should match the textarea width");
+    assert.equal(scrollSync.highlightText, scrollSync.textareaText, "long hero highlight should match the textarea text");
     await page.click('[data-hero-format="typst-math"]');
     await page.fill("[data-hero-source]", "#left( a + b ) // note");
     await page.waitForFunction(() => document.querySelector("[data-hero-highlight] .tok-command")?.textContent === "#left");
