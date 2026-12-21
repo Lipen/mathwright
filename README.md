@@ -163,10 +163,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Desktop viewer | `mathwright-viewer` | [Viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) |
 | Agents and MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) |
 
-The `@mathwright/wasm` package targets browsers and bundlers and starts with an async `init()`.
-The `@mathwright/core` package is the native N-API addon for Node.js, Electron and server-side JavaScript with a synchronous API.
-Install one for your runtime, not both.
-
 ## Extensions
 
 > **Batteries, not LaTeX parity:** the default TeX profile is a curated `amsmath`/`mathtools` battery.

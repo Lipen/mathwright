@@ -163,10 +163,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Настольный просмотрщик | `mathwright-viewer` | [Просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) |
 | Агенты и MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) |
 
-Пакет `@mathwright/wasm` предназначен для браузеров и сборщиков и запускается через асинхронный `init()`.
-Пакет `@mathwright/core` является нативным N-API-модулем для Node.js, Electron и серверного JavaScript с синхронным API.
-Ставить нужно один пакет под нужную среду, а не оба.
-
 ## Расширения
 
 > **Наборы команд, а не повторение LaTeX:** профиль TeX по умолчанию является курируемым набором `amsmath`/`mathtools`.
