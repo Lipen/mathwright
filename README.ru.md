@@ -264,16 +264,4 @@ just check-all
 just docs-check
 ```
 
-<details>
-<summary><strong>Workspace</strong></summary>
-
-| Область | Крейты |
-|---|---|
-| Ядро | `mathwright-ir`, `mathwright-input`, `mathwright-font`, `mathwright-model`, `mathwright-core`, `mathwright-scene`, `mathwright-render` |
-| Рендеринг | `mathwright-svg`, `mathwright-pdf`, `mathwright-raster` |
-| Хосты | `mathwright`, `mathwright-agent`, `mathwright-ffi`, `mathwright-wasm`, `mathwright-node`, `mathwright-ohos`, `mathwright-cli`, `mathwright-mcp`, `mathwright-viewer` |
-| Шрифты | `mathwright-fontgen` |
-
-</details>
-
-Релиз `0.4.0` · [CHANGELOG](CHANGELOG.md) · [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [лицензии шрифтов](fonts/PROVENANCE.md)
+[MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [лицензии шрифтов](fonts/PROVENANCE.md)

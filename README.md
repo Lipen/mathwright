@@ -264,16 +264,4 @@ just check-all
 just docs-check
 ```
 
-<details>
-<summary><strong>Workspace</strong></summary>
-
-| Area | Crates |
-|---|---|
-| Core | `mathwright-ir`, `mathwright-input`, `mathwright-font`, `mathwright-model`, `mathwright-core`, `mathwright-scene`, `mathwright-render` |
-| Renderers | `mathwright-svg`, `mathwright-pdf`, `mathwright-raster` |
-| Hosts | `mathwright`, `mathwright-agent`, `mathwright-ffi`, `mathwright-wasm`, `mathwright-node`, `mathwright-ohos`, `mathwright-cli`, `mathwright-mcp`, `mathwright-viewer` |
-| Font tooling | `mathwright-fontgen` |
-
-</details>
-
-Release `0.4.0` · [CHANGELOG](CHANGELOG.md) · [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [font licenses](fonts/PROVENANCE.md)
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [font licenses](fonts/PROVENANCE.md)
