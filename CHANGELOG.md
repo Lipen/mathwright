@@ -34,6 +34,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Android Gradle/NDK build producing an AAR for `arm64-v8a` and `x86_64` with native libraries, manifest, README, licenses and version metadata, plus the minimal `android-demo/` application consuming the AAR.
 - `jni` feature in `mathwright-ffi` with panic-safe JNI exports, truthful per-host capabilities and no C header changes, covered by `tools/check_android_surface.py` and `tools/check_android_aar.py`.
 - Android host guide in English and Russian, host matrix, surfaces reference, README entries, local JVM unit tests, instrumented emulator smoke setup and Android CI job.
+- Landing page `Runs everywhere` platform showcase with Native, Web & Node and Tools & agents groups, artifact names, platform guide links, contract-focused core cards and an agent guide link, covered by browser assertions.
+- Animated landing pipeline with three concrete stages, per-stage diagrams, a six-example specimen spotlight, auto-cycling code tabs with line reveal and cursor motion, scroll-reveal cards and `prefers-reduced-motion` fallbacks.
+- Semantic oracle fixtures, combinatorial frontend/limits matrices, property-based input and roundtrip tests, cross-backend agreement tests, new AST JSON layout and MathML roundtrip fuzz targets with committed seeds, `cargo-mutants` configuration and runner scripts, Stateright lifecycle/cache model checking, Kani bounded proofs, Miri contract checks, static layout determinism and unsafe-boundary guards, and a scheduled nightly verification workflow.
 
 ### Changed
 
@@ -46,6 +49,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - C ABI capabilities now report `thread_model.serialized_access = true` for one engine handle, and Scene operations honor snapshotted output and raster limits.
 - The WASM gzip size gate is now 900 KiB in CI, `Justfile`, README and EN/RU guides after adding OMML, TeX and Typst features.
 - `just check` now also runs layout determinism and unsafe-boundary guards, compiles every fuzz target, and exposes focused `static-guards`, `fuzz-check`, `model-check`, `mutation-quick`, `mutation-full`, `miri` and `kani` recipes documented in EN/RU.
+- Fast push and pull-request CI split from the scheduled and manual heavy suite in `.github/workflows/nightly.yml`, with shared Rust caching through `.github/actions/rust-cache` using `Swatinem/rust-cache@v2`, `cache-on-failure: true`, master-only saves and sccache for native jobs.
+- The nightly mutation baseline reports surviving mutants as informational while build and toolchain failures remain fatal.
 
 ### Fixed
 
@@ -88,10 +93,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Playground toolbar with input, font, size, display, live and Right/Below layout controls plus a persisted layout preference.
 - Playground keeps the last valid render visible with a corner error badge and structured diagnostics when the current input fails.
 - Playground Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary, covering TeX functions, matrices, cases, aligned equations, colors, delimiters, braces and text, UnicodeMath sums and roots, MathML formulas and AST JSON envelopes, nested nodes and presentation hints.
-- Landing page `Runs everywhere` platform showcase with Native, Web & Node and Tools & agents groups, artifact names, platform guide links, contract-focused core cards and an agent guide link, covered by browser assertions.
-- Animated landing pipeline with three concrete stages, per-stage diagrams, a six-example specimen spotlight, auto-cycling code tabs with line reveal and cursor motion, scroll-reveal cards and `prefers-reduced-motion` fallbacks.
-- Fast push and pull-request CI split from the scheduled and manual heavy suite in `.github/workflows/nightly.yml`, with shared Rust caching through `.github/actions/rust-cache` using `Swatinem/rust-cache@v2`, `cache-on-failure: true`, master-only saves and sccache for native jobs.
-- Semantic oracle fixtures, combinatorial frontend/limits matrices, property-based input and roundtrip tests, cross-backend agreement tests, new AST JSON layout and MathML roundtrip fuzz targets with committed seeds, `cargo-mutants` configuration and runner scripts, Stateright lifecycle/cache model checking, Kani bounded proofs, Miri contract checks, static layout determinism and unsafe-boundary guards, and a scheduled nightly verification workflow.
 - Playground Canvas pan and zoom controls with reset shortcuts and Theme, Black, White and Custom ink colors.
 - Playground PNG background presets and custom color picker with contrast-aware default ink.
 - Playground partial text selection, Select all and selection-aware Copy for MathML and JSON output plus on-demand PDF download in the action row.
