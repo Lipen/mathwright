@@ -91,14 +91,190 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Использование из npm
 
+Установите нативный пакет Node.js или браузерный WASM-пакет.
+
 ```sh
 npm install @mathwright/core
 npm install @mathwright/wasm
 ```
 
+Отрендерите формулу из Node.js нативным addon-ом.
+
+```js
+const fs = require("node:fs");
+const { MathwrightEngine } = require("@mathwright/core");
+
+const engine = new MathwrightEngine({ cacheEntries: 16 });
+const font = fs.readFileSync("fonts/latinmodern-math.otf");
+const fontId = engine.registerFont("lm-math", font);
+engine.setDefaultMathFont(fontId);
+
+const svg = engine.renderSvg(
+  "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+  { display: true },
+  32,
+);
+console.log(svg);
+```
+
 `@mathwright/core` - нативный пакет для Node.js с готовыми платформенными пакетами для `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` и `win32-x64-msvc`.
-Пакет `mathwright` без scope - тонкий bridge, реэкспортирующий `@mathwright/core`. `@mathwright/wasm` содержит браузерный WASM-пакет.
+Пакет `mathwright` без scope - тонкий bridge, реэкспортирующий `@mathwright/core`.
+Пример для браузерного `@mathwright/wasm` находится в разделе [WebAssembly](#webassembly).
 Матрица пакетов и порядок публикации описаны в [Publish npm packages](https://lipen.github.io/mathwright/ru/docs/contributing/publish-npm/).
+
+## Использование из JVM
+
+JVM-хост рассчитан на Java 22+ с Foreign Function and Memory API и загружает нативную библиотеку из `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` или упакованного classpath-ресурса.
+Соберите нативную библиотеку командой `cargo build --locked -p mathwright-ffi`, а хост упакуйте через `cd java && ./gradlew jar`.
+
+```java
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.mathwright.*;
+
+public final class RenderFormula {
+    public static void main(String[] args) throws Exception {
+        try (MathwrightEngine engine = new MathwrightEngine()) {
+            byte[] font = Files.readAllBytes(Path.of("fonts/latinmodern-math.otf"));
+            int fontId = engine.registerFont("latinmodern", font);
+            engine.setDefaultMathFont(fontId);
+            String svg = engine.renderSvg(
+                    "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+                    LayoutOptions.DISPLAY,
+                    new SvgOptions(32.0, 0x000000FF));
+            System.out.println(svg);
+        }
+    }
+}
+```
+
+JVM-срез предоставляет SVG, RGBA, команды Canvas, разбор, инспекцию, измерение, валидацию, лимиты и capabilities.
+См. [Встроить в JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) для правил загрузки и деталей API.
+
+## Использование через C ABI
+
+`mathwright-ffi` собирает статическую и разделяемую библиотеки со сгенерированным заголовком `include/mathwright.h`.
+C, C++ и другие FFI-хосты используют эту границу, включая обёртки Swift, Android и JVM.
+Соберите её командой `cargo build --release -p mathwright-ffi`.
+
+```c
+#include <mathwright.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main(void) {
+    mw_engine_options_t engine_opts = {0};
+    engine_opts.struct_size = sizeof(engine_opts);
+    engine_opts.abi_version = MW_ABI_VERSION;
+    mw_engine_t *engine = mw_engine_create(&engine_opts);
+    if (!engine) return 2;
+
+    FILE *file = fopen("fonts/latinmodern-math.otf", "rb");
+    if (!file) return 2;
+    fseek(file, 0, SEEK_END);
+    long size = ftell(file);
+    rewind(file);
+    uint8_t *font = malloc((size_t)size);
+    fread(font, 1, (size_t)size, file);
+    fclose(file);
+
+    uint32_t font_id = 0;
+    if (mw_engine_register_font(engine, "lm-math", font, (size_t)size, &font_id) != MW_OK) {
+        fprintf(stderr, "%s\n", mw_last_error());
+        return 1;
+    }
+    mw_engine_set_default_math_font(engine, font_id);
+
+    mw_layout_options_t layout = {0};
+    layout.struct_size = sizeof(layout);
+    layout.flags = MW_LAYOUT_DISPLAY;
+    mw_scene_t *scene = NULL;
+    if (mw_engine_layout(engine, "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}", &layout, &scene) != MW_OK) {
+        fprintf(stderr, "%s\n", mw_last_error());
+        return 1;
+    }
+
+    mw_render_options_t render = {0};
+    render.struct_size = sizeof(render);
+    render.px_per_em = 32.0;
+    render.rgba_color = 0x000000FFu;
+    char *svg = NULL;
+    if (mw_render_svg(scene, &render, &svg) == MW_OK) {
+        puts(svg);
+        mw_buf_free((uint8_t *)svg, strlen(svg) + 1);
+    }
+
+    mw_scene_destroy(scene);
+    free(font);
+    mw_engine_destroy(engine);
+    return 0;
+}
+```
+
+Буферы, возвращённые библиотекой, освобождаются через `mw_buf_free`, а дескрипторы через `mw_scene_destroy` и `mw_engine_destroy`.
+См. [Встроить через C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) для структур опций, потоков, panics и правил памяти.
+
+## Использование на Apple, Android и OpenHarmony
+
+Каждая платформенная обёртка сохраняет один движок и коды ошибок за нативным API языка.
+См. руководства хостов для упаковки, загрузки и лимитов.
+
+### Apple
+
+```swift
+import Foundation
+import Mathwright
+
+let engine = try MathwrightEngine()
+let font = try Data(contentsOf: URL(fileURLWithPath: "fonts/latinmodern-math.otf"))
+let fontId = try engine.registerFont(name: "latinmodern", data: font)
+try engine.setDefaultMathFont(fontId)
+
+let svg = try engine.renderSvg(
+    "\\frac{a+b}{c}",
+    layout: .displayStyle,
+    options: SvgOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+)
+print(svg)
+```
+
+См. [Встроить на Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) для настройки SwiftPM и XCFramework.
+
+### Android
+
+```java
+import android.graphics.Bitmap;
+import org.mathwright.android.*;
+
+byte[] font = FontLoader.readAsset(getAssets(), "latinmodern-math.otf");
+try (MathwrightEngine engine = new MathwrightEngine()) {
+    int fontId = engine.registerFont("latinmodern", font);
+    engine.setDefaultMathFont(fontId);
+
+    RgbaImage image = engine.renderRgba(
+            "\\frac{a+b}{c}",
+            LayoutOptions.DISPLAY,
+            new RenderOptions(32.0, 0x000000FF));
+    Bitmap bitmap = BitmapHelper.toBitmap(image);
+}
+```
+
+См. [Встроить в Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) для AAR и настройки JNI.
+
+### OpenHarmony
+
+```ts
+import { MathwrightEngine } from 'mathwright-ohos';
+
+const engine = new MathwrightEngine({ cacheEntries: 256 });
+const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-math.otf');
+const id = engine.registerFont('lm-math', font);
+engine.setDefaultMathFont(id);
+const svg = engine.renderSvg('\\frac{a+b}{c}', { display: true }, vp2px(24));
+```
+
+См. [Встроить в OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) для HAR и настройки ArkTS.
 
 ## Хосты и интеграции
 
@@ -132,6 +308,26 @@ npm install @mathwright/wasm
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+```
+
+Отрендерите формулу в браузере тем же WASM-пакетом.
+
+```js
+import init, { MathwrightEngine } from "@mathwright/wasm";
+
+await init();
+const engine = new MathwrightEngine();
+const font = new Uint8Array(
+  await (await fetch("fonts/latinmodern-math.otf")).arrayBuffer(),
+);
+const fontId = engine.registerFont("lm-math", font);
+engine.setDefaultMathFont(fontId);
+const svg = engine.renderSvg(
+  "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+  { display: true },
+  32,
+);
+document.querySelector("#preview").innerHTML = svg;
 ```
 
 `mathwright-wasm` экспортирует `MathwrightEngine` с регистрацией шрифтов, вёрсткой, SVG, RGBA, PDF, MathML и командами Canvas.
@@ -170,7 +366,7 @@ just docs-serve
 
 ## Статус
 
-Проект активно развивается, текущая версия 0.2.0.
+Проект активно развивается, текущая версия 0.3.0.
 Что уже сделано, см. в [CHANGELOG.md](CHANGELOG.md), а заметки об архитектуре в [website/src/content/docs/docs/explanation/architecture.mdx](website/src/content/docs/docs/explanation/architecture.mdx).
 
 ## Лицензия

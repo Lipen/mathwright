@@ -13,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Landing page `Runs everywhere` now uses a balanced four-column icon card grid with a category legend and per-group accent tones instead of uneven platform columns.
 - Landing examples now stay static without automatic spotlight cycling or progress bars, while hover and focus states remain.
 - TeX source in landing specimens and Playground examples is now syntax highlighted with Shiki tokens on the site and lightweight TeX token colors in the Playground dialog.
+- Root README host sections now include runnable JavaScript, browser WASM, Java, C ABI, Swift, Android and ArkTS examples instead of install-only snippets.
 
 ## [0.3.0] - 2026-12-21
 

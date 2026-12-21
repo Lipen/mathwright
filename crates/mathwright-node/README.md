@@ -12,6 +12,27 @@ npm install @mathwright/core
 
 The unscoped bridge `mathwright` re-exports the same surface.
 
+## Usage
+
+Render an SVG formula from Node.js with the bundled font.
+
+```js
+const fs = require("node:fs");
+const { MathwrightEngine } = require("@mathwright/core");
+
+const engine = new MathwrightEngine({ cacheEntries: 16 });
+const font = fs.readFileSync("fonts/latinmodern-math.otf");
+const fontId = engine.registerFont("lm-math", font);
+engine.setDefaultMathFont(fontId);
+
+const svg = engine.renderSvg(
+  "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+  { display: true },
+  32,
+);
+console.log(svg);
+```
+
 ## Development
 
 ```sh
