@@ -69,8 +69,7 @@ MathML сериализуется из Math IR.
 
 ## Быстрый старт
 
-Rust 1.88+.
-CLI содержит Latin Modern Math.
+CLI `mathwright` требует Rust 1.88+ и содержит Latin Modern Math.
 
 ```sh
 cargo install mathwright-cli --locked
@@ -95,57 +94,66 @@ mathwright parse '\frac{a+b}{c}' --json
 </a>
 </div>
 
-[Playground](https://lipen.github.io/mathwright/ru/playground/) запускает тот же WASM-движок с исходником, превью, IR, метриками и экспортом.
+[Playground](https://lipen.github.io/mathwright/ru/playground/) работает в браузере без установки и показывает исходник, превью, IR, метрики и экспорт.
 
 ## Галерея
 
-TeX, встроенный Latin Modern Math.
+Отрендерено из TeX со встроенным Latin Modern Math.
+Исходники под каждой формулой.
 
 <table>
 <tr>
-<td align="center" width="33%">
+<td align="center" width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Отрендеренная формула: дробь a плюс b на c равна корню из x в квадрате плюс y в квадрате" width="100%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Отрендеренная формула: дробь a плюс b на c равна корню из x в квадрате плюс y в квадрате" width="85%">
 </picture>
+<br><sub><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></sub>
 </td>
-<td align="center" width="33%">
+<td align="center" width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент n choose k" width="100%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент n choose k" width="85%">
 </picture>
-</td>
-<td align="center" width="33%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Отрендеренная формула: матрица два на два с элементами a, b, c, d в скобках" width="70%">
-</picture>
+<br><sub><code>\binom{n}{k} = \frac{n!}{k!(n-k)!}</code></sub>
 </td>
 </tr>
 <tr>
-<td align="center" width="33%">
+<td align="center" width="50%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Отрендеренная формула: матрица два на два с элементами a, b, c, d в скобках" width="55%">
+</picture>
+<br><sub><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></sub>
+</td>
+<td align="center" width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Отрендеренная формула: интеграл от 0 до бесконечности e в степени минус x квадрат dx" width="100%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Отрендеренная формула: интеграл от 0 до бесконечности e в степени минус x квадрат dx" width="85%">
 </picture>
+<br><sub><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></sub>
 </td>
-<td align="center" width="33%">
+</tr>
+<tr>
+<td align="center" width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Отрендеренная формула: предел при x стремящемся к 0 от sin x на x равен 1" width="100%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Отрендеренная формула: предел при x стремящемся к 0 от sin x на x равен 1" width="85%">
 </picture>
+<br><sub><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></sub>
 </td>
-<td align="center" width="33%">
+<td align="center" width="50%">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Отрендеренная формула: R в степени n отображается в C, а f с крышкой равен вектору v" width="100%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Отрендеренная формула: R в степени n отображается в C, а f с крышкой равен вектору v" width="85%">
 </picture>
+<br><sub><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></sub>
 </td>
 </tr>
 </table>
@@ -153,6 +161,9 @@ TeX, встроенный Latin Modern Math.
 Больше образцов и команд: [Примеры](https://lipen.github.io/mathwright/ru/docs/examples/).
 
 ## Встраивание
+
+Ниже пример через фасад Rust.
+C ABI, JVM, Swift, Android, OpenHarmony, Node.js, браузерный WASM и MCP оборачивают тот же движок.
 
 ```toml
 [dependencies]
@@ -194,7 +205,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 <tr>
 <td>Node.js и браузер</td>
 <td><code>@mathwright/core</code>, <code>@mathwright/wasm</code></td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/">Web</a></td>
+<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/">Веб</a></td>
 </tr>
 <tr>
 <td>JVM</td>
@@ -220,9 +231,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Расширения
 
-TeX является одним из frontend-ов.
-Профиль TeX по умолчанию - curated battery `amsmath`/`mathtools`, а `TexExtensions::STRICT` оставляет базовое подмножество.
-Это не LaTeX parity: редкие команды пакетов остаются неподдерживаемыми.
+TeX является одним из входных форматов, а не определением движка.
+Профиль TeX по умолчанию является курируемым набором команд `amsmath`/`mathtools`, а `TexExtensions::STRICT` оставляет базовое подмножество.
+Это не повторение LaTeX: редкие команды пакетов остаются неподдерживаемыми.
 
 | Основной символ | TeX | UnicodeMath | Typst math |
 |---|---|---|---|
@@ -234,33 +245,35 @@ TeX является одним из frontend-ов.
 
 ## Сравнение
 
+Каждая карточка показывает сильную сторону инструмента, его ограничение и ответ Mathwright.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 <strong>MathJax</strong><br>
 <strong>Есть:</strong> DOM-вёрстка в браузере и Node.js, широкий TeX и MathML.<br>
 <strong>Ограничение:</strong> метрики через DOM-адаптер, крупный JS-рантайм.<br>
-<strong>MW:</strong> Rust-вёрстка без DOM, детерминированная Scene, нативные и PDF-цели.
+<strong>MW:</strong> Rust-вёрстка без DOM, детерминированная Scene, нативные хосты и PDF.
 </td>
 <td width="50%" valign="top">
 <strong>KaTeX</strong><br>
 <strong>Есть:</strong> быстрый синхронный TeX в браузере.<br>
-<strong>Ограничение:</strong> раскладка через CSS и шрифты, нет нативного или Scene-пайплайна.<br>
-<strong>MW:</strong> OpenType MATH из зарегистрированных шрифтов, одна Scene для web, native, PDF и PNG.
+<strong>Ограничение:</strong> раскладка через CSS и шрифты, нет нативного или Scene-конвейера.<br>
+<strong>MW:</strong> OpenType MATH из зарегистрированных шрифтов, одна Scene для веба, нативных хостов, PDF и PNG.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <strong>Typst</strong><br>
 <strong>Есть:</strong> компилятор документов со встроенной математикой.<br>
-<strong>Ограничение:</strong> документный инструмент, а не multi-input ядро формул.<br>
+<strong>Ограничение:</strong> документный инструмент, а не многоформатное ядро формул.<br>
 <strong>MW:</strong> шесть входов в Math IR и встраиваемая Scene, вёрстка документа остаётся хосту.
 </td>
 <td width="50%" valign="top">
 <strong>LaTeX / TeX</strong><br>
 <strong>Есть:</strong> полные документы, макросы и пакеты.<br>
 <strong>Ограничение:</strong> полный тулчейн и макромодель, а не встраиваемый движок формул.<br>
-<strong>MW:</strong> curated math subset и batteries со структурированными ошибками для неподдерживаемого.
+<strong>MW:</strong> курируемое math-подмножество и наборы команд со структурированными ошибками для неподдерживаемого.
 </td>
 </tr>
 <tr>
@@ -272,9 +285,9 @@ TeX является одним из frontend-ов.
 </td>
 <td width="50%" valign="top">
 <strong>MathLive</strong><br>
-<strong>Есть:</strong> UI интерактивного редактора формул.<br>
-<strong>Ограничение:</strong> редактор, а не backend вёрстки и рендеринга.<br>
-<strong>MW:</strong> headless-движок вёрстки и рендеринга под UI редактора.
+<strong>Есть:</strong> интерфейс интерактивного редактора формул.<br>
+<strong>Ограничение:</strong> редактор, а не бэкенд вёрстки и рендеринга.<br>
+<strong>MW:</strong> движок вёрстки и рендеринга без собственного интерфейса для редактора.
 </td>
 </tr>
 </table>
@@ -285,6 +298,8 @@ Mathwright нацелен на детерминированные конвейе
 
 ## Границы
 
+Что гарантирует движок и что остаётся вне его области.
+
 - Одна формула за раз: переносы строк и вёрстка абзаца остаются хосту.
 - TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON разделяют лимиты, диагностику и исходные spans.
 - Typst math `typst-math-subset/3` и UnicodeMath `unicodemath-subset/2` включают `≔`, `≕` и `∷`.
@@ -294,6 +309,8 @@ Mathwright нацелен на детерминированные конвейе
 [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Ошибки и лимиты](https://lipen.github.io/mathwright/ru/docs/reference/errors-and-limits/)
 
 ## Документация и проверки
+
+Документация следует Diátaxis и делится на туториалы, руководства, справочник и объяснения.
 
 [Русский](https://lipen.github.io/mathwright/ru/docs/) · [English](https://lipen.github.io/mathwright/docs/) · [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/)
 
