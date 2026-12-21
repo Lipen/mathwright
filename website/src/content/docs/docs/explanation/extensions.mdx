@@ -15,6 +15,10 @@ import ExtensionPlayground from "../../../../components/docs/ExtensionPlayground
 Extensions are not a list of extra TeX commands bolted onto the parser.
 They are a small contract that separates what a formula means, which syntax spells it and how a host can package that knowledge.
 
+<div class="mw-ext-callout">
+  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. Host-supplied extension packs, a published JSON Schema for <code>mathwright-extension-pack/1</code>, a native plugin SDK and dynamic ABI are not available yet.</p>
+</div>
+
 ## The journey of one formula
 
 Imagine a reader pastes this line from a paper into a Markdown editor:
@@ -39,7 +43,7 @@ The extension pipeline solves the problem one layer at a time.
   <ExtensionFlow locale="en" />
 </div>
 
-## Five words that are easy to mix up
+## Six words that are easy to mix up
 
 The extension model stays understandable when each layer has one job.
 
@@ -62,12 +66,12 @@ The extension model stays understandable when each layer has one job.
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Extension pack</span>
     <h3>Portable data</h3>
-    <p>A versioned declarative description of symbols, templates and bindings. A pack contains no executable code and can be passed in memory by a host.</p>
+    <p>A versioned declarative description of symbols, templates and bindings. A pack contains no executable code and is designed to be passed in memory by a host once pack loading is exposed.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Native plugin</span>
     <h3>Trusted Rust code</h3>
-    <p>A static extension for new layout primitives that cannot be expressed declaratively. It is compiled into the host and never replaces the OpenType MATH rules.</p>
+    <p>A planned static extension for new layout primitives that cannot be expressed declaratively. It would be compiled into the host and never replaces the OpenType MATH rules.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Dynamic ABI</span>
@@ -153,10 +157,10 @@ In the default profile the same call succeeds and produces a relation atom.
 Mathwright is a formula engine, not a TeX document compiler.
 The extension layer deliberately stops at mathematical capabilities.
 
-- **Not a macro engine.:** `\newcommand`, `\def`, `\let` and recursive expansion are out of the default profile.
-- **Not a package loader.:** `.sty` files, file I/O and network access never run inside the core.
-- **Not a document system.:** Numbering, `\label`, `\ref`, floats, page layout and TikZ belong to the host or a dedicated typesetting tool.
-- **Not a TeX-only design.:** Core extensions use Math IR, layout and semantic metadata rather than TeX command shapes.
+- **Not a macro engine:** `\newcommand`, `\def`, `\let` and recursive expansion are out of the default profile.
+- **Not a package loader:** `.sty` files, file I/O and network access never run inside the core.
+- **Not a document system:** Numbering, `\label`, `\ref`, floats, page layout and TikZ belong to the host or a dedicated typesetting tool.
+- **Not a TeX-only design:** Core extensions use Math IR, layout and semantic metadata rather than TeX command shapes.
 
 That boundary keeps layout deterministic, fuzzable and portable to WASM, mobile and native hosts.
 It also keeps the output honest: a command is either supported with a verified semantic and geometric path or it returns a structured error.
@@ -167,7 +171,7 @@ It also keeps the output honest: a command is either supported with a verified s
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Now</span>
     <h3>Built-in registry</h3>
-    <p>Packs describe relation symbols, laps, stretchy arrows and the shared <code>binom</code> template. TeX already resolves its built-in commands through this registry.</p>
+    <p>The internal registry prototype describes relation symbols, laps, stretchy arrows and the shared <code>binom</code> template. TeX already resolves its built-in commands through it, but packs are not host-loadable yet.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Next</span>

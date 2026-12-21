@@ -447,10 +447,22 @@ try {
     assert.ok(data.presets >= 4, "extensions page should show inline playground presets");
     assert.match(data.text, /\\coloneqq/);
     assert.match(data.text, /\\mathclap/);
-    const before = await page.inputValue("[data-ext-source]");
-    await page.click(".mw-ext-demo__preset:nth-child(2)");
-    const after = await page.inputValue("[data-ext-source]");
-    assert.notEqual(before, after, "preset click should change the inline source");
+    const buttons = await page.$$(".mw-ext-demo__preset");
+    let previous = await page.inputValue("[data-ext-source]");
+    for (let index = 0; index < buttons.length; index += 1) {
+      await buttons[index].click();
+      const current = await page.inputValue("[data-ext-source]");
+      assert.ok(current.length > 0, "preset source must not be empty");
+      if (index > 0) {
+        assert.notEqual(current, previous, "preset click should change the inline source");
+      }
+      assert.equal(
+        await buttons[index].getAttribute("aria-pressed"),
+        "true",
+        "clicked preset should be marked as active",
+      );
+      previous = current;
+    }
     await assertNoOverflow(page, "/docs/explanation/extensions/");
   });
 
