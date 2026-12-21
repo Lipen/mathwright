@@ -25,11 +25,15 @@
 </div>
 
 Детерминированная вёрстка математики на Rust.
-Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML или AST JSON, сводит формулу в канонический Math IR и верстает по таблицам OpenType `MATH` выбранного шрифта.
-На выходе получается одна детерминированная `Scene` для SVG, PDF, PNG, Canvas и доступного MathML.
+Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML или AST JSON, сводит формулу в канонический Math IR и верстает по таблицам OpenType `MATH` зарегистрированного шрифта.
+Это скомпилированный движок без зависимости от DOM и браузера, который выдаёт одну детерминированную `Scene` для SVG, PDF, PNG, Canvas и доступного MathML.
 
 <p align="center">
-<a href="#почему-mathwright">Почему</a> · <a href="#конвейер">Конвейер</a> · <a href="#быстрый-старт">Быстрый старт</a> · <a href="#playground">Playground</a> · <a href="#галерея">Галерея</a> · <a href="#встраивание">Встраивание</a> · <a href="#расширения">Расширения</a> · <a href="#сравнение">Сравнение</a> · <a href="#границы">Границы</a>
+  <strong>6</strong> входных форматов · <strong>5</strong> выходов · <strong>12</strong> хостов · <strong>1</strong> детерминированная Scene
+</p>
+
+<p align="center">
+<a href="#почему-mathwright">Почему</a> · <a href="#конвейер">Конвейер</a> · <a href="#быстрый-старт">Быстрый старт</a> · <a href="#playground">Playground</a> · <a href="#галерея">Галерея</a> · <a href="#встраивание">Встраивание</a> · <a href="#расширения">Расширения</a> · <a href="#сравнение">Сравнение</a> · <a href="#качество">Качество</a> · <a href="#границы">Границы</a>
 </p>
 
 ## Почему Mathwright
@@ -37,24 +41,32 @@ Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML и
 <table>
 <tr>
 <td width="50%" valign="top">
-<strong>Детерминированный вывод</strong><br>
-Одинаковые вход, опции, байты шрифта и версия вёрстки дают побайтово одинаковые Scene и PDF.
+<strong>Детерминизм по построению</strong><br>
+Одинаковые вход, опции, байты шрифта и версия вёрстки дают побайтово одинаковые Scene и PDF на каждом хосте.
 </td>
 <td width="50%" valign="top">
-<strong>Одна вёрстка, все цели</strong><br>
-SVG, PDF, PNG и Canvas рендерят одну Scene в единицах <code>em</code>.
-MathML сериализуется из Math IR.
+<strong>OpenType MATH и явные шрифты</strong><br>
+Метрики, варианты и сборки берутся из зарегистрированного шрифта, без системного fallback и со структурированными ошибками <code>MissingGlyph</code>.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<strong>OpenType MATH и явные шрифты</strong><br>
-Метрики, варианты и сборки берутся из зарегистрированного шрифта, без системного fallback.
+<strong>Шесть входов, один Math IR</strong><br>
+TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON разделяют диагностику, исходные spans и ресурсные лимиты.
 </td>
 <td width="50%" valign="top">
-<strong>Ошибки и лимиты</strong><br>
-Неподдерживаемый синтаксис возвращает стабильный код и байтовое смещение.
-Ресурсные лимиты заданы на каждом хосте.
+<strong>Одна Scene, все цели</strong><br>
+SVG, PDF, PNG и Canvas рисуют одну Scene в единицах <code>em</code>, а MathML Core сериализуется из Math IR.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<strong>Встраивание куда угодно</strong><br>
+Rust, C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, WASM, CLI и MCP оборачивают один движок с общими ошибками и лимитами.
+</td>
+<td width="50%" valign="top">
+<strong>Быстро и предсказуемо</strong><br>
+Обычные формулы верстаются за десятки микросекунд, кэш отвечает примерно за шестьдесят наносекунд, а каждый хост соблюдает явные лимиты.
 </td>
 </tr>
 </table>
@@ -78,12 +90,21 @@ CLI `mathwright` требует Rust 1.88+ и содержит Latin Modern Math
 
 ```sh
 cargo install mathwright-cli --locked
-mathwright render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --display --svg out.svg
-mathwright render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' --display --pdf out.pdf
+mathwright render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' --display --svg out.svg --png out.png --pdf out.pdf --mathml out.mml
 mathwright render 'binom(a, b)' --format typst-math --display --svg binom.svg
 mathwright parse '\frac{a+b}{c}' --json
 ```
 
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/formula-light.svg" alt="Результат первой команды: сумма i в квадрате от 1 до n равна n на n плюс 1 на 2n плюс 1, делённым на 6" width="360">
+</picture>
+</div>
+
+Результат первой команды, отрендеренный встроенным Latin Modern Math.
+Из кода: `cargo add mathwright --features svg,pdf,raster` для Rust, `npm install @mathwright/core` для Node.js и `npm install @mathwright/wasm` для браузеров.
 Другие входы: `--format mathml`, `unicodemath`, `omml`, `ast-json`.
 Другие шрифты: `--font fonts/STIXTwoMath-Regular.otf`.
 См. [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) и [поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/).
@@ -231,6 +252,22 @@ MathJax остаётся сильнее для богатых DOM-страниц
 Mathwright нацелен на детерминированные конвейеры формул.
 [Подробное сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/)
 
+## Качество
+
+Стабильность вывода является частью API, поэтому каждое изменение проходит многослойные проверки.
+
+| Проверка | Что защищает |
+|---|---|
+| Золотой корпус | Снимки Scene JSON и SVG для каждой формулы корпуса |
+| Пиксельные эталоны | Сглаживание и смешивание растра в пределах эталонного допуска |
+| Хеши детерминизма | Одинаковый агрегатный SHA-256 Scene на нативной, qemu и WASI-сборках |
+| Фаззинг | Парсеры, вёрстка, шрифты и сериализация Scene не паникуют на произвольном вводе |
+| Модельные и формальные проверки | Модель жизненного цикла Stateright, предикаты лимитов Kani и контрактные тесты Miri |
+| Линтеры и зависимости | `clippy -D warnings`, запрет `unwrap_used`/`expect_used`, rustdoc и `cargo deny` |
+
+Примерные замеры `--quick` на рабочей машине x86_64: 16.8 µs на вёрстку квадратичной формулы и 61.2 ns на попадание в кэш.
+[Проверка рендеринга](https://lipen.github.io/mathwright/ru/docs/how-to/verify-rendering/) · [Детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/) · [Базовые замеры](https://github.com/Lipen/mathwright/blob/master/crates/mathwright-core/benches/baselines.md)
+
 ## Границы
 
 > **Граница ответственности:** Mathwright верстает одну формулу за раз.
@@ -240,6 +277,7 @@ Mathwright нацелен на детерминированные конвейе
 - Typst math `typst-math-subset/3` и UnicodeMath `unicodemath-subset/2` включают `≔`, `≕` и `∷`.
 - Неподдерживаемый синтаксис возвращает стабильный код ошибки и байтовое смещение.
 - Макросы TeX, `.sty`, TikZ, документные классы и исполнение кода не входят в движок.
+- Вывод SVG и PDF состоит только из путей, поэтому выделяемый текст, встроенные шрифты и тегированный PDF пока не входят в область ответственности.
 
 [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Ошибки и лимиты](https://lipen.github.io/mathwright/ru/docs/reference/errors-and-limits/)
 

@@ -25,11 +25,15 @@
 </div>
 
 Deterministic math typesetting in Rust.
-Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, lowers it to one canonical Math IR, and lays it out with the font's OpenType `MATH` tables.
-The result is one deterministic `Scene` for SVG, PDF, PNG, Canvas and accessible MathML.
+Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, lowers it to one canonical Math IR, and lays it out with OpenType `MATH` tables from the font you register.
+It runs as a compiled engine with no DOM or browser dependency and produces one deterministic `Scene` for SVG, PDF, PNG, Canvas and accessible MathML.
 
 <p align="center">
-<a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#extensions">Extensions</a> · <a href="#comparison">Comparison</a> · <a href="#boundaries">Boundaries</a>
+  <strong>6</strong> input formats · <strong>5</strong> outputs · <strong>12</strong> host surfaces · <strong>1</strong> deterministic Scene
+</p>
+
+<p align="center">
+<a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#extensions">Extensions</a> · <a href="#comparison">Comparison</a> · <a href="#quality">Quality</a> · <a href="#boundaries">Boundaries</a>
 </p>
 
 ## Why Mathwright
@@ -37,24 +41,32 @@ The result is one deterministic `Scene` for SVG, PDF, PNG, Canvas and accessible
 <table>
 <tr>
 <td width="50%" valign="top">
-<strong>Deterministic output</strong><br>
-Same input, options, font bytes and layout version give byte-identical Scene and PDF output.
+<strong>Deterministic by construction</strong><br>
+Same input, options, font bytes and layout version give byte-identical Scene and PDF output across every host.
 </td>
 <td width="50%" valign="top">
-<strong>One layout, every target</strong><br>
-SVG, PDF, PNG and Canvas render the same Scene in <code>em</code> units.
-MathML is serialized from Math IR.
+<strong>OpenType MATH, explicit fonts</strong><br>
+Metrics, variants and assemblies come from the registered font, with no system fallback and structured <code>MissingGlyph</code> errors.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<strong>OpenType MATH, explicit fonts</strong><br>
-Metrics, variants and assemblies come from the registered font with no system fallback.
+<strong>Six inputs, one Math IR</strong><br>
+TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON share diagnostics, source spans and resource limits.
 </td>
 <td width="50%" valign="top">
-<strong>Errors and limits</strong><br>
-Unsupported syntax returns a stable code and byte offset.
-Resource limits are explicit on every host.
+<strong>One Scene, every target</strong><br>
+SVG, PDF, PNG and Canvas paint the same Scene in <code>em</code> units, and MathML Core is serialized from Math IR.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<strong>Embed anywhere</strong><br>
+Rust, C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, WASM, CLI and MCP wrap one engine with shared errors and limits.
+</td>
+<td width="50%" valign="top">
+<strong>Fast and predictable</strong><br>
+Ordinary layouts run in tens of microseconds, cache hits stay near sixty nanoseconds and every host enforces explicit limits.
 </td>
 </tr>
 </table>
@@ -78,12 +90,21 @@ The `mathwright` CLI requires Rust 1.88+ and bundles Latin Modern Math.
 
 ```sh
 cargo install mathwright-cli --locked
-mathwright render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --display --svg out.svg
-mathwright render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' --display --pdf out.pdf
+mathwright render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' --display --svg out.svg --png out.png --pdf out.pdf --mathml out.mml
 mathwright render 'binom(a, b)' --format typst-math --display --svg binom.svg
 mathwright parse '\frac{a+b}{c}' --json
 ```
 
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/formula-light.svg" alt="Rendered output of the first command: sum of i squared from 1 to n equals n times n plus 1 times 2n plus 1 over 6" width="360">
+</picture>
+</div>
+
+First command output, rendered with the bundled Latin Modern Math.
+From code: `cargo add mathwright --features svg,pdf,raster` for Rust, `npm install @mathwright/core` for Node.js and `npm install @mathwright/wasm` for browsers.
 Other inputs: `--format mathml`, `unicodemath`, `omml`, `ast-json`.
 Other fonts: `--font fonts/STIXTwoMath-Regular.otf`.
 See [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) and [agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/).
@@ -231,6 +252,22 @@ MathJax remains stronger for rich DOM pages.
 Mathwright targets deterministic formula pipelines.
 [Detailed comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/)
 
+## Quality
+
+Output stability is part of the API, so every change runs through layered checks.
+
+| Gate | What it protects |
+|---|---|
+| Golden corpus | Scene JSON and SVG snapshots for every corpus formula |
+| Pixel goldens | Raster anti-aliasing and blending within the golden pixel tolerance |
+| Determinism hashes | Equal aggregate Scene SHA-256 across native, qemu and WASI builds |
+| Fuzzing | Parsers, layout, fonts and Scene serialization never panic on arbitrary input |
+| Model and formal checks | Stateright engine lifecycle, Kani limit predicates and Miri contract tests |
+| Lint and supply chain | `clippy -D warnings`, denied `unwrap_used`/`expect_used`, rustdoc and `cargo deny` |
+
+Sample `--quick` baselines on a development x86_64 machine: 16.8 µs for a quadratic layout and 61.2 ns for a cache hit.
+[Verification](https://lipen.github.io/mathwright/docs/how-to/verify-rendering/) · [Determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) · [Benchmark baselines](https://github.com/Lipen/mathwright/blob/master/crates/mathwright-core/benches/baselines.md)
+
 ## Boundaries
 
 > **Design boundary:** Mathwright lays out one formula at a time.
@@ -240,6 +277,7 @@ Mathwright targets deterministic formula pipelines.
 - Typst math `typst-math-subset/3` and UnicodeMath `unicodemath-subset/2` include `≔`, `≕` and `∷`.
 - Unsupported syntax returns a stable error code and byte offset.
 - TeX macros, `.sty` loading, TikZ, document classes and arbitrary code execution are out of scope.
+- SVG and PDF outputs are path-only, so selectable text, embedded fonts and tagged PDF structure are out of scope today.
 
 [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/)
 
