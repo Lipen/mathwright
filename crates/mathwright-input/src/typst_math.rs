@@ -3817,6 +3817,12 @@ fn symbol_role_for_char(ch: char) -> MathRole {
     if let Some(role) = delimiter_role(ch) {
         return role;
     }
+    let mut symbol_name = [0u8; 4];
+    if let Some(symbol) =
+        builtin_registry().resolve_symbol(InputFormat::TypstMath, ch.encode_utf8(&mut symbol_name))
+    {
+        return symbol.role;
+    }
     match ch {
         '=' | '<' | '>' | '≤' | '≥' | '≠' | '≈' | '≡' | '∼' | '∈' | '∉' | '⊂' | '⊆' | '⊃' | '⊇'
         | '→' | '←' | '↑' | '↓' | '⇒' | '⇔' | '↔' | '⟶' | '↦' | '⟹' | '⟺' | '⇀' | '↼' => {

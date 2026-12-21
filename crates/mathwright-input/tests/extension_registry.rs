@@ -147,6 +147,41 @@ fn builtin_symbol_bindings_work_across_tex_unicodemath_and_typst() {
 }
 
 #[test]
+fn typst_bound_symbols_work_in_operand_operator_and_stretch_positions() {
+    let alone = parse_ir(InputFormat::TypstMath, "≔");
+    let NodeKind::Operator { symbol, role, .. } = &root_node(&alone).kind else {
+        panic!("expected operator for standalone bound glyph");
+    };
+    assert_eq!(symbol, "≔");
+    assert_eq!(*role, MathRole::Relation);
+
+    let infix = parse_ir(InputFormat::TypstMath, "a ≔ b");
+    let mut found = None;
+    infix.expression.visit(&mut |node| {
+        if let NodeKind::Operator { symbol, role, .. } = &node.kind
+            && symbol == "≔"
+        {
+            found = Some(*role);
+        }
+    });
+    assert_eq!(found, Some(MathRole::Relation));
+
+    let stretched = parse_ir(InputFormat::TypstMath, "stretch(≔)");
+    let NodeKind::Delimiter { glyph, role, .. } = &root_node(&stretched).kind else {
+        panic!("expected stretch delimiter for bound glyph");
+    };
+    assert_eq!(*glyph, '≔');
+    assert_eq!(*role, MathRole::Relation);
+
+    let unicode_alone = parse_ir(InputFormat::UnicodeMath, "≔");
+    let NodeKind::Operator { symbol, role, .. } = &root_node(&unicode_alone).kind else {
+        panic!("expected UnicodeMath operator for standalone bound glyph");
+    };
+    assert_eq!(symbol, "≔");
+    assert_eq!(*role, MathRole::Relation);
+}
+
+#[test]
 fn builtin_bindings_pin_all_relation_lap_and_arrow_mappings() {
     let registry = builtin_registry();
 
