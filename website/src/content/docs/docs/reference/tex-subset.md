@@ -101,6 +101,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - `\includegraphics`, `\href` and file or URL commands.
 - `\mathchoice` and dynamic TeX programming primitives.
 - Direct Unicode math input outside `\text{}`, including Unicode delimiters such as `⟦` and `⟧` and sub- or superscript characters such as `₂` and `²`.
+- TeX has no `\llbracket` or `\rrbracket` command; use MathML or AST JSON when the exact `⟦` and `⟧` symbols are required.
 
 Unsupported commands produce `MathwrightError::Unsupported` with the command name and byte offset, and the message `unsupported command: \name`.
 New command diagnostics report byte spans, the command or argument name and the `input` stage.

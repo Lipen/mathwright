@@ -431,6 +431,12 @@ fn tex_frontend_reports_new_command_errors_with_ranges() {
 #[test]
 fn tex_delimiters_and_unicode_follow_strict_subset() {
     parse(InputFormat::Tex, r"\left\lang x \middle| y \right\rang").unwrap();
+    parse(InputFormat::Tex, r"\neg x").unwrap();
+    parse(
+        InputFormat::MathMl,
+        "<math><mo>⟦</mo><mi>x</mi><mo>⟧</mo></math>",
+    )
+    .unwrap();
 
     for input in [r"\left\neg x \right\neg", r"\left⟦ x \right⟧"] {
         let error = parse(InputFormat::Tex, input).unwrap_err();
