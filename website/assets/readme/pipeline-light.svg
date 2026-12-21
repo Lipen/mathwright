@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" role="img" aria-label="Mathwright pipeline: six input formats pass through frontend adapters into canonical Math IR, then OpenType MATH layout produces a deterministic Scene rendered as SVG, PDF, PNG and Canvas while MathML Core is serialized directly from Math IR.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 1L9 5L0 9Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <g font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="13" font-weight="600" text-anchor="middle">
+    <rect x="193" y="36" width="80" height="36" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="233" y="59" fill="#0f172a">TeX</text>
+    <rect x="283" y="36" width="108" height="36" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="337" y="59" fill="#0f172a">Typst math</text>
+    <rect x="401" y="36" width="92" height="36" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="447" y="59" fill="#0f172a">MathML</text>
+    <rect x="503" y="36" width="112" height="36" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="559" y="59" fill="#0f172a">UnicodeMath</text>
+    <rect x="625" y="36" width="76" height="36" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="663" y="59" fill="#0f172a">OMML</text>
+    <rect x="711" y="36" width="96" height="36" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="759" y="59" fill="#0f172a">AST JSON</text>
+  </g>
+  <g stroke="#94a3b8" stroke-width="1.4">
+    <path d="M233 72V98M337 72V98M447 72V98M559 72V98M663 72V98M759 72V98M225 98H767"/>
+  </g>
+  <path d="M500 98V118" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="220" y="118" width="560" height="62" rx="14" fill="#f8fafc" stroke="#dbe2ea" stroke-width="1.5"/>
+  <text x="500" y="145" fill="#0f172a" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700">Frontend adapters</text>
+  <text x="500" y="166" fill="#64748b" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">loss-aware parse · byte spans · limits</text>
+  <path d="M500 180V208" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="260" y="208" width="480" height="76" rx="14" fill="#f8fafc" stroke="#dbe2ea" stroke-width="1.5"/>
+  <text x="500" y="239" fill="#0f172a" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="700">Math IR</text>
+  <text x="500" y="261" fill="#64748b" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">math-ir/1 · canonical semantics</text>
+
+  <g fill="none" stroke="#2563eb" stroke-width="1.8">
+    <path d="M390 284V312H310V338" marker-end="url(#arrow)"/>
+    <path d="M610 284V312H760V338" marker-end="url(#arrow)"/>
+  </g>
+
+  <rect x="100" y="338" width="420" height="76" rx="14" fill="#f8fafc" stroke="#dbe2ea" stroke-width="1.5"/>
+  <text x="310" y="369" fill="#0f172a" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700">OpenType MATH layout</text>
+  <text x="310" y="391" fill="#64748b" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">glyphs · variants · assemblies · rules</text>
+
+  <rect x="560" y="338" width="380" height="76" rx="14" fill="#f8fafc" stroke="#dbe2ea" stroke-width="1.5"/>
+  <text x="750" y="369" fill="#0f172a" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700">MathML Core</text>
+  <text x="750" y="391" fill="#64748b" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">accessible semantics from Math IR</text>
+
+  <path d="M310 414V446" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="100" y="446" width="420" height="72" rx="14" fill="#f8fafc" stroke="#dbe2ea" stroke-width="1.5"/>
+  <text x="310" y="477" fill="#0f172a" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700">Scene in em</text>
+  <text x="310" y="498" fill="#64748b" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">deterministic display list</text>
+
+  <path d="M520 482H560" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="560" y="446" width="380" height="72" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="750" y="477" fill="#0f172a" text-anchor="middle" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="700">SVG · PDF · PNG · Canvas</text>
+  <text x="750" y="498" fill="#2563eb" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">same geometry, every backend</text>
+</svg>

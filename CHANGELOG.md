@@ -17,6 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Refined the comparison documentation with fair MathJax DOM-adapter wording, corrected JVM, C ABI, WASM and Scene facts, an embedding-surface table, and current Math IR and source-map details.
 - Repositioned public package and site metadata from a TeX-centric tagline to deterministic math typesetting across TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON.
+- Redesigned README EN/RU with custom light and dark hero and pipeline illustrations, a rendered formula gallery, inline Playground showcase, host matrix and concise positioning, and aligned Playground documentation cards with all six input formats.
 
 ## [0.4.0] - 2026-12-21
 

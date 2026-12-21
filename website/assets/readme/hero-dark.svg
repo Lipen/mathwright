@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Mathwright: notation in, geometry out. A formula is placed on a deterministic Scene baseline and emitted as SVG, PDF, PNG, Canvas and MathML.">
+  <defs>
+    <linearGradient id="accent-sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#81a5f3" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#81a5f3" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(64 36)">
+    <rect x="1" y="1" width="30" height="30" rx="8" fill="#81a5f3"/>
+    <path d="M8.8 22.8V10.4L16 17.1L23.2 10.4V22.8" fill="none" stroke="#071018" stroke-width="2.7" stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+  <text x="108" y="57" fill="#81a5f3" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="13" font-weight="700" letter-spacing="2.2">MATHWRIGHT / RUST ENGINE</text>
+  <text x="64" y="132" fill="#e6edf3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-1.5">Mathwright</text>
+  <text x="64" y="176" fill="#e6edf3" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="24" font-weight="600">Notation in. Geometry out.</text>
+  <text x="64" y="207" fill="#94a3b8" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15">Deterministic math typesetting from one canonical Scene.</text>
+  <rect x="64" y="232" width="48" height="3" rx="1.5" fill="#81a5f3"/>
+  <text x="126" y="238" fill="#94a3b8" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">OpenType MATH · em units · byte-identical</text>
+
+  <rect x="584" y="28" width="568" height="264" rx="20" fill="#0d1420" stroke="#253247" stroke-width="1.5"/>
+  <rect x="584" y="28" width="568" height="264" rx="20" fill="url(#accent-sheen)"/>
+  <text x="608" y="57" fill="#81a5f3" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="11" font-weight="700" letter-spacing="1.4">SCENE · DETERMINISTIC DISPLAY LIST</text>
+  <text x="1128" y="57" fill="#94a3b8" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="11">em</text>
+
+  <g stroke="#334155" stroke-width="1" opacity="0.55">
+    <path d="M608 78V206M665.3 78V206M722.7 78V206M780 78V206M837.3 78V206M894.7 78V206M952 78V206M1009.3 78V206M1066.7 78V206M1124 78V206"/>
+    <path d="M608 78H1128M608 120.7H1128M608 163.3H1128M608 206H1128"/>
+  </g>
+  <path d="M608 174H1128" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 5"/>
+  <text x="1128" y="193" fill="#94a3b8" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">baseline · y = 0</text>
+
+  <rect x="700" y="110" width="300" height="82" rx="10" fill="none" stroke="#81a5f3" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.7"/>
+  <g fill="#81a5f3">
+    <rect x="696" y="106" width="8" height="8" rx="1.5"/>
+    <rect x="996" y="106" width="8" height="8" rx="1.5"/>
+    <rect x="696" y="188" width="8" height="8" rx="1.5"/>
+    <rect x="996" y="188" width="8" height="8" rx="1.5"/>
+  </g>
+  <text x="850" y="174" fill="#e6edf3" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="42" font-style="italic">e<tspan dy="-18" font-size="26">iπ</tspan><tspan dy="18" font-style="normal"> + 1 = 0</tspan></text>
+  <text x="700" y="223" fill="#94a3b8" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">width 6.42 em</text>
+  <text x="1000" y="223" fill="#94a3b8" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">ascent 1.24 · descent 0.36</text>
+
+  <g font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="11" font-weight="600" text-anchor="middle">
+    <rect x="608" y="236" width="58" height="28" rx="8" fill="#071018" stroke="#334155"/>
+    <text x="637" y="254" fill="#e6edf3">SVG</text>
+    <rect x="674" y="236" width="58" height="28" rx="8" fill="#071018" stroke="#334155"/>
+    <text x="703" y="254" fill="#e6edf3">PDF</text>
+    <rect x="740" y="236" width="58" height="28" rx="8" fill="#071018" stroke="#334155"/>
+    <text x="769" y="254" fill="#e6edf3">PNG</text>
+    <rect x="806" y="236" width="78" height="28" rx="8" fill="#071018" stroke="#334155"/>
+    <text x="845" y="254" fill="#e6edf3">Canvas</text>
+    <rect x="892" y="236" width="86" height="28" rx="8" fill="#81a5f3"/>
+    <text x="935" y="254" fill="#071018">MathML</text>
+  </g>
+  <text x="1128" y="254" fill="#94a3b8" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">one layout</text>
+</svg>
