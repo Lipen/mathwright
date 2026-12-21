@@ -27,6 +27,10 @@
 Deterministic math typesetting in Rust.
 Six input formats -> canonical Math IR -> OpenType `MATH` layout -> one `Scene` -> SVG, PDF, PNG, Canvas and accessible MathML.
 
+<p align="center">
+<a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#extensions">Extensions</a> · <a href="#comparison">Comparison</a> · <a href="#boundaries">Boundaries</a>
+</p>
+
 ## Why Mathwright
 
 <table>
@@ -94,7 +98,12 @@ See [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) and [agen
 </a>
 </div>
 
-[Playground](https://lipen.github.io/mathwright/playground/) runs in the browser without installation and exposes live source, preview, IR, metrics and exports.
+[Open the Playground](https://lipen.github.io/mathwright/playground/) in the browser.
+It runs the same WASM engine without installation.
+
+- Live editor for TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON.
+- Inspect Math IR, Scene, metrics, errors and Canvas commands.
+- Export SVG, PNG, PDF and MathML.
 
 ## Gallery
 
@@ -186,54 +195,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-<table>
-<tr>
-<th align="left">Surface</th>
-<th align="left">Entry point</th>
-<th align="left">Guide</th>
-</tr>
-<tr>
-<td>Rust</td>
-<td><code>mathwright</code> facade and workspace crates</td>
-<td><a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/">Embed in Rust</a></td>
-</tr>
-<tr>
-<td>CLI and WASI</td>
-<td><code>mathwright</code></td>
-<td><a href="https://lipen.github.io/mathwright/docs/how-to/use-the-cli/">CLI</a></td>
-</tr>
-<tr>
-<td>Node.js and browser</td>
-<td><code>@mathwright/core</code>, <code>@mathwright/wasm</code></td>
-<td><a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/">Web</a></td>
-</tr>
-<tr>
-<td>JVM</td>
-<td>Java 22+ FFM host</td>
-<td><a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/">JVM</a></td>
-</tr>
-<tr>
-<td>C ABI and Swift</td>
-<td><code>include/mathwright.h</code>, Swift package</td>
-<td><a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/">C ABI</a> · <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/">Apple</a></td>
-</tr>
-<tr>
-<td>Android and OpenHarmony</td>
-<td>JNI AAR, N-API HAR</td>
-<td><a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-android/">Android</a> · <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/">OpenHarmony</a></td>
-</tr>
-<tr>
-<td>Desktop and agents</td>
-<td><code>mathwright-viewer</code>, <code>mathwright-mcp</code></td>
-<td><a href="https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/">Viewer</a> · <a href="https://lipen.github.io/mathwright/docs/reference/agent-surface/">MCP</a></td>
-</tr>
-</table>
+| Surface | Entry point | Guide |
+|---|---|---|
+| Rust | `mathwright` facade and workspace crates | [Embed in Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) |
+| CLI and WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) |
+| Node.js and browser | `@mathwright/core`, `@mathwright/wasm` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
+| JVM | Java 22+ FFM host | [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
+| C ABI and Swift | `include/mathwright.h`, Swift package | [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
+| Android and OpenHarmony | JNI AAR, N-API HAR | [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) · [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |
+| Desktop and agents | `mathwright-viewer`, `mathwright-mcp` | [Viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) · [MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) |
 
 ## Extensions
 
-TeX is one frontend.
-The default TeX profile is a curated `amsmath`/`mathtools` battery, and `TexExtensions::STRICT` keeps the base subset.
-Not a LaTeX parity project: rare package commands stay unsupported.
+> **Batteries, not LaTeX parity:** the default TeX profile is a curated `amsmath`/`mathtools` battery.
+> `TexExtensions::STRICT` keeps the base subset, and rare package commands stay unsupported.
+
+One core symbol can be bound to several frontends:
 
 | Core symbol | TeX | UnicodeMath | Typst math |
 |---|---|---|---|
@@ -298,9 +275,9 @@ Mathwright targets deterministic formula pipelines.
 
 ## Boundaries
 
-What the engine guarantees and what stays outside its scope.
+> **Design boundary:** Mathwright lays out one formula at a time.
+> Line breaking, paragraph layout and document classes stay with the host.
 
-- One formula at a time: line breaking and paragraph layout stay with the host.
 - TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON share limits, diagnostics and source spans.
 - Typst math `typst-math-subset/3` and UnicodeMath `unicodemath-subset/2` include `≔`, `≕` and `∷`.
 - Unsupported syntax returns a stable error code and byte offset.
@@ -312,7 +289,16 @@ What the engine guarantees and what stays outside its scope.
 
 Docs follow Diátaxis and cover tutorials, guides, reference and explanation.
 
-[English](https://lipen.github.io/mathwright/docs/) · [Русский](https://lipen.github.io/mathwright/ru/docs/) · [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/)
+| I need to... | Start here |
+|---|---|
+| Try formulas in the browser | [Playground](https://lipen.github.io/mathwright/playground/) |
+| Render the first formula | [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/) |
+| Use the CLI or agent API | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) · [Agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/) |
+| Embed in a host | [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
+| Check supported syntax | [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) |
+| Understand internals | [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) · [Comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/) |
+
+Local checks:
 
 ```sh
 just check-all

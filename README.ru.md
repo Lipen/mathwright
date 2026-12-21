@@ -27,6 +27,10 @@
 Детерминированная вёрстка математики на Rust.
 Шесть входных форматов -> канонический Math IR -> вёрстка по OpenType `MATH` -> одна `Scene` -> SVG, PDF, PNG, Canvas и доступный MathML.
 
+<p align="center">
+<a href="#почему-mathwright">Почему</a> · <a href="#конвейер">Конвейер</a> · <a href="#быстрый-старт">Быстрый старт</a> · <a href="#playground">Playground</a> · <a href="#галерея">Галерея</a> · <a href="#встраивание">Встраивание</a> · <a href="#расширения">Расширения</a> · <a href="#сравнение">Сравнение</a> · <a href="#границы">Границы</a>
+</p>
+
 ## Почему Mathwright
 
 <table>
@@ -94,7 +98,12 @@ mathwright parse '\frac{a+b}{c}' --json
 </a>
 </div>
 
-[Playground](https://lipen.github.io/mathwright/ru/playground/) работает в браузере без установки и показывает исходник, превью, IR, метрики и экспорт.
+[Открыть Playground](https://lipen.github.io/mathwright/ru/playground/) в браузере.
+Он запускает тот же WASM-движок без установки.
+
+- Редактор формул для TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON.
+- Просмотр Math IR, Scene, метрик, ошибок и команд Canvas.
+- Экспорт в SVG, PNG, PDF и MathML.
 
 ## Галерея
 
@@ -115,7 +124,7 @@ mathwright parse '\frac{a+b}{c}' --json
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент n choose k" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент n по k" width="85%">
 </picture>
 <br><sub><code>\binom{n}{k} = \frac{n!}{k!(n-k)!}</code></sub>
 </td>
@@ -186,54 +195,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-<table>
-<tr>
-<th align="left">Поверхность</th>
-<th align="left">Точка входа</th>
-<th align="left">Руководство</th>
-</tr>
-<tr>
-<td>Rust</td>
-<td>Фасад <code>mathwright</code> и крейты workspace</td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/">Встроить в Rust</a></td>
-</tr>
-<tr>
-<td>CLI и WASI</td>
-<td><code>mathwright</code></td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/">CLI</a></td>
-</tr>
-<tr>
-<td>Node.js и браузер</td>
-<td><code>@mathwright/core</code>, <code>@mathwright/wasm</code></td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/">Веб</a></td>
-</tr>
-<tr>
-<td>JVM</td>
-<td>Java 22+ FFM-хост</td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/">JVM</a></td>
-</tr>
-<tr>
-<td>C ABI и Swift</td>
-<td><code>include/mathwright.h</code>, Swift package</td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/">C ABI</a> · <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/">Apple</a></td>
-</tr>
-<tr>
-<td>Android и OpenHarmony</td>
-<td>JNI AAR, N-API HAR</td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/">Android</a> · <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/">OpenHarmony</a></td>
-</tr>
-<tr>
-<td>Desktop и агенты</td>
-<td><code>mathwright-viewer</code>, <code>mathwright-mcp</code></td>
-<td><a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/">Просмотрщик</a> · <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/">MCP</a></td>
-</tr>
-</table>
+| Поверхность | Точка входа | Руководство |
+|---|---|---|
+| Rust | Фасад `mathwright` и крейты workspace | [Встроить в Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) |
+| CLI и WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) |
+| Node.js и браузер | `@mathwright/core`, `@mathwright/wasm` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| JVM | Java 22+ FFM-хост | [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) |
+| C ABI и Swift | `include/mathwright.h`, Swift package | [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) |
+| Android и OpenHarmony | JNI AAR, N-API HAR | [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) · [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) |
+| Desktop и агенты | `mathwright-viewer`, `mathwright-mcp` | [Просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) · [MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) |
 
 ## Расширения
 
-TeX является одним из входных форматов, а не определением движка.
-Профиль TeX по умолчанию является курируемым набором команд `amsmath`/`mathtools`, а `TexExtensions::STRICT` оставляет базовое подмножество.
-Это не повторение LaTeX: редкие команды пакетов остаются неподдерживаемыми.
+> **Наборы команд, а не повторение LaTeX:** профиль TeX по умолчанию является курируемым набором `amsmath`/`mathtools`.
+> `TexExtensions::STRICT` оставляет базовое подмножество, а редкие команды пакетов остаются неподдерживаемыми.
+
+Один основной символ может быть привязан к нескольким входным форматам:
 
 | Основной символ | TeX | UnicodeMath | Typst math |
 |---|---|---|---|
@@ -298,9 +275,9 @@ Mathwright нацелен на детерминированные конвейе
 
 ## Границы
 
-Что гарантирует движок и что остаётся вне его области.
+> **Граница дизайна:** Mathwright верстает одну формулу за раз.
+> Переносы строк, вёрстка абзаца и документные классы остаются хосту.
 
-- Одна формула за раз: переносы строк и вёрстка абзаца остаются хосту.
 - TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON разделяют лимиты, диагностику и исходные spans.
 - Typst math `typst-math-subset/3` и UnicodeMath `unicodemath-subset/2` включают `≔`, `≕` и `∷`.
 - Неподдерживаемый синтаксис возвращает стабильный код ошибки и байтовое смещение.
@@ -312,7 +289,16 @@ Mathwright нацелен на детерминированные конвейе
 
 Документация следует Diátaxis и делится на туториалы, руководства, справочник и объяснения.
 
-[Русский](https://lipen.github.io/mathwright/ru/docs/) · [English](https://lipen.github.io/mathwright/docs/) · [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/)
+| Что нужно | С чего начать |
+|---|---|
+| Попробовать формулы в браузере | [Playground](https://lipen.github.io/mathwright/ru/playground/) |
+| Отрендерить первую формулу | [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) |
+| Использовать CLI или API агента | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) · [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) |
+| Встроить в хост | [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| Проверить поддерживаемый синтаксис | [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Подмножество TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) |
+| Понять внутренности | [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/) · [Расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/) · [Сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) |
+
+Локальные проверки:
 
 ```sh
 just check-all
