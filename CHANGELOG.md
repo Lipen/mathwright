@@ -21,6 +21,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Integration guides now include Kotlin examples for JVM and Android, Gradle setup for the JVM JAR and Android AAR, Xcode/SwiftPM and SwiftUI setup for Apple, a minimal OpenHarmony ArkTS page with ohpm flow, CMake setup for the C ABI, and install/setup steps for Rust, CLI, browser WASM and Node.js.
 - Nightly CI now runs the quick mutation baseline instead of the full audit, and the Android emulator smoke moved to a weekly/manual workflow; the full mutation audit is a separate manual workflow with an uploaded report.
 
+### Fixed
+
+- Scene format documentation now matches the implementation: the y axis points up with the baseline at `y = 0`, and a layout regression test pins positive superscript and radical rule coordinates.
+- TeX delimiter parsing now accepts only delimiter characters and delimiter commands, rejecting symbols such as `\neg` after `\left`, `\right`, `\middle` and `\genfrac`, while the docs explicitly state that direct Unicode math input is unsupported outside `\text{}`.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

@@ -5,8 +5,9 @@ description: "A Scene is the intermediate display list between layout and any ba
 
 A `Scene` is the intermediate display list between layout and any backend.
 All coordinates and sizes are in `em` relative to the formula's font size.
-Y grows downward and the baseline is `y = 0`.
+Y grows upward and the baseline is `y = 0`.
 Extents satisfy `width >= 0`, `ascent >= 0` and `descent >= 0`.
+Coordinates above the baseline are positive and coordinates below the baseline are negative.
 
 ## Schema version
 
@@ -28,7 +29,7 @@ JSON scenes do not carry legacy migration and must use the current version.
 | `Color` | `r`, `g`, `b`, `a: u8` |
 
 `GlyphItem.x` is the left edge of the glyph origin in `em`.
-`GlyphItem.y` is the baseline position in `em`, with y pointing down.
+`GlyphItem.y` is the baseline position in `em`, with y pointing up.
 `GlyphItem.size` is the glyph em size, normally `1.0` with script levels smaller than `1.0`.
 `RuleItem.y_top` is the top edge and the rule extends downward by `thickness`.
 A `None` color means the renderer's `default_color`, or `currentColor` for SVG when `inherit_color` is enabled.
@@ -44,7 +45,7 @@ For a stroked path with `color: None`, SVG emits `currentColor` when `inherit_co
 
 `PathCmd` variants are `M(x, y)`, `L(x, y)`, `Q([f64; 4])`, `C([f64; 6])` and `Z`.
 The `Q` array is `[cx, cy, x, y]` and the `C` array is `[c1x, c1y, c2x, c2y, x, y]`.
-Coordinates are in `em` with y downward.
+Coordinates are in `em` with y upward.
 
 ## Semantic groups
 

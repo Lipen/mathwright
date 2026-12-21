@@ -49,6 +49,8 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - `\middle` outside `\left...\right`, an extra `\right` or a missing closing `\right` returns a `parse` error with a byte range.
 - `\lang` and `\rang` map to stretchable `⟨` and `⟩` angle delimiters and also work as ordinary symbols.
 - Missing delimiters use `.` and render nothing.
+- Delimiter arguments accept only delimiter characters and delimiter commands such as `\langle`, `\rangle`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil`, `\lvert`, `\rvert`, `\lVert`, `\rVert`, `\{`, `\}`, `\|` and `\backslash`.
+- Non-delimiter symbols such as `\neg` report `unknown delimiter` when used after `\left`, `\right`, `\middle` or `\genfrac`.
 - Stretchy glyph selection consults `MATH` variants and assemblies, with prebuilt sizes preferred first.
 - A missing stretched variant falls back to a scaled base glyph with a warning.
 - Environments `matrix`, `pmatrix`, `bmatrix`, `Bmatrix`, `vmatrix`, `Vmatrix`, `cases` and `array` with column alignment.
@@ -98,6 +100,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - TikZ, `\begin{picture}` and arbitrary drawing commands.
 - `\includegraphics`, `\href` and file or URL commands.
 - `\mathchoice` and dynamic TeX programming primitives.
+- Direct Unicode math input outside `\text{}`, including Unicode delimiters such as `⟦` and `⟧` and sub- or superscript characters such as `₂` and `²`.
 
 Unsupported commands produce `MathwrightError::Unsupported` with the command name and byte offset, and the message `unsupported command: \name`.
 New command diagnostics report byte spans, the command or argument name and the `input` stage.

@@ -217,6 +217,39 @@ fn radical_rule_meets_sign_top_across_fonts_and_styles() {
 }
 
 #[test]
+fn scene_y_axis_points_up_for_superscript_and_radical_rule() {
+    let engine = engine_with_lm();
+    let scene = layout(&engine, r"\sqrt{x^2 + y^2}").scene;
+    let scripts: Vec<_> = scene.glyphs().filter(|glyph| glyph.size < 0.95).collect();
+    assert!(!scripts.is_empty(), "formula must contain superscripts");
+    for glyph in scripts {
+        assert!(
+            glyph.y > 0.0,
+            "superscript baseline must be above y = 0: {}",
+            glyph.y
+        );
+    }
+    let rule = scene
+        .items
+        .iter()
+        .find_map(|item| match item {
+            SceneItem::Rule(rule) => Some(rule),
+            _ => None,
+        })
+        .expect("radical must contain a rule");
+    assert!(
+        rule.y_top > 0.0,
+        "radical rule top must be positive: {}",
+        rule.y_top
+    );
+    assert!(
+        rule.y_top - rule.thickness > 0.0,
+        "radical rule must stay above the baseline"
+    );
+    scene.validate().unwrap();
+}
+
+#[test]
 fn radical_uses_font_glyphs_in_both_bundled_fonts() {
     for engine in [engine_with_lm(), engine_with_stix()] {
         let scene = layout_display(&engine, r"\sqrt{x^2 + y^2}").scene;

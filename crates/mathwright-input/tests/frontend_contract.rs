@@ -429,6 +429,44 @@ fn tex_frontend_reports_new_command_errors_with_ranges() {
 }
 
 #[test]
+fn tex_delimiters_and_unicode_follow_strict_subset() {
+    parse(InputFormat::Tex, r"\left\lang x \middle| y \right\rang").unwrap();
+
+    for input in [r"\left\neg x \right\neg", r"\left⟦ x \right⟧"] {
+        let error = parse(InputFormat::Tex, input).unwrap_err();
+        assert_eq!(error.code, "parse", "{input}");
+        assert!(
+            error.message.contains("unknown delimiter"),
+            "{input}: {}",
+            error.message
+        );
+        assert!(error.span.is_some(), "{input}");
+    }
+
+    let error = parse(InputFormat::Tex, r"\genfrac{\neg}{}{}{}{a}{b}").unwrap_err();
+    assert_eq!(error.code, "invalid_argument");
+    assert!(
+        error
+            .message
+            .contains("unknown delimiter \\neg in \\genfrac"),
+        "{}",
+        error.message
+    );
+
+    let error = parse(InputFormat::Tex, "y₂ = d²y/dx²").unwrap_err();
+    assert_eq!(error.code, "parse");
+    assert!(
+        error
+            .message
+            .contains("Unicode input is only supported inside \\text{}"),
+        "{}",
+        error.message
+    );
+
+    parse(InputFormat::Tex, r"\text{y₂ = d²y/dx²}").unwrap();
+}
+
+#[test]
 fn mathml_accepts_new_frame_strike_fraction_and_background_forms() {
     let parsed = parse(
         InputFormat::MathMl,

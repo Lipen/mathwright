@@ -605,22 +605,15 @@ impl<'a> Parser<'a> {
         if ch == '\\' {
             let start = self.at;
             let name = self.read_command()?;
-            let Some(symbol) = vocabulary::symbol(&name) else {
+            let Some(glyph) = delimiter_glyph(&name) else {
                 return Err(self.err(format!("unknown delimiter \\{name}"), start));
             };
-            let mut chars = symbol.chars();
-            let first = chars
-                .next()
-                .ok_or_else(|| self.err(format!("unknown delimiter \\{name}"), start))?;
-            if chars.next().is_some() {
-                return Err(self.err(format!("unknown delimiter \\{name}"), start));
-            }
-            return Ok(Some(first));
+            return Ok(Some(glyph));
         }
         self.bump();
         if ch == '.' {
             Ok(None)
-        } else if ch.is_ascii() {
+        } else if is_ascii_delimiter(ch) {
             Ok(Some(ch))
         } else {
             Err(self.err(
@@ -1435,16 +1428,7 @@ impl<'a> Parser<'a> {
         }
         if let Some(name) = text.strip_prefix('\\') {
             let name = name.trim();
-            let Some(symbol) = vocabulary::symbol(name) else {
-                return Err(self.invalid_argument(
-                    command,
-                    argument,
-                    format!("unknown delimiter \\{name} in \\genfrac"),
-                    start,
-                    end,
-                ));
-            };
-            let Some(glyph) = single_char(symbol) else {
+            let Some(glyph) = delimiter_glyph(name) else {
                 return Err(self.invalid_argument(
                     command,
                     argument,
@@ -1457,7 +1441,7 @@ impl<'a> Parser<'a> {
         }
         let mut chars = text.chars();
         let first = chars.next().unwrap_or('?');
-        if chars.next().is_none() && first.is_ascii() {
+        if chars.next().is_none() && is_ascii_delimiter(first) {
             return Ok(Some(first));
         }
         Err(self.invalid_argument(
@@ -1905,6 +1889,37 @@ fn parse_style_command(command: &str, ctx: ParseCtx) -> Option<(bool, u8)> {
         "scriptscriptstyle" => Some((false, ctx.script_level.max(2))),
         _ => None,
     }
+}
+
+fn delimiter_glyph(name: &str) -> Option<char> {
+    match name {
+        "{" | "lbrace" => Some('{'),
+        "}" | "rbrace" => Some('}'),
+        "|" => Some('‖'),
+        "vert" | "lvert" | "rvert" => Some('|'),
+        "Vert" | "lVert" | "rVert" => Some('‖'),
+        "langle" | "lang" => Some('⟨'),
+        "rangle" | "rang" => Some('⟩'),
+        "lfloor" => Some('⌊'),
+        "rfloor" => Some('⌋'),
+        "lceil" => Some('⌈'),
+        "rceil" => Some('⌉'),
+        "backslash" => Some('\\'),
+        "setminus" => Some('∖'),
+        "uparrow" => Some('↑'),
+        "downarrow" => Some('↓'),
+        "updownarrow" => Some('↕'),
+        "Uparrow" => Some('⇑'),
+        "Downarrow" => Some('⇓'),
+        _ => None,
+    }
+}
+
+fn is_ascii_delimiter(ch: char) -> bool {
+    matches!(
+        ch,
+        '(' | ')' | '[' | ']' | '{' | '}' | '|' | '/' | '<' | '>'
+    )
 }
 
 fn single_char(symbol: &str) -> Option<char> {
