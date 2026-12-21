@@ -3,7 +3,7 @@ title: "How to use the Mathwright desktop viewer"
 description: "mathwright-viewer is a small eframe/egui application for editing TeX, inspecting the raster preview and exporting SVG, PNG and PDF."
 ---
 
-`mathwright-viewer` is a small `eframe`/`egui` application for editing TeX, inspecting the raster preview and exporting SVG, PNG and PDF.
+`mathwright-viewer` is a desktop `eframe`/`egui` workbench for editing TeX, inspecting the raster preview and exporting SVG, PNG and PDF.
 
 ## Run it
 
@@ -16,15 +16,20 @@ It registers Latin Modern Math and STIX Two Math from the bundled `fonts/` direc
 
 ## Controls
 
-- TeX source editor supports the same subset as the CLI.
+- The top bar switches `System`, `Light` and `Dark` themes.
+- Preview math follows the effective theme: light ink on dark backgrounds and black ink on light backgrounds.
+- The Examples row loads ready TeX presets for fractions, quadratics, matrices, integrals, sums, cases, aligned equations and limits.
+- The TeX source editor supports the same subset as the CLI and shows character and line counts.
 - Display style toggles `LayoutOptions.display`.
 - The size slider sets pixels per `em` for the preview and export scale.
 - The math font selector switches between Latin Modern Math and STIX Two Math.
+- The preview shows metric cards for width, ascent, descent, item count and warning count, plus an expandable warning list.
 - Export directory defaults to `exports` relative to the working directory.
+- Export ink switches between `Black` and `White` independently of the preview theme.
 - SVG, PNG and PDF buttons write `formula.svg`, `formula.png` and `formula.pdf` into that directory.
 
-The preview is re-rasterized with the current display pixel ratio so text stays crisp on HiDPI screens.
-The header shows width, ascent, descent, item count and warning count for the current Scene.
+The preview is re-rasterized with the current display pixel ratio and theme ink so text stays crisp and readable on HiDPI screens and dark themes.
+Switching the theme re-renders the preview without changing export ink.
 
 ## Verify on a headless machine
 

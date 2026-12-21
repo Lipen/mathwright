@@ -15,6 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - TeX source in landing specimens and Playground examples is now syntax highlighted with Shiki tokens on the site and lightweight TeX token colors in the Playground dialog.
 - Root README host sections now include runnable JavaScript, browser WASM, Java, C ABI, Swift, Android and ArkTS examples instead of install-only snippets.
 - Landing live preview input now highlights TeX and Typst syntax dynamically with a synchronized overlay that keeps the caret, selection and scrolling aligned.
+- Desktop viewer now has System/Light/Dark theme switching with contrast-aware preview math, TeX preset buttons, metric cards, warning details and independent black/white export ink.
 
 ## [0.3.0] - 2026-12-21
 
