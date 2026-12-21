@@ -225,7 +225,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Node.js, Electron, server | `@mathwright/core` | [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs) |
 | JVM | Java 22+ FFM host | [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
 | C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
-| C++ | `include/mathwright.hpp`, CMake config and Meson recipe | [C ABI and C++](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
+| C++ | `cpp/include/mathwright.hpp`, CMake config and Meson recipe | [C ABI and C++](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
 | Apple (Swift) | `apple/` Swift package with XCFramework over C ABI | [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
 | Android | JNI AAR | [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) |
 | OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |

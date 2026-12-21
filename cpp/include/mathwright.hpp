@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -15,18 +17,61 @@
 /// Header-only C++ RAII API for the Mathwright C ABI.
 namespace mathwright {
 
+namespace detail {
+
+/// Maps a C ABI status to the shared machine-readable error kind.
+inline std::string_view kind_for_status(mw_status status) noexcept {
+    switch (status) {
+    case MW_OK:
+        return "ok";
+    case MW_ERR_INVALID_ARGUMENT:
+        return "invalid_argument";
+    case MW_ERR_PARSE:
+        return "parse";
+    case MW_ERR_UNSUPPORTED:
+        return "unsupported";
+    case MW_ERR_MISSING_GLYPH:
+        return "missing_glyph";
+    case MW_ERR_FONT:
+        return "font";
+    case MW_ERR_RESOURCE_LIMIT:
+        return "resource_limit";
+    case MW_ERR_SCENE:
+        return "scene";
+    case MW_ERR_RENDER:
+        return "render";
+    case MW_ERR_INTERNAL:
+        return "internal";
+    case MW_ERR_IR:
+        return "ir";
+    case MW_ERR_FRONTEND:
+        return "frontend";
+    }
+    return "internal";
+}
+
+} // namespace detail
+
 /// Error thrown when a C ABI call does not return `MW_OK`.
 class Error : public std::runtime_error {
 public:
-    /// Creates an error with a C ABI status code and message.
-    Error(mw_status status, const std::string& message)
-        : std::runtime_error(message), status_(status) {}
+    /// Creates an error with a C ABI status code, message and optional byte offset.
+    Error(mw_status status, const std::string& message,
+          std::optional<size_t> offset = std::nullopt)
+        : std::runtime_error(message), status_(status), offset_(offset) {}
 
-    /// Returns the Mathwright C ABI status code.
+    /// Returns the numeric Mathwright C ABI status code.
     mw_status status() const noexcept { return status_; }
+
+    /// Returns the stable machine-readable error kind.
+    std::string_view kind() const noexcept { return detail::kind_for_status(status_); }
+
+    /// Returns the byte offset when the native layer supplied one.
+    std::optional<size_t> offset() const noexcept { return offset_; }
 
 private:
     mw_status status_;
+    std::optional<size_t> offset_;
 };
 
 /// Options for creating an Engine.
@@ -115,10 +160,144 @@ inline const char* last_error_message() noexcept {
     return (message != nullptr && message[0] != '\0') ? message : "Mathwright operation failed";
 }
 
+/// Parses a decimal number after an ASCII case-insensitive keyword.
+inline std::optional<size_t> parse_number_after(std::string_view message,
+                                                std::string_view keyword) {
+    if (keyword.empty() || message.size() < keyword.size()) {
+        return std::nullopt;
+    }
+    for (size_t pos = 0; pos + keyword.size() <= message.size(); ++pos) {
+        size_t index = 0;
+        for (; index < keyword.size(); ++index) {
+            char current = message[pos + index];
+            if (current >= 'A' && current <= 'Z') {
+                current = static_cast<char>(current - 'A' + 'a');
+            }
+            if (current != keyword[index]) {
+                break;
+            }
+        }
+        if (index != keyword.size()) {
+            continue;
+        }
+        size_t at = pos + keyword.size();
+        while (at < message.size() && (message[at] == ' ' || message[at] == '\t')) {
+            ++at;
+        }
+        if (at >= message.size() || message[at] < '0' || message[at] > '9') {
+            continue;
+        }
+        size_t value = 0;
+        while (at < message.size() && message[at] >= '0' && message[at] <= '9') {
+            size_t digit = static_cast<size_t>(message[at] - '0');
+            if (value > (std::numeric_limits<size_t>::max() - digit) / 10) {
+                return std::nullopt;
+            }
+            value = value * 10 + digit;
+            ++at;
+        }
+        return value;
+    }
+    return std::nullopt;
+}
+
+/// Reads an unsigned decimal integer from a string view.
+inline bool read_decimal(std::string_view text, size_t& position, size_t& value) {
+    if (position >= text.size() || text[position] < '0' || text[position] > '9') {
+        return false;
+    }
+    value = 0;
+    while (position < text.size() && text[position] >= '0' && text[position] <= '9') {
+        size_t digit = static_cast<size_t>(text[position] - '0');
+        if (value > (std::numeric_limits<size_t>::max() - digit) / 10) {
+            return false;
+        }
+        value = value * 10 + digit;
+        ++position;
+    }
+    return true;
+}
+
+/// Converts a 1-based line and column into a byte offset.
+inline std::optional<size_t> byte_offset_from_line_col(std::string_view input,
+                                                        size_t line,
+                                                        size_t column) {
+    if (line == 0 || column == 0) {
+        return std::nullopt;
+    }
+    size_t index = 0;
+    size_t current_line = 1;
+    while (current_line < line) {
+        if (index >= input.size()) {
+            return std::nullopt;
+        }
+        if (input[index] == '\n') {
+            ++current_line;
+        }
+        ++index;
+    }
+    size_t current_column = 1;
+    while (current_column < column) {
+        if (index >= input.size()) {
+            return std::nullopt;
+        }
+        unsigned char byte = static_cast<unsigned char>(input[index]);
+        size_t width = 1;
+        if ((byte & 0xE0u) == 0xC0u) {
+            width = 2;
+        } else if ((byte & 0xF0u) == 0xE0u) {
+            width = 3;
+        } else if ((byte & 0xF8u) == 0xF0u) {
+            width = 4;
+        }
+        index += width;
+        if (index > input.size()) {
+            return std::nullopt;
+        }
+        ++current_column;
+    }
+    return index;
+}
+
+/// Extracts a byte offset from a parse error with line and column.
+inline std::optional<size_t> parse_parse_offset(std::string_view message,
+                                                std::string_view input) {
+    const std::string_view prefix = "parse error at ";
+    size_t position = message.find(prefix);
+    if (position == std::string_view::npos) {
+        return std::nullopt;
+    }
+    position += prefix.size();
+    size_t line = 0;
+    if (!read_decimal(message, position, line) || position >= message.size() ||
+        message[position] != ':') {
+        return std::nullopt;
+    }
+    ++position;
+    size_t column = 0;
+    if (!read_decimal(message, position, column) || position >= message.size() ||
+        message[position] != ':') {
+        return std::nullopt;
+    }
+    return byte_offset_from_line_col(input, line, column);
+}
+
+/// Extracts a byte offset from the native message and optional input.
+inline std::optional<size_t> parse_offset(std::string_view message, std::string_view input) {
+    if (auto offset = parse_number_after(message, "byte")) {
+        return offset;
+    }
+    if (auto offset = parse_number_after(message, "offset")) {
+        return offset;
+    }
+    return parse_parse_offset(message, input);
+}
+
 /// Throws Error when the status is not MW_OK.
-inline void check(mw_status status) {
+inline void check(mw_status status, std::string_view input = {}) {
     if (status != MW_OK) {
-        throw Error(status, last_error_message());
+        const std::string message = last_error_message();
+        throw Error(status, message, parse_offset(message, input));
     }
 }
 
@@ -126,6 +305,12 @@ inline void check(mw_status status) {
 inline const uint8_t* bytes(std::string_view text) noexcept {
     return text.empty() ? reinterpret_cast<const uint8_t*>("")
                         : reinterpret_cast<const uint8_t*>(text.data());
+}
+
+/// Converts input bytes to a string view without copying.
+inline std::string_view text(const uint8_t* data, size_t size) noexcept {
+    return data != nullptr ? std::string_view(reinterpret_cast<const char*>(data), size)
+                           : std::string_view();
 }
 
 /// Converts layout options to the C ABI struct.
@@ -355,8 +540,9 @@ public:
         uint8_t* data = nullptr;
         size_t size = 0;
         std::string format_name(format);
-        detail::check(mw_engine_parse_json(handle_, format_name.c_str(), detail::bytes(input),
-                                           input.size(), &data, &size));
+        mw_status status = mw_engine_parse_json(handle_, format_name.c_str(),
+                                                detail::bytes(input), input.size(), &data, &size);
+        detail::check(status, input);
         return detail::take_string(data, size);
     }
 
@@ -365,8 +551,10 @@ public:
         uint8_t* data = nullptr;
         size_t size = 0;
         std::string format_name(format);
-        detail::check(mw_engine_inspect_json(handle_, format_name.c_str(), detail::bytes(input),
-                                             input.size(), display ? 1 : 0, &data, &size));
+        mw_status status = mw_engine_inspect_json(handle_, format_name.c_str(),
+                                                 detail::bytes(input), input.size(),
+                                                 display ? 1 : 0, &data, &size);
+        detail::check(status, input);
         return detail::take_string(data, size);
     }
 
@@ -375,8 +563,10 @@ public:
         uint8_t* data = nullptr;
         size_t size = 0;
         std::string format_name(format);
-        detail::check(mw_engine_measure_json(handle_, format_name.c_str(), detail::bytes(input),
-                                             input.size(), display ? 1 : 0, &data, &size));
+        mw_status status = mw_engine_measure_json(handle_, format_name.c_str(),
+                                                 detail::bytes(input), input.size(),
+                                                 display ? 1 : 0, &data, &size);
+        detail::check(status, input);
         return detail::take_string(data, size);
     }
 
@@ -385,8 +575,10 @@ public:
         uint8_t* data = nullptr;
         size_t size = 0;
         std::string format_name(format);
-        detail::check(mw_engine_validate_json(handle_, format_name.c_str(), detail::bytes(input),
-                                              input.size(), &data, &size));
+        mw_status status = mw_engine_validate_json(handle_, format_name.c_str(),
+                                                   detail::bytes(input), input.size(),
+                                                   &data, &size);
+        detail::check(status, input);
         return detail::take_string(data, size);
     }
 
@@ -395,7 +587,8 @@ public:
         mw_layout_options_t raw = detail::to_c(options);
         mw_scene_t* scene = nullptr;
         std::string formula(tex);
-        detail::check(mw_engine_layout(handle_, formula.c_str(), &raw, &scene));
+        mw_status status = mw_engine_layout(handle_, formula.c_str(), &raw, &scene);
+        detail::check(status, tex);
         if (scene == nullptr) {
             throw Error(MW_ERR_INTERNAL, "layout returned a null scene");
         }
@@ -405,7 +598,8 @@ public:
     /// Deserializes a Scene using the engine's fonts.
     Scene deserialize_scene(const uint8_t* data, size_t size) {
         mw_scene_t* scene = nullptr;
-        detail::check(mw_scene_deserialize(handle_, data, size, &scene));
+        mw_status status = mw_scene_deserialize(handle_, data, size, &scene);
+        detail::check(status, detail::text(data, size));
         if (scene == nullptr) {
             throw Error(MW_ERR_INTERNAL, "deserialize_scene returned a null scene");
         }

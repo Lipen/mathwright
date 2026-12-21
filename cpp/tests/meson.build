@@ -23,7 +23,10 @@ mathwright_lib = cpp.find_library('mathwright_ffi',
 deps += mathwright_lib
 
 executable('mathwright_cpp_smoke', 'main.cpp',
-  include_directories: include_directories(mathwright_root / 'include'),
+  include_directories: include_directories(
+    mathwright_root / 'include',
+    mathwright_root / 'cpp' / 'include',
+  ),
   dependencies: deps,
   install: false,
 )

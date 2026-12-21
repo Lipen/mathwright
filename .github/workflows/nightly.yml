@@ -47,7 +47,7 @@ jobs:
       - name: Verify generated header
         run: |
           git diff --exit-code include/mathwright.h crates/mathwright-ffi/include/mathwright.h
-          cmp include/mathwright.hpp crates/mathwright-ffi/include/mathwright.hpp
+          cmp cpp/include/mathwright.hpp crates/mathwright-ffi/include/mathwright.hpp
       - name: Check Swift host surface
         run: python3 tools/check_swift_surface.py
       - name: Compile C smoke
@@ -59,9 +59,9 @@ jobs:
         run: ./ffi-smoke fonts/latinmodern-math.otf
       - name: Compile and run C++ CMake smoke
         run: |
-          cmake -S ffi-tests/cpp -B build/cpp-smoke \
+          cmake -S cpp/tests -B build/cpp-smoke \
             -DCMAKE_BUILD_TYPE=Release \
-            -DMathwright_DIR="$PWD/cmake" \
+            -DMathwright_DIR="$PWD/cpp/cmake" \
             -DMATHWRIGHT_ROOT="$PWD"
           cmake --build build/cpp-smoke
           ./build/cpp-smoke/mathwright_cpp_smoke fonts/latinmodern-math.otf

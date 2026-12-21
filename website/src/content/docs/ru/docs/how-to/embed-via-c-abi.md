@@ -82,8 +82,8 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 
 ## C++ API
 
-Header-only файл `include/mathwright.hpp` является RAII-обёрткой над C ABI.
-Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` с кодом `status()` и сообщением C ABI.
+Header-only файл `cpp/include/mathwright.hpp` является RAII-обёрткой над C ABI.
+Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` с числовым `status()`, `kind()` и необязательным байтовым `offset()` плюс сообщением C ABI.
 
 ```cpp
 #include <mathwright.hpp>
@@ -104,11 +104,11 @@ int main() {
 }
 ```
 
-Smoke-тест в `ffi-tests/cpp/main.cpp` проверяет вёрстку, SVG, RGBA, сериализацию, лимиты и обработку ошибок.
+Smoke-тест в `cpp/tests/main.cpp` проверяет вёрстку, SVG, RGBA, сериализацию, лимиты и обработку ошибок.
 
 ## Добавьте библиотеку в CMake-проект
 
-В каталоге `cmake/` лежит package config для `find_package(Mathwright CONFIG REQUIRED)`.
+В каталоге `cpp/cmake/` лежит package config для `find_package(Mathwright CONFIG REQUIRED)`.
 Импортированная цель `Mathwright::mathwright` экспортирует include-каталог, библиотеку и системные зависимости.
 
 ```cmake
@@ -128,14 +128,14 @@ target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 cargo build --release -p mathwright-ffi
 MATHWRIGHT=/path/to/mathwright
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DMathwright_DIR="$MATHWRIGHT/cmake" \
+  -DMathwright_DIR="$MATHWRIGHT/cpp/cmake" \
   -DMATHWRIGHT_ROOT="$MATHWRIGHT"
 cmake --build build
 ```
 
-`Mathwright_DIR` указывает на каталог `cmake/`, а `MATHWRIGHT_ROOT` на репозиторий или install prefix.
+`Mathwright_DIR` указывает на каталог `cpp/cmake/`, а `MATHWRIGHT_ROOT` на репозиторий или install prefix.
 Переменная `MATHWRIGHT_LIBRARY` переопределяет поиск библиотеки для произвольного каталога сборки или статического архива.
-В репозитории есть готовый smoke-проект в `ffi-tests/cpp/CMakeLists.txt`.
+В репозитории есть готовый smoke-проект в `cpp/tests/CMakeLists.txt`.
 
 ## Добавьте библиотеку в Meson-проект
 
@@ -158,7 +158,10 @@ deps += cpp.find_library('mathwright_ffi', dirs: [
 ])
 
 executable('math_demo', 'main.cpp',
-  include_directories: include_directories(mathwright_root / 'include'),
+  include_directories: include_directories(
+    mathwright_root / 'include',
+    mathwright_root / 'cpp' / 'include',
+  ),
   dependencies: deps)
 ```
 
@@ -170,7 +173,7 @@ meson setup build --buildtype=release
 meson compile -C build
 ```
 
-В репозитории есть готовый smoke-проект в `ffi-tests/cpp/meson.build` с опцией `mathwright_root`.
+В репозитории есть готовый smoke-проект в `cpp/tests/meson.build` с опцией `mathwright_root`.
 
 ## Правила памяти
 

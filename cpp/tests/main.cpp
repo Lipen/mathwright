@@ -112,9 +112,22 @@ void run(const char* font_path) {
         (void)engine.layout("\\unknowncommand{x}");
     } catch (const mathwright::Error& error) {
         error_thrown = error.status() == MW_ERR_UNSUPPORTED &&
+                       error.kind() == "unsupported" &&
+                       !error.offset().has_value() &&
                        std::string(error.what()).find("unsupported command") != std::string::npos;
     }
-    require(error_thrown, "error status and message");
+    require(error_thrown, "error status, kind and message");
+
+    bool parse_offset_ok = false;
+    try {
+        (void)engine.layout("\\frac{a");
+    } catch (const mathwright::Error& error) {
+        parse_offset_ok = error.status() == MW_ERR_PARSE &&
+                          error.kind() == "parse" &&
+                          error.offset().has_value() &&
+                          *error.offset() == 5;
+    }
+    require(parse_offset_ok, "parse error offset");
 
     std::cout << "cpp-smoke: ok\n";
 }
