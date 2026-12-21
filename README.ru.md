@@ -108,61 +108,71 @@ mathwright parse '\frac{a+b}{c}' --json
 ## Галерея
 
 Отрендерено из TeX со встроенным Latin Modern Math.
-Исходники под каждой формулой.
+Слева исходник TeX, справа рендер.
 
 <table>
 <tr>
-<td align="center" width="50%">
+<th align="left" width="45%">Исходник TeX</th>
+<th align="center" width="55%">Рендер</th>
+</tr>
+<tr>
+<td><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Отрендеренная формула: дробь a плюс b на c равна корню из x в квадрате плюс y в квадрате" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Отрендеренная формула: дробь a плюс b на c равна корню из x в квадрате плюс y в квадрате" width="75%">
 </picture>
-<br><sub><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></sub>
 </td>
-<td align="center" width="50%">
+</tr>
+<tr>
+<td><code>\binom{n}{k} = \frac{n!}{k!(n-k)!}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент n по k" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Отрендеренная формула: биномиальный коэффициент n по k" width="75%">
 </picture>
-<br><sub><code>\binom{n}{k} = \frac{n!}{k!(n-k)!}</code></sub>
 </td>
 </tr>
 <tr>
-<td align="center" width="50%">
+<td><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Отрендеренная формула: матрица два на два с элементами a, b, c, d в скобках" width="55%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Отрендеренная формула: матрица два на два с элементами a, b, c, d в скобках" width="45%">
 </picture>
-<br><sub><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></sub>
-</td>
-<td align="center" width="50%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Отрендеренная формула: интеграл от 0 до бесконечности e в степени минус x квадрат dx" width="85%">
-</picture>
-<br><sub><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></sub>
 </td>
 </tr>
 <tr>
-<td align="center" width="50%">
+<td><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></td>
+<td align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Отрендеренная формула: интеграл от 0 до бесконечности e в степени минус x квадрат dx" width="75%">
+</picture>
+</td>
+</tr>
+<tr>
+<td><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Отрендеренная формула: предел при x стремящемся к 0 от sin x на x равен 1" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Отрендеренная формула: предел при x стремящемся к 0 от sin x на x равен 1" width="75%">
 </picture>
-<br><sub><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></sub>
 </td>
-<td align="center" width="50%">
+</tr>
+<tr>
+<td><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Отрендеренная формула: R в степени n отображается в C, а f с крышкой равен вектору v" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Отрендеренная формула: R в степени n отображается в C, а f с крышкой равен вектору v" width="75%">
 </picture>
-<br><sub><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></sub>
 </td>
 </tr>
 </table>

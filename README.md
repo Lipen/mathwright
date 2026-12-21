@@ -108,61 +108,71 @@ It runs the same WASM engine without installation.
 ## Gallery
 
 Rendered from TeX with bundled Latin Modern Math.
-Sources are under each formula.
+TeX source on the left, render on the right.
 
 <table>
 <tr>
-<td align="center" width="50%">
+<th align="left" width="45%">TeX source</th>
+<th align="center" width="55%">Render</th>
+</tr>
+<tr>
+<td><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" width="75%">
 </picture>
-<br><sub><code>\frac{a+b}{c} = \sqrt{x^2 + y^2}</code></sub>
 </td>
-<td align="center" width="50%">
+</tr>
+<tr>
+<td><code>\binom{n}{k} = \frac{n!}{k!(n-k)!}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Rendered formula: binomial coefficient n choose k equals n factorial over k factorial times n minus k factorial" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/binomial-light.svg" alt="Rendered formula: binomial coefficient n choose k equals n factorial over k factorial times n minus k factorial" width="75%">
 </picture>
-<br><sub><code>\binom{n}{k} = \frac{n!}{k!(n-k)!}</code></sub>
 </td>
 </tr>
 <tr>
-<td align="center" width="50%">
+<td><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Rendered formula: two by two matrix with entries a, b, c, d in parentheses" width="55%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Rendered formula: two by two matrix with entries a, b, c, d in parentheses" width="45%">
 </picture>
-<br><sub><code>\begin{pmatrix} a &amp; b \\ c &amp; d \end{pmatrix}</code></sub>
-</td>
-<td align="center" width="50%">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Rendered formula: integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2" width="85%">
-</picture>
-<br><sub><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></sub>
 </td>
 </tr>
 <tr>
-<td align="center" width="50%">
+<td><code>\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}</code></td>
+<td align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-light.svg">
+  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Rendered formula: integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2" width="75%">
+</picture>
+</td>
+</tr>
+<tr>
+<td><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1" width="75%">
 </picture>
-<br><sub><code>\lim_{x \to 0} \frac{\sin x}{x} = 1</code></sub>
 </td>
-<td align="center" width="50%">
+</tr>
+<tr>
+<td><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></td>
+<td align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v" width="85%">
+  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v" width="75%">
 </picture>
-<br><sub><code>\mathbb{R}^n \to \mathbb{C}, \quad \widehat{f} = \vec{v}</code></sub>
 </td>
 </tr>
 </table>
