@@ -19,6 +19,10 @@ import ExtensionPlayground from "../../../../../components/docs/ExtensionPlaygro
   <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию, и TeX находит эти команды через внутренний прототип registry. Пользовательские extension packs от хоста, опубликованная JSON Schema для <code>mathwright-extension-pack/1</code>, SDK нативных плагинов и dynamic ABI пока недоступны.</p>
 </div>
 
+Mathwright не ставит целью parity с LaTeX.
+Package adapter — это curated battery полезной нотации, отображённой в core-возможности, а не обещание воспроизвести каждую команду пакета.
+Мы можем опускать редкие команды, менять дефолты и добавлять собственные layout- и semantic-примитивы, если так удобнее современным сценариям.
+
 ## Путь одной формулы
 
 Представьте, что читатель вставляет такую строку из статьи в редактор Markdown:
@@ -61,7 +65,7 @@ a \coloneqq b + \operatorname{rank}(M)
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Package adapter</span>
     <h3>Знакомая math-mode поверхность</h3>
-    <p>Готовый набор bindings, который эмулирует фиксированное подмножество пакета вроде <code>amsmath</code> или <code>mathtools</code>. Он не загружает настоящие <code>.sty</code>-файлы.</p>
+    <p>Curated battery из bindings для полезной нотации из пакета вроде <code>amsmath</code> или <code>mathtools</code>. Она не стремится к полному parity с пакетом и не загружает настоящие <code>.sty</code>-файлы.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Extension pack</span>

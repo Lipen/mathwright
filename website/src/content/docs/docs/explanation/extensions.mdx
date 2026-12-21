@@ -19,6 +19,10 @@ They are a small contract that separates what a formula means, which syntax spel
   <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. Host-supplied extension packs, a published JSON Schema for <code>mathwright-extension-pack/1</code>, a native plugin SDK and dynamic ABI are not available yet.</p>
 </div>
 
+Mathwright is not a LaTeX parity project.
+A package adapter is a curated battery of high-value notation mapped to core capabilities, not a promise to reproduce every package command.
+We can omit obscure commands, change defaults and add our own layout and semantic primitives when they serve modern usage better.
+
 ## The journey of one formula
 
 Imagine a reader pastes this line from a paper into a Markdown editor:
@@ -61,7 +65,7 @@ The extension model stays understandable when each layer has one job.
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Package adapter</span>
     <h3>A familiar math-mode surface</h3>
-    <p>A ready-made set of bindings that emulates a fixed subset of a package such as <code>amsmath</code> or <code>mathtools</code>. It does not load real <code>.sty</code> files.</p>
+    <p>A curated battery of bindings for high-value notation from a package such as <code>amsmath</code> or <code>mathtools</code>. It does not aim for full package parity and does not load real <code>.sty</code> files.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Extension pack</span>
