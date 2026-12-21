@@ -25,6 +25,7 @@ check:
     cargo deny check licenses bans sources
     python3 tools/check-layout-determinism.py
     python3 tools/check-unsafe-boundaries.py
+    python3 tools/publish_readmes.py --check
     bash tools/check-fuzz-targets.sh
 
 # Run static determinism and unsafe-boundary guards.
@@ -32,6 +33,7 @@ check:
 static-guards:
     python3 tools/check-layout-determinism.py
     python3 tools/check-unsafe-boundaries.py
+    python3 tools/publish_readmes.py --check
 
 # Compile all cargo-fuzz targets without running libFuzzer.
 [group('check')]
@@ -159,7 +161,7 @@ release *args:
 # Verify that every publishable crate passes cargo publish dry-run.
 [group('publish')]
 publish-dry-run:
-    cargo publish --workspace --locked --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp
+    python3 tools/publish_readmes.py --exec -- cargo publish --workspace --locked --dry-run --allow-dirty --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp
 
 # Trigger CI on master and watch the new run.
 [group('ci')]
@@ -185,6 +187,7 @@ docs-build: web-build
 [group('docs')]
 docs-check: docs-check-assets docs-build
     cd website && npm run check
+    python3 tools/publish_readmes.py --check
     python3 tools/check_site_links.py website/dist
     python3 tools/check_i18n.py
 

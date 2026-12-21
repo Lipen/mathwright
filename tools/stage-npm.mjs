@@ -88,6 +88,18 @@ function copyFile(source, dest) {
   fs.copyFileSync(source, dest);
 }
 
+const SITE_ASSET_BASE = "https://lipen.github.io/mathwright/assets/";
+
+function rewriteReadmeAssets(text) {
+  return text.replace(/(?:\.\.\/)*website\/assets\/([^"')\s,]+)/g, `${SITE_ASSET_BASE}$1`);
+}
+
+function copyReadme(source, dest) {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  const text = fs.readFileSync(source, "utf8");
+  fs.writeFileSync(dest, rewriteReadmeAssets(text));
+}
+
 function stageCore(args) {
   if (args.length < 1 || args.length > 2) {
     usage();
@@ -115,7 +127,11 @@ function stageCore(args) {
     if (!fs.existsSync(source)) {
       throw new Error(`@mathwright/core is missing required file ${file}`);
     }
-    copyFile(source, path.join(dest, file));
+    if (file === "README.md") {
+      copyReadme(source, path.join(dest, file));
+    } else {
+      copyFile(source, path.join(dest, file));
+    }
   }
   const staged = { ...manifest };
   if (release) {
@@ -190,7 +206,11 @@ function stageWasm(args) {
       file === "README.md"
         ? path.join(root, "crates", "mathwright-wasm", "README.md")
         : path.join(pkgDir, file);
-    copyFile(source, path.join(dest, file));
+    if (file === "README.md") {
+      copyReadme(source, path.join(dest, file));
+    } else {
+      copyFile(source, path.join(dest, file));
+    }
   }
   const version = workspaceVersion();
   const manifest = {

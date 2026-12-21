@@ -3,9 +3,9 @@
 Thin MCP stdio host for Mathwright.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/limit-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/limit-light.svg">
+  <img src="../../website/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1">
 </picture>
 
 The binary speaks JSON-RPC over stdio and exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` as MCP tools.

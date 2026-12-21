@@ -70,7 +70,7 @@ publish_with_retry() {
     while true; do
         log=$(mktemp)
         echo "publish: publishing $crate $version"
-        if cargo publish --locked -p "$crate" >"$log" 2>&1; then
+        if python3 tools/publish_readmes.py --exec -- cargo publish --locked --allow-dirty -p "$crate" >"$log" 2>&1; then
             cat "$log"
             rm -f "$log"
             return 0

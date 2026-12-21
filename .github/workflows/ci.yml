@@ -45,6 +45,7 @@ jobs:
         run: |
           python3 tools/check-layout-determinism.py
           python3 tools/check-unsafe-boundaries.py
+          python3 tools/publish_readmes.py --check
       - name: Fuzz target compile
         run: bash tools/check-fuzz-targets.sh
 
@@ -136,6 +137,8 @@ jobs:
       - name: Build documentation
         working-directory: website
         run: npm run build
+      - name: Check README assets
+        run: python3 tools/publish_readmes.py --check
       - name: Check site links and README URLs
         run: python3 tools/check_site_links.py website/dist
       - name: Check bilingual documentation parity

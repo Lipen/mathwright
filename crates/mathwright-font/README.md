@@ -3,9 +3,9 @@
 OpenType MATH font provider for Mathwright.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/styles-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/styles-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/styles-light.svg">
+  <img src="../../website/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v">
 </picture>
 
 The crate isolates every binary font format detail behind read-fonts, skrifa and harfrust.

@@ -3,9 +3,9 @@
 Input frontends and the shared frontend contract for Mathwright.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/quadratic-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/quadratic-light.svg">
+  <img src="../../website/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
 </picture>
 
 The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core, UnicodeMath, Typst math and OMML.

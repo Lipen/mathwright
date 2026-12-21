@@ -3,9 +3,9 @@
 RenderBackend driver for Mathwright Scene v1.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/limit-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/limit-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/limit-light.svg">
+  <img src="../../website/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1">
 </picture>
 
 `render_scene` validates a Scene, resolves glyph outlines through `FontSet`, transforms glyph coordinates into target pixel units and dispatches glyphs, rules and paths to a `RenderBackend`. `scene_to_commands` converts a Scene into device-pixel Canvas draw commands with y growing down from the top left.

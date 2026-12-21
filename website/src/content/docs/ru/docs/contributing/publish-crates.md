@@ -14,8 +14,9 @@ description: "Рабочее пространство публикует сем�
 just publish-dry-run
 ```
 
-Рецепт запускает `cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp`.
+Рецепт переписывает относительные пути к медиа в README на публикационные URL через `tools/publish_readmes.py --exec`, запускает `cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp --allow-dirty` и затем восстанавливает исходные README.
 Он упаковывает и проверяет все семнадцать публикуемых пакетов, ничего не загружая.
+Релизный workflow и `tools/publish-crates.sh` используют ту же обёртку вокруг реальных вызовов `cargo publish`, поэтому crates.io получает README с абсолютными URL ассетов, а репозиторий сохраняет относительные пути.
 
 ## Реальный релиз
 

@@ -3,9 +3,9 @@
 Canonical Math IR, diagnostics, source map and serialization schema for Mathwright.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/matrix-light.svg" alt="Rendered formula: two by two matrix with entries a, b, c, d in parentheses">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/matrix-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/matrix-light.svg">
+  <img src="../../website/assets/readme/matrix-light.svg" alt="Rendered formula: two by two matrix with entries a, b, c, d in parentheses">
 </picture>
 
 `MathIrDocument` is the format-neutral tree shared by every input frontend and the layout engine.

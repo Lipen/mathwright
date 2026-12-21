@@ -13,8 +13,9 @@ Run the publish dry run from a clean worktree before any release.
 just publish-dry-run
 ```
 
-The recipe runs `cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp`.
+The recipe rewrites relative README media paths to publication URLs through `tools/publish_readmes.py --exec`, runs `cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp --allow-dirty`, and restores the source READMEs afterwards.
 It packages and verifies all seventeen publishable packages without uploading anything.
+The release workflow and `tools/publish-crates.sh` use the same wrapper around actual `cargo publish` calls, so crates.io receives READMEs with absolute asset URLs while the repository keeps relative paths.
 
 ## Real release
 

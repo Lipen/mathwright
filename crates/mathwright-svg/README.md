@@ -3,9 +3,9 @@
 Self-contained SVG backend for Mathwright.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://lipen.github.io/mathwright/assets/readme/integral-light.svg">
-  <img src="https://lipen.github.io/mathwright/assets/readme/integral-light.svg" alt="Rendered formula: integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/integral-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/integral-light.svg">
+  <img src="../../website/assets/readme/integral-light.svg" alt="Rendered formula: integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2">
 </picture>
 
 `SvgBackend` writes path-only SVG using only `<path>`, `<rect>`, `<title>` and plain attributes.
