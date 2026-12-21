@@ -1,0 +1,76 @@
+---
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+
+const icons: Record<string, string> = {
+  rust: `
+    <circle cx="12" cy="12" r="3.8" />
+    <path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7" />
+  `,
+  "c-abi": `
+    <path d="M9 7V4M15 7V4M7 7h10v5a5 5 0 0 1-10 0V7ZM12 17v3" />
+  `,
+  jvm: `
+    <path d="M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5V10ZM16 11h1.2a2.5 2.5 0 0 1 0 5H16" />
+    <path d="M8 7c0-1 .8-1.2.8-2.2M11.5 7c0-1 .8-1.2.8-2.2" />
+  `,
+  android: `
+    <path d="M7 10.5a5 5 0 0 1 10 0V18H7v-7.5ZM7 12H4v4M17 12h3v4M9.2 7.2 8.2 5M14.8 7.2l1-2.2" />
+    <path d="M9.5 11.2h.01M14.5 11.2h.01" stroke-width="2.4" />
+  `,
+  apple: `
+    <rect x="9" y="9" width="6" height="6" rx="1" />
+    <path d="M9 9V7.5A2.5 2.5 0 1 0 6.5 10H9M15 9V7.5A2.5 2.5 0 1 1 17.5 10H15M9 15v1.5A2.5 2.5 0 1 1 6.5 14H9M15 15v1.5A2.5 2.5 0 1 0 17.5 14H15" />
+  `,
+  openharmony: `
+    <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />
+    <path d="M12 7.4 15.8 9.5v4.6L12 16.2l-3.8-2.1V9.5L12 7.4Z" />
+  `,
+  "browser-wasm": `
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3 9h18M8 13l-2 2 2 2M16 13l2 2-2 2M13 12l-2 6" />
+  `,
+  "node-napi": `
+    <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />
+    <path d="M9 16V8l6 8V8" />
+  `,
+  "node-wasm": `
+    <path d="M12 3 20 8v8l-8 5-8-5V8l8-5Z" />
+    <path d="M12 12l8-4M12 12v9M12 12 4 8" />
+  `,
+  cli: `
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="m7 9 3 3-3 3M12.5 15H17" />
+  `,
+  viewer: `
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M11 4v16M6.2 8h2.2M6.2 11h2.2M14.2 8h3.2M14.2 11h3.2" />
+  `,
+  agents: `
+    <circle cx="6" cy="12" r="2.2" />
+    <circle cx="18" cy="6" r="2.2" />
+    <circle cx="18" cy="18" r="2.2" />
+    <path d="m8 11 8-4M8 13l8 4" />
+  `,
+};
+
+const content = icons[name] ?? icons.rust;
+---
+
+<svg
+  class="mw-platform-icon"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  <Fragment set:html={content} />
+</svg>

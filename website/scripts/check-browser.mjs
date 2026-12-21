@@ -143,10 +143,13 @@ try {
       examplesHref: document.querySelector(".mw-specimens__foot a")?.getAttribute("href"),
       quickLinks: Array.from(document.querySelectorAll(".mw-quick__links a")).map((a) => a.getAttribute("href")),
       cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
-      platformGroups: Array.from(document.querySelectorAll("#platforms .mw-platform-group")).map((group) => ({
-        title: group.querySelector("h3")?.textContent?.trim(),
-        count: group.querySelectorAll(".mw-platform").length,
+      platformGroups: Array.from(document.querySelectorAll("#platforms [data-platform-legend]")).map((legend) => ({
+        title: legend.querySelector(".mw-platform-legend__label")?.textContent?.trim(),
+        count: Number(legend.querySelector(".mw-platform-legend__count")?.textContent?.trim()),
       })),
+      platformCards: document.querySelectorAll("#platforms .mw-platform").length,
+      platformIcons: document.querySelectorAll("#platforms .mw-platform__icon svg").length,
+      platformColumns: getComputedStyle(document.querySelector("#platforms .mw-platform-grid")).gridTemplateColumns.split(" ").length,
       platformHrefs: Array.from(document.querySelectorAll("#platforms .mw-platform")).map((a) => a.getAttribute("href")),
       sectionOrder: Array.from(document.querySelectorAll("main > section[id]")).map((section) => section.id),
       heroFormats: Array.from(document.querySelectorAll(".mw-format-switch button")).map((button) => button.textContent?.trim()),
@@ -174,6 +177,9 @@ try {
       { title: "Web & Node", count: 3 },
       { title: "Tools & agents", count: 3 },
     ]);
+    assert.equal(header.platformCards, 12);
+    assert.equal(header.platformIcons, 12, "every platform card should carry an SVG icon");
+    assert.equal(header.platformColumns, 4, "desktop platform cards should form a balanced four-column grid");
     assert.equal(header.platformHrefs.length, 12);
     assert.ok(header.platformHrefs.every((href) => href?.startsWith(base) && href.includes("/docs/")));
     const before = await page.locator("[data-hero-render] svg").boundingBox();
@@ -249,10 +255,11 @@ try {
       h1: document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
       current: document.querySelector(".mw-tools .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
       cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
-      platformGroups: Array.from(document.querySelectorAll("#platforms .mw-platform-group")).map((group) => ({
-        title: group.querySelector("h3")?.textContent?.trim(),
-        count: group.querySelectorAll(".mw-platform").length,
+      platformGroups: Array.from(document.querySelectorAll("#platforms [data-platform-legend]")).map((legend) => ({
+        title: legend.querySelector(".mw-platform-legend__label")?.textContent?.trim(),
+        count: Number(legend.querySelector(".mw-platform-legend__count")?.textContent?.trim()),
       })),
+      platformIcons: document.querySelectorAll("#platforms .mw-platform__icon svg").length,
       platformHrefs: Array.from(document.querySelectorAll("#platforms .mw-platform")).map((a) => a.getAttribute("href")),
       quickTabs: Array.from(document.querySelectorAll("#quick-tabs [data-code-tab]")).map((tab) => tab.textContent?.trim()),
     }));
@@ -267,6 +274,7 @@ try {
       { title: "Web и Node", count: 3 },
       { title: "Инструменты и агенты", count: 3 },
     ]);
+    assert.equal(info.platformIcons, 12, "Russian platform cards should carry twelve SVG icons");
     assert.equal(info.platformHrefs.length, 12);
     assert.ok(info.platformHrefs.every((href) => href?.startsWith(`${base}ru/`) && href.includes("/docs/")));
     assert.deepEqual(info.quickTabs, ["CLI", "Rust", "Браузер"]);
@@ -490,12 +498,12 @@ try {
       langTabs: document.querySelectorAll(".mw-tools .mw-lang-tabs").length,
       theme: document.querySelectorAll(".mw-tools .mw-theme-toggle").length,
       github: document.querySelectorAll(".mw-tools .mw-gh-link").length,
-      platformGroups: document.querySelectorAll("#platforms .mw-platform-group").length,
+      platformGroups: document.querySelectorAll("#platforms [data-platform-legend]").length,
       platforms: document.querySelectorAll("#platforms .mw-platform").length,
     }));
     assert.deepEqual(controls, { langTabs: 1, theme: 1, github: 1, platformGroups: 3, platforms: 12 });
-    const platformColumns = await page.evaluate(() => getComputedStyle(document.querySelector(".mw-platforms")).gridTemplateColumns);
-    assert.equal(platformColumns.split(" ").length, 1, "mobile platform groups should stack in one column");
+    const platformColumns = await page.evaluate(() => getComputedStyle(document.querySelector("#platforms .mw-platform-grid")).gridTemplateColumns);
+    assert.equal(platformColumns.split(" ").length, 1, "mobile platform cards should stack in one column");
   });
 
   await pageCheck(mobile, "/docs/", async (page) => {

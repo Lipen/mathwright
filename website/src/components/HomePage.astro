@@ -4,6 +4,7 @@ import path from "node:path";
 import BrandMark from "./BrandMark.astro";
 import CodeTabs from "./CodeTabs.astro";
 import PipelineDiagram from "./PipelineDiagram.astro";
+import PlatformIcon from "./PlatformIcon.astro";
 import SiteHeader from "./SiteHeader.astro";
 import ActionArrow from "./site/ActionArrow.astro";
 
@@ -83,6 +84,7 @@ const copy = ru
       ],
       platformTitle: "Работает везде.",
       platformLead: "Один Rust core поставляется готовыми артефактами для нативных платформ, веба и инструментов. Хосты делят лимиты и числовые коды ошибок, а panics не пересекают FFI-границу.",
+      platformLegendLabel: "Категории хостов",
       platformGroups: [
         {
           id: "native",
@@ -297,6 +299,7 @@ const copy = ru
       ],
       platformTitle: "Runs everywhere.",
       platformLead: "One Rust core ships as concrete artifacts for native platforms, the web and tools. Hosts share limits and numeric error codes, and panics never cross the FFI boundary.",
+      platformLegendLabel: "Host categories",
       platformGroups: [
         {
           id: "native",
@@ -463,6 +466,20 @@ const copy = ru
       footerLicense: "MIT OR Apache-2.0",
     };
 
+const platformIconNames: Record<string, string[]> = {
+  native: ["rust", "c-abi", "jvm", "android", "apple", "openharmony"],
+  web: ["browser-wasm", "node-napi", "node-wasm"],
+  tools: ["cli", "viewer", "agents"],
+};
+const platformCards = copy.platformGroups.flatMap((group) =>
+  group.items.map((item, index) => ({
+    groupId: group.id,
+    groupTitle: group.title,
+    item,
+    icon: platformIconNames[group.id]?.[index] ?? "rust",
+  })),
+);
+
 const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
 const playgroundHref = `${base}playground/`;
 const specimenHref = (source: string) =>
@@ -553,28 +570,43 @@ const specimenHref = (source: string) =>
           <p class="mw-section__lead">{copy.platformLead}</p>
         </div>
       </div>
-      <div class="mw-platforms">
-        {copy.platformGroups.map((group, index) => (
-          <div
-            class="mw-platform-group"
+      <ul class="mw-platform-legend" aria-label={copy.platformLegendLabel}>
+        {copy.platformGroups.map((group) => (
+          <li
+            class="mw-platform-legend__item"
             data-platform-group={group.id}
-            data-reveal
-            style={`--reveal-delay: ${index * 70}ms`}
+            data-platform-legend={group.id}
           >
-            <h3>{group.title}</h3>
-            <div class="mw-platform-list">
-              {group.items.map((item) => (
-                <a class="mw-platform" href={item.link}>
-                  <span class="mw-platform__top">
-                    <strong class="mw-platform__name">{item.name}</strong>
-                    <code class="mw-platform__artifact">{item.artifact}</code>
-                  </span>
-                  <span class="mw-platform__body">{item.body}</span>
-                  <span class="mw-platform__arrow" aria-hidden="true">↗</span>
-                </a>
-              ))}
-            </div>
-          </div>
+            <span class="mw-platform-legend__dot" aria-hidden="true"></span>
+            <span class="mw-platform-legend__label">{group.title}</span>
+            <strong class="mw-platform-legend__count">{group.items.length}</strong>
+          </li>
+        ))}
+      </ul>
+      <div class="mw-platform-grid">
+        {platformCards.map((entry, index) => (
+          <a
+            class="mw-platform"
+            data-platform-group={entry.groupId}
+            data-reveal
+            style={`--reveal-delay: ${index * 35}ms`}
+            href={entry.item.link}
+          >
+            <span class="mw-platform__top">
+              <span class="mw-platform__icon" aria-hidden="true">
+                <PlatformIcon name={entry.icon} />
+              </span>
+              <span class="mw-platform__group">{entry.groupTitle}</span>
+              <span class="mw-platform__arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                  <path d="M4 12 12 4M6 4h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </span>
+            <strong class="mw-platform__name">{entry.item.name}</strong>
+            <code class="mw-platform__artifact">{entry.item.artifact}</code>
+            <span class="mw-platform__body">{entry.item.body}</span>
+          </a>
         ))}
       </div>
     </div>
