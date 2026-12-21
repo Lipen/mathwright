@@ -27,6 +27,34 @@ Equal input, options, font bytes and layout version produce byte-identical Scene
 Mathwright registers OpenType MATH fonts explicitly and never falls back to system fonts for math glyphs.
 Unsupported syntax returns a structured error with a code and byte offset, and host adapters share the same limits and error codes.
 
+## DOM-oriented engines and MathJax
+
+MathJax can run in browsers and in Node.js through DOM adapters such as liteDOM, and its CHTML, SVG, Speech Rule Engine and Explorer ecosystem makes it a strong choice for rich browser pages.
+The difference is not that MathJax requires headless Chrome or jsdom in every environment.
+MathJax rendering and metrics are built around a DOM adapter and browser or web-font metrics, so deterministic device-independent geometry is not an engine contract.
+MathJax still exposes its own MathML and TeX trees and APIs, but Mathwright makes the normalized semantic graph a direct public artifact for tools and hosts.
+
+## Embedding surfaces
+
+Mathwright exposes several integration levels instead of one browser-oriented API.
+
+| Surface | Role |
+|---|---|
+| Rust facade (`mathwright` and workspace crates) | Direct access to `Engine`, layout, Math IR, Scene and renderers without FFI overhead. |
+| C ABI (`include/mathwright.h`) | Opaque handles for C, C++, embedded and FFI hosts. Hosts link a compiled native library and do not need a Rust toolchain or Rust sources. |
+| JVM host (`java/`) | Java 22+ Foreign Function and Memory API over the C ABI for Java and Kotlin, without JNI or JNA. |
+| Node.js N-API (`@mathwright/core`) | Native addon for Node.js, Electron and worker threads. |
+| Browser and Node WASM (`@mathwright/wasm`) | wasm-bindgen package for browser and Node.js WASM hosts. The CI size gate is 2.5 MiB raw and 900 KiB gzip, and arbitrary edge WASM runtimes are not claimed without runtime-specific testing. |
+| OpenHarmony N-API (`mathwright-ohos`) | ArkTS N-API module and HAR that do not require a WebView or browser runtime. |
+| Math IR and AST JSON | Semantic representation for inspection, validation, CAS integration and alternative views. `MathIrDocument.source_map`, diagnostic spans and `Inspect` source spans are available today. |
+| Scene | Versioned deterministic display list in `em` used by SVG, PDF, PNG and Canvas and exposed through Rust and C ABI scene handles for cached geometry. It is Mathwright's versioned geometry contract, not a universal interchange standard. |
+
+## Semantic access and source metadata
+
+The public semantic representation is `MathIrDocument` (`math-ir/1`) and `ast-json/1`, while layout uses an internal expression representation after normalization.
+MathML Core is serialized from canonical Math IR rather than reconstructed from Scene.
+Source metadata is already attached to IR nodes, diagnostics and inspection results, while a compact Scene or ModelBlock-to-source trace is a separate future layer and is not part of the Scene schema today.
+
 ## Honest boundaries
 
 Mathwright lays out one formula at a time.
