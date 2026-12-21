@@ -6,7 +6,7 @@
 
 **Rust engine for deterministic math typesetting.**
 
-Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, builds canonical Math IR, lays out the formula with OpenType MATH and renders one deterministic result to SVG, PDF, PNG, Canvas commands or accessible MathML.
+Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, builds canonical Math IR, lays out formulas with OpenType MATH into deterministic Scenes for SVG, PDF, PNG and Canvas, and serializes accessible MathML Core from the same Math IR.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
@@ -20,7 +20,7 @@ Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, bu
 |---|---|
 | Inputs | TeX subset, Typst math, MathML Core, UnicodeMath, OMML and AST JSON lower into one canonical Math IR. |
 | Layout | OpenType `MATH` constants, glyph variants and assemblies drive the virtual model, metrics and Scene in `em`. |
-| Output | SVG, vector PDF, PNG/RGBA, Canvas commands and MathML Core are built from the same layout result. |
+| Output | SVG, vector PDF, PNG/RGBA and Canvas commands render one deterministic Scene, while accessible MathML Core is serialized from canonical Math IR. |
 | Hosts | Rust, C ABI, Swift/Apple, JVM, Android, CLI/WASI, browser WASM, Node.js, OpenHarmony and MCP expose the same engine and error codes. |
 | Determinism | Equal input, options, font bytes and layout version produce byte-identical Scene and PDF output. |
 | Strictness | Unsupported syntax returns a structured error with code and byte offset instead of a silently broken formula. |
@@ -339,6 +339,8 @@ Open the [live Playground](https://lipen.github.io/mathwright/playground/) or ru
 ## Syntax and strictness
 
 Mathwright targets a practical math-mode subset, not full TeX or Typst.
+Mathwright lays out one formula at a time.
+Line breaking and inline paragraph composition belong to the host and use `measure` or `layout` metrics.
 It supports inputs from TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON, with shared limits, diagnostics and source spans.
 The TeX subset includes framed backgrounds, cancel variants, middle delimiters, bold italic math, continued and generic fractions and angle bracket aliases.
 The Typst math subset version 2 covers fractions, roots, scripts, delimiters, matrices with augmentation and gaps, accents and shells, corner attachments, stretch and mid, cancel options, styles, colors and cramped sizes.

@@ -16,6 +16,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Root README host sections now include runnable JavaScript, browser WASM, Java, C ABI, Swift, Android and ArkTS examples instead of install-only snippets.
 - Landing live preview input now highlights TeX and Typst syntax dynamically with a synchronized overlay that keeps the caret, selection and scrolling aligned.
 - Desktop viewer now has System/Light/Dark theme switching with contrast-aware preview math, TeX preset buttons, metric cards, warning details, PNG background presets and independent PNG/PDF ink while SVG stays `currentColor`.
+- README now states that MathML Core is serialized from canonical Math IR while SVG, PDF, PNG and Canvas render Scene, and notes that line breaking remains host-side.
 
 ## [0.3.0] - 2026-12-21
 

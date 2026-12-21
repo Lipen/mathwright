@@ -6,7 +6,7 @@
 
 **Движок на Rust для детерминированной вёрстки математики.**
 
-Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML или AST JSON, строит канонический Math IR, верстает формулу по OpenType MATH и отдаёт один детерминированный результат в SVG, PDF, PNG, команды Canvas или доступный MathML.
+Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML или AST JSON, строит канонический Math IR, верстает формулы по OpenType MATH в детерминированные Scene для SVG, PDF, PNG и Canvas и сериализует доступный MathML Core из того же Math IR.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://lipen.github.io/mathwright/assets/readme/formula-dark.svg">
@@ -20,7 +20,7 @@ Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML и
 |---|---|
 | Входы | Подмножество TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON сводятся в один канонический Math IR. |
 | Вёрстка | Константы OpenType `MATH`, варианты и сборки глифов задают виртуальную модель, метрики и Scene в единицах `em`. |
-| Вывод | SVG, векторный PDF, PNG/RGBA, команды Canvas и MathML Core строятся из одного результата вёрстки. |
+| Вывод | SVG, векторный PDF, PNG/RGBA и команды Canvas рендерят одну детерминированную Scene, а доступный MathML Core сериализуется из канонического Math IR. |
 | Хосты | Rust, C ABI, Swift/Apple, JVM, Android, CLI/WASI, браузерный WASM, Node.js, OpenHarmony и MCP используют один движок и общие коды ошибок. |
 | Детерминизм | Одинаковый вход, опции, байты шрифта и версия layout дают побайтово одинаковую Scene и одинаковый PDF. |
 | Строгость | Неподдерживаемый синтаксис возвращает структурированную ошибку с кодом и байтовым смещением вместо молча сломанной формулы. |
@@ -339,6 +339,8 @@ document.querySelector("#preview").innerHTML = svg;
 ## Синтаксис и строгость
 
 Mathwright работает с практичным math-mode подмножеством, а не с полным TeX или Typst.
+Mathwright верстает одну формулу за раз.
+Перенос строк и inline-компоновка абзаца остаются на стороне хоста и используют метрики `measure` или `layout`.
 Он принимает TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON с общими лимитами, диагностикой и source spans.
 Подмножество TeX включает цветные рамки и фон, варианты зачёркивания, средние разделители, жирный курсив, продолженные и обобщённые дроби и псевдонимы угловых скобок.
 Подмножество Typst math версии 2 покрывает дроби, корни, индексы, разделители, матрицы с дополнениями и отступами, акценты и оболочки, угловые вложения, stretch и mid, опции отмены, стили, цвета и cramped.
