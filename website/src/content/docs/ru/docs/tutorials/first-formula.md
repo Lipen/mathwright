@@ -47,7 +47,7 @@ PNG создаёт tiny-skia через растровый бэкенд.
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml /tmp/formula.mml --pdf /tmp/formula.pdf --scene /tmp/formula.json
 ```
 
-JSON Scene содержит идентификаторы глифов, линейки и пути в `em`.
+[JSON Scene](../../reference/scene-format/) содержит идентификаторы глифов, линейки и пути в `em`.
 Файл MathML представляет собой элемент MathML Core `<math>` для доступности.
 PDF представляет собой самодостаточный векторный документ, пути которого совпадают с геометрией Scene.
 Запустите `qpdf --check /tmp/formula.pdf`, чтобы проверить структуру файла.

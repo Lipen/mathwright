@@ -86,7 +86,7 @@ let pdf = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
 
 ## Use the output without a reference backend
 
-A Scene is a plain list of glyphs, rules and paths in `em`.
+A [Scene](../../reference/scene-format/) is a plain list of glyphs, rules and paths in `em`.
 The Scene is an internal engine seam without public compatibility guarantees.
 For application code use `Engine::inspect`, `Engine::measure` and standard SVG, PDF, PNG or MathML outputs.
 Backend authors can still use the `mathwright-scene` crate directly with `serialize` and `SceneFormat`.

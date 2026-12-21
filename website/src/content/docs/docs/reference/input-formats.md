@@ -3,7 +3,7 @@ title: "Input formats reference"
 description: "Mathwright parses six input formats into one canonical MathIrDocument."
 ---
 
-Mathwright parses six input formats into one canonical `MathIrDocument`.
+Mathwright parses six input formats into one canonical [`MathIrDocument`](../schemas/).
 Every frontend implements the `Frontend` trait from `mathwright-input`.
 The trait lives in a crate that depends only on `mathwright-ir` and serialization libraries.
 Frontends never read fonts, layout, Scene or platforms.
@@ -106,7 +106,7 @@ It wraps canonical Math IR nodes with an explicit input schema version.
 ```
 
 The envelope supports `input_schema`, optional `display`, required `expression`, optional `source_map`, optional `diagnostics`, optional `metadata` and optional `extensions`.
-The input schema version `ast-json/1` is independent of the Math IR schema version `math-ir/1`.
+The input schema version `ast-json/1` is independent of the Math IR schema version [`math-ir/1`](../schemas/).
 All canonical Math IR semantic node kinds are accepted.
 Node `presentation`, `span` and `extensions` fields are optional when omitted.
 Unknown fields at the envelope, node, presentation, span or kind level return `ast_json_unknown_field` with a JSON path unless they live inside `extensions`.

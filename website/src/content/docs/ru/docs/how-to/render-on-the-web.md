@@ -107,7 +107,7 @@ const mathml = engine.renderMathMl("\\frac{a}{b}", { display: true });
 document.getElementById("semantic").innerHTML = mathml;
 ```
 
-Возвращаемая строка содержит элемент MathML Core `<math>`, построенный из канонического Math IR.
+Возвращаемая строка содержит элемент MathML Core `<math>`, построенный из [канонического Math IR](../../reference/input-formats/).
 
 ## Измерение для встроенной вёрстки
 

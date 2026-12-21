@@ -80,7 +80,7 @@ cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```
 
-`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` and `capabilities --json` use the `agent-response/1` envelope. `render --inspect` remains available for legacy inspection without rendering. `capabilities` without `--json` prints the raw `capabilities/1` document used by other hosts. `golden --hash` provides a deterministic Scene hash for regression checks.
+`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` and `capabilities --json` use the [`agent-response/1`](../reference/agent-surface/) envelope. `render --inspect` remains available for legacy inspection without rendering. `capabilities` without `--json` prints the raw [`capabilities/1`](../reference/schemas/) document used by other hosts. `golden --hash` provides a deterministic Scene hash for regression checks.
 
 ### Rust
 

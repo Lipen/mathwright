@@ -4,7 +4,7 @@ description: "This guide shows the deterministic agent loop from formula input t
 ---
 
 This guide shows the deterministic agent loop from formula input to verified output.
-Every command returns the same `agent-response/1` JSON envelope when `--json` is passed.
+Every command returns the same [`agent-response/1`](../../reference/agent-surface/) JSON envelope when `--json` is passed.
 
 ## Build the CLI
 

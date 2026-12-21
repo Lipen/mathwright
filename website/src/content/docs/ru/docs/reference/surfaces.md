@@ -4,7 +4,7 @@ description: "Mathwright поставляет одно ядро движка и 
 ---
 
 Mathwright поставляет одно ядро движка и несколько адаптеров.
-Каждый адаптер верстает через `mathwright-core` и рисует одну и ту же Scene.
+Каждый адаптер верстает через `mathwright-core` и рисует одну и ту же [Scene](../scene-format/).
 
 ## Крейты
 
@@ -48,7 +48,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `verify-font` | Сообщить о покрытии шрифта и при желании сравнить подмножества шрифтов на корпусе |
 | `report` | Создать HTML-лист с инлайновым SVG для корпуса |
 
-Команды для агентов принимают `--json` для обёртки `agent-response/1` и общие флаги лимитов.
+Команды для агентов принимают `--json` для обёртки [`agent-response/1`](../agent-surface/) и общие флаги лимитов.
 Полезные флаги `render`: `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
 Без флага вывода и без `--json` SVG печатается в stdout. `inspect` принимает `--section`, `--depth`, `--limit` и `--offset`. `verify` принимает `--file`, `--corpus`, `--format`, `--display` и `--expect-error`. `golden` принимает `--update`, `--hash`, `--font` и `--dir`. `corpus` принимает `--font`, `--dir` и `--parallel`. `verify-font` принимает `--json`, `--corpus` и `--reference`. `report` принимает `--font`, `--dir`, `--out`, `--size` и `--limit`.
 
@@ -98,7 +98,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 
 - `new MathwrightEngine()` и `new MathwrightEngine(EngineOptions)` создают движок; `MathwrightEngine` реализует `AutoCloseable`.
 - `registerFont(name, bytes)` и `setDefaultMathFont(id)` настраивают шрифты.
-- `parse`, `validate`, `inspect` и `measure` принимают явный формат или `auto` и возвращают JSON-строки; `capabilities()` возвращает JSON-строку `capabilities/1`.
+- `parse`, `validate`, `inspect` и `measure` принимают явный формат или `auto` и возвращают JSON-строки; `capabilities()` возвращает JSON-строку [`capabilities/1`](../schemas/).
 - `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.

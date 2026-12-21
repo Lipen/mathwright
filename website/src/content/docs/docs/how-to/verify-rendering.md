@@ -28,7 +28,7 @@ cargo deny check licenses bans sources
 cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
 ```
 
-`cargo test --locked` covers frontend conformance and limits, shared errors and losses, parser limits, layout geometry, Scene invariants and serialization, font oracles, SVG output, raster pixel goldens, PDF structure and MathML output.
+`cargo test --locked` covers frontend conformance and limits, shared errors and losses, parser limits, layout geometry, [Scene invariants](../../reference/scene-format/) and serialization, font oracles, SVG output, raster pixel goldens, PDF structure and MathML output.
 PDF tests call `qpdf --check` automatically when `qpdf` is on `PATH`.
 
 ## Compare golden snapshots

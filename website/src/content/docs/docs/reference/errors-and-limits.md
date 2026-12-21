@@ -27,7 +27,7 @@ It lives in `mathwright-font` so the font layer, core, adapters and FFI share on
 
 ## Warnings
 
-Diagnostics use `Diagnostic { code, stage, severity, message, span, input_format, details }` with schema `diagnostic/1`.
+Diagnostics use `Diagnostic { code, stage, severity, message, span, input_format, details }` with schema [`diagnostic/1`](../schemas/).
 They are returned in `LayoutOutput.diagnostics`, `Inspection.diagnostics`, validation reports and agent response envelopes.
 Frontend losses become warning diagnostics with stage `input`, severity `warning` and the selected input format.
 Typical warnings cover explicit frontend approximations, fallback of styled glyphs and missing `\text{}` glyphs rendered as `.notdef`.
@@ -76,7 +76,7 @@ Depending on the context it becomes `MissingGlyph` or a `.notdef` glyph with a w
 
 ## Scene and render errors
 
-`Scene` covers validation failures from `Scene::validate` and postcard or JSON format problems.
+[`Scene`](../scene-format/) covers validation failures from `Scene::validate` and postcard or JSON format problems.
 `Render` covers backend failures such as a glyph id outside the font, a glyph with no outline, invalid scene data or a backend geometry failure.
 Adapters map these categories to numeric codes.
 
@@ -115,6 +115,6 @@ Typst math option values are checked for types, ranges, duplicates and required 
 | 1 | Formula parse, layout, verification failure or mismatched corpus |
 | 2 | CLI usage, file I/O or environment error |
 
-With `--json`, parse, layout, rendering limit and verification failures write one `agent-response/1` envelope to stdout with `ok: false` and structured diagnostics.
+With `--json`, parse, layout, rendering limit and verification failures write one [`agent-response/1`](../agent-surface/) envelope to stdout with `ok: false` and structured diagnostics.
 Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
 Without `--json`, new agent commands write structured diagnostic JSON to stderr while `render --inspect` keeps its legacy error JSON. `verify-font --corpus` exits 1 when any corpus formula differs from the reference font.

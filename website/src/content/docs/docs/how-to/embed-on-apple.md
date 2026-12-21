@@ -123,7 +123,7 @@ try engine.clearCache()
 
 `limits()` reads all 16 fields through `mw_engine_get_limits`, and `setLimits(_:)` replaces them through `mw_engine_set_limits` and clears the layout cache.
 Every `Limits` field is a literal limit including zero, so a zero field rejects matching work instead of selecting a default.
-This differs from `EngineOptions.maxCacheEntries`, where zero keeps the default cache size. `capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and explicit deviations.
+This differs from `EngineOptions.maxCacheEntries`, where zero keeps the default cache size. `capabilities()` returns the raw [`capabilities/1`](../../reference/schemas/) JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and explicit deviations.
 
 `MathwrightEngine` and `MathwrightScene` synchronize handle access with a lock, matching the C ABI thread model.
 A Scene owns its font data and can outlive the engine that created it. `close()` releases the native handle, repeated `close()` calls are safe, and `deinit` also closes the handle.

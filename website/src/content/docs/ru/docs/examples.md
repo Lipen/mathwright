@@ -80,7 +80,7 @@ cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```
 
-`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` и `capabilities --json` используют конверт `agent-response/1`. `render --inspect` по-прежнему доступен для старой инспекции без рендеринга. `capabilities` без `--json` печатает исходный документ `capabilities/1`, которым пользуются другие хосты. `golden --hash` даёт детерминированный хеш Scene для регрессионных проверок.
+`render --json`, `parse`, `validate`, `inspect`, `measure`, `hash`, `verify` и `capabilities --json` используют конверт [`agent-response/1`](../reference/agent-surface/). `render --inspect` по-прежнему доступен для старой инспекции без рендеринга. `capabilities` без `--json` печатает исходный документ [`capabilities/1`](../reference/schemas/), которым пользуются другие хосты. `golden --hash` даёт детерминированный хеш Scene для регрессионных проверок.
 
 ### Rust
 

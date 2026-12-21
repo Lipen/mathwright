@@ -5,7 +5,7 @@ description: "Given the same TeX input, display flag, font bytes and LAYOUT_VERS
 
 ## Determinism guarantees
 
-Given the same TeX input, display flag, font bytes and `LAYOUT_VERSION`, layout produces byte-identical `Scene` values.
+Given the same TeX input, display flag, font bytes and `LAYOUT_VERSION`, layout produces byte-identical [`Scene`](../../reference/scene-format/) values.
 Scene items are emitted in stable layout order and do not depend on hash iteration order.
 Font selection uses registration order, never pointer values or hash order.
 Serialization with postcard produces equal bytes for equal Scenes.

@@ -27,7 +27,7 @@ Implementations may differ when a shared build would be lossy, heavy or awkward 
 
 ## Capabilities contract
 
-Every host exposes `capabilities` and returns a versioned JSON document with schema `capabilities/1`.
+Every host exposes `capabilities` and returns a versioned JSON document with schema [`capabilities/1`](../../reference/schemas/).
 The document contains:
 
 - host identifier and engine version;

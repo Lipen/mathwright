@@ -107,7 +107,7 @@ const mathml = engine.renderMathMl("\\frac{a}{b}", { display: true });
 document.getElementById("semantic").innerHTML = mathml;
 ```
 
-The returned string is a MathML Core `<math>` element derived from canonical Math IR.
+The returned string is a MathML Core `<math>` element derived from [canonical Math IR](../../reference/input-formats/).
 
 ## Measure for inline layout
 

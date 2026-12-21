@@ -4,7 +4,7 @@ description: "Mathwright ships one core engine and several adapters."
 ---
 
 Mathwright ships one core engine and several adapters.
-Every adapter lays out through `mathwright-core` and paints the same `Scene`.
+Every adapter lays out through `mathwright-core` and paints the same [`Scene`](../scene-format/).
 
 ## Crates
 
@@ -48,7 +48,7 @@ Every adapter lays out through `mathwright-core` and paints the same `Scene`.
 | `verify-font` | Report font coverage and optionally compare subset fonts over the corpus |
 | `report` | Generate an HTML contact sheet with inline SVG for the corpus |
 
-Agent commands accept `--json` for the `agent-response/1` envelope and shared limit flags.
+Agent commands accept `--json` for the [`agent-response/1`](../agent-surface/) envelope and shared limit flags.
 Useful `render` flags are `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag and no `--json` prints SVG to stdout. `inspect` accepts `--section`, `--depth`, `--limit` and `--offset`. `verify` accepts `--file`, `--corpus`, `--format`, `--display` and `--expect-error`. `golden` accepts `--update`, `--hash`, `--font` and `--dir`. `corpus` accepts `--font`, `--dir` and `--parallel`. `verify-font` accepts `--json`, `--corpus` and `--reference`. `report` accepts `--font`, `--dir`, `--out`, `--size` and `--limit`.
 
@@ -98,7 +98,7 @@ The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and
 
 - `new MathwrightEngine()` and `new MathwrightEngine(EngineOptions)` create an engine; `MathwrightEngine` implements `AutoCloseable`.
 - `registerFont(name, bytes)` and `setDefaultMathFont(id)` configure fonts.
-- `parse`, `validate`, `inspect` and `measure` accept an explicit format or `auto` and return JSON strings; `capabilities()` returns the `capabilities/1` JSON string.
+- `parse`, `validate`, `inspect` and `measure` accept an explicit format or `auto` and return JSON strings; `capabilities()` returns the [`capabilities/1`](../schemas/) JSON string.
 - `layout(tex, LayoutOptions)` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.

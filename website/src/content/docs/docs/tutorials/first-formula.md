@@ -47,7 +47,7 @@ The same Scene can be rendered at any size without repeating layout.
 cargo run -p mathwright-cli -- render 'E = mc^2' --mathml /tmp/formula.mml --pdf /tmp/formula.pdf --scene /tmp/formula.json
 ```
 
-The Scene JSON contains glyph ids, rules and paths in `em`.
+The [Scene JSON](../../reference/scene-format/) contains glyph ids, rules and paths in `em`.
 The MathML file is a MathML Core `<math>` element for accessibility.
 The PDF file is a self-contained vector document whose paths match the Scene geometry.
 Run `qpdf --check /tmp/formula.pdf` to validate its structure.
