@@ -90,9 +90,10 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 Результат первой команды, отрендеренный встроенным Latin Modern Math.
-Другие входы: `--format mathml`, `unicodemath`, `omml`, `ast-json`.
-Другие шрифты: `--font fonts/STIXTwoMath-Regular.otf`.
-См. [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) и [поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/).
+
+- Другие входы: `--format mathml`, `unicodemath`, `omml`, `ast-json`
+- Другие шрифты: `--font fonts/STIXTwoMath-Regular.otf`
+- Руководства: [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) и [поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/)
 
 ## Playground
 
@@ -243,6 +244,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 MathJax остаётся сильнее для богатых DOM-страниц.
 Mathwright нацелен на детерминированные конвейеры формул.
+
 [Подробное сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/)
 
 ## Качество
@@ -259,7 +261,8 @@ Mathwright нацелен на детерминированные конвейе
 | Линтеры и зависимости | `clippy -D warnings`, запрет `unwrap_used`/`expect_used`, rustdoc и `cargo deny` |
 
 Примерные замеры `--quick` на рабочей машине x86_64: 16.8 µs на вёрстку квадратичной формулы и 61.2 ns на попадание в кэш.
-[Проверка рендеринга](https://lipen.github.io/mathwright/ru/docs/how-to/verify-rendering/) · [Детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/) · [Базовые замеры](https://github.com/Lipen/mathwright/blob/master/crates/mathwright-core/benches/baselines.md)
+
+См. [Проверка рендеринга](https://lipen.github.io/mathwright/ru/docs/how-to/verify-rendering/), [Детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/) и [Базовые замеры](https://github.com/Lipen/mathwright/blob/master/crates/mathwright-core/benches/baselines.md).
 
 ## Границы
 

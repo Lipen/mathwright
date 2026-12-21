@@ -89,10 +89,11 @@ mathwright parse '\frac{a+b}{c}' --json
 </picture>
 </div>
 
-First command output, rendered with the bundled Latin Modern Math.
-Other inputs: `--format mathml`, `unicodemath`, `omml`, `ast-json`.
-Other fonts: `--font fonts/STIXTwoMath-Regular.otf`.
-See [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) and [agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/).
+Output of the first command, rendered with the bundled Latin Modern Math.
+
+- Inputs: `--format mathml`, `unicodemath`, `omml`, `ast-json`
+- Fonts: `--font fonts/STIXTwoMath-Regular.otf`
+- Guides: [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) and [agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/)
 
 ## Playground
 
@@ -243,6 +244,7 @@ Shared core symbols are bound across frontends through one registry:
 
 MathJax remains stronger for rich DOM pages.
 Mathwright targets deterministic formula pipelines.
+
 [Detailed comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/)
 
 ## Quality
@@ -259,7 +261,8 @@ Output stability is part of the API, so every change runs through layered checks
 | Lint and supply chain | `clippy -D warnings`, denied `unwrap_used`/`expect_used`, rustdoc and `cargo deny` |
 
 Sample `--quick` baselines on a development x86_64 machine: 16.8 µs for a quadratic layout and 61.2 ns for a cache hit.
-[Verification](https://lipen.github.io/mathwright/docs/how-to/verify-rendering/) · [Determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) · [Benchmark baselines](https://github.com/Lipen/mathwright/blob/master/crates/mathwright-core/benches/baselines.md)
+
+See [Verification](https://lipen.github.io/mathwright/docs/how-to/verify-rendering/), [Determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) and [Benchmark baselines](https://github.com/Lipen/mathwright/blob/master/crates/mathwright-core/benches/baselines.md).
 
 ## Boundaries
 
