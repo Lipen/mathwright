@@ -1,5 +1,5 @@
 ---
-title: "How to export a formula as vector PDF"
+title: "How to export a formula as vector PDF?"
 description: "Mathwright renders a Scene to a single-page PDF through the mathwright-pdf crate."
 ---
 

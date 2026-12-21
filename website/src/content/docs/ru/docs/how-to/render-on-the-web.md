@@ -1,5 +1,5 @@
 ---
-title: "Как отрисовывать формулы Mathwright в вебе"
+title: "Как отрисовывать формулы Mathwright в вебе?"
 description: "Крейт mathwright-wasm собирает браузерный пакет через wasm-bindgen и публикует его как @mathwright/wasm."
 ---
 

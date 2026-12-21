@@ -1,5 +1,5 @@
 ---
-title: "Как встроить Mathwright в приложение на Rust"
+title: "Как встроить Mathwright в приложение на Rust?"
 description: "Создайте один Engine на процесс или на воркер сервиса."
 ---
 

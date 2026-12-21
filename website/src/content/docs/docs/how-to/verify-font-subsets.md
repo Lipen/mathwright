@@ -1,5 +1,5 @@
 ---
-title: "How to subset a math font and verify it"
+title: "How to subset a math font and verify it?"
 description: "Bundled fonts are shipped unmodified."
 ---
 
@@ -46,7 +46,7 @@ The command exits with code 0 only when every formula matches.
 The JSON report includes `subset_check.formulas`, `subset_check.matching` and `subset_check.mismatching`.
 A mismatch means the subset dropped a glyph that layout needs, such as an accent attachment or a delimiter variant.
 
-## What to include in a custom range
+## What to include in a custom range?
 
 - All ASCII literals, digits and punctuation used by your content.
 - Greek blocks `U+0370-03FF`.

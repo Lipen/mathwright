@@ -1,5 +1,5 @@
 ---
-title: "How to use the Mathwright desktop viewer"
+title: "How to use the Mathwright desktop viewer?"
 description: "mathwright-viewer is a desktop eframe/egui workbench for editing TeX, inspecting the raster preview and exporting SVG, PNG and PDF."
 ---
 

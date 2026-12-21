@@ -1,5 +1,5 @@
 ---
-title: "How to render Mathwright formulas on the web"
+title: "How to render Mathwright formulas on the web?"
 description: "The mathwright-wasm crate builds a browser package with wasm-bindgen and publishes it as @mathwright/wasm."
 ---
 

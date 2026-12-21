@@ -1,5 +1,5 @@
 ---
-title: "How to embed Mathwright on OpenHarmony"
+title: "How to embed Mathwright on OpenHarmony?"
 description: "The mathwright-ohos crate is an N-API module for ArkTS."
 ---
 

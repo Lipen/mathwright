@@ -27,7 +27,7 @@ The cache is bounded by entry count and approximate Scene byte budget.
 When the budget is exceeded, the least recently used entries are evicted.
 `Engine::clear_cache` is available when an application wants to release memory promptly.
 
-## What costs time
+## What costs time?
 
 - Font parsing happens once per registration and is the largest fixed cost for short sessions.
 - Parser and layout are proportional to input tokens and scene items.

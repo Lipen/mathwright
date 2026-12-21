@@ -32,7 +32,7 @@ Every host gets the same layout, the same structured errors and byte-identical o
 <a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#input-formats">Input formats</a> · <a href="#comparison">Comparison</a> · <a href="#scope">Scope</a>
 </p>
 
-## Why Mathwright
+## Why Mathwright?
 
 <table>
 <tr>
@@ -181,7 +181,7 @@ Install the JavaScript packages with `npm install @mathwright/core` for Node.js 
 
 ## Input formats
 
-| Format | What it covers |
+| Format | What it covers? |
 |---|---|
 | TeX | Practical math-mode subset covering fractions, roots, scripts, matrices, integrals, limits, accents, stretchy delimiters, `\text{}`, colors, cancel and framing |
 | Typst math | Fractions, roots, superscripts and subscripts, matrices, cases, accents, cancel, text and styles |
@@ -237,7 +237,7 @@ Mathwright lays out one formula at a time, so line breaking, paragraph layout, e
 
 Docs follow Diátaxis and cover tutorials, guides, reference and explanation.
 
-| I need to... | Start here |
+| What do you need? | Start here |
 |---|---|
 | Try formulas in the browser | [Playground](https://lipen.github.io/mathwright/playground/) |
 | Render the first formula | [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/) |

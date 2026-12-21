@@ -1,12 +1,12 @@
 ---
-title: "How math fonts drive layout"
+title: "How do math fonts drive layout?"
 description: "Mathwright does not ship a table of precomputed TeX metrics."
 ---
 
 Mathwright does not ship a table of precomputed TeX metrics.
 It reads the OpenType `MATH` table of every registered font at runtime and derives box geometry from font data.
 
-## Why runtime MATH data
+## Why runtime MATH data?
 
 Precomputed metric tables bake one font into the engine.
 Runtime `MATH` access lets a host switch between Latin Modern Math, STIX Two Math or a custom subset without recompiling layout rules.

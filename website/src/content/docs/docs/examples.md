@@ -33,13 +33,13 @@ OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML M
 
 | Question | Answer |
 |---|---|
-| Which TeX constructs work | [Supported TeX subset](../reference/tex-subset/) |
-| Which TeX constructs fail | [Explicitly unsupported](../reference/tex-subset/#explicitly-unsupported) |
-| Which Typst math constructs work | [Supported Typst math subset](../reference/typst-math-subset/) |
-| Which input formats exist | [Input formats reference](../reference/input-formats/) |
-| Which loss classes exist | [Loss matrix](../reference/input-formats/#loss-matrix) |
-| Which limits apply | [Errors and limits](../reference/errors-and-limits/) |
-| Which error codes are stable | [Error contract](../reference/errors-and-limits/) |
+| Which TeX constructs work? | [Supported TeX subset](../reference/tex-subset/) |
+| Which TeX constructs fail? | [Explicitly unsupported](../reference/tex-subset/#explicitly-unsupported) |
+| Which Typst math constructs work? | [Supported Typst math subset](../reference/typst-math-subset/) |
+| Which input formats exist? | [Input formats reference](../reference/input-formats/) |
+| Which loss classes exist? | [Loss matrix](../reference/input-formats/#loss-matrix) |
+| Which limits apply? | [Errors and limits](../reference/errors-and-limits/) |
+| Which error codes are stable? | [Error contract](../reference/errors-and-limits/) |
 
 ## TeX subset additions
 
@@ -192,7 +192,7 @@ Use `inspect` or `measure` to get geometry without loading a render backend.
 
 A failure returns a structured diagnostic instead of a human-only string.
 
-| Failure | Where to look |
+| Failure | Where to look? |
 |---|---|
 | TeX syntax or unsupported command | `code`, `stage`, `span`, `message` in envelope `diagnostics` |
 | Format schema or unknown field | `code`, `path`, `format` in `MathwrightError::Frontend` or diagnostic `details` |

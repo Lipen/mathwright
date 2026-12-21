@@ -1,5 +1,5 @@
 ---
-title: "How to publish crates"
+title: "How to publish crates?"
 description: "The workspace publishes seventeen packages: the root mathwright crate plus sixteen workspace crates, except mathwright-viewer, mathwright-node and mathwright-mcp, whic…"
 ---
 

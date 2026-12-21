@@ -1,5 +1,5 @@
 ---
-title: "How Mathwright compares"
+title: "How does Mathwright compare?"
 description: "Compare Mathwright with MathJax, KaTeX, Typst, LaTeX, MathML Core and MathLive."
 ---
 
@@ -18,7 +18,7 @@ It is not a drop-in replacement for a full browser math renderer, a visual formu
 | MathML Core | Web standard for semantic math markup and browser rendering | Standard semantics, accessibility hooks, native browser styling, copy and paste | Layout and font metrics depend on the browser, and MathML alone is not a deterministic cross-platform Scene, PDF or PNG API. Mathwright consumes a MathML Core subset and emits MathML Core, while its backends paint a Scene. |
 | MathLive | Interactive web math editor | Visual formula editing, virtual keyboard, LaTeX and MathML editing workflows | An editor UI, not a layout or rendering backend. It can complement a formula renderer, while Mathwright focuses on embedding, layout and deterministic outputs. |
 
-## Where Mathwright is different
+## Where is Mathwright different?
 
 Conceptually Scene is closer to a formula-scoped device-independent display list than to a DOM tree, but it is not a page layout format like DVI.
 Scene is in `em` with the baseline at `y = 0` and the y axis pointing up, and its current schema version is `2`.
@@ -63,7 +63,7 @@ The TeX profile is a practical math-mode subset, not full LaTeX, and it does not
 The PDF backend is path-only and deterministic, without embedded fonts, selectable text or tagged PDF structure.
 Mathwright has no CHTML renderer, visual formula editor or speech rule engine.
 
-## When to choose another project
+## When to choose another project?
 
 Choose MathJax when a browser page needs rich DOM integration, broad LaTeX macro coverage, CHTML output and its speech or Explorer ecosystem.
 Choose KaTeX when a web page needs fast, lightweight DOM math with CSS styling.
@@ -72,7 +72,7 @@ Choose Typst when the task is authoring and compiling complete Typst documents.
 Choose LaTeX or TeX when complete document fidelity and package compatibility are the priority.
 Choose native MathML when semantic browser math is enough and cross-platform geometry or backend files are not required.
 
-## When Mathwright fits
+## When does Mathwright fit?
 
 Choose Mathwright when a host needs a compiled formula engine with no DOM or browser runtime dependency.
 Typical fits are native mobile and desktop applications, Rust and C services, PDF and report pipelines, agent tools, server-side rendering, deterministic Scene caching and applications that need SVG, PDF, PNG and Canvas from one layout.

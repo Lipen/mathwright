@@ -29,7 +29,7 @@ No `<text>` element, embedded font or external reference is emitted, so viewers 
   <img src="/mathwright/assets/examples/matrix-v2.svg" alt="Rendered formula: two by two matrix with entries a, b, c, d in parentheses" loading="lazy" />
 </figure>
 
-## Why path-only vector output first
+## Why path-only vector output first?
 
 Glyph outlines are already available from Skrifa for rasterization.
 Reusing outlines for SVG and PDF guarantees that every target draws identical shapes with identical spacing.

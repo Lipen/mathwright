@@ -1,5 +1,5 @@
 ---
-title: "Как встроить Mathwright через C ABI"
+title: "Как встроить Mathwright через C ABI?"
 description: "Соберите staticlib или cdylib Mathwright и используйте сгенерированный C-заголовок или header-only C++ API через CMake или Meson."
 ---
 

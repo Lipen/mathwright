@@ -33,13 +33,13 @@ OMML принимает один отдельный XML-фрагмент `oMath`
 
 | Вопрос | Ответ |
 |---|---|
-| Какие конструкции TeX поддерживаются | [Поддерживаемое подмножество TeX](../reference/tex-subset/) |
-| Какие конструкции TeX не поддерживаются | [Явно неподдерживаемые конструкции](../reference/tex-subset/#explicitly-unsupported) |
-| Какие конструкции Typst math поддерживаются | [Поддерживаемое подмножество Typst math](../reference/typst-math-subset/) |
-| Какие входные форматы существуют | [Справочник по входным форматам](../reference/input-formats/) |
-| Какие классы потерь существуют | [Матрица потерь](../reference/input-formats/#loss-matrix) |
-| Какие ограничения действуют | [Ошибки и лимиты](../reference/errors-and-limits/) |
-| Какие коды ошибок стабильны | [Контракт ошибок](../reference/errors-and-limits/) |
+| Какие конструкции TeX поддерживаются? | [Поддерживаемое подмножество TeX](../reference/tex-subset/) |
+| Какие конструкции TeX не поддерживаются? | [Явно неподдерживаемые конструкции](../reference/tex-subset/#explicitly-unsupported) |
+| Какие конструкции Typst math поддерживаются? | [Поддерживаемое подмножество Typst math](../reference/typst-math-subset/) |
+| Какие входные форматы существуют? | [Справочник по входным форматам](../reference/input-formats/) |
+| Какие классы потерь существуют? | [Матрица потерь](../reference/input-formats/#loss-matrix) |
+| Какие ограничения действуют? | [Ошибки и лимиты](../reference/errors-and-limits/) |
+| Какие коды ошибок стабильны? | [Контракт ошибок](../reference/errors-and-limits/) |
 
 ## Новые возможности подмножества TeX
 
@@ -192,7 +192,7 @@ const validation = JSON.parse(engine.validateJson("\\frac{", "tex"));
 
 При ошибке возвращается структурированная диагностика, а не только строка для человека.
 
-| Ошибка | Куда смотреть |
+| Ошибка | Куда смотреть? |
 |---|---|
 | Синтаксис TeX или неподдерживаемая команда | `code`, `stage`, `span`, `message` в `diagnostics` конверта |
 | Схема формата или неизвестное поле | `code`, `path`, `format` в `MathwrightError::Frontend` или `details` диагностики |

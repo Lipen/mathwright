@@ -1,5 +1,5 @@
 ---
-title: "Как встроить Mathwright в OpenHarmony"
+title: "Как встроить Mathwright в OpenHarmony?"
 description: "Крейт mathwright-ohos представляет собой N-API модуль для ArkTS."
 ---
 

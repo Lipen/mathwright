@@ -83,7 +83,7 @@ fn main() -> Result<(), mathwright::MathwrightError> {
 
 The `output.scene` value is a plain data structure that you can cache, serialize or hand to any backend.
 
-## Where to go next
+## Where to go next?
 
 - Need every CLI flag?
   Read the [CLI reference](../../reference/cli/).
