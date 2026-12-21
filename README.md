@@ -66,7 +66,7 @@ Rust, C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, WASM, CLI and MCP w
 </td>
 <td width="50%" valign="top">
 <strong>Fast and predictable</strong><br>
-Ordinary layouts run in tens of microseconds, cache hits stay near sixty nanoseconds and every host enforces explicit limits.
+Ordinary layouts take tens of microseconds and cache hits stay near sixty nanoseconds in sample baselines, while every host enforces explicit limits.
 </td>
 </tr>
 </table>
