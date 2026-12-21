@@ -35,6 +35,7 @@ VERSION="$version" perl -pi -e 's/("\@mathwright\/core"\s*:\s*")[0-9]+\.[0-9]+\.
 VERSION="$version" perl -0pi -e 's/("name": "\@mathwright\/core",\n\s*"version": ")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/g' \
     crates/mathwright-node/package-lock.json
 cargo update -w
+cargo metadata --manifest-path fuzz/Cargo.toml --format-version 1 >/dev/null
 if ! grep -q "^## \[$version\]" CHANGELOG.md; then
   echo "warning: CHANGELOG.md has no [$version] heading" >&2
 fi
