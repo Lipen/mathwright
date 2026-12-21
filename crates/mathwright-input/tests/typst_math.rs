@@ -58,7 +58,7 @@ fn typst_registry_and_capabilities_are_exposed() {
     assert!(InputFormat::all().contains(&InputFormat::TypstMath));
     let caps = TypstMathFrontend.capabilities();
     assert_eq!(caps.format, InputFormat::TypstMath);
-    assert_eq!(caps.versions, &["typst-math-subset/2"]);
+    assert_eq!(caps.versions, &["typst-math-subset/3"]);
     assert!(!caps.supported.is_empty());
     assert!(!caps.unsupported.is_empty());
     assert!(caps.loss_codes.is_empty());

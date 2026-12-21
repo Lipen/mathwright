@@ -104,6 +104,20 @@ a \coloneqq b
   <p><strong>Почему не добавить ещё один match arm?</strong> Жёстко зашитая ветка работает для TeX, но потом Typst math, AST JSON и будущие пакеты требуют своих копий. Binding сохраняет один core-символ и делает строгие профили проверкой реестра, а не дублированием условий.</p>
 </div>
 
+### Три синтаксиса, один core-символ
+
+Встроенный registry связывает одно отношение из TeX, UnicodeMath и Typst math.
+
+| Frontend | Вход | Binding |
+|---|---|---|
+| TeX | `a \coloneqq b` | `tex:coloneqq → mathtools.coloneqq` |
+| UnicodeMath | `a ≔ b` | `unicodemath:≔ → mathtools.coloneqq` |
+| Typst math | `a ≔ b` | `typst-math:≔ → mathtools.coloneqq` |
+
+Все три дают один и тот же `Operator { symbol: "≔", role: "relation" }`, побайтово одинаковую postcard Scene и одинаковый MathML Core.
+Source spans остаются нативными для каждого frontend-а.
+Тот же паттерн registry связывает `≕` и `∷` во всех трёх форматах.
+
 ## Попробуйте тот же движок прямо здесь
 
 Этот блок запускает браузерную WASM-сборку документационного сайта.

@@ -398,6 +398,17 @@ impl ExtensionRegistry {
         self.templates.get(id)
     }
 
+    /// Resolves a frontend binding that targets a core symbol.
+    pub fn resolve_symbol(&self, format: InputFormat, name: &str) -> Option<&ExtensionSymbol> {
+        let resolved = self.resolve_binding(format, name)?;
+        match resolved.target {
+            ExtensionTarget::Symbol { .. } => resolved.symbol,
+            ExtensionTarget::Template { .. }
+            | ExtensionTarget::Lap { .. }
+            | ExtensionTarget::StretchyArrow { .. } => None,
+        }
+    }
+
     /// Lowers a two-argument template into a canonical Math IR node.
     pub fn lower_template(
         &self,
@@ -504,6 +515,48 @@ pub fn builtin_packs() -> Vec<ExtensionPack> {
                     name: "vcentcolon".to_string(),
                     target: ExtensionTarget::Symbol {
                         id: "mathtools.vcentcolon".to_string(),
+                    },
+                },
+                ExtensionBinding {
+                    format: InputFormat::UnicodeMath,
+                    name: "≔".to_string(),
+                    target: ExtensionTarget::Symbol {
+                        id: "mathtools.coloneqq".to_string(),
+                    },
+                },
+                ExtensionBinding {
+                    format: InputFormat::UnicodeMath,
+                    name: "≕".to_string(),
+                    target: ExtensionTarget::Symbol {
+                        id: "mathtools.eqqcolon".to_string(),
+                    },
+                },
+                ExtensionBinding {
+                    format: InputFormat::UnicodeMath,
+                    name: "∷".to_string(),
+                    target: ExtensionTarget::Symbol {
+                        id: "mathtools.dblcolon".to_string(),
+                    },
+                },
+                ExtensionBinding {
+                    format: InputFormat::TypstMath,
+                    name: "≔".to_string(),
+                    target: ExtensionTarget::Symbol {
+                        id: "mathtools.coloneqq".to_string(),
+                    },
+                },
+                ExtensionBinding {
+                    format: InputFormat::TypstMath,
+                    name: "≕".to_string(),
+                    target: ExtensionTarget::Symbol {
+                        id: "mathtools.eqqcolon".to_string(),
+                    },
+                },
+                ExtensionBinding {
+                    format: InputFormat::TypstMath,
+                    name: "∷".to_string(),
+                    target: ExtensionTarget::Symbol {
+                        id: "mathtools.dblcolon".to_string(),
                     },
                 },
                 ExtensionBinding {

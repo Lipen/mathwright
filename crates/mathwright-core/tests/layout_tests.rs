@@ -217,6 +217,46 @@ fn radical_rule_meets_sign_top_across_fonts_and_styles() {
 }
 
 #[test]
+fn registry_symbol_bindings_match_scene_and_mathml_across_frontends() {
+    let engine = engine_with_lm();
+    for (tex, glyphs) in [
+        (r"a \coloneqq b", "a ≔ b"),
+        (r"a \eqqcolon b", "a ≕ b"),
+        (r"a \dblcolon b", "a ∷ b"),
+    ] {
+        let tex = engine
+            .parse_input_text(
+                tex,
+                InputFormat::Tex,
+                mathwright_core::ParseOptions::default(),
+            )
+            .unwrap();
+        assert!(!tex.document.source_map.is_empty());
+        let tex_scene = engine
+            .layout_ir(&tex.document, LayoutOptions::default())
+            .unwrap()
+            .scene;
+        let tex_mathml = to_math_ml_document(&tex.document);
+        for format in [InputFormat::UnicodeMath, InputFormat::TypstMath] {
+            let other = engine
+                .parse_input_text(glyphs, format, mathwright_core::ParseOptions::default())
+                .unwrap();
+            assert!(!other.document.source_map.is_empty());
+            let other_scene = engine
+                .layout_ir(&other.document, LayoutOptions::default())
+                .unwrap()
+                .scene;
+            assert_eq!(
+                serialize(&tex_scene, SceneFormat::Postcard).unwrap(),
+                serialize(&other_scene, SceneFormat::Postcard).unwrap(),
+                "{format:?}/{glyphs}"
+            );
+            assert_eq!(tex_mathml, to_math_ml_document(&other.document));
+        }
+    }
+}
+
+#[test]
 fn registry_template_binom_matches_across_tex_and_typst() {
     let engine = engine_with_lm();
     let registry = mathwright_input::builtin_registry();

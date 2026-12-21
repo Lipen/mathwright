@@ -15,10 +15,11 @@ use crate::extension::builtin_registry;
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported Typst math subset.
-pub const TYPST_MATH_INPUT_VERSION: &str = "typst-math-subset/2";
+pub const TYPST_MATH_INPUT_VERSION: &str = "typst-math-subset/3";
 
 const SUPPORTED: &[&str] = &[
     "math mode identifiers, numbers, symbols and shorthands",
+    "extension relation symbols ≔, ≕ and ∷ from the built-in mathtools battery",
     "fractions with / and frac(), roots with sqrt() and root()",
     "scripts, primes, limits() and scripts() placement overrides",
     "matched delimiters, lr(), abs(), norm(), floor() and ceil() with relative size",
@@ -1611,6 +1612,22 @@ impl<'a> Parser<'a> {
                 if let Some(spec) = resolve_unicode_symbol(ch) {
                     return Ok(Primary {
                         node: self.spec_node(spec, SourceSpan { start, end }),
+                        grouped: false,
+                    });
+                }
+                let mut symbol_name = [0u8; 4];
+                if let Some(symbol) = builtin_registry()
+                    .resolve_symbol(InputFormat::TypstMath, ch.encode_utf8(&mut symbol_name))
+                {
+                    return Ok(Primary {
+                        node: self.node(
+                            NodeKind::Operator {
+                                symbol: symbol.glyph.to_string(),
+                                variant: MathVariant::Normal,
+                                role: symbol.role,
+                            },
+                            SourceSpan { start, end },
+                        ),
                         grouped: false,
                     });
                 }

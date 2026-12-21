@@ -35,7 +35,8 @@ fn engine_capabilities_describe_contract_and_limits() {
         ]
     );
     assert_eq!(capabilities.schemas.tex, "tex-math-subset/2");
-    assert_eq!(capabilities.schemas.typst_math, "typst-math-subset/2");
+    assert_eq!(capabilities.schemas.unicode_math, "unicodemath-subset/2");
+    assert_eq!(capabilities.schemas.typst_math, "typst-math-subset/3");
     assert_eq!(capabilities.schemas.omml, "omml-subset/1");
     assert_eq!(capabilities.limits.max_input_bytes, 128);
     assert_eq!(capabilities.limits.max_nodes, 64);

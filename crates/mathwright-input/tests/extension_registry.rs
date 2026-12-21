@@ -108,6 +108,45 @@ fn builtin_registry_resolves_symbols_laps_arrows_and_shared_templates() {
 }
 
 #[test]
+fn builtin_symbol_bindings_work_across_tex_unicodemath_and_typst() {
+    let registry = builtin_registry();
+    for (tex_command, glyph) in [("coloneqq", '≔'), ("eqqcolon", '≕'), ("dblcolon", '∷')] {
+        let tex_symbol = registry
+            .resolve_symbol(InputFormat::Tex, tex_command)
+            .unwrap();
+        let unicode_name = glyph.to_string();
+        let unicode_symbol = registry
+            .resolve_symbol(InputFormat::UnicodeMath, &unicode_name)
+            .unwrap();
+        let typst_symbol = registry
+            .resolve_symbol(InputFormat::TypstMath, &unicode_name)
+            .unwrap();
+        assert_eq!(tex_symbol, unicode_symbol);
+        assert_eq!(tex_symbol, typst_symbol);
+        assert_eq!(tex_symbol.glyph, glyph);
+        assert_eq!(tex_symbol.role, MathRole::Relation);
+
+        for (format, input) in [
+            (InputFormat::Tex, format!("\\{tex_command}")),
+            (InputFormat::UnicodeMath, unicode_name.clone()),
+            (InputFormat::TypstMath, unicode_name),
+        ] {
+            let document = parse_ir(format, &input);
+            let NodeKind::Operator { symbol, role, .. } = &root_node(&document).kind else {
+                panic!("expected operator for {format:?} input {input:?}");
+            };
+            assert_eq!(symbol, &glyph.to_string());
+            assert_eq!(*role, MathRole::Relation);
+        }
+    }
+    assert!(
+        registry
+            .resolve_symbol(InputFormat::Tex, "mathclap")
+            .is_none()
+    );
+}
+
+#[test]
 fn builtin_bindings_pin_all_relation_lap_and_arrow_mappings() {
     let registry = builtin_registry();
 

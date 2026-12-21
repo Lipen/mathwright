@@ -4,9 +4,10 @@ description: "Mathwright parses a closed subset of Typst math mode directly into
 ---
 
 Mathwright parses a closed subset of Typst math mode directly into canonical Math IR.
-The format identifier is `typst-math` and the supported subset version is `typst-math-subset/2`.
+The format identifier is `typst-math` and the supported subset version is `typst-math-subset/3`.
 The parser does not invoke the Typst compiler and accepts one mathematical expression fragment.
 The version 2 subset keeps all version 1 inputs and their semantics and adds accents, corner attachments, stretchable glyphs, middle delimiters, cancel options, styles, colors, cramped sizes and grid options.
+The version 3 subset keeps version 2 semantics and adds registry-bound relation symbols `≔`, `≕` and `∷`.
 
 ## Input and display mode
 
@@ -125,6 +126,7 @@ Qualified names use dots, for example `phi.alt`, `dots.c`, `arrow.r.long`, `gt.e
 Large operators are `sum`, `product`, `integral`, `integral.double`, `integral.triple`, `integral.cont`, `union.big` and `inter.big`.
 Predefined operators are `arccos`, `arcsin`, `arctan`, `arg`, `cos`, `cosh`, `cot`, `coth`, `csc`, `csch`, `ctg`, `deg`, `det`, `dim`, `exp`, `gcd`, `lcm`, `hom`, `id`, `im`, `inf`, `ker`, `lg`, `lim`, `liminf`, `limsup`, `ln`, `log`, `max`, `min`, `mod`, `Pr`, `sec`, `sech`, `sin`, `sinc`, `sinh`, `sup`, `tan`, `tanh`, `tg` and `tr`.
 Direct Unicode characters from the table are accepted as equivalent symbols.
+The built-in mathtools battery also adds relation symbols `≔`, `≕` and `∷` through the extension registry.
 Greek Unicode letters are accepted as identifiers.
 Unknown names and unknown Unicode symbols return explicit errors.
 

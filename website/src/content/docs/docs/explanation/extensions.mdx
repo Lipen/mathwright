@@ -104,6 +104,20 @@ a \coloneqq b
   <p><strong>Why not add another match arm?</strong> A hardcoded arm works for TeX, but then Typst math, AST JSON and future package packs need their own copies. A binding keeps the core symbol single and makes strict profiles a registry lookup instead of duplicated conditionals.</p>
 </div>
 
+### Three syntaxes, one core symbol
+
+The shipped registry binds the same relation from TeX, UnicodeMath and Typst math.
+
+| Frontend | Input | Binding |
+|---|---|---|
+| TeX | `a \coloneqq b` | `tex:coloneqq → mathtools.coloneqq` |
+| UnicodeMath | `a ≔ b` | `unicodemath:≔ → mathtools.coloneqq` |
+| Typst math | `a ≔ b` | `typst-math:≔ → mathtools.coloneqq` |
+
+All three produce the same `Operator { symbol: "≔", role: "relation" }`, byte-identical postcard Scene and identical MathML Core output.
+Source spans remain native to each frontend.
+The same registry pattern binds `≕` and `∷` across all three formats.
+
 ## Try the same engine inline
 
 This block runs the browser WASM build from the documentation site.

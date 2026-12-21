@@ -9,10 +9,11 @@ use crate::contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, LossKind, ParseOptions, ParsedInput,
 };
 use crate::error::InputError;
+use crate::extension::builtin_registry;
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported UnicodeMath subset.
-pub const UNICODEMATH_INPUT_VERSION: &str = "unicodemath-subset/1";
+pub const UNICODEMATH_INPUT_VERSION: &str = "unicodemath-subset/2";
 
 const SUPPORTED: &[&str] = &[
     "identifiers, Greek letters, numbers and operators",
@@ -23,6 +24,7 @@ const SUPPORTED: &[&str] = &[
     "large operators and common function names",
     "matrices with ■(a&b@c&d)",
     "ASCII operator aliases such as <=, >=, !=, -> and *",
+    "extension relation symbols ≔, ≕ and ∷ from the built-in mathtools battery",
 ];
 
 const UNSUPPORTED: &[&str] = &[
@@ -747,6 +749,12 @@ impl<'a> Parser<'a> {
         }
         if ch == '-' {
             return Ok(self.operator_node("−", start, end, role_for_char('−')));
+        }
+        let mut symbol_name = [0u8; 4];
+        if let Some(symbol) = builtin_registry()
+            .resolve_symbol(InputFormat::UnicodeMath, ch.encode_utf8(&mut symbol_name))
+        {
+            return Ok(self.operator_node(&symbol.glyph.to_string(), start, end, symbol.role));
         }
         if is_operator_char(ch) {
             return Ok(self.operator_node(&ch.to_string(), start, end, role_for_char(ch)));

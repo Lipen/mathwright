@@ -220,6 +220,7 @@ The supported subset is documented below and is intentionally smaller than full 
 | Greek letters | `α`, `π` | Identifiers with normal variant |
 | Digits | `1`, `2` | One `Number` node per digit |
 | Binary and relation operators | `+`, `−`, `-`, `=`, `≤`, `→`, `×`, `·` | `Operator` with neutral role |
+| Extension relation symbols | `≔`, `≕`, `∷` | `Operator` with `Relation` role from the built-in mathtools battery |
 | ASCII aliases | `<=`, `>=`, `!=`, `->`, `<-`, `=>`, `*` | Normalized symbol plus `approx_hint` loss |
 | Grouping | `{a+b}` | Invisible grouping `Row` |
 | Fractions | `{a+b}/c`, `a/b` | `Fraction` with bar, operands wrapped as rows |
@@ -241,7 +242,8 @@ ASCII alias normalization emits `approx_hint` losses in the loss report and warn
 ## Typst math subset
 
 Typst math is a closed subset of Typst math mode parsed directly into canonical Math IR without invoking the Typst compiler.
-The format id is `typst-math` and the subset version is `typst-math-subset/2`.
+The format id is `typst-math` and the subset version is `typst-math-subset/3`.
+Version 3 adds registry-bound relation symbols `≔`, `≕` and `∷` while keeping version 2 semantics.
 It accepts an optional single outer `$...$` pair, where spaces inside the pair select display mode, and supports fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, accents, brackets, shells, attachments, stretch, middle delimiters, cancel options, styles, colors, cramped sizes, grid options, text runs and aligned equations.
 Option literals use the Typst `#` form such as `#true`, `#none`, `#left`, `#("[", "]")`, `#150%`, `#0.5em`, `#45deg`, `#red` and `#ff0000`.
 Version 1 inputs remain valid with their previous semantics.
