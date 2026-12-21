@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 use crate::contract::{Frontend, FrontendCapabilities, InputFormat, ParseOptions, ParsedInput};
 use crate::error::InputError;
+use crate::extension::builtin_registry;
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported Typst math subset.
@@ -2859,18 +2860,17 @@ impl<'a> Parser<'a> {
                 let (lower_value, lower_span) = self.next_arg(&mut iter, function, call_span)?;
                 let numerator = self.take_expr(upper_value, upper_span, function)?;
                 let denominator = self.take_expr(lower_value, lower_span, function)?;
-                Ok(self.node(
-                    NodeKind::Fraction {
-                        numerator: Box::new(numerator),
-                        denominator: Box::new(denominator),
-                        bar: false,
-                        thickness: None,
-                        left: Some('('),
-                        right: Some(')'),
-                        forced_display: None,
-                    },
-                    call_span,
-                ))
+                let kind = builtin_registry()
+                    .lower_template("binom", numerator, denominator)
+                    .ok_or_else(|| {
+                        self.error_span(
+                            "typst_syntax",
+                            "missing binom template",
+                            call_span.start,
+                            call_span.end,
+                        )
+                    })?;
+                Ok(self.node(kind, call_span))
             }
             "lr" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
