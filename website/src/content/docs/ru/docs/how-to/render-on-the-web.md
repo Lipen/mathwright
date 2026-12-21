@@ -35,7 +35,7 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
 
 ## Использование из Node.js
 
-Для Node.js, Electron или серверного JavaScript установите нативный addon-пакет.
+Для Node.js, Electron или серверного JavaScript установите нативный N-API-пакет вместо `@mathwright/wasm`.
 
 ```sh
 npm install @mathwright/core

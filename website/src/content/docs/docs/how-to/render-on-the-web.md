@@ -35,7 +35,7 @@ Serve `mathwright_wasm.js` and `mathwright_wasm_bg.wasm` from the same directory
 
 ## Use from Node.js
 
-For Node.js, Electron or server-side JavaScript install the native addon package.
+For Node.js, Electron or server-side JavaScript install the native N-API package instead of `@mathwright/wasm`.
 
 ```sh
 npm install @mathwright/core

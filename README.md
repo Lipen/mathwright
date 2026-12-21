@@ -221,8 +221,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 |---|---|---|
 | Rust | `mathwright` facade and workspace crates | [Embed in Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) |
 | CLI and WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) |
-| Browser WASM | `@mathwright/wasm` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
-| Node.js | `@mathwright/core` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
+| Browser and bundlers | `@mathwright/wasm` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
+| Node.js, Electron, server | `@mathwright/core` | [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs) |
 | JVM | Java 22+ FFM host | [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
 | C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
 | Swift | Swift package | [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
@@ -230,6 +230,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |
 | Desktop viewer | `mathwright-viewer` | [Viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) |
 | Agents and MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) |
+
+The `@mathwright/wasm` package targets browsers and bundlers and starts with an async `init()`.
+The `@mathwright/core` package is the native N-API addon for Node.js, Electron and server-side JavaScript with a synchronous API.
+Install one for your runtime, not both.
 
 ## Extensions
 

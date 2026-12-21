@@ -221,8 +221,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 |---|---|---|
 | Rust | Фасад `mathwright` и крейты workspace | [Встроить в Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) |
 | CLI и WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) |
-| Браузерный WASM | `@mathwright/wasm` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
-| Node.js | `@mathwright/core` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| Браузер и сборщики | `@mathwright/wasm` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| Node.js, Electron, сервер | `@mathwright/core` | [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs) |
 | JVM | Java 22+ FFM-хост | [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) |
 | C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) |
 | Swift | Swift package | [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) |
@@ -230,6 +230,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) |
 | Настольный просмотрщик | `mathwright-viewer` | [Просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) |
 | Агенты и MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) |
+
+Пакет `@mathwright/wasm` предназначен для браузеров и сборщиков и запускается через асинхронный `init()`.
+Пакет `@mathwright/core` является нативным N-API-модулем для Node.js, Electron и серверного JavaScript с синхронным API.
+Ставить нужно один пакет под нужную среду, а не оба.
 
 ## Расширения
 
