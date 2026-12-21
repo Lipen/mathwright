@@ -221,11 +221,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 |---|---|---|
 | Rust | `mathwright` facade and workspace crates | [Embed in Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) |
 | CLI and WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) |
-| Node.js and browser | `@mathwright/core`, `@mathwright/wasm` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
+| Browser WASM | `@mathwright/wasm` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
+| Node.js | `@mathwright/core` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
 | JVM | Java 22+ FFM host | [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
-| C ABI and Swift | `include/mathwright.h`, Swift package | [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
-| Android and OpenHarmony | JNI AAR, N-API HAR | [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) · [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |
-| Desktop and agents | `mathwright-viewer`, `mathwright-mcp` | [Viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) · [MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) |
+| C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
+| Swift | Swift package | [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
+| Android | JNI AAR | [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) |
+| OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |
+| Desktop viewer | `mathwright-viewer` | [Viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) |
+| Agents and MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) |
 
 ## Extensions
 

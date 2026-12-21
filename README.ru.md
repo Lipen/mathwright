@@ -221,11 +221,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 |---|---|---|
 | Rust | Фасад `mathwright` и крейты workspace | [Встроить в Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) |
 | CLI и WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) |
-| Node.js и браузер | `@mathwright/core`, `@mathwright/wasm` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| Браузерный WASM | `@mathwright/wasm` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| Node.js | `@mathwright/core` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
 | JVM | Java 22+ FFM-хост | [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) |
-| C ABI и Swift | `include/mathwright.h`, Swift package | [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) |
-| Android и OpenHarmony | JNI AAR, N-API HAR | [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) · [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) |
-| Desktop и агенты | `mathwright-viewer`, `mathwright-mcp` | [Просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) · [MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) |
+| C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) |
+| Swift | Swift package | [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) |
+| Android | JNI AAR | [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) |
+| OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) |
+| Настольный просмотрщик | `mathwright-viewer` | [Просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) |
+| Агенты и MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) |
 
 ## Расширения
 
