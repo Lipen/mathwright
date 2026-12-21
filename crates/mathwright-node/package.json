@@ -1,6 +1,6 @@
 {
   "name": "@mathwright/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Node.js N-API adapter for Mathwright",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://lipen.github.io/mathwright/",

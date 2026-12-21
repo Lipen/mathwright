@@ -436,7 +436,7 @@ just docs-serve
 
 ## Статус
 
-Проект активно развивается, текущая версия 0.3.0.
+Проект активно развивается, текущая версия 0.4.0.
 Что уже сделано, см. в [CHANGELOG.md](CHANGELOG.md), а заметки об архитектуре в [website/src/content/docs/docs/explanation/architecture.mdx](website/src/content/docs/docs/explanation/architecture.mdx).
 
 ## Лицензия

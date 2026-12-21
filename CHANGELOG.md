@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 ### Added
 
 - The default TeX profile now includes selected `amsmath` and `mathtools` extensions: relation symbols `\coloneqq`, `\eqqcolon`, `\dblcolon` and `\vcentcolon`, zero-width laps `\mathclap`, `\mathllap` and `\mathrlap`, and annotated stretchy arrows `\xrightarrow`, `\xleftarrow` and `\xleftrightarrow`.
