@@ -235,6 +235,11 @@ export default defineConfig({
               slug: "docs/explanation/architecture",
             },
             {
+              label: "How it compares",
+              translations: { ru: "Сравнение с другими" },
+              slug: "docs/explanation/comparison",
+            },
+            {
               label: "Math fonts and layout",
               translations: { ru: "Шрифты и вёрстка" },
               slug: "docs/explanation/math-fonts-and-layout",

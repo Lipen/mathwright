@@ -58,6 +58,21 @@ flowchart LR
     IR --> MathML["MathML Core"]
 ```
 
+## How it compares
+
+| Project | Main role | Strengths | Tradeoffs |
+|---|---|---|---|
+| MathJax | Browser and Node.js DOM math typesetting | Broad TeX/MathML/AsciiMath support, CHTML/SVG output, speech and Explorer ecosystem | DOM and browser oriented, much larger JS runtime, no device-independent formula Scene contract |
+| KaTeX | Synchronous JavaScript TeX renderer | Very fast web rendering, small API, HTML/CSS and MathML output | Browser CSS and font driven layout, TeX subset, no native hosts or Scene/PDF/PNG pipeline |
+| Typst | Rust document compiler with math mode | Modern syntax, integrated document PDF/SVG output | Document compiler rather than a multi-input formula IR and Scene library |
+| LaTeX / TeX | Full document typesetting and macro ecosystem | Broadest package and macro coverage, high typographic fidelity | Full document toolchain, not a lightweight embeddable formula kernel, Mathwright is not full LaTeX |
+| MathML Core | Web semantic math markup and browser rendering | Standard semantics, accessibility hooks, native browser styling | Browser-dependent layout and fonts, no deterministic cross-platform Scene/PDF/PNG API |
+| MathLive | Interactive web math editor | Visual editing, virtual keyboard, LaTeX/MathML editing | Editor UI rather than a layout or rendering backend |
+
+MathJax and KaTeX are stronger for rich DOM-based browser pages, Typst and LaTeX for whole-document authoring, and MathLive for interactive input.
+Mathwright targets hosts that need a deterministic formula engine embedded in Rust, native, mobile, C, Node, WASM, CLI or PDF pipelines.
+See [How Mathwright compares](https://lipen.github.io/mathwright/docs/explanation/comparison/) for the detailed tradeoffs.
+
 ## Rendered output
 
 Every formula below is rendered from TeX by Mathwright with the bundled Latin Modern Math font.

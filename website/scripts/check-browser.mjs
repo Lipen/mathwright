@@ -434,6 +434,18 @@ try {
     await assertNoOverflow(page, "/docs/how-to/render-on-the-web/");
   });
 
+  await pageCheck(desktop, "/docs/explanation/comparison/", async (page) => {
+    await page.waitForSelector(".sl-markdown-content table");
+    const data = await page.evaluate(() => ({
+      rows: document.querySelectorAll(".sl-markdown-content table tbody tr").length,
+      text: document.querySelector(".sl-markdown-content")?.textContent ?? "",
+    }));
+    assert.ok(data.rows >= 6, "comparison table should list at least six projects");
+    assert.match(data.text, /MathJax/);
+    assert.match(data.text, /KaTeX/);
+    await assertNoOverflow(page, "/docs/explanation/comparison/");
+  });
+
   await pageCheck(desktop, "/docs/explanation/architecture/", async (page) => {
     await page.waitForSelector(".mw-flow");
     const data = await page.evaluate(() => ({
