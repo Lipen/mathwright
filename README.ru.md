@@ -169,20 +169,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-| Поверхность | Точка входа | Руководство |
-|---|---|---|
-| Rust | Фасад `mathwright` и крейты workspace | [Встроить в Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) |
-| CLI и WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) |
-| Браузер и сборщики | `@mathwright/wasm` | [Веб](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
-| Node.js, Electron, сервер | `@mathwright/core` | [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs) |
-| JVM | Java 22+ FFM-хост | [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) |
-| C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) |
-| C++ | `cpp/include/mathwright.hpp`, CMake config и Meson-рецепт | [C ABI и C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) |
-| Apple (Swift) | Swift-пакет `apple/` с XCFramework поверх C ABI | [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) |
-| Android | JNI AAR | [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) |
-| OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) |
-| Настольный просмотрщик | `mathwright-viewer` | [Просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) |
-| Агенты и MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) |
+| Поверхность | Точка входа |
+|---|---|
+| [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) | Фасад `mathwright` и крейты workspace |
+| [CLI и WASI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) | `mathwright` |
+| [Браузер и сборщики](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) | `@mathwright/wasm` |
+| [Node.js, Electron, сервер](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs) | `@mathwright/core` |
+| [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) | Java 22+ FFM-хост |
+| [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) | `include/mathwright.h` |
+| [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) | `cpp/include/mathwright.hpp`, CMake config и Meson-рецепт |
+| [Apple (Swift)](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) | Swift-пакет `apple/` с XCFramework поверх C ABI |
+| [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) | JNI AAR |
+| [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) | N-API HAR |
+| [Настольный просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) | `mathwright-viewer` |
+| [Агенты и MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) | `mathwright-mcp` |
 
 ## Расширения
 

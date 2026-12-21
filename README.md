@@ -169,20 +169,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-| Surface | Entry point | Guide |
-|---|---|---|
-| Rust | `mathwright` facade and workspace crates | [Embed in Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) |
-| CLI and WASI | `mathwright` | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) |
-| Browser and bundlers | `@mathwright/wasm` | [Web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
-| Node.js, Electron, server | `@mathwright/core` | [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs) |
-| JVM | Java 22+ FFM host | [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) |
-| C ABI | `include/mathwright.h` | [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
-| C++ | `cpp/include/mathwright.hpp`, CMake config and Meson recipe | [C ABI and C++](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) |
-| Apple (Swift) | `apple/` Swift package with XCFramework over C ABI | [Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) |
-| Android | JNI AAR | [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) |
-| OpenHarmony | N-API HAR | [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) |
-| Desktop viewer | `mathwright-viewer` | [Viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) |
-| Agents and MCP | `mathwright-mcp` | [MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) |
+| Surface | Entry point |
+|---|---|
+| [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) | `mathwright` facade and workspace crates |
+| [CLI and WASI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) | `mathwright` |
+| [Browser and bundlers](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) | `@mathwright/wasm` |
+| [Node.js, Electron, server](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs) | `@mathwright/core` |
+| [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) | Java 22+ FFM host |
+| [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) | `include/mathwright.h` |
+| [C++](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) | `cpp/include/mathwright.hpp`, CMake config and Meson recipe |
+| [Apple (Swift)](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) | `apple/` Swift package with XCFramework over C ABI |
+| [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) | JNI AAR |
+| [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) | N-API HAR |
+| [Desktop viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) | `mathwright-viewer` |
+| [Agents and MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) | `mathwright-mcp` |
 
 ## Extensions
 
