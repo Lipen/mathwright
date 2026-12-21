@@ -6,6 +6,7 @@ description: "Use the Mathwright Swift package for macOS and iOS with a thin wra
 The Apple host is a thin Swift package for macOS 12+ and iOS 15+ over the Mathwright C ABI.
 It does not implement parsing, layout or rendering in Swift.
 The package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`.
+See [native hosts versus the web renderer](../../explanation/platform-adapters/) for the mobile mockups and native embedding boundary.
 
 ## Requirements and supported slices
 

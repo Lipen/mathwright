@@ -7,6 +7,65 @@ Mathwright держит вёрстку, Math IR и шрифты в общем я
 Контракт одинаков для каждого хоста: разобрать, проинспектировать, измерить, проверить, отрисовать и сообщить возможности.
 Реализации могут различаться, когда общая сборка была бы неполной, тяжёлой или неудобной на платформе, но они должны сходиться к одним контрактам, кодам ошибок и ограничениям.
 
+## Нативные хосты и веб-рендерер
+
+Браузерный WASM-пакет это один из хостов Mathwright, а не весь продукт.
+Android, Apple и OpenHarmony приложения линкуют то же Rust-ядро как нативную библиотеку и вызывают его без WebView и JavaScript-моста.
+Макеты телефонов ниже показывают, как нативные API отдают отрисованные формулы внутри платформенного интерфейса.
+
+<div class="mw-native-showcase">
+  <article class="mw-native-card">
+    <div class="mw-phone">
+      <div class="mw-phone__screen">
+        <div class="mw-phone__bar"><strong>Mathwright</strong><span>AAR</span></div>
+        <span class="mw-phone__kicker">Android · Kotlin</span>
+        <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Формула, отрисованная нативным Android-хостом" loading="lazy" />
+        <div class="mw-phone__chips"><span>JNI</span><span>Bitmap</span><span>AssetManager</span></div>
+      </div>
+      <div class="mw-phone__home"></div>
+    </div>
+    <h3>Android AAR</h3>
+    <p>AAR упаковывает <code>libmathwright_ffi.so</code> для <code>arm64-v8a</code> и <code>x86_64</code> с помощниками Bitmap и AssetManager.</p>
+  </article>
+  <article class="mw-native-card">
+    <div class="mw-phone">
+      <div class="mw-phone__screen">
+        <div class="mw-phone__bar"><strong>Mathwright</strong><span>Swift</span></div>
+        <span class="mw-phone__kicker">iOS · Swift</span>
+        <img src="/mathwright/assets/examples/sum-v2.svg" alt="Формула, отрисованная нативным Apple Swift-хостом" loading="lazy" />
+        <div class="mw-phone__chips"><span>XCFramework</span><span>CGImage</span><span>Swift 5.9</span></div>
+      </div>
+      <div class="mw-phone__home"></div>
+    </div>
+    <h3>Apple Swift Package</h3>
+    <p>Swift-обёртка и XCFramework обслуживают слайсы macOS и iOS без WebView и JavaScript-моста.</p>
+  </article>
+  <article class="mw-native-card">
+    <div class="mw-phone">
+      <div class="mw-phone__screen">
+        <div class="mw-phone__bar"><strong>Mathwright</strong><span>HAR</span></div>
+        <span class="mw-phone__kicker">OpenHarmony · ArkTS</span>
+        <img src="/mathwright/assets/examples/matrix-v2.svg" alt="Формула, отрисованная нативным OpenHarmony ArkTS-хостом" loading="lazy" />
+        <div class="mw-phone__chips"><span>N-API</span><span>PixelMap</span><span>ImageSpan</span></div>
+      </div>
+      <div class="mw-phone__home"></div>
+    </div>
+    <h3>OpenHarmony HAR</h3>
+    <p>ArkTS N-API модуль поставляет библиотеки <code>arm64-v8a</code> и <code>x86_64</code> с интеграцией PixelMap и ImageSpan.</p>
+  </article>
+</div>
+
+<div class="mw-native-notes">
+  <div class="mw-native-note">
+    <h3>Нативный путь приложения</h3>
+    <p>Android, Apple и OpenHarmony линкуют Rust-ядро внутрь приложения, кладут рядом шрифт OpenType MATH и используют платформенные API вроде Bitmap, CGImage, PixelMap и ImageSpan. Они не запускают WebView и сохраняют те же Math IR, Scene, лимиты и числовые коды ошибок, что CLI и браузерный хост.</p>
+  </div>
+  <div class="mw-native-note">
+    <h3>Почему не просто KaTeX в WebView?</h3>
+    <p>Веб-рендереру вроде KaTeX или MathJax нужны HTML, CSS и JavaScript-рантайм плюс мост для пикселей или данных доступности. WebView может быть правильным выбором для web-first приложения, но это не нативный путь встраивания. Mathwright оставляет <code>@mathwright/wasm</code> одним из хостов и даёт нативным приложениям тот же движок без браузерного рантайма.</p>
+  </div>
+</div>
+
 ## Матрица хостов
 
 | Хост | Транспорт | Статус | Вывод | CI |

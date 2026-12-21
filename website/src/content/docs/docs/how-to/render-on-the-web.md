@@ -6,6 +6,11 @@ description: "The mathwright-wasm crate builds a browser package with wasm-bindg
 The `mathwright-wasm` crate builds a browser package with wasm-bindgen and publishes it as `@mathwright/wasm`.
 It exposes path draw commands for Canvas, self-contained SVG and straight RGBA pixels.
 
+<figure class="mw-shot mw-shot--wide">
+  <img src="/mathwright/assets/docs/playground.png" alt="Mathwright web Playground rendering a formula with the browser WASM package" loading="lazy" />
+  <figcaption>The zero-install web Playground runs the same engine through `@mathwright/wasm`.</figcaption>
+</figure>
+
 ## Install or build the package
 
 ```sh

@@ -30,7 +30,7 @@ for (const font of ["latinmodern-math.otf", "STIXTwoMath-Regular.otf"]) {
 const assetsTarget = join(publicRoot, "assets");
 rmSync(assetsTarget, { recursive: true, force: true });
 mkdirSync(assetsTarget, { recursive: true });
-for (const folder of ["examples", "readme"]) {
+for (const folder of ["docs", "examples", "readme"]) {
   cpSync(join(assetsRoot, folder), join(assetsTarget, folder), { recursive: true });
 }
 

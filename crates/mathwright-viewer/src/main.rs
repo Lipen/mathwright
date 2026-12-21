@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use eframe::egui::{self, ColorImage, RichText, TextureHandle, TextureOptions};
+use eframe::egui::{self, Color32, ColorImage, RichText, TextureHandle, TextureOptions};
 use mathwright::{
     Engine, FontData, LayoutOptions, LayoutOutput, PdfOptions, RasterBackend, RasterOptions,
     RenderOptions, RgbaBuf, SvgBackend, SvgOptions, encode_png, render_pdf, render_scene,
@@ -88,6 +88,169 @@ impl PngBackground {
             Self::Dark => Some([15, 23, 42]),
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TexTokenKind {
+    Plain,
+    Comment,
+    Command,
+    Number,
+    Brace,
+    Operator,
+}
+
+impl TexTokenKind {
+    fn index(self) -> usize {
+        match self {
+            Self::Plain => 0,
+            Self::Comment => 1,
+            Self::Command => 2,
+            Self::Number => 3,
+            Self::Brace => 4,
+            Self::Operator => 5,
+        }
+    }
+}
+
+fn is_tex_special(character: char) -> bool {
+    matches!(
+        character,
+        '%' | '\\' | '0'
+            ..='9'
+                | '{'
+                | '}'
+                | '^'
+                | '_'
+                | '+'
+                | '-'
+                | '*'
+                | '/'
+                | '='
+                | '<'
+                | '>'
+                | '|'
+                | '!'
+                | '&'
+                | ','
+                | ':'
+                | ';'
+    )
+}
+
+fn highlight_tex_job(source: &str, visuals: &egui::Visuals) -> egui::text::LayoutJob {
+    let base = egui::TextFormat {
+        font_id: egui::FontId::monospace(13.0),
+        color: visuals.text_color(),
+        ..Default::default()
+    };
+    let comment = egui::TextFormat {
+        color: visuals.weak_text_color(),
+        italics: true,
+        ..base.clone()
+    };
+    let command = egui::TextFormat {
+        color: visuals.hyperlink_color,
+        ..base.clone()
+    };
+    let number_color = if visuals.dark_mode {
+        Color32::from_rgb(245, 180, 60)
+    } else {
+        Color32::from_rgb(180, 83, 9)
+    };
+    let number = egui::TextFormat {
+        color: number_color,
+        ..base.clone()
+    };
+    let brace = egui::TextFormat {
+        color: visuals.weak_text_color(),
+        ..base.clone()
+    };
+    let operator = base.clone();
+    let formats = [base, comment, command, number, brace, operator];
+
+    let mut job = egui::text::LayoutJob::default();
+    let mut index = 0;
+    while index < source.len() {
+        let Some(character) = source[index..].chars().next() else {
+            break;
+        };
+        let start = index;
+        let kind = match character {
+            '%' => {
+                index += character.len_utf8();
+                while let Some(next) = source[index..].chars().next() {
+                    if next == '\n' {
+                        break;
+                    }
+                    index += next.len_utf8();
+                }
+                TexTokenKind::Comment
+            }
+            '\\' => {
+                index += character.len_utf8();
+                let mut consumed_command = false;
+                while let Some(next) = source[index..].chars().next() {
+                    if next.is_ascii_alphabetic() || next == '@' {
+                        index += next.len_utf8();
+                        consumed_command = true;
+                    } else {
+                        break;
+                    }
+                }
+                if !consumed_command && let Some(next) = source[index..].chars().next() {
+                    index += next.len_utf8();
+                }
+                TexTokenKind::Command
+            }
+            '0'..='9' => {
+                index += character.len_utf8();
+                while let Some(next) = source[index..].chars().next() {
+                    if next.is_ascii_digit() {
+                        index += next.len_utf8();
+                    } else {
+                        break;
+                    }
+                }
+                if source[index..].starts_with('.')
+                    && source[index + 1..]
+                        .chars()
+                        .next()
+                        .is_some_and(|next| next.is_ascii_digit())
+                {
+                    index += 1;
+                    while let Some(next) = source[index..].chars().next() {
+                        if next.is_ascii_digit() {
+                            index += next.len_utf8();
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                TexTokenKind::Number
+            }
+            '{' | '}' | '^' | '_' => {
+                index += character.len_utf8();
+                TexTokenKind::Brace
+            }
+            '+' | '-' | '*' | '/' | '=' | '<' | '>' | '|' | '!' | '&' | ',' | ':' | ';' => {
+                index += character.len_utf8();
+                TexTokenKind::Operator
+            }
+            _ => {
+                index += character.len_utf8();
+                while let Some(next) = source[index..].chars().next() {
+                    if is_tex_special(next) {
+                        break;
+                    }
+                    index += next.len_utf8();
+                }
+                TexTokenKind::Plain
+            }
+        };
+        job.append(&source[start..index], 0.0, formats[kind.index()].clone());
+    }
+    job
 }
 
 fn preview_color(dark: bool) -> Color {
@@ -407,12 +570,19 @@ impl eframe::App for ViewerApp {
                     });
                     ui.separator();
                     ui.label(RichText::new("TeX source").strong());
+                    let mut layouter =
+                        |ui: &egui::Ui, buffer: &dyn egui::TextBuffer, wrap_width: f32| {
+                            let mut job = highlight_tex_job(buffer.as_str(), ui.visuals());
+                            job.wrap.max_width = wrap_width;
+                            ui.fonts_mut(|fonts| fonts.layout_job(job))
+                        };
                     if ui
                         .add(
                             egui::TextEdit::multiline(&mut self.tex)
                                 .code_editor()
                                 .desired_width(f32::INFINITY)
-                                .desired_rows(8),
+                                .desired_rows(8)
+                                .layouter(&mut layouter),
                         )
                         .changed()
                     {
@@ -656,6 +826,31 @@ fn main() -> eframe::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tex_highlight_preserves_text_and_marks_tokens() {
+        let source = r"\frac{a+b}{c} = \sqrt{x^2 + 1.5} % note".to_string();
+        let visuals = egui::Visuals::dark();
+        let job = highlight_tex_job(&source, &visuals);
+        let mut rebuilt = String::new();
+        for section in &job.sections {
+            if let Some(text) = job.text.get(section.byte_range.clone()) {
+                rebuilt.push_str(text);
+            }
+        }
+        assert_eq!(rebuilt, source);
+        assert!(job.sections.iter().any(|section| {
+            job.text.get(section.byte_range.clone()) == Some("\\frac")
+                && section.format.color == visuals.hyperlink_color
+        }));
+        assert!(job.sections.iter().any(|section| {
+            job.text.get(section.byte_range.clone()) == Some("1.5")
+                && section.format.color == Color32::from_rgb(245, 180, 60)
+        }));
+        assert!(job.sections.iter().any(|section| {
+            job.text.get(section.byte_range.clone()) == Some("% note") && section.format.italics
+        }));
+    }
 
     #[test]
     fn preview_ink_follows_theme() {

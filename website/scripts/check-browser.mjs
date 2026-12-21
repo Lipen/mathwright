@@ -391,6 +391,49 @@ try {
     await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
   });
 
+  await pageCheck(desktop, "/docs/how-to/use-desktop-viewer/", async (page) => {
+    await page.waitForSelector(".mw-shot img");
+    const data = await page.evaluate(() => ({
+      images: Array.from(document.querySelectorAll(".mw-shot img")).map((img) => ({
+        complete: img.complete,
+        width: img.naturalWidth,
+      })),
+      text: document.querySelector(".sl-markdown-content")?.textContent ?? "",
+    }));
+    assert.ok(data.images.length >= 3, "desktop viewer docs should show a full screenshot and component crops");
+    assert.ok(data.images.every((img) => img.complete && img.width > 0), "desktop viewer screenshots failed to load");
+    assert.match(data.text, /syntax highlighting/, "desktop viewer docs should document syntax highlighting");
+    await assertNoOverflow(page, "/docs/how-to/use-desktop-viewer/");
+  });
+
+  await pageCheck(desktop, "/docs/explanation/platform-adapters/", async (page) => {
+    await page.waitForSelector(".mw-native-showcase .mw-phone");
+    const data = await page.evaluate(() => ({
+      phones: document.querySelectorAll(".mw-native-showcase .mw-phone").length,
+      notes: document.querySelectorAll(".mw-native-note").length,
+      images: Array.from(document.querySelectorAll(".mw-phone__screen img")).map((img) => ({
+        complete: img.complete,
+        width: img.naturalWidth,
+      })),
+    }));
+    assert.equal(data.phones, 3, "platform adapter docs should show three native phone mockups");
+    assert.equal(data.notes, 2, "platform adapter docs should compare native and web embedding");
+    assert.ok(data.images.length === 3 && data.images.every((img) => img.complete && img.width > 0), "native mockup formulas failed to load");
+    await assertNoOverflow(page, "/docs/explanation/platform-adapters/");
+  });
+
+  await pageCheck(desktop, "/docs/how-to/render-on-the-web/", async (page) => {
+    await page.waitForSelector(".mw-shot img");
+    const images = await page.evaluate(() =>
+      Array.from(document.querySelectorAll(".mw-shot img")).map((img) => ({
+        complete: img.complete,
+        width: img.naturalWidth,
+      })),
+    );
+    assert.ok(images.length > 0 && images.every((img) => img.complete && img.width > 0), "Playground screenshot failed to load");
+    await assertNoOverflow(page, "/docs/how-to/render-on-the-web/");
+  });
+
   await pageCheck(desktop, "/docs/explanation/architecture/", async (page) => {
     await page.waitForSelector(".mw-flow");
     const data = await page.evaluate(() => ({

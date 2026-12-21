@@ -7,6 +7,7 @@ The Android host is a thin Kotlin/Java wrapper around the Mathwright C ABI.
 It packages `libmathwright_ffi.so` for Android ABIs and exposes the public API from package `org.mathwright.android`.
 The JNI exports live in `crates/mathwright-ffi/src/android_jni.rs` behind the `jni` feature, so the host reuses the existing allowed `unsafe` crate and keeps the C ABI symbols unchanged.
 There is no parser, layout engine or renderer logic in Kotlin or Java.
+See [native hosts versus the web renderer](../../explanation/platform-adapters/) for the mobile mockups and native embedding boundary.
 
 ## Requirements and supported ABIs
 

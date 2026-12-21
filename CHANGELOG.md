@@ -17,6 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Landing live preview input now highlights TeX and Typst syntax dynamically with a synchronized overlay that keeps the caret, selection and scrolling aligned.
 - Desktop viewer now has System/Light/Dark theme switching with contrast-aware preview math, TeX preset buttons, metric cards, warning details, PNG background presets and independent PNG/PDF ink while SVG stays `currentColor`.
 - README now states that MathML Core is serialized from canonical Math IR while SVG, PDF, PNG and Canvas render Scene, and notes that line breaking remains host-side.
+- Desktop viewer TeX editor now highlights commands, numbers, braces, operators and comments, and the documentation shows the viewer, Playground, cropped viewer components and native Android, Apple and OpenHarmony phone mockups.
 
 ## [0.3.0] - 2026-12-21
 

@@ -6,6 +6,7 @@ description: "Swift-пакет Mathwright для macOS и iOS с тонкой о
 Apple-хост это тонкий Swift-пакет для macOS 12+ и iOS 15+ поверх C ABI Mathwright.
 Он не реализует разбор, вёрстку или рендеринг на Swift.
 Пакет объединяет бинарную цель XCFramework `CMathwrightFFI` и Swift-цель обёртки `Mathwright`.
+См. [нативные хосты и веб-рендерер](../../explanation/platform-adapters/) для мобильных макетов и границы нативного встраивания.
 
 ## Требования и поддерживаемые слайсы
 

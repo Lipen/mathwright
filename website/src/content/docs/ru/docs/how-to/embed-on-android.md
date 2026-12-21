@@ -7,6 +7,7 @@ Android-хост это тонкая Kotlin/Java-обёртка над C ABI Mat
 Он упаковывает `libmathwright_ffi.so` под Android ABI и предоставляет публичный API из пакета `org.mathwright.android`.
 JNI-экспорты живут в `crates/mathwright-ffi/src/android_jni.rs` за функцией `jni`, поэтому хост переиспользует существующий крейт с разрешённым `unsafe` и не меняет символы C ABI.
 В Kotlin или Java нет парсера, движка вёрстки или рендерера.
+См. [нативные хосты и веб-рендерер](../../explanation/platform-adapters/) для мобильных макетов и границы нативного встраивания.
 
 ## Требования и поддерживаемые ABI
 
