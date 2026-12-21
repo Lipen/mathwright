@@ -234,15 +234,53 @@ Not a LaTeX parity project: rare package commands stay unsupported.
 
 ## Comparison
 
-| Project | Good at | Main limitation |
-|---|---|---|
-| MathJax | Browser and Node.js DOM math, broad TeX and MathML coverage | DOM-adapter metrics, large JS runtime |
-| KaTeX | Fast synchronous browser TeX | CSS and font layout, no native or Scene pipeline |
-| Typst | Documents with integrated math | Document compiler, not a multi-input formula engine |
-| LaTeX / TeX | Full documents and macros | Full toolchain, not an embeddable formula kernel |
-| MathML Core | Standard semantics in browsers | Browser-dependent layout and fonts |
-| MathLive | Interactive formula editing | Editor UI, not a layout or rendering backend |
+<table>
+<tr>
+<td width="50%" valign="top">
+<strong>MathJax</strong><br>
+<strong>Has:</strong> browser and Node.js DOM math, broad TeX and MathML.<br>
+<strong>Limit:</strong> DOM-adapter metrics, large JS runtime.<br>
+<strong>MW:</strong> no-DOM Rust layout, deterministic Scene, native and PDF targets.
+</td>
+<td width="50%" valign="top">
+<strong>KaTeX</strong><br>
+<strong>Has:</strong> fast synchronous TeX in the browser.<br>
+<strong>Limit:</strong> CSS and font driven layout, no native or Scene pipeline.<br>
+<strong>MW:</strong> OpenType MATH from registered fonts, one Scene for web, native, PDF and PNG.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<strong>Typst</strong><br>
+<strong>Has:</strong> document compiler with integrated math.<br>
+<strong>Limit:</strong> document tool, not a multi-input formula kernel.<br>
+<strong>MW:</strong> six inputs to Math IR to embeddable Scene, document layout stays with the host.
+</td>
+<td width="50%" valign="top">
+<strong>LaTeX / TeX</strong><br>
+<strong>Has:</strong> full documents, macros and packages.<br>
+<strong>Limit:</strong> full toolchain and macro model, not an embeddable formula engine.<br>
+<strong>MW:</strong> curated math subset and batteries with structured unsupported errors.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<strong>MathML Core</strong><br>
+<strong>Has:</strong> standard semantics in browsers.<br>
+<strong>Limit:</strong> browser-dependent layout and fonts.<br>
+<strong>MW:</strong> MathML serialized from Math IR while geometry lives in deterministic Scene.
+</td>
+<td width="50%" valign="top">
+<strong>MathLive</strong><br>
+<strong>Has:</strong> interactive formula editor UI.<br>
+<strong>Limit:</strong> editor, not a layout or rendering backend.<br>
+<strong>MW:</strong> headless layout and rendering engine behind your editor UI.
+</td>
+</tr>
+</table>
 
+MathJax remains stronger for rich DOM pages.
+Mathwright targets deterministic formula pipelines.
 [Detailed comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/)
 
 ## Boundaries

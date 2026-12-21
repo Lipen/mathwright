@@ -234,15 +234,53 @@ TeX является одним из frontend-ов.
 
 ## Сравнение
 
-| Проект | Сильная сторона | Главное ограничение |
-|---|---|---|
-| MathJax | DOM-вёрстка в браузере и Node.js, широкий TeX и MathML | Метрики через DOM-адаптер, крупный JS-рантайм |
-| KaTeX | Быстрый синхронный TeX в браузере | Раскладка через CSS и шрифты, нет нативного или Scene-пайплайна |
-| Typst | Документы со встроенной математикой | Компилятор документов, а не multi-input движок формул |
-| LaTeX / TeX | Полные документы и макросы | Полный тулчейн, а не встраиваемое ядро формул |
-| MathML Core | Стандартная семантика в браузерах | Раскладка и шрифты зависят от браузера |
-| MathLive | Интерактивное редактирование формул | UI редактора, а не backend вёрстки и рендеринга |
+<table>
+<tr>
+<td width="50%" valign="top">
+<strong>MathJax</strong><br>
+<strong>Есть:</strong> DOM-вёрстка в браузере и Node.js, широкий TeX и MathML.<br>
+<strong>Ограничение:</strong> метрики через DOM-адаптер, крупный JS-рантайм.<br>
+<strong>MW:</strong> Rust-вёрстка без DOM, детерминированная Scene, нативные и PDF-цели.
+</td>
+<td width="50%" valign="top">
+<strong>KaTeX</strong><br>
+<strong>Есть:</strong> быстрый синхронный TeX в браузере.<br>
+<strong>Ограничение:</strong> раскладка через CSS и шрифты, нет нативного или Scene-пайплайна.<br>
+<strong>MW:</strong> OpenType MATH из зарегистрированных шрифтов, одна Scene для web, native, PDF и PNG.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<strong>Typst</strong><br>
+<strong>Есть:</strong> компилятор документов со встроенной математикой.<br>
+<strong>Ограничение:</strong> документный инструмент, а не multi-input ядро формул.<br>
+<strong>MW:</strong> шесть входов в Math IR и встраиваемая Scene, вёрстка документа остаётся хосту.
+</td>
+<td width="50%" valign="top">
+<strong>LaTeX / TeX</strong><br>
+<strong>Есть:</strong> полные документы, макросы и пакеты.<br>
+<strong>Ограничение:</strong> полный тулчейн и макромодель, а не встраиваемый движок формул.<br>
+<strong>MW:</strong> curated math subset и batteries со структурированными ошибками для неподдерживаемого.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<strong>MathML Core</strong><br>
+<strong>Есть:</strong> стандартная семантика в браузерах.<br>
+<strong>Ограничение:</strong> раскладка и шрифты зависят от браузера.<br>
+<strong>MW:</strong> MathML сериализуется из Math IR, а геометрия живёт в детерминированной Scene.
+</td>
+<td width="50%" valign="top">
+<strong>MathLive</strong><br>
+<strong>Есть:</strong> UI интерактивного редактора формул.<br>
+<strong>Ограничение:</strong> редактор, а не backend вёрстки и рендеринга.<br>
+<strong>MW:</strong> headless-движок вёрстки и рендеринга под UI редактора.
+</td>
+</tr>
+</table>
 
+MathJax остаётся сильнее для богатых DOM-страниц.
+Mathwright нацелен на детерминированные конвейеры формул.
 [Подробное сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/)
 
 ## Границы
