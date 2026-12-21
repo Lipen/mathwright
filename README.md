@@ -181,7 +181,7 @@ Install the JavaScript packages with `npm install @mathwright/core` for Node.js 
 
 ## Input formats
 
-| Format | What it covers? |
+| Format | What is supported? |
 |---|---|
 | TeX | Practical math-mode subset covering fractions, roots, scripts, matrices, integrals, limits, accents, stretchy delimiters, `\text{}`, colors, cancel and framing |
 | Typst math | Fractions, roots, superscripts and subscripts, matrices, cases, accents, cancel, text and styles |

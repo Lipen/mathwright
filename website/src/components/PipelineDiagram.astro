@@ -21,7 +21,7 @@ const text = ru
             "Если скобка не закрыта или команда неизвестна, парсер сразу говорит, где ошибка, и вёрстка не запускается.",
             "Здесь ещё нет шрифта, размера и координат — только смысл формулы.",
           ],
-          contractTitle: "Что получается?",
+          contractTitle: "Что получается",
           contract: [
             { label: "вход", value: "\\frac{a+b}{c}" },
             { label: "дерево", value: "fraction(row(a, +, b), c)" },
@@ -41,7 +41,7 @@ const text = ru
             "В Scene попадают glyph id, линейки и контуры; цвета и DPI ещё нет.",
             "Повторная вёрстка с тем же шрифтом и версией даёт побайтово ту же Scene.",
           ],
-          contractTitle: "Что получается?",
+          contractTitle: "Что получается",
           contract: [
             { label: "единица", value: "em, baseline y = 0, y вверх" },
             { label: "источник", value: "OpenType MATH table" },
@@ -61,7 +61,7 @@ const text = ru
             "PNG/RGBA рисует те же контуры через tiny-skia, а Canvas получает команды в пикселях экрана.",
             "Scene можно сохранить в postcard или JSON и отрисовать на другом хосте без повторной вёрстки.",
           ],
-          contractTitle: "Что получается?",
+          contractTitle: "Что получается",
           contract: [
             { label: "вектор", value: "SVG и PDF только из путей" },
             { label: "растр", value: "PNG/RGBA и Canvas Path2D" },
@@ -86,7 +86,7 @@ const text = ru
             "An unclosed brace or unknown command fails immediately with the exact source location, before layout starts.",
             "There is no font, size or coordinate here yet: only the meaning of the formula.",
           ],
-          contractTitle: "What comes out?",
+          contractTitle: "What comes out",
           contract: [
             { label: "input", value: "\\frac{a+b}{c}" },
             { label: "tree", value: "fraction(row(a, +, b), c)" },
@@ -106,7 +106,7 @@ const text = ru
             "The Scene stores glyph ids, rules and paths; color and DPI are not part of it yet.",
             "Laying out the same tree with the same font and layout version produces the same Scene bytes.",
           ],
-          contractTitle: "What comes out?",
+          contractTitle: "What comes out",
           contract: [
             { label: "unit", value: "em, baseline y = 0, y up" },
             { label: "source", value: "OpenType MATH table and font bytes" },
@@ -126,7 +126,7 @@ const text = ru
             "PNG/RGBA paints the same contours through tiny-skia, while Canvas receives device-pixel Path2D commands.",
             "Save the Scene as postcard or JSON and render it on another host without parsing or laying out again.",
           ],
-          contractTitle: "What comes out?",
+          contractTitle: "What comes out",
           contract: [
             { label: "vector", value: "SVG and path-only PDF" },
             { label: "raster", value: "PNG/RGBA and Canvas Path2D" },

@@ -16,7 +16,7 @@ Extensions are not a list of extra TeX commands bolted onto the parser.
 They are a small contract that separates what a formula means, which syntax spells it and how a host can package that knowledge.
 
 <div class="mw-ext-callout">
-  <p><strong>What works today?</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. Host-supplied extension packs, a published JSON Schema for <code>mathwright-extension-pack/1</code>, a native plugin SDK and dynamic ABI are not available yet.</p>
+  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. Host-supplied extension packs, a published JSON Schema for <code>mathwright-extension-pack/1</code>, a native plugin SDK and dynamic ABI are not available yet.</p>
 </div>
 
 Mathwright is not a LaTeX parity project.
@@ -143,7 +143,7 @@ Their source spans and errors remain format-specific: TeX reports a `parse` erro
 One shared geometry contract does not erase each frontend's native diagnostics.
 
 <div class="mw-ext-callout">
-  <p><strong>Why do templates matter?</strong> A template is a data-only recipe over existing Math IR pieces. It lets a pack say "binom means a fraction without a bar between parentheses" without embedding a parser or a layout function in the pack.</p>
+  <p><strong>Why templates matter.</strong> A template is a data-only recipe over existing Math IR pieces. It lets a pack say "binom means a fraction without a bar between parentheses" without embedding a parser or a layout function in the pack.</p>
 </div>
 
 ## Defaults and strict mode

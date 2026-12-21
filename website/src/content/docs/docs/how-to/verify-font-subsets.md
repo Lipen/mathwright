@@ -1,5 +1,5 @@
 ---
-title: "How to subset a math font and verify it?"
+title: "How to subset a math font and verify it"
 description: "Bundled fonts are shipped unmodified."
 ---
 

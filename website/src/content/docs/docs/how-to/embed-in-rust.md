@@ -1,5 +1,5 @@
 ---
-title: "How to embed Mathwright in a Rust application?"
+title: "How to embed Mathwright in a Rust application"
 description: "Create one Engine per process or per service worker."
 ---
 

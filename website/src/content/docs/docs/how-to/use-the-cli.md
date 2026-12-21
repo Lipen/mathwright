@@ -1,5 +1,5 @@
 ---
-title: "How to use the Mathwright CLI?"
+title: "How to use the Mathwright CLI"
 description: "The CLI renders TeX formulas, inspects fonts, checks the golden corpus and builds visual reports."
 ---
 

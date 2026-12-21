@@ -1,5 +1,5 @@
 ---
-title: "How to verify Mathwright rendering?"
+title: "How to verify Mathwright rendering"
 description: "Mathwright checks layout in several independent ways."
 ---
 

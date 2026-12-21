@@ -1,5 +1,5 @@
 ---
-title: "How to embed Mathwright through the C ABI?"
+title: "How to embed Mathwright through the C ABI"
 description: "Build the Mathwright staticlib or cdylib and use the generated C header or header-only C++ API with CMake or Meson."
 ---
 

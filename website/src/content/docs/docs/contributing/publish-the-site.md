@@ -1,5 +1,5 @@
 ---
-title: "How to publish the documentation site?"
+title: "How to publish the documentation site"
 description: "Build the Astro documentation site locally and publish the static output to GitHub Pages."
 ---
 
