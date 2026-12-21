@@ -74,6 +74,7 @@ dependencies {
 
 AAR несёт собственный manifest и JNI-библиотеки для `arm64-v8a` и `x86_64`.
 Положите `latinmodern-math.otf` в `app/src/main/assets/fonts/` и читайте его через `FontLoader.readAsset`.
+Демо-приложение подключает каталог `fonts/` репозитория через `sourceSets.main.assets`, поэтому его APK содержит шрифт, а сам AAR остаётся без шрифта.
 
 ## Использование API
 

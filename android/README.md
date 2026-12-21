@@ -77,6 +77,7 @@ dependencies {
 ```
 
 Put the OpenType MATH font under `src/main/assets/fonts/` and read it with `FontLoader.readAsset`.
+The `android-demo/app/build.gradle.kts` file points `sourceSets.main.assets` at the repository `fonts/` directory, so the demo APK bundles the font without copying it into the demo sources while the AAR stays font-free.
 
 ## Minimal usage
 

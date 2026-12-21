@@ -28,6 +28,9 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
+Проверка размера в CI требует не более 2.5 MiB в распакованном виде и не более 900 KiB в gzip.
+После wasm-opt размер составляет менее 2,2 MiB без сжатия и менее 850 KiB в gzip.
+
 Отдавайте `mathwright_wasm.js` и `mathwright_wasm_bg.wasm` из одного каталога или позвольте сборщику выпустить `.wasm`-ассет.
 
 ## Использование из Node.js
@@ -52,9 +55,6 @@ console.log(engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32));
 
 `@mathwright/core` выбирает готовый платформенный пакет для Linux x64, Linux arm64, macOS x64, macOS arm64 или Windows x64.
 Пакет `mathwright` без scope реэкспортирует тот же API.
-
-Проверка размера в CI требует не более 2.5 MiB в распакованном виде и не более 900 KiB в gzip.
-После wasm-opt размер составляет менее 2,2 MiB без сжатия и менее 850 KiB в gzip.
 
 ## Инициализация и регистрация шрифта
 
