@@ -5,8 +5,8 @@ description: "Настольная рабочая среда mathwright-viewer �
 
 `mathwright-viewer` представляет собой настольную рабочую среду на `eframe`/`egui` для редактирования TeX, просмотра растрового предпросмотра и экспорта в SVG, PNG и PDF.
 
-<figure class="mw-shot mw-shot--wide">
-  <img src="/mathwright/assets/docs/viewer-dark.png" alt="Настольный просмотрщик Mathwright в тёмной теме с подсвеченным TeX-вводом и светлой формулой в предпросмотре" loading="lazy" />
+<figure class="mw-shot">
+  <img src="/mathwright/assets/docs/viewer-dark.png" alt="Настольный просмотрщик Mathwright в тёмной теме с подсвеченным TeX-вводом и светлой формулой в предпросмотре" />
   <figcaption>Настольный просмотрщик с подсвеченным TeX-вводом, карточками метрик и предпросмотром под активную тему.</figcaption>
 </figure>
 
@@ -36,11 +36,11 @@ cargo run -p mathwright-viewer
 
 <div class="mw-shot-grid">
   <figure class="mw-shot">
-    <img src="/mathwright/assets/docs/viewer-editor.png" alt="Фрагмент панели редактора Mathwright с подсвеченным TeX-исходником и пресетами примеров" loading="lazy" />
+    <img src="/mathwright/assets/docs/viewer-editor.png" alt="Фрагмент панели редактора Mathwright с подсвеченным TeX-исходником и пресетами примеров" />
     <figcaption>Подсвеченный редактор TeX, кнопки примеров и настройки вёрстки.</figcaption>
   </figure>
   <figure class="mw-shot">
-    <img src="/mathwright/assets/docs/viewer-preview.png" alt="Фрагмент просмотрщика Mathwright с карточками метрик и формулой в предпросмотре" loading="lazy" />
+    <img src="/mathwright/assets/docs/viewer-preview.png" alt="Фрагмент просмотрщика Mathwright с карточками метрик и формулой в предпросмотре" />
     <figcaption>Карточки метрик и предпросмотр формулы цветом активной темы.</figcaption>
   </figure>
 </div>

@@ -19,7 +19,7 @@ The phone mockups below show how native APIs expose rendered formulas inside pla
       <div class="mw-phone__screen">
         <div class="mw-phone__bar"><strong>Mathwright</strong><span>AAR</span></div>
         <span class="mw-phone__kicker">Android · Kotlin</span>
-        <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Formula rendered by the Android native host" loading="lazy" />
+        <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Formula rendered by the Android native host" />
         <div class="mw-phone__chips"><span>JNI</span><span>Bitmap</span><span>AssetManager</span></div>
       </div>
       <div class="mw-phone__home"></div>
@@ -32,7 +32,7 @@ The phone mockups below show how native APIs expose rendered formulas inside pla
       <div class="mw-phone__screen">
         <div class="mw-phone__bar"><strong>Mathwright</strong><span>Swift</span></div>
         <span class="mw-phone__kicker">iOS · Swift</span>
-        <img src="/mathwright/assets/examples/sum-v2.svg" alt="Formula rendered by the Apple Swift native host" loading="lazy" />
+        <img src="/mathwright/assets/examples/sum-v2.svg" alt="Formula rendered by the Apple Swift native host" />
         <div class="mw-phone__chips"><span>XCFramework</span><span>CGImage</span><span>Swift 5.9</span></div>
       </div>
       <div class="mw-phone__home"></div>
@@ -45,7 +45,7 @@ The phone mockups below show how native APIs expose rendered formulas inside pla
       <div class="mw-phone__screen">
         <div class="mw-phone__bar"><strong>Mathwright</strong><span>HAR</span></div>
         <span class="mw-phone__kicker">OpenHarmony · ArkTS</span>
-        <img src="/mathwright/assets/examples/matrix-v2.svg" alt="Formula rendered by the OpenHarmony ArkTS native host" loading="lazy" />
+        <img src="/mathwright/assets/examples/matrix-v2.svg" alt="Formula rendered by the OpenHarmony ArkTS native host" />
         <div class="mw-phone__chips"><span>N-API</span><span>PixelMap</span><span>ImageSpan</span></div>
       </div>
       <div class="mw-phone__home"></div>

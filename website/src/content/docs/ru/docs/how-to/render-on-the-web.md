@@ -6,8 +6,8 @@ description: "Крейт mathwright-wasm собирает браузерный �
 Крейт `mathwright-wasm` собирает браузерный пакет с помощью wasm-bindgen и публикует его как `@mathwright/wasm`.
 Пакет предоставляет команды отрисовки путей для Canvas, самодостаточный SVG и пиксели straight RGBA.
 
-<figure class="mw-shot mw-shot--wide">
-  <img src="/mathwright/assets/docs/playground.png" alt="Веб-плейграунд Mathwright с формулой, отрисованной через браузерный WASM-пакет" loading="lazy" />
+<figure class="mw-shot">
+  <img src="/mathwright/assets/docs/playground.png" alt="Веб-плейграунд Mathwright с формулой, отрисованной через браузерный WASM-пакет" />
   <figcaption>Веб-плейграунд без установки запускает тот же движок через `@mathwright/wasm`.</figcaption>
 </figure>
 

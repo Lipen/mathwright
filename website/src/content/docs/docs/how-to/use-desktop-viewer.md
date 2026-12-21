@@ -5,8 +5,8 @@ description: "mathwright-viewer is a desktop eframe/egui workbench for editing T
 
 `mathwright-viewer` is a desktop `eframe`/`egui` workbench for editing TeX, inspecting the raster preview and exporting SVG, PNG and PDF.
 
-<figure class="mw-shot mw-shot--wide">
-  <img src="/mathwright/assets/docs/viewer-dark.png" alt="Mathwright desktop viewer in dark theme with syntax highlighted TeX input and white formula preview" loading="lazy" />
+<figure class="mw-shot">
+  <img src="/mathwright/assets/docs/viewer-dark.png" alt="Mathwright desktop viewer in dark theme with syntax highlighted TeX input and white formula preview" />
   <figcaption>The desktop viewer with highlighted TeX input, metric cards and a theme-aware preview.</figcaption>
 </figure>
 
@@ -36,11 +36,11 @@ It registers Latin Modern Math and STIX Two Math from the bundled `fonts/` direc
 
 <div class="mw-shot-grid">
   <figure class="mw-shot">
-    <img src="/mathwright/assets/docs/viewer-editor.png" alt="Cropped desktop viewer editor panel with syntax highlighted TeX source and example presets" loading="lazy" />
+    <img src="/mathwright/assets/docs/viewer-editor.png" alt="Cropped desktop viewer editor panel with syntax highlighted TeX source and example presets" />
     <figcaption>Highlighted TeX editor, preset buttons and layout controls.</figcaption>
   </figure>
   <figure class="mw-shot">
-    <img src="/mathwright/assets/docs/viewer-preview.png" alt="Cropped desktop viewer metrics and rendered formula preview" loading="lazy" />
+    <img src="/mathwright/assets/docs/viewer-preview.png" alt="Cropped desktop viewer metrics and rendered formula preview" />
     <figcaption>Metric cards and rendered preview using the active theme ink.</figcaption>
   </figure>
 </div>
