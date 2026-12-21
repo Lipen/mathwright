@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 
 - `OmmlFrontend` with format id `omml` and subset version `omml-subset/1`, covering standalone `oMath` and `oMathPara` XML fragments, namespace normalization, runs, fractions, scripts, radicals, delimiters, n-ary operators, functions, limits, accents, bars, boxes, phantoms, matrices, equation arrays, source spans, explicit `omml_*` diagnostics and `dropped_visual_property`, `approximated_style` and `dropped_document_hint` losses.
