@@ -56,7 +56,8 @@ npm run preview
 Задача `deploy` ждёт быстрые задачи `lint`, `test`, `golden` и `docs`, скачивает `mathwright-docs`, загружает его через `actions/upload-pages-artifact` и разворачивает через `actions/deploy-pages` в окружении `github-pages`.
 
 CI на push и pull request остаётся быстрым: форматирование, clippy, Linux-тесты, golden-проверки, лёгкий WASM-пакет, проверка документации и развёртывание на `master`.
-Кросс-платформенные тесты, C ABI smoke, JVM, Apple, Android-эмулятор, PDF, viewer, OpenHarmony, Node, полный WASM smoke, mutation, fuzz smoke, Miri и Kani вынесены в `.github/workflows/nightly.yml`, который запускается по расписанию и вручную.
+Кросс-платформенные тесты, C ABI smoke, JVM, Apple, Android-сборка, PDF, viewer, OpenHarmony, Node, полный WASM smoke, быстрый mutation, fuzz smoke, Miri и Kani вынесены в `.github/workflows/nightly.yml`, который запускается по расписанию и вручную.
+Еженедельный и ручной Android-эмулятор вынесен в `.github/workflows/android-emulator.yml`, а ручной полный mutation-аудит в `.github/workflows/mutation-full.yml`.
 Rust-задачи используют общий `.github/actions/rust-cache`: `Swatinem/rust-cache@v2` с `cache-on-failure: true`, сохранением кэша только с `master` и sccache для нативных задач, чтобы PR переиспользовали кэш `master` и не переполняли общий лимит кэша репозитория.
 
 Группа параллелизма `pages` выстраивает развёртывания в очередь, а группа параллелизма уровня workflow отменяет устаревшие запуски на той же ветке.

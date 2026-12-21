@@ -1,0 +1,43 @@
+name: Mutation full
+
+# Manual deep mutation audit; scheduled nightly runs only the quick baseline.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: mutation-full-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  MUTATION_ALLOW_SURVIVORS: "1"
+
+jobs:
+  mutation-full:
+    name: Mutation (full)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/rust-cache
+        with:
+          sccache: "false"
+      - name: Cache cargo-mutants
+        id: cargo-mutants-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/cargo-mutants
+          key: cargo-mutants-27.1.0-${{ runner.os }}
+      - name: Install cargo-mutants
+        if: steps.cargo-mutants-cache.outputs.cache-hit != 'true'
+        run: cargo install cargo-mutants --version 27.1.0 --locked
+      - name: Run scoped full mutation audit
+        run: ./tools/run-mutation.sh full
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutation-full-report
+          path: mutants.out/
+          if-no-files-found: warn

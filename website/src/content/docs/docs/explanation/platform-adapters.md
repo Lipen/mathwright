@@ -149,7 +149,8 @@ Native Android libraries are linked with 16 KB page alignment for Android 15+ de
 The API exposes `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` and `BitmapHelper`.
 `RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order. `capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
 PDF, PNG and MathML output are not part of the C ABI and therefore not claimed by the Android host.
-The CI job builds the AAR, runs host JVM unit tests and instrumented emulator smoke on `x86_64` using API 30 `default` images in software TCG mode, and checks both ABI libraries.
+The nightly CI job builds the AAR, runs host JVM unit tests and checks both ABI libraries.
+The weekly and manual Android emulator workflow runs instrumented smoke on `x86_64` using API 30 `default` images in software TCG mode.
 See [Embed on Android](../../how-to/embed-on-android/) for the API and build steps.
 
 ## Node.js adapters

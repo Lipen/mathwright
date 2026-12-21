@@ -47,7 +47,8 @@ The model checks that:
 - `./tools/run-mutation.sh quick` runs a fast baseline on `mathwright-ir` diagnostics and is expected to kill every viable mutant.
 - `./tools/run-mutation.sh full` runs `mathwright-ir` plus critical input and core files.
 - `./tools/run-mutation.sh all` runs the entire input, IR and core packages for local deep runs.
-- `.github/workflows/nightly.yml` runs full scoped mutation, bounded fuzz smoke, Miri and Kani proofs on a schedule or manual dispatch.
+- `.github/workflows/nightly.yml` runs the quick mutation baseline, bounded fuzz smoke, Miri and Kani proofs on a schedule or manual dispatch.
+- `.github/workflows/mutation-full.yml` runs the scoped full mutation audit on manual dispatch and uploads `mutants.out/` as a report.
 
 ## Decisions for techniques not adopted
 

@@ -149,7 +149,8 @@ JNI-экспорты живут в `crates/mathwright-ffi` за функцией
 API предоставляет `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` и `BitmapHelper`.
 `RgbaImage` хранит прямой RGBA, а `BitmapHelper` преобразует его в `ARGB_8888` с проверенным порядком каналов. `capabilities()` сообщает хост `android-jni`, выводы `svg`, `rgba`, `canvas-commands` и `scene`, сериализованный доступ к одной ручке и пустой список отклонений, потому что доступны все операции C ABI.
 Вывод PDF, PNG и MathML не входит в C ABI и поэтому не заявляется Android-хостом.
-CI-задача собирает AAR, запускает host-JVM unit-тесты и инструментальные эмуляционные smoke-тесты на `x86_64` с образом API 30 `default` в программном режиме TCG и проверяет обе ABI-библиотеки.
+Ночная CI-задача собирает AAR, запускает host-JVM unit-тесты и проверяет обе ABI-библиотеки.
+Еженедельный и ручной Android-эмуляторный workflow запускает инструментальные smoke-тесты на `x86_64` с образом API 30 `default` в программном режиме TCG.
 См. [Встроить в Android](../../how-to/embed-on-android/) для API и шагов сборки.
 
 ## Адаптеры Node.js

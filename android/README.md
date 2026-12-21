@@ -40,7 +40,8 @@ The native libraries are linked with 16 KB page alignment, and the ABI metadata 
 The Gradle build cross-compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.
 Local unit tests run on the host JVM against a host build of the same crate with the `jni` feature.
 
-CI runs the emulator smoke on API 30 `default` x86_64 in software TCG mode because standard hosted Linux runners do not expose `/dev/kvm`.
+Nightly CI runs unit tests, AAR checks and the demo build.
+The weekly and manual `Android emulator` workflow runs the emulator smoke on API 30 `default` x86_64 in software TCG mode because standard hosted Linux runners do not expose `/dev/kvm`.
 Run the instrumented smoke tests locally on a connected device or emulator:
 
 ```sh

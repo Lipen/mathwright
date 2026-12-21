@@ -130,9 +130,7 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      ANDROID_I_WANT_MY_TCG: "yes"
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -169,20 +167,7 @@ jobs:
         working-directory: android-demo
         shell: bash
         run: ./gradlew assembleDebug --no-daemon --console=plain
-      - name: Instrumented Android smoke on emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          profile: pixel_6
-          cores: 4
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          disable-animations: true
-          script: |
-            cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain
-            cd android-demo && ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
+      # Instrumented emulator smoke runs weekly and on manual dispatch in android-emulator.yml.
       - uses: actions/upload-artifact@v7
         with:
           name: mathwright-android-aar
@@ -405,20 +390,26 @@ jobs:
         run: node --check crates/mathwright-node/index.js
 
   mutation:
+    name: Mutation (quick)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    env:
-      MUTATION_ALLOW_SURVIVORS: "1"
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: ./.github/actions/rust-cache
         with:
           sccache: "false"
+      - name: Cache cargo-mutants
+        id: cargo-mutants-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/cargo-mutants
+          key: cargo-mutants-27.1.0-${{ runner.os }}
       - name: Install cargo-mutants
-        run: cargo install cargo-mutants --locked
-      - name: Run scoped mutation baseline
-        run: ./tools/run-mutation.sh full
+        if: steps.cargo-mutants-cache.outputs.cache-hit != 'true'
+        run: cargo install cargo-mutants --version 27.1.0 --locked
+      - name: Run quick mutation baseline
+        run: ./tools/run-mutation.sh quick
 
   fuzz-smoke:
     runs-on: ubuntu-latest

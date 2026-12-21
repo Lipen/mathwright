@@ -17,7 +17,7 @@ description: "Justfile репозитория объединяет общие р
 | `just fuzz-check` | Скомпилировать все fuzz-цели без запуска libFuzzer |
 | `just model-check` | Запустить Stateright-модель жизненного цикла, кэша и снимков Scene |
 | `just mutation-quick` | Быстрый mutation-базис для диагностик `mathwright-ir` |
-| `just mutation-full` | Ограниченный mutation-прогон input, IR и core |
+| `just mutation-full` | Ручной ограниченный mutation-аудит input, IR и core |
 | `just miri` | Запустить выбранные чистые контрактные тесты под Miri |
 | `just kani` | Запустить Kani-доказательства для spans IR, лимита входных байтов и FFI limit probing |
 

@@ -1,0 +1,72 @@
+name: Android emulator
+
+# Weekly and manual instrumented Android smoke on a software-emulated device.
+on:
+  schedule:
+    - cron: "0 5 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  android-emulator:
+    name: Android emulator smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: ./.github/actions/rust-cache
+        with:
+          sccache: "false"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android SDK packages
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -1)"
+          test -x "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --install \
+            "platforms;android-36" "build-tools;36.0.0" "platform-tools" \
+            "ndk;27.3.13750724"
+      - name: Check Android host and C ABI surface
+        run: python3 tools/check_android_surface.py
+      - name: Android unit tests and AAR packaging
+        working-directory: android
+        shell: bash
+        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar --no-daemon --console=plain
+      - name: Verify AAR contents and native symbols
+        run: python3 tools/check_android_aar.py
+      - name: Build demo application against the AAR
+        working-directory: android-demo
+        shell: bash
+        run: ./gradlew assembleDebug --no-daemon --console=plain
+      - name: Instrumented Android smoke on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          disable-animations: true
+          script: |
+            cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain
+            cd android-demo && ./gradlew connectedDebugAndroidTest --no-daemon --console=plain

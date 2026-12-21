@@ -56,7 +56,8 @@ The `docs` job waits for the lightweight `wasm-pkg` build and then:
 The `deploy` job waits for the fast `lint`, `test`, `golden` and `docs` jobs, downloads `mathwright-docs`, uploads it with `actions/upload-pages-artifact` and deploys with `actions/deploy-pages` inside the `github-pages` environment.
 
 Push and pull-request CI stays fast: formatting, clippy, Linux tests, golden checks, the lightweight WASM package, documentation checks and deployment on `master`.
-Cross-OS tests, C ABI smoke, JVM, Apple, Android emulator, PDF, viewer, OpenHarmony, Node, full WASM smoke, mutation, fuzz smoke, Miri and Kani live in `.github/workflows/nightly.yml`, which runs on schedule and on manual dispatch.
+Cross-OS tests, C ABI smoke, JVM, Apple, Android build, PDF, viewer, OpenHarmony, Node, full WASM smoke, quick mutation, fuzz smoke, Miri and Kani live in `.github/workflows/nightly.yml`, which runs on schedule and on manual dispatch.
+The weekly and manual Android emulator smoke lives in `.github/workflows/android-emulator.yml`, and the manual full mutation audit lives in `.github/workflows/mutation-full.yml`.
 Rust jobs share `.github/actions/rust-cache`: `Swatinem/rust-cache@v2` with `cache-on-failure: true`, master-only cache saves and sccache for native jobs so PRs reuse master caches instead of thrashing the repository cache budget.
 
 The `pages` concurrency group keeps deployments serialized, while the workflow-level concurrency group cancels superseded runs on the same ref.

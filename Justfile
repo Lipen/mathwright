@@ -48,7 +48,7 @@ model-check:
 mutation-quick:
     ./tools/run-mutation.sh quick
 
-# Run the scoped cargo-mutants suite for input, IR and core.
+# Run the manual scoped cargo-mutants audit for input, IR and core.
 [group('check')]
 mutation-full:
     ./tools/run-mutation.sh full
