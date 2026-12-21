@@ -49,7 +49,7 @@ export default defineConfig({
     starlight({
       title: "Mathwright",
       description:
-        "Deterministic TeX and Typst math rendering in Rust with OpenType MATH layout, SVG, PDF, PNG, Canvas and accessible MathML.",
+        "Deterministic math typesetting in Rust for TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON with OpenType MATH layout, SVG, PDF, PNG, Canvas and accessible MathML.",
       logo: {
         light: "./src/assets/logo-light.svg",
         dark: "./src/assets/logo-dark.svg",
