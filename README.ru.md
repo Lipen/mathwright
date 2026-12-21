@@ -25,12 +25,8 @@
 </div>
 
 Детерминированная вёрстка математики на Rust.
-Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML или AST JSON, сводит формулу в канонический Math IR и верстает по таблицам OpenType `MATH` зарегистрированного шрифта.
-Это скомпилированный движок без зависимости от DOM и браузера, который выдаёт одну детерминированную `Scene` для SVG, PDF, PNG, Canvas и доступного MathML.
-
-<p align="center">
-  <strong>6</strong> входных форматов · <strong>5</strong> выходов · <strong>12</strong> хостов · <strong>1</strong> детерминированная Scene
-</p>
+Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON, сводит любой вход в один канонический Math IR и верстает по таблицам OpenType `MATH` зарегистрированного шрифта.
+Это скомпилированный движок на Rust без зависимости от DOM и браузера, который выдаёт одну детерминированную `Scene` для SVG, PDF, PNG и Canvas, а из того же Math IR сериализует MathML Core.
 
 <p align="center">
 <a href="#почему-mathwright">Почему</a> · <a href="#конвейер">Конвейер</a> · <a href="#быстрый-старт">Быстрый старт</a> · <a href="#playground">Playground</a> · <a href="#галерея">Галерея</a> · <a href="#встраивание">Встраивание</a> · <a href="#расширения">Расширения</a> · <a href="#сравнение">Сравнение</a> · <a href="#качество">Качество</a> · <a href="#границы">Границы</a>
@@ -41,8 +37,8 @@ Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML и
 <table>
 <tr>
 <td width="50%" valign="top">
-<strong>Детерминизм по построению</strong><br>
-Одинаковые вход, опции, байты шрифта и версия вёрстки дают побайтово одинаковые Scene и PDF на каждом хосте.
+<strong>Детерминированная вёрстка и вывод</strong><br>
+Одинаковые вход, опции, байты шрифта и версия вёрстки дают побайтово одинаковые <code>Scene</code> и PDF на каждом хосте.
 </td>
 <td width="50%" valign="top">
 <strong>OpenType MATH и явные шрифты</strong><br>
@@ -51,22 +47,12 @@ Mathwright принимает TeX, Typst math, MathML Core, UnicodeMath, OMML и
 </tr>
 <tr>
 <td width="50%" valign="top">
-<strong>Шесть входов, один Math IR</strong><br>
-TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON разделяют диагностику, исходные spans и ресурсные лимиты.
+<strong>Один Math IR, одна Scene</strong><br>
+Шесть входных форматов разделяют диагностику, исходные spans и лимиты, а SVG, PDF, PNG и Canvas рисуют одну Scene, тогда как MathML Core сериализуется из Math IR.
 </td>
 <td width="50%" valign="top">
-<strong>Одна Scene, все цели</strong><br>
-SVG, PDF, PNG и Canvas рисуют одну Scene в единицах <code>em</code>, а MathML Core сериализуется из Math IR.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<strong>Встраивание куда угодно</strong><br>
-Rust, C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, WASM, CLI и MCP оборачивают один движок с общими ошибками и лимитами.
-</td>
-<td width="50%" valign="top">
-<strong>Быстро и предсказуемо</strong><br>
-В примерных замерах обычные формулы верстаются за десятки микросекунд, кэш отвечает примерно за шестьдесят наносекунд, а каждый хост соблюдает явные лимиты.
+<strong>Ошибки и лимиты</strong><br>
+Неподдерживаемый синтаксис возвращает стабильный код ошибки и байтовое смещение, лимиты заданы на каждом хосте, а parse, inspect и measure работают без рендеринга.
 </td>
 </tr>
 </table>
@@ -104,7 +90,6 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 Результат первой команды, отрендеренный встроенным Latin Modern Math.
-Из кода: `cargo add mathwright --features svg,pdf,raster` для Rust, `npm install @mathwright/core` для Node.js и `npm install @mathwright/wasm` для браузеров.
 Другие входы: `--format mathml`, `unicodemath`, `omml`, `ast-json`.
 Другие шрифты: `--font fonts/STIXTwoMath-Regular.otf`.
 См. [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) и [поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/).
@@ -145,8 +130,8 @@ mathwright parse '\frac{a+b}{c}' --json
 
 ## Встраивание
 
-Ниже пример через фасад Rust.
-C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, браузерный WASM и MCP оборачивают тот же движок.
+Rust-фасад предоставляет прямой доступ к движку.
+C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, браузерный WASM и MCP оборачивают тот же движок с теми же ошибками и лимитами.
 
 ```toml
 [dependencies]
@@ -155,7 +140,7 @@ mathwright = { version = "0.4", features = ["svg", "pdf", "raster"] }
 
 ```rust
 use std::sync::Arc;
-use mathwright::{Engine, LayoutOptions};
+use mathwright::{Engine, LayoutOptions, RenderOptions, SvgBackend, SvgOptions, render_scene};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut engine = Engine::new();
@@ -164,10 +149,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     engine.set_default_math_font(font_id)?;
 
     let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
-    println!("width = {} em", output.scene.width);
+    let svg = render_scene(
+        &output.scene,
+        engine.fonts(),
+        SvgBackend::new(SvgOptions::default()),
+        &RenderOptions { px_per_em: 24.0, ..RenderOptions::default() },
+    )?;
+    std::fs::write("formula.svg", svg)?;
     Ok(())
 }
 ```
+
+Возможности `svg` и `pdf` включены по умолчанию, а `raster` добавляет PNG и RGBA.
+Установите JavaScript-пакеты через `npm install @mathwright/core` для Node.js или `npm install @mathwright/wasm` для браузеров.
 
 | Поверхность | Точка входа |
 |---|---|
@@ -189,7 +183,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 > **Наборы команд, а не повторение LaTeX:** профиль TeX по умолчанию является курируемым набором `amsmath`/`mathtools`.
 > `TexExtensions::STRICT` оставляет базовое подмножество, а редкие команды пакетов остаются неподдерживаемыми.
 
-Один основной символ может быть привязан к нескольким входным форматам:
+Профиль по умолчанию включает такие команды, как `\xrightarrow`, `\coloneqq`, `\eqqcolon` и `\mathclap`.
+Общие основные символы привязаны к разным входам через один реестр:
 
 | Основной символ | TeX | UnicodeMath | Typst math |
 |---|---|---|---|
@@ -201,49 +196,47 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Сравнение
 
-Каждая карточка показывает сильную сторону инструмента, его ограничение и ответ Mathwright.
-
 <table>
 <tr>
 <td width="50%" valign="top">
 <strong>MathJax</strong><br>
-<strong>Есть:</strong> DOM-вёрстка в браузере и Node.js, широкий TeX и MathML.<br>
-<strong>Ограничение:</strong> метрики через DOM-адаптер, крупный JS-рантайм.<br>
-<strong>MW:</strong> Rust-вёрстка без DOM, детерминированная Scene, нативные хосты и PDF.
+<strong>Сильные стороны:</strong> DOM-вёрстка в браузере и Node.js, широкий TeX и MathML.<br>
+<strong>Ограничения:</strong> метрики через DOM-адаптер и крупный JS-рантайм.<br>
+<strong>Mathwright:</strong> Rust-вёрстка без DOM, детерминированная Scene, нативные хосты и PDF.
 </td>
 <td width="50%" valign="top">
 <strong>KaTeX</strong><br>
-<strong>Есть:</strong> быстрый синхронный TeX в браузере.<br>
-<strong>Ограничение:</strong> раскладка через CSS и шрифты, нет нативного или Scene-конвейера.<br>
-<strong>MW:</strong> OpenType MATH из зарегистрированных шрифтов, одна Scene для веба, нативных хостов, PDF и PNG.
+<strong>Сильные стороны:</strong> быстрый синхронный TeX в браузере.<br>
+<strong>Ограничения:</strong> раскладка через CSS и шрифты, нет нативных хостов и Scene-конвейера.<br>
+<strong>Mathwright:</strong> OpenType MATH из зарегистрированных шрифтов, одна Scene для веба, нативных хостов, PDF и PNG.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <strong>Typst</strong><br>
-<strong>Есть:</strong> компилятор документов со встроенной математикой.<br>
-<strong>Ограничение:</strong> документный инструмент, а не многоформатное ядро формул.<br>
-<strong>MW:</strong> шесть входов в Math IR и встраиваемая Scene, вёрстка документа остаётся хосту.
+<strong>Сильные стороны:</strong> компилятор документов со встроенной математикой и современным синтаксисом.<br>
+<strong>Ограничения:</strong> документный инструмент, а не многоформатное ядро формул.<br>
+<strong>Mathwright:</strong> шесть входов в Math IR и встраиваемая Scene, а вёрстка документа остаётся хосту.
 </td>
 <td width="50%" valign="top">
 <strong>LaTeX / TeX</strong><br>
-<strong>Есть:</strong> полные документы, макросы и пакеты.<br>
-<strong>Ограничение:</strong> полный тулчейн и макромодель, а не встраиваемый движок формул.<br>
-<strong>MW:</strong> курируемое math-подмножество и наборы команд со структурированными ошибками для неподдерживаемого.
+<strong>Сильные стороны:</strong> полные документы, макросы и пакеты.<br>
+<strong>Ограничения:</strong> полный тулчейн и макромодель, а не встраиваемый движок формул.<br>
+<strong>Mathwright:</strong> курируемое math-подмножество и наборы расширений со структурированными ошибками для неподдерживаемого.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <strong>MathML Core</strong><br>
-<strong>Есть:</strong> стандартная семантика в браузерах.<br>
-<strong>Ограничение:</strong> раскладка и шрифты зависят от браузера.<br>
-<strong>MW:</strong> MathML сериализуется из Math IR, а геометрия живёт в детерминированной Scene.
+<strong>Сильные стороны:</strong> стандартная семантика в браузерах.<br>
+<strong>Ограничения:</strong> раскладка и шрифты зависят от браузера.<br>
+<strong>Mathwright:</strong> MathML сериализуется из Math IR, а геометрия живёт в детерминированной Scene.
 </td>
 <td width="50%" valign="top">
 <strong>MathLive</strong><br>
-<strong>Есть:</strong> интерфейс интерактивного редактора формул.<br>
-<strong>Ограничение:</strong> редактор, а не бэкенд вёрстки и рендеринга.<br>
-<strong>MW:</strong> движок вёрстки и рендеринга без собственного интерфейса для редактора.
+<strong>Сильные стороны:</strong> интерфейс интерактивного редактора формул.<br>
+<strong>Ограничения:</strong> редактор, а не бэкенд вёрстки и рендеринга.<br>
+<strong>Mathwright:</strong> движок вёрстки и рендеринга без собственного интерфейса для редактора.
 </td>
 </tr>
 </table>
@@ -274,7 +267,6 @@ Mathwright нацелен на детерминированные конвейе
 > Переносы строк, вёрстка абзаца и документные классы остаются хосту.
 
 - TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON разделяют лимиты, диагностику и исходные spans.
-- Typst math `typst-math-subset/3` и UnicodeMath `unicodemath-subset/2` включают `≔`, `≕` и `∷`.
 - Неподдерживаемый синтаксис возвращает стабильный код ошибки и байтовое смещение.
 - Макросы TeX, `.sty`, TikZ, документные классы и исполнение кода не входят в движок.
 - Вывод SVG и PDF состоит только из путей, поэтому выделяемый текст, встроенные шрифты и тегированный PDF пока не входят в область ответственности.

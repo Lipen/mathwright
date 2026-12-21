@@ -25,12 +25,8 @@
 </div>
 
 Deterministic math typesetting in Rust.
-Mathwright takes TeX, Typst math, MathML Core, UnicodeMath, OMML or AST JSON, lowers it to one canonical Math IR, and lays it out with OpenType `MATH` tables from the font you register.
-It runs as a compiled engine with no DOM or browser dependency and produces one deterministic `Scene` for SVG, PDF, PNG, Canvas and accessible MathML.
-
-<p align="center">
-  <strong>6</strong> input formats · <strong>5</strong> outputs · <strong>12</strong> host surfaces · <strong>1</strong> deterministic Scene
-</p>
+Mathwright accepts TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON, lowers every input to one canonical Math IR, and lays formulas out with OpenType `MATH` tables from the font you register.
+It is a compiled Rust engine with no DOM or browser dependency, and it produces one deterministic `Scene` for SVG, PDF, PNG and Canvas plus MathML Core from the same Math IR.
 
 <p align="center">
 <a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#extensions">Extensions</a> · <a href="#comparison">Comparison</a> · <a href="#quality">Quality</a> · <a href="#boundaries">Boundaries</a>
@@ -41,8 +37,8 @@ It runs as a compiled engine with no DOM or browser dependency and produces one 
 <table>
 <tr>
 <td width="50%" valign="top">
-<strong>Deterministic by construction</strong><br>
-Same input, options, font bytes and layout version give byte-identical Scene and PDF output across every host.
+<strong>Deterministic layout and output</strong><br>
+Same input, options, font bytes and layout version give byte-identical <code>Scene</code> values and PDF files on every host.
 </td>
 <td width="50%" valign="top">
 <strong>OpenType MATH, explicit fonts</strong><br>
@@ -51,22 +47,12 @@ Metrics, variants and assemblies come from the registered font, with no system f
 </tr>
 <tr>
 <td width="50%" valign="top">
-<strong>Six inputs, one Math IR</strong><br>
-TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON share diagnostics, source spans and resource limits.
+<strong>One Math IR, one Scene</strong><br>
+The six input formats share diagnostics, source spans and limits, and SVG, PDF, PNG and Canvas paint the same Scene while MathML Core comes from Math IR.
 </td>
 <td width="50%" valign="top">
-<strong>One Scene, every target</strong><br>
-SVG, PDF, PNG and Canvas paint the same Scene in <code>em</code> units, and MathML Core is serialized from Math IR.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<strong>Embed anywhere</strong><br>
-Rust, C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, WASM, CLI and MCP wrap one engine with shared errors and limits.
-</td>
-<td width="50%" valign="top">
-<strong>Fast and predictable</strong><br>
-Ordinary layouts take tens of microseconds and cache hits stay near sixty nanoseconds in sample baselines, while every host enforces explicit limits.
+<strong>Errors and limits</strong><br>
+Unsupported syntax returns a stable error code and byte offset, limits are explicit on every host, and parse, inspect and measure work without rendering.
 </td>
 </tr>
 </table>
@@ -104,7 +90,6 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 First command output, rendered with the bundled Latin Modern Math.
-From code: `cargo add mathwright --features svg,pdf,raster` for Rust, `npm install @mathwright/core` for Node.js and `npm install @mathwright/wasm` for browsers.
 Other inputs: `--format mathml`, `unicodemath`, `omml`, `ast-json`.
 Other fonts: `--font fonts/STIXTwoMath-Regular.otf`.
 See [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) and [agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/).
@@ -145,8 +130,8 @@ More specimens and runnable commands: [Examples](https://lipen.github.io/mathwri
 
 ## Embed
 
-The snippet below uses the Rust facade.
-C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, browser WASM and MCP wrap the same engine.
+The Rust facade exposes the engine directly.
+C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, browser WASM and MCP wrap the same engine with the same errors and limits.
 
 ```toml
 [dependencies]
@@ -155,7 +140,7 @@ mathwright = { version = "0.4", features = ["svg", "pdf", "raster"] }
 
 ```rust
 use std::sync::Arc;
-use mathwright::{Engine, LayoutOptions};
+use mathwright::{Engine, LayoutOptions, RenderOptions, SvgBackend, SvgOptions, render_scene};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut engine = Engine::new();
@@ -164,10 +149,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     engine.set_default_math_font(font_id)?;
 
     let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })?;
-    println!("width = {} em", output.scene.width);
+    let svg = render_scene(
+        &output.scene,
+        engine.fonts(),
+        SvgBackend::new(SvgOptions::default()),
+        &RenderOptions { px_per_em: 24.0, ..RenderOptions::default() },
+    )?;
+    std::fs::write("formula.svg", svg)?;
     Ok(())
 }
 ```
+
+The `svg` and `pdf` features are enabled by default, and `raster` adds PNG and RGBA output.
+Install the JavaScript packages with `npm install @mathwright/core` for Node.js or `npm install @mathwright/wasm` for browsers.
 
 | Surface | Entry point |
 |---|---|
@@ -189,7 +183,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 > **Batteries, not LaTeX parity:** the default TeX profile is a curated `amsmath`/`mathtools` battery.
 > `TexExtensions::STRICT` keeps the base subset, and rare package commands stay unsupported.
 
-One core symbol can be bound to several frontends:
+The default profile includes commands such as `\xrightarrow`, `\coloneqq`, `\eqqcolon` and `\mathclap`.
+Shared core symbols are bound across frontends through one registry:
 
 | Core symbol | TeX | UnicodeMath | Typst math |
 |---|---|---|---|
@@ -201,49 +196,47 @@ One core symbol can be bound to several frontends:
 
 ## Comparison
 
-Each card lists the other tool's strength, its limit and Mathwright's corresponding choice.
-
 <table>
 <tr>
 <td width="50%" valign="top">
 <strong>MathJax</strong><br>
-<strong>Has:</strong> browser and Node.js DOM math, broad TeX and MathML.<br>
-<strong>Limit:</strong> DOM-adapter metrics, large JS runtime.<br>
-<strong>MW:</strong> no-DOM Rust layout, deterministic Scene, native and PDF targets.
+<strong>Strengths:</strong> browser and Node.js DOM math, broad TeX and MathML support.<br>
+<strong>Limits:</strong> DOM-adapter metrics and a large JS runtime.<br>
+<strong>Mathwright:</strong> no-DOM Rust layout, deterministic Scene, native hosts and PDF output.
 </td>
 <td width="50%" valign="top">
 <strong>KaTeX</strong><br>
-<strong>Has:</strong> fast synchronous TeX in the browser.<br>
-<strong>Limit:</strong> CSS and font driven layout, no native or Scene pipeline.<br>
-<strong>MW:</strong> OpenType MATH from registered fonts, one Scene for web, native, PDF and PNG.
+<strong>Strengths:</strong> fast synchronous TeX in the browser.<br>
+<strong>Limits:</strong> CSS and font driven layout, no native hosts or Scene pipeline.<br>
+<strong>Mathwright:</strong> OpenType MATH from registered fonts, one Scene for web, native, PDF and PNG.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <strong>Typst</strong><br>
-<strong>Has:</strong> document compiler with integrated math.<br>
-<strong>Limit:</strong> document tool, not a multi-input formula kernel.<br>
-<strong>MW:</strong> six inputs to Math IR to embeddable Scene, document layout stays with the host.
+<strong>Strengths:</strong> document compiler with integrated math and modern syntax.<br>
+<strong>Limits:</strong> document tool, not a multi-input formula kernel.<br>
+<strong>Mathwright:</strong> six inputs into Math IR and an embeddable Scene, with document layout left to the host.
 </td>
 <td width="50%" valign="top">
 <strong>LaTeX / TeX</strong><br>
-<strong>Has:</strong> full documents, macros and packages.<br>
-<strong>Limit:</strong> full toolchain and macro model, not an embeddable formula engine.<br>
-<strong>MW:</strong> curated math subset and batteries with structured unsupported errors.
+<strong>Strengths:</strong> full documents, macros and packages.<br>
+<strong>Limits:</strong> full toolchain and macro model, not an embeddable formula engine.<br>
+<strong>Mathwright:</strong> curated math subset and extension batteries with structured unsupported errors.
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
 <strong>MathML Core</strong><br>
-<strong>Has:</strong> standard semantics in browsers.<br>
-<strong>Limit:</strong> browser-dependent layout and fonts.<br>
-<strong>MW:</strong> MathML serialized from Math IR while geometry lives in deterministic Scene.
+<strong>Strengths:</strong> standard semantics in browsers.<br>
+<strong>Limits:</strong> browser-dependent layout and fonts.<br>
+<strong>Mathwright:</strong> MathML serialized from Math IR while geometry lives in a deterministic Scene.
 </td>
 <td width="50%" valign="top">
 <strong>MathLive</strong><br>
-<strong>Has:</strong> interactive formula editor UI.<br>
-<strong>Limit:</strong> editor, not a layout or rendering backend.<br>
-<strong>MW:</strong> headless layout and rendering engine behind your editor UI.
+<strong>Strengths:</strong> interactive formula editor UI.<br>
+<strong>Limits:</strong> editor, not a layout or rendering backend.<br>
+<strong>Mathwright:</strong> headless layout and rendering engine behind your editor UI.
 </td>
 </tr>
 </table>
@@ -274,7 +267,6 @@ Sample `--quick` baselines on a development x86_64 machine: 16.8 µs for a quadr
 > Line breaking, paragraph layout and document classes stay with the host.
 
 - TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON share limits, diagnostics and source spans.
-- Typst math `typst-math-subset/3` and UnicodeMath `unicodemath-subset/2` include `≔`, `≕` and `∷`.
 - Unsupported syntax returns a stable error code and byte offset.
 - TeX macros, `.sty` loading, TikZ, document classes and arbitrary code execution are out of scope.
 - SVG and PDF outputs are path-only, so selectable text, embedded fonts and tagged PDF structure are out of scope today.
