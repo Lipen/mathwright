@@ -155,10 +155,12 @@ try {
       heroFormats: Array.from(document.querySelectorAll(".mw-format-switch button")).map((button) => button.textContent?.trim()),
       specimens: document.querySelectorAll("#specimens .mw-specimen").length,
       specimenSpotlights: document.querySelectorAll("#specimens .mw-specimen.is-active").length,
+      specimenHighlightTokens: document.querySelectorAll(".mw-specimen__source .astro-code span[style*='color']").length,
     }));
     assert.equal(header.brand, "Mathwright");
     assert.equal(header.specimens, 6, "specimen gallery should show six examples");
     assert.equal(header.specimenSpotlights, 0, "specimen gallery must not run an automatic spotlight");
+    assert.ok(header.specimenHighlightTokens > 0, "specimen TeX source should be syntax highlighted");
     assert.deepEqual(header.heroFormats, ["TeX", "Typst"]);
     assert.deepEqual(header.nav, ["Home", "Docs", "Examples", "Playground"]);
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
@@ -411,6 +413,15 @@ try {
     assert.match(info.brandFont, /Unbounded Variable/);
     assert.match(info.navFont, /Golos Text Variable/);
     assert.equal(rightmost(info.tools).cls, "mw-gh-link");
+    await page.click("#open-samples");
+    await page.waitForSelector("#samples-dialog[open] .sample-code--tex .tok-command", { timeout: 10000 });
+    const sampleTokens = await page.evaluate(() => ({
+      commands: document.querySelectorAll("#samples-content .sample-code--tex .tok-command").length,
+      numbers: document.querySelectorAll("#samples-content .sample-code--tex .tok-number").length,
+      braces: document.querySelectorAll("#samples-content .sample-code--tex .tok-brace").length,
+    }));
+    assert.ok(sampleTokens.commands > 0 && sampleTokens.numbers > 0 && sampleTokens.braces > 0, "Playground TeX samples should be syntax highlighted");
+    await page.click("#samples-close");
     await page.evaluate(() => localStorage.removeItem("starlight-theme"));
     await page.reload();
     await page.waitForSelector(".stage svg", { timeout: 20000 });

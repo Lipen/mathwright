@@ -36,6 +36,47 @@ if (requestedSource) {
   sourceInput.value = requestedSource;
 }
 
+const sampleCodePattern = /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}^_])|([+\-*/=<>|!&])/g;
+
+function appendSampleCode(container, sample) {
+  const source = sample.input.replace(/\s+/g, " ").trim();
+  container.className = "sample-code";
+  if (sample.format !== "tex") {
+    container.textContent = source;
+    return;
+  }
+  container.classList.add("sample-code--tex");
+  const appendToken = (text, className) => {
+    if (!text) return;
+    if (!className) {
+      container.append(document.createTextNode(text));
+      return;
+    }
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = text;
+    container.append(span);
+  };
+  sampleCodePattern.lastIndex = 0;
+  let cursor = 0;
+  let match;
+  while ((match = sampleCodePattern.exec(source))) {
+    appendToken(source.slice(cursor, match.index));
+    const className = match[1]
+      ? "tok-comment"
+      : match[2]
+        ? "tok-command"
+        : match[3]
+          ? "tok-number"
+          : match[4]
+            ? "tok-brace"
+            : "tok-operator";
+    appendToken(match[0], className);
+    cursor = sampleCodePattern.lastIndex;
+  }
+  appendToken(source.slice(cursor));
+}
+
 const isRu = document.documentElement.lang === "ru";
 
 const RU_TEXT = {
@@ -500,8 +541,7 @@ function buildSamplesDialog() {
       label.className = "sample-label";
       label.textContent = tr(sample.label);
       const code = document.createElement("code");
-      code.className = "sample-code";
-      code.textContent = sample.input.replace(/\s+/g, " ").trim();
+      appendSampleCode(code, sample);
       body.append(label, code);
       card.append(preview, body);
 

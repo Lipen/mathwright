@@ -870,6 +870,38 @@ svg {
   font: inherit;
 }
 
+.mw-specimen__source .astro-code {
+  display: inline;
+  padding: 0;
+  overflow: visible !important;
+  background: transparent !important;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme="dark"] .mw-specimen__source .astro-code {
+  color: var(--ink) !important;
+  background: transparent !important;
+}
+
+:root[data-theme="dark"] .mw-specimen__source .astro-code span {
+  color: var(--shiki-dark) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mw-specimen__source .astro-code {
+    color: var(--ink) !important;
+    background: transparent !important;
+  }
+
+  :root:not([data-theme="light"]) .mw-specimen__source .astro-code span {
+    color: var(--shiki-dark) !important;
+  }
+}
+
 .mw-specimens__foot {
   display: flex;
   justify-content: flex-end;

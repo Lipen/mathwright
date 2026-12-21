@@ -1127,6 +1127,28 @@ textarea:focus {
   white-space: nowrap;
 }
 
+.sample-code--tex .tok-command {
+  color: var(--fmt-tex);
+  font-weight: 600;
+}
+
+.sample-code--tex .tok-number {
+  color: var(--warning);
+}
+
+.sample-code--tex .tok-operator {
+  color: var(--ink);
+}
+
+.sample-code--tex .tok-brace {
+  color: var(--faint);
+}
+
+.sample-code--tex .tok-comment {
+  color: var(--faint);
+  font-style: italic;
+}
+
 @keyframes dialog-in {
   from {
     opacity: 0;
