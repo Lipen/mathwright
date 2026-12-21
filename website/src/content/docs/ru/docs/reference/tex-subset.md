@@ -58,6 +58,15 @@ Mathwright разбирает TeX в математическом режиме �
 - `\substack{a \\ b}` укладывает строки стопкой внутри индексов.
 - Окружения display включают вёрстку display, а инлайновые формы сохраняют текущий стиль.
 
+## Расширения математических пакетов
+
+Профиль TeX по умолчанию включает выбранные math-mode расширения из `amsmath` и `mathtools`.
+`TexExtensions::STRICT` оставляет только базовое подмножество TeX, а `TexExtensions::DEFAULT` используется в `Engine`, CLI и фронтендах хостов.
+- `\coloneqq` (`≔`), `\eqqcolon` (`≕`), `\dblcolon` (`∷`) и `\vcentcolon` (`:`) являются атомами отношения.
+- `\mathclap{body}` центрирует тело с нулевым продвижением в точке вставки, `\mathllap{body}` ставит его правый край в точку вставки, а `\mathrlap{body}` ставит его левый край в точку вставки.
+- `\xrightarrow[below]{above}`, `\xleftarrow[below]{above}` и `\xleftrightarrow[below]{above}` верстают растяжимую стрелку с обязательной подписью сверху и необязательной подписью снизу.
+- Выключенные расширения и будущие opt-in команды `tex-declarations` возвращают `unsupported`.
+
 ## Акценты, скобки и украшения
 
 - `\hat`, `\widehat`, `\tilde`, `\widetilde`, `\bar`, `\vec`, `\dot`, `\ddot`, `\check`, `\breve`, `\acute`, `\grave`.

@@ -39,8 +39,9 @@ pub use mathwright_input::{
     AST_JSON_SCHEMA_VERSION, AstJsonFrontend, Frontend, FrontendCapabilities, InputError,
     InputFormat, InputLimitKind, InputLimits, Loss, LossKind, MATHML_INPUT_VERSION, MathMlFrontend,
     OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend, ParseOptions, ParsedInput, TEX_INPUT_VERSION,
-    TYPST_MATH_INPUT_VERSION, TexFrontend, TypstMathFrontend, UNICODEMATH_INPUT_VERSION,
-    UnicodeMathFrontend, frontend, frontends, parse_auto, parse_with_format,
+    TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend, TypstMathFrontend,
+    UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, frontend, frontends, parse_auto,
+    parse_with_format,
 };
 pub use mathwright_ir::{
     AccentSpec, Alignment, DIAGNOSTIC_SCHEMA_VERSION, DiagnosticSeverity, DiagnosticStage,

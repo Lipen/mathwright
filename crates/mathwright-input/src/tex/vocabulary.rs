@@ -205,6 +205,17 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("}", "}"),
 ];
 
+/// Looks up a fixed mathtools relation command.
+pub fn mathtools_relation(name: &str) -> Option<char> {
+    match name {
+        "coloneqq" => Some('≔'),
+        "eqqcolon" => Some('≕'),
+        "dblcolon" => Some('∷'),
+        "vcentcolon" => Some(':'),
+        _ => None,
+    }
+}
+
 /// Looks up a command name in the symbol table.
 pub fn symbol(name: &str) -> Option<&'static str> {
     SYMBOLS_TABLE

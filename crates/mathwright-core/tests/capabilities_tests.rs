@@ -34,6 +34,7 @@ fn engine_capabilities_describe_contract_and_limits() {
             "omml"
         ]
     );
+    assert_eq!(capabilities.schemas.tex, "tex-math-subset/2");
     assert_eq!(capabilities.schemas.typst_math, "typst-math-subset/2");
     assert_eq!(capabilities.schemas.omml, "omml-subset/1");
     assert_eq!(capabilities.limits.max_input_bytes, 128);

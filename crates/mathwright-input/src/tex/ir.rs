@@ -420,6 +420,22 @@ pub enum Expr {
         /// Smash mode.
         mode: SmashMode,
     },
+    /// Zero-width math lap (`\mathclap`, `\mathllap`, `\mathrlap`).
+    Lap {
+        /// Body expression.
+        body: Box<Expr>,
+        /// Alignment around the current horizontal position.
+        align: Align,
+    },
+    /// Stretchy arrow with labels above and optionally below.
+    StretchyArrow {
+        /// Arrow glyph.
+        symbol: char,
+        /// Label above the arrow.
+        above: Box<Expr>,
+        /// Optional label below the arrow.
+        below: Option<Box<Expr>>,
+    },
     /// Explicit color applied to a subexpression.
     Color {
         /// Color.
@@ -470,6 +486,8 @@ impl Expr {
             Expr::Cancel { .. } => AtomClass::Ord,
             Expr::Phantom { .. } => AtomClass::Ord,
             Expr::Smash { .. } => AtomClass::Ord,
+            Expr::Lap { .. } => AtomClass::Ord,
+            Expr::StretchyArrow { .. } => AtomClass::Rel,
             Expr::Color { body, .. } => body.class(),
             Expr::Class { class, .. } => *class,
             Expr::Spanned { body, .. } => body.class(),

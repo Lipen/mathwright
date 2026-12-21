@@ -7,6 +7,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- The default TeX profile now includes selected `amsmath` and `mathtools` extensions: relation symbols `\coloneqq`, `\eqqcolon`, `\dblcolon` and `\vcentcolon`, zero-width laps `\mathclap`, `\mathllap` and `\mathrlap`, and annotated stretchy arrows `\xrightarrow`, `\xleftarrow` and `\xleftrightarrow`.
+- Added `TexExtensions` profiles with `DEFAULT`, `STRICT` and `ALL`, extension-aware `TexFrontend::parse_text_with_extensions`, IR, MathML and AST JSON support for lap and stretchy arrow nodes, and bumped the TeX subset version to `tex-math-subset/2`.
+
 ### Changed
 
 - Landing pipeline detail diagrams now show the full process at once without looping internal animations, and the quick-start code block no longer shows a blinking cursor.

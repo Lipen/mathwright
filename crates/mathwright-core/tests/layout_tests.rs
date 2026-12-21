@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use mathwright_core::{
     Engine, InputFormat, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant,
-    MathwrightError, NodeKind, layout_ir,
+    MathwrightError, NodeKind, layout_ir, to_math_ml_document,
 };
 use mathwright_font::{FontData, MathFontProvider, MathStyle};
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
@@ -214,6 +214,51 @@ fn radical_rule_meets_sign_top_across_fonts_and_styles() {
             );
         }
     }
+}
+
+#[test]
+fn extension_commands_lay_out_and_serialize_to_mathml() {
+    let engine = engine_with_lm();
+    let relation = layout(&engine, r"a \coloneqq b").scene;
+    assert!(relation.width > 1.0);
+    relation.validate().unwrap();
+
+    let centered = layout(&engine, r"\mathclap{abc}").scene;
+    let right = layout(&engine, r"\mathrlap{abc}").scene;
+    assert!(!centered.items.is_empty());
+    assert!(!right.items.is_empty());
+    assert!(
+        centered.width > 0.0 && right.width > 0.0,
+        "standalone laps must not produce a zero-width clipped Scene: {} / {}",
+        centered.width,
+        right.width
+    );
+    centered.validate().unwrap();
+    right.validate().unwrap();
+
+    let short = layout(&engine, r"\xrightarrow{x}").scene;
+    let long = layout(&engine, r"\xrightarrow{abcdef}").scene;
+    assert!(
+        long.width > short.width + 0.5,
+        "stretchy arrow must grow with its label: {} vs {}",
+        long.width,
+        short.width
+    );
+    let below = layout(&engine, r"\xrightarrow[abcdef]{x}").scene;
+    assert!(below.width > short.width, "below label must affect width");
+    long.validate().unwrap();
+    below.validate().unwrap();
+
+    let document = engine
+        .parse(
+            r"\mathclap{x} + \xrightarrow[n\to\infty]{f}",
+            LayoutOptions::default(),
+        )
+        .unwrap();
+    let mathml = to_math_ml_document(&document);
+    assert!(mathml.contains("<mpadded width=\"0\">"), "{mathml}");
+    assert!(mathml.contains("<munderover>"), "{mathml}");
+    assert!(mathml.contains("<mo stretchy=\"true\">→</mo>"), "{mathml}");
 }
 
 #[test]

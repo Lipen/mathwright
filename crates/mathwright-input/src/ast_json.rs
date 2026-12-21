@@ -477,6 +477,8 @@ fn kind_fields(kind: &str) -> Option<&'static [&'static str]> {
         ],
         "phantom" => &["body", "mode"],
         "smash" => &["body", "mode"],
+        "lap" => &["body", "align"],
+        "stretchy_arrow" => &["symbol", "above", "below"],
         "color" => &["color", "body"],
         "role_override" => &["role", "body"],
         "group" => &["body"],

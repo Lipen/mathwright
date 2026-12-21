@@ -395,6 +395,7 @@ Mathwright lays out one formula at a time.
 Line breaking and inline paragraph composition belong to the host and use `measure` or `layout` metrics.
 It supports inputs from TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON, with shared limits, diagnostics and source spans.
 The TeX subset includes framed backgrounds, cancel variants, middle delimiters, bold italic math, continued and generic fractions and angle bracket aliases.
+The default TeX profile also enables selected `amsmath` and `mathtools` commands such as `\coloneqq`, `\mathclap`, `\mathllap`, `\mathrlap`, `\xrightarrow`, `\xleftarrow` and `\xleftrightarrow`.
 The Typst math subset version 2 covers fractions, roots, scripts, delimiters, matrices with augmentation and gaps, accents and shells, corner attachments, stretch and mid, cancel options, styles, colors and cramped sizes.
 Unsupported TeX commands and Typst constructs return structured errors with byte offsets instead of producing a broken formula.
 Macros, TikZ, document generation and arbitrary package loading are intentionally outside the subset.

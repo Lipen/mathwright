@@ -473,6 +473,101 @@ fn tex_delimiters_and_unicode_follow_strict_subset() {
 }
 
 #[test]
+fn tex_default_extensions_enable_amsmath_and_mathtools_commands() {
+    use mathwright_input::{TEX_INPUT_VERSION, TexExtensions, TexFrontend};
+    use mathwright_ir::NodeKind;
+
+    assert_eq!(TEX_INPUT_VERSION, "tex-math-subset/2");
+    let capabilities = TexFrontend.capabilities();
+    assert_eq!(capabilities.versions, &["tex-math-subset/2"]);
+    assert!(
+        capabilities
+            .supported
+            .iter()
+            .any(|item| item.contains("amsmath")),
+        "{:?}",
+        capabilities.supported
+    );
+    assert!(
+        capabilities
+            .supported
+            .iter()
+            .any(|item| item.contains("mathtools")),
+        "{:?}",
+        capabilities.supported
+    );
+
+    let parsed = parse(
+        InputFormat::Tex,
+        r"a \coloneqq b \quad \mathclap{x} \quad \xrightarrow[n\to\infty]{f}",
+    )
+    .unwrap();
+    let mut lap = false;
+    let mut arrow = false;
+    let mut relation = false;
+    parsed
+        .document
+        .expression
+        .visit(&mut |node| match &node.kind {
+            NodeKind::Lap { .. } => lap = true,
+            NodeKind::StretchyArrow { below: Some(_), .. } => arrow = true,
+            NodeKind::Operator { symbol, role, .. }
+                if symbol == "≔" && *role == mathwright_ir::MathRole::Relation =>
+            {
+                relation = true;
+            }
+            _ => {}
+        });
+    assert!(lap, "default profile must parse \\mathclap");
+    assert!(arrow, "default profile must parse \\xrightarrow");
+    assert!(relation, "default profile must parse \\coloneqq");
+    let json = parsed.document.to_json().unwrap();
+    assert_eq!(
+        MathIrDocument::from_json(&json).unwrap(),
+        parsed.document,
+        "extension nodes must roundtrip AST JSON"
+    );
+
+    for input in [
+        r"\coloneqq",
+        r"\mathclap{x}",
+        r"\xrightarrow{x}",
+        r"\xleftarrow[a]{b}",
+        r"\xleftrightarrow{c}",
+    ] {
+        let error = TexFrontend::parse_text_with_extensions(
+            input,
+            &ParseOptions::default(),
+            &InputLimits::default(),
+            TexExtensions::STRICT,
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "unsupported", "{input}");
+    }
+    TexFrontend::parse_text_with_extensions(
+        r"\mathclap{x}",
+        &ParseOptions::default(),
+        &InputLimits::default(),
+        TexExtensions::DEFAULT,
+    )
+    .unwrap();
+    TexFrontend::parse_text_with_extensions(
+        r"\mathclap{x}",
+        &ParseOptions::default(),
+        &InputLimits::default(),
+        TexExtensions::STRICT.union(TexExtensions::MATHTOOLS),
+    )
+    .unwrap();
+    TexFrontend::parse_text_with_extensions(
+        r"\xrightarrow{x}",
+        &ParseOptions::default(),
+        &InputLimits::default(),
+        TexExtensions::STRICT.union(TexExtensions::MATHTOOLS),
+    )
+    .unwrap_err();
+}
+
+#[test]
 fn mathml_accepts_new_frame_strike_fraction_and_background_forms() {
     let parsed = parse(
         InputFormat::MathMl,

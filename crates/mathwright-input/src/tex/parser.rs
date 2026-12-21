@@ -7,6 +7,7 @@ use mathwright_ir::{IrColor as Color, SourceSpan, StrikeKind, TextStyle};
 
 use crate::error::InputError;
 use crate::limits::{InputLimitKind as LimitKind, InputLimits as Limits};
+use crate::tex::TexExtensions;
 use crate::tex::ir::{
     AccentKind, Align, AtomClass, DelimMiddle, DelimSpec, EnvKind, Expr, FracKind, LimitsMode,
     MathStyle, PhantomMode, SmashMode,
@@ -18,6 +19,7 @@ pub(crate) fn parse_tex_with_display(
     tex: &str,
     limits: &Limits,
     display: bool,
+    extensions: TexExtensions,
 ) -> Result<Expr, InputError> {
     if tex.len() as u64 > limits.max_input_bytes {
         return Err(InputError::limit(
@@ -34,6 +36,7 @@ pub(crate) fn parse_tex_with_display(
             display,
             script_level: 0,
         },
+        extensions,
     );
     let expr = parser.parse_sequence(None, false, true, false, 0)?;
     if parser.at < parser.src.len() {
@@ -72,10 +75,18 @@ struct Parser<'a> {
     at: usize,
     limits: &'a Limits,
     ctx: ParseCtx,
+    extensions: TexExtensions,
 }
 
 impl<'a> Parser<'a> {
-    fn new(full: &'a str, src: &'a str, base: usize, limits: &'a Limits, ctx: ParseCtx) -> Self {
+    fn new(
+        full: &'a str,
+        src: &'a str,
+        base: usize,
+        limits: &'a Limits,
+        ctx: ParseCtx,
+        extensions: TexExtensions,
+    ) -> Self {
         Self {
             full,
             src,
@@ -83,6 +94,7 @@ impl<'a> Parser<'a> {
             at: 0,
             limits,
             ctx,
+            extensions,
         }
     }
 
@@ -1023,6 +1035,74 @@ impl<'a> Parser<'a> {
                 );
                 return Ok(Step::Atom(Some(ParsedAtom { expr, class })));
             }
+            "coloneqq" | "eqqcolon" | "dblcolon" | "vcentcolon" => {
+                if !self.extensions.contains(TexExtensions::MATHTOOLS) {
+                    return Err(self.unsupported(command_str, command_start));
+                }
+                let Some(glyph) = vocabulary::mathtools_relation(command_str) else {
+                    return Err(self.unsupported(command_str, command_start));
+                };
+                let class = AtomClass::Rel;
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Symbol {
+                        ch: glyph,
+                        class,
+                        style: MathStyle::Roman,
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom { expr, class })));
+            }
+            "mathclap" | "mathllap" | "mathrlap" => {
+                if !self.extensions.contains(TexExtensions::MATHTOOLS) {
+                    return Err(self.unsupported(command_str, command_start));
+                }
+                let body = self.parse_argument(self.ctx, depth + 1)?;
+                let align = match command_str {
+                    "mathclap" => Align::Center,
+                    "mathllap" => Align::Right,
+                    _ => Align::Left,
+                };
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Lap {
+                        body: Box::new(body),
+                        align,
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Ord,
+                })));
+            }
+            "xrightarrow" | "xleftarrow" | "xleftrightarrow" => {
+                if !self.extensions.contains(TexExtensions::AMSMATH) {
+                    return Err(self.unsupported(command_str, command_start));
+                }
+                let annotation_ctx = ParseCtx {
+                    display: false,
+                    script_level: (self.ctx.script_level + 1).min(2),
+                };
+                let below = self.parse_optional_bracket_argument(annotation_ctx, depth + 1)?;
+                let above = self.parse_argument(annotation_ctx, depth + 1)?;
+                let symbol = match command_str {
+                    "xrightarrow" => '→',
+                    "xleftarrow" => '←',
+                    _ => '↔',
+                };
+                let expr = self.spanned(
+                    command_start,
+                    Expr::StretchyArrow {
+                        symbol,
+                        above: Box::new(above),
+                        below: below.map(Box::new),
+                    },
+                );
+                return Ok(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Rel,
+                })));
+            }
             "left" => {
                 let left = self.read_delimiter("left")?;
                 let body = self.parse_sequence(None, true, true, true, depth + 1)?;
@@ -1414,6 +1494,65 @@ impl<'a> Parser<'a> {
         })))
     }
 
+    fn parse_optional_bracket_argument(
+        &mut self,
+        ctx: ParseCtx,
+        depth: usize,
+    ) -> Result<Option<Expr>, InputError> {
+        self.skip_spaces();
+        if self.peek() != Some('[') {
+            return Ok(None);
+        }
+        let open_at = self.at;
+        self.at += 1;
+        let content_start = self.at;
+        let mut brace_depth = 0usize;
+        while let Some(ch) = self.peek() {
+            match ch {
+                '\\' => {
+                    self.bump();
+                    if self.peek().is_some() {
+                        self.bump();
+                    }
+                }
+                '{' => {
+                    brace_depth += 1;
+                    self.bump();
+                }
+                '}' => {
+                    if brace_depth == 0 {
+                        return Err(self.err("unexpected \"}\"", self.at));
+                    }
+                    brace_depth -= 1;
+                    self.bump();
+                }
+                ']' if brace_depth == 0 => {
+                    let content_end = self.at;
+                    self.bump();
+                    let content = &self.src[content_start..content_end];
+                    let mut parser = Parser::new(
+                        self.full,
+                        content,
+                        self.base + content_start,
+                        self.limits,
+                        ctx,
+                        self.extensions,
+                    );
+                    let expr = parser.parse_sequence(None, false, true, false, depth)?;
+                    if parser.at < parser.src.len() {
+                        let ch = parser.peek().unwrap_or('?');
+                        return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
+                    }
+                    return Ok(Some(expr));
+                }
+                _ => {
+                    self.bump();
+                }
+            }
+        }
+        Err(self.err("unclosed \"[\" after optional argument", open_at))
+    }
+
     fn parse_genfrac_delimiter(
         &self,
         command: &str,
@@ -1592,7 +1731,7 @@ impl<'a> Parser<'a> {
         if depth as u64 > self.limits.max_recursion_depth {
             return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
         }
-        let mut parser = Parser::new(self.full, cell, base, self.limits, ctx);
+        let mut parser = Parser::new(self.full, cell, base, self.limits, ctx, self.extensions);
         let expr = parser.parse_sequence(None, false, true, false, depth)?;
         if parser.at < parser.src.len() {
             let ch = parser.peek().unwrap_or('?');

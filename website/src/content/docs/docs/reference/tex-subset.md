@@ -58,6 +58,15 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - `\substack{a \\ b}` stacks rows inside scripts.
 - Display environments force display layout while inline forms keep the ambient style.
 
+## Math package extensions
+
+The default TeX profile enables selected math-mode extensions from `amsmath` and `mathtools`.
+`TexExtensions::STRICT` keeps only the base TeX subset, while `TexExtensions::DEFAULT` is used by `Engine`, the CLI and host frontends.
+- `\coloneqq` (`≔`), `\eqqcolon` (`≕`), `\dblcolon` (`∷`) and `\vcentcolon` (`:`) are relation atoms.
+- `\mathclap{body}` centers a zero-advance body at the insertion point, `\mathllap{body}` puts its right edge at the insertion point and `\mathrlap{body}` puts its left edge at the insertion point.
+- `\xrightarrow[below]{above}`, `\xleftarrow[below]{above}` and `\xleftrightarrow[below]{above}` lay out a stretchy arrow with a required label above and an optional label below.
+- Disabled extensions and future opt-in `tex-declarations` commands return `unsupported`.
+
 ## Accents, braces and decorations
 
 - `\hat`, `\widehat`, `\tilde`, `\widetilde`, `\bar`, `\vec`, `\dot`, `\ddot`, `\check`, `\breve`, `\acute`, `\grave`.

@@ -6,6 +6,7 @@
 mod accent;
 mod delim;
 mod environment;
+mod extension;
 mod fraction;
 mod misc;
 pub(crate) mod model;
@@ -162,6 +163,7 @@ pub(crate) struct Layout<'a> {
     pub math_font: FontId,
     pub text_font: FontId,
     pub warnings: Vec<Diagnostic>,
+    pub has_lap: bool,
 }
 
 impl<'a> Layout<'a> {
@@ -331,6 +333,12 @@ impl<'a> Layout<'a> {
             ),
             Expr::Phantom { body, mode } => self.build_phantom(body, *mode, ctx),
             Expr::Smash { body, mode } => self.build_smash(body, *mode, ctx),
+            Expr::Lap { body, align } => self.build_lap(body, *align, ctx),
+            Expr::StretchyArrow {
+                symbol,
+                above,
+                below,
+            } => self.build_stretchy_arrow(*symbol, above, below.as_deref(), ctx),
             Expr::Color { color, body } => {
                 let mut next = *ctx;
                 next.color = Some(*color);
@@ -706,10 +714,37 @@ pub(crate) fn layout_scene(
         math_font,
         text_font,
         warnings: Vec::new(),
+        has_lap: false,
     };
     let ctx = layout.root_ctx(display);
-    let boxed = layout.build(expr, &ctx)?;
-    let mut items = boxed.items;
+    let mut boxed = layout.build(expr, &ctx)?;
+    let (shift_x, width, ascent, descent) = if layout.has_lap {
+        let ink_left = boxed.ink_left.unwrap_or(0.0).min(0.0);
+        let ink_right = boxed.ink_right.unwrap_or(boxed.width).max(boxed.width);
+        let ink_top = boxed.ink_top.unwrap_or(boxed.ascent).max(boxed.ascent);
+        let ink_bottom = boxed
+            .ink_bottom
+            .unwrap_or(-boxed.descent)
+            .min(-boxed.descent);
+        (
+            -ink_left,
+            (ink_right - ink_left).max(0.0),
+            ink_top.max(0.0),
+            (-ink_bottom).max(0.0),
+        )
+    } else {
+        (
+            0.0,
+            boxed.width.max(0.0),
+            boxed.ascent.max(0.0),
+            boxed.descent.max(0.0),
+        )
+    };
+    let mut items = if shift_x != 0.0 {
+        shifted(&boxed, shift_x, 0.0)
+    } else {
+        std::mem::take(&mut boxed.items)
+    };
     if items.len() as u64 > limits.max_scene_items {
         return Err(MathwrightError::ResourceLimit {
             kind: mathwright_font::LimitKind::SceneItems,
@@ -717,9 +752,6 @@ pub(crate) fn layout_scene(
             actual: items.len() as u64,
         });
     }
-    let width = boxed.width.max(0.0);
-    let ascent = boxed.ascent.max(0.0);
-    let descent = boxed.descent.max(0.0);
     let groups = if items.is_empty() {
         Vec::new()
     } else {

@@ -16,7 +16,47 @@ use crate::limits::{InputLimits, validate_ir_limits};
 /// Stable format identifier for TeX.
 pub const TEX_INPUT_FORMAT: &str = "tex";
 /// Input schema version reported by the TeX frontend.
-pub const TEX_INPUT_VERSION: &str = "tex-math-subset/1";
+pub const TEX_INPUT_VERSION: &str = "tex-math-subset/2";
+
+/// Set of built-in math-mode TeX extensions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TexExtensions(u8);
+
+impl TexExtensions {
+    /// Commands emulating the math-mode surface of `amsmath`.
+    pub const AMSMATH: Self = Self(0b001);
+    /// Commands emulating fixed math-mode commands from `mathtools`.
+    pub const MATHTOOLS: Self = Self(0b010);
+    /// Reserved opt-in profile for bounded TeX declarations and macros.
+    pub const TEX_DECLARATIONS: Self = Self(0b100);
+    /// Default profile enabled by normal TeX parsing.
+    pub const DEFAULT: Self = Self(Self::AMSMATH.0 | Self::MATHTOOLS.0);
+    /// Strict profile with only base TeX subset commands.
+    pub const STRICT: Self = Self(0);
+    /// All declared extension identifiers.
+    pub const ALL: Self = Self(Self::AMSMATH.0 | Self::MATHTOOLS.0 | Self::TEX_DECLARATIONS.0);
+
+    /// Returns `true` when all flags from `extension` are enabled.
+    pub const fn contains(self, extension: Self) -> bool {
+        self.0 & extension.0 == extension.0
+    }
+
+    /// Returns the union of two extension sets.
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    /// Returns `true` when no extension is enabled.
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+}
+
+impl Default for TexExtensions {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
 
 const SUPPORTED: &[&str] = &[
     "math atoms and operators",
@@ -34,11 +74,15 @@ const SUPPORTED: &[&str] = &[
     "matrices, arrays, cases and aligned environments",
     "text runs and common font styles",
     "colors, spacing and common TeX commands",
+    "amsmath default extensions: stretchy arrows",
+    "mathtools default extensions: relation symbols and lap commands",
+    "tex-declarations opt-in extension identifier",
 ];
 
 const UNSUPPORTED: &[&str] = &[
     "user macros",
-    "TeX packages",
+    "full LaTeX packages",
+    "tex-declarations commands until opt-in support is implemented",
     "file input and code execution",
     "full TeX programming primitives",
     "arbitrary Unicode input outside text runs",
@@ -51,14 +95,24 @@ const LOSS_CODES: &[&str] = &["unsupported", "parse"];
 pub struct TexFrontend;
 
 impl TexFrontend {
-    /// Parses TeX source bytes into canonical Math IR.
+    /// Parses TeX source text with the default extension profile.
     pub fn parse_text(
         tex: &str,
         options: &ParseOptions,
         limits: &InputLimits,
     ) -> Result<ParsedInput, InputError> {
+        Self::parse_text_with_extensions(tex, options, limits, TexExtensions::DEFAULT)
+    }
+
+    /// Parses TeX source text with an explicit extension profile.
+    pub fn parse_text_with_extensions(
+        tex: &str,
+        options: &ParseOptions,
+        limits: &InputLimits,
+        extensions: TexExtensions,
+    ) -> Result<ParsedInput, InputError> {
         limits.check_input_bytes(tex.len())?;
-        let expr = parser::parse_tex_with_display(tex, limits, options.display)
+        let expr = parser::parse_tex_with_display(tex, limits, options.display, extensions)
             .map_err(|error| error.with_format(InputFormat::Tex))?;
         let mut next_id: NodeId = 0;
         let root = convert::expr_to_node(&expr, &mut next_id);

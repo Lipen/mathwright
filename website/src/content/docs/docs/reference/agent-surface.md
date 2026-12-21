@@ -30,7 +30,7 @@ Process exit code `0` appears only with `ok: true`.
       "math_ir": "math-ir/1",
       "model": "math-model/1",
       "font_metrics": "font-metrics/1",
-      "tex": "tex-math-subset/1",
+      "tex": "tex-math-subset/2",
       "ast_json": "ast-json/1",
       "mathml": "mathml-core-subset/1",
       "unicode_math": "unicodemath-subset/1",

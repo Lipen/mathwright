@@ -208,6 +208,21 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
             body: Box::new(expr_to_node(body, next_id)),
             mode: smash_to_ir(*mode),
         },
+        Expr::Lap { body, align } => NodeKind::Lap {
+            body: Box::new(expr_to_node(body, next_id)),
+            align: align_to_ir(*align),
+        },
+        Expr::StretchyArrow {
+            symbol,
+            above,
+            below,
+        } => NodeKind::StretchyArrow {
+            symbol: *symbol,
+            above: Box::new(expr_to_node(above, next_id)),
+            below: below
+                .as_deref()
+                .map(|node| Box::new(expr_to_node(node, next_id))),
+        },
         Expr::Color { color, body } => NodeKind::Color {
             color: color_to_ir(*color),
             body: Box::new(expr_to_node(body, next_id)),

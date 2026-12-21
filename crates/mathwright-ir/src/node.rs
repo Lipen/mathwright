@@ -643,6 +643,22 @@ pub enum NodeKind {
         /// Smash mode.
         mode: SmashMode,
     },
+    /// Zero-width math lap with alignment around the current horizontal position.
+    Lap {
+        /// Body expression.
+        body: Box<IrNode>,
+        /// Horizontal alignment around the insertion point.
+        align: Alignment,
+    },
+    /// Stretchy arrow with labels above and optionally below.
+    StretchyArrow {
+        /// Arrow glyph.
+        symbol: char,
+        /// Label above the arrow.
+        above: Box<IrNode>,
+        /// Optional label below the arrow.
+        below: Option<Box<IrNode>>,
+    },
     /// Explicit color applied to a subtree.
     Color {
         /// Color.
@@ -734,6 +750,7 @@ impl IrNode {
             | NodeKind::Under { role, .. }
             | NodeKind::RoleOverride { role, .. } => *role,
             NodeKind::LargeOperator { .. } => MathRole::Operator,
+            NodeKind::StretchyArrow { .. } => MathRole::Relation,
             NodeKind::Fraction { .. } | NodeKind::Fenced { .. } => MathRole::Inner,
             NodeKind::Delimiter { role, .. } => *role,
             NodeKind::Scripts { base, .. } => base.role(),
@@ -850,6 +867,13 @@ impl IrNode {
                 visitor(body);
                 if let Some(annotation) = annotation {
                     visitor(annotation);
+                }
+            }
+            NodeKind::Lap { body, .. } => visitor(body),
+            NodeKind::StretchyArrow { above, below, .. } => {
+                visitor(above);
+                if let Some(below) = below {
+                    visitor(below);
                 }
             }
             NodeKind::Grid { rows, .. } => {

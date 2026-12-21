@@ -557,6 +557,22 @@ fn lower_node(
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
             mode: smash_from_ir(*mode),
         },
+        NodeKind::Lap { body, align } => Expr::Lap {
+            body: Box::new(lower_node(body, limits, depth + 1, state)?),
+            align: align_from_ir(*align),
+        },
+        NodeKind::StretchyArrow {
+            symbol,
+            above,
+            below,
+        } => Expr::StretchyArrow {
+            symbol: *symbol,
+            above: Box::new(lower_node(above, limits, depth + 1, state)?),
+            below: below
+                .as_deref()
+                .map(|node| lower_node(node, limits, depth + 1, state).map(Box::new))
+                .transpose()?,
+        },
         NodeKind::Color { color, body } => Expr::Color {
             color: color_from_ir(*color),
             body: Box::new(lower_node(body, limits, depth + 1, state)?),

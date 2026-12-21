@@ -131,7 +131,8 @@ fn block_role(kind: &NodeKind) -> BlockRole {
         NodeKind::Accent { .. }
         | NodeKind::Brace { .. }
         | NodeKind::Over { .. }
-        | NodeKind::Under { .. } => BlockRole::Accent,
+        | NodeKind::Under { .. }
+        | NodeKind::StretchyArrow { .. } => BlockRole::Accent,
         NodeKind::Grid { .. } => BlockRole::Grid,
         NodeKind::Text { .. } => BlockRole::Text,
         NodeKind::Space { .. } => BlockRole::Space,

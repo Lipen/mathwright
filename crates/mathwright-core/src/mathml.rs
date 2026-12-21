@@ -359,6 +359,30 @@ impl Writer {
                 self.write_expr(body);
                 self.out.push_str("</mpadded>");
             }
+            Expr::Lap { body, .. } => {
+                self.out.push_str("<mpadded width=\"0\">");
+                self.write_expr(body);
+                self.out.push_str("</mpadded>");
+            }
+            Expr::StretchyArrow {
+                symbol,
+                above,
+                below,
+            } => {
+                let glyph = escape_text(&symbol.to_string());
+                if let Some(below) = below {
+                    self.out.push_str("<munderover>");
+                    let _ = write!(self.out, "<mo stretchy=\"true\">{glyph}</mo>");
+                    self.write_expr(below);
+                    self.write_expr(above);
+                    self.out.push_str("</munderover>");
+                } else {
+                    self.out.push_str("<mover>");
+                    let _ = write!(self.out, "<mo stretchy=\"true\">{glyph}</mo>");
+                    self.write_expr(above);
+                    self.out.push_str("</mover>");
+                }
+            }
             Expr::Color { color, body } => {
                 let _ = write!(
                     self.out,

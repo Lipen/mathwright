@@ -304,6 +304,21 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             "body": normalize_node(body),
             "mode": mode,
         }),
+        NodeKind::Lap { body, align } => serde_json::json!({
+            "type": "lap",
+            "body": normalize_node(body),
+            "align": align,
+        }),
+        NodeKind::StretchyArrow {
+            symbol,
+            above,
+            below,
+        } => serde_json::json!({
+            "type": "stretchy_arrow",
+            "symbol": symbol,
+            "above": normalize_node(above),
+            "below": below.as_deref().map(normalize_node),
+        }),
         NodeKind::Color { color, body } => serde_json::json!({
             "type": "color",
             "color": color,
