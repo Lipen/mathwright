@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="81" height="24" viewBox="0 0 81 24" role="img" aria-label="Браузер">
   <title>Браузер</title>
-  <rect x="0.5" y="0.5" width="80" height="23" rx="11.5" fill="#dcfce7" stroke="#4ade80" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="80" height="23" rx="6" fill="#dcfce7" stroke="#4ade80" stroke-width="1"/>
   <circle cx="14" cy="12" r="4.4" fill="#16a34a" opacity="0.2"/>
   <circle cx="14" cy="12" r="2.3" fill="#16a34a"/>
   <text x="23" y="12.4" fill="#14532d" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.5" dominant-baseline="central">БРАУЗЕР</text>

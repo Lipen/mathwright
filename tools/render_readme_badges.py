@@ -55,7 +55,7 @@ def badge_svg(label: str, palette: dict[str, str]) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{HEIGHT}" '
         f'viewBox="0 0 {width} {HEIGHT}" role="img" aria-label="{safe_label}">\n'
         f"  <title>{safe_label}</title>\n"
-        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{HEIGHT - 1}" rx="11.5" '
+        f'  <rect x="0.5" y="0.5" width="{width - 1}" height="{HEIGHT - 1}" rx="6" '
         f'fill="{fill}" stroke="{stroke}" stroke-width="1"/>\n'
         f'  <circle cx="14" cy="12" r="4.4" fill="{dot}" opacity="0.2"/>\n'
         f'  <circle cx="14" cy="12" r="2.3" fill="{dot}"/>\n'
