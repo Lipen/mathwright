@@ -1,4 +1,4 @@
-package org.mathwright;
+package org.mathwright.android;
 
 /** Stable input format identifiers shared with the native engine. */
 public enum InputFormat {

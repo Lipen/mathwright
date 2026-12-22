@@ -171,6 +171,13 @@ def main() -> int:
     if unexpected_calls:
         problems.append(f"JNI bridge calls unknown C functions: {', '.join(unexpected_calls)}")
 
+    for source in sorted(JAVA_ROOT.glob("*.java")):
+        first_line = source.read_text(encoding="utf-8").splitlines()[0].strip()
+        if first_line != "package org.mathwright.android;":
+            problems.append(
+                f"{source.name} declares {first_line!r}, expected 'package org.mathwright.android;'"
+            )
+
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
