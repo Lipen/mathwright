@@ -93,6 +93,7 @@ mathwright parse '\frac{a+b}{c}' --json
 
 - Другие входы: `--format mathml`, `unicodemath`, `omml`, `ast-json`
 - Другие шрифты: `--font fonts/STIXTwoMath-Regular.otf`
+- Extension packs: `--extension-pack custom.json`
 - Руководства: [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) и [поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/)
 
 ## Playground

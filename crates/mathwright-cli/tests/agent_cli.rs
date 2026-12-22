@@ -286,3 +286,133 @@ fn verify_checks_files_errors_and_corpus() {
     assert_eq!(corpus_out["result"]["failed"], 0);
     assert_eq!(corpus_out["result"]["deterministic"], true);
 }
+
+#[test]
+fn extension_pack_flag_loads_custom_bindings_and_reports_invalid_packs() {
+    let directory = TestDir::new("extension-pack");
+    let pack_path = directory.path().join("custom.json");
+    std::fs::write(
+        &pack_path,
+        r#"{
+  "schema_version": "mathwright-extension-pack/1",
+  "id": "cli-custom",
+  "version": "1",
+  "description": "CLI test pack",
+  "dependencies": [],
+  "symbols": [
+    { "id": "cli.rel", "glyph": "≔", "role": "relation" }
+  ],
+  "templates": [
+    {
+      "id": "cli.frac",
+      "description": "Fenced fraction",
+      "body": { "type": "fenced_fraction", "left": "[", "right": "]", "bar": true }
+    }
+  ],
+  "bindings": [
+    {
+      "format": "tex",
+      "name": "clirel",
+      "target": { "type": "symbol", "id": "cli.rel" }
+    },
+    {
+      "format": "tex",
+      "name": "clifrac",
+      "target": { "type": "template", "id": "cli.frac" }
+    }
+  ]
+}"#,
+    )
+    .unwrap();
+    let pack_arg = pack_path.to_str().unwrap();
+
+    let missing = run(&["parse", "\\clirel", "--json"]);
+    assert_eq!(missing.status.code(), Some(1));
+
+    let parsed = run(&[
+        "parse",
+        "\\clirel + \\clifrac{a}{b}",
+        "--json",
+        "--extension-pack",
+        pack_arg,
+    ]);
+    assert!(parsed.status.success());
+    let parsed_json = stdout_json(&parsed);
+    assert_eq!(parsed_json["ok"], true);
+    assert_eq!(parsed_json["result"]["format"], "tex");
+    assert!(String::from_utf8_lossy(&parsed.stdout).contains('≔'));
+
+    let validated = run(&[
+        "validate",
+        "\\clifrac{a}{b}",
+        "--json",
+        "--extension-pack",
+        pack_arg,
+    ]);
+    assert!(validated.status.success());
+    let validated_json = stdout_json(&validated);
+    assert_eq!(validated_json["ok"], true);
+    assert_eq!(validated_json["result"]["valid"], true);
+
+    let rendered = run(&["render", "\\clirel", "--json", "--extension-pack", pack_arg]);
+    assert!(rendered.status.success());
+    let rendered_json = stdout_json(&rendered);
+    assert_eq!(rendered_json["ok"], true);
+    assert_eq!(rendered_json["result"]["format"], "tex");
+    assert!(!rendered_json["artifacts"].as_array().unwrap().is_empty());
+
+    let hashed = run(&[
+        "hash",
+        "\\clifrac{a}{b}",
+        "--artifact",
+        "canvas-commands",
+        "--json",
+        "--extension-pack",
+        pack_arg,
+    ]);
+    assert!(hashed.status.success());
+    assert_eq!(stdout_json(&hashed)["ok"], true);
+
+    let malformed = directory.path().join("malformed.json");
+    std::fs::write(&malformed, "{not json").unwrap();
+    let invalid = run(&[
+        "parse",
+        "x",
+        "--extension-pack",
+        malformed.to_str().unwrap(),
+    ]);
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&invalid.stderr).contains("invalid extension pack"),
+        "stderr: {}",
+        String::from_utf8_lossy(&invalid.stderr)
+    );
+
+    let conflicting = directory.path().join("conflicting.json");
+    std::fs::write(
+        &conflicting,
+        r#"{
+  "schema_version": "mathwright-extension-pack/1",
+  "id": "mathtools",
+  "version": "1",
+  "description": "Conflicting pack",
+  "dependencies": [],
+  "symbols": [],
+  "templates": [],
+  "bindings": []
+}"#,
+    )
+    .unwrap();
+    let conflict = run(&[
+        "parse",
+        "x",
+        "--extension-pack",
+        conflicting.to_str().unwrap(),
+    ]);
+    assert_eq!(conflict.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&conflict.stderr);
+    assert!(
+        stderr.contains("extension pack failed") && stderr.contains("duplicate extension pack id"),
+        "stderr: {stderr}"
+    );
+}

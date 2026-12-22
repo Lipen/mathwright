@@ -16,7 +16,7 @@ Extensions are not a list of extra TeX commands bolted onto the parser.
 They are a small contract that separates what a formula means, which syntax spells it and how a host can package that knowledge.
 
 <div class="mw-ext-callout">
-  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. The <code>mathwright-extension-pack/1</code> format has a published JSON Schema, nested template calls share an expansion budget and preserve source spans, and Typst math uses the shared <code>binom</code> lowering. The Rust <code>Engine</code> accepts validated in-memory packs through <code>register_extension_pack</code> and <code>set_extension_packs</code>, while host bindings, a native plugin SDK and dynamic ABI do not expose packs yet.</p>
+  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. The <code>mathwright-extension-pack/1</code> format has a published JSON Schema, nested template calls share an expansion budget and preserve source spans, and Typst math uses the shared <code>binom</code> lowering. The Rust <code>Engine</code> accepts validated in-memory packs through <code>register_extension_pack</code> and <code>set_extension_packs</code>, and the CLI loads JSON packs through repeatable <code>--extension-pack</code> flags, while the other host bindings, a native plugin SDK and dynamic ABI do not expose packs yet.</p>
 </div>
 
 Mathwright is not a LaTeX parity project.

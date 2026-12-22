@@ -9,10 +9,10 @@ use std::sync::Arc;
 
 use clap::{Args, Parser, Subcommand};
 use mathwright::{
-    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, GlyphChoice, InputFormat,
-    InspectionFilter, LayoutOptions, Limits, MathConstant, MathFontProvider, MathStyle,
-    MathwrightError, ParseOptions, RenderOptions, SvgBackend, SvgOptions, filter_inspection,
-    render_scene, scale_measurements, verify_bytes,
+    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, ExtensionPack, GlyphChoice,
+    InputFormat, InspectionFilter, LayoutOptions, Limits, MathConstant, MathFontProvider,
+    MathStyle, MathwrightError, ParseOptions, RenderOptions, SvgBackend, SvgOptions,
+    filter_inspection, render_scene, scale_measurements, verify_bytes,
 };
 use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
@@ -257,6 +257,13 @@ struct CapabilitiesArgs {
     limits: LimitArgs,
 }
 
+#[derive(Args, Debug, Clone, Default)]
+struct ExtensionPackArgs {
+    /// Path to a mathwright-extension-pack/1 JSON file; repeat for multiple packs.
+    #[arg(long = "extension-pack", value_name = "PATH")]
+    extension_packs: Vec<PathBuf>,
+}
+
 #[derive(Parser, Debug)]
 struct ParseArgs {
     /// Input source in the selected format.
@@ -275,6 +282,8 @@ struct ParseArgs {
     json: bool,
     #[command(flatten)]
     limits: LimitArgs,
+    #[command(flatten)]
+    extensions: ExtensionPackArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -292,6 +301,8 @@ struct ValidateArgs {
     json: bool,
     #[command(flatten)]
     limits: LimitArgs,
+    #[command(flatten)]
+    extensions: ExtensionPackArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -327,6 +338,8 @@ struct InspectArgs {
     json: bool,
     #[command(flatten)]
     limits: LimitArgs,
+    #[command(flatten)]
+    extensions: ExtensionPackArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -353,6 +366,8 @@ struct MeasureArgs {
     json: bool,
     #[command(flatten)]
     limits: LimitArgs,
+    #[command(flatten)]
+    extensions: ExtensionPackArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -385,6 +400,8 @@ struct HashArgs {
     json: bool,
     #[command(flatten)]
     limits: LimitArgs,
+    #[command(flatten)]
+    extensions: ExtensionPackArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -417,6 +434,8 @@ struct VerifyArgs {
     json: bool,
     #[command(flatten)]
     limits: LimitArgs,
+    #[command(flatten)]
+    extensions: ExtensionPackArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -467,6 +486,8 @@ struct RenderArgs {
     json: bool,
     #[command(flatten)]
     limits: LimitArgs,
+    #[command(flatten)]
+    extensions: ExtensionPackArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -576,6 +597,48 @@ fn empty_engine_with_limits(limits: &LimitArgs) -> Result<Engine, String> {
     let mut active = engine.limits().clone();
     limits.apply(&mut active)?;
     engine.set_limits(active);
+    Ok(engine)
+}
+
+fn apply_extension_packs(engine: &mut Engine, packs: &ExtensionPackArgs) -> Result<(), String> {
+    if packs.extension_packs.is_empty() {
+        return Ok(());
+    }
+    let mut parsed = Vec::with_capacity(packs.extension_packs.len());
+    for path in &packs.extension_packs {
+        let text = std::fs::read_to_string(path)
+            .map_err(|error| format!("cannot read extension pack {}: {error}", path.display()))?;
+        let pack = ExtensionPack::from_json(&text).map_err(|error| {
+            format!(
+                "invalid extension pack {}: {}",
+                path.display(),
+                error.message()
+            )
+        })?;
+        parsed.push(pack);
+    }
+    engine
+        .set_extension_packs(parsed)
+        .map_err(|error| format!("extension pack failed: {}", error.message()))?;
+    Ok(())
+}
+
+fn build_engine_with_packs(
+    font: &Option<PathBuf>,
+    limits: &LimitArgs,
+    packs: &ExtensionPackArgs,
+) -> Result<Engine, String> {
+    let mut engine = build_engine_with_limits(font, limits)?;
+    apply_extension_packs(&mut engine, packs)?;
+    Ok(engine)
+}
+
+fn empty_engine_with_packs(
+    limits: &LimitArgs,
+    packs: &ExtensionPackArgs,
+) -> Result<Engine, String> {
+    let mut engine = empty_engine_with_limits(limits)?;
+    apply_extension_packs(&mut engine, packs)?;
     Ok(engine)
 }
 
@@ -800,7 +863,7 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
 }
 
 fn run_parse(args: ParseArgs) -> ExitCode {
-    let engine = match empty_engine_with_limits(&args.limits) {
+    let engine = match empty_engine_with_packs(&args.limits, &args.extensions) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -844,7 +907,7 @@ fn run_parse(args: ParseArgs) -> ExitCode {
 }
 
 fn run_validate(args: ValidateArgs) -> ExitCode {
-    let engine = match empty_engine_with_limits(&args.limits) {
+    let engine = match empty_engine_with_packs(&args.limits, &args.extensions) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -897,7 +960,7 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
 }
 
 fn run_inspect(args: InspectArgs) -> ExitCode {
-    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -946,7 +1009,7 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
 }
 
 fn run_measure(args: MeasureArgs) -> ExitCode {
-    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -1004,7 +1067,7 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
 }
 
 fn run_hash(args: HashArgs) -> ExitCode {
-    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -1071,7 +1134,7 @@ fn run_hash(args: HashArgs) -> ExitCode {
 }
 
 fn run_verify(args: VerifyArgs) -> ExitCode {
-    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -1248,7 +1311,7 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
 }
 
 fn run_render(args: RenderArgs) -> ExitCode {
-    let engine = match build_engine_with_limits(&args.font, &args.limits) {
+    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");

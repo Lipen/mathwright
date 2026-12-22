@@ -16,7 +16,7 @@ import ExtensionPlayground from "../../../../../components/docs/ExtensionPlaygro
 Это небольшой контракт, который разделяет смысл формулы, синтаксис её записи и способ упаковать эти знания для хоста.
 
 <div class="mw-ext-callout">
-  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию, и TeX находит эти команды через внутренний прототип registry. У формата <code>mathwright-extension-pack/1</code> есть опубликованная JSON Schema, вложенные вызовы шаблонов используют явный бюджет раскрытия и сохраняют source spans, а Typst math применяет общий lowering для <code>binom</code>. Rust <code>Engine</code> принимает проверенные in-memory packs через <code>register_extension_pack</code> и <code>set_extension_packs</code>, но host bindings, SDK нативных плагинов и dynamic ABI пока не открывают packs.</p>
+  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию, и TeX находит эти команды через внутренний прототип registry. У формата <code>mathwright-extension-pack/1</code> есть опубликованная JSON Schema, вложенные вызовы шаблонов используют явный бюджет раскрытия и сохраняют source spans, а Typst math применяет общий lowering для <code>binom</code>. Rust <code>Engine</code> принимает проверенные in-memory packs через <code>register_extension_pack</code> и <code>set_extension_packs</code>, а CLI загружает JSON packs через повторяемый флаг <code>--extension-pack</code>, тогда как остальные host bindings, SDK нативных плагинов и dynamic ABI пока не открывают packs.</p>
 </div>
 
 Mathwright не ставит целью parity с LaTeX.

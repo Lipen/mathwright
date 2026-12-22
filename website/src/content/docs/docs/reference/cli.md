@@ -33,6 +33,13 @@ Resource limit flags only tighten defaults and appear in every engine command ta
 Input commands accept either a positional input or `--input-file`, not both.
 The input is read as bytes, so non-UTF-8 input fails with a structured diagnostic.
 
+## Extension packs
+
+`parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept repeatable `--extension-pack <FILE>` options.
+Each file is parsed as a `mathwright-extension-pack/1` JSON document on the host boundary and passed to `Engine::set_extension_packs`, so the core never reads files.
+Unknown formats, invalid packs, conflicts with built-in packs and dependency errors exit with code 2.
+The CLI uses the same deterministic registry and cache fingerprint contract as the Rust `Engine`.
+
 ## Limit flags
 
 | Flag | Field |
