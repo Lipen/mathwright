@@ -2,6 +2,7 @@
 
 use mathwright_font::{MathStyle, TextStyle};
 use mathwright_ir::StrikeKind;
+use mathwright_model::BlockId;
 use mathwright_scene::Color;
 
 /// TeX atom spacing class.
@@ -488,6 +489,13 @@ pub enum Expr {
         /// Body expression.
         body: Box<Expr>,
     },
+    /// Internal block-owner marker used by layout when building Scene bindings.
+    BlockTag {
+        /// Owning model block identifier.
+        block_id: BlockId,
+        /// Tagged expression.
+        body: Box<Expr>,
+    },
 }
 
 impl Expr {
@@ -524,6 +532,15 @@ impl Expr {
             Expr::Color { body, .. } => body.class(),
             Expr::Class { class, .. } => *class,
             Expr::Attach { base, .. } => base.class(),
+            Expr::BlockTag { body, .. } => body.class(),
+        }
+    }
+
+    /// Returns the first expression inside any internal block tag.
+    pub fn untag(&self) -> &Expr {
+        match self {
+            Expr::BlockTag { body, .. } => body.untag(),
+            other => other,
         }
     }
 
@@ -543,12 +560,16 @@ impl Expr {
             Expr::Scale { body, .. } => body.default_limits(),
             Expr::Attach { base, .. } => base.default_limits(),
             Expr::Class { body, .. } => body.default_limits(),
+            Expr::BlockTag { body, .. } => body.default_limits(),
             _ => false,
         }
     }
 
     /// Returns `true` when the expression is an explicit space atom.
     pub fn is_space(&self) -> bool {
-        matches!(self, Expr::Space { .. })
+        match self {
+            Expr::BlockTag { body, .. } => body.is_space(),
+            _ => matches!(self, Expr::Space { .. }),
+        }
     }
 }

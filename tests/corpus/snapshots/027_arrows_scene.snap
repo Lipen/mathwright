@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 15.017888888888894,
   "ascent": 0.52,
   "descent": 0.205,
@@ -167,6 +167,113 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "x \\to y \\leftarrow z \\leftrightarrow w \\Rightarrow p \\Leftarrow q \\Leftrightarrow r \\mapsto s"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "→"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "y"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "←"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "z"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "↔"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "w"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "⇒"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "p"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "⇐"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "q"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "⇔"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "r"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "↦"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "s"
     }
   ]
 }

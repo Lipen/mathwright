@@ -4,8 +4,8 @@
 
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, GridKind, IrColor, IrNode,
-    LimitsPlacement, MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, SourceMapEntry,
-    SourceSpan, TextStyle,
+    LimitsPlacement, MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, SourceSpan,
+    TextStyle,
 };
 use serde_json::{Value, json};
 
@@ -336,11 +336,7 @@ impl TypstMathFrontend {
         let mut document = MathIrDocument::new(expression)
             .with_input_format(InputFormat::TypstMath.as_str())
             .with_display(display);
-        document.source_map.push(SourceMapEntry {
-            node_id: document.expression.id,
-            span: full_span,
-            input_format: Some(InputFormat::TypstMath.as_str().to_string()),
-        });
+        crate::contract::populate_source_map(&mut document, InputFormat::TypstMath);
         validate_ir_limits(&document, limits)
             .map_err(|error| error.with_format(InputFormat::TypstMath))?;
         document.validate().map_err(|error| {

@@ -3,6 +3,24 @@
 use std::fmt;
 
 use mathwright_ir::{Diagnostic, DiagnosticSeverity, DiagnosticStage, SourceMapEntry, SourceSpan};
+
+pub(crate) fn populate_source_map(
+    document: &mut mathwright_ir::MathIrDocument,
+    format: InputFormat,
+) {
+    let mut entries = Vec::new();
+    let format_name = format.as_str().to_string();
+    document.expression.visit(&mut |node| {
+        if let Some(span) = node.span {
+            entries.push(SourceMapEntry {
+                node_id: node.id,
+                span,
+                input_format: Some(format_name.clone()),
+            });
+        }
+    });
+    document.source_map = entries;
+}
 use serde::{Deserialize, Serialize};
 
 use crate::error::InputError;

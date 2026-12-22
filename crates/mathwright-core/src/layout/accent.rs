@@ -1,9 +1,10 @@
 //! Accent, overline, underline and over/underbrace layout.
 
 use mathwright_font::{GlyphRef, MathwrightError};
+use mathwright_model::BindingOrigin;
 use mathwright_scene::{Color, PathCmd, RuleItem, SceneItem};
 
-use super::{BuildCtx, Layout, line_stroke, stroke_item};
+use super::{BuildCtx, Layout, append_box, line_stroke, push_owned_item, stroke_item};
 use crate::ir::{AccentKind, Expr};
 
 impl Layout<'_> {
@@ -74,8 +75,25 @@ impl Layout<'_> {
             .max(accent_x + accent_ink_right);
         let offset = -min_x;
         let width = max_x - min_x;
-        let mut items = super::shifted(base, offset, 0.0);
-        items.extend(super::shifted(&accent, offset + accent_x, dy));
+        let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            base,
+            offset,
+            0.0,
+        );
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            &accent,
+            offset + accent_x,
+            dy,
+        );
         Some(super::Box {
             width,
             advance: Some(width),
@@ -88,6 +106,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         })
     }
 
@@ -101,6 +121,8 @@ impl Layout<'_> {
         let thickness = 0.06 * size;
         let gap = 0.08 * size;
         let mut items = base.items.clone();
+        let text_runs = base.text_runs.clone();
+        let mut item_bindings = base.item_bindings.clone();
         let mut ascent = base.ascent;
         let mut descent = base.descent;
         let mid = base.width / 2.0;
@@ -130,24 +152,46 @@ impl Layout<'_> {
                 }
                 match *character {
                     '\u{0303}' => {
-                        self.wave_path(&mut items, base, top, size, thickness, ctx);
+                        self.wave_path(
+                            &mut items,
+                            &mut item_bindings,
+                            base,
+                            top,
+                            size,
+                            thickness,
+                            ctx,
+                        );
                         ascent = ascent.max(top + 0.1 * size);
                     }
                     '\u{20D7}' => {
-                        self.vec_path(&mut items, base, top, size, thickness, ctx);
+                        self.vec_path(
+                            &mut items,
+                            &mut item_bindings,
+                            base,
+                            top,
+                            size,
+                            thickness,
+                            ctx,
+                        );
                         ascent = ascent.max(top + 0.12 * size);
                     }
                     _ => {
                         let half = (0.1 * size).max((0.26 * size).min(base.width * 0.32));
-                        items.push(stroke_item(
-                            vec![
-                                PathCmd::M(mid - half, top),
-                                PathCmd::L(mid, top + 0.16 * size),
-                                PathCmd::L(mid + half, top),
-                            ],
-                            thickness,
-                            ctx.color,
-                        ));
+                        push_owned_item(
+                            &mut items,
+                            &mut item_bindings,
+                            stroke_item(
+                                vec![
+                                    PathCmd::M(mid - half, top),
+                                    PathCmd::L(mid, top + 0.16 * size),
+                                    PathCmd::L(mid + half, top),
+                                ],
+                                thickness,
+                                ctx.color,
+                            ),
+                            ctx,
+                            BindingOrigin::Generated,
+                        );
                         ascent = ascent.max(top + 0.18 * size);
                     }
                 }
@@ -172,24 +216,38 @@ impl Layout<'_> {
                 }
                 match *character {
                     '\u{0303}' => {
-                        self.wave_path(&mut items, base, top, size, thickness, ctx);
+                        self.wave_path(
+                            &mut items,
+                            &mut item_bindings,
+                            base,
+                            top,
+                            size,
+                            thickness,
+                            ctx,
+                        );
                         ascent = ascent.max(top + 0.1 * size);
                     }
                     '\u{2192}' | '\u{2190}' | '\u{2194}' => {
-                        self.arrow_path(&mut items, base, top, *character, ctx);
+                        self.arrow_path(&mut items, &mut item_bindings, base, top, *character, ctx);
                         ascent = ascent.max(top + 0.12 * size);
                     }
                     _ => {
                         let half = (0.14 * size).max(base.width * 0.44);
-                        items.push(stroke_item(
-                            vec![
-                                PathCmd::M(mid - half, top),
-                                PathCmd::L(mid, top + 0.16 * size),
-                                PathCmd::L(mid + half, top),
-                            ],
-                            thickness,
-                            ctx.color,
-                        ));
+                        push_owned_item(
+                            &mut items,
+                            &mut item_bindings,
+                            stroke_item(
+                                vec![
+                                    PathCmd::M(mid - half, top),
+                                    PathCmd::L(mid, top + 0.16 * size),
+                                    PathCmd::L(mid + half, top),
+                                ],
+                                thickness,
+                                ctx.color,
+                            ),
+                            ctx,
+                            BindingOrigin::Generated,
+                        );
                         ascent = ascent.max(top + 0.18 * size);
                     }
                 }
@@ -223,50 +281,80 @@ impl Layout<'_> {
             AccentKind::Overline => {
                 let x0 = 0.0;
                 let width = base.width;
-                items.push(SceneItem::Rule(RuleItem {
-                    x: x0,
-                    y_top: top + thickness / 2.0,
-                    width,
-                    thickness,
-                    color: ctx.color,
-                }));
+                push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    SceneItem::Rule(RuleItem {
+                        x: x0,
+                        y_top: top + thickness / 2.0,
+                        width,
+                        thickness,
+                        color: ctx.color,
+                    }),
+                    ctx,
+                    BindingOrigin::Generated,
+                );
                 ascent = ascent.max(top + thickness / 2.0);
             }
             AccentKind::Bar => {
                 let width = base.width.min(0.52 * size);
                 let x0 = (base.width - width) / 2.0;
-                items.push(SceneItem::Rule(RuleItem {
-                    x: x0,
-                    y_top: top + thickness / 2.0,
-                    width,
-                    thickness,
-                    color: ctx.color,
-                }));
+                push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    SceneItem::Rule(RuleItem {
+                        x: x0,
+                        y_top: top + thickness / 2.0,
+                        width,
+                        thickness,
+                        color: ctx.color,
+                    }),
+                    ctx,
+                    BindingOrigin::Generated,
+                );
                 ascent = ascent.max(top + thickness / 2.0);
             }
             AccentKind::Underline => {
                 let bottom = -(base.descent + gap);
-                items.push(SceneItem::Rule(RuleItem {
-                    x: 0.0,
-                    y_top: bottom + thickness / 2.0,
-                    width: base.width,
-                    thickness,
-                    color: ctx.color,
-                }));
+                push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    SceneItem::Rule(RuleItem {
+                        x: 0.0,
+                        y_top: bottom + thickness / 2.0,
+                        width: base.width,
+                        thickness,
+                        color: ctx.color,
+                    }),
+                    ctx,
+                    BindingOrigin::Generated,
+                );
                 descent = descent.max(-bottom + thickness / 2.0);
             }
             AccentKind::Vec => {
                 let half = (0.08 * size).max((0.16 * size).min(base.width * 0.18));
-                items.push(line_stroke(0.0, base.width, top, thickness, ctx.color));
-                items.push(stroke_item(
-                    vec![
-                        PathCmd::M(base.width - half, top + half * 0.7),
-                        PathCmd::L(base.width, top),
-                        PathCmd::L(base.width - half, top - half * 0.7),
-                    ],
-                    thickness,
-                    ctx.color,
-                ));
+                push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    line_stroke(0.0, base.width, top, thickness, ctx.color),
+                    ctx,
+                    BindingOrigin::Generated,
+                );
+                push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    stroke_item(
+                        vec![
+                            PathCmd::M(base.width - half, top + half * 0.7),
+                            PathCmd::L(base.width, top),
+                            PathCmd::L(base.width - half, top - half * 0.7),
+                        ],
+                        thickness,
+                        ctx.color,
+                    ),
+                    ctx,
+                    BindingOrigin::Generated,
+                );
                 ascent = ascent.max(top + half * 0.8);
             }
             AccentKind::Dot { count } => {
@@ -280,17 +368,23 @@ impl Layout<'_> {
                     _ => vec![mid - d, mid, mid + d],
                 };
                 for cx in centers {
-                    items.push(SceneItem::Path(mathwright_scene::PathItem {
-                        cmds: vec![
-                            PathCmd::M(cx, cy + radius),
-                            PathCmd::L(cx + radius, cy),
-                            PathCmd::L(cx, cy - radius),
-                            PathCmd::L(cx - radius, cy),
-                            PathCmd::Z,
-                        ],
-                        fill: Some(ctx.color.unwrap_or(Color::BLACK)),
-                        stroke: None,
-                    }));
+                    push_owned_item(
+                        &mut items,
+                        &mut item_bindings,
+                        SceneItem::Path(mathwright_scene::PathItem {
+                            cmds: vec![
+                                PathCmd::M(cx, cy + radius),
+                                PathCmd::L(cx + radius, cy),
+                                PathCmd::L(cx, cy - radius),
+                                PathCmd::L(cx - radius, cy),
+                                PathCmd::Z,
+                            ],
+                            fill: Some(ctx.color.unwrap_or(Color::BLACK)),
+                            stroke: None,
+                        }),
+                        ctx,
+                        BindingOrigin::Generated,
+                    );
                 }
                 ascent = ascent.max(cy + radius);
             }
@@ -307,6 +401,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         })
     }
 
@@ -325,8 +421,25 @@ impl Layout<'_> {
         let ink_top = accent.ink_top.unwrap_or(accent.ascent);
         let dy = -(base.descent + gap) - ink_top;
         let accent_x = (base.width - accent.width) / 2.0;
-        let mut items = super::shifted(base, 0.0, 0.0);
-        items.extend(super::shifted(&accent, accent_x, dy));
+        let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            base,
+            0.0,
+            0.0,
+        );
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            &accent,
+            accent_x,
+            dy,
+        );
         Some(super::Box {
             width: base.width.max(accent_x + accent.width),
             advance: base.advance,
@@ -341,12 +454,16 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn wave_path(
         &self,
         items: &mut Vec<SceneItem>,
+        item_bindings: &mut Vec<Option<super::ItemBinding>>,
         base: &super::Box,
         top: f64,
         size: f64,
@@ -360,22 +477,30 @@ impl Layout<'_> {
         let quarter = (x1 - x0) / 4.0;
         let amp = 0.055 * size;
         let wave_y = top + 0.1 * size;
-        items.push(stroke_item(
-            vec![
-                PathCmd::M(x0, wave_y),
-                PathCmd::L(x0 + quarter, wave_y + amp),
-                PathCmd::L(x0 + quarter * 2.0, wave_y),
-                PathCmd::L(x0 + quarter * 3.0, wave_y - amp),
-                PathCmd::L(x1, wave_y),
-            ],
-            thickness,
-            ctx.color,
-        ));
+        push_owned_item(
+            items,
+            item_bindings,
+            stroke_item(
+                vec![
+                    PathCmd::M(x0, wave_y),
+                    PathCmd::L(x0 + quarter, wave_y + amp),
+                    PathCmd::L(x0 + quarter * 2.0, wave_y),
+                    PathCmd::L(x0 + quarter * 3.0, wave_y - amp),
+                    PathCmd::L(x1, wave_y),
+                ],
+                thickness,
+                ctx.color,
+            ),
+            ctx,
+            BindingOrigin::Generated,
+        );
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn vec_path(
         &self,
         items: &mut Vec<SceneItem>,
+        item_bindings: &mut Vec<Option<super::ItemBinding>>,
         base: &super::Box,
         top: f64,
         size: f64,
@@ -383,21 +508,34 @@ impl Layout<'_> {
         ctx: &BuildCtx,
     ) {
         let half = (0.08 * size).max((0.16 * size).min(base.width * 0.18));
-        items.push(line_stroke(0.0, base.width, top, thickness, ctx.color));
-        items.push(stroke_item(
-            vec![
-                PathCmd::M(base.width - half, top + half * 0.7),
-                PathCmd::L(base.width, top),
-                PathCmd::L(base.width - half, top - half * 0.7),
-            ],
-            thickness,
-            ctx.color,
-        ));
+        push_owned_item(
+            items,
+            item_bindings,
+            line_stroke(0.0, base.width, top, thickness, ctx.color),
+            ctx,
+            BindingOrigin::Generated,
+        );
+        push_owned_item(
+            items,
+            item_bindings,
+            stroke_item(
+                vec![
+                    PathCmd::M(base.width - half, top + half * 0.7),
+                    PathCmd::L(base.width, top),
+                    PathCmd::L(base.width - half, top - half * 0.7),
+                ],
+                thickness,
+                ctx.color,
+            ),
+            ctx,
+            BindingOrigin::Generated,
+        );
     }
 
     fn arrow_path(
         &self,
         items: &mut Vec<SceneItem>,
+        item_bindings: &mut Vec<Option<super::ItemBinding>>,
         base: &super::Box,
         top: f64,
         character: char,
@@ -405,29 +543,47 @@ impl Layout<'_> {
     ) {
         let size = ctx.scale;
         let thickness = 0.06 * size;
-        items.push(line_stroke(0.0, base.width, top, thickness, ctx.color));
+        push_owned_item(
+            items,
+            item_bindings,
+            line_stroke(0.0, base.width, top, thickness, ctx.color),
+            ctx,
+            BindingOrigin::Generated,
+        );
         let head = (0.12 * size).max((0.16 * size).min(base.width * 0.14));
         if matches!(character, '\u{2192}' | '\u{2194}') {
-            items.push(stroke_item(
-                vec![
-                    PathCmd::M(base.width - head, top + head * 0.6),
-                    PathCmd::L(base.width, top),
-                    PathCmd::L(base.width - head, top - head * 0.6),
-                ],
-                thickness,
-                ctx.color,
-            ));
+            push_owned_item(
+                items,
+                item_bindings,
+                stroke_item(
+                    vec![
+                        PathCmd::M(base.width - head, top + head * 0.6),
+                        PathCmd::L(base.width, top),
+                        PathCmd::L(base.width - head, top - head * 0.6),
+                    ],
+                    thickness,
+                    ctx.color,
+                ),
+                ctx,
+                BindingOrigin::Generated,
+            );
         }
         if matches!(character, '\u{2190}' | '\u{2194}') {
-            items.push(stroke_item(
-                vec![
-                    PathCmd::M(head, top + head * 0.6),
-                    PathCmd::L(0.0, top),
-                    PathCmd::L(head, top - head * 0.6),
-                ],
-                thickness,
-                ctx.color,
-            ));
+            push_owned_item(
+                items,
+                item_bindings,
+                stroke_item(
+                    vec![
+                        PathCmd::M(head, top + head * 0.6),
+                        PathCmd::L(0.0, top),
+                        PathCmd::L(head, top - head * 0.6),
+                    ],
+                    thickness,
+                    ctx.color,
+                ),
+                ctx,
+                BindingOrigin::Generated,
+            );
         }
     }
 
@@ -465,8 +621,25 @@ impl Layout<'_> {
             } else {
                 -(content.descent + gap) - ink_top
             };
-            let mut items = super::shifted(content, offset + content_x, 0.0);
-            items.extend(super::shifted(&glyph, offset, baseline));
+            let mut items = Vec::new();
+            let mut text_runs = Vec::new();
+            let mut item_bindings = Vec::new();
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                content,
+                offset + content_x,
+                0.0,
+            );
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                &glyph,
+                offset,
+                baseline,
+            );
             return super::Box {
                 width: final_width,
                 advance: Some(final_width),
@@ -487,6 +660,8 @@ impl Layout<'_> {
                 script_reach: None,
                 italic_correction: None,
                 items,
+                text_runs,
+                item_bindings,
             };
         }
         let y_edge = if over {
@@ -525,8 +700,24 @@ impl Layout<'_> {
             PathCmd::L(w * 0.64, y_outer),
             PathCmd::C([w * 0.74, y_outer, w * 0.86, y_outer, w, y_edge]),
         ];
-        let mut items = super::shifted(content, pad, 0.0);
-        items.push(stroke_item(d, 0.06 * size, ctx.color));
+        let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            content,
+            pad,
+            0.0,
+        );
+        push_owned_item(
+            &mut items,
+            &mut item_bindings,
+            stroke_item(d, 0.06 * size, ctx.color),
+            ctx,
+            BindingOrigin::Generated,
+        );
         super::Box {
             width,
             advance: Some(width),
@@ -547,6 +738,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         }
     }
 }

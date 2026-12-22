@@ -953,9 +953,13 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
 fn typst_extended_source_spans_limits_and_ast_json_roundtrip() {
     let input = "accent(x, hat, size: #150%) + attach(y, t: 1, b: 2) + cancel(z, stroke: #ff0000)";
     let parsed = parse(input);
-    assert_eq!(parsed.document.source_map.len(), 1);
-    assert_eq!(parsed.document.source_map[0].span.start, 0);
-    assert_eq!(parsed.document.source_map[0].span.end, input.len());
+    assert!(!parsed.document.source_map.is_empty());
+    assert!(parsed.document.source_map.iter().any(|entry| {
+        entry.node_id == parsed.document.expression.id
+            && entry.span.start == 0
+            && entry.span.end == input.len()
+    }));
+    assert!(parsed.document.source_map.len() > 1);
     let children = root_children(&parsed.document.expression);
     for child in children {
         let span = child.span.expect("new node span");

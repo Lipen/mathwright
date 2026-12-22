@@ -32,6 +32,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs: content.text_runs.clone(),
+            item_bindings: content.item_bindings.clone(),
         })
     }
 

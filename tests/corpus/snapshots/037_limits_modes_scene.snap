@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 15.907977777777772,
   "ascent": 1.9671999999999998,
   "descent": 1.4826,
@@ -277,6 +277,190 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\sum\\limits_{i=1}^{n} x_i \\quad \\sum\\nolimits_{i=1}^{n} x_i \\quad \\int\\limits_0^1 x\\,dx \\quad \\int\\nolimits_0^1 x\\,dx"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "∑"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "i"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "1"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "i"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "∑"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "i"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "1"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "i"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "∫"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "1"
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "0"
+    },
+    {
+      "range": {
+        "start": 17,
+        "end": 18
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 18,
+        "end": 19
+      },
+      "text": "d"
+    },
+    {
+      "range": {
+        "start": 19,
+        "end": 20
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 20,
+        "end": 21
+      },
+      "text": "∫"
+    },
+    {
+      "range": {
+        "start": 21,
+        "end": 22
+      },
+      "text": "1"
+    },
+    {
+      "range": {
+        "start": 22,
+        "end": 23
+      },
+      "text": "0"
+    },
+    {
+      "range": {
+        "start": 23,
+        "end": 24
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 24,
+        "end": 25
+      },
+      "text": "d"
+    },
+    {
+      "range": {
+        "start": 25,
+        "end": 26
+      },
+      "text": "x"
     }
   ]
 }

@@ -691,6 +691,7 @@ fn render_options(
             display,
             px_per_em,
             color,
+            pdf_text: false,
         },
         kinds,
     ))

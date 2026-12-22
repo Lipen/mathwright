@@ -49,11 +49,12 @@ pub use mathwright_input::{
 pub use mathwright_ir::{
     AccentSpec, Alignment, DIAGNOSTIC_SCHEMA_VERSION, DiagnosticSeverity, DiagnosticStage,
     FencedMiddle, GridKind, IrColor, IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION,
-    MathIrDocument, MathRole, MathVariant, NodeKind, Presentation, SourceSpan, StrikeKind,
+    MathIrDocument, MathRole, MathVariant, NodeKind, Presentation, SourceIndex, SourceLocation,
+    SourceSpan, StrikeKind,
 };
 pub use mathwright_model::{
-    BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,
-    FontMetricsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
-    VirtualModel,
+    BindingOrigin, BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION,
+    FontMetricsEntry, FontMetricsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock,
+    ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
 };
 pub use verify::{VerifyReport, verify_bytes};

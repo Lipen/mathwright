@@ -1,9 +1,10 @@
 //! Fraction and binomial layout (`\frac`, `\binom`, `\over`, `\atop`, `\choose`).
 
 use mathwright_font::MathwrightError;
+use mathwright_model::BindingOrigin;
 use mathwright_scene::{RuleItem, SceneItem};
 
-use super::{BuildCtx, Layout, shifted};
+use super::{BuildCtx, Layout, append_box, push_owned_item};
 use crate::ir::{Align, Expr, FracKind};
 
 impl Layout<'_> {
@@ -55,6 +56,7 @@ impl Layout<'_> {
             color: ctx.color,
             style: ctx.style,
             cramped: ctx.cramped,
+            block_id: ctx.block_id,
         };
         let numerator = self.build(num, &child)?;
         let denominator = self.build(den, &child)?;
@@ -132,21 +134,40 @@ impl Layout<'_> {
         let final_width = max_x - min_x;
         let numerator_baseline = bar_y + gap + numerator.descent;
         let denominator_baseline = bar_y - gap - denominator.ascent;
-        let mut items = shifted(numerator, offset + numerator_x, numerator_baseline);
+        let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            numerator,
+            offset + numerator_x,
+            numerator_baseline,
+        );
         if bar {
-            items.push(SceneItem::Rule(RuleItem {
-                x: offset + pad,
-                y_top: bar_y + thickness / 2.0,
-                width: (width - 2.0 * pad).max(0.0),
-                thickness,
-                color: ctx.color,
-            }));
+            push_owned_item(
+                &mut items,
+                &mut item_bindings,
+                SceneItem::Rule(RuleItem {
+                    x: offset + pad,
+                    y_top: bar_y + thickness / 2.0,
+                    width: (width - 2.0 * pad).max(0.0),
+                    thickness,
+                    color: ctx.color,
+                }),
+                ctx,
+                BindingOrigin::Generated,
+            );
         }
-        items.extend(shifted(
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
             denominator,
             offset + denominator_x,
             denominator_baseline,
-        ));
+        );
         let ink_left = (offset + numerator_x + numerator_ink_left)
             .min(offset + denominator_x + denominator_ink_left)
             .min(if bar { offset + pad } else { f64::INFINITY });
@@ -177,6 +198,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         }
     }
 }

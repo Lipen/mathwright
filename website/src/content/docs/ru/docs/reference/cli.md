@@ -121,6 +121,7 @@ mathwright inspect [OPTIONS] [INPUT]
 | `--font <FONT>` | встроенный Latin Modern Math | Шрифт для метрик и покрытия |
 
 `--section` принимает повторяющиеся значения или список через запятую.
+Раздел `model` содержит `scene_bindings`, `scene_group_bindings`, геометрию блоков и исходные spans.
 Метаданные пагинации содержат `offset`, `limit`, `truncated` и необязательный `depth`.
 
 ## `measure`
@@ -150,7 +151,8 @@ mathwright render [OPTIONS] <INPUT>
 | `--color <COLOR>` | значение хоста по умолчанию | Именованный цвет или `#RGB`, `#RRGGBB`, `#RRGGBBAA` |
 | `--svg <SVG>` | нет | Записать самодостаточный файл SVG |
 | `--png <PNG>` | нет | Записать файл PNG RGBA через tiny-skia |
-| `--pdf <PDF>` | нет | Записать векторный PDF-документ только из контуров |
+| `--pdf <PDF>` | нет | Записать векторный PDF-документ (по умолчанию только из контуров) |
+| `--pdf-text` | выкл | Добавить в PDF слой Type3 с ToUnicode и ActualText; требует `--pdf` |
 | `--rgba <RGBA>` | нет | Записать сырые байты прямого RGBA |
 | `--commands <COMMANDS>` | нет | Записать команды отрисовки Canvas и Path2D как JSON |
 | `--mathml <MATHML>` | нет | Записать элемент MathML Core |

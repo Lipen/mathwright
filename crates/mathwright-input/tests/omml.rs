@@ -62,9 +62,16 @@ fn assert_all_spans(input: &str, document: &MathIrDocument) {
         count += 1;
     });
     assert!(count > 0);
-    assert_eq!(document.source_map.len(), 1);
-    assert_eq!(document.source_map[0].node_id, document.expression.id);
-    assert!(document.source_map[0].span.end <= input.len());
+    assert!(!document.source_map.is_empty());
+    document.expression.visit(&mut |node| {
+        let span = node.span.unwrap();
+        assert!(
+            document
+                .source_map
+                .iter()
+                .any(|entry| entry.node_id == node.id && entry.span == span)
+        );
+    });
 }
 
 #[test]

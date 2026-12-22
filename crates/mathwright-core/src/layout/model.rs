@@ -1,15 +1,35 @@
 //! Virtual model construction from canonical Math IR and layout geometry.
 
+use std::collections::BTreeMap;
+
 use mathwright_font::{Diagnostic, FontSet, MathwrightError};
 use mathwright_ir::{IrNode, MathIrDocument, NodeId, NodeKind, SourceSpan};
 use mathwright_model::{
-    BlockId, BlockRole, Geometry, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds, ModelSourceSpan,
-    VirtualModel,
+    BlockId, BlockRole, Geometry, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds, ModelSceneBinding,
+    ModelSceneGroupBinding, ModelSourceSpan, VirtualModel,
 };
 
 use super::{LAYOUT_VERSION, layout_scene};
 use crate::canonical::lower_ir_to_expr;
 use crate::limits::Limits;
+
+pub(crate) fn block_ids_by_node(root: &IrNode) -> BTreeMap<NodeId, BlockId> {
+    let mut map = BTreeMap::new();
+    let mut next = 0;
+    assign_block_ids(root, &mut next, &mut map);
+    map
+}
+
+fn assign_block_ids(node: &IrNode, next: &mut BlockId, map: &mut BTreeMap<NodeId, BlockId>) {
+    let id = *next;
+    *next += 1;
+    map.insert(node.id, id);
+    let mut children = Vec::new();
+    node.visit_children(&mut |child| children.push(child));
+    for child in children {
+        assign_block_ids(child, next, map);
+    }
+}
 
 struct PendingBlock {
     ir_node: NodeId,
@@ -26,6 +46,8 @@ pub(crate) fn build_virtual_model(
     limits: &Limits,
     display: bool,
     diagnostics: &[Diagnostic],
+    scene_bindings: &[ModelSceneBinding],
+    scene_group_bindings: &[ModelSceneGroupBinding],
 ) -> Result<VirtualModel, MathwrightError> {
     let pending = build_pending(&document.expression, fonts, limits, display)?;
     let bounds = ModelBounds {
@@ -46,6 +68,8 @@ pub(crate) fn build_virtual_model(
         source_spans,
         diagnostics: diagnostics.to_vec(),
         layout_fingerprint: format!("layout/{LAYOUT_VERSION}/fonts/{:016x}", fonts.fingerprint()),
+        scene_bindings: scene_bindings.to_vec(),
+        scene_group_bindings: scene_group_bindings.to_vec(),
     };
     model.validate()?;
     Ok(model)

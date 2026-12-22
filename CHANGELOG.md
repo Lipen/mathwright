@@ -9,6 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added `ModelSceneBinding`, `ModelSceneGroupBinding` and `BindingOrigin` to `VirtualModel` with deterministic layout-written `scene_bindings` and `scene_group_bindings` covering Scene items and groups, plus `SourceIndex` and `SourceLocation` in `mathwright-ir` for one-based UTF-8 line and column lookup.
+- Extended source-map population across all input frontends and improved TeX parser spans for atoms, arguments, groups and rows; `VirtualModel.validate` checks binding ranges, ordering, group uniqueness and block references while legacy `math-model/1` JSON without bindings still loads.
+- Added opt-in PDF text mode (`PdfTextMode::Text`, `PdfOptions::text` and CLI `--pdf-text`) that emits Type3 fonts, ToUnicode from `Scene.text_runs`, font reverse-map fallback and root TeX ActualText while keeping path-only PDF bytes unchanged by default.
+- Added Scene v3 `text_runs` with layout-authored Unicode text for symbols, styled variants, stretchy delimiters, radicals, accents and shaped `\text{}` clusters, plus `Scene::validate` range and ordering checks.
+- Added `FontSet::unicode_for_glyph` reverse cmap and deterministic glyph-name fallback for PDF text extraction.
+
 - Added static compile-time plugin contracts: `FrontendId`, `NamedFrontend`, `Engine::register_frontend`, `parse_with_frontend`, `layout_with_frontend` and custom frontend capability reporting without changing `InputFormat`, plus a `RenderBackend` conformance test.
 - Added bounded TeX preamble macros through `Engine::compile_preamble`, `Engine::set_preamble` and explicit preamble variants of `parse`, `layout`, `inspect` and `measure`, supporting `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*` with expansion limits and source-span mapping.
 - Added `--preamble <FILE>` to the CLI input commands, loading and compiling the preamble at the host boundary while the core never reads files.
@@ -18,6 +24,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added syntax highlighting for all six input formats to the Playground source editor through a synchronized overlay and extended token colors to every format in the Examples dialog.
 
 ### Changed
+
+- Scene schema version 3 is a deliberate 0.x breaking change: `Scene` now carries `text_runs`, `LAYOUT_VERSION` is 7, and v1/v2 Scene payloads are rejected without converters; paint geometry and path-only backend output remain unchanged.
+- `ShapedGlyph.cluster` is now consistently a UTF-8 byte offset, including fallback shaping.
 
 - Refactored every host binding toward native platform APIs: Node.js, WASM and OpenHarmony return typed result objects and accept `{ display, format, color }` render options, with TypeScript declarations for capabilities, diagnostics, Math IR, measurements, validation and draw commands.
 - Refactored the Swift package to decode JSON results into `Capabilities`, `ParseResult`, `Inspection`, `Measurements`, `ValidationReport` and `DrawCommands` values while keeping schema-driven payloads in `JSONValue`.
@@ -41,11 +50,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added `ModelSceneBinding`, `ModelSceneGroupBinding` and `BindingOrigin` to `VirtualModel` with deterministic layout-written `scene_bindings` and `scene_group_bindings` covering Scene items and groups, plus `SourceIndex` and `SourceLocation` in `mathwright-ir` for one-based UTF-8 line and column lookup.
+- Extended source-map population across all input frontends and improved TeX parser spans for atoms, arguments, groups and rows; `VirtualModel.validate` checks binding ranges, ordering, group uniqueness and block references while legacy `math-model/1` JSON without bindings still loads.
 - The default TeX profile now includes selected `amsmath` and `mathtools` extensions: relation symbols `\coloneqq`, `\eqqcolon`, `\dblcolon` and `\vcentcolon`, zero-width laps `\mathclap`, `\mathllap` and `\mathrlap`, and annotated stretchy arrows `\xrightarrow`, `\xleftarrow` and `\xleftrightarrow`.
 - Added `TexExtensions` profiles with `DEFAULT`, `STRICT` and `ALL`, extension-aware `TexFrontend::parse_text_with_extensions`, IR, MathML and AST JSON support for lap and stretchy arrow nodes, and bumped the TeX subset version to `tex-math-subset/2`.
 - Added a comparison guide covering MathJax, KaTeX, Typst, LaTeX, MathML Core and MathLive, with a compact comparison table in README EN/RU.
 
 ### Changed
+
+- Scene schema version 3 is a deliberate 0.x breaking change: `Scene` now carries `text_runs`, `LAYOUT_VERSION` is 7, and v1/v2 Scene payloads are rejected without converters; paint geometry and path-only backend output remain unchanged.
+- `ShapedGlyph.cluster` is now consistently a UTF-8 byte offset, including fallback shaping.
 
 - Landing pipeline detail diagrams now show the full process at once without looping internal animations, and the quick-start code block no longer shows a blinking cursor.
 - Landing page `Runs everywhere` now uses a balanced four-column icon card grid with icon-led names, category subtitles, a group legend and per-group accent tones instead of uneven platform columns.
@@ -68,6 +82,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added `ModelSceneBinding`, `ModelSceneGroupBinding` and `BindingOrigin` to `VirtualModel` with deterministic layout-written `scene_bindings` and `scene_group_bindings` covering Scene items and groups, plus `SourceIndex` and `SourceLocation` in `mathwright-ir` for one-based UTF-8 line and column lookup.
+- Extended source-map population across all input frontends and improved TeX parser spans for atoms, arguments, groups and rows; `VirtualModel.validate` checks binding ranges, ordering, group uniqueness and block references while legacy `math-model/1` JSON without bindings still loads.
 - `OmmlFrontend` with format id `omml` and subset version `omml-subset/1`, covering standalone `oMath` and `oMathPara` XML fragments, namespace normalization, runs, fractions, scripts, radicals, delimiters, n-ary operators, functions, limits, accents, bars, boxes, phantoms, matrices, equation arrays, source spans, explicit `omml_*` diagnostics and `dropped_visual_property`, `approximated_style` and `dropped_document_hint` losses.
 - `InputFormat::Omml` with aliases `omml`, `omml-xml` and `ooxml-math`, unambiguous root and namespace auto-detection, capabilities reporting and integration across CLI, WASM, Node.js, FFI, JVM, OpenHarmony, agent and MCP hosts.
 - OMML conformance, error, loss, source-map, limit and property tests, the `fuzz_parse_omml` fuzz target, the OMML map-or-reject and loss matrix documentation in English and Russian and OMML samples in the browser Playground.
@@ -98,6 +114,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Semantic oracle fixtures, combinatorial frontend/limits matrices, property-based input and roundtrip tests, cross-backend agreement tests, new AST JSON layout and MathML roundtrip fuzz targets with committed seeds, `cargo-mutants` configuration and runner scripts, Stateright lifecycle/cache model checking, Kani bounded proofs, Miri contract checks, static layout determinism and unsafe-boundary guards, and a scheduled nightly verification workflow.
 
 ### Changed
+
+- Scene schema version 3 is a deliberate 0.x breaking change: `Scene` now carries `text_runs`, `LAYOUT_VERSION` is 7, and v1/v2 Scene payloads are rejected without converters; paint geometry and path-only backend output remain unchanged.
+- `ShapedGlyph.cluster` is now consistently a UTF-8 byte offset, including fallback shaping.
 
 - C ABI capabilities now report host `c-abi` with truthful outputs `svg`, `rgba`, `canvas-commands` and `scene` plus font, layout, scene and cache operations, while the Android JNI host reports host `android-jni` with the same schema and an empty deviations list.
 - Layout version 5 adds frame backgrounds, middle delimiters, fraction alignment, bold italic style and stroke-safe cancel bounds, and TeX `\fbox`, `\colorbox`, `\bcancel`, `\xcancel`, `\middle`, `\boldsymbol`, `\cfrac`, `\genfrac`, `\lang` and `\rang` are now supported.
@@ -136,6 +155,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added `ModelSceneBinding`, `ModelSceneGroupBinding` and `BindingOrigin` to `VirtualModel` with deterministic layout-written `scene_bindings` and `scene_group_bindings` covering Scene items and groups, plus `SourceIndex` and `SourceLocation` in `mathwright-ir` for one-based UTF-8 line and column lookup.
+- Extended source-map population across all input frontends and improved TeX parser spans for atoms, arguments, groups and rows; `VirtualModel.validate` checks binding ranges, ordering, group uniqueness and block references while legacy `math-model/1` JSON without bindings still loads.
 - `Capabilities` and `ValidationReport` contract with versioned schemas, input capabilities, outputs, operations, active limits, thread model and explicit platform deviations.
 - Agent-first CLI commands `version`, `parse`, `validate`, `inspect`, `measure`, `verify` and `hash`, plus JSON envelopes, artifact SHA-256 metadata, filtered inspection and shared limit flags.
 - `mathwright-agent` crate with `agent-response/1` envelopes, artifacts, engine identity and shared render operations, independent of render backends for non-render use.
@@ -185,6 +206,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Scene schema version 3 is a deliberate 0.x breaking change: `Scene` now carries `text_runs`, `LAYOUT_VERSION` is 7, and v1/v2 Scene payloads are rejected without converters; paint geometry and path-only backend output remain unchanged.
+- `ShapedGlyph.cluster` is now consistently a UTF-8 byte offset, including fallback shaping.
+
 - Refreshed direct Rust dependencies to `napi 3.17.0`, `napi-derive 3.8.0`, `napi-build 2.7.0`, `sha2 0.11.3` and `smallvec 1.16.7` within the Rust 1.88 MSRV.
 - Scene format version 2 makes `Stroke.color` optional so stroked paths inherit the host default or `currentColor` instead of hardcoding black.
 - Layout version 2 reflects the Scene stroke color change, and v1 postcard payloads are upgraded on decode.
@@ -210,6 +234,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added `ModelSceneBinding`, `ModelSceneGroupBinding` and `BindingOrigin` to `VirtualModel` with deterministic layout-written `scene_bindings` and `scene_group_bindings` covering Scene items and groups, plus `SourceIndex` and `SourceLocation` in `mathwright-ir` for one-based UTF-8 line and column lookup.
+- Extended source-map population across all input frontends and improved TeX parser spans for atoms, arguments, groups and rows; `VirtualModel.validate` checks binding ranges, ordering, group uniqueness and block references while legacy `math-model/1` JSON without bindings still loads.
 - Cargo workspace skeleton with thirteen crates: core, font, scene, render, pdf, svg, raster, ffi, ohos, wasm, cli, fontgen, viewer and the `mathwright` facade.
 - Workspace-wide dependency pins for read-fonts, skrifa, harfrust, postcard, tiny-skia and cbindgen.
 - Workspace MSRV 1.88, edition 2024 and clippy lints denying `unwrap_used` and `expect_used` in libraries.
@@ -267,6 +293,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Tag-triggered crates.io release workflow validating the version tag and publishing the workspace with `CARGO_REGISTRY_TOKEN`, a resumable dependency-ordered publish script, plus the `just bump` and `just release --yes` recipes.
 
 ### Changed
+
+- Scene schema version 3 is a deliberate 0.x breaking change: `Scene` now carries `text_runs`, `LAYOUT_VERSION` is 7, and v1/v2 Scene payloads are rejected without converters; paint geometry and path-only backend output remain unchanged.
+- `ShapedGlyph.cluster` is now consistently a UTF-8 byte offset, including fallback shaping.
 
 - CI runs on master pushes, pull requests and manual dispatches with per-ref concurrency, while Pages deploys only from the master ref.
 - Exported JavaScript and ArkTS identifiers now use the canonical Mathwright capitalization: `MathwrightEngine`, `MathwrightError` and `parseMathwrightError`.

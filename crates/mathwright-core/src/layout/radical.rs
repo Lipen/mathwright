@@ -1,9 +1,10 @@
 //! Radical layout (`\sqrt`, `\sqrt[n]`).
 
 use mathwright_font::{MathConstant, MathwrightError};
+use mathwright_model::BindingOrigin;
 use mathwright_scene::{RuleItem, SceneItem};
 
-use super::{BuildCtx, Layout};
+use super::{BuildCtx, Layout, append_box, push_owned_item};
 use crate::ir::Expr;
 
 impl Layout<'_> {
@@ -84,23 +85,52 @@ impl Layout<'_> {
             .clamp(0.0, 100.0)
             / 100.0;
         let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
         let mut ascent = base_ascent;
         let mut descent = base_descent;
         if let Some(index) = index {
             let baseline = raise * (base_ascent - base_descent);
             ascent = ascent.max(baseline + index.ascent);
             descent = descent.max(index.descent - baseline);
-            items.extend(super::shifted(index, 0.0, baseline));
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                index,
+                0.0,
+                baseline,
+            );
         }
-        items.extend(super::shifted(&sign_box, start_x, sign_shift));
-        items.push(SceneItem::Rule(RuleItem {
-            x: bar_start,
-            y_top: bar_top,
-            width: bar_width,
-            thickness: rule,
-            color: ctx.color,
-        }));
-        items.extend(super::shifted(content, content_x, 0.0));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            &sign_box,
+            start_x,
+            sign_shift,
+        );
+        push_owned_item(
+            &mut items,
+            &mut item_bindings,
+            SceneItem::Rule(RuleItem {
+                x: bar_start,
+                y_top: bar_top,
+                width: bar_width,
+                thickness: rule,
+                color: ctx.color,
+            }),
+            ctx,
+            BindingOrigin::Generated,
+        );
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            content,
+            content_x,
+            0.0,
+        );
         let width = bar_end
             .max(content_x + content.width)
             .max(content_x + content_ink_right)
@@ -124,6 +154,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         })
     }
 }

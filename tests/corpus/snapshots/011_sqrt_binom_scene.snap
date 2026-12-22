@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 14.734500000000002,
   "ascent": 1.307,
   "descent": 0.8959999999999999,
@@ -265,6 +265,169 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\sqrt[3]{x^3} \\quad \\binom{n}{k} = \\frac{n!}{k!(n-k)!} \\quad {a \\choose b}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "3"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "√"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "3"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "k"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "!"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "k"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "!"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 17,
+        "end": 18
+      },
+      "text": "−"
+    },
+    {
+      "range": {
+        "start": 18,
+        "end": 19
+      },
+      "text": "k"
+    },
+    {
+      "range": {
+        "start": 19,
+        "end": 20
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 20,
+        "end": 21
+      },
+      "text": "!"
+    },
+    {
+      "range": {
+        "start": 21,
+        "end": 22
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 22,
+        "end": 23
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 23,
+        "end": 24
+      },
+      "text": "b"
+    },
+    {
+      "range": {
+        "start": 24,
+        "end": 25
+      },
+      "text": ")"
     }
   ]
 }

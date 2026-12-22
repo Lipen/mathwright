@@ -115,7 +115,7 @@ impl AstJsonFrontend {
         }
         let metadata = envelope.metadata.unwrap_or_default();
         let display = envelope.display.unwrap_or(metadata.display);
-        let document = MathIrDocument {
+        let mut document = MathIrDocument {
             schema_version: MATH_IR_SCHEMA_VERSION.to_string(),
             expression: envelope.expression,
             source_map: envelope.source_map,
@@ -126,6 +126,9 @@ impl AstJsonFrontend {
             },
             extensions: envelope.extensions,
         };
+        if document.source_map.is_empty() {
+            crate::contract::populate_source_map(&mut document, InputFormat::AstJson);
+        }
         if let Err(error) = document.validate() {
             return Err(InputError::new("ast_json_ir_invalid", error.message())
                 .with_format(InputFormat::AstJson));

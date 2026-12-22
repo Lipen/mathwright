@@ -280,6 +280,18 @@ fn prune_model_depth(value: &mut serde_json::Value, max_depth: usize) -> bool {
             });
             truncated |= before != spans.len();
         }
+        for key in ["scene_bindings", "scene_group_bindings"] {
+            if let Some(array) = model.get_mut(key).and_then(serde_json::Value::as_array_mut) {
+                let before = array.len();
+                array.retain(|entry| {
+                    entry
+                        .get("block_id")
+                        .and_then(serde_json::Value::as_u64)
+                        .is_some_and(|id| kept.contains_key(&id))
+                });
+                truncated |= before != array.len();
+            }
+        }
     }
     truncated
 }
@@ -314,7 +326,13 @@ fn paginate_lists(value: &mut serde_json::Value, offset: usize, limit: Option<us
         .get_mut("model")
         .and_then(serde_json::Value::as_object_mut)
     {
-        for key in ["blocks", "source_spans", "diagnostics"] {
+        for key in [
+            "blocks",
+            "source_spans",
+            "scene_bindings",
+            "scene_group_bindings",
+            "diagnostics",
+        ] {
             if let Some(array) = model.get_mut(key).and_then(serde_json::Value::as_array_mut) {
                 truncated |= slice_array(array, offset, limit);
             }

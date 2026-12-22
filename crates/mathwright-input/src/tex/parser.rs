@@ -313,6 +313,7 @@ impl<'a> Parser<'a> {
         if depth as u64 > self.limits.max_recursion_depth {
             return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
         }
+        let sequence_start = self.at;
         let mut atoms: Vec<ParsedAtom> = Vec::new();
         while self.at < self.src.len() {
             if stop_right && self.at_right_command() {
@@ -341,6 +342,7 @@ impl<'a> Parser<'a> {
                 if !allow_infix {
                     return Err(self.err("only one infix fraction operator per group", self.at));
                 }
+                let infix_start = self.at;
                 self.at += 1 + infix.len();
                 settle_bin_classes(&mut atoms);
                 let left = finish_row(std::mem::take(&mut atoms));
@@ -350,18 +352,23 @@ impl<'a> Parser<'a> {
                     "choose" => FracKind::Choose,
                     _ => FracKind::Atop,
                 };
-                let frac = Expr::Frac {
-                    num: Box::new(left),
-                    den: Box::new(right),
-                    kind,
-                    align: None,
-                };
+                let frac = self.spanned_range(
+                    infix_start,
+                    self.at,
+                    Expr::Frac {
+                        num: Box::new(left),
+                        den: Box::new(right),
+                        kind,
+                        align: None,
+                    },
+                );
                 atoms.push(ParsedAtom {
                     expr: frac,
                     class: AtomClass::Inner,
                 });
                 continue;
             }
+            let atom_start = self.at;
             match self.parse_atom(depth)? {
                 Step::None => continue,
                 Step::Style {
@@ -411,12 +418,20 @@ impl<'a> Parser<'a> {
                             limits: limits_override,
                         };
                     }
+                    if !matches!(atom.expr, Expr::Spanned { .. }) {
+                        atom.expr = self.spanned_range(atom_start, self.at, atom.expr);
+                    }
                     atoms.push(atom);
                 }
             }
         }
         settle_bin_classes(&mut atoms);
-        Ok(finish_row(atoms))
+        let expr = finish_row(atoms);
+        if sequence_start < self.at && matches!(expr, Expr::Row { .. }) {
+            Ok(self.spanned_range(sequence_start, self.at, expr))
+        } else {
+            Ok(expr)
+        }
     }
 
     fn read_limits(&mut self) -> LimitsMode {
@@ -516,14 +531,19 @@ impl<'a> Parser<'a> {
         }
         if ch == '\\' {
             let start = self.at;
-            return self.with_ctx(ctx, |parser| match parser.parse_atom(depth)? {
+            let expr = self.with_ctx(ctx, |parser| match parser.parse_atom(depth)? {
                 Step::Atom(Some(atom)) => Ok(atom.expr),
                 Step::Atom(None) | Step::None => Err(parser.err("missing argument", start)),
                 Step::Style { .. } | Step::ColorSwitch(_) => {
                     Err(parser.err("style command is not an argument", start))
                 }
-            });
+            })?;
+            if matches!(expr, Expr::Spanned { .. }) {
+                return Ok(expr);
+            }
+            return Ok(self.spanned_range(start, self.at, expr));
         }
+        let start = self.at;
         self.bump();
         if !ch.is_ascii() {
             return Err(self.err(
@@ -531,7 +551,7 @@ impl<'a> Parser<'a> {
                 self.at - ch.len_utf8(),
             ));
         }
-        Ok(symbol_expr(ch))
+        Ok(self.spanned_range(start, self.at, symbol_expr(ch)))
     }
 
     fn parse_group(&mut self, depth: usize) -> Result<Expr, InputError> {
@@ -546,7 +566,7 @@ impl<'a> Parser<'a> {
             return Err(self.err("unclosed \"{\"", open_at));
         }
         self.bump();
-        Ok(expr)
+        Ok(self.spanned_range(open_at, self.at, expr))
     }
 
     fn parse_raw_group(&mut self) -> Result<String, InputError> {

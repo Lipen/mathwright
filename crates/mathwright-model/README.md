@@ -8,7 +8,7 @@ Public virtual model, block geometry and font metrics contract for Mathwright.
   <img src="../../website/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v">
 </picture>
 
-`VirtualModel` describes layout blocks and their geometry in `em` without exposing glyph ids, pixels or the internal Scene.
+`VirtualModel` describes layout blocks, their geometry in `em` and optional `scene_bindings`/`scene_group_bindings` to Scene items and groups without exposing glyph ids, pixels or the internal Scene.
 `FontMetricsReport` reports public font capabilities and coverage independently of rendering backends.
 Both types validate their invariants and support JSON serialization for inspection and tooling.
 

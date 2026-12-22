@@ -5,7 +5,7 @@ mod ir;
 mod parser;
 mod vocabulary;
 
-use mathwright_ir::{MathIrDocument, NodeId, SourceMapEntry, SourceSpan};
+use mathwright_ir::{MathIrDocument, NodeId, SourceSpan};
 
 use crate::contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, ParseOptions, ParsedInput,
@@ -151,15 +151,7 @@ impl TexFrontend {
         if let Some(span) = SourceSpan::new(0, tex.len()) {
             document.expression.span = Some(span);
         }
-        document.expression.visit(&mut |node| {
-            if let Some(span) = node.span {
-                document.source_map.push(SourceMapEntry {
-                    node_id: node.id,
-                    span,
-                    input_format: Some(TEX_INPUT_FORMAT.to_string()),
-                });
-            }
-        });
+        crate::contract::populate_source_map(&mut document, InputFormat::Tex);
         validate_ir_limits(&document, limits)
             .map_err(|error| error.with_format(InputFormat::Tex))?;
         document.validate().map_err(|error| {

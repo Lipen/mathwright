@@ -1,4 +1,4 @@
-//! RenderBackend driver for Mathwright Scene v1.
+//! RenderBackend driver for Mathwright Scene v3.
 //!
 //! The driver resolves glyph outlines through the [`FontSet`], applies the `em` to pixel transform (including glyph scale and the y-up to backend coordinate system convention is left to backends), validates glyph ids and dispatches primitives to a [`RenderBackend`].
 
@@ -46,7 +46,7 @@ impl Default for RenderOptions {
     }
 }
 
-/// A rendering backend for Scene v1.
+/// A rendering backend for Scene v3.
 pub trait RenderBackend {
     /// Backend output produced by [`RenderBackend::finish`].
     type Output;

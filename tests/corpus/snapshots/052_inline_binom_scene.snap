@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 7.13428,
   "ascent": 1.0961400000000001,
   "descent": 0.71672,
@@ -176,6 +176,113 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\binom{n}{k} = \\frac{n!}{k!(n-k)!}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "k"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "!"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "k"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "!"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "−"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "k"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "!"
     }
   ]
 }

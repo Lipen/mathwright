@@ -4,8 +4,9 @@ description: "Mathwright отрисовывает Scene в однострани�
 ---
 
 Mathwright отрисовывает Scene в одностраничный PDF через крейт `mathwright-pdf`.
-PDF состоит только из путей: глифы становятся залитыми векторными контурами, линейки превращаются в прямоугольники, штрихи становятся векторными путями.
+PDF по умолчанию состоит только из путей: глифы становятся залитыми векторными контурами, линейки превращаются в прямоугольники, штрихи становятся векторными путями.
 Шрифты не встраиваются, текстовые объекты не создаются, поэтому браузеры и печатные инструменты воспроизводят ту же геометрию без установленных математических шрифтов.
+Флаг `--pdf-text` (или `PdfOptions.text = PdfTextMode::Text`) добавляет слой Type3 с ToUnicode и ActualText для копирования и поиска без встраивания шрифтовых программ.
 Заголовок документа по умолчанию совпадает с исходным текстом TeX, а для не-ASCII символов используется шестнадцатеричная запись UTF-16BE.
 
 ## В командной строке
@@ -18,6 +19,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 Для PDF параметр `--size` задаёт точки на `em`.
 Размер страницы подстраивается под формулу с полями 8 пунктов.
 Используйте `--scene` или `--mathml` вместе с `--pdf`, чтобы экспортировать ту же вёрстку в других формах.
+`--pdf-text` работает только вместе с `--pdf`, а без него вывод остаётся побайтово тем же path-only PDF.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Отрисованная формула: дробь (a плюс b), делённая на c, равна квадратному корню из (x в квадрате плюс y в квадрате)" loading="lazy" />
@@ -26,7 +28,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 ## Из Rust
 
 ```rust
-use mathwright::{Color, PdfOptions, render_pdf};
+use mathwright::{Color, PdfOptions, PdfTextMode, render_pdf};
 
 let pdf: Vec<u8> = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
     pt_per_em: 24.0,
@@ -36,6 +38,7 @@ let pdf: Vec<u8> = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
     page_size: None,
     title: Some("Pythagorean identity".to_string()),
     precision_digits: 3,
+    text: PdfTextMode::PathOnly,
 })?;
 std::fs::write("formula.pdf", pdf)?;
 ```
@@ -66,6 +69,7 @@ pdfinfo formula.pdf
 
 ## Ограничения и планы
 
-Этот бэкенд рассчитан на одну формулу на страницу и пока не поддерживает структурированный тегированный PDF и доступность через `ActualText`.
+Этот бэкенд рассчитан на одну формулу на страницу и не поддерживает тегированный PDF и доступность PDF/UA-2.
 Вывод только из путей сохраняет визуальную точность формул, но не позволяет выделять текст.
+Опция `PdfTextMode::Text` выводит ToUnicode из `Scene.text_runs` и root TeX ActualText, но поведение экстракторов различается: `pdftotext` уважает ActualText, legacy PDF.js опирается на ToUnicode и игнорирует ActualText, а PyMuPDF обрабатывает ActualText нестабильно.
 Для доступных формул используйте вывод MathML Core вместе с PDF и встраивайте его в документ хоста.

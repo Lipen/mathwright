@@ -214,7 +214,7 @@ All frontends share diagnostics, source spans, resource limits and the same Math
 Mathwright lays out one formula at a time.
 Line breaking, paragraph layout, equation numbering and document classes stay with the host.
 
-- SVG and PDF outputs are path-only, with no embedded fonts, selectable text or tagged PDF structure.
+- SVG and PDF outputs are path-only by default, with no embedded fonts or tagged PDF structure; opt-in `--pdf-text` adds a Type3 text layer with ToUnicode and ActualText for PDF extraction.
 - MathML Core is serialized from Math IR for accessibility and semantic search.
 - Unsupported syntax returns a stable error code and byte offset.
 - Resource limits are explicit on every host.

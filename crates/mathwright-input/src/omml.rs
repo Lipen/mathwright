@@ -6,8 +6,7 @@ use std::collections::BTreeMap;
 
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, GridKind, IrNode, LimitsPlacement,
-    MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, PhantomMode, SourceMapEntry,
-    SourceSpan, TextStyle,
+    MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, PhantomMode, SourceSpan, TextStyle,
 };
 
 use crate::contract::{
@@ -132,11 +131,7 @@ impl OmmlFrontend {
             .iter()
             .map(|loss| loss.to_diagnostic(InputFormat::Omml))
             .collect();
-        document.source_map.push(SourceMapEntry {
-            node_id: document.expression.id,
-            span: root.span,
-            input_format: Some(InputFormat::Omml.as_str().to_string()),
-        });
+        crate::contract::populate_source_map(&mut document, InputFormat::Omml);
         validate_ir_limits(&document, limits)
             .map_err(|error| attach_omml_limit(error, root.span))?;
         document.validate().map_err(|error| {

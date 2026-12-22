@@ -2,9 +2,10 @@
 
 use mathwright_font::MathwrightError;
 use mathwright_ir::StrikeKind;
+use mathwright_model::BindingOrigin;
 use mathwright_scene::{Color, PathCmd, RuleItem, SceneItem};
 
-use super::{BuildCtx, Layout, stroke_item};
+use super::{BuildCtx, Layout, append_box, push_owned_item, stroke_item};
 use crate::ir::{Expr, PhantomMode, SmashMode};
 
 fn deterministic_sqrt(value: f64) -> f64 {
@@ -91,28 +92,49 @@ impl Layout<'_> {
         let ascent = content.ascent + pad;
         let descent = content.descent + pad;
         let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
         if let Some(background) = background {
-            items.push(SceneItem::Rule(RuleItem {
-                x: 0.0,
-                y_top: ascent,
-                width,
-                thickness: ascent + descent,
-                color: Some(background),
-            }));
+            push_owned_item(
+                &mut items,
+                &mut item_bindings,
+                SceneItem::Rule(RuleItem {
+                    x: 0.0,
+                    y_top: ascent,
+                    width,
+                    thickness: ascent + descent,
+                    color: Some(background),
+                }),
+                ctx,
+                BindingOrigin::Generated,
+            );
         }
-        items.extend(super::shifted(&content, content_x, 0.0));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            &content,
+            content_x,
+            0.0,
+        );
         if border {
-            items.push(stroke_item(
-                vec![
-                    PathCmd::M(0.0, -descent),
-                    PathCmd::L(width, -descent),
-                    PathCmd::L(width, ascent),
-                    PathCmd::L(0.0, ascent),
-                    PathCmd::Z,
-                ],
-                0.06 * size,
-                ctx.color,
-            ));
+            push_owned_item(
+                &mut items,
+                &mut item_bindings,
+                stroke_item(
+                    vec![
+                        PathCmd::M(0.0, -descent),
+                        PathCmd::L(width, -descent),
+                        PathCmd::L(width, ascent),
+                        PathCmd::L(0.0, ascent),
+                        PathCmd::Z,
+                    ],
+                    0.06 * size,
+                    ctx.color,
+                ),
+                ctx,
+                BindingOrigin::Generated,
+            );
         }
         Ok(super::Box {
             width,
@@ -126,6 +148,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         })
     }
 
@@ -175,29 +199,63 @@ impl Layout<'_> {
             let right = margin + box_width;
             let top = content.ascent;
             let bottom = -content.descent;
-            let mut items = super::shifted(&content, content_x + margin, 0.0);
+            let mut items = Vec::new();
+            let mut text_runs = Vec::new();
+            let mut item_bindings = Vec::new();
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                &content,
+                content_x + margin,
+                0.0,
+            );
             match kind {
-                StrikeKind::Single => items.push(stroke_item(
-                    vec![PathCmd::M(left, top), PathCmd::L(right, bottom)],
-                    line_width,
-                    color,
-                )),
-                StrikeKind::Reverse => items.push(stroke_item(
-                    vec![PathCmd::M(left, bottom), PathCmd::L(right, top)],
-                    line_width,
-                    color,
-                )),
-                StrikeKind::Cross => {
-                    items.push(stroke_item(
+                StrikeKind::Single => push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    stroke_item(
                         vec![PathCmd::M(left, top), PathCmd::L(right, bottom)],
                         line_width,
                         color,
-                    ));
-                    items.push(stroke_item(
+                    ),
+                    ctx,
+                    BindingOrigin::Generated,
+                ),
+                StrikeKind::Reverse => push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    stroke_item(
                         vec![PathCmd::M(left, bottom), PathCmd::L(right, top)],
                         line_width,
                         color,
-                    ));
+                    ),
+                    ctx,
+                    BindingOrigin::Generated,
+                ),
+                StrikeKind::Cross => {
+                    push_owned_item(
+                        &mut items,
+                        &mut item_bindings,
+                        stroke_item(
+                            vec![PathCmd::M(left, top), PathCmd::L(right, bottom)],
+                            line_width,
+                            color,
+                        ),
+                        ctx,
+                        BindingOrigin::Generated,
+                    );
+                    push_owned_item(
+                        &mut items,
+                        &mut item_bindings,
+                        stroke_item(
+                            vec![PathCmd::M(left, bottom), PathCmd::L(right, top)],
+                            line_width,
+                            color,
+                        ),
+                        ctx,
+                        BindingOrigin::Generated,
+                    );
                 }
             }
             return Ok(super::Box {
@@ -212,6 +270,8 @@ impl Layout<'_> {
                 script_reach: None,
                 italic_correction: content.italic_correction,
                 items,
+                text_runs,
+                item_bindings,
             });
         }
         let center_x = half;
@@ -294,20 +354,33 @@ impl Layout<'_> {
         let width = max_x - min_x;
         let ascent = max_y.max(0.0);
         let descent = (-min_y).max(0.0);
-        let mut items = super::shifted(&content, content_x + offset_x, 0.0);
-        let push_line = |a: (f64, f64), b: (f64, f64), items: &mut Vec<SceneItem>| {
-            items.push(stroke_item(
-                vec![
-                    PathCmd::M(a.0 + offset_x, a.1),
-                    PathCmd::L(b.0 + offset_x, b.1),
-                ],
-                line_width,
-                color,
-            ));
-        };
+        let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            &content,
+            content_x + offset_x,
+            0.0,
+        );
         for pair in endpoints.chunks(2) {
             if let [a, b] = pair {
-                push_line(*a, *b, &mut items);
+                push_owned_item(
+                    &mut items,
+                    &mut item_bindings,
+                    stroke_item(
+                        vec![
+                            PathCmd::M(a.0 + offset_x, a.1),
+                            PathCmd::L(b.0 + offset_x, b.1),
+                        ],
+                        line_width,
+                        color,
+                    ),
+                    ctx,
+                    BindingOrigin::Generated,
+                );
             }
         }
         Ok(super::Box {
@@ -322,6 +395,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: content.italic_correction,
             items,
+            text_runs,
+            item_bindings,
         })
     }
 
@@ -384,7 +459,17 @@ impl Layout<'_> {
             } else {
                 0.0
             };
-        let mut items = super::shifted(&base_box, base_x, 0.0);
+        let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            &base_box,
+            base_x,
+            0.0,
+        );
         let mut ascent = base_box.ascent;
         let mut descent = base_box.descent;
         let top_line = base_box.ascent + gap;
@@ -392,43 +477,77 @@ impl Layout<'_> {
         if let Some(boxed) = &top_box {
             let baseline = top_line + boxed.descent;
             let x = base_x + (base_box.width - boxed.width) / 2.0;
-            items.extend(super::shifted(boxed, x, baseline));
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                boxed,
+                x,
+                baseline,
+            );
             ascent = ascent.max(baseline + boxed.ascent);
         }
         if let Some(boxed) = &top_left_box {
             let baseline = top_line + boxed.descent;
             let x = left_width - boxed.width;
-            items.extend(super::shifted(boxed, x, baseline));
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                boxed,
+                x,
+                baseline,
+            );
             ascent = ascent.max(baseline + boxed.ascent);
         }
         if let Some(boxed) = &top_right_box {
             let baseline = top_line + boxed.descent;
-            items.extend(super::shifted(
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
                 boxed,
                 base_x + base_box.width + gap,
                 baseline,
-            ));
+            );
             ascent = ascent.max(baseline + boxed.ascent);
         }
         if let Some(boxed) = &bottom_box {
             let baseline = bottom_line - boxed.ascent;
             let x = base_x + (base_box.width - boxed.width) / 2.0;
-            items.extend(super::shifted(boxed, x, baseline));
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                boxed,
+                x,
+                baseline,
+            );
             descent = descent.max(-baseline + boxed.descent);
         }
         if let Some(boxed) = &bottom_left_box {
             let baseline = bottom_line - boxed.ascent;
             let x = left_width - boxed.width;
-            items.extend(super::shifted(boxed, x, baseline));
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                boxed,
+                x,
+                baseline,
+            );
             descent = descent.max(-baseline + boxed.descent);
         }
         if let Some(boxed) = &bottom_right_box {
             let baseline = bottom_line - boxed.ascent;
-            items.extend(super::shifted(
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
                 boxed,
                 base_x + base_box.width + gap,
                 baseline,
-            ));
+            );
             descent = descent.max(-baseline + boxed.descent);
         }
         Ok(super::Box {
@@ -443,6 +562,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         })
     }
 

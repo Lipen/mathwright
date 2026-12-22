@@ -63,6 +63,7 @@ fn render_artifacts_are_metadata_complete_and_deterministic() {
         display: true,
         px_per_em: 24.0,
         color: None,
+        pdf_text: false,
     };
     let mut kinds = Vec::new();
     #[cfg(feature = "svg")]

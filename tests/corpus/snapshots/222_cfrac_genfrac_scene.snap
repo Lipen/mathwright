@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 11.632444444444445,
   "ascent": 1.357,
   "descent": 0.8419999999999999,
@@ -184,6 +184,106 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\cfrac[l]{a+b}{c} \\quad \\cfrac[r]{1}{2} \\quad \\genfrac{(}{)}{0pt}{}{n}{k} \\quad \\genfrac{}{}{0.1em}{0}{a}{b} \\quad \\genfrac{}{}{0pt}{}{a}{b}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "b"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "c"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "1"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "k"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "b"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "b"
     }
   ]
 }

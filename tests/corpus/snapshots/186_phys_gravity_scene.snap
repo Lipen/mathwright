@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 6.005222222222223,
   "ascent": 1.2690000000000001,
   "descent": 0.7401999999999999,
@@ -116,6 +116,71 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "F = G \\frac{m_1 m_2}{r^2}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "F"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "G"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "m"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "1"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "m"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "r"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "2"
     }
   ]
 }

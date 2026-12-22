@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 11.723,
   "ascent": 1.238,
   "descent": 0.6154,
@@ -166,6 +166,106 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0} \\quad \\nabla \\times \\mathbf{B} = \\mu_0 \\mathbf{J}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "∇"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "·"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "E"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "ρ"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "ε"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "0"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "∇"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "×"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "B"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "μ"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "0"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "J"
     }
   ]
 }

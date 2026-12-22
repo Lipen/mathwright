@@ -1,6 +1,6 @@
 # mathwright-render
 
-RenderBackend driver for Mathwright Scene v1.
+RenderBackend driver for Mathwright Scene v3.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/limit-dark.svg">

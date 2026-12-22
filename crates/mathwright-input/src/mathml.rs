@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSpec, GridKind, IrColor, IrNode, LimitsPlacement,
-    MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, PhantomMode, SmashMode,
-    SourceMapEntry, SourceSpan, TextStyle,
+    MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, PhantomMode, SmashMode, SourceSpan,
+    TextStyle,
 };
 
 use crate::contract::{
@@ -73,11 +73,7 @@ impl MathMlFrontend {
             .iter()
             .map(|loss| loss.to_diagnostic(InputFormat::MathMl))
             .collect();
-        document.source_map.push(SourceMapEntry {
-            node_id: document.expression.id,
-            span: root.span,
-            input_format: Some(InputFormat::MathMl.as_str().to_string()),
-        });
+        crate::contract::populate_source_map(&mut document, InputFormat::MathMl);
         validate_ir_limits(&document, limits)
             .map_err(|error| error.with_format(InputFormat::MathMl))?;
         document.validate().map_err(|error| {

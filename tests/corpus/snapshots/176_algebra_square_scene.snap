@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 10.384888888888886,
   "ascent": 0.9642,
   "descent": 0.248,
@@ -177,6 +177,120 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "(a+b)^2 = a^2 + 2ab + b^2"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "b"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "b"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "b"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "2"
     }
   ]
 }

@@ -104,6 +104,26 @@ For application code use `Engine::inspect`, `Engine::measure` and standard SVG, 
 Backend authors can still use the `mathwright-scene` crate directly with `serialize` and `SceneFormat`.
 Use `mathwright_render::scene_to_commands` for pixel-space path strings when building a custom canvas backend.
 
+## Connect Scene items to source
+
+`LayoutOutput.model` contains `scene_bindings` and `scene_group_bindings` so an editor can map a selected Scene item to a `ModelBlock` and its source span.
+The Scene itself stays unchanged and keeps glyph ids, rules and paths.
+
+```rust
+use mathwright::SourceIndex;
+
+let index = SourceIndex::new(tex);
+for binding in &output.model.scene_bindings {
+    let block = output.model.blocks.iter().find(|block| block.id == binding.block_id)?.clone();
+    if let Some(span) = block.source_span {
+        let start = index.location(span.start)?;
+        println!("items {:?} -> node {:?} at {}:{}", binding.item_range, block.ir_node, start.line, start.column);
+    }
+}
+```
+
+`SourceIndex` counts 1-based lines and Unicode scalar-value columns; hosts using UTF-16 offsets must convert them before calling `location`.
+
 ## Tune limits and caches
 
 ```rust

@@ -355,3 +355,52 @@ fn preamble_flag_loads_macros_and_reports_invalid_definitions() {
         "stderr: {stderr}"
     );
 }
+
+#[test]
+fn pdf_text_flag_emits_type3_and_requires_pdf() {
+    let directory = TestDir::new("pdf-text");
+    let pdf = directory.path().join("formula.pdf");
+    let output = run(&[
+        "render",
+        r"\frac{a}{b}",
+        "--pdf",
+        pdf.to_str().unwrap(),
+        "--pdf-text",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let bytes = std::fs::read(&pdf).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("/Subtype /Type3"));
+    assert!(text.contains("/ActualText"));
+    assert!(text.contains("/ToUnicode"));
+
+    let missing = run(&["render", "x", "--pdf-text"]);
+    assert_eq!(missing.status.code(), Some(2));
+}
+
+#[test]
+fn inspect_model_serializes_scene_bindings() {
+    let output = run(&["inspect", r"\frac{a+b}{c}", "--section", "model", "--json"]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let json = stdout_json(&output);
+    let model = &json["result"]["model"];
+    let bindings = model["scene_bindings"].as_array().unwrap();
+    assert!(!bindings.is_empty());
+    assert!(bindings.iter().all(|binding| {
+        binding["origin"].as_str().is_some()
+            && binding["block_id"].as_u64().is_some()
+            && binding["item_range"]["start"].as_u64().is_some()
+            && binding["item_range"]["end"].as_u64().is_some()
+    }));
+    let groups = model["scene_group_bindings"].as_array().unwrap();
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0]["group_index"], 0);
+}

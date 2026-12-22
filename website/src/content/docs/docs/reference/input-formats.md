@@ -45,7 +45,7 @@ Auto detection uses these rules.
 - `format` reports the selected format.
 - `document` is the validated canonical `MathIrDocument`.
 - `diagnostics` contains structured diagnostics including loss warnings.
-- `source_map` mirrors the document source map.
+- `source_map` mirrors every IR node that carries a source span.
 - `losses` contains the explicit `Loss` report.
 
 Each frontend advertises a `FrontendCapabilities` value with supported versions, supported constructs, known unsupported constructs, unknown attribute policy, loss code vocabulary, default input byte limit and default depth limit.
@@ -182,7 +182,7 @@ Auto detection selects `omml` only for an unambiguous `oMath` or `oMathPara` roo
 Run properties map `m:sty` values `p`, `b`, `i` and `bi` to plain, bold, italic and bold italic styles. `m:scr` values `roman`, `script`, `fraktur`, `double-struck`, `sans-serif` and `monospace` map to `MathVariant` values, and combinations without an exact variant report `approximated_style`. `m:nor` and `m:lit` emit `Text` runs with bold, italic or monospace style. `m:brk`, `m:aln` and `m:ctrlPr` are reported as `dropped_document_hint`.
 WordprocessingML `w:rPr` formatting inside an OMML run or property is accepted only as a `dropped_document_hint` loss.
 Unknown attributes and visual properties that do not affect semantics are reported as `dropped_visual_property`.
-Every produced IR node carries a byte span in the original XML when an element is present, and the root source-map entry covers the root element.
+Every produced IR node carries a byte span in the original XML when an element is present, and every span-bearing node has a matching source-map entry.
 Unknown characters inside `m:t` return `omml_unsupported` instead of being guessed.
 
 ### OMML map-or-reject rules

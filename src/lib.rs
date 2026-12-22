@@ -26,7 +26,7 @@
 #![deny(unsafe_code)]
 
 pub use mathwright_core::{
-    AST_JSON_SCHEMA_VERSION, AccentSpec, Alignment, AstJsonFrontend, BlockRole,
+    AST_JSON_SCHEMA_VERSION, AccentSpec, Alignment, AstJsonFrontend, BindingOrigin, BlockRole,
     CAPABILITIES_SCHEMA_VERSION, Capabilities, CapabilityDeviation, CapabilityLimits,
     CoverageEntry, CoverageRequest, DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticSeverity,
     DiagnosticStage, Engine, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry, FontMetricsReport,
@@ -35,10 +35,11 @@ pub use mathwright_core::{
     IrColor, IrNode, LAYOUT_VERSION, LayoutOptions, LayoutOutput, LimitKind, Limits,
     LimitsPlacement, Loss, LossKind, MATH_IR_SCHEMA_VERSION, MATHML_INPUT_VERSION,
     MEASUREMENTS_SCHEMA_VERSION, MODEL_SCHEMA_VERSION, MathIrDocument, MathMlFrontend, MathRole,
-    MathStyle, MathVariant, MathwrightError, Measurements, ModelBlock, ModelBounds, NamedFrontend,
-    NamedFrontendCapabilities, NodeKind, OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend,
-    ParseOptions, ParsedInput, PixelMeasurements, Preamble, Presentation, SchemaVersions,
-    SourceSpan, TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend, TextStyle,
+    MathStyle, MathVariant, MathwrightError, Measurements, ModelBlock, ModelBounds,
+    ModelSceneBinding, ModelSceneGroupBinding, NamedFrontend, NamedFrontendCapabilities, NodeKind,
+    OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend, ParseOptions, ParsedInput, PixelMeasurements,
+    Preamble, Presentation, SchemaVersions, SourceIndex, SourceLocation, SourceSpan,
+    TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend, TextStyle,
     ThreadModel, TypstMathFrontend, UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend,
     ValidationReport, VerifyReport, VirtualModel, build_font_metrics_report,
     collect_coverage_requests, filter_inspection, frontend, frontends, input_limits, layout_ir,
@@ -67,4 +68,4 @@ pub use mathwright_render::{
 pub use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf, encode_png};
 
 #[cfg(feature = "pdf")]
-pub use mathwright_pdf::{PdfBackend, PdfOptions, render_pdf};
+pub use mathwright_pdf::{PdfBackend, PdfOptions, PdfTextMode, render_pdf};

@@ -1,4 +1,4 @@
-//! Layout engine: turns the [`Expr`] IR into a Scene v1 display list in `em`.
+//! Layout engine: turns the [`Expr`] IR into a Scene v3 display list in `em`.
 //!
 //! Metrics come from the runtime [`MathFontProvider`] and all coordinates are in `em` with the y axis pointing up.
 //! Boxes keep explicit ink bounds, script reach and italic correction metadata.
@@ -17,17 +17,20 @@ use mathwright_font::{
     MathStyle, MathwrightError, ResolvedGlyph, ShapedGlyph, TextStyle,
 };
 use mathwright_ir::MathIrDocument;
-use mathwright_model::VirtualModel;
+use mathwright_model::{
+    BindingOrigin, BlockId, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
+};
 use mathwright_scene::{
     Color, FontId, GlyphItem, PathCmd, PathItem, RuleItem, SCENE_FORMAT_VERSION, Scene, SceneGroup,
-    SceneItem, Stroke,
+    SceneItem, Stroke, TextRun,
 };
+use std::sync::Arc;
 
 use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 
-/// Version of the visual layout rules, bumped on any visible layout change.
-pub const LAYOUT_VERSION: u32 = 6;
+/// Version of the visual layout rules, bumped on any layout output change.
+pub const LAYOUT_VERSION: u32 = 7;
 
 /// Output of a layout pass.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +50,14 @@ pub struct LayoutOutput {
 pub(crate) struct RawLayoutOutput {
     pub scene: Scene,
     pub warnings: Vec<Diagnostic>,
+    pub scene_bindings: Vec<ModelSceneBinding>,
+    pub scene_group_bindings: Vec<ModelSceneGroupBinding>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ItemBinding {
+    pub block_id: BlockId,
+    pub origin: BindingOrigin,
 }
 
 /// Box in `em` relative to its own baseline origin with y pointing up.
@@ -63,6 +74,8 @@ pub(crate) struct Box {
     pub script_reach: Option<f64>,
     pub italic_correction: Option<f64>,
     pub items: Vec<SceneItem>,
+    pub text_runs: Vec<TextRun>,
+    pub item_bindings: Vec<Option<ItemBinding>>,
 }
 
 impl Box {
@@ -79,6 +92,8 @@ impl Box {
             script_reach: None,
             italic_correction: None,
             items: Vec::new(),
+            text_runs: Vec::new(),
+            item_bindings: Vec::new(),
         }
     }
 
@@ -95,8 +110,62 @@ impl Box {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs: Vec::new(),
+            item_bindings: Vec::new(),
         }
     }
+}
+
+pub(crate) fn set_box_text(boxed: &mut Box, text: &str) {
+    if boxed.items.is_empty()
+        || !boxed
+            .items
+            .iter()
+            .all(|item| matches!(item, SceneItem::Glyph(_)))
+    {
+        return;
+    }
+    boxed.text_runs = vec![TextRun {
+        range: 0..boxed.items.len(),
+        text: Arc::from(text),
+    }];
+}
+
+pub(crate) fn append_box(
+    items: &mut Vec<SceneItem>,
+    text_runs: &mut Vec<TextRun>,
+    item_bindings: &mut Vec<Option<ItemBinding>>,
+    boxed: &Box,
+    dx: f64,
+    dy: f64,
+) {
+    let offset = items.len();
+    items.extend(shifted(boxed, dx, dy));
+    text_runs.extend(boxed.text_runs.iter().map(|run| TextRun {
+        range: offset + run.range.start..offset + run.range.end,
+        text: run.text.clone(),
+    }));
+    item_bindings.extend(boxed.item_bindings.iter().copied());
+}
+
+pub(crate) fn push_owned_item(
+    items: &mut Vec<SceneItem>,
+    item_bindings: &mut Vec<Option<ItemBinding>>,
+    item: SceneItem,
+    ctx: &BuildCtx,
+    origin: BindingOrigin,
+) {
+    items.push(item);
+    item_bindings.push(
+        ctx.block_id
+            .map(|block_id| ItemBinding { block_id, origin }),
+    );
+}
+
+pub(crate) fn shift_box(boxed: &Box, dx: f64, dy: f64) -> Box {
+    let mut copy = boxed.clone();
+    copy.items = shifted(boxed, dx, dy);
+    copy
 }
 
 /// Layout context for one subtree.
@@ -108,6 +177,7 @@ pub(crate) struct BuildCtx {
     pub color: Option<Color>,
     pub style: Option<MathStyle>,
     pub cramped: bool,
+    pub block_id: Option<BlockId>,
 }
 
 impl BuildCtx {
@@ -119,6 +189,7 @@ impl BuildCtx {
             color: self.color,
             style: self.style,
             cramped: self.cramped,
+            block_id: self.block_id,
         }
     }
 }
@@ -192,6 +263,7 @@ impl<'a> Layout<'a> {
             color: None,
             style: None,
             cramped: false,
+            block_id: None,
         }
     }
 
@@ -203,6 +275,11 @@ impl<'a> Layout<'a> {
 
     pub(crate) fn build(&mut self, expr: &Expr, ctx: &BuildCtx) -> Result<Box, MathwrightError> {
         match expr {
+            Expr::BlockTag { block_id, body } => {
+                let mut next = *ctx;
+                next.block_id = Some(*block_id);
+                self.build(body, &next)
+            }
             Expr::Symbol { ch, style, .. } => self.build_symbol(*ch, *style, ctx),
             Expr::Row { atoms } => self.build_row(atoms, ctx),
             Expr::Frac {
@@ -372,10 +449,18 @@ impl<'a> Layout<'a> {
                 context: "math symbol".to_string(),
             });
         };
-        Ok(self.glyph_box(&resolved, self.math_font, ctx))
+        let mut buf = [0u8; 4];
+        let text = ch.encode_utf8(&mut buf);
+        Ok(self.glyph_box(&resolved, self.math_font, ctx, Some(text)))
     }
 
-    pub(crate) fn glyph_box(&self, glyph: &ResolvedGlyph, font: FontId, ctx: &BuildCtx) -> Box {
+    pub(crate) fn glyph_box(
+        &self,
+        glyph: &ResolvedGlyph,
+        font: FontId,
+        ctx: &BuildCtx,
+        text: Option<&str>,
+    ) -> Box {
         let scale = ctx.scale;
         let ink = glyph.ink;
         let left_shift = ink.map(|value| (-value.left).max(0.0)).unwrap_or(0.0);
@@ -403,6 +488,14 @@ impl<'a> Layout<'a> {
             size: scale,
             color: ctx.color,
         });
+        let text_runs = text
+            .map(|value| {
+                vec![TextRun {
+                    range: 0..1,
+                    text: Arc::from(value),
+                }]
+            })
+            .unwrap_or_default();
         Box {
             width,
             advance: Some(glyph.advance * scale),
@@ -415,6 +508,11 @@ impl<'a> Layout<'a> {
             script_reach: None,
             italic_correction: Some(glyph.italic * scale),
             items: vec![item],
+            text_runs,
+            item_bindings: vec![ctx.block_id.map(|block_id| ItemBinding {
+                block_id,
+                origin: BindingOrigin::Direct,
+            })],
         }
     }
 
@@ -430,7 +528,7 @@ impl<'a> Layout<'a> {
             } else {
                 class_index(atom.class())
             };
-            if let Expr::Middle { glyph, .. } = atom {
+            if let Expr::Middle { glyph, .. } = atom.untag() {
                 built.push((Box::empty(), class));
                 middle_indices.push((built.len() - 1, *glyph));
                 continue;
@@ -502,7 +600,9 @@ impl<'a> Layout<'a> {
                     context: format!("operator name {name}"),
                 });
             };
-            boxes.push(self.glyph_box(&resolved, self.math_font, ctx));
+            let mut buf = [0u8; 4];
+            let text = ch.encode_utf8(&mut buf);
+            boxes.push(self.glyph_box(&resolved, self.math_font, ctx, Some(text)));
         }
         Ok(row_box(&boxes, 0.0))
     }
@@ -520,6 +620,8 @@ impl<'a> Layout<'a> {
             });
         };
         let mut boxed: Option<Box> = None;
+        let mut buf = [0u8; 4];
+        let text = op.encode_utf8(&mut buf);
         if ctx.display {
             let min_height = self
                 .provider
@@ -529,12 +631,12 @@ impl<'a> Layout<'a> {
                 self.provider.delimiter(op, target, MathStyle::Roman)
                 && resolved.glyph != 0
             {
-                boxed = Some(self.glyph_box(&resolved, self.math_font, ctx));
+                boxed = Some(self.glyph_box(&resolved, self.math_font, ctx, Some(text)));
             }
         }
         let mut base = match boxed {
             Some(boxed) => boxed,
-            None => self.glyph_box(&base_resolved, self.math_font, ctx),
+            None => self.glyph_box(&base_resolved, self.math_font, ctx, Some(text)),
         };
         base.script_reach = Some(base.ink_right.unwrap_or(base.width));
         base.italic_correction = Some(0.0);
@@ -599,6 +701,37 @@ impl<'a> Layout<'a> {
             ink_left = None;
             ink_right = None;
         }
+        let mut text_runs = Vec::new();
+        let offsets: Vec<usize> = shaped.iter().map(|glyph| glyph.cluster as usize).collect();
+        if offsets.windows(2).all(|pair| pair[0] <= pair[1]) {
+            let mut index = 0;
+            while index < shaped.len() {
+                let start = offsets[index];
+                let mut next = index + 1;
+                while next < offsets.len() && offsets[next] == start {
+                    next += 1;
+                }
+                let end = offsets.get(next).copied().unwrap_or(value.len());
+                if start < end
+                    && end <= value.len()
+                    && value.is_char_boundary(start)
+                    && value.is_char_boundary(end)
+                {
+                    text_runs.push(TextRun {
+                        range: index..next,
+                        text: Arc::from(&value[start..end]),
+                    });
+                }
+                index = next;
+            }
+        }
+        let item_bindings = vec![
+            ctx.block_id.map(|block_id| ItemBinding {
+                block_id,
+                origin: BindingOrigin::Direct,
+            });
+            items.len()
+        ];
         Box {
             width,
             advance: None,
@@ -611,6 +744,8 @@ impl<'a> Layout<'a> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         }
     }
 
@@ -636,7 +771,7 @@ impl<'a> Layout<'a> {
             crate::ir::LimitsMode::Forced => true,
             crate::ir::LimitsMode::Suppressed => false,
             crate::ir::LimitsMode::Auto => {
-                if matches!(base, Expr::Brace { .. }) {
+                if matches!(base.untag(), Expr::Brace { .. }) {
                     true
                 } else {
                     base.default_limits() && ctx.display
@@ -717,7 +852,7 @@ pub(crate) fn layout_scene(
         has_lap: false,
     };
     let ctx = layout.root_ctx(display);
-    let mut boxed = layout.build(expr, &ctx)?;
+    let boxed = layout.build(expr, &ctx)?;
     let (shift_x, width, ascent, descent) = if layout.has_lap {
         let ink_left = boxed.ink_left.unwrap_or(0.0).min(0.0);
         let ink_right = boxed.ink_right.unwrap_or(boxed.width).max(boxed.width);
@@ -740,11 +875,14 @@ pub(crate) fn layout_scene(
             boxed.descent.max(0.0),
         )
     };
-    let mut items = if shift_x != 0.0 {
-        shifted(&boxed, shift_x, 0.0)
+    let mut scene_box = if shift_x != 0.0 {
+        shift_box(&boxed, shift_x, 0.0)
     } else {
-        std::mem::take(&mut boxed.items)
+        boxed
     };
+    let items = std::mem::take(&mut scene_box.items);
+    let text_runs = std::mem::take(&mut scene_box.text_runs);
+    let item_bindings = std::mem::take(&mut scene_box.item_bindings);
     if items.len() as u64 > limits.max_scene_items {
         return Err(MathwrightError::ResourceLimit {
             kind: mathwright_font::LimitKind::SceneItems,
@@ -761,13 +899,45 @@ pub(crate) fn layout_scene(
             tex: None,
         }]
     };
+    let mut scene_bindings: Vec<ModelSceneBinding> = Vec::new();
+    for (index, binding) in item_bindings.iter().enumerate() {
+        let Some(binding) = binding else {
+            continue;
+        };
+        if let Some(last) = scene_bindings.last_mut()
+            && last.block_id == binding.block_id
+            && last.origin == binding.origin
+            && last.item_range.end == index
+        {
+            last.item_range.end = index + 1;
+        } else {
+            scene_bindings.push(ModelSceneBinding {
+                block_id: binding.block_id,
+                item_range: index..index + 1,
+                origin: binding.origin,
+            });
+        }
+    }
+    let scene_group_bindings = if scene_bindings.is_empty() {
+        Vec::new()
+    } else {
+        groups
+            .iter()
+            .enumerate()
+            .map(|(group_index, _)| ModelSceneGroupBinding {
+                block_id: 0,
+                group_index,
+            })
+            .collect()
+    };
     let scene = Scene {
         version: SCENE_FORMAT_VERSION,
         width,
         ascent,
         descent,
-        items: std::mem::take(&mut items),
+        items,
         groups,
+        text_runs,
     };
     scene
         .validate()
@@ -775,6 +945,8 @@ pub(crate) fn layout_scene(
     Ok(RawLayoutOutput {
         scene,
         warnings: layout.warnings,
+        scene_bindings,
+        scene_group_bindings,
     })
 }
 
@@ -785,9 +957,18 @@ pub fn layout_ir(
     limits: &Limits,
     display: bool,
 ) -> Result<LayoutOutput, MathwrightError> {
-    let expr = crate::canonical::lower_ir_to_expr(document, limits)?;
+    let block_ids = model::block_ids_by_node(&document.expression);
+    let expr = crate::canonical::lower_ir_to_blocked_expr(document, limits, &block_ids)?;
     let raw = layout_scene(&expr, fonts, limits, display)?;
-    let model = model::build_virtual_model(document, fonts, limits, display, &raw.warnings)?;
+    let model = model::build_virtual_model(
+        document,
+        fonts,
+        limits,
+        display,
+        &raw.warnings,
+        &raw.scene_bindings,
+        &raw.scene_group_bindings,
+    )?;
     let diagnostics = raw.warnings.clone();
     Ok(LayoutOutput {
         scene: raw.scene,
@@ -871,8 +1052,17 @@ pub(crate) fn row_box(boxes: &[Box], gap: f64) -> Box {
     let mut ink_bottom: Option<f64> = None;
     let mut ink_complete = true;
     let mut items = Vec::new();
+    let mut text_runs = Vec::new();
+    let mut item_bindings = Vec::new();
     for boxed in boxes {
-        items.extend(shifted(boxed, x, 0.0));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            boxed,
+            x,
+            0.0,
+        );
         script_reach = boxed.script_reach.map(|value| x + value);
         if boxed.ink_left.is_some() || boxed.ink_right.is_some() {
             let left = x + boxed.ink_left.unwrap_or(0.0);
@@ -905,6 +1095,8 @@ pub(crate) fn row_box(boxes: &[Box], gap: f64) -> Box {
         script_reach,
         italic_correction: None,
         items,
+        text_runs,
+        item_bindings,
     }
 }
 
@@ -914,6 +1106,8 @@ pub(crate) fn math_row_box(atoms: &[(Box, usize)], size: f64) -> Box {
         return Box::empty();
     }
     let mut items = Vec::new();
+    let mut text_runs = Vec::new();
+    let mut item_bindings = Vec::new();
     let mut x = 0.0;
     let mut ascent = 0.0_f64;
     let mut descent = 0.0_f64;
@@ -929,7 +1123,14 @@ pub(crate) fn math_row_box(atoms: &[(Box, usize)], size: f64) -> Box {
             let level = SPACING_TABLE[left_class][*class] as usize;
             x += MU_EM.get(level).copied().unwrap_or(0.0) * size;
         }
-        items.extend(shifted(boxed, x, 0.0));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            boxed,
+            x,
+            0.0,
+        );
         script_reach = boxed.script_reach.map(|value| x + value);
         if boxed.ink_left.is_some() || boxed.ink_right.is_some() {
             let left = x + boxed.ink_left.unwrap_or(0.0);
@@ -962,6 +1163,8 @@ pub(crate) fn math_row_box(atoms: &[(Box, usize)], size: f64) -> Box {
         script_reach,
         italic_correction: None,
         items,
+        text_runs,
+        item_bindings,
     }
 }
 
@@ -988,20 +1191,47 @@ pub(crate) fn limits_box(
         .width
         .max(sup.map(|value| value.width).unwrap_or(0.0))
         .max(sub.map(|value| value.width).unwrap_or(0.0));
-    let mut items = shifted(base, (width - base.width) / 2.0, 0.0);
+    let mut items = Vec::new();
+    let mut text_runs = Vec::new();
+    let mut item_bindings = Vec::new();
+    append_box(
+        &mut items,
+        &mut text_runs,
+        &mut item_bindings,
+        base,
+        (width - base.width) / 2.0,
+        0.0,
+    );
     let mut ascent = base.ascent;
     let mut descent = base.descent;
     if let Some(sup) = sup {
         let sup_baseline = base.ascent + gap + sup.descent;
-        items.extend(shifted(sup, centered_x(width, sup), sup_baseline));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            sup,
+            centered_x(width, sup),
+            sup_baseline,
+        );
         ascent = ascent.max(sup_baseline + sup.ascent);
     }
     if let Some(sub) = sub {
         let sub_baseline = -(base.descent + gap + sub.ascent);
-        items.extend(shifted(sub, centered_x(width, sub), sub_baseline));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            sub,
+            centered_x(width, sub),
+            sub_baseline,
+        );
         descent = descent.max(-sub_baseline + sub.descent);
     }
-    Box::plain(width, ascent, descent, items)
+    let mut boxed = Box::plain(width, ascent, descent, items);
+    boxed.text_runs = text_runs;
+    boxed.item_bindings = item_bindings;
+    boxed
 }
 
 fn script_box(
@@ -1056,14 +1286,40 @@ fn script_box(
         .map(|value| value.width)
         .unwrap_or(0.0)
         .max(sub.map(|value| value.width).unwrap_or(0.0));
-    let mut items = shifted(base, 0.0, 0.0);
+    let mut items = Vec::new();
+    let mut text_runs = Vec::new();
+    let mut item_bindings = Vec::new();
+    append_box(
+        &mut items,
+        &mut text_runs,
+        &mut item_bindings,
+        base,
+        0.0,
+        0.0,
+    );
     if let Some(sup) = sup {
-        items.extend(shifted(sup, script_x, sup_shift));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            sup,
+            script_x,
+            sup_shift,
+        );
     }
     if let Some(sub) = sub {
-        items.extend(shifted(sub, script_x, -sub_shift));
+        append_box(
+            &mut items,
+            &mut text_runs,
+            &mut item_bindings,
+            sub,
+            script_x,
+            -sub_shift,
+        );
     }
     Box {
+        text_runs,
+        item_bindings,
         width: if script_width > 0.0 {
             base.width.max(script_x + script_width)
         } else {

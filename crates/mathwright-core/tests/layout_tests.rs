@@ -1158,3 +1158,150 @@ fn presentation_size_and_cramped_hints_are_consumed() {
     cramped.validate().unwrap();
     assert_eq!(plain.width, cramped.width);
 }
+
+#[test]
+fn scene_v3_text_runs_cover_symbols_stretchy_delimiters_and_text() {
+    let engine = engine_with_lm();
+
+    let fraction = layout(&engine, r"\frac{a+b}{c}").scene;
+    assert_eq!(fraction.version, mathwright_scene::SCENE_FORMAT_VERSION);
+    fraction.validate().unwrap();
+    let texts: Vec<&str> = fraction
+        .text_runs
+        .iter()
+        .map(|run| run.text.as_ref())
+        .collect();
+    assert_eq!(texts, vec!["a", "+", "b", "c"]);
+
+    let styled = layout(&engine, r"\mathbb{R}").scene;
+    styled.validate().unwrap();
+    assert_eq!(
+        styled
+            .text_runs
+            .iter()
+            .map(|run| run.text.as_ref())
+            .collect::<Vec<_>>(),
+        vec!["R"]
+    );
+
+    let stretchy = layout(&engine, r"\left(\frac{a+b}{c}\right)").scene;
+    stretchy.validate().unwrap();
+    let texts: Vec<&str> = stretchy
+        .text_runs
+        .iter()
+        .map(|run| run.text.as_ref())
+        .collect();
+    assert!(texts.contains(&"("));
+    assert!(texts.contains(&")"));
+
+    let text = layout(&engine, r"\text{office}").scene;
+    text.validate().unwrap();
+    let joined: String = text.text_runs.iter().map(|run| run.text.as_ref()).collect();
+    assert_eq!(joined, "office");
+
+    let radical = layout(&engine, r"\sqrt{x^2}").scene;
+    radical.validate().unwrap();
+    assert!(radical.text_runs.iter().any(|run| run.text.as_ref() == "√"));
+    assert!(radical.text_runs.iter().all(|run| {
+        radical.items[run.range.clone()]
+            .iter()
+            .all(|item| matches!(item, SceneItem::Glyph(_)))
+    }));
+}
+
+fn find_ir_node(node: &IrNode, id: u32) -> Option<&IrNode> {
+    if node.id == id {
+        return Some(node);
+    }
+    let mut found = None;
+    node.visit_children(&mut |child| {
+        if found.is_none() {
+            found = find_ir_node(child, id);
+        }
+    });
+    found
+}
+
+#[test]
+fn scene_bindings_cover_scene_and_reconstruct_source_spans() {
+    let engine = engine_with_lm();
+    let formulas = [
+        "x+1",
+        r"\frac{a+b}{c}",
+        r"\left(\frac{a+b}{c}\right)",
+        r"\sqrt{x^2}",
+        r"\sum_{i=1}^{n} x_i^2",
+        r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
+        r"\text{office}",
+        r"\hat{x}",
+        r"\colorbox{#ffcc00}{x}",
+        r"\cancel{x}",
+        r"\overset{a}{b}",
+    ];
+    for tex in formulas {
+        let output = layout(&engine, tex);
+        let scene = &output.scene;
+        let model = &output.model;
+        model.validate().unwrap();
+        assert!(!output.model.blocks.is_empty());
+        let block_ids: std::collections::BTreeSet<u32> =
+            model.blocks.iter().map(|block| block.id).collect();
+        let mut cursor = 0usize;
+        for binding in &model.scene_bindings {
+            assert!(block_ids.contains(&binding.block_id));
+            assert_eq!(binding.item_range.start, cursor, "{tex}");
+            assert!(binding.item_range.end > binding.item_range.start, "{tex}");
+            cursor = binding.item_range.end;
+        }
+        assert_eq!(cursor, scene.items.len(), "{tex}");
+        assert_eq!(
+            model
+                .scene_group_bindings
+                .iter()
+                .map(|binding| binding.group_index)
+                .collect::<Vec<_>>(),
+            (0..scene.groups.len()).collect::<Vec<_>>(),
+            "{tex}"
+        );
+        for binding in &model.scene_group_bindings {
+            assert!(block_ids.contains(&binding.block_id));
+        }
+    }
+
+    let empty = layout(&engine, "");
+    assert!(empty.model.scene_bindings.is_empty());
+    assert!(empty.model.scene_group_bindings.is_empty());
+
+    let tex = r"\frac{a+b}{c}";
+    let document = mathwright_core::parse(tex, &Limits::default()).unwrap();
+    let output = layout_ir(&document, engine.fonts(), &Limits::default(), false).unwrap();
+    let scene = &output.scene;
+    let model = &output.model;
+    for (index, item) in scene.items.iter().enumerate() {
+        let binding = model
+            .scene_bindings
+            .iter()
+            .find(|binding| binding.item_range.contains(&index))
+            .unwrap_or_else(|| panic!("item {index} ({item:?}) has no binding"));
+        let block = model
+            .blocks
+            .iter()
+            .find(|block| block.id == binding.block_id)
+            .unwrap();
+        let ir_node = block.ir_node.expect("block must have ir_node");
+        let node = find_ir_node(&document.expression, ir_node).unwrap();
+        assert_eq!(block.source_span, node.span);
+        if let Some(span) = block.source_span {
+            assert!(
+                document
+                    .source_map
+                    .iter()
+                    .any(|entry| { entry.node_id == ir_node && entry.span == span })
+            );
+        }
+        if matches!(item, SceneItem::Rule(_)) {
+            assert_eq!(block.role, mathwright_model::BlockRole::Fraction);
+            assert!(block.source_span.is_some());
+        }
+    }
+}

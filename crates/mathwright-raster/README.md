@@ -8,7 +8,7 @@ tiny-skia raster backend for Mathwright.
   <img src="../../website/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
 </picture>
 
-`RasterBackend` renders Scene v1 into an RGBA buffer with anti-aliasing and enforces explicit pixel limits.
+`RasterBackend` renders Scene v3 into an RGBA buffer with anti-aliasing and enforces explicit pixel limits.
 Output is straight RGBA by default or premultiplied RGBA when requested for OpenHarmony `PixelMap` interop.
 The optional `png` feature enables `encode_png`.
 

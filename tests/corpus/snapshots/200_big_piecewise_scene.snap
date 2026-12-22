@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 8.74711111111111,
   "ascent": 1.45,
   "descent": 0.95,
@@ -187,6 +187,127 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x^2 & x < 0 \\end{cases}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "f"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "{"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "≥"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "0"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "−"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "<"
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "0"
     }
   ]
 }

@@ -7,7 +7,7 @@ use std::time::Duration;
 use criterion::{Criterion, criterion_group, criterion_main};
 use mathwright_scene::{
     Color, GlyphItem, GroupKind, PathCmd, PathItem, RuleItem, SCENE_FORMAT_VERSION, Scene,
-    SceneFormat, SceneGroup, SceneItem, Stroke, serialize,
+    SceneFormat, SceneGroup, SceneItem, Stroke, TextRun, serialize,
 };
 
 fn sample_scene(glyphs: usize) -> Scene {
@@ -53,6 +53,12 @@ fn sample_scene(glyphs: usize) -> Scene {
             kind: GroupKind::Row,
             tex: Some(Arc::from(r"\frac{a}{b}")),
         }],
+        text_runs: (0..glyphs)
+            .map(|index| TextRun {
+                range: index..index + 1,
+                text: Arc::from("x"),
+            })
+            .collect(),
     }
 }
 

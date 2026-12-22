@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 7.034,
   "ascent": 0.748,
   "descent": 0.248,
@@ -127,6 +127,85 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\det(A - \\lambda I) = 0"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "d"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "e"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "t"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "A"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "−"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "λ"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "I"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "0"
     }
   ]
 }

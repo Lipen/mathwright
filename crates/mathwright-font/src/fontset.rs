@@ -216,6 +216,14 @@ impl FontSet {
         Some(self.entries.get(font as usize)?.face().advance_em(glyph))
     }
 
+    /// Returns a deterministic Unicode fallback for a glyph without a Scene text run.
+    pub fn unicode_for_glyph(&self, font: FontId, glyph: u32) -> Option<char> {
+        self.entries
+            .get(font as usize)?
+            .face()
+            .unicode_for_glyph(glyph)
+    }
+
     /// Returns glyph metrics in `em` for any registered font (used for text glyphs).
     pub fn metrics(&self, font: FontId, glyph: u32) -> Option<ResolvedGlyph> {
         let face = self.entries.get(font as usize)?.face();

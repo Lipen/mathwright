@@ -311,6 +311,8 @@ pub struct AgentRenderOptions {
     pub px_per_em: f64,
     /// Explicit default color; absent lets SVG inherit the host color.
     pub color: Option<Color>,
+    /// Enable Type3 text layer in PDF artifacts.
+    pub pdf_text: bool,
 }
 
 impl Default for AgentRenderOptions {
@@ -320,6 +322,7 @@ impl Default for AgentRenderOptions {
             display: false,
             px_per_em: 24.0,
             color: None,
+            pdf_text: false,
         }
     }
 }
@@ -442,6 +445,11 @@ pub fn render_artifacts(
                     let pdf_options = mathwright_pdf::PdfOptions {
                         pt_per_em: options.px_per_em,
                         default_color,
+                        text: if options.pdf_text {
+                            mathwright_pdf::PdfTextMode::Text
+                        } else {
+                            mathwright_pdf::PdfTextMode::PathOnly
+                        },
                         ..mathwright_pdf::PdfOptions::default()
                     };
                     let pdf = mathwright_pdf::render_pdf(scene, engine.fonts(), &pdf_options)?;

@@ -1,17 +1,27 @@
 //! Vector PDF backend for Mathwright Scenes.
 //!
 //! Formulas are emitted as filled glyph outlines, rectangles and stroked paths.
-//! The PDF contains no embedded fonts and no text objects, so output is path-only, self-contained and deterministic for a given Scene and set of options.
+//! Path-only output by default contains no embedded fonts and no text objects; `PdfTextMode::Text` adds Type3 glyphs with ToUnicode and ActualText while remaining self-contained and deterministic.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use mathwright_font::{FontSet, MathwrightError};
 use mathwright_render::{RenderBackend, RenderOptions, render_scene};
-use mathwright_scene::{Color, GlyphItem, PathCmd, PathItem, RuleItem, Scene};
+use mathwright_scene::{Color, FontId, GlyphItem, PathCmd, PathItem, RuleItem, Scene};
+
+/// Text extraction mode for PDF output.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PdfTextMode {
+    /// Draw glyph outlines only; output contains no text objects or fonts.
+    #[default]
+    PathOnly,
+    /// Emit Type3 glyphs with ToUnicode and ActualText for extraction.
+    Text,
+}
 
 /// Layout options for the PDF backend.
 #[derive(Clone, Debug, PartialEq)]
@@ -31,6 +41,8 @@ pub struct PdfOptions {
     pub title: Option<String>,
     /// Decimal digits after the point for coordinates and colors.
     pub precision_digits: u8,
+    /// Text extraction mode. Defaults to path-only output.
+    pub text: PdfTextMode,
 }
 
 impl Default for PdfOptions {
@@ -43,6 +55,7 @@ impl Default for PdfOptions {
             page_size: None,
             title: None,
             precision_digits: 3,
+            text: PdfTextMode::PathOnly,
         }
     }
 }
@@ -62,7 +75,7 @@ pub fn render_pdf(
     render_scene(
         scene,
         fonts,
-        PdfBackend::new(options.clone()),
+        PdfBackend::with_fonts(options.clone(), fonts.clone()),
         &render_options,
     )
 }
@@ -90,6 +103,21 @@ fn validate_options(options: &PdfOptions) -> Result<(), MathwrightError> {
     Ok(())
 }
 
+#[derive(Clone)]
+struct Type3Chunk {
+    font_index: usize,
+    charprocs: Vec<(String, Vec<u8>)>,
+    widths: Vec<f64>,
+    bbox: [f64; 4],
+    to_unicode: Option<Vec<u8>>,
+}
+
+#[derive(Clone)]
+struct Type3State {
+    chunks: Vec<Type3Chunk>,
+    code_map: BTreeMap<(FontId, u32), (usize, u8)>,
+}
+
 /// PDF rendering backend for the generic render driver.
 pub struct PdfBackend {
     options: PdfOptions,
@@ -100,11 +128,19 @@ pub struct PdfBackend {
     baseline_y: f64,
     alphas: BTreeMap<u8, usize>,
     title: Option<String>,
+    fonts: Option<FontSet>,
+    type3: Option<Type3State>,
+    text_error: Option<String>,
 }
 
 impl PdfBackend {
     /// Creates a backend with the given options.
     pub fn new(options: PdfOptions) -> Self {
+        Self::with_fonts(options, FontSet::new())
+    }
+
+    /// Creates a backend with the given options and font set.
+    pub fn with_fonts(options: PdfOptions, fonts: FontSet) -> Self {
         Self {
             options,
             content: String::new(),
@@ -114,6 +150,9 @@ impl PdfBackend {
             baseline_y: 0.0,
             alphas: BTreeMap::new(),
             title: None,
+            fonts: Some(fonts),
+            type3: None,
+            text_error: None,
         }
     }
 
@@ -282,6 +321,126 @@ impl PdfBackend {
                 .map(str::to_string)
         })
     }
+
+    fn emit_rule_item(&mut self, item: &RuleItem) {
+        if item.width <= 0.0 || item.thickness <= 0.0 {
+            return;
+        }
+        let color = item.color.unwrap_or(self.options.default_color);
+        self.content.push_str("q\n");
+        self.emit_state(Some(color), None);
+        let (x, bottom) = self.map_formula(item.x, item.y_top - item.thickness);
+        let width = item.width * self.options.pt_per_em;
+        let height = item.thickness * self.options.pt_per_em;
+        let _ = writeln!(
+            self.content,
+            "{} {} {} {} re",
+            self.fmt(x),
+            self.fmt(bottom),
+            self.fmt(width),
+            self.fmt(height)
+        );
+        self.content.push_str("f\nQ\n");
+    }
+
+    fn emit_path_item(&mut self, item: &PathItem) {
+        if item.fill.is_none() && item.stroke.is_none() {
+            return;
+        }
+        let scale = self.options.pt_per_em;
+        if let Some(fill) = item.fill {
+            self.content.push_str("q\n");
+            self.emit_state(Some(fill), None);
+            self.emit_path_scaled(&item.cmds, scale);
+            self.content.push_str("f\nQ\n");
+        }
+        if let Some(stroke) = item.stroke {
+            let color = stroke.color.unwrap_or(self.options.default_color);
+            self.content.push_str("q\n");
+            self.emit_state(None, Some(color));
+            let _ = writeln!(self.content, "{} w", self.fmt(stroke.width * scale));
+            self.content.push_str("1 J\n1 j\n");
+            self.emit_path_scaled(&item.cmds, scale);
+            self.content.push_str("S\nQ\n");
+        }
+    }
+
+    fn emit_text_scene_content(&mut self, scene: &Scene, opts: &RenderOptions) {
+        let Some(fonts) = self.fonts.clone() else {
+            self.text_error = Some("PDF text mode requires a font set".to_string());
+            return;
+        };
+        if fonts.is_empty() {
+            self.text_error = Some("PDF text mode requires registered fonts".to_string());
+            return;
+        }
+        let type3 = build_type3_state(scene, &fonts);
+        let root_tex = scene
+            .groups
+            .first()
+            .and_then(|group| group.tex.as_deref())
+            .filter(|tex| !tex.is_empty())
+            .map(str::to_string);
+        let mut opens: Vec<Option<String>> = vec![None; scene.items.len()];
+        let mut closes = vec![false; scene.items.len()];
+        if root_tex.is_none() {
+            for run in &scene.text_runs {
+                if run.range.len() > 1 {
+                    opens[run.range.start] = Some(format!(
+                        "/Span << /ActualText {} >> BDC\n",
+                        pdf_string(&run.text)
+                    ));
+                    closes[run.range.end - 1] = true;
+                }
+            }
+        }
+        if let Some(tex) = &root_tex {
+            let _ = writeln!(
+                self.content,
+                "/Span << /ActualText {} >> BDC",
+                pdf_string(tex)
+            );
+        }
+        let origin_x = self.origin_x;
+        let baseline_y = self.baseline_y;
+        let pt_per_em = opts.px_per_em;
+        for (index, item) in scene.items.iter().enumerate() {
+            if root_tex.is_none()
+                && let Some(open) = &opens[index]
+            {
+                self.content.push_str(open);
+            }
+            match item {
+                mathwright_scene::SceneItem::Glyph(glyph) => {
+                    if let Some(&(font_index, code)) =
+                        type3.code_map.get(&(glyph.font, glyph.glyph))
+                    {
+                        let color = glyph.color.unwrap_or(self.options.default_color);
+                        let tx = origin_x + glyph.x * pt_per_em;
+                        let ty = baseline_y + glyph.y * pt_per_em;
+                        let size_pt = glyph.size * pt_per_em;
+                        self.content.push_str("q\n");
+                        self.emit_state(Some(color), None);
+                        self.content.push_str("BT\n");
+                        let _ = writeln!(self.content, "/F{font_index} {} Tf", self.fmt(size_pt));
+                        let _ =
+                            writeln!(self.content, "1 0 0 1 {} {} Tm", self.fmt(tx), self.fmt(ty));
+                        let _ = writeln!(self.content, "<{code:02X}> Tj");
+                        self.content.push_str("ET\nQ\n");
+                    }
+                }
+                mathwright_scene::SceneItem::Rule(rule) => self.emit_rule_item(rule),
+                mathwright_scene::SceneItem::Path(path) => self.emit_path_item(path),
+            }
+            if root_tex.is_none() && closes[index] {
+                self.content.push_str("EMC\n");
+            }
+        }
+        if root_tex.is_some() {
+            self.content.push_str("EMC\n");
+        }
+        self.type3 = Some(type3);
+    }
 }
 
 impl RenderBackend for PdfBackend {
@@ -317,9 +476,15 @@ impl RenderBackend for PdfBackend {
             );
             self.content.push_str("f\nQ\n");
         }
+        if self.options.text == PdfTextMode::Text {
+            self.emit_text_scene_content(scene, opts);
+        }
     }
 
     fn glyph(&mut self, item: &GlyphItem, outline: &[PathCmd]) {
+        if self.options.text == PdfTextMode::Text {
+            return;
+        }
         if outline.is_empty() {
             return;
         }
@@ -333,49 +498,38 @@ impl RenderBackend for PdfBackend {
     }
 
     fn rule(&mut self, item: &RuleItem) {
-        if item.width <= 0.0 || item.thickness <= 0.0 {
+        if self.options.text == PdfTextMode::Text {
             return;
         }
-        let color = item.color.unwrap_or(self.options.default_color);
-        self.content.push_str("q\n");
-        self.emit_state(Some(color), None);
-        let (x, bottom) = self.map_formula(item.x, item.y_top - item.thickness);
-        let width = item.width * self.options.pt_per_em;
-        let height = item.thickness * self.options.pt_per_em;
-        let _ = writeln!(
-            self.content,
-            "{} {} {} {} re",
-            self.fmt(x),
-            self.fmt(bottom),
-            self.fmt(width),
-            self.fmt(height)
-        );
-        self.content.push_str("f\nQ\n");
+        self.emit_rule_item(item);
     }
 
     fn path(&mut self, item: &PathItem) {
-        if item.fill.is_none() && item.stroke.is_none() {
+        if self.options.text == PdfTextMode::Text {
             return;
         }
-        let scale = self.options.pt_per_em;
-        if let Some(fill) = item.fill {
-            self.content.push_str("q\n");
-            self.emit_state(Some(fill), None);
-            self.emit_path_scaled(&item.cmds, scale);
-            self.content.push_str("f\nQ\n");
-        }
-        if let Some(stroke) = item.stroke {
-            let color = stroke.color.unwrap_or(self.options.default_color);
-            self.content.push_str("q\n");
-            self.emit_state(None, Some(color));
-            let _ = writeln!(self.content, "{} w", self.fmt(stroke.width * scale));
-            self.content.push_str("1 J\n1 j\n");
-            self.emit_path_scaled(&item.cmds, scale);
-            self.content.push_str("S\nQ\n");
-        }
+        self.emit_path_item(item);
     }
 
     fn finish(self) -> Result<Self::Output, MathwrightError> {
+        if let Some(error) = self.text_error {
+            return Err(MathwrightError::render(error));
+        }
+        if self.options.text == PdfTextMode::Text {
+            let Some(type3) = self.type3 else {
+                return Err(MathwrightError::render(
+                    "PDF text mode requires a prepared font set",
+                ));
+            };
+            return Ok(build_text_pdf(
+                self.width_pt,
+                self.height_pt,
+                &self.content,
+                &self.alphas,
+                self.title,
+                &type3,
+            ));
+        }
         Ok(build_pdf(
             self.width_pt,
             self.height_pt,
@@ -416,6 +570,422 @@ fn pdf_string(text: &str) -> String {
         out.push('>');
         out
     }
+}
+
+fn fmt_fixed(value: f64, digits: usize) -> String {
+    if !value.is_finite() {
+        return "0".to_string();
+    }
+    let mut text = format!("{value:.digits$}");
+    if digits > 0 {
+        while text.ends_with('0') {
+            text.pop();
+        }
+        if text.ends_with('.') {
+            text.pop();
+        }
+    }
+    if text == "-0" || text.is_empty() {
+        "0".to_string()
+    } else {
+        text
+    }
+}
+
+fn glyph_path_string(cmds: &[PathCmd], scale: f64) -> String {
+    let mut out = String::new();
+    let mut current = (0.0_f64, 0.0_f64);
+    let mut start = (0.0_f64, 0.0_f64);
+    let mut open = false;
+    let map = |x: f64, y: f64| (x * scale, y * scale);
+    for cmd in cmds {
+        match *cmd {
+            PathCmd::M(x, y) => {
+                let (x, y) = map(x, y);
+                let _ = writeln!(out, "{} {} m", fmt_fixed(x, 4), fmt_fixed(y, 4));
+                current = (x, y);
+                start = (x, y);
+                open = true;
+            }
+            PathCmd::L(x, y) => {
+                let (x, y) = map(x, y);
+                if !open {
+                    out.push_str("0 0 m\n");
+                    start = (0.0, 0.0);
+                    open = true;
+                }
+                let _ = writeln!(out, "{} {} l", fmt_fixed(x, 4), fmt_fixed(y, 4));
+                current = (x, y);
+            }
+            PathCmd::Q(v) => {
+                let (qx, qy) = map(v[0], v[1]);
+                let (px, py) = map(v[2], v[3]);
+                if !open {
+                    out.push_str("0 0 m\n");
+                    current = (0.0, 0.0);
+                    start = (0.0, 0.0);
+                    open = true;
+                }
+                let (p0x, p0y) = current;
+                let c1x = p0x + 2.0 / 3.0 * (qx - p0x);
+                let c1y = p0y + 2.0 / 3.0 * (qy - p0y);
+                let c2x = px + 2.0 / 3.0 * (qx - px);
+                let c2y = py + 2.0 / 3.0 * (qy - py);
+                let _ = writeln!(
+                    out,
+                    "{} {} {} {} {} {} c",
+                    fmt_fixed(c1x, 4),
+                    fmt_fixed(c1y, 4),
+                    fmt_fixed(c2x, 4),
+                    fmt_fixed(c2y, 4),
+                    fmt_fixed(px, 4),
+                    fmt_fixed(py, 4)
+                );
+                current = (px, py);
+            }
+            PathCmd::C(v) => {
+                let (c1x, c1y) = map(v[0], v[1]);
+                let (c2x, c2y) = map(v[2], v[3]);
+                let (px, py) = map(v[4], v[5]);
+                if !open {
+                    out.push_str("0 0 m\n");
+                    start = (0.0, 0.0);
+                    open = true;
+                }
+                let _ = writeln!(
+                    out,
+                    "{} {} {} {} {} {} c",
+                    fmt_fixed(c1x, 4),
+                    fmt_fixed(c1y, 4),
+                    fmt_fixed(c2x, 4),
+                    fmt_fixed(c2y, 4),
+                    fmt_fixed(px, 4),
+                    fmt_fixed(py, 4)
+                );
+                current = (px, py);
+            }
+            PathCmd::Z => {
+                if open {
+                    out.push_str("h\n");
+                }
+                current = start;
+                open = false;
+            }
+        }
+    }
+    out
+}
+
+fn path_bbox(cmds: &[PathCmd], scale: f64) -> Option<[f64; 4]> {
+    let mut min_x = f64::INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    let mut visit = |x: f64, y: f64| {
+        let x = x * scale;
+        let y = y * scale;
+        min_x = min_x.min(x);
+        min_y = min_y.min(y);
+        max_x = max_x.max(x);
+        max_y = max_y.max(y);
+    };
+    for cmd in cmds {
+        match *cmd {
+            PathCmd::M(x, y) | PathCmd::L(x, y) => visit(x, y),
+            PathCmd::Q(v) => {
+                visit(v[0], v[1]);
+                visit(v[2], v[3]);
+            }
+            PathCmd::C(v) => {
+                visit(v[0], v[1]);
+                visit(v[2], v[3]);
+                visit(v[4], v[5]);
+            }
+            PathCmd::Z => {}
+        }
+    }
+    if min_x.is_finite() {
+        Some([min_x, min_y, max_x, max_y])
+    } else {
+        None
+    }
+}
+
+fn build_tounicode(entries: &[(u8, String)]) -> Vec<u8> {
+    let mut out = String::from(
+        "/CIDInit /ProcSet findresource begin\n\
+         12 dict begin\n\
+         begincmap\n\
+         /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n\
+         /CMapName /Adobe-Identity-UCS def\n\
+         /CMapType 2 def\n\
+         1 begincodespacerange\n<01> <FF>\nendcodespacerange\n",
+    );
+    for block in entries.chunks(100) {
+        let _ = writeln!(out, "{} beginbfchar", block.len());
+        for (code, text) in block {
+            let _ = write!(out, "<{code:02X}> <");
+            for unit in text.encode_utf16() {
+                let _ = write!(out, "{unit:04X}");
+            }
+            out.push_str(">\n");
+        }
+        out.push_str("endbfchar\n");
+    }
+    out.push_str("endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n");
+    out.into_bytes()
+}
+
+fn build_type3_state(scene: &Scene, fonts: &FontSet) -> Type3State {
+    let mut unique = BTreeSet::new();
+    for item in &scene.items {
+        if let mathwright_scene::SceneItem::Glyph(glyph) = item {
+            unique.insert((glyph.font, glyph.glyph));
+        }
+    }
+    let mut covered = BTreeSet::new();
+    let mut primary_text: BTreeMap<(FontId, u32), String> = BTreeMap::new();
+    for run in &scene.text_runs {
+        for index in run.range.clone() {
+            if let Some(mathwright_scene::SceneItem::Glyph(glyph)) = scene.items.get(index) {
+                let key = (glyph.font, glyph.glyph);
+                covered.insert(key);
+                if index == run.range.start {
+                    primary_text
+                        .entry(key)
+                        .or_insert_with(|| run.text.to_string());
+                }
+            }
+        }
+    }
+    let mut by_font: BTreeMap<FontId, Vec<u32>> = BTreeMap::new();
+    for (font, glyph) in unique {
+        by_font.entry(font).or_default().push(glyph);
+    }
+    let mut chunks = Vec::new();
+    let mut code_map = BTreeMap::new();
+    let mut font_index = 0usize;
+    for (font, glyphs) in by_font {
+        for slice in glyphs.chunks(255) {
+            let mut charprocs = Vec::new();
+            let mut widths = Vec::new();
+            let mut entries = Vec::new();
+            let mut bbox_min = [f64::INFINITY; 2];
+            let mut bbox_max = [f64::NEG_INFINITY; 2];
+            for (offset, glyph) in slice.iter().enumerate() {
+                let code = (offset + 1) as u8;
+                let name = format!("g{code}");
+                let width = fonts.advance(font, *glyph).unwrap_or(0.0) * 1000.0;
+                let outline = fonts.outline(font, *glyph).unwrap_or_default();
+                let mut proc = String::new();
+                let _ = writeln!(proc, "{} 0 d0", fmt_fixed(width, 4));
+                if !outline.is_empty() {
+                    proc.push_str(&glyph_path_string(&outline, 1000.0));
+                    proc.push_str("f\n");
+                    if let Some([x0, y0, x1, y1]) = path_bbox(&outline, 1000.0) {
+                        bbox_min[0] = bbox_min[0].min(x0);
+                        bbox_min[1] = bbox_min[1].min(y0);
+                        bbox_max[0] = bbox_max[0].max(x1);
+                        bbox_max[1] = bbox_max[1].max(y1);
+                    }
+                }
+                charprocs.push((name, proc.into_bytes()));
+                widths.push(width);
+                let key = (font, *glyph);
+                let text = if let Some(text) = primary_text.get(&key) {
+                    Some(text.clone())
+                } else if covered.contains(&key) {
+                    None
+                } else {
+                    fonts
+                        .unicode_for_glyph(font, *glyph)
+                        .map(|ch| ch.to_string())
+                };
+                if let Some(text) = text
+                    && !text.is_empty()
+                {
+                    entries.push((code, text));
+                }
+                code_map.insert(key, (font_index, code));
+            }
+            let bbox = if bbox_min[0].is_finite() && bbox_max[0].is_finite() {
+                [
+                    (bbox_min[0] - 100.0).floor(),
+                    (bbox_min[1] - 100.0).floor(),
+                    (bbox_max[0] + 100.0).ceil(),
+                    (bbox_max[1] + 100.0).ceil(),
+                ]
+            } else {
+                [-100.0, -100.0, 1100.0, 1100.0]
+            };
+            let to_unicode = if entries.is_empty() {
+                None
+            } else {
+                Some(build_tounicode(&entries))
+            };
+            chunks.push(Type3Chunk {
+                font_index,
+                charprocs,
+                widths,
+                bbox,
+                to_unicode,
+            });
+            font_index += 1;
+        }
+    }
+    Type3State { chunks, code_map }
+}
+
+fn build_text_pdf(
+    width: f64,
+    height: f64,
+    content: &str,
+    alphas: &BTreeMap<u8, usize>,
+    title: Option<String>,
+    type3: &Type3State,
+) -> Vec<u8> {
+    let page_id = 3usize;
+    let content_id = 4usize;
+    let extgstate_base = 5usize;
+    let mut next_id = extgstate_base + alphas.len();
+    let mut objects: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+    let mut font_refs = Vec::new();
+
+    for chunk in &type3.chunks {
+        let font_id = next_id;
+        next_id += 1;
+        let mut charproc_refs = Vec::new();
+        for (name, proc) in &chunk.charprocs {
+            let proc_id = next_id;
+            next_id += 1;
+            let mut object = format!("<< /Length {} >>\nstream\n", proc.len()).into_bytes();
+            object.extend_from_slice(proc);
+            object.extend_from_slice(b"endstream");
+            objects.insert(proc_id, object);
+            charproc_refs.push(format!("/{name} {proc_id} 0 R"));
+        }
+        let to_unicode_id = if let Some(stream) = &chunk.to_unicode {
+            let id = next_id;
+            next_id += 1;
+            let mut object = format!("<< /Length {} >>\nstream\n", stream.len()).into_bytes();
+            object.extend_from_slice(stream);
+            object.extend_from_slice(b"endstream");
+            objects.insert(id, object);
+            Some(id)
+        } else {
+            None
+        };
+        let differences = chunk
+            .charprocs
+            .iter()
+            .map(|(name, _)| format!("/{name}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let widths = chunk
+            .widths
+            .iter()
+            .map(|width| fmt_fixed(*width, 4))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let mut font_dict = format!(
+            "<< /Type /Font /Subtype /Type3 /Name /F{} /FontBBox [{} {} {} {}] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << {} >> /Encoding << /Type /Encoding /Differences [1 {differences}] >> /FirstChar 1 /LastChar {} /Widths [{}] /Resources << >>",
+            chunk.font_index,
+            fmt_number(chunk.bbox[0]),
+            fmt_number(chunk.bbox[1]),
+            fmt_number(chunk.bbox[2]),
+            fmt_number(chunk.bbox[3]),
+            charproc_refs.join(" "),
+            chunk.charprocs.len(),
+            widths
+        );
+        if let Some(id) = to_unicode_id {
+            let _ = write!(font_dict, " /ToUnicode {id} 0 R");
+        }
+        font_dict.push_str(" >>");
+        objects.insert(font_id, font_dict.into_bytes());
+        font_refs.push((chunk.font_index, font_id));
+    }
+
+    let info_id = next_id;
+    next_id += 1;
+    let size = next_id;
+
+    let mut content_stream = content.to_string();
+    if !content_stream.ends_with('\n') {
+        content_stream.push('\n');
+    }
+    let mut content_object =
+        format!("<< /Length {} >>\nstream\n", content_stream.len()).into_bytes();
+    content_object.extend_from_slice(content_stream.as_bytes());
+    content_object.extend_from_slice(b"endstream");
+    objects.insert(content_id, content_object);
+
+    let mut resources = String::from("<<");
+    if !font_refs.is_empty() {
+        resources.push_str(" /Font <<");
+        for (index, id) in &font_refs {
+            let _ = write!(resources, " /F{index} {id} 0 R");
+        }
+        resources.push_str(" >>");
+    }
+    if !alphas.is_empty() {
+        resources.push_str(" /ExtGState <<");
+        for index in alphas.values() {
+            let object_id = extgstate_base + index - 1;
+            let _ = write!(resources, " /GS{index} {object_id} 0 R");
+        }
+        resources.push_str(" >>");
+    }
+    resources.push_str(" >>");
+    let page = format!(
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Resources {} /Contents {content_id} 0 R >>",
+        fmt_number(width),
+        fmt_number(height),
+        resources
+    );
+    objects.insert(page_id, page.into_bytes());
+    objects.insert(1, b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
+    objects.insert(2, b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec());
+    for (alpha, index) in alphas {
+        let object_id = extgstate_base + *index - 1;
+        let value = f64::from(*alpha) / 255.0;
+        let entry = format!(
+            "<< /Type /ExtGState /ca {} /CA {} >>",
+            fmt_number(value),
+            fmt_number(value)
+        );
+        objects.insert(object_id, entry.into_bytes());
+    }
+    let mut info = String::from("<< /Creator (Mathwright) /Producer (Mathwright)");
+    if let Some(title) = title {
+        let _ = write!(info, " /Title {}", pdf_string(&title));
+    }
+    info.push_str(" >>");
+    objects.insert(info_id, info.into_bytes());
+
+    let mut out: Vec<u8> = Vec::new();
+    out.extend_from_slice(b"%PDF-1.7\n%\xE2\xE3\xCF\xD3\n");
+    let mut offsets = vec![0usize; size];
+    for (object_id, offset) in offsets.iter_mut().enumerate().skip(1) {
+        let Some(body) = objects.get(&object_id) else {
+            continue;
+        };
+        *offset = out.len();
+        out.extend_from_slice(format!("{object_id} 0 obj\n").as_bytes());
+        out.extend_from_slice(body);
+        out.extend_from_slice(b"\nendobj\n");
+    }
+    let xref_offset = out.len();
+    out.extend_from_slice(format!("xref\n0 {size}\n").as_bytes());
+    out.extend_from_slice(b"0000000000 65535 f \n");
+    for offset in offsets.iter().skip(1) {
+        out.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
+    }
+    let trailer = format!(
+        "trailer\n<< /Size {size} /Root 1 0 R /Info {info_id} 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n"
+    );
+    out.extend_from_slice(trailer.as_bytes());
+    out
 }
 
 fn build_pdf(
@@ -543,6 +1113,7 @@ mod tests {
                 tex: Some(Arc::from(r"x^2")),
             }],
             items,
+            text_runs: Vec::new(),
         }
     }
 

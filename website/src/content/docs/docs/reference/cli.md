@@ -121,6 +121,7 @@ Inspects canonical IR, virtual model, font metrics, diagnostics and losses witho
 | `--font <FONT>` | embedded Latin Modern Math | Font used for metrics and coverage |
 
 `--section` accepts repeated values or a comma-separated list.
+The `model` section includes `scene_bindings`, `scene_group_bindings`, block geometry and source spans.
 Pagination metadata contains `offset`, `limit`, `truncated` and optional `depth`.
 
 ## `measure`
@@ -150,7 +151,8 @@ Shell quoting protects backslashes and primes.
 | `--color <COLOR>` | host default | Named color or `#RGB`, `#RRGGBB`, `#RRGGBBAA` |
 | `--svg <SVG>` | none | Write a self-contained SVG file |
 | `--png <PNG>` | none | Write an RGBA PNG file through tiny-skia |
-| `--pdf <PDF>` | none | Write a path-only vector PDF document |
+| `--pdf <PDF>` | none | Write a vector PDF document (path-only by default) |
+| `--pdf-text` | off | Add a Type3 text layer with ToUnicode and ActualText to PDF output; requires `--pdf` |
 | `--rgba <RGBA>` | none | Write raw straight RGBA bytes |
 | `--commands <COMMANDS>` | none | Write Canvas and Path2D draw commands as JSON |
 | `--mathml <MATHML>` | none | Write a MathML Core element |

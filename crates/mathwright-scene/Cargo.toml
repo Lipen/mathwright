@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 homepage.workspace = true
 repository.workspace = true
-description = "Scene v1 — device-independent math layout contract"
+description = "Scene v3 — device-independent math layout contract"
 readme = "README.md"
 
 [features]

@@ -59,6 +59,75 @@ impl Face {
         f64::from(value) / self.units_per_em
     }
 
+    pub(crate) fn unicode_for_glyph(&self, glyph: u32) -> Option<char> {
+        if glyph >= self.num_glyphs {
+            return None;
+        }
+        let mut best: Option<u32> = None;
+        for (codepoint, mapped) in self.font.charmap().unicodes() {
+            if mapped.to_u32() == glyph {
+                best = Some(best.map_or(codepoint, |current| current.min(codepoint)));
+            }
+        }
+        if let Some(codepoint) = best
+            && let Some(ch) = char::from_u32(codepoint)
+        {
+            return Some(ch);
+        }
+        let name = self.font.glyph_name(GlyphId::new(glyph))?;
+        let base = name.as_str().split('.').next().unwrap_or("");
+        if base.is_empty() {
+            return None;
+        }
+        let known = match base {
+            "parenleft" => Some('('),
+            "parenright" => Some(')'),
+            "bracketleft" => Some('['),
+            "bracketright" => Some(']'),
+            "braceleft" => Some('{'),
+            "braceright" => Some('}'),
+            "summation" => Some('\u{2211}'),
+            "integral" => Some('\u{222B}'),
+            "product" => Some('\u{220F}'),
+            "radical" => Some('\u{221A}'),
+            "element" => Some('\u{2208}'),
+            "infinity" => Some('\u{221E}'),
+            "minus" => Some('\u{2212}'),
+            "plus" => Some('+'),
+            "equal" => Some('='),
+            "period" => Some('.'),
+            "comma" => Some(','),
+            "colon" => Some(':'),
+            "semicolon" => Some(';'),
+            "space" => Some(' '),
+            "slash" => Some('/'),
+            "bar" => Some('|'),
+            "less" => Some('<'),
+            "greater" => Some('>'),
+            "exclam" => Some('!'),
+            "question" => Some('?'),
+            "asterisk" => Some('*'),
+            _ => None,
+        };
+        if known.is_some() {
+            return known;
+        }
+        if let Some(hex) = base.strip_prefix("uni")
+            && hex.len() == 4
+            && let Ok(value) = u32::from_str_radix(hex, 16)
+            && let Some(ch) = char::from_u32(value)
+        {
+            return Some(ch);
+        }
+        let mut chars = base.chars();
+        let ch = chars.next()?;
+        if chars.next().is_none() && ch.is_ascii() {
+            Some(ch)
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn ink_em(&self, glyph: u32) -> Option<InkBox> {
         if glyph >= self.num_glyphs {
             return None;

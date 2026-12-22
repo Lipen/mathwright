@@ -1,4 +1,4 @@
-//! Scene v1, the device-independent math layout contract.
+//! Scene v3, the device-independent math layout contract.
 //!
 //! A [`Scene`] is the only interface between layout (`mathwright-core`) and render backends.
 //! It carries glyph ids (opaque to this crate), rules and vector paths in `em` units of the base font size, with the baseline at `y = 0` and the y axis pointing up.
@@ -20,7 +20,7 @@ use std::sync::Arc;
 pub const SCENE_MAGIC: [u8; 4] = *b"MWSC";
 
 /// Current Scene schema version.
-pub const SCENE_FORMAT_VERSION: u32 = 2;
+pub const SCENE_FORMAT_VERSION: u32 = 3;
 
 /// Opaque font identifier assigned by the owning engine's font set.
 pub type FontId = u32;
@@ -150,6 +150,8 @@ pub struct Scene {
     /// Semantic groups.
     /// Each range indexes `items`.
     pub groups: Vec<SceneGroup>,
+    /// Semantic text runs over contiguous glyph items.
+    pub text_runs: Vec<TextRun>,
 }
 
 impl Default for Scene {
@@ -168,6 +170,7 @@ impl Scene {
             descent: 0.0,
             items: Vec::new(),
             groups: Vec::new(),
+            text_runs: Vec::new(),
         }
     }
 
@@ -184,6 +187,12 @@ impl Scene {
     /// Glyph ids cannot be checked without a font.
     /// Backends validate them against their font set and return an error instead of panicking.
     pub fn validate(&self) -> Result<(), SceneError> {
+        if self.version != SCENE_FORMAT_VERSION {
+            return Err(SceneError::new(format!(
+                "scene version {} does not match supported version {}",
+                self.version, SCENE_FORMAT_VERSION
+            )));
+        }
         let finite = |name: &str, value: f64| -> Result<(), SceneError> {
             if value.is_finite() {
                 Ok(())
@@ -257,6 +266,35 @@ impl Scene {
                     self.items.len()
                 )));
             }
+        }
+        let mut previous_end = 0;
+        for (index, run) in self.text_runs.iter().enumerate() {
+            if run.text.is_empty() {
+                return Err(SceneError::new(format!(
+                    "text_runs[{index}] text must not be empty"
+                )));
+            }
+            if run.range.start >= run.range.end || run.range.end > self.items.len() {
+                return Err(SceneError::new(format!(
+                    "text_runs[{index}] range {}..{} is out of bounds for {} items",
+                    run.range.start,
+                    run.range.end,
+                    self.items.len()
+                )));
+            }
+            if run.range.start < previous_end {
+                return Err(SceneError::new(format!(
+                    "text_runs[{index}] overlaps or is out of order"
+                )));
+            }
+            for item_index in run.range.clone() {
+                if !matches!(self.items[item_index], SceneItem::Glyph(_)) {
+                    return Err(SceneError::new(format!(
+                        "text_runs[{index}] range contains non-glyph item {item_index}"
+                    )));
+                }
+            }
+            previous_end = run.range.end;
         }
         Ok(())
     }
@@ -369,6 +407,16 @@ pub struct Stroke {
     pub color: Option<Color>,
 }
 
+/// Semantic text for a contiguous range of glyph items.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextRun {
+    /// Range of glyph items covered by this text.
+    pub range: Range<usize>,
+    /// Unicode text represented by the glyphs.
+    pub text: Arc<str>,
+}
+
 /// Semantic grouping of a contiguous item range.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Debug, PartialEq)]
@@ -479,105 +527,24 @@ mod wire {
                 return Err(SceneError::new("truncated scene header"));
             }
             let version = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-            let payload = upgrade(&bytes[8..], version)?;
-            postcard::from_bytes::<Scene>(&payload)
+            if version != SCENE_FORMAT_VERSION {
+                return Err(SceneError::new(format!(
+                    "unsupported scene version {version}; supported version is {SCENE_FORMAT_VERSION}"
+                )));
+            }
+            postcard::from_bytes::<Scene>(&bytes[8..])
                 .map_err(|error| SceneError::new(format!("postcard decode: {error}")))?
         } else {
             serde_json::from_slice::<Scene>(bytes)
                 .map_err(|error| SceneError::new(format!("json decode: {error}")))?
         };
-        if scene.version != SCENE_FORMAT_VERSION {
-            return Err(SceneError::new(format!(
-                "scene version {} does not match supported version {}",
-                scene.version, SCENE_FORMAT_VERSION
-            )));
-        }
         scene.validate()?;
         Ok(scene)
-    }
-
-    #[derive(serde::Deserialize)]
-    struct SceneV1 {
-        version: u32,
-        width: f64,
-        ascent: f64,
-        descent: f64,
-        items: Vec<SceneItemV1>,
-        groups: Vec<SceneGroup>,
-    }
-
-    #[derive(serde::Deserialize)]
-    enum SceneItemV1 {
-        Glyph(GlyphItem),
-        Rule(RuleItem),
-        Path(PathItemV1),
-    }
-
-    #[derive(serde::Deserialize)]
-    struct PathItemV1 {
-        cmds: Vec<PathCmd>,
-        fill: Option<Color>,
-        stroke: Option<StrokeV1>,
-    }
-
-    #[derive(serde::Deserialize)]
-    struct StrokeV1 {
-        width: f64,
-        color: Color,
-    }
-
-    fn upgrade_v1(payload: &[u8]) -> Result<Vec<u8>, SceneError> {
-        let legacy: SceneV1 = postcard::from_bytes(payload)
-            .map_err(|error| SceneError::new(format!("postcard v1 decode: {error}")))?;
-        if legacy.version != 1 {
-            return Err(SceneError::new(format!(
-                "scene v1 payload declares version {}",
-                legacy.version
-            )));
-        }
-        let items = legacy
-            .items
-            .into_iter()
-            .map(|item| match item {
-                SceneItemV1::Glyph(glyph) => SceneItem::Glyph(glyph),
-                SceneItemV1::Rule(rule) => SceneItem::Rule(rule),
-                SceneItemV1::Path(path) => SceneItem::Path(PathItem {
-                    cmds: path.cmds,
-                    fill: path.fill,
-                    stroke: path.stroke.map(|stroke| Stroke {
-                        width: stroke.width,
-                        color: Some(stroke.color),
-                    }),
-                }),
-            })
-            .collect();
-        let scene = Scene {
-            version: SCENE_FORMAT_VERSION,
-            width: legacy.width,
-            ascent: legacy.ascent,
-            descent: legacy.descent,
-            items,
-            groups: legacy.groups,
-        };
-        postcard::to_allocvec(&scene)
-            .map_err(|error| SceneError::new(format!("postcard v2 encode: {error}")))
-    }
-
-    /// Upgrades a postcard payload from `version` to [`SCENE_FORMAT_VERSION`].
-    pub fn upgrade(payload: &[u8], version: u32) -> Result<Vec<u8>, SceneError> {
-        match version {
-            0 => Err(SceneError::new("unsupported scene version 0")),
-            1 => upgrade_v1(payload),
-            2 => Ok(payload.to_vec()),
-            other => Err(SceneError::new(format!(
-                "unsupported future scene version {other}"
-            ))),
-        }
     }
 }
 
 #[cfg(feature = "serde")]
-pub use wire::{deserialize, serialize, serialize_json_pretty, upgrade};
+pub use wire::{deserialize, serialize, serialize_json_pretty};
 
 #[cfg(all(test, feature = "serde"))]
 mod tests {
@@ -633,6 +600,10 @@ mod tests {
                     tex: None,
                 },
             ],
+            text_runs: vec![TextRun {
+                range: 0..1,
+                text: Arc::from("x"),
+            }],
         }
     }
 
@@ -686,69 +657,36 @@ mod tests {
         let mut scene = sample_scene();
         scene.groups[0].range = 0..10;
         assert!(scene.validate().is_err());
-    }
 
-    #[derive(serde::Serialize)]
-    struct LegacyStroke {
-        width: f64,
-        color: Color,
-    }
+        let mut scene = sample_scene();
+        scene.text_runs[0].range = 1..2;
+        assert!(scene.validate().is_err());
 
-    #[derive(serde::Serialize)]
-    struct LegacyPathItem {
-        cmds: Vec<PathCmd>,
-        fill: Option<Color>,
-        stroke: Option<LegacyStroke>,
-    }
+        let mut scene = sample_scene();
+        scene.text_runs[0].text = Arc::from("");
+        assert!(scene.validate().is_err());
 
-    #[derive(serde::Serialize)]
-    #[allow(dead_code)]
-    enum LegacySceneItem {
-        Glyph(GlyphItem),
-        Rule(RuleItem),
-        Path(LegacyPathItem),
-    }
-
-    #[derive(serde::Serialize)]
-    struct LegacyScene {
-        version: u32,
-        width: f64,
-        ascent: f64,
-        descent: f64,
-        items: Vec<LegacySceneItem>,
-        groups: Vec<SceneGroup>,
+        let mut scene = sample_scene();
+        scene.text_runs = vec![
+            TextRun {
+                range: 0..1,
+                text: Arc::from("x"),
+            },
+            TextRun {
+                range: 0..1,
+                text: Arc::from("x"),
+            },
+        ];
+        assert!(scene.validate().is_err());
     }
 
     #[test]
-    fn upgrades_v1_scene_stroke_colors() {
-        let legacy = LegacyScene {
-            version: 1,
-            width: 1.0,
-            ascent: 1.0,
-            descent: 0.0,
-            items: vec![LegacySceneItem::Path(LegacyPathItem {
-                cmds: vec![PathCmd::M(0.0, 0.0), PathCmd::L(1.0, 1.0)],
-                fill: None,
-                stroke: Some(LegacyStroke {
-                    width: 0.1,
-                    color: Color::BLACK,
-                }),
-            })],
-            groups: Vec::new(),
-        };
-        let payload = postcard::to_allocvec(&legacy).unwrap();
-        let mut bytes = Vec::from(SCENE_MAGIC);
-        bytes.extend_from_slice(&1u32.to_le_bytes());
-        bytes.extend_from_slice(&payload);
-        let scene = deserialize(&bytes).unwrap();
-        assert_eq!(scene.version, SCENE_FORMAT_VERSION);
-        match &scene.items[0] {
-            SceneItem::Path(path) => {
-                let stroke = path.stroke.as_ref().unwrap();
-                assert_eq!(stroke.width, 0.1);
-                assert_eq!(stroke.color, Some(Color::BLACK));
-            }
-            _ => panic!("expected path item"),
+    fn rejects_legacy_scene_versions() {
+        for version in [1u32, 2] {
+            let mut bytes = Vec::from(SCENE_MAGIC);
+            bytes.extend_from_slice(&version.to_le_bytes());
+            bytes.extend_from_slice(&[0, 0, 0]);
+            assert!(deserialize(&bytes).is_err(), "version {version} must fail");
         }
     }
 
@@ -841,6 +779,17 @@ mod tests {
                         tex: None,
                     }]
                 };
+                let text_runs = items
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, item)| match item {
+                        SceneItem::Glyph(_) => Some(TextRun {
+                            range: index..index + 1,
+                            text: Arc::from("x"),
+                        }),
+                        _ => None,
+                    })
+                    .collect();
                 Scene {
                     version: SCENE_FORMAT_VERSION,
                     width,
@@ -848,6 +797,7 @@ mod tests {
                     descent,
                     items,
                     groups,
+                    text_runs,
                 }
             })
     }

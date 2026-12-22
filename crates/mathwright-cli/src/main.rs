@@ -469,6 +469,9 @@ struct RenderArgs {
     /// Write a vector PDF document to this path.
     #[arg(long)]
     pdf: Option<PathBuf>,
+    /// Include Type3 text layer with ToUnicode and ActualText in PDF output.
+    #[arg(long)]
+    pdf_text: bool,
     /// Write accessibility MathML to this path.
     #[arg(long)]
     mathml: Option<PathBuf>,
@@ -1097,6 +1100,7 @@ fn run_hash(args: HashArgs) -> ExitCode {
         display: args.display,
         px_per_em: args.size,
         color,
+        pdf_text: false,
     };
     let output = match render_artifacts(&engine, &bytes, &options, &[kind]) {
         Ok(output) => output,
@@ -1355,6 +1359,10 @@ fn run_render(args: RenderArgs) -> ExitCode {
         };
         return emit_success(result, diagnostics, Vec::new(), args.json);
     }
+    if args.pdf_text && args.pdf.is_none() {
+        eprintln!("mathwright: --pdf-text requires --pdf");
+        return ExitCode::from(2);
+    }
     let explicit_outputs = args.svg.is_some()
         || args.png.is_some()
         || args.pdf.is_some()
@@ -1386,6 +1394,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
         display: args.display,
         px_per_em: args.size,
         color,
+        pdf_text: args.pdf_text,
     };
     let output = match render_artifacts(&engine, args.input.as_bytes(), &options, &requested) {
         Ok(output) => output,

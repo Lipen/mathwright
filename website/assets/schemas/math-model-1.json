@@ -22,6 +22,36 @@
     "blocks": { "type": "array", "items": { "type": "object", "required": ["id", "role", "geometry", "baseline", "children"] } },
     "source_spans": { "type": "array", "items": { "type": "object" } },
     "diagnostics": { "type": "array", "items": { "$ref": "diagnostic-1.json" } },
-    "layout_fingerprint": { "type": "string" }
+    "layout_fingerprint": { "type": "string" },
+    "scene_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["block_id", "item_range", "origin"],
+        "properties": {
+          "block_id": { "type": "integer", "minimum": 0 },
+          "item_range": {
+            "type": "object",
+            "required": ["start", "end"],
+            "properties": {
+              "start": { "type": "integer", "minimum": 0 },
+              "end": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "origin": { "enum": ["direct", "generated", "fallback"] }
+        }
+      }
+    },
+    "scene_group_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["block_id", "group_index"],
+        "properties": {
+          "block_id": { "type": "integer", "minimum": 0 },
+          "group_index": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
   }
 }

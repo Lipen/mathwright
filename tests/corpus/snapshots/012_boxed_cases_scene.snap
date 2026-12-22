@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 15.475555555555555,
   "ascent": 1.45,
   "descent": 0.95,
@@ -286,6 +286,155 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\boxed{x+1} \\quad \\cancel{x} \\quad \\phantom{x}y \\quad f(x) = \\begin{cases} x^2 & x \\ge 0 \\\\ -x & x < 0 \\end{cases}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "1"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "y"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "f"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "{"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "≥"
+    },
+    {
+      "range": {
+        "start": 17,
+        "end": 18
+      },
+      "text": "0"
+    },
+    {
+      "range": {
+        "start": 18,
+        "end": 19
+      },
+      "text": "−"
+    },
+    {
+      "range": {
+        "start": 19,
+        "end": 20
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 20,
+        "end": 21
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 21,
+        "end": 22
+      },
+      "text": "<"
+    },
+    {
+      "range": {
+        "start": 22,
+        "end": 23
+      },
+      "text": "0"
     }
   ]
 }

@@ -58,6 +58,8 @@ fn sample_model() -> VirtualModel {
         }],
         diagnostics: Vec::new(),
         layout_fingerprint: "layout/1/fonts/0".to_string(),
+        scene_bindings: Vec::new(),
+        scene_group_bindings: Vec::new(),
     }
 }
 
@@ -124,4 +126,62 @@ fn font_metrics_report_validates_and_serializes() {
         variant: MathVariant::Italic,
     };
     assert_eq!(request.ch, 'a');
+}
+
+#[test]
+fn scene_bindings_validate_and_legacy_json_still_loads() {
+    let mut model = sample_model();
+    model.scene_bindings = vec![
+        mathwright_model::ModelSceneBinding {
+            block_id: 0,
+            item_range: 0..2,
+            origin: mathwright_model::BindingOrigin::Generated,
+        },
+        mathwright_model::ModelSceneBinding {
+            block_id: 1,
+            item_range: 2..3,
+            origin: mathwright_model::BindingOrigin::Direct,
+        },
+    ];
+    model.scene_group_bindings = vec![mathwright_model::ModelSceneGroupBinding {
+        block_id: 0,
+        group_index: 0,
+    }];
+    model.validate().unwrap();
+    let json = model.to_json_pretty().unwrap();
+    assert!(json.contains("\"scene_bindings\""));
+    assert!(json.contains("\"scene_group_bindings\""));
+    let decoded = VirtualModel::from_json(&json).unwrap();
+    assert_eq!(decoded, model);
+
+    let legacy_json = json
+        .replace("\"scene_bindings\"", "\"legacy_scene_bindings\"")
+        .replace(
+            "\"scene_group_bindings\"",
+            "\"legacy_scene_group_bindings\"",
+        );
+    // Legacy documents simply omit both optional fields.
+    let legacy: serde_json::Value = serde_json::from_str(&legacy_json).unwrap();
+    let mut legacy = legacy.as_object().unwrap().clone();
+    legacy.remove("legacy_scene_bindings");
+    legacy.remove("legacy_scene_group_bindings");
+    let legacy = VirtualModel::from_json(&serde_json::Value::Object(legacy).to_string()).unwrap();
+    assert!(legacy.scene_bindings.is_empty());
+    assert!(legacy.scene_group_bindings.is_empty());
+
+    let mut bad = model.clone();
+    bad.scene_bindings[0].item_range = 1..2;
+    assert!(bad.validate().is_err());
+
+    let mut bad = model.clone();
+    bad.scene_bindings[1].block_id = 99;
+    assert!(bad.validate().is_err());
+
+    let mut bad = model;
+    bad.scene_group_bindings
+        .push(mathwright_model::ModelSceneGroupBinding {
+            block_id: 1,
+            group_index: 0,
+        });
+    assert!(bad.validate().is_err());
 }

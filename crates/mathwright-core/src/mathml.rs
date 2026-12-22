@@ -271,6 +271,7 @@ impl Writer {
                 kind, cols, rows, ..
             } => self.write_environment(kind, cols, rows),
             Expr::Cramped { body } | Expr::Scale { body, .. } => self.write_expr(body),
+            Expr::BlockTag { body, .. } => self.write_expr(body),
             Expr::Overset { over, body, .. } => {
                 self.out.push_str("<mover>");
                 self.write_expr(body);

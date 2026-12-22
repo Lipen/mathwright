@@ -9,6 +9,7 @@
 pub mod diagnostic;
 pub mod document;
 pub mod node;
+pub mod source_index;
 
 pub use diagnostic::{
     DIAGNOSTIC_SCHEMA_VERSION, Diagnostic, DiagnosticSeverity, DiagnosticStage, IrError,
@@ -20,6 +21,7 @@ pub use node::{
     IrColor, IrNode, LimitsPlacement, MathRole, MathVariant, NodeId, NodeKind, PhantomMode,
     Presentation, SmashMode, SourceSpan, StrikeKind, TextStyle,
 };
+pub use source_index::{SourceIndex, SourceLocation};
 
 #[cfg(kani)]
 mod kani_proofs {

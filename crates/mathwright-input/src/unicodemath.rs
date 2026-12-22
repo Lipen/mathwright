@@ -2,7 +2,7 @@
 
 use mathwright_ir::{
     DelimiterSpec, GridKind, IrNode, MathIrDocument, MathRole, MathVariant, NodeId, NodeKind,
-    SourceMapEntry, SourceSpan,
+    SourceSpan,
 };
 
 use crate::contract::{
@@ -80,14 +80,7 @@ impl UnicodeMathFrontend {
         let mut document = MathIrDocument::new(root)
             .with_input_format(InputFormat::UnicodeMath.as_str())
             .with_display(options.display);
-        document.source_map.push(SourceMapEntry {
-            node_id: document.expression.id,
-            span: SourceSpan {
-                start: 0,
-                end: text.len(),
-            },
-            input_format: Some(InputFormat::UnicodeMath.as_str().to_string()),
-        });
+        crate::contract::populate_source_map(&mut document, InputFormat::UnicodeMath);
         validate_ir_limits(&document, limits)
             .map_err(|error| error.with_format(InputFormat::UnicodeMath))?;
         document.validate().map_err(|error| {

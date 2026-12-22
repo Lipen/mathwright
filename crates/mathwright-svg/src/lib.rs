@@ -289,6 +289,7 @@ mod tests {
                 tex: Some(Arc::from(r"\frac{a}{b}")),
             }],
             items,
+            text_runs: Vec::new(),
         }
     }
 

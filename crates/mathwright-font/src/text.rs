@@ -62,7 +62,7 @@ fn fallback_shape(font: &Font, units_per_em: f64, text: &str) -> Vec<ShapedGlyph
     let charmap = font.charmap();
     let metrics = font.glyph_metrics();
     let mut out = Vec::new();
-    for (cluster, ch) in text.chars().enumerate() {
+    for (cluster, ch) in text.char_indices() {
         let glyph = charmap
             .map_unicode(ch as u32)
             .map(|id| id.to_u32())
@@ -74,7 +74,7 @@ fn fallback_shape(font: &Font, units_per_em: f64, text: &str) -> Vec<ShapedGlyph
         };
         out.push(ShapedGlyph {
             glyph,
-            cluster: cluster as u32,
+            cluster: u32::try_from(cluster).unwrap_or(u32::MAX),
             x_advance: advance,
             y_advance: 0.0,
             x_offset: 0.0,

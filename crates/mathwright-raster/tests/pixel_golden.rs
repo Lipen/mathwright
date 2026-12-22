@@ -240,6 +240,7 @@ fn premultiplied_output_and_png_encoding() {
             kind: GroupKind::Row,
             tex: None,
         }],
+        text_runs: Vec::new(),
     };
     let fonts = mathwright_font::FontSet::new();
     let opts = RenderOptions {
@@ -311,6 +312,7 @@ fn stroked_path_without_color_uses_render_default() {
             kind: GroupKind::Row,
             tex: None,
         }],
+        text_runs: Vec::new(),
     };
     let fonts = mathwright_font::FontSet::new();
     let opts = RenderOptions {

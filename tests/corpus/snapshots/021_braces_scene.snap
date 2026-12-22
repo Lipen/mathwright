@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 9.209777777777777,
   "ascent": 1.3573,
   "descent": 1.0405,
@@ -297,6 +297,148 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\overbrace{a+b+c}^{\\text{sum}} \\quad \\underbrace{x+y+z}_{\\text{three}}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "a"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "b"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "c"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 10
+      },
+      "text": "⏞"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "s"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "u"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "m"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "y"
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 17,
+        "end": 18
+      },
+      "text": "z"
+    },
+    {
+      "range": {
+        "start": 18,
+        "end": 23
+      },
+      "text": "⏟"
+    },
+    {
+      "range": {
+        "start": 23,
+        "end": 24
+      },
+      "text": "t"
+    },
+    {
+      "range": {
+        "start": 24,
+        "end": 25
+      },
+      "text": "h"
+    },
+    {
+      "range": {
+        "start": 25,
+        "end": 26
+      },
+      "text": "r"
+    },
+    {
+      "range": {
+        "start": 26,
+        "end": 27
+      },
+      "text": "e"
+    },
+    {
+      "range": {
+        "start": 27,
+        "end": 28
+      },
+      "text": "e"
     }
   ]
 }

@@ -155,3 +155,39 @@ fn fontset_fingerprint_and_errors() {
     use mathwright_font::MathConstant as C;
     assert!(fonts.constant(C::AxisHeight) > 0.1);
 }
+
+#[test]
+fn unicode_fallback_handles_cmap_variants_and_missing_glyphs() {
+    let mut fonts = FontSet::new();
+    let lm = fonts
+        .register_math_font("lm-math", bundled("latinmodern-math.otf"))
+        .unwrap();
+    fonts.set_default_math_font(lm).unwrap();
+    let a = fonts.glyph_in_font(lm, 'a', MathStyle::Roman).unwrap();
+    assert_eq!(fonts.unicode_for_glyph(lm, a.glyph), Some('a'));
+    match fonts.delimiter('(', 3.0, MathStyle::Roman) {
+        GlyphChoice::Glyph(glyph) => {
+            assert_eq!(fonts.unicode_for_glyph(lm, glyph.glyph), Some('('));
+        }
+        GlyphChoice::Assembly(parts) => {
+            assert!(
+                parts
+                    .iter()
+                    .any(|part| fonts.unicode_for_glyph(lm, part.glyph).is_some())
+            );
+        }
+    }
+    match fonts.delimiter('∑', 3.0, MathStyle::Roman) {
+        GlyphChoice::Glyph(glyph) => {
+            assert_eq!(fonts.unicode_for_glyph(lm, glyph.glyph), Some('∑'));
+        }
+        GlyphChoice::Assembly(parts) => {
+            assert!(
+                parts
+                    .iter()
+                    .any(|part| fonts.unicode_for_glyph(lm, part.glyph).is_some())
+            );
+        }
+    }
+    assert_eq!(fonts.unicode_for_glyph(lm, 99_999), None);
+}

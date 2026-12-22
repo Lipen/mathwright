@@ -4,9 +4,10 @@ use mathwright_font::{
     AssemblyPart, GlyphChoice, GlyphRef, MathConstant, MathFontProvider, MathStyle,
     MathwrightError, ResolvedGlyph,
 };
+use mathwright_model::BindingOrigin;
 use mathwright_scene::{FontId, GlyphItem, SceneItem};
 
-use super::{BuildCtx, Layout, shifted};
+use super::{BuildCtx, ItemBinding, Layout, set_box_text, shifted};
 use crate::ir::{DelimMiddle, DelimSize, DelimSpec, Expr};
 use mathwright_font::LimitKind;
 
@@ -153,6 +154,7 @@ impl Layout<'_> {
             return Ok(super::Box::empty());
         };
         let size = ctx.scale;
+        let delimiter_text = delimiter.to_string();
         let base_glyph = self
             .provider
             .glyph(delimiter, MathStyle::Roman)
@@ -171,7 +173,10 @@ impl Layout<'_> {
             .delimiter(delimiter, target_font, MathStyle::Roman)
         {
             GlyphChoice::Assembly(parts) => {
-                self.delimiter_assembly_box(&parts, target_font, content, ctx, center_y)
+                let mut boxed =
+                    self.delimiter_assembly_box(&parts, target_font, content, ctx, center_y)?;
+                set_box_text(&mut boxed, &delimiter_text);
+                Ok(boxed)
             }
             GlyphChoice::Glyph(glyph) if glyph.glyph != 0 => {
                 let measured = glyph.ink.map(|ink| ink.height()).unwrap_or(0.0);
@@ -184,7 +189,15 @@ impl Layout<'_> {
                             ));
                             let mut scaled = *ctx;
                             scaled.scale = ctx.scale * factor;
-                            let mut boxed = self.glyph_box(&base_glyph, self.math_font, &scaled);
+                            let mut boxed = self.glyph_box(
+                                &base_glyph,
+                                self.math_font,
+                                &scaled,
+                                Some(&delimiter_text),
+                            );
+                            for binding in boxed.item_bindings.iter_mut().flatten() {
+                                binding.origin = BindingOrigin::Fallback;
+                            }
                             let baseline = center_y - (boxed.ascent - boxed.descent) / 2.0;
                             boxed = shifted_box(&boxed, 0.0, baseline);
                             boxed.ascent = content.ascent.max((baseline + boxed.ascent).max(0.0));
@@ -197,21 +210,16 @@ impl Layout<'_> {
                         "no stretchy variant for delimiter '{delimiter}', using base glyph"
                     ));
                 }
-                Ok(delimiter_glyph_box(
-                    &glyph,
-                    content,
-                    ctx,
-                    center_y,
-                    self.math_font,
-                ))
+                let mut boxed = delimiter_glyph_box(&glyph, content, ctx, center_y, self.math_font);
+                set_box_text(&mut boxed, &delimiter_text);
+                Ok(boxed)
             }
-            _ => Ok(delimiter_glyph_box(
-                &base_glyph,
-                content,
-                ctx,
-                center_y,
-                self.math_font,
-            )),
+            _ => {
+                let mut boxed =
+                    delimiter_glyph_box(&base_glyph, content, ctx, center_y, self.math_font);
+                set_box_text(&mut boxed, &delimiter_text);
+                Ok(boxed)
+            }
         }
     }
 
@@ -314,7 +322,15 @@ impl Layout<'_> {
             ink_right: None,
             script_reach: Some(script_reach),
             italic_correction: Some(0.0),
-            items,
+            items: items.clone(),
+            text_runs: Vec::new(),
+            item_bindings: vec![
+                ctx.block_id.map(|block_id| ItemBinding {
+                    block_id,
+                    origin: BindingOrigin::Generated,
+                });
+                items.len()
+            ],
         })
     }
 
@@ -388,20 +404,22 @@ impl Layout<'_> {
         let found = self
             .provider
             .horizontal(character, target_font, MathStyle::Roman);
-        match found {
+        let mut boxed = match found {
             GlyphChoice::Assembly(assembly) => {
                 let boxed = self.horizontal_assembly_box(&assembly, target_font, ctx)?;
                 if boxed.width > 0.0 || !boxed.items.is_empty() {
-                    Some(boxed)
+                    boxed
                 } else {
-                    None
+                    return None;
                 }
             }
             GlyphChoice::Glyph(glyph) if glyph.glyph != 0 => {
-                Some(horizontal_outline_box(&glyph, ctx, self.math_font))
+                horizontal_outline_box(&glyph, ctx, self.math_font)
             }
-            _ => None,
-        }
+            _ => return None,
+        };
+        set_box_text(&mut boxed, &character.to_string());
+        Some(boxed)
     }
 
     fn horizontal_assembly_box(
@@ -488,7 +506,15 @@ impl Layout<'_> {
             ink_right: if has_ink { Some(ink_right) } else { None },
             script_reach: None,
             italic_correction: Some(0.0),
-            items,
+            items: items.clone(),
+            text_runs: Vec::new(),
+            item_bindings: vec![
+                ctx.block_id.map(|block_id| ItemBinding {
+                    block_id,
+                    origin: BindingOrigin::Generated,
+                });
+                items.len()
+            ],
         })
     }
 
@@ -577,6 +603,11 @@ fn delimiter_glyph_box(
         script_reach: ink_right,
         italic_correction: Some(glyph.italic * size),
         items: vec![item],
+        text_runs: Vec::new(),
+        item_bindings: vec![ctx.block_id.map(|block_id| ItemBinding {
+            block_id,
+            origin: BindingOrigin::Generated,
+        })],
     }
 }
 
@@ -614,6 +645,11 @@ fn horizontal_outline_box(glyph: &ResolvedGlyph, ctx: &BuildCtx, font: FontId) -
         script_reach: None,
         italic_correction: Some(glyph.italic * size),
         items: vec![item],
+        text_runs: Vec::new(),
+        item_bindings: vec![ctx.block_id.map(|block_id| ItemBinding {
+            block_id,
+            origin: BindingOrigin::Generated,
+        })],
     }
 }
 

@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 10.081999999999999,
   "ascent": 0.748,
   "descent": 0.248,
@@ -197,6 +197,134 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\exp(i \\theta) = \\cos \\theta + i \\sin \\theta"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "e"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "p"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "i"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "θ"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "c"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "o"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "s"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "θ"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "i"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "s"
+    },
+    {
+      "range": {
+        "start": 15,
+        "end": 16
+      },
+      "text": "i"
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "n"
+    },
+    {
+      "range": {
+        "start": 17,
+        "end": 18
+      },
+      "text": "θ"
     }
   ]
 }

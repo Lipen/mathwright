@@ -104,6 +104,26 @@ Scene служит внутренним стыком движка и не даё
 Авторы бэкендов по-прежнему могут работать с крейтом `mathwright-scene` напрямую через `serialize` и `SceneFormat`.
 При создании собственного Canvas-бэкенда используйте `mathwright_render::scene_to_commands` для строк путей в пиксельных координатах.
 
+## Свяжите элементы Scene с исходником
+
+`LayoutOutput.model` содержит `scene_bindings` и `scene_group_bindings`, поэтому редактор может связать выбранный элемент Scene с `ModelBlock` и его исходным span.
+Сама Scene не меняется и по-прежнему хранит идентификаторы глифов, линейки и пути.
+
+```rust
+use mathwright::SourceIndex;
+
+let index = SourceIndex::new(tex);
+for binding in &output.model.scene_bindings {
+    let block = output.model.blocks.iter().find(|block| block.id == binding.block_id)?.clone();
+    if let Some(span) = block.source_span {
+        let start = index.location(span.start)?;
+        println!("items {:?} -> node {:?} в {}:{}", binding.item_range, block.ir_node, start.line, start.column);
+    }
+}
+```
+
+`SourceIndex` считает строки с 1 и колонки по Unicode scalar values; хосты с UTF-16 смещениями должны преобразовать их до вызова `location`.
+
 ## Настройте лимиты и кеши
 
 ```rust

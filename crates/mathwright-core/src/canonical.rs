@@ -2,6 +2,8 @@
 //!
 //! Frontend parsing lives in `mathwright-input`; this module maps frontend results and structured errors into the core engine error model and lowers IR for layout.
 
+use std::collections::BTreeMap;
+
 use mathwright_font::{LimitKind, MathStyle, MathwrightError, TextStyle as FontTextStyle};
 use mathwright_input::{
     InputError, InputFormat, InputLimits, ParseOptions, ParsedInput, Preamble, parse_with_format,
@@ -9,9 +11,10 @@ use mathwright_input::{
 };
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, DiagnosticStage, GridKind, IrColor,
-    IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant,
+    IrNode, LimitsPlacement, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant, NodeId,
     NodeKind, PhantomMode as IrPhantomMode, SmashMode as IrSmashMode, TextStyle as IrTextStyle,
 };
+use mathwright_model::BlockId;
 use mathwright_scene::Color;
 
 use crate::ir::{
@@ -233,7 +236,24 @@ pub fn lower_ir_to_expr(
 ) -> Result<Expr, MathwrightError> {
     document.validate()?;
     validate_limits(document, limits)?;
-    let mut state = LowerState { nodes: 0 };
+    let mut state = LowerState {
+        nodes: 0,
+        tags: None,
+    };
+    lower_node(&document.expression, limits, 0, &mut state)
+}
+
+pub(crate) fn lower_ir_to_blocked_expr(
+    document: &MathIrDocument,
+    limits: &Limits,
+    tags: &BTreeMap<NodeId, BlockId>,
+) -> Result<Expr, MathwrightError> {
+    document.validate()?;
+    validate_limits(document, limits)?;
+    let mut state = LowerState {
+        nodes: 0,
+        tags: Some(tags),
+    };
     lower_node(&document.expression, limits, 0, &mut state)
 }
 
@@ -304,15 +324,16 @@ fn check_node_limits(
     }
     Ok(())
 }
-struct LowerState {
+struct LowerState<'a> {
     nodes: u64,
+    tags: Option<&'a BTreeMap<NodeId, BlockId>>,
 }
 
-fn lower_node(
+fn lower_node<'a>(
     node: &IrNode,
     limits: &Limits,
     depth: u64,
-    state: &mut LowerState,
+    state: &mut LowerState<'a>,
 ) -> Result<Expr, MathwrightError> {
     state.nodes += 1;
     if state.nodes > limits.max_nodes {
@@ -661,6 +682,12 @@ fn lower_node(
     }
     if node.presentation.cramped == Some(true) {
         expr = Expr::Cramped {
+            body: Box::new(expr),
+        };
+    }
+    if let Some(block_id) = state.tags.and_then(|tags| tags.get(&node.id).copied()) {
+        expr = Expr::BlockTag {
+            block_id,
             body: Box::new(expr),
         };
     }

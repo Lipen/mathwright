@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 8.254999999999999,
   "ascent": 1.7172,
   "descent": 0.9341999999999998,
@@ -205,6 +205,127 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\nabla^2 f = \\frac{\\partial^2 f}{\\partial x^2} + \\frac{\\partial^2 f}{\\partial y^2}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "∇"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "f"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "∂"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "f"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "∂"
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "x"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "+"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "∂"
+    },
+    {
+      "range": {
+        "start": 13,
+        "end": 14
+      },
+      "text": "2"
+    },
+    {
+      "range": {
+        "start": 14,
+        "end": 15
+      },
+      "text": "f"
+    },
+    {
+      "range": {
+        "start": 16,
+        "end": 17
+      },
+      "text": "∂"
+    },
+    {
+      "range": {
+        "start": 17,
+        "end": 18
+      },
+      "text": "y"
+    },
+    {
+      "range": {
+        "start": 18,
+        "end": 19
+      },
+      "text": "2"
     }
   ]
 }

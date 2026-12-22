@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 4.002555555555555,
   "ascent": 1.479,
   "descent": 0.577,
@@ -76,6 +76,43 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\Delta S = \\frac{Q}{T}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "Δ"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "S"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "="
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "Q"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "T"
     }
   ]
 }

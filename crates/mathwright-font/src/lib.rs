@@ -107,7 +107,7 @@ pub struct AssemblyPart {
 pub struct ShapedGlyph {
     /// Glyph id in the shaped font.
     pub glyph: u32,
-    /// Byte offset into the shaped text (or character index for fallback shaping).
+    /// Byte offset into the shaped text.
     pub cluster: u32,
     /// Horizontal advance in `em`.
     pub x_advance: f64,

@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 0.452,
   "ascent": 0.647,
   "descent": 0.194,
@@ -103,6 +103,15 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\ddot{q}"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "q"
     }
   ]
 }

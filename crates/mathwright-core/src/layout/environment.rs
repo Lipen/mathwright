@@ -1,8 +1,9 @@
 //! Grid and environment layout: matrices, arrays, cases, aligned, gathered and substack.
 
 use mathwright_font::{MathConstant, MathwrightError};
+use mathwright_model::BindingOrigin;
 
-use super::{BuildCtx, Layout, stroke_item};
+use super::{BuildCtx, Layout, append_box, push_owned_item, stroke_item};
 use crate::ir::{Align, EnvKind, Expr};
 use mathwright_scene::PathCmd;
 
@@ -28,6 +29,7 @@ impl Layout<'_> {
             color: ctx.color,
             style: ctx.style,
             cramped: ctx.cramped,
+            block_id: ctx.block_id,
         };
         let mut built_rows: Vec<Vec<super::Box>> = Vec::new();
         for row in rows {
@@ -62,7 +64,7 @@ impl Layout<'_> {
             row_gap_em,
             column_gap_em,
             augment,
-            ctx.color,
+            ctx,
             &align_of,
         );
         match kind {
@@ -85,7 +87,7 @@ impl Layout<'_> {
         row_gap: f64,
         column_gap: f64,
         augment: Option<u32>,
-        color: Option<mathwright_scene::Color>,
+        ctx: &BuildCtx,
         align_of: &dyn Fn(usize) -> Align,
     ) -> super::Box {
         if rows.is_empty() {
@@ -116,6 +118,8 @@ impl Layout<'_> {
         let bottom = ascent - total_height;
         let descent = (-bottom).max(0.0);
         let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
         let mut ink_left: Option<f64> = None;
         let mut ink_right: Option<f64> = None;
         let mut ink_complete = true;
@@ -137,7 +141,14 @@ impl Layout<'_> {
                     Align::Right => x + column_width - cell.width,
                     Align::Left => x,
                 };
-                items.extend(super::shifted(cell, cell_x, row_baseline));
+                append_box(
+                    &mut items,
+                    &mut text_runs,
+                    &mut item_bindings,
+                    cell,
+                    cell_x,
+                    row_baseline,
+                );
                 if cell.ink_left.is_some() || cell.ink_right.is_some() {
                     let left = cell_x + cell.ink_left.unwrap_or(0.0);
                     let right = cell_x + cell.ink_right.unwrap_or(cell.width);
@@ -160,11 +171,17 @@ impl Layout<'_> {
                 + column_gap
                     * (columns_before as f64 - if columns_before == 0 { 0.0 } else { 0.5 });
             let line_x = line_x.min(total_width);
-            items.push(stroke_item(
-                vec![PathCmd::M(line_x, bottom), PathCmd::L(line_x, ascent)],
-                0.04 * size,
-                color,
-            ));
+            push_owned_item(
+                &mut items,
+                &mut item_bindings,
+                stroke_item(
+                    vec![PathCmd::M(line_x, bottom), PathCmd::L(line_x, ascent)],
+                    0.04 * size,
+                    ctx.color,
+                ),
+                ctx,
+                BindingOrigin::Generated,
+            );
         }
         let has_ink = ink_complete && ink_left.is_some() && ink_right.is_some();
         super::Box {
@@ -179,6 +196,8 @@ impl Layout<'_> {
             script_reach: None,
             italic_correction: None,
             items,
+            text_runs,
+            item_bindings,
         }
     }
 }

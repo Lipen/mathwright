@@ -7,7 +7,7 @@ use std::process::Command;
 use std::sync::Arc;
 
 use mathwright_core::{Engine, LayoutOptions};
-use mathwright_pdf::{PdfOptions, render_pdf};
+use mathwright_pdf::{PdfOptions, PdfTextMode, render_pdf};
 use mathwright_scene::Color;
 
 fn engine() -> Engine {
@@ -109,4 +109,77 @@ fn fixed_page_size_and_zero_scene_render() {
     assert!(text.contains("/MediaBox [0 0 200 120]"));
     assert!(text.contains("/Resources << >>"));
     assert!(text.contains("/Length "));
+}
+
+#[test]
+fn text_mode_emits_type3_tounicode_and_root_actualtext() {
+    let engine = engine();
+    let output = engine
+        .layout(
+            r"\left(\frac{\mathbb{R}+a}{b}\right)",
+            LayoutOptions::default(),
+        )
+        .unwrap();
+    let mut path_options = PdfOptions::default();
+    let path_only = render_pdf(&output.scene, engine.fonts(), &path_options).unwrap();
+    let path_text = String::from_utf8_lossy(&path_only);
+    assert!(!path_text.contains("/Type /Font"));
+
+    path_options.text = PdfTextMode::Text;
+    let text_pdf = render_pdf(&output.scene, engine.fonts(), &path_options).unwrap();
+    let text = String::from_utf8_lossy(&text_pdf);
+    assert!(text.contains("/Subtype /Type3"));
+    assert!(text.contains("/ToUnicode"));
+    assert!(text.contains("/FontMatrix [0.001 0 0 0.001 0 0]"));
+    assert!(text.contains("/ActualText"));
+    assert_eq!(text.matches("/Span").count(), 1);
+
+    if Command::new("qpdf").arg("--version").output().is_ok() {
+        let path =
+            std::env::temp_dir().join(format!("mathwright-pdf-text-{}.pdf", std::process::id()));
+        std::fs::write(&path, &text_pdf).unwrap();
+        let check = Command::new("qpdf")
+            .arg("--check")
+            .arg(&path)
+            .output()
+            .unwrap();
+        let extracted = Command::new("pdftotext").arg(&path).arg("-").output().ok();
+        let _ = std::fs::remove_file(&path);
+        assert!(
+            check.status.success(),
+            "qpdf rejected text PDF: {}",
+            String::from_utf8_lossy(&check.stderr)
+        );
+        if let Some(extracted) = extracted {
+            let extracted = String::from_utf8_lossy(&extracted.stdout);
+            assert!(
+                extracted.contains(r"\left(\frac{\mathbb{R}+a}{b}\right)"),
+                "pdftotext returned {extracted:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn text_mode_uses_scene_text_runs_and_font_fallback() {
+    let engine = engine();
+    let output = engine
+        .layout(r"\mathbb{R}+x", LayoutOptions::default())
+        .unwrap();
+    let options = PdfOptions {
+        text: PdfTextMode::Text,
+        ..PdfOptions::default()
+    };
+    let pdf = render_pdf(&output.scene, engine.fonts(), &options).unwrap();
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.contains("<0052>"), "R text run must reach ToUnicode");
+    assert!(text.contains("<0078>"), "x text run must reach ToUnicode");
+    assert_eq!(text.matches("/Span").count(), 1);
+
+    let mut no_runs = output.scene.clone();
+    no_runs.text_runs.clear();
+    let fallback = render_pdf(&no_runs, engine.fonts(), &options).unwrap();
+    let fallback_text = String::from_utf8_lossy(&fallback);
+    assert!(fallback_text.contains("/ToUnicode"));
+    assert!(fallback_text.contains("/Subtype /Type3"));
 }

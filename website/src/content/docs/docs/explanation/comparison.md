@@ -21,7 +21,7 @@ It is not a drop-in replacement for a full browser math renderer, a visual formu
 ## Where is Mathwright different?
 
 Conceptually Scene is closer to a formula-scoped device-independent display list than to a DOM tree, but it is not a page layout format like DVI.
-Scene is in `em` with the baseline at `y = 0` and the y axis pointing up, and its current schema version is `2`.
+Scene is in `em` with the baseline at `y = 0` and the y axis pointing up, and its current schema version is `3`.
 SVG, PDF, PNG and Canvas consume Scene, while MathML Core is serialized from canonical Math IR rather than painted from Scene.
 Equal input, options, font bytes and layout version produce byte-identical Scene and PDF output across supported hosts.
 Mathwright registers OpenType MATH fonts explicitly and never falls back to system fonts for math glyphs.
@@ -53,14 +53,14 @@ Mathwright exposes several integration levels instead of one browser-oriented AP
 
 The public semantic representation is `MathIrDocument` (`math-ir/1`) and `ast-json/1`, while layout uses an internal expression representation after normalization.
 MathML Core is serialized from canonical Math IR rather than reconstructed from Scene.
-Source metadata is already attached to IR nodes, diagnostics and inspection results, while a compact Scene or ModelBlock-to-source trace is a separate future layer and is not part of the Scene schema today.
+Source metadata is attached to IR nodes, diagnostics and inspection results, while `VirtualModel.scene_bindings` maps Scene items to blocks and their source spans without changing the Scene schema.
 
 ## Honest boundaries
 
 Mathwright lays out one formula at a time.
 Line breaking, paragraph composition, equation numbering and document references belong to the host.
 The TeX profile is a practical math-mode subset, not full LaTeX; it accepts bounded `\newcommand`, `\def` and `\DeclareMathOperator` only in a separate preamble and does not execute package files or arbitrary TeX.
-The PDF backend is path-only and deterministic, without embedded fonts, selectable text or tagged PDF structure.
+The PDF backend is path-only and deterministic by default, with an opt-in Type3 text layer for ToUnicode and ActualText, without embedded font programs or tagged PDF structure.
 Mathwright has no CHTML renderer, visual formula editor or speech rule engine.
 
 ## When to choose another project?

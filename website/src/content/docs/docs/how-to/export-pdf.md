@@ -4,8 +4,9 @@ description: "Mathwright renders a Scene to a single-page PDF through the mathwr
 ---
 
 Mathwright renders a Scene to a single-page PDF through the `mathwright-pdf` crate.
-PDF output is path-only: glyphs become filled vector outlines, rules become rectangles and strokes become vector paths.
+PDF output is path-only by default: glyphs become filled vector outlines, rules become rectangles and strokes become vector paths.
 No font is embedded and no text object is emitted, so browsers and print tools reproduce the exact geometry without installed math fonts.
+Pass `--pdf-text` (or set `PdfOptions.text = PdfTextMode::Text`) to add a Type3 text layer with ToUnicode and ActualText for copy and search without embedding font programs.
 The document title defaults to the root TeX source and uses UTF-16BE hex when it contains non-ASCII characters.
 
 ## From the CLI
@@ -18,6 +19,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 `--size` is interpreted as points per `em` for PDF output.
 The page automatically wraps the formula with 8 points of padding.
 Use `--scene` or `--mathml` together with `--pdf` to export the same layout in other forms.
+`--pdf-text` works only with `--pdf` and leaves path-only output byte-identical when omitted.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
@@ -26,7 +28,7 @@ Use `--scene` or `--mathml` together with `--pdf` to export the same layout in o
 ## From Rust
 
 ```rust
-use mathwright::{Color, PdfOptions, render_pdf};
+use mathwright::{Color, PdfOptions, PdfTextMode, render_pdf};
 
 let pdf: Vec<u8> = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
     pt_per_em: 24.0,
@@ -36,6 +38,7 @@ let pdf: Vec<u8> = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
     page_size: None,
     title: Some("Pythagorean identity".to_string()),
     precision_digits: 3,
+    text: PdfTextMode::PathOnly,
 })?;
 std::fs::write("formula.pdf", pdf)?;
 ```
@@ -66,6 +69,7 @@ The crate tests also run `qpdf --check` automatically when `qpdf` is present on 
 
 ## Limits and future work
 
-This backend targets one formula per page and does not implement tagged PDF structure or `ActualText` accessibility yet.
+This backend targets one formula per page and does not implement tagged PDF structure or PDF/UA-2 accessibility.
 Path-only output keeps formulas visually exact but not text-selectable.
+Opt-in `PdfTextMode::Text` emits ToUnicode from `Scene.text_runs` and root TeX ActualText, but extractor behavior varies: `pdftotext` honors ActualText, legacy PDF.js relies on ToUnicode and ignores ActualText, and PyMuPDF treats ActualText inconsistently.
 For accessible formulas use MathML Core output alongside the PDF and embed it in the host document.

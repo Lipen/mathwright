@@ -11,21 +11,22 @@ Coordinates above the baseline are positive and coordinates below the baseline a
 
 ## Schema version
 
-`SCENE_FORMAT_VERSION` is `2` and is stored in `Scene.version`.
+`SCENE_FORMAT_VERSION` is `3` and is stored in `Scene.version`.
 Every serialized Scene carries the version so readers can reject incompatible data.
-Postcard payloads from version 1 are upgraded on decode by materializing explicit stroke colors.
-JSON scenes do not carry legacy migration and must use the current version.
+Payloads from versions 1 and 2 are rejected without converters as a deliberate 0.x breaking change.
+JSON scenes must use the current version.
 
 ## Structs and enums
 
 | Type | Fields |
 |---|---|
-| `Scene` | `version: u32`, `width: f64`, `ascent: f64`, `descent: f64`, `items: Vec<SceneItem>`, `groups: Vec<SceneGroup>` |
+| `Scene` | `version: u32`, `width: f64`, `ascent: f64`, `descent: f64`, `items: Vec<SceneItem>`, `groups: Vec<SceneGroup>`, `text_runs: Vec<TextRun>` |
 | `GlyphItem` | `font: FontId`, `glyph: u32`, `x`, `y`, `size: f64`, `color: Option<Color>` |
 | `RuleItem` | `x`, `y_top`, `width`, `thickness: f64`, `color: Option<Color>` |
 | `PathItem` | `cmds: Vec<PathCmd>`, `fill: Option<Color>`, `stroke: Option<Stroke>` |
 | `Stroke` | `width: f64`, `color: Option<Color>` |
 | `SceneGroup` | `range: Range<usize>`, `kind: GroupKind`, `tex: Option<Arc<str>>` |
+| `TextRun` | `range: Range<usize>`, `text: Arc<str>` |
 | `Color` | `r`, `g`, `b`, `a: u8` |
 
 `GlyphItem.x` is the left edge of the glyph origin in `em`.
@@ -53,14 +54,22 @@ Each group references a half-open range of `items`.
 `GroupKind` values are `Row`, `Fraction`, `Radical`, `Scripts`, `Delim`, `Accent`, `Environment`, `Text` and `Op`. `tex` optionally stores the source snippet for debugging.
 Groups are advisory metadata and do not affect painting order.
 
+## Text runs
+
+`text_runs` stores semantic Unicode text for contiguous ranges of glyph items.
+Ranges are sorted, non-overlapping and contain only `Glyph` items.
+Uncovered glyphs are allowed and let backends fall back to font cmap or glyph-name mapping.
+A text run may cover one glyph with multi-codepoint text or several glyphs for one semantic unit, such as a stretchy delimiter or shaped text cluster.
+
 ## Invariants checked by `Scene::validate`
 
-- `version` is a known schema version.
+- `version` is `3`.
 - `width`, `ascent` and `descent` are finite and non-negative.
 - Every glyph and path coordinate is finite.
 - Glyph `size` is positive and at most `8.0`.
 - Rule `width` and `thickness` are finite and non-negative.
 - Group ranges have `start <= end <= items.len()`.
+- Text run ranges are non-empty, sorted, non-overlapping and contain only glyph items; `text` is non-empty.
 - Every `Stroke.width` is finite and positive.
 
 Glyph ids are validated by each backend against the active font set.
@@ -68,8 +77,15 @@ Glyph ids are validated by each backend against the active font set.
 ## Binary encoding
 
 `SceneFormat::Postcard` writes the 4-byte magic `MWSC` followed by a postcard-encoded `Scene`. `deserialize` accepts both magic-prefixed postcard and JSON bytes.
-JSON serialization uses camelCase field names by default and snake_case for golden snapshots.
+JSON serialization includes `text_runs` in declaration order.
 Because postcard is deterministic, equal Scenes always produce equal bytes.
+
+## Model bindings and source locations
+
+`VirtualModel` carries optional `scene_bindings` and `scene_group_bindings` that map Scene items and groups back to model blocks.
+Each `ModelSceneBinding` has `block_id`, a half-open `item_range` and an origin (`direct`, `generated` or `fallback`).
+Bindings form a contiguous ordered partition of `Scene.items`, while source spans stay on `ModelBlock` and `MathIrDocument.source_map` rather than duplicating into Scene.
+`mathwright_ir::SourceIndex::location(byte_offset)` converts a UTF-8 byte offset into a one-based `SourceLocation` with a scalar-value column for editors and click-to-edit hosts.
 
 ## Validation and errors
 

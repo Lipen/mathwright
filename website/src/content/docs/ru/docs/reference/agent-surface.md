@@ -36,8 +36,8 @@ CLI, Rust API и MCP-хост используют одни и те же вхо�
       "unicode_math": "unicodemath-subset/2",
       "typst_math": "typst-math-subset/3",
       "omml": "omml-subset/1",
-      "scene_internal": 2,
-      "layout": 5,
+      "scene_internal": 3,
+      "layout": 7,
       "diagnostic": "diagnostic/1",
       "measurements": "measurements/1"
     }

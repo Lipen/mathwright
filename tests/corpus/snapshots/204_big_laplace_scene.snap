@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 2,
+  "version": 3,
   "width": 6.251933333333333,
   "ascent": 1.4203999999999999,
   "descent": 1.0764,
@@ -147,6 +147,99 @@ expression: scene_json
       },
       "kind": "Row",
       "tex": "\\displaystyle \\int_0^\\infty e^{-st} f(t)\\,dt"
+    }
+  ],
+  "text_runs": [
+    {
+      "range": {
+        "start": 0,
+        "end": 1
+      },
+      "text": "∫"
+    },
+    {
+      "range": {
+        "start": 1,
+        "end": 2
+      },
+      "text": "∞"
+    },
+    {
+      "range": {
+        "start": 2,
+        "end": 3
+      },
+      "text": "0"
+    },
+    {
+      "range": {
+        "start": 3,
+        "end": 4
+      },
+      "text": "e"
+    },
+    {
+      "range": {
+        "start": 4,
+        "end": 5
+      },
+      "text": "−"
+    },
+    {
+      "range": {
+        "start": 5,
+        "end": 6
+      },
+      "text": "s"
+    },
+    {
+      "range": {
+        "start": 6,
+        "end": 7
+      },
+      "text": "t"
+    },
+    {
+      "range": {
+        "start": 7,
+        "end": 8
+      },
+      "text": "f"
+    },
+    {
+      "range": {
+        "start": 8,
+        "end": 9
+      },
+      "text": "("
+    },
+    {
+      "range": {
+        "start": 9,
+        "end": 10
+      },
+      "text": "t"
+    },
+    {
+      "range": {
+        "start": 10,
+        "end": 11
+      },
+      "text": ")"
+    },
+    {
+      "range": {
+        "start": 11,
+        "end": 12
+      },
+      "text": "d"
+    },
+    {
+      "range": {
+        "start": 12,
+        "end": 13
+      },
+      "text": "t"
     }
   ]
 }
