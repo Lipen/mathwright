@@ -24,6 +24,7 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 - Input formats: TeX subset, Typst math, UnicodeMath, MathML Core, OMML, AST JSON and automatic detection.
 - Live reactive rendering with debounce plus immediate Ctrl/Cmd + Enter and explicit Render button.
 - Top toolbar with input format, font, size, display, live and Right/Below render layout controls.
+- Source format chip beside the editor heading and structured layout metrics beneath the preview.
 - Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary.
 - Render mode with SVG, Canvas `Path2D`, RGBA PNG and MathML Core views.
 - Canvas pan, zoom controls, reset, keyboard shortcuts and Theme, Black, White and Custom ink colors.
