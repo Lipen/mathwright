@@ -26,9 +26,9 @@ pub use contract::{
 };
 pub use error::InputError;
 pub use extension::{
-    EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding, ExtensionError, ExtensionPack,
-    ExtensionRegistry, ExtensionSymbol, ExtensionTarget, ExtensionTemplate, ExtensionTemplateBody,
-    ResolvedExtension, builtin_packs, builtin_registry,
+    EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding, ExtensionDependency, ExtensionError,
+    ExtensionPack, ExtensionRegistry, ExtensionSymbol, ExtensionTarget, ExtensionTemplate,
+    ExtensionTemplateBody, ResolvedExtension, builtin_packs, builtin_registry,
 };
 pub use limits::{InputLimitKind, InputLimits, validate_ir_limits};
 pub use mathml::{MATHML_INPUT_VERSION, MathMlFrontend};

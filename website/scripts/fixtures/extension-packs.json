@@ -4,6 +4,7 @@
     "id": "amsmath",
     "version": "1",
     "description": "Selected amsmath math-mode bindings.",
+    "dependencies": [],
     "symbols": [],
     "templates": [],
     "bindings": [
@@ -38,6 +39,7 @@
     "id": "mathtools",
     "version": "1",
     "description": "Selected mathtools math-mode bindings.",
+    "dependencies": [],
     "symbols": [
       {
         "id": "mathtools.coloneqq",
@@ -173,6 +175,7 @@
     "id": "common-math",
     "version": "1",
     "description": "Shared prototype template bindings across frontends.",
+    "dependencies": [],
     "symbols": [],
     "templates": [
       {
@@ -210,6 +213,7 @@
     "id": "tex-declarations",
     "version": "0",
     "description": "",
+    "dependencies": [],
     "symbols": [],
     "templates": [],
     "bindings": []

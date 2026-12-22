@@ -105,6 +105,16 @@ pub struct ExtensionBinding {
     pub target: ExtensionTarget,
 }
 
+/// Dependency on another extension pack by exact id and version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExtensionDependency {
+    /// Required pack identifier.
+    pub id: String,
+    /// Required exact pack version.
+    pub version: String,
+}
+
 /// Versioned declarative extension pack.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -118,6 +128,9 @@ pub struct ExtensionPack {
     /// Human-readable pack description.
     #[serde(default)]
     pub description: String,
+    /// Pack dependencies resolved by exact id and version.
+    #[serde(default)]
+    pub dependencies: Vec<ExtensionDependency>,
     /// Symbols declared by this pack.
     #[serde(default)]
     pub symbols: Vec<ExtensionSymbol>,
@@ -185,14 +198,18 @@ fn validate_template<'a>(
                 )));
             }
             let target_arity = validate_template(target, templates, memo, stack)?;
-            if arguments.len() != target_arity {
+            let mut seen = BTreeSet::new();
+            let valid_permutation = arguments.len() == target_arity
+                && arguments
+                    .iter()
+                    .all(|index| *index < target_arity && seen.insert(*index));
+            if !valid_permutation {
                 stack.pop();
                 return Err(ExtensionError::new(format!(
-                    "template {id:?} passes {} argument(s) to {target_id:?}, expected {target_arity}",
-                    arguments.len()
+                    "template {id:?} must pass a permutation of 0..{target_arity} to {target_id:?}"
                 )));
             }
-            arguments.iter().max().map_or(0, |index| index + 1)
+            target_arity
         }
     };
     stack.pop();
@@ -208,6 +225,7 @@ impl ExtensionPack {
             id: id.into(),
             version: version.into(),
             description: String::new(),
+            dependencies: Vec::new(),
             symbols: Vec::new(),
             templates: Vec::new(),
             bindings: Vec::new(),
@@ -245,6 +263,31 @@ impl ExtensionPack {
             return Err(ExtensionError::new(
                 "extension pack version must not be empty",
             ));
+        }
+        let mut dependency_ids = BTreeSet::new();
+        for dependency in &self.dependencies {
+            if dependency.id.trim().is_empty() {
+                return Err(ExtensionError::new(
+                    "extension dependency id must not be empty",
+                ));
+            }
+            if dependency.version.trim().is_empty() {
+                return Err(ExtensionError::new(
+                    "extension dependency version must not be empty",
+                ));
+            }
+            if dependency.id == self.id {
+                return Err(ExtensionError::new(format!(
+                    "extension pack {:?} must not depend on itself",
+                    self.id
+                )));
+            }
+            if !dependency_ids.insert(dependency.id.as_str()) {
+                return Err(ExtensionError::new(format!(
+                    "duplicate dependency {:?} in pack {:?}",
+                    dependency.id, self.id
+                )));
+            }
         }
         let mut symbol_ids = BTreeSet::new();
         for symbol in &self.symbols {
@@ -336,12 +379,52 @@ impl std::error::Error for ExtensionError {}
 #[derive(Clone, Debug)]
 struct PackMetadata {
     version: String,
+    dependencies: Vec<ExtensionDependency>,
 }
 
 #[derive(Clone, Debug)]
 struct RegisteredBinding {
     pack_id: String,
     target: ExtensionTarget,
+}
+
+fn validate_pack_dependency_cycles(
+    packs: &BTreeMap<String, PackMetadata>,
+) -> Result<(), ExtensionError> {
+    let mut visited = BTreeSet::new();
+    let mut stack = Vec::new();
+    for pack_id in packs.keys() {
+        visit_pack_dependency(pack_id, packs, &mut visited, &mut stack)?;
+    }
+    Ok(())
+}
+
+fn visit_pack_dependency<'a>(
+    pack_id: &'a str,
+    packs: &'a BTreeMap<String, PackMetadata>,
+    visited: &mut BTreeSet<&'a str>,
+    stack: &mut Vec<&'a str>,
+) -> Result<(), ExtensionError> {
+    if visited.contains(pack_id) {
+        return Ok(());
+    }
+    if let Some(position) = stack.iter().position(|entry| *entry == pack_id) {
+        let mut chain: Vec<&str> = stack[position..].to_vec();
+        chain.push(pack_id);
+        return Err(ExtensionError::new(format!(
+            "extension pack dependency cycle: {}",
+            chain.join(" -> ")
+        )));
+    }
+    stack.push(pack_id);
+    if let Some(metadata) = packs.get(pack_id) {
+        for dependency in &metadata.dependencies {
+            visit_pack_dependency(&dependency.id, packs, visited, stack)?;
+        }
+    }
+    stack.pop();
+    visited.insert(pack_id);
+    Ok(())
 }
 
 /// One resolved frontend binding and its pack metadata.
@@ -412,6 +495,7 @@ impl ExtensionRegistry {
                 pack.id.clone(),
                 PackMetadata {
                     version: pack.version,
+                    dependencies: pack.dependencies,
                 },
             );
             for symbol in pack.symbols {
@@ -430,6 +514,23 @@ impl ExtensionRegistry {
                 );
             }
         }
+        for (pack_id, metadata) in &registry.packs {
+            for dependency in &metadata.dependencies {
+                let Some(target) = registry.packs.get(&dependency.id) else {
+                    return Err(ExtensionError::new(format!(
+                        "pack {pack_id:?} depends on missing pack {:?}",
+                        dependency.id
+                    )));
+                };
+                if target.version != dependency.version {
+                    return Err(ExtensionError::new(format!(
+                        "pack {pack_id:?} requires pack {:?} version {:?}, found {:?}",
+                        dependency.id, dependency.version, target.version
+                    )));
+                }
+            }
+        }
+        validate_pack_dependency_cycles(&registry.packs)?;
         Ok(registry)
     }
 
@@ -600,6 +701,16 @@ impl ExtensionRegistry {
                 template: target,
                 arguments: indices,
             } => {
+                if arguments.len() != indices.len() {
+                    return Err(with_span(InputError::new(
+                        "invalid_argument",
+                        format!(
+                            "extension template {id:?} expects {} arguments, got {}",
+                            indices.len(),
+                            arguments.len()
+                        ),
+                    )));
+                }
                 let mut nested = Vec::with_capacity(indices.len());
                 for &index in indices {
                     let Some(argument) = arguments.get(index) else {
@@ -637,6 +748,7 @@ pub fn builtin_packs() -> Vec<ExtensionPack> {
             id: "amsmath".to_string(),
             version: "1".to_string(),
             description: "Selected amsmath math-mode bindings.".to_string(),
+            dependencies: Vec::new(),
             symbols: Vec::new(),
             templates: Vec::new(),
             bindings: vec![
@@ -662,6 +774,7 @@ pub fn builtin_packs() -> Vec<ExtensionPack> {
             id: "mathtools".to_string(),
             version: "1".to_string(),
             description: "Selected mathtools math-mode bindings.".to_string(),
+            dependencies: Vec::new(),
             symbols: vec![
                 ExtensionSymbol {
                     id: "mathtools.coloneqq".to_string(),
@@ -784,6 +897,7 @@ pub fn builtin_packs() -> Vec<ExtensionPack> {
             id: "common-math".to_string(),
             version: "1".to_string(),
             description: "Shared prototype template bindings across frontends.".to_string(),
+            dependencies: Vec::new(),
             symbols: Vec::new(),
             templates: vec![ExtensionTemplate {
                 id: "binom".to_string(),

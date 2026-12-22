@@ -2,10 +2,10 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)]
 
 use mathwright_input::{
-    EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding, ExtensionPack, ExtensionRegistry,
-    ExtensionSymbol, ExtensionTarget, ExtensionTemplate, ExtensionTemplateBody, InputFormat,
-    InputLimits, ParseOptions, TexExtensions, TexFrontend, builtin_packs, builtin_registry,
-    parse_with_format,
+    EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding, ExtensionDependency, ExtensionPack,
+    ExtensionRegistry, ExtensionSymbol, ExtensionTarget, ExtensionTemplate, ExtensionTemplateBody,
+    InputFormat, InputLimits, ParseOptions, TexExtensions, TexFrontend, builtin_packs,
+    builtin_registry, parse_with_format,
 };
 use mathwright_ir::{
     Alignment, IrNode, MathIrDocument, MathRole, MathVariant, NodeKind, SourceSpan,
@@ -509,6 +509,7 @@ fn extension_packs_validate_and_roundtrip_json() {
         id: "first".to_string(),
         version: "1".to_string(),
         description: String::new(),
+        dependencies: Vec::new(),
         symbols: vec![ExtensionSymbol {
             id: "first.symbol".to_string(),
             glyph: '≔',
@@ -557,6 +558,7 @@ fn nested_pack() -> ExtensionPack {
         id: "nested".to_string(),
         version: "1".to_string(),
         description: String::new(),
+        dependencies: Vec::new(),
         symbols: Vec::new(),
         templates: vec![
             ExtensionTemplate {
@@ -682,6 +684,21 @@ fn nested_templates_remap_arguments_preserve_spans_and_respect_budget() {
         .unwrap_err();
     assert_eq!(missing_argument.code, "invalid_argument");
     assert_eq!(missing_argument.span, Some(call_span));
+
+    let extra_argument = registry
+        .lower_template_with_span(
+            "outer",
+            vec![
+                ident_node(8, "a", numerator_span),
+                ident_node(9, "b", denominator_span),
+                ident_node(10, "c", numerator_span),
+            ],
+            Some(call_span),
+            &InputLimits::default(),
+        )
+        .unwrap_err();
+    assert_eq!(extra_argument.code, "invalid_argument");
+    assert_eq!(extra_argument.span, Some(call_span));
 }
 
 #[test]
@@ -691,6 +708,7 @@ fn template_graph_validation_rejects_cycles_unknown_targets_and_arity_mismatch()
         id: "cycle".to_string(),
         version: "1".to_string(),
         description: String::new(),
+        dependencies: Vec::new(),
         symbols: Vec::new(),
         templates: vec![
             ExtensionTemplate {
@@ -720,6 +738,7 @@ fn template_graph_validation_rejects_cycles_unknown_targets_and_arity_mismatch()
         id: "unknown".to_string(),
         version: "1".to_string(),
         description: String::new(),
+        dependencies: Vec::new(),
         symbols: Vec::new(),
         templates: vec![ExtensionTemplate {
             id: "outer".to_string(),
@@ -751,7 +770,37 @@ fn template_graph_validation_rejects_cycles_unknown_targets_and_arity_mismatch()
             .validate()
             .unwrap_err()
             .message()
-            .contains("expected 2")
+            .contains("permutation")
+    );
+
+    let mut duplicate_arguments = nested_pack();
+    if let Some(body) = duplicate_arguments.templates[1].body.as_mut() {
+        *body = ExtensionTemplateBody::TemplateCall {
+            template: "inner".to_string(),
+            arguments: vec![0, 0],
+        };
+    }
+    assert!(
+        duplicate_arguments
+            .validate()
+            .unwrap_err()
+            .message()
+            .contains("permutation")
+    );
+
+    let mut out_of_range = nested_pack();
+    if let Some(body) = out_of_range.templates[1].body.as_mut() {
+        *body = ExtensionTemplateBody::TemplateCall {
+            template: "inner".to_string(),
+            arguments: vec![0, 5],
+        };
+    }
+    assert!(
+        out_of_range
+            .validate()
+            .unwrap_err()
+            .message()
+            .contains("permutation")
     );
 
     let mut bodyless = nested_pack();
@@ -808,6 +857,10 @@ fn published_extension_pack_schema_matches_contract() {
         .map(|item| item["properties"]["type"]["const"].as_str().unwrap())
         .collect();
     assert_eq!(targets, ["symbol", "template", "lap", "stretchy_arrow"]);
+    assert_eq!(
+        schema["$defs"]["dependency"]["required"],
+        serde_json::json!(["id", "version"])
+    );
 }
 
 #[test]
@@ -840,4 +893,85 @@ fn published_extension_pack_fixture_matches_builtin_packs() {
     ))
     .unwrap();
     assert_eq!(fixture, builtin_packs());
+}
+
+#[test]
+fn extension_pack_dependencies_validate_exact_pack_versions() {
+    let base = ExtensionPack::new("base", "1");
+    let mut dependent = ExtensionPack::new("dependent", "1");
+    dependent.dependencies.push(ExtensionDependency {
+        id: "base".to_string(),
+        version: "1".to_string(),
+    });
+    let registry = ExtensionRegistry::new([base.clone(), dependent.clone()]).unwrap();
+    assert_eq!(registry.pack_version("base"), Some("1"));
+    assert_eq!(registry.pack_version("dependent"), Some("1"));
+
+    let mut missing = dependent.clone();
+    missing.id = "missing".to_string();
+    missing.dependencies = vec![ExtensionDependency {
+        id: "absent".to_string(),
+        version: "1".to_string(),
+    }];
+    assert!(
+        ExtensionRegistry::new([base.clone(), missing])
+            .unwrap_err()
+            .message()
+            .contains("missing pack")
+    );
+
+    let mut wrong_version = dependent.clone();
+    wrong_version.id = "wrong-version".to_string();
+    wrong_version.dependencies = vec![ExtensionDependency {
+        id: "base".to_string(),
+        version: "2".to_string(),
+    }];
+    assert!(
+        ExtensionRegistry::new([base.clone(), wrong_version])
+            .unwrap_err()
+            .message()
+            .contains("requires pack")
+    );
+
+    let mut duplicate = dependent.clone();
+    duplicate
+        .dependencies
+        .push(dependent.dependencies[0].clone());
+    assert!(
+        duplicate
+            .validate()
+            .unwrap_err()
+            .message()
+            .contains("duplicate dependency")
+    );
+
+    let mut self_dependent = ExtensionPack::new("self", "1");
+    self_dependent.dependencies.push(ExtensionDependency {
+        id: "self".to_string(),
+        version: "1".to_string(),
+    });
+    assert!(
+        self_dependent
+            .validate()
+            .unwrap_err()
+            .message()
+            .contains("depend on itself")
+    );
+
+    let mut cycle_a = ExtensionPack::new("cycle-a", "1");
+    cycle_a.dependencies.push(ExtensionDependency {
+        id: "cycle-b".to_string(),
+        version: "1".to_string(),
+    });
+    let mut cycle_b = ExtensionPack::new("cycle-b", "1");
+    cycle_b.dependencies.push(ExtensionDependency {
+        id: "cycle-a".to_string(),
+        version: "1".to_string(),
+    });
+    assert!(
+        ExtensionRegistry::new([cycle_a, cycle_b])
+            .unwrap_err()
+            .message()
+            .contains("dependency cycle: cycle-a -> cycle-b -> cycle-a")
+    );
 }
