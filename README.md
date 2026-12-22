@@ -106,7 +106,7 @@ Output of the first command, rendered with the bundled Latin Modern Math.
 [Open the Playground](https://lipen.github.io/mathwright/playground/) in the browser.
 It runs the same WASM engine without installation.
 
-- Live editor for TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON.
+- Syntax-highlighted live editor for TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON.
 - Inspect Math IR, Scene, metrics, errors and Canvas commands.
 - Export SVG, PNG, PDF and MathML.
 
@@ -189,7 +189,7 @@ Install the JavaScript packages with `npm install @mathwright/core` for Node.js 
 
 All frontends share diagnostics, source spans, resource limits and the same Math IR.
 
-[Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/)
+[Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/)
 
 ## Comparison
 
@@ -230,7 +230,7 @@ Docs follow Diátaxis and cover tutorials, guides, reference and explanation.
 | Render the first formula | [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/) |
 | Use the CLI or agent API | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) · [Agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/) |
 | Embed in a host | [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
-| Check supported syntax | [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) |
+| Check supported syntax | [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) |
 | Compare approaches | [Comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/) |
 | Verify output and determinism | [Verify rendering](https://lipen.github.io/mathwright/docs/how-to/verify-rendering/) · [Determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) |
 | Understand internals | [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/) · [Extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) |

@@ -448,6 +448,13 @@ try {
     assert.match(data.text, /\\coloneqq/);
     assert.match(data.text, /\\mathclap/);
     const buttons = await page.$$(".mw-ext-demo__preset");
+    const extTokens = await page.evaluate(() => ({
+      commands: Array.from(document.querySelectorAll("[data-ext-highlight] .tok-command")).map((el) => el.textContent),
+      text: document.querySelector("[data-ext-highlight]")?.textContent,
+      value: document.querySelector("[data-ext-source]")?.value,
+    }));
+    assert.ok(extTokens.commands.includes("\\coloneqq"), "extension playground source should highlight TeX commands");
+    assert.equal(extTokens.text, extTokens.value, "extension playground highlight should match its textarea");
     let previous = await page.inputValue("[data-ext-source]");
     for (let index = 0; index < buttons.length; index += 1) {
       await buttons[index].click();
@@ -527,6 +534,20 @@ try {
     await page.waitForSelector(".mw-head");
     await page.waitForSelector("#source");
     await page.waitForSelector(".stage svg", { timeout: 20000 });
+    const editorHighlight = await page.evaluate(() => ({
+      commands: Array.from(document.querySelectorAll("#source-highlight .tok-command")).map((el) => el.textContent),
+      numbers: document.querySelectorAll("#source-highlight .tok-number").length,
+      braces: document.querySelectorAll("#source-highlight .tok-brace").length,
+      text: document.getElementById("source-highlight")?.textContent,
+      value: document.getElementById("source")?.value,
+      highlighted: document.getElementById("source-editor")?.classList.contains("is-highlighted"),
+      formats: Array.from(document.querySelectorAll("#format option")).map((option) => option.textContent?.trim()),
+    }));
+    assert.ok(editorHighlight.commands.includes("\\frac") && editorHighlight.commands.includes("\\sqrt"), "Playground source editor should highlight TeX commands");
+    assert.ok(editorHighlight.numbers > 0 && editorHighlight.braces > 0, "Playground source editor should highlight TeX tokens");
+    assert.equal(editorHighlight.text, editorHighlight.value, "Playground highlight overlay should match the textarea text");
+    assert.equal(editorHighlight.highlighted, true, "Playground source editor should enable the highlight overlay");
+    assert.ok(editorHighlight.formats.includes("TeX") && !editorHighlight.formats.includes("TeX subset"), "Playground format option should be named TeX");
     const info = await page.evaluate(() => ({
       oldHeader: getComputedStyle(document.querySelector(".app-header")).display,
       nav: Array.from(document.querySelectorAll(".mw-nav a")).map((a) => ({
@@ -559,9 +580,24 @@ try {
       commands: document.querySelectorAll("#samples-content .sample-code--tex .tok-command").length,
       numbers: document.querySelectorAll("#samples-content .sample-code--tex .tok-number").length,
       braces: document.querySelectorAll("#samples-content .sample-code--tex .tok-brace").length,
+      typstCommands: document.querySelectorAll("#samples-content .sample-code--typst-math .tok-command").length,
+      markupTags: document.querySelectorAll("#samples-content .sample-code--mathml .tok-tag").length,
+      jsonKeys: document.querySelectorAll("#samples-content .sample-code--ast-json .tok-attr").length,
     }));
     assert.ok(sampleTokens.commands > 0 && sampleTokens.numbers > 0 && sampleTokens.braces > 0, "Playground TeX samples should be syntax highlighted");
+    assert.ok(sampleTokens.typstCommands > 0 && sampleTokens.markupTags > 0 && sampleTokens.jsonKeys > 0, "Playground examples should highlight every input format");
     await page.click("#samples-close");
+    await page.selectOption("#format", "typst-math");
+    await page.fill("#source", "#left( a + b ) // note");
+    await page.waitForFunction(() => document.querySelector("#source-highlight .tok-command")?.textContent === "#left");
+    const typstHighlight = await page.evaluate(() => ({
+      commands: Array.from(document.querySelectorAll("#source-highlight .tok-command")).map((el) => el.textContent),
+      comments: Array.from(document.querySelectorAll("#source-highlight .tok-comment")).map((el) => el.textContent),
+    }));
+    assert.deepEqual(typstHighlight.commands, ["#left"]);
+    assert.deepEqual(typstHighlight.comments, ["// note"]);
+    await page.selectOption("#format", "tex");
+    await page.fill("#source", "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}");
     await page.evaluate(() => localStorage.removeItem("starlight-theme"));
     await page.reload();
     await page.waitForSelector(".stage svg", { timeout: 20000 });
@@ -591,6 +627,7 @@ try {
       sourceHeading: document.getElementById("input-heading")?.textContent?.trim(),
       examples: document.getElementById("open-samples")?.textContent?.trim(),
       formatLabel: document.getElementById("format")?.closest("label")?.querySelector(":scope > span")?.textContent?.trim(),
+      formatValue: document.getElementById("format")?.selectedOptions?.[0]?.textContent?.trim(),
     }));
     assert.equal(info.lang, "ru");
     assert.deepEqual(info.nav, ["Главная", "Документация", "Примеры", "Playground"]);
@@ -599,6 +636,7 @@ try {
     assert.equal(info.sourceHeading, "Исходник");
     assert.equal(info.examples, "Примеры");
     assert.equal(info.formatLabel, "Формат");
+    assert.equal(info.formatValue, "TeX");
     await assertNoOverflow(page, "/ru/playground/");
   });
 

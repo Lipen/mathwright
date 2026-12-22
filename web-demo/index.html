@@ -33,7 +33,7 @@
         <label class="control">
           <span>Format</span>
           <select id="format">
-            <option value="tex">TeX subset</option>
+            <option value="tex">TeX</option>
             <option value="typst-math">Typst math</option>
             <option value="unicodemath">UnicodeMath</option>
             <option value="mathml">MathML Core</option>
@@ -86,7 +86,10 @@
             </div>
             <span class="hint"><kbd>Ctrl</kbd> <span>+</span> <kbd>Enter</kbd></span>
           </div>
-          <textarea id="source" spellcheck="false" aria-labelledby="input-heading">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
+          <div class="source-editor" id="source-editor">
+            <pre id="source-highlight" class="source-highlight" aria-hidden="true"></pre>
+            <textarea id="source" spellcheck="false" aria-labelledby="input-heading">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
+          </div>
           <div class="input-foot">
             <button id="open-samples" class="soft-button" type="button">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

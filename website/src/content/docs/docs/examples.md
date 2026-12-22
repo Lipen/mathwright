@@ -26,14 +26,14 @@ The npm publishing flow, trusted publishing and release order are documented in 
 
 ## Math capabilities and explicit limits
 
-Supported inputs are TeX subset, Typst math subset version 2, UnicodeMath subset, presentation MathML Core subset, OMML subset and AST JSON.
+Supported inputs are TeX, Typst math subset version 2, UnicodeMath subset, presentation MathML Core subset, OMML subset and AST JSON.
 Unknown fields and unsupported TeX, Typst or OMML constructs are hard errors with byte offsets and stable codes.
 Lossy MathML hints, UnicodeMath ASCII aliases and OMML visual properties are reported as explicit `Loss` warnings.
 OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML Math namespace and reports unsupported Office constructs explicitly.
 
 | Question | Answer |
 |---|---|
-| Which TeX constructs work? | [Supported TeX subset](../reference/tex-subset/) |
+| Which TeX constructs work? | [Supported TeX](../reference/tex-subset/) |
 | Which TeX constructs fail? | [Explicitly unsupported](../reference/tex-subset/#explicitly-unsupported) |
 | Which Typst math constructs work? | [Supported Typst math subset](../reference/typst-math-subset/) |
 | Which input formats exist? | [Input formats reference](../reference/input-formats/) |
@@ -41,7 +41,7 @@ OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML M
 | Which limits apply? | [Errors and limits](../reference/errors-and-limits/) |
 | Which error codes are stable? | [Error contract](../reference/errors-and-limits/) |
 
-## TeX subset additions
+## TeX additions
 
 The TeX frontend supports framed backgrounds, cancel variants, middle delimiters, bold italic math, continued and generic fractions and angle bracket aliases.
 The examples below show the new commands through the CLI and Playground.

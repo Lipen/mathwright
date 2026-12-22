@@ -13,6 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added a format-neutral `ExtensionRegistry` and `mathwright-extension-pack/1` prototype in `mathwright-input`, routing existing TeX symbol, lap and arrow extensions through declarative packs, sharing the `binom` template across TeX and Typst math bindings, and lowering declarative template bodies into canonical Fraction nodes, with Typst math `binom` using the shared lowering helper.
 - Added registry-backed `≔`, `≕` and `∷` relation symbols to UnicodeMath and Typst math alongside TeX commands, bumped UnicodeMath to `unicodemath-subset/2` and Typst math to `typst-math-subset/3`, and documented cross-frontend symbol bindings and inline presets.
 - Added a concept guide for extensions with a layered flow diagram, terminology cards, worked examples, default and strict profiles, and an inline WASM playground that renders extension presets directly in the documentation.
+- Added syntax highlighting for all six input formats to the Playground source editor through a synchronized overlay and extended token colors to every format in the Examples dialog.
 
 ### Changed
 
@@ -21,6 +22,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Redesigned README EN/RU with custom light and dark hero and pipeline illustrations, a quick-start render preview and Rust SVG example, a rendered formula gallery with inline TeX sources and Playground links, inline Playground showcase, host surface badges, product-focused feature cards, an input format table, a compact comparison table, clear scope and documentation sections, and aligned Playground documentation cards with all six input formats.
 - README and crate README images now use repository-relative paths for local previews and GitHub, while crate and npm publication steps rewrite them to absolute site URLs before packaging.
 - Redesigned the Playground around a unified workbench shell with a source format chip, fill-height editor, drafting-grid preview stage, structured metric readouts and refreshed light and dark palettes aligned with the site.
+- Renamed the Playground and documentation format label from TeX subset to TeX while the reference page continues to document the supported subset.
 
 ### Fixed
 

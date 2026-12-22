@@ -178,8 +178,8 @@ export default defineConfig({
               slug: "docs/reference/input-formats",
             },
             {
-              label: "TeX subset",
-              translations: { ru: "Подмножество TeX" },
+              label: "TeX",
+              translations: { ru: "TeX" },
               slug: "docs/reference/tex-subset",
             },
             {

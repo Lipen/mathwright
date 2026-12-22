@@ -36,45 +36,90 @@ if (requestedSource) {
   sourceInput.value = requestedSource;
 }
 
-const sampleCodePattern = /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}^_])|([+\-*/=<>|!&])/g;
+const TOKEN_RULES = {
+  tex: {
+    pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}^_])|([+\-*/=<>|!&,:;])/g,
+    classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
+  },
+  "typst-math": {
+    pattern: /(\/\/[^\n]*)|(#[A-Za-z][A-Za-z0-9-]*)|("(?:[^"\\]|\\.)*")|(\d+(?:\.\d+)?)|([()\[\]{}^_])|([+\-*/=<>|!&,:;])/g,
+    classes: ["tok-comment", "tok-command", "tok-string", "tok-number", "tok-brace", "tok-operator"],
+  },
+  unicodemath: {
+    pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}()\[\]^_])|([+\-*/=<>|!&,:;±×÷≤≥≠≈∞∑∏∫√])/g,
+    classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
+  },
+  markup: {
+    pattern: /(<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>)|(<\/?[A-Za-z_][\w:.-]*)|(\/?>)|([A-Za-z_][\w:.-]*(?=\s*=))|("[^"]*"|'[^']*')|(\d+(?:\.\d+)?)|([=+\-*/<>|!&,:;])/g,
+    classes: ["tok-comment", "tok-tag", "tok-brace", "tok-attr", "tok-string", "tok-number", "tok-operator"],
+  },
+  "ast-json": {
+    pattern: /("(?:\\.|[^"\\])*")(?=\s*:)|("(?:\\.|[^"\\])*")|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}\[\],:])/g,
+    classes: ["tok-attr", "tok-string", "tok-number", "tok-constant", "tok-brace"],
+  },
+};
+TOKEN_RULES.mathml = TOKEN_RULES.markup;
+TOKEN_RULES.omml = TOKEN_RULES.markup;
 
-function appendSampleCode(container, sample) {
-  const source = sample.input.replace(/\s+/g, " ").trim();
-  container.className = "sample-code";
-  if (sample.format !== "tex") {
-    container.textContent = source;
+function resolveHighlightFormat(format, text) {
+  if (format && format !== "auto") {
+    return format;
+  }
+  const trimmed = text.trimStart();
+  if (trimmed.startsWith("<")) {
+    return /<m:oMath\b|<m:oMathPara\b/i.test(trimmed) ? "omml" : "mathml";
+  }
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    return "ast-json";
+  }
+  if (trimmed.includes("//") || /^#/m.test(trimmed)) {
+    return "typst-math";
+  }
+  return "tex";
+}
+
+function appendHighlighted(container, text, format) {
+  const rule = TOKEN_RULES[resolveHighlightFormat(format, text)];
+  if (!rule) {
+    container.textContent = text;
     return;
   }
-  container.classList.add("sample-code--tex");
-  const appendToken = (text, className) => {
-    if (!text) return;
+  const fragment = document.createDocumentFragment();
+  const append = (chunk, className) => {
+    if (!chunk) return;
     if (!className) {
-      container.append(document.createTextNode(text));
+      fragment.append(document.createTextNode(chunk));
       return;
     }
     const span = document.createElement("span");
     span.className = className;
-    span.textContent = text;
-    container.append(span);
+    span.textContent = chunk;
+    fragment.append(span);
   };
-  sampleCodePattern.lastIndex = 0;
+  rule.pattern.lastIndex = 0;
   let cursor = 0;
   let match;
-  while ((match = sampleCodePattern.exec(source))) {
-    appendToken(source.slice(cursor, match.index));
-    const className = match[1]
-      ? "tok-comment"
-      : match[2]
-        ? "tok-command"
-        : match[3]
-          ? "tok-number"
-          : match[4]
-            ? "tok-brace"
-            : "tok-operator";
-    appendToken(match[0], className);
-    cursor = sampleCodePattern.lastIndex;
+  while ((match = rule.pattern.exec(text))) {
+    append(text.slice(cursor, match.index));
+    let className;
+    for (let group = 1; group <= rule.classes.length; group += 1) {
+      if (match[group] !== undefined) {
+        className = rule.classes[group - 1];
+        break;
+      }
+    }
+    append(match[0], className);
+    cursor = rule.pattern.lastIndex;
   }
-  appendToken(source.slice(cursor));
+  append(text.slice(cursor));
+  if (text.endsWith("\n")) append(" ");
+  container.replaceChildren(fragment);
+}
+
+function appendSampleCode(container, sample) {
+  const source = sample.input.replace(/\s+/g, " ").trim();
+  container.className = `sample-code sample-code--${sample.format}`;
+  appendHighlighted(container, source, sample.format);
 }
 
 const isRu = document.documentElement.lang === "ru";
@@ -223,7 +268,7 @@ function localizeStaticUi() {
   const sizeLabel = document.querySelector(".control-size > span");
   if (sizeLabel) sizeLabel.textContent = tr("Size");
   const formatOptions = {
-    tex: "Подмножество TeX",
+    tex: "TeX",
     unicodemath: "UnicodeMath",
     mathml: "MathML Core",
     omml: "OMML (Office Math)",
@@ -282,6 +327,8 @@ function localizeStaticUi() {
 localizeStaticUi();
 
 const sourceFormatBadge = document.getElementById("source-format");
+const sourceHighlight = document.getElementById("source-highlight");
+const sourceEditor = sourceInput.closest(".source-editor");
 const SOURCE_FORMAT_LABELS = {
   tex: "TeX",
   "typst-math": "Typst math",
@@ -301,7 +348,25 @@ function syncSourceFormatBadge() {
   sourceFormatBadge.textContent = SOURCE_FORMAT_LABELS[value] || value;
 }
 
+function syncSourceScroll() {
+  if (!sourceHighlight) {
+    return;
+  }
+  sourceHighlight.scrollTop = sourceInput.scrollTop;
+  sourceHighlight.scrollLeft = sourceInput.scrollLeft;
+}
+
+function updateSourceHighlight() {
+  if (!sourceHighlight) {
+    return;
+  }
+  appendHighlighted(sourceHighlight, sourceInput.value, formatSelect.value);
+  sourceEditor?.classList.add("is-highlighted");
+  syncSourceScroll();
+}
+
 syncSourceFormatBadge();
+updateSourceHighlight();
 
 const ICON_PATHS = {
   play: '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
@@ -573,6 +638,8 @@ function buildSamplesDialog() {
       card.addEventListener("click", () => {
         formatSelect.value = sample.format;
         sourceInput.value = sample.input;
+        syncSourceFormatBadge();
+        updateSourceHighlight();
         samplesDialog.close();
         scheduleRenderNow();
         sourceInput.focus();
@@ -1784,7 +1851,11 @@ function toCanvas(image, background = null) {
 }
 
 document.getElementById("render").addEventListener("click", scheduleRenderNow);
-sourceInput.addEventListener("input", scheduleRender);
+sourceInput.addEventListener("input", () => {
+  updateSourceHighlight();
+  scheduleRender();
+});
+sourceInput.addEventListener("scroll", syncSourceScroll);
 sourceInput.addEventListener("keydown", (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
     scheduleRenderNow();
@@ -1797,6 +1868,7 @@ liveInput.addEventListener("change", () => {
 });
 formatSelect.addEventListener("change", () => {
   syncSourceFormatBadge();
+  updateSourceHighlight();
   scheduleRenderNow();
 });
 fontSelect.addEventListener("change", scheduleRenderNow);

@@ -537,32 +537,92 @@ kbd {
   line-height: 1.4;
 }
 
-textarea {
-  display: block;
+.source-editor {
+  position: relative;
+  display: flex;
   flex: 1 1 auto;
-  width: 100%;
+  min-width: 0;
   min-height: 320px;
-  resize: vertical;
-  padding: 14px;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--panel);
-  color: var(--ink);
-  font-family: var(--mono);
-  font-size: 13.5px;
-  line-height: 1.6;
   box-shadow: var(--shadow-sm);
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease, color 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-textarea:hover {
+.source-editor:hover {
   border-color: var(--border-strong);
 }
 
-textarea:focus {
+.source-editor:focus-within {
   border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.source-editor textarea,
+.source-highlight {
+  width: 100%;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  tab-size: 2;
+}
+
+.source-editor textarea {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  resize: vertical;
+  overflow: auto;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: none;
+  scrollbar-width: none;
+  transition: color 150ms ease;
+}
+
+.source-editor textarea::-webkit-scrollbar {
+  display: none;
+}
+
+.source-editor textarea:focus,
+.source-editor textarea:focus-visible {
   outline: none;
+}
+
+.source-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: auto;
+  background: transparent;
+  color: var(--ink);
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
+.source-highlight::-webkit-scrollbar {
+  display: none;
+}
+
+.source-editor.is-highlighted textarea {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.source-editor.is-highlighted textarea::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .input-foot {
@@ -1246,26 +1306,49 @@ textarea:focus {
   white-space: nowrap;
 }
 
-.sample-code--tex .tok-command {
+.source-highlight .tok-command,
+.source-highlight .tok-tag,
+.sample-code .tok-command,
+.sample-code .tok-tag {
   color: var(--fmt-tex);
   font-weight: 600;
 }
 
-.sample-code--tex .tok-number {
+.source-highlight .tok-number,
+.sample-code .tok-number {
   color: var(--warning);
 }
 
-.sample-code--tex .tok-operator {
-  color: var(--ink);
+.source-highlight .tok-operator,
+.sample-code .tok-operator {
+  color: color-mix(in srgb, var(--ink) 72%, var(--muted));
 }
 
-.sample-code--tex .tok-brace {
+.source-highlight .tok-brace,
+.source-highlight .tok-comment,
+.sample-code .tok-brace,
+.sample-code .tok-comment {
   color: var(--faint);
 }
 
-.sample-code--tex .tok-comment {
-  color: var(--faint);
+.source-highlight .tok-comment,
+.sample-code .tok-comment {
   font-style: italic;
+}
+
+.source-highlight .tok-string,
+.sample-code .tok-string {
+  color: var(--fmt-unicodemath);
+}
+
+.source-highlight .tok-attr,
+.sample-code .tok-attr {
+  color: var(--fmt-ast);
+}
+
+.source-highlight .tok-constant,
+.sample-code .tok-constant {
+  color: var(--fmt-omml);
 }
 
 @keyframes dialog-in {
@@ -1305,7 +1388,7 @@ textarea:focus {
   #render {
     margin-left: 0;
   }
-  textarea {
+  .source-editor {
     min-height: 220px;
   }
   .stage {
@@ -1356,7 +1439,7 @@ textarea:focus {
   #render {
     width: 100%;
   }
-  textarea {
+  .source-editor {
     min-height: 200px;
   }
   .tabs {

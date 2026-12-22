@@ -1,5 +1,5 @@
 ---
-title: "Supported TeX subset reference"
+title: "Supported TeX reference"
 description: "Mathwright parses math-mode TeX into an expression tree and lays it out with OpenType MATH data."
 ---
 

@@ -21,8 +21,9 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 
 ## Features
 
-- Input formats: TeX subset, Typst math, UnicodeMath, MathML Core, OMML, AST JSON and automatic detection.
+- Input formats: TeX, Typst math, UnicodeMath, MathML Core, OMML, AST JSON and automatic detection.
 - Live reactive rendering with debounce plus immediate Ctrl/Cmd + Enter and explicit Render button.
+- Syntax-highlighted source editor for all input formats with synchronized scrolling, plus matching token colors in the Examples dialog.
 - Top toolbar with input format, font, size, display, live and Right/Below render layout controls.
 - Source format chip beside the editor heading and structured layout metrics beneath the preview.
 - Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary.

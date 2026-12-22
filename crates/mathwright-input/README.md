@@ -38,4 +38,4 @@ for loss in &parsed.losses {
 Use `parse_auto` to auto-detect the input format or `frontend` and `frontends` to work with the `Frontend` trait directly.
 Unsupported syntax returns a structured error with a message and byte offset instead of a partial tree.
 
-See the [input formats reference](https://lipen.github.io/mathwright/docs/reference/input-formats/), the [TeX subset reference](https://lipen.github.io/mathwright/docs/reference/tex-subset/), the [Typst math subset reference](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).
+See the [input formats reference](https://lipen.github.io/mathwright/docs/reference/input-formats/), the [TeX reference](https://lipen.github.io/mathwright/docs/reference/tex-subset/), the [Typst math subset reference](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).

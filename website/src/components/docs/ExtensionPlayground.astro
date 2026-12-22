@@ -74,6 +74,7 @@ const presets = [
   </div>
   <div class="mw-editor__input">
     <div class="mw-editor__field">
+      <pre class="mw-editor__highlight" data-ext-highlight aria-hidden="true"></pre>
       <textarea
         id="ext-demo-source"
         data-ext-source
@@ -104,10 +105,26 @@ const presets = [
     const status = root.querySelector<HTMLElement>("[data-ext-status]");
     const run = root.querySelector<HTMLButtonElement>("[data-ext-run]");
     const link = root.querySelector<HTMLAnchorElement>("[data-ext-link]");
+    const field = input?.closest<HTMLElement>(".mw-editor__field") ?? null;
+    const highlight = root.querySelector<HTMLElement>("[data-ext-highlight]");
     const presets = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ext-preset]"));
     const loadingLabel = root.dataset.statusLoading ?? "Loading engine…";
     const readyLabel = root.dataset.statusReady ?? "Rendered";
     const errorLabel = root.dataset.statusError ?? "Error";
+    const highlightRules: Record<string, { pattern: RegExp; classes: string[] }> = {
+      tex: {
+        pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}^_])|([+\-*/=<>|!&,:;])/g,
+        classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
+      },
+      "typst-math": {
+        pattern: /(\/\/[^\n]*)|(#[A-Za-z][A-Za-z0-9-]*)|("(?:[^"\\]|\\.)*")|(\d+(?:\.\d+)?)|([()\[\]{}^_])|([+\-*/=<>|!&,:;])/g,
+        classes: ["tok-comment", "tok-command", "tok-string", "tok-number", "tok-brace", "tok-operator"],
+      },
+      unicodemath: {
+        pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}()\[\]^_])|([+\-*/=<>|!&,:;±×÷≤≥≠≈∞∑∏∫√])/g,
+        classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
+      },
+    };
     let format = root.dataset.format ?? "tex";
     let engine: ExtensionEngine | null = null;
     let enginePromise: Promise<ExtensionEngine> | null = null;
@@ -118,6 +135,50 @@ const presets = [
       if (!status) return;
       status.textContent = message;
       status.dataset.state = state;
+    };
+
+    const syncHighlightScroll = () => {
+      if (!input || !highlight) return;
+      highlight.scrollTop = input.scrollTop;
+      highlight.scrollLeft = input.scrollLeft;
+    };
+
+    const updateHighlight = () => {
+      if (!input || !highlight || !field) return;
+      const value = input.value;
+      const rule = highlightRules[format] ?? highlightRules.tex;
+      const fragment = document.createDocumentFragment();
+      const append = (text: string, className?: string) => {
+        if (!text) return;
+        if (!className) {
+          fragment.append(document.createTextNode(text));
+          return;
+        }
+        const span = document.createElement("span");
+        span.className = className;
+        span.textContent = text;
+        fragment.append(span);
+      };
+      rule.pattern.lastIndex = 0;
+      let cursor = 0;
+      let match: RegExpExecArray | null;
+      while ((match = rule.pattern.exec(value))) {
+        append(value.slice(cursor, match.index));
+        let className: string | undefined;
+        for (let group = 1; group <= rule.classes.length; group += 1) {
+          if (match[group] !== undefined) {
+            className = rule.classes[group - 1];
+            break;
+          }
+        }
+        append(match[0], className);
+        cursor = rule.pattern.lastIndex;
+      }
+      append(value.slice(cursor));
+      if (value.endsWith("\n")) append(" ");
+      highlight.replaceChildren(fragment);
+      field.classList.add("is-highlighted");
+      syncHighlightScroll();
     };
 
     const updateLink = () => {
@@ -172,6 +233,7 @@ const presets = [
       if (!input) return;
       format = button.dataset.presetFormat ?? "tex";
       input.value = button.dataset.source ?? "";
+      updateHighlight();
       presets.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
       updateLink();
       void renderNow();
@@ -179,11 +241,14 @@ const presets = [
 
     presets.forEach((button) => button.addEventListener("click", () => selectPreset(button)));
     input?.addEventListener("input", () => {
+      updateHighlight();
       updateLink();
       window.clearTimeout(timer);
       timer = window.setTimeout(() => void renderNow(), 240);
     });
+    input?.addEventListener("scroll", syncHighlightScroll);
     run?.addEventListener("click", () => void renderNow());
+    updateHighlight();
     updateLink();
     void renderNow();
   });

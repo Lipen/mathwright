@@ -61,4 +61,4 @@ This policy keeps output deterministic across machines and prevents subtle silen
 
 Mathwright lays out one formula at a time.
 Line breaking and inline paragraph composition belong to the host, which can place formula images or spans using `ascent` and `descent` metrics.
-See [the architecture](../architecture/) and [the TeX subset reference](../../reference/tex-subset/) for the surrounding contracts.
+See [the architecture](../architecture/) and [the TeX reference](../../reference/tex-subset/) for the surrounding contracts.

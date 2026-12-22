@@ -106,7 +106,7 @@ mathwright parse '\frac{a+b}{c}' --json
 [Открыть Playground](https://lipen.github.io/mathwright/ru/playground/) в браузере.
 Он запускает тот же WASM-движок без установки.
 
-- Редактор формул для TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON.
+- Редактор формул с подсветкой синтаксиса для TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON.
 - Просмотр Math IR, Scene, метрик, ошибок и команд Canvas.
 - Экспорт в SVG, PNG, PDF и MathML.
 
@@ -189,7 +189,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Все фронтенды разделяют диагностику, исходные spans, ресурсные лимиты и один и тот же Math IR.
 
-[Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Подмножество TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) · [Расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/)
+[Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) · [Расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/)
 
 ## Сравнение
 
@@ -230,7 +230,7 @@ Mathwright верстает одну формулу за раз.
 | Отрендерить первую формулу | [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) |
 | Использовать CLI или API агента | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) · [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) |
 | Встроить в хост | [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
-| Проверить поддерживаемый синтаксис | [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Подмножество TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) |
+| Проверить поддерживаемый синтаксис | [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) |
 | Сравнить подходы | [Сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) |
 | Проверить вывод и детерминизм | [Проверка рендеринга](https://lipen.github.io/mathwright/ru/docs/how-to/verify-rendering/) · [Детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/) |
 | Понять внутренности | [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/) · [Расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/) |

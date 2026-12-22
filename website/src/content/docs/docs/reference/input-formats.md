@@ -77,9 +77,9 @@ Unsupported constructs are errors by default.
 A lossy approximation is allowed only with an explicit `Loss` entry and a warning diagnostic.
 Each loss becomes a warning with stage `input`, severity `warning` and the input format id.
 
-## TeX subset
+## TeX
 
-The TeX frontend supports the practical subset documented in [the TeX subset reference](../tex-subset/).
+The TeX frontend supports the practical subset documented in [the TeX reference](../tex-subset/).
 Unknown commands and environments return `MathwrightError::Unsupported` with the command name and byte offset.
 New TeX constructs preserve source spans in Math IR and source map entries.
 TeX macros, packages, file input and TeX programming primitives are explicitly unsupported.
