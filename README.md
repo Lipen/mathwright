@@ -29,7 +29,7 @@ It turns TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON into one c
 Every host gets the same layout, the same structured errors and byte-identical output.
 
 <p align="center">
-<a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#input-formats">Input formats</a> · <a href="#comparison">Comparison</a> · <a href="#scope">Scope</a>
+<a href="#why-mathwright">Why</a> · <a href="#pipeline">Pipeline</a> · <a href="#quick-start">Quick start</a> · <a href="#playground">Playground</a> · <a href="#gallery">Gallery</a> · <a href="#embed">Embed</a> · <a href="#input-formats">Input formats</a> · <a href="#comparison">Comparison</a> · <a href="#scope">Scope</a> · <a href="#documentation">Documentation</a>
 </p>
 
 ## Why Mathwright?
@@ -129,7 +129,22 @@ More specimens and runnable commands: [Examples](https://lipen.github.io/mathwri
 ## Embed
 
 The Rust facade exposes the engine directly.
-C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, browser WASM and MCP wrap the same engine with the same errors and limits.
+Every other host wraps the same engine with the same errors and limits:
+
+<p align="center">
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/"><img src="https://img.shields.io/badge/Rust-2563eb?style=flat-square" alt="Rust"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/use-the-cli/"><img src="https://img.shields.io/badge/CLI%20%26%20WASI-2563eb?style=flat-square" alt="CLI and WASI"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Browser%20%26%20bundlers-2563eb?style=flat-square" alt="Browser and bundlers"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs"><img src="https://img.shields.io/badge/Node.js%2C%20Electron%2C%20server-2563eb?style=flat-square" alt="Node.js, Electron and server"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-2563eb?style=flat-square" alt="JVM"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-2563eb?style=flat-square" alt="C ABI"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-2563eb?style=flat-square" alt="C++"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-2563eb?style=flat-square" alt="Swift and Apple"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-android/"><img src="https://img.shields.io/badge/Android-2563eb?style=flat-square" alt="Android"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/"><img src="https://img.shields.io/badge/OpenHarmony-2563eb?style=flat-square" alt="OpenHarmony"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Desktop%20viewer-2563eb?style=flat-square" alt="Desktop viewer"></a>
+  <a href="https://lipen.github.io/mathwright/docs/reference/agent-surface/"><img src="https://img.shields.io/badge/Agents%20%26%20MCP-2563eb?style=flat-square" alt="Agents and MCP"></a>
+</p>
 
 ```toml
 [dependencies]
@@ -160,21 +175,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 The `svg` and `pdf` features are enabled by default, and `raster` adds PNG and RGBA output.
 Install the JavaScript packages with `npm install @mathwright/core` for Node.js or `npm install @mathwright/wasm` for browsers.
-
-| Surface | Entry point |
-|---|---|
-| [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) | `mathwright` facade and workspace crates |
-| [CLI and WASI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) | `mathwright` |
-| [Browser and bundlers](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) | `@mathwright/wasm` |
-| [Node.js, Electron, server](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs) | `@mathwright/core` |
-| [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) | Java 22+ FFM host |
-| [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) | `include/mathwright.h` |
-| [C++](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) | `cpp/include/mathwright.hpp`, CMake config and Meson recipe |
-| [Apple (Swift)](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) | `apple/` Swift package with XCFramework over C ABI |
-| [Android](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) | JNI AAR |
-| [OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) | N-API HAR |
-| [Desktop viewer](https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/) | `mathwright-viewer` |
-| [Agents and MCP](https://lipen.github.io/mathwright/docs/reference/agent-surface/) | `mathwright-mcp` |
 
 ## Input formats
 

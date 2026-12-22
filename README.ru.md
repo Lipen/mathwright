@@ -29,7 +29,7 @@ Mathwright это детерминированный движок вёрстки
 Каждый хост получает одну и ту же вёрстку, одинаковые структурированные ошибки и побайтово идентичный вывод.
 
 <p align="center">
-<a href="#почему-mathwright">Почему</a> · <a href="#конвейер">Конвейер</a> · <a href="#быстрый-старт">Быстрый старт</a> · <a href="#playground">Playground</a> · <a href="#галерея">Галерея</a> · <a href="#встраивание">Встраивание</a> · <a href="#входные-форматы">Входные форматы</a> · <a href="#сравнение">Сравнение</a> · <a href="#область-применения">Область применения</a>
+<a href="#почему-mathwright">Почему</a> · <a href="#конвейер">Конвейер</a> · <a href="#быстрый-старт">Быстрый старт</a> · <a href="#playground">Playground</a> · <a href="#галерея">Галерея</a> · <a href="#встраивание">Встраивание</a> · <a href="#входные-форматы">Входные форматы</a> · <a href="#сравнение">Сравнение</a> · <a href="#область-применения">Область применения</a> · <a href="#документация">Документация</a>
 </p>
 
 ## Почему Mathwright?
@@ -129,7 +129,22 @@ mathwright parse '\frac{a+b}{c}' --json
 ## Встраивание
 
 Rust-фасад предоставляет прямой доступ к движку.
-C ABI, C++, JVM, Swift, Android, OpenHarmony, Node.js, браузерный WASM и MCP оборачивают тот же движок с теми же ошибками и лимитами.
+Все остальные хосты оборачивают тот же движок с теми же ошибками и лимитами:
+
+<p align="center">
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="https://img.shields.io/badge/Rust-2563eb?style=flat-square" alt="Rust"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/"><img src="https://img.shields.io/badge/CLI%20%26%20WASI-2563eb?style=flat-square" alt="CLI и WASI"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Браузер%20%26%20сборщики-2563eb?style=flat-square" alt="Браузер и сборщики"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="https://img.shields.io/badge/Node.js%2C%20Electron%2C%20сервер-2563eb?style=flat-square" alt="Node.js, Electron и сервер"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-2563eb?style=flat-square" alt="JVM"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-2563eb?style=flat-square" alt="C ABI"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-2563eb?style=flat-square" alt="C++"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-2563eb?style=flat-square" alt="Swift и Apple"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/"><img src="https://img.shields.io/badge/Android-2563eb?style=flat-square" alt="Android"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/"><img src="https://img.shields.io/badge/OpenHarmony-2563eb?style=flat-square" alt="OpenHarmony"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Настольный%20просмотрщик-2563eb?style=flat-square" alt="Настольный просмотрщик"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/"><img src="https://img.shields.io/badge/Агенты%20%26%20MCP-2563eb?style=flat-square" alt="Агенты и MCP"></a>
+</p>
 
 ```toml
 [dependencies]
@@ -160,21 +175,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Возможности `svg` и `pdf` включены по умолчанию, а `raster` добавляет PNG и RGBA.
 Установите JavaScript-пакеты через `npm install @mathwright/core` для Node.js или `npm install @mathwright/wasm` для браузеров.
-
-| Поверхность | Точка входа |
-|---|---|
-| [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) | Фасад `mathwright` и крейты workspace |
-| [CLI и WASI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) | `mathwright` |
-| [Браузер и сборщики](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) | `@mathwright/wasm` |
-| [Node.js, Electron, сервер](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs) | `@mathwright/core` |
-| [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) | Java 22+ FFM-хост |
-| [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) | `include/mathwright.h` |
-| [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) | `cpp/include/mathwright.hpp`, CMake config и Meson-рецепт |
-| [Apple (Swift)](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/) | Swift-пакет `apple/` с XCFramework поверх C ABI |
-| [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/) | JNI AAR |
-| [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/) | N-API HAR |
-| [Настольный просмотрщик](https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/) | `mathwright-viewer` |
-| [Агенты и MCP](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) | `mathwright-mcp` |
 
 ## Входные форматы
 
