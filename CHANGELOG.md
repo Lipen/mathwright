@@ -20,6 +20,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Repositioned public package and site metadata from a TeX-centric tagline to deterministic math typesetting across TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON.
 - Redesigned README EN/RU with custom light and dark hero and pipeline illustrations, a quick-start render preview and Rust SVG example, a rendered formula gallery with inline TeX sources and Playground links, inline Playground showcase, host surface badges, product-focused feature cards, an input format table, a compact comparison table, clear scope and documentation sections, and aligned Playground documentation cards with all six input formats.
 - README and crate README images now use repository-relative paths for local previews and GitHub, while crate and npm publication steps rewrite them to absolute site URLs before packaging.
+- Redesigned the Playground around a unified workbench shell with a source format chip, fill-height editor, drafting-grid preview stage, structured metric readouts and refreshed light and dark palettes aligned with the site.
 
 ### Fixed
 

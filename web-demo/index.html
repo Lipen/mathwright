@@ -17,7 +17,7 @@
           </span>
           <div class="brand-text">
             <h1>Mathwright Playground</h1>
-            <p>TeX and Typst math in the browser</p>
+            <p>TeX, Typst math and more in the browser</p>
           </div>
         </div>
         <a class="source-link" href="https://github.com/Lipen/mathwright/tree/master/web-demo">
@@ -28,6 +28,7 @@
         </a>
       </header>
 
+      <div class="app-shell">
       <section class="toolbar" aria-label="Playground controls">
         <label class="control">
           <span>Format</span>
@@ -79,7 +80,10 @@
       <div class="workspace" id="workspace">
         <section class="panel input-panel" aria-labelledby="input-heading">
           <div class="panel-head">
-            <h2 id="input-heading">Source</h2>
+            <div class="panel-title">
+              <h2 id="input-heading">Source</h2>
+              <span id="source-format" class="format-chip" data-format="tex">TeX</span>
+            </div>
             <span class="hint"><kbd>Ctrl</kbd> <span>+</span> <kbd>Enter</kbd></span>
           </div>
           <textarea id="source" spellcheck="false" aria-labelledby="input-heading">\frac{a+b}{c} = \sqrt{x^2 + y^2}</textarea>
@@ -145,6 +149,7 @@
             </button>
           </div>
         </section>
+      </div>
       </div>
     </main>
 

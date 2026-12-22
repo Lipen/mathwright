@@ -281,6 +281,28 @@ function localizeStaticUi() {
 
 localizeStaticUi();
 
+const sourceFormatBadge = document.getElementById("source-format");
+const SOURCE_FORMAT_LABELS = {
+  tex: "TeX",
+  "typst-math": "Typst math",
+  unicodemath: "UnicodeMath",
+  mathml: "MathML",
+  omml: "OMML",
+  "ast-json": "AST JSON",
+  auto: isRu ? "Авто" : "Auto",
+};
+
+function syncSourceFormatBadge() {
+  if (!sourceFormatBadge) {
+    return;
+  }
+  const value = formatSelect.value;
+  sourceFormatBadge.dataset.format = value;
+  sourceFormatBadge.textContent = SOURCE_FORMAT_LABELS[value] || value;
+}
+
+syncSourceFormatBadge();
+
 const ICON_PATHS = {
   play: '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -1550,28 +1572,44 @@ function updateMetrics() {
     metricsBox.textContent = "";
     return;
   }
-  const parts = [];
+  const items = [];
+  const addMetric = (label, value) => {
+    const item = document.createElement("span");
+    item.className = "meta-item";
+    if (label) {
+      const labelNode = document.createElement("span");
+      labelNode.className = "meta-label";
+      labelNode.textContent = label;
+      item.append(labelNode);
+    }
+    const valueNode = document.createElement("span");
+    valueNode.className = "meta-value";
+    valueNode.textContent = value;
+    item.append(valueNode);
+    items.push(item);
+  };
   if (last?.error) {
-    parts.push(lastGood ? tr("last valid result") : tr("input error"));
+    const status = document.createElement("span");
+    status.className = "meta-status";
+    status.textContent = lastGood ? tr("last valid result") : tr("input error");
+    items.push(status);
   }
-  parts.push(`${tr("format")} ${display.validate?.format || display.format}`);
+  addMetric(tr("format"), display.validate?.format || display.format);
   if (display.info) {
-    parts.push(
-      `${tr("width")} ${display.info.width.toFixed(3)} em`,
-      `${tr("ascent")} ${display.info.ascent.toFixed(3)} em`,
-      `${tr("descent")} ${display.info.descent.toFixed(3)} em`,
-    );
+    addMetric(tr("width"), `${display.info.width.toFixed(3)} em`);
+    addMetric(tr("ascent"), `${display.info.ascent.toFixed(3)} em`);
+    addMetric(tr("descent"), `${display.info.descent.toFixed(3)} em`);
   }
   if (display.commands) {
-    parts.push(`${display.commands.items.length} ${tr("draw commands")}`);
+    addMetric(tr("draw commands"), String(display.commands.items.length));
   }
   if (display.inspect?.losses?.length) {
-    parts.push(`${display.inspect.losses.length} ${tr("losses")}`);
+    addMetric(tr("losses"), String(display.inspect.losses.length));
   }
   if (display.validate?.diagnostics?.length) {
-    parts.push(`${display.validate.diagnostics.length} ${tr("diagnostics")}`);
+    addMetric(tr("diagnostics"), String(display.validate.diagnostics.length));
   }
-  metricsBox.textContent = parts.join(" · ");
+  metricsBox.replaceChildren(...items);
 }
 
 function updateActions() {
@@ -1757,7 +1795,10 @@ liveInput.addEventListener("change", () => {
     scheduleRenderNow();
   }
 });
-formatSelect.addEventListener("change", scheduleRenderNow);
+formatSelect.addEventListener("change", () => {
+  syncSourceFormatBadge();
+  scheduleRenderNow();
+});
 fontSelect.addEventListener("change", scheduleRenderNow);
 displayInput.addEventListener("change", scheduleRenderNow);
 sizeInput.addEventListener("change", scheduleRenderNow);
