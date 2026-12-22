@@ -137,7 +137,7 @@ Rust-фасад предоставляет прямой доступ к движ
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-b45309" alt="C ABI"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-b45309" alt="C++"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Десктоп-b45309" alt="Десктоп"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Браузер%20%26%20сборщики-047857" alt="Браузер и сборщики"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Браузер-047857" alt="Браузер"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="https://img.shields.io/badge/Node.js-047857" alt="Node.js"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-6d28d9" alt="JVM"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-6d28d9" alt="Swift и Apple"></a>
