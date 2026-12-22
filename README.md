@@ -10,12 +10,12 @@
 
 <p>
   <a href="https://github.com/Lipen/mathwright/actions/workflows/ci.yml"><img src="https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
-  <a href="https://lipen.github.io/mathwright/"><img src="https://img.shields.io/badge/site-GitHub%20Pages-2f81f7" alt="site"></a>
-  <a href="https://docs.rs/mathwright"><img src="https://img.shields.io/docsrs/mathwright" alt="docs.rs"></a>
-  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1" alt="license"></a>
-  <a href="https://crates.io/crates/mathwright"><img src="https://img.shields.io/crates/v/mathwright.svg" alt="crates.io"></a>
-  <a href="https://www.npmjs.com/package/@mathwright/core"><img src="https://img.shields.io/npm/v/%40mathwright%2Fcore.svg" alt="npm"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.88-orange" alt="MSRV"></a>
+  <a href="https://lipen.github.io/mathwright/"><img src="https://img.shields.io/badge/site-GitHub%20Pages-2f81f7" alt="Documentation site"></a>
+  <a href="https://docs.rs/mathwright"><img src="https://img.shields.io/docsrs/mathwright" alt="docs.rs documentation"></a>
+  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1" alt="MIT OR Apache-2.0 license"></a>
+  <a href="https://crates.io/crates/mathwright"><img src="https://img.shields.io/crates/v/mathwright.svg" alt="crates.io version"></a>
+  <a href="https://www.npmjs.com/package/@mathwright/core"><img src="https://img.shields.io/npm/v/%40mathwright%2Fcore.svg" alt="@mathwright/core npm version"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.88-orange" alt="Minimum supported Rust version 1.88"></a>
 </p>
 
 <p>
@@ -99,10 +99,7 @@ Output of the first command, rendered with the bundled Latin Modern Math.
 
 <div align="center">
 <a href="https://lipen.github.io/mathwright/playground/">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/playground.png">
   <img src="website/assets/readme/playground.png" alt="Mathwright Playground rendering a formula with source, SVG, PNG, PDF, MathML, IR and Scene panels." width="760">
-</picture>
 </a>
 </div>
 
@@ -212,7 +209,8 @@ All frontends share diagnostics, source spans, resource limits and the same Math
 
 ## Scope
 
-Mathwright lays out one formula at a time, so line breaking, paragraph layout, equation numbering and document classes stay with the host.
+Mathwright lays out one formula at a time.
+Line breaking, paragraph layout, equation numbering and document classes stay with the host.
 
 - SVG and PDF outputs are path-only, with no embedded fonts, selectable text or tagged PDF structure.
 - MathML Core is serialized from Math IR for accessibility and semantic search.
@@ -220,7 +218,7 @@ Mathwright lays out one formula at a time, so line breaking, paragraph layout, e
 - Resource limits are explicit on every host.
 - TeX macros, package loading, TikZ and arbitrary code execution are out of scope.
 
-[Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/)
+[Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/)
 
 ## Documentation
 

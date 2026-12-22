@@ -10,12 +10,12 @@
 
 <p>
   <a href="https://github.com/Lipen/mathwright/actions/workflows/ci.yml"><img src="https://github.com/Lipen/mathwright/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/"><img src="https://img.shields.io/badge/site-GitHub%20Pages-2f81f7" alt="site"></a>
-  <a href="https://docs.rs/mathwright"><img src="https://img.shields.io/docsrs/mathwright" alt="docs.rs"></a>
-  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1" alt="license"></a>
-  <a href="https://crates.io/crates/mathwright"><img src="https://img.shields.io/crates/v/mathwright.svg" alt="crates.io"></a>
-  <a href="https://www.npmjs.com/package/@mathwright/core"><img src="https://img.shields.io/npm/v/%40mathwright%2Fcore.svg" alt="npm"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.88-orange" alt="MSRV"></a>
+  <a href="https://lipen.github.io/mathwright/ru/"><img src="https://img.shields.io/badge/site-GitHub%20Pages-2f81f7" alt="Сайт документации"></a>
+  <a href="https://docs.rs/mathwright"><img src="https://img.shields.io/docsrs/mathwright" alt="Документация docs.rs"></a>
+  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-4c1" alt="Лицензия MIT OR Apache-2.0"></a>
+  <a href="https://crates.io/crates/mathwright"><img src="https://img.shields.io/crates/v/mathwright.svg" alt="Версия на crates.io"></a>
+  <a href="https://www.npmjs.com/package/@mathwright/core"><img src="https://img.shields.io/npm/v/%40mathwright%2Fcore.svg" alt="Версия @mathwright/core на npm"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/MSRV-1.88-orange" alt="Минимальная поддерживаемая версия Rust 1.88"></a>
 </p>
 
 <p>
@@ -99,10 +99,7 @@ mathwright parse '\frac{a+b}{c}' --json
 
 <div align="center">
 <a href="https://lipen.github.io/mathwright/ru/playground/">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/playground.png">
   <img src="website/assets/readme/playground.png" alt="Playground Mathwright с исходником, превью, SVG, PNG, PDF, MathML, IR и Scene." width="760">
-</picture>
 </a>
 </div>
 
@@ -212,7 +209,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Область применения
 
-Mathwright верстает одну формулу за раз, поэтому переносы строк, вёрстка абзацев, нумерация уравнений и документные классы остаются хосту.
+Mathwright верстает одну формулу за раз.
+Переносы строк, вёрстка абзацев, нумерация уравнений и документные классы остаются хосту.
 
 - Вывод SVG и PDF состоит только из путей, без встроенных шрифтов, выделяемого текста и тегированного PDF.
 - MathML Core сериализуется из Math IR для доступности и семантического поиска.
@@ -220,7 +218,7 @@ Mathwright верстает одну формулу за раз, поэтому 
 - Ресурсные лимиты заданы на каждом хосте.
 - Макросы TeX, загрузка пакетов, TikZ и исполнение произвольного кода не входят в движок.
 
-[Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Ошибки и лимиты](https://lipen.github.io/mathwright/ru/docs/reference/errors-and-limits/)
+[Ошибки и лимиты](https://lipen.github.io/mathwright/ru/docs/reference/errors-and-limits/)
 
 ## Документация
 
