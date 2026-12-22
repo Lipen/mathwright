@@ -361,6 +361,24 @@ fn extension_pack_flag_loads_custom_bindings_and_reports_invalid_packs() {
     assert_eq!(rendered_json["result"]["format"], "tex");
     assert!(!rendered_json["artifacts"].as_array().unwrap().is_empty());
 
+    let capabilities = run(&["capabilities", "--json"]);
+    assert!(capabilities.status.success());
+    let capabilities = stdout_json(&capabilities);
+    assert!(
+        capabilities["result"]["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|value| value == "extension-pack")
+    );
+    assert!(
+        capabilities["result"]["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|value| value == "extension-packs/1")
+    );
+
     let hashed = run(&[
         "hash",
         "\\clifrac{a}{b}",

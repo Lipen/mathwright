@@ -39,6 +39,7 @@ description: "Крейт mathwright-cli собирает бинарник mathwr
 Каждый файл разбирается как JSON-документ `mathwright-extension-pack/1` на границе хоста и передаётся в `Engine::set_extension_packs`, поэтому ядро никогда не читает файлы.
 Неизвестные форматы, невалидные packs, конфликты со встроенными packs и ошибки зависимостей завершаются кодом 2.
 CLI использует тот же детерминированный контракт registry и fingerprint кэша, что и Rust `Engine`.
+Команда `capabilities` сообщает операцию `extension-pack` и feature `extension-packs/1`.
 
 ## Флаги лимитов
 

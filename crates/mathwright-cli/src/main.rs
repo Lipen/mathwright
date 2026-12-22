@@ -847,7 +847,9 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let capabilities = capabilities_for_host(&engine, "cli", cfg!(feature = "bundled-lm-math"));
+    let capabilities = capabilities_for_host(&engine, "cli", cfg!(feature = "bundled-lm-math"))
+        .with_operation("extension-pack")
+        .with_feature("extension-packs/1");
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,

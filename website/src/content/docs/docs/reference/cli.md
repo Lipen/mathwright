@@ -39,6 +39,7 @@ The input is read as bytes, so non-UTF-8 input fails with a structured diagnosti
 Each file is parsed as a `mathwright-extension-pack/1` JSON document on the host boundary and passed to `Engine::set_extension_packs`, so the core never reads files.
 Unknown formats, invalid packs, conflicts with built-in packs and dependency errors exit with code 2.
 The CLI uses the same deterministic registry and cache fingerprint contract as the Rust `Engine`.
+The `capabilities` command advertises the `extension-pack` operation and `extension-packs/1` feature.
 
 ## Limit flags
 
