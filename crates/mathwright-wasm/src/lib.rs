@@ -333,14 +333,15 @@ impl MathwrightEngine {
     ///
     /// The optional `color` field in `opts` overrides the default color for items without an explicit color.
     #[wasm_bindgen(js_name = sceneToCommands, unchecked_return_type = "DrawCommands")]
+    #[allow(non_snake_case)]
     pub fn scene_to_commands(
         &self,
         input: &str,
         opts: Option<JsValue>,
-        px_per_em: f64,
+        pxPerEm: f64,
     ) -> Result<JsValue, JsValue> {
         let request = parse_request_options(opts, InputFormat::Tex)?;
-        let render_opts = render_options(px_per_em, request.default_color)?;
+        let render_opts = render_options(pxPerEm, request.default_color)?;
         let output = self
             .engine
             .layout_with_format(input, request.format, request.layout)
@@ -372,14 +373,15 @@ impl MathwrightEngine {
 
     /// Lays out any input format and renders a complete vector PDF document.
     #[wasm_bindgen(js_name = renderPdf)]
+    #[allow(non_snake_case)]
     pub fn render_pdf(
         &self,
         input: &str,
         opts: Option<JsValue>,
-        pt_per_em: f64,
+        ptPerEm: f64,
     ) -> Result<Vec<u8>, JsValue> {
         let request = parse_request_options(opts, InputFormat::Tex)?;
-        if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
+        if !(ptPerEm.is_finite() && ptPerEm > 0.0) {
             return Err(invalid_argument("ptPerEm must be finite and positive"));
         }
         let output = self
@@ -387,7 +389,7 @@ impl MathwrightEngine {
             .layout_with_format(input, request.format, request.layout)
             .map_err(|error| throw_error(&error))?;
         let pdf_options = PdfOptions {
-            pt_per_em,
+            pt_per_em: ptPerEm,
             default_color: request.default_color.unwrap_or(Color::BLACK),
             ..PdfOptions::default()
         };
@@ -397,14 +399,15 @@ impl MathwrightEngine {
 
     /// Lays out any input format and renders a self-contained SVG string.
     #[wasm_bindgen(js_name = renderSvg)]
+    #[allow(non_snake_case)]
     pub fn render_svg(
         &self,
         input: &str,
         opts: Option<JsValue>,
-        px_per_em: f64,
+        pxPerEm: f64,
     ) -> Result<String, JsValue> {
         let request = parse_request_options(opts, InputFormat::Tex)?;
-        let render_opts = render_options(px_per_em, request.default_color)?;
+        let render_opts = render_options(pxPerEm, request.default_color)?;
         let output = self
             .engine
             .layout_with_format(input, request.format, request.layout)
@@ -426,14 +429,15 @@ impl MathwrightEngine {
 
     /// Lays out any input format and renders straight RGBA pixels into an object with an `ArrayBuffer`.
     #[wasm_bindgen(js_name = renderRgba, unchecked_return_type = "RgbaResult")]
+    #[allow(non_snake_case)]
     pub fn render_rgba(
         &self,
         input: &str,
         opts: Option<JsValue>,
-        px_per_em: f64,
+        pxPerEm: f64,
     ) -> Result<JsValue, JsValue> {
         let request = parse_request_options(opts, InputFormat::Tex)?;
-        let render_opts = render_options(px_per_em, request.default_color)?;
+        let render_opts = render_options(pxPerEm, request.default_color)?;
         let output = self
             .engine
             .layout_with_format(input, request.format, request.layout)

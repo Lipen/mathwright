@@ -488,6 +488,7 @@ impl MathwrightEngine {
     }
 
     /// Parses any input format and returns a MathML Core element for accessibility.
+    #[napi(js_name = "renderMathMl")]
     pub fn render_mathml(&self, input: String, opts: LayoutOptions) -> Result<String> {
         let request = request_options(&opts, InputFormat::Tex)?;
         let guard = lock_engine(&self.engine)?;

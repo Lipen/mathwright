@@ -25,6 +25,7 @@ check:
     cargo deny check licenses bans sources
     python3 tools/check-layout-determinism.py
     python3 tools/check-unsafe-boundaries.py
+    python3 tools/check_ohos_dts.py
     python3 tools/publish_readmes.py --check
     bash tools/check-fuzz-targets.sh
 

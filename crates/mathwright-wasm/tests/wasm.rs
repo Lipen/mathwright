@@ -51,9 +51,7 @@ fn errors_throw_mathwright_error_properties() {
     let mut engine = MathwrightEngine::new(None).unwrap();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
-    let error = engine
-        .layout(r"\unknowncommand{x}", JsValue::UNDEFINED)
-        .unwrap_err();
+    let error = engine.layout(r"\unknowncommand{x}", None).unwrap_err();
     assert_eq!(
         property(&error, "name").as_string().unwrap(),
         "MathwrightError"
@@ -118,7 +116,7 @@ fn render_methods_accept_format_option() {
     let svg = engine
         .render_svg(
             "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
-            mathml_opts,
+            Some(mathml_opts),
             24.0,
         )
         .unwrap();
