@@ -92,6 +92,8 @@ const presets = [
 </div>
 
 <script>
+  import { appendHighlighted } from "../../scripts/editor-highlight";
+
   interface ExtensionEngine {
     renderSvg(source: string, options: { display: boolean; format: string }, pxPerEm: number): string;
   }
@@ -111,20 +113,6 @@ const presets = [
     const loadingLabel = root.dataset.statusLoading ?? "Loading engine…";
     const readyLabel = root.dataset.statusReady ?? "Rendered";
     const errorLabel = root.dataset.statusError ?? "Error";
-    const highlightRules: Record<string, { pattern: RegExp; classes: string[] }> = {
-      tex: {
-        pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}^_])|([+\-*/=<>|!&,:;])/g,
-        classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
-      },
-      "typst-math": {
-        pattern: /(\/\/[^\n]*)|(#[A-Za-z][A-Za-z0-9-]*)|("(?:[^"\\]|\\.)*")|(\d+(?:\.\d+)?)|([()\[\]{}^_])|([+\-*/=<>|!&,:;])/g,
-        classes: ["tok-comment", "tok-command", "tok-string", "tok-number", "tok-brace", "tok-operator"],
-      },
-      unicodemath: {
-        pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}()\[\]^_])|([+\-*/=<>|!&,:;±×÷≤≥≠≈∞∑∏∫√])/g,
-        classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
-      },
-    };
     let format = root.dataset.format ?? "tex";
     let engine: ExtensionEngine | null = null;
     let enginePromise: Promise<ExtensionEngine> | null = null;
@@ -145,38 +133,7 @@ const presets = [
 
     const updateHighlight = () => {
       if (!input || !highlight || !field) return;
-      const value = input.value;
-      const rule = highlightRules[format] ?? highlightRules.tex;
-      const fragment = document.createDocumentFragment();
-      const append = (text: string, className?: string) => {
-        if (!text) return;
-        if (!className) {
-          fragment.append(document.createTextNode(text));
-          return;
-        }
-        const span = document.createElement("span");
-        span.className = className;
-        span.textContent = text;
-        fragment.append(span);
-      };
-      rule.pattern.lastIndex = 0;
-      let cursor = 0;
-      let match: RegExpExecArray | null;
-      while ((match = rule.pattern.exec(value))) {
-        append(value.slice(cursor, match.index));
-        let className: string | undefined;
-        for (let group = 1; group <= rule.classes.length; group += 1) {
-          if (match[group] !== undefined) {
-            className = rule.classes[group - 1];
-            break;
-          }
-        }
-        append(match[0], className);
-        cursor = rule.pattern.lastIndex;
-      }
-      append(value.slice(cursor));
-      if (value.endsWith("\n")) append(" ");
-      highlight.replaceChildren(fragment);
+      appendHighlighted(highlight, input.value, format);
       field.classList.add("is-highlighted");
       syncHighlightScroll();
     };
