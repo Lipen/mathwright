@@ -63,7 +63,7 @@ A compiled Rust core powers the CLI, Rust, C and C++, JVM, Swift, Android, OpenH
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/pipeline-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/pipeline-light.svg">
-  <img src="website/assets/readme/pipeline-light.svg" alt="Mathwright pipeline from six input formats through frontend adapters and Math IR to OpenType MATH layout, Scene, SVG, PDF, PNG, Canvas and MathML Core." width="820">
+  <img src="website/assets/readme/pipeline-light.svg" alt="Mathwright pipeline from input formats through frontend adapters and Math IR to OpenType MATH layout, Scene, SVG, PDF, PNG, Canvas and MathML Core." width="820">
 </picture>
 </div>
 

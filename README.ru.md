@@ -63,7 +63,7 @@ SVG, PDF, PNG и Canvas рисуют одну Scene в единицах <code>em
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/pipeline-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/pipeline-light.svg">
-  <img src="website/assets/readme/pipeline-light.svg" alt="Конвейер Mathwright: шесть входных форматов, frontend-адаптеры, Math IR, вёрстка OpenType MATH, Scene, SVG, PDF, PNG, Canvas и MathML Core." width="820">
+  <img src="website/assets/readme/pipeline-light.svg" alt="Конвейер Mathwright: входные форматы, frontend-адаптеры, Math IR, вёрстка OpenType MATH, Scene, SVG, PDF, PNG, Canvas и MathML Core." width="820">
 </picture>
 </div>
 

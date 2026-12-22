@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" role="img" aria-labelledby="pipe-title pipe-desc">
   <title id="pipe-title">Mathwright pipeline</title>
-  <desc id="pipe-desc">Six input formats pass through frontend adapters into canonical Math IR, then OpenType MATH layout produces a deterministic Scene rendered as SVG, PDF, PNG and Canvas while MathML Core is serialized directly from Math IR.</desc>
+  <desc id="pipe-desc">Input formats pass through frontend adapters into canonical Math IR, then OpenType MATH layout produces a deterministic Scene rendered as SVG, PDF, PNG and Canvas while MathML Core is serialized directly from Math IR.</desc>
   <defs>
     <linearGradient id="irFill" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#12233f"/>
@@ -27,7 +27,7 @@
   <g transform="translate(85 37) scale(0.75)" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12 3v12M12 15l-4-4M12 15l4-4M5 21h14"/>
   </g>
-  <text x="118" y="51" fill="#e6edf3" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="15" font-weight="700">Six input formats</text>
+  <text x="118" y="51" fill="#e6edf3" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="15" font-weight="700">Input formats</text>
 
   <g font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12" font-weight="600">
     <rect x="190" y="62" width="76" height="36" rx="12" fill="#071018" stroke="#334155"/>
