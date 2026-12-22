@@ -131,19 +131,19 @@ mathwright parse '\frac{a+b}{c}' --json
 Rust-фасад предоставляет прямой доступ к движку.
 Все остальные хосты оборачивают тот же движок с теми же ошибками и лимитами:
 
-<p align="center">
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="https://img.shields.io/badge/Rust-2563eb?style=flat-square" alt="Rust"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/"><img src="https://img.shields.io/badge/CLI%20%26%20WASI-2563eb?style=flat-square" alt="CLI и WASI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Браузер%20%26%20сборщики-2563eb?style=flat-square" alt="Браузер и сборщики"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="https://img.shields.io/badge/Node.js%2C%20Electron%2C%20сервер-2563eb?style=flat-square" alt="Node.js, Electron и сервер"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-2563eb?style=flat-square" alt="JVM"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-2563eb?style=flat-square" alt="C ABI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-2563eb?style=flat-square" alt="C++"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-2563eb?style=flat-square" alt="Swift и Apple"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/"><img src="https://img.shields.io/badge/Android-2563eb?style=flat-square" alt="Android"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/"><img src="https://img.shields.io/badge/OpenHarmony-2563eb?style=flat-square" alt="OpenHarmony"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Настольный%20просмотрщик-2563eb?style=flat-square" alt="Настольный просмотрщик"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/"><img src="https://img.shields.io/badge/Агенты%20%26%20MCP-2563eb?style=flat-square" alt="Агенты и MCP"></a>
+<p>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="https://img.shields.io/badge/Rust-b45309" alt="Rust"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/"><img src="https://img.shields.io/badge/CLI%20%26%20WASI-b45309" alt="CLI и WASI"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-b45309" alt="C ABI"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-b45309" alt="C++"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Настольный%20просмотрщик-b45309" alt="Настольный просмотрщик"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Браузер%20%26%20сборщики-047857" alt="Браузер и сборщики"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="https://img.shields.io/badge/Node.js%2C%20Electron%2C%20сервер-047857" alt="Node.js, Electron и сервер"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-6d28d9" alt="JVM"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-6d28d9" alt="Swift и Apple"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/"><img src="https://img.shields.io/badge/Android-6d28d9" alt="Android"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/"><img src="https://img.shields.io/badge/OpenHarmony-6d28d9" alt="OpenHarmony"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/"><img src="https://img.shields.io/badge/Агенты%20%26%20MCP-be185d" alt="Агенты и MCP"></a>
 </p>
 
 ```toml

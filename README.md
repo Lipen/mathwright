@@ -131,19 +131,19 @@ More specimens and runnable commands: [Examples](https://lipen.github.io/mathwri
 The Rust facade exposes the engine directly.
 Every other host wraps the same engine with the same errors and limits:
 
-<p align="center">
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/"><img src="https://img.shields.io/badge/Rust-2563eb?style=flat-square" alt="Rust"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/use-the-cli/"><img src="https://img.shields.io/badge/CLI%20%26%20WASI-2563eb?style=flat-square" alt="CLI and WASI"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Browser%20%26%20bundlers-2563eb?style=flat-square" alt="Browser and bundlers"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs"><img src="https://img.shields.io/badge/Node.js%2C%20Electron%2C%20server-2563eb?style=flat-square" alt="Node.js, Electron and server"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-2563eb?style=flat-square" alt="JVM"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-2563eb?style=flat-square" alt="C ABI"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-2563eb?style=flat-square" alt="C++"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-2563eb?style=flat-square" alt="Swift and Apple"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-android/"><img src="https://img.shields.io/badge/Android-2563eb?style=flat-square" alt="Android"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/"><img src="https://img.shields.io/badge/OpenHarmony-2563eb?style=flat-square" alt="OpenHarmony"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Desktop%20viewer-2563eb?style=flat-square" alt="Desktop viewer"></a>
-  <a href="https://lipen.github.io/mathwright/docs/reference/agent-surface/"><img src="https://img.shields.io/badge/Agents%20%26%20MCP-2563eb?style=flat-square" alt="Agents and MCP"></a>
+<p>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/"><img src="https://img.shields.io/badge/Rust-b45309" alt="Rust"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/use-the-cli/"><img src="https://img.shields.io/badge/CLI%20%26%20WASI-b45309" alt="CLI and WASI"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-b45309" alt="C ABI"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-b45309" alt="C++"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Desktop%20viewer-b45309" alt="Desktop viewer"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Browser%20%26%20bundlers-047857" alt="Browser and bundlers"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs"><img src="https://img.shields.io/badge/Node.js%2C%20Electron%2C%20server-047857" alt="Node.js, Electron and server"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-6d28d9" alt="JVM"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-6d28d9" alt="Swift and Apple"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-android/"><img src="https://img.shields.io/badge/Android-6d28d9" alt="Android"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/"><img src="https://img.shields.io/badge/OpenHarmony-6d28d9" alt="OpenHarmony"></a>
+  <a href="https://lipen.github.io/mathwright/docs/reference/agent-surface/"><img src="https://img.shields.io/badge/Agents%20%26%20MCP-be185d" alt="Agents and MCP"></a>
 </p>
 
 ```toml
