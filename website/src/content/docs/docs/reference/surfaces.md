@@ -12,13 +12,13 @@ Every adapter lays out through `mathwright-core` and paints the same [`Scene`](.
 |---|---|---|
 | `mathwright` | Thin Rust facade | Re-exports core, font, scene and optional render APIs |
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
-| `mathwright-input` | Rust library | `Frontend` contract, TeX, AST JSON, MathML, UnicodeMath, Typst math and OMML adapters, loss model |
+| `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, Typst math and OMML adapters, loss model |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and font metrics report |
 | `mathwright-core` | Rust library | Frontend integration, layout engine, limits, cache, inspection filters, measurements, verification and MathML |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, shaped text |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
-| `mathwright-render` | Rust library | Backend driver and `scene_to_commands` |
+| `mathwright-render` | Rust library | `RenderBackend` plugin contract, driver and `scene_to_commands` |
 | `mathwright-pdf` | Rust library | Path-only vector PDF backend |
 | `mathwright-svg` | Rust library and CLI binary | Path-only SVG backend |
 | `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |

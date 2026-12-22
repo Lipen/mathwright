@@ -10,6 +10,8 @@ RenderBackend driver for Mathwright Scene v1.
 
 `render_scene` validates a Scene, resolves glyph outlines through `FontSet`, transforms glyph coordinates into target pixel units and dispatches glyphs, rules and paths to a `RenderBackend`. `scene_to_commands` converts a Scene into device-pixel Canvas draw commands with y growing down from the top left.
 Implement `RenderBackend` to target a custom canvas, or use the ready backends in `mathwright-svg`, `mathwright-raster` and `mathwright-pdf`.
+`RenderBackend` is the static compile-time plugin contract: implement `begin`, `glyph`, `rule`, `path` and `finish`, then pass the backend to `render_scene`.
+The driver validates the Scene and glyph ids before dispatching primitives and transforms glyph outlines into device-pixel units with y pointing up.
 
 ## Usage
 

@@ -16,7 +16,7 @@ import ExtensionPlayground from "../../../../../components/docs/ExtensionPlaygro
 Это небольшой контракт, который разделяет смысл формулы, синтаксис её записи и способ упаковать эти знания для хоста.
 
 <div class="mw-ext-callout">
-  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию. TeX-frontend принимает отдельную ограниченную преамбулу с <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, последовательными параметрами <code>\def</code> и <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. Rust <code>Engine</code> предоставляет <code>compile_preamble</code>, <code>set_preamble</code> и явные методы с преамбулой, а CLI загружает её через <code>--preamble</code>. Произвольное TeX-программирование, optional-аргументы по умолчанию, delimited-параметры <code>\def</code>, нативные плагины и dynamic ABI пока недоступны.</p>
+  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию. TeX-frontend принимает отдельную ограниченную преамбулу с <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, последовательными параметрами <code>\def</code> и <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. Rust <code>Engine</code> предоставляет <code>compile_preamble</code>, <code>set_preamble</code> и явные методы с преамбулой, а CLI загружает её через <code>--preamble</code>. Статические Rust-плагины могут добавлять кастомные frontend-ы и бэкенды отрисовки через <code>NamedFrontend</code> и <code>RenderBackend</code>. Произвольное TeX-программирование, optional-аргументы по умолчанию, delimited-параметры <code>\def</code>, пользовательские layout-узлы и dynamic ABI пока недоступны.</p>
 </div>
 
 Mathwright не ставит целью parity с LaTeX.
@@ -203,8 +203,8 @@ Mathwright — движок формул, а не компилятор TeX-до�
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Позже</span>
-    <h3>Нативные плагины</h3>
-    <p>Статические Rust-плагины закроют новые layout-примитивы, когда декларативных шаблонов не хватит. Dynamic ABI ждёт реальной внешней экосистемы.</p>
+    <h3>Layout-плагины</h3>
+    <p>Статические Rust-плагины уже покрывают кастомные frontend-ы и бэкенды отрисовки. Пользовательские layout-примитивы и dynamic ABI ждут конкретного потребителя.</p>
   </article>
 </div>
 

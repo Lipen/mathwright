@@ -131,6 +131,7 @@ mathwright parse '\frac{a+b}{c}' --json
 
 Rust-фасад предоставляет прямой доступ к движку.
 Все остальные хосты оборачивают тот же движок с теми же ошибками и лимитами:
+Кастомные входные форматы и бэкенды отрисовки можно подключать как compile-time Rust-плагины через `NamedFrontend` и `RenderBackend`.
 
 <p>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="website/assets/readme/badges/ru/rust.svg" alt="Rust"></a>

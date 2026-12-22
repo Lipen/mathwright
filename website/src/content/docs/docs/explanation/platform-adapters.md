@@ -172,19 +172,17 @@ The core and `mathwright-wasm` never silently fall back to KaTeX, MathJax or ano
 Unsupported input or a missing glyph returns a structured error code.
 A web application may implement an explicit opt-in fallback at the page or framework level and must record which renderer produced each result.
 
-## Extensions and plugins
+## Extensions and static Rust plugins
 
-Extensions are statically compiled crates or modules wired through features and registration.
+Extensions are linked at compile time through narrow Rust traits; there is no runtime loader or dynamic ABI.
 
-- Frontend plugins implement the input contract and return Math IR, diagnostics and source maps.
-- Font providers expose font data, metrics, coverage, variants and shaping without leaking library types into layout.
-- Render backends consume the internal Scene and font outlines and produce SVG, PDF, raster or Canvas commands.
-- Semantic exporters build MathML Core from Math IR.
-- Host bindings wrap the facade or C ABI for a language or runtime.
+- **Frontend plugin:** implement `NamedFrontend` from `mathwright-input` with `id()`, optional `capabilities()` and `parse()` returning `MathIrDocument`. Register it with `Engine::register_frontend(Arc::new(frontend))`. `Engine::parse_with_frontend` and `Engine::layout_with_frontend` take the string `FrontendId` without changing the built-in `InputFormat` enum, validate the returned IR, enforce input limits, set `metadata.input_format` and preserve the custom format in `MathwrightError::Frontend`. Registered frontends appear in `capabilities().inputs`.
+- **Render backend plugin:** implement `RenderBackend` from `mathwright-render` with `begin`, `glyph`, `rule`, `path` and `finish`, then call `render_scene` with the Scene, `FontSet` and `RenderOptions`. The driver validates the Scene and glyph ids before dispatching primitives.
+- **Built-in frontends:** continue to implement the `Frontend` trait with a fixed `InputFormat`.
+- **Font providers:** `MathFontProvider` describes metrics, coverage and outlines for custom sources; injection into `Engine` is not exposed yet.
+- **Host bindings:** wrap the facade or C ABI for a language or runtime.
 
-A dynamic plugin ABI is intentionally absent.
-It requires at least two independent implementations of one extension contract, a stable versioned ABI, conformance tests for the loader, documented ownership and cancellation rules and a real external consumer that cannot use static compilation.
-Until then external adapters are independent crates that depend on published contracts.
+Static plugins are trusted compile-time code. They must be deterministic, respect `InputLimits`, and map custom syntax into existing canonical Math IR or consume existing Scene primitives. Custom IR nodes, layout extension hooks, untrusted WASM plugins and a dynamic native ABI are intentionally absent until a concrete consumer requires them.
 
 ## Verification
 

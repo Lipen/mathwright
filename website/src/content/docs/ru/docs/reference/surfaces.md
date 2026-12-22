@@ -12,13 +12,13 @@ Mathwright поставляет одно ядро движка и несколь
 |---|---|---|
 | `mathwright` | Тонкий фасад на Rust | Реэкспортирует core, font, scene и необязательные API отрисовки |
 | `mathwright-ir` | Библиотека Rust | Канонический Math IR, диагностики, карта исходников, валидация и JSON |
-| `mathwright-input` | Библиотека Rust | Контракт `Frontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, Typst math и OMML, модель потерь |
+| `mathwright-input` | Библиотека Rust | Контракты `Frontend` и плагинов `NamedFrontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, Typst math и OMML, модель потерь |
 | `mathwright-model` | Библиотека Rust | Публичная виртуальная модель, геометрия блоков и отчёт метрик шрифта |
 | `mathwright-core` | Библиотека Rust | Интеграция фронтендов, движок вёрстки, лимиты, кэш, фильтры инспекции, измерения, проверка и MathML |
 | `mathwright-agent` | Библиотека Rust | Обёртки для агентов, метаданные артефактов и SHA-256, сборка возможностей и общая операция отрисовки с необязательными бэкендами |
 | `mathwright-font` | Библиотека Rust | Разбор шрифтов, cmap, таблицы MATH, набор текста |
 | `mathwright-fontgen` | Инструментальный крейт | Независимый генератор JSON-оракула |
-| `mathwright-render` | Библиотека Rust | Драйвер бэкендов и `scene_to_commands` |
+| `mathwright-render` | Библиотека Rust | Контракт плагинов `RenderBackend`, драйвер и `scene_to_commands` |
 | `mathwright-pdf` | Библиотека Rust | Векторный PDF-бэкенд только из контуров |
 | `mathwright-svg` | Библиотека Rust и бинарник CLI | SVG-бэкенд только из контуров |
 | `mathwright-raster` | Библиотека Rust | Растровый бэкенд tiny-skia и вывод PNG |

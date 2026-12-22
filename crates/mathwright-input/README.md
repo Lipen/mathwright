@@ -13,6 +13,7 @@ The default TeX profile includes selected `amsmath` and `mathtools` math-mode ex
 The TeX frontend accepts a separate bounded preamble with `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*`.
 Preamble macros expand deterministically into the supported TeX subset under input byte and recursion limits and map expanded diagnostics back to original formula spans.
 Optional macro arguments, delimited `\def` parameters, conditionals, catcodes and arbitrary TeX programming are rejected.
+Custom frontends can implement `NamedFrontend` and register with `Engine::register_frontend`; `Engine::parse_with_frontend` and `Engine::layout_with_frontend` validate their Math IR and enforce input limits.
 The built-in registry binds `≔`, `≕` and `∷` from TeX, UnicodeMath and Typst math to the same mathtools relation symbols.
 Every adapter lowers input to the canonical `MathIrDocument` and reports explicit losses without touching fonts, layout, Scene or platform hosts.
 

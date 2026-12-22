@@ -1,9 +1,13 @@
 //! Stateful engine facade: fonts, limits, layout and cache.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use mathwright_font::{FontData, FontSet, MathwrightError};
-use mathwright_input::{InputFormat, ParseOptions, ParsedInput, Preamble};
+use mathwright_input::{
+    FrontendId, InputError, InputFormat, NamedFrontend, ParseOptions, ParsedInput, Preamble,
+    validate_ir_limits,
+};
 use mathwright_ir::MathIrDocument;
 use mathwright_model::{CoverageRequest, FontMetricsReport};
 use mathwright_scene::FontId;
@@ -11,7 +15,7 @@ use mathwright_scene::FontId;
 use crate::canonical::{
     input_limits, map_input_error, parse_input_with_preamble, parse_tex_ir_with_preamble,
 };
-use crate::capabilities::{Capabilities, ValidationReport, validate_input};
+use crate::capabilities::{Capabilities, InputCapability, ValidationReport, validate_input};
 use crate::inspect::{
     Inspection, Measurements, build_font_metrics_report, collect_coverage_requests,
 };
@@ -64,12 +68,27 @@ pub struct Engine {
     fonts: FontSet,
     limits: Limits,
     preamble: Preamble,
+    frontends: BTreeMap<FrontendId, Arc<dyn NamedFrontend>>,
     cache: Mutex<CacheState>,
 }
 
 impl Default for Engine {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+fn map_named_frontend_error(error: InputError, input: &[u8], frontend_id: &str) -> MathwrightError {
+    if error.code == "resource_limit" {
+        return map_input_error(error, input, None);
+    }
+    let offset = error.offset();
+    MathwrightError::Frontend {
+        code: error.code,
+        message: error.message,
+        offset,
+        path: error.path,
+        format: Some(frontend_id.to_string()),
     }
 }
 
@@ -82,6 +101,7 @@ impl Engine {
             fonts: FontSet::new(),
             limits: Limits::default(),
             preamble,
+            frontends: BTreeMap::new(),
             cache: Mutex::new(CacheState::new(0, preamble_fingerprint)),
         }
     }
@@ -101,6 +121,99 @@ impl Engine {
     /// Returns the active TeX preamble.
     pub fn preamble(&self) -> &Preamble {
         &self.preamble
+    }
+
+    /// Registers a statically linked custom frontend.
+    pub fn register_frontend(
+        &mut self,
+        frontend: Arc<dyn NamedFrontend>,
+    ) -> Result<FrontendId, MathwrightError> {
+        let id =
+            FrontendId::new(frontend.id()).map_err(|error| map_input_error(error, &[], None))?;
+        if self.frontends.contains_key(&id) {
+            return Err(MathwrightError::Frontend {
+                code: "duplicate_frontend".to_string(),
+                message: format!("frontend {id:?} is already registered"),
+                offset: None,
+                path: None,
+                format: Some(id.to_string()),
+            });
+        }
+        self.frontends.insert(id.clone(), frontend);
+        Ok(id)
+    }
+
+    pub(crate) fn custom_frontend_capabilities(&self) -> Vec<InputCapability> {
+        self.frontends
+            .values()
+            .map(|frontend| InputCapability::from_named_frontend(frontend.as_ref()))
+            .collect()
+    }
+
+    /// Parses bytes using a registered custom frontend.
+    pub fn parse_with_frontend(
+        &self,
+        input: &[u8],
+        frontend_id: &str,
+        options: ParseOptions,
+    ) -> Result<MathIrDocument, MathwrightError> {
+        let Some(frontend) = self.frontends.get(frontend_id) else {
+            return Err(MathwrightError::Frontend {
+                code: "unknown_frontend".to_string(),
+                message: format!("unknown frontend {frontend_id:?}"),
+                offset: None,
+                path: None,
+                format: Some(frontend_id.to_string()),
+            });
+        };
+        let limits = input_limits(&self.limits);
+        limits
+            .check_input_bytes(input.len())
+            .map_err(|error| map_input_error(error, input, None))?;
+        let mut document = frontend
+            .parse(input, &options, &limits)
+            .map_err(|error| map_named_frontend_error(error, input, frontend_id))?;
+        document.metadata.input_format = Some(frontend_id.to_string());
+        document
+            .validate()
+            .map_err(|error| MathwrightError::Frontend {
+                code: "ir_invalid".to_string(),
+                message: error.message().to_string(),
+                offset: None,
+                path: None,
+                format: Some(frontend_id.to_string()),
+            })?;
+        validate_ir_limits(&document, &limits)
+            .map_err(|error| map_input_error(error, input, None))?;
+        Ok(document)
+    }
+
+    /// Lays out bytes from a registered custom frontend.
+    pub fn layout_with_frontend(
+        &self,
+        input: &[u8],
+        frontend_id: &str,
+        options: LayoutOptions,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        if self.fonts.default_math().is_none() {
+            return Err(MathwrightError::font("no default math font registered"));
+        }
+        let document = self.parse_with_frontend(
+            input,
+            frontend_id,
+            ParseOptions {
+                display: options.display,
+            },
+        )?;
+        let mut output = self.layout_ir(&document, options)?;
+        if let Some(group) = output.scene.groups.first_mut()
+            && let Ok(text) = std::str::from_utf8(input)
+        {
+            group.tex = Some(Arc::from(text));
+        }
+        output.warnings.extend(document.diagnostics.clone());
+        output.diagnostics.extend(document.diagnostics);
+        Ok(output)
     }
 
     /// Replaces resource limits and clears the layout cache.

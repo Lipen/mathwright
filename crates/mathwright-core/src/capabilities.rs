@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::engine::Engine;
 use crate::limits::Limits;
-use mathwright_input::{Frontend, InputFormat, frontends};
+use mathwright_input::{Frontend, InputFormat, NamedFrontend, frontends};
 use mathwright_ir::Diagnostic;
 use mathwright_model::FONT_METRICS_SCHEMA_VERSION;
 
@@ -86,15 +86,26 @@ impl InputCapability {
     /// Builds a capability entry from one frontend implementation.
     pub fn from_frontend(frontend: &dyn Frontend) -> Self {
         let capabilities = frontend.capabilities();
-        let strings =
-            |items: &[&'static str]| items.iter().map(|item| (*item).to_string()).collect();
         Self {
             format: capabilities.format.as_str().to_string(),
-            versions: strings(capabilities.versions),
-            supported: strings(capabilities.supported),
-            unsupported: strings(capabilities.unsupported),
+            versions: capability_strings(capabilities.versions),
+            supported: capability_strings(capabilities.supported),
+            unsupported: capability_strings(capabilities.unsupported),
             unknown_attribute_policy: capabilities.unknown_attribute_policy.to_string(),
-            loss_codes: strings(capabilities.loss_codes),
+            loss_codes: capability_strings(capabilities.loss_codes),
+        }
+    }
+
+    /// Builds a capability entry from one statically registered custom frontend.
+    pub fn from_named_frontend(frontend: &dyn NamedFrontend) -> Self {
+        let capabilities = frontend.capabilities();
+        Self {
+            format: frontend.id().to_string(),
+            versions: capability_strings(capabilities.versions),
+            supported: capability_strings(capabilities.supported),
+            unsupported: capability_strings(capabilities.unsupported),
+            unknown_attribute_policy: capabilities.unknown_attribute_policy.to_string(),
+            loss_codes: capability_strings(capabilities.loss_codes),
         }
     }
 }
@@ -216,13 +227,18 @@ pub struct Capabilities {
     pub deviations: Vec<CapabilityDeviation>,
 }
 
+fn capability_strings(items: &[&'static str]) -> Vec<String> {
+    items.iter().map(|item| (*item).to_string()).collect()
+}
+
 impl Capabilities {
     /// Builds the base capabilities document for one engine instance.
     pub fn for_engine(engine: &Engine, host: &str) -> Self {
-        let inputs = frontends()
+        let mut inputs: Vec<InputCapability> = frontends()
             .iter()
             .map(|frontend| InputCapability::from_frontend(*frontend))
             .collect();
+        inputs.extend(engine.custom_frontend_capabilities());
         Self {
             schema_version: CAPABILITIES_SCHEMA_VERSION.to_string(),
             host: host.to_string(),

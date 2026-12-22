@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added static compile-time plugin contracts: `FrontendId`, `NamedFrontend`, `Engine::register_frontend`, `parse_with_frontend`, `layout_with_frontend` and custom frontend capability reporting without changing `InputFormat`, plus a `RenderBackend` conformance test.
 - Added bounded TeX preamble macros through `Engine::compile_preamble`, `Engine::set_preamble` and explicit preamble variants of `parse`, `layout`, `inspect` and `measure`, supporting `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*` with expansion limits and source-span mapping.
 - Added `--preamble <FILE>` to the CLI input commands, loading and compiling the preamble at the host boundary while the core never reads files.
 - Added a header-only C++ RAII wrapper at `cpp/include/mathwright.hpp`, a `Mathwright::mathwright` CMake package config in `cpp/cmake/`, and working CMake and Meson C++ smoke projects in `cpp/tests/`.

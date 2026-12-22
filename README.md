@@ -131,6 +131,7 @@ More specimens and runnable commands: [Examples](https://lipen.github.io/mathwri
 
 The Rust facade exposes the engine directly.
 Every other host wraps the same engine with the same errors and limits:
+Custom input formats and render backends can be linked as compile-time Rust plugins through `NamedFrontend` and `RenderBackend`.
 
 <p>
   <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/"><img src="website/assets/readme/badges/en/rust.svg" alt="Rust"></a>
