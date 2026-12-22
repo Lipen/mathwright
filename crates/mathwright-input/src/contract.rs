@@ -6,8 +6,8 @@ use mathwright_ir::{Diagnostic, DiagnosticSeverity, DiagnosticStage, SourceMapEn
 use serde::{Deserialize, Serialize};
 
 use crate::error::InputError;
-use crate::extension::ExtensionRegistry;
 use crate::limits::InputLimits;
+use crate::preamble::Preamble;
 
 /// Stable identifier of an input format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -261,15 +261,15 @@ pub trait Frontend: Send + Sync {
         limits: &InputLimits,
     ) -> Result<ParsedInput, InputError>;
 
-    /// Parses bytes using an explicit extension registry snapshot.
-    fn parse_with_registry(
+    /// Parses bytes using an explicit TeX preamble.
+    fn parse_with_preamble(
         &self,
         input: &[u8],
         options: &ParseOptions,
         limits: &InputLimits,
-        registry: &ExtensionRegistry,
+        preamble: &Preamble,
     ) -> Result<ParsedInput, InputError> {
-        let _ = registry;
+        let _ = preamble;
         self.parse(input, options, limits)
     }
 }

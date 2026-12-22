@@ -4,8 +4,8 @@
 
 use mathwright_font::{LimitKind, MathStyle, MathwrightError, TextStyle as FontTextStyle};
 use mathwright_input::{
-    ExtensionRegistry, InputError, InputFormat, InputLimits, ParseOptions, ParsedInput,
-    parse_with_format, parse_with_registry,
+    InputError, InputFormat, InputLimits, ParseOptions, ParsedInput, Preamble, parse_with_format,
+    parse_with_preamble,
 };
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, DiagnosticStage, GridKind, IrColor,
@@ -121,16 +121,16 @@ pub fn parse_input(
         .map_err(|error| map_input_error(error, input, fallback))
 }
 
-/// Parses any supported input format using an explicit extension registry.
-pub fn parse_input_with_registry(
+/// Parses any supported input format using an explicit preamble.
+pub fn parse_input_with_preamble(
     input: &[u8],
     format: InputFormat,
     options: ParseOptions,
     limits: &Limits,
-    registry: &ExtensionRegistry,
+    preamble: &Preamble,
 ) -> Result<ParsedInput, MathwrightError> {
     let fallback = (format != InputFormat::Auto).then_some(format);
-    parse_with_registry(input, format, &options, &input_limits(limits), registry)
+    parse_with_preamble(input, format, &options, &input_limits(limits), preamble)
         .map_err(|error| map_input_error(error, input, fallback))
 }
 
@@ -144,15 +144,15 @@ pub fn parse_input_text(
     parse_input(input.as_bytes(), format, options, limits)
 }
 
-/// Parses a UTF-8 string using an explicit extension registry.
-pub fn parse_input_text_with_registry(
+/// Parses a UTF-8 string using an explicit preamble.
+pub fn parse_input_text_with_preamble(
     input: &str,
     format: InputFormat,
     options: ParseOptions,
     limits: &Limits,
-    registry: &ExtensionRegistry,
+    preamble: &Preamble,
 ) -> Result<ParsedInput, MathwrightError> {
-    parse_input_with_registry(input.as_bytes(), format, options, limits, registry)
+    parse_input_with_preamble(input.as_bytes(), format, options, limits, preamble)
 }
 
 /// Parses a TeX expression into canonical Math IR.
@@ -166,18 +166,18 @@ pub fn parse_tex_ir(
 }
 
 /// Parses a TeX expression into canonical Math IR using an explicit registry.
-pub fn parse_tex_ir_with_registry(
+pub fn parse_tex_ir_with_preamble(
     tex: &str,
     limits: &Limits,
     display: bool,
-    registry: &ExtensionRegistry,
+    preamble: &Preamble,
 ) -> Result<MathIrDocument, MathwrightError> {
-    parse_input_text_with_registry(
+    parse_input_text_with_preamble(
         tex,
         InputFormat::Tex,
         ParseOptions { display },
         limits,
-        registry,
+        preamble,
     )
     .map(|parsed| parsed.document)
 }
@@ -191,19 +191,19 @@ pub fn parse_tex_parsed(
     parse_input_text(tex, InputFormat::Tex, ParseOptions { display }, limits)
 }
 
-/// Parses a TeX expression with an explicit registry and returns the full result.
-pub fn parse_tex_parsed_with_registry(
+/// Parses a TeX expression with an explicit preamble and returns the full result.
+pub fn parse_tex_parsed_with_preamble(
     tex: &str,
     limits: &Limits,
     display: bool,
-    registry: &ExtensionRegistry,
+    preamble: &Preamble,
 ) -> Result<ParsedInput, MathwrightError> {
-    parse_input_text_with_registry(
+    parse_input_text_with_preamble(
         tex,
         InputFormat::Tex,
         ParseOptions { display },
         limits,
-        registry,
+        preamble,
     )
 }
 

@@ -33,13 +33,13 @@ description: "Крейт mathwright-cli собирает бинарник mathwr
 Команды ввода принимают либо позиционный вход, либо `--input-file`, но не оба варианта сразу.
 Вход читается как байты, поэтому вход не в UTF-8 завершается структурированной диагностикой.
 
-## Extension packs
+## Преамбула
 
-`parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` принимают повторяемый флаг `--extension-pack <FILE>`.
-Каждый файл разбирается как JSON-документ `mathwright-extension-pack/1` на границе хоста и передаётся в `Engine::set_extension_packs`, поэтому ядро никогда не читает файлы.
-Неизвестные форматы, невалидные packs, конфликты со встроенными packs и ошибки зависимостей завершаются кодом 2.
-CLI использует тот же детерминированный контракт registry и fingerprint кэша, что и Rust `Engine`.
-Команда `capabilities` сообщает операцию `extension-pack` и feature `extension-packs/1`.
+`parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` принимают `--preamble <FILE>`.
+Файл читается как TeX на границе хоста, компилируется через `Engine::compile_preamble` и устанавливается через `Engine::set_preamble`; ядро никогда не читает файлы.
+Преамбула поддерживает `\newcommand`, `\renewcommand`, `\providecommand`, последовательные параметры `\def` и `\DeclareMathOperator`/`\DeclareMathOperator*`.
+Раскрытие макросов ограничено активными input-лимитами и сопоставляет диагностики с исходными span'ами формулы.
+Невалидные определения, неподдерживаемое TeX-программирование и отсутствующие файлы завершаются кодом 2.
 
 ## Флаги лимитов
 

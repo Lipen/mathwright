@@ -49,7 +49,8 @@ Every adapter lays out through `mathwright-core` and paints the same [`Scene`](.
 | `report` | Generate an HTML contact sheet with inline SVG for the corpus |
 
 Agent commands accept `--json` for the [`agent-response/1`](../agent-surface/) envelope and shared limit flags.
-Useful `render` flags are `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
+Input commands accept `--preamble <FILE>` for bounded TeX macro definitions.
+Useful `render` flags are `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag and no `--json` prints SVG to stdout. `inspect` accepts `--section`, `--depth`, `--limit` and `--offset`. `verify` accepts `--file`, `--corpus`, `--format`, `--display` and `--expect-error`. `golden` accepts `--update`, `--hash`, `--font` and `--dir`. `corpus` accepts `--font`, `--dir` and `--parallel`. `verify-font` accepts `--json`, `--corpus` and `--reference`. `report` accepts `--font`, `--dir`, `--out`, `--size` and `--limit`.
 
 ## Agent surface and MCP

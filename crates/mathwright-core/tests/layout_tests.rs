@@ -257,15 +257,8 @@ fn registry_symbol_bindings_match_scene_and_mathml_across_frontends() {
 }
 
 #[test]
-fn registry_template_binom_matches_across_tex_and_typst() {
+fn binom_matches_across_tex_and_typst() {
     let engine = engine_with_lm();
-    let registry = mathwright_input::builtin_registry();
-    let tex_binding = registry.resolve_binding(InputFormat::Tex, "binom").unwrap();
-    let typst_binding = registry
-        .resolve_binding(InputFormat::TypstMath, "binom")
-        .unwrap();
-    assert_eq!(tex_binding.target, typst_binding.target);
-
     let tex = engine
         .parse_input_text(
             r"\binom{a}{b}",

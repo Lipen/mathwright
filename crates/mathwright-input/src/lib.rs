@@ -10,10 +10,12 @@
 pub mod ast_json;
 pub mod contract;
 pub mod error;
-pub mod extension;
+#[allow(dead_code)]
+pub(crate) mod extension;
 pub mod limits;
 pub mod mathml;
 pub mod omml;
+pub mod preamble;
 pub mod registry;
 mod roles;
 pub mod tex;
@@ -25,17 +27,13 @@ pub use contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, LossKind, ParseOptions, ParsedInput,
 };
 pub use error::InputError;
-pub use extension::{
-    EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding, ExtensionDependency, ExtensionError,
-    ExtensionPack, ExtensionRegistry, ExtensionSymbol, ExtensionTarget, ExtensionTemplate,
-    ExtensionTemplateBody, ResolvedExtension, builtin_packs, builtin_registry,
-};
 pub use limits::{InputLimitKind, InputLimits, validate_ir_limits};
 pub use mathml::{MATHML_INPUT_VERSION, MathMlFrontend};
 pub use omml::{OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend};
+pub use preamble::Preamble;
 pub use registry::{
-    frontend, frontends, parse_auto, parse_auto_with_registry, parse_with_format,
-    parse_with_registry,
+    frontend, frontends, parse_auto, parse_auto_with_preamble, parse_with_format,
+    parse_with_preamble,
 };
 pub use tex::{TEX_INPUT_VERSION, TexExtensions, TexFrontend};
 pub use typst_math::{TYPST_MATH_INPUT_VERSION, TypstMathFrontend};

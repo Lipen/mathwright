@@ -49,7 +49,8 @@ Mathwright поставляет одно ядро движка и несколь
 | `report` | Создать HTML-лист с инлайновым SVG для корпуса |
 
 Команды для агентов принимают `--json` для обёртки [`agent-response/1`](../agent-surface/) и общие флаги лимитов.
-Полезные флаги `render`: `--format`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
+Команды ввода принимают `--preamble <FILE>` для ограниченных определений TeX-преамбулы.
+Полезные флаги `render`: `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
 Без флага вывода и без `--json` SVG печатается в stdout. `inspect` принимает `--section`, `--depth`, `--limit` и `--offset`. `verify` принимает `--file`, `--corpus`, `--format`, `--display` и `--expect-error`. `golden` принимает `--update`, `--hash`, `--font` и `--dir`. `corpus` принимает `--font`, `--dir` и `--parallel`. `verify-font` принимает `--json`, `--corpus` и `--reference`. `report` принимает `--font`, `--dir`, `--out`, `--size` и `--limit`.
 
 ## Поверхность для агентов и MCP

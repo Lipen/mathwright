@@ -1,6 +1,6 @@
 ---
 title: "Расширения: учим Mathwright новой математике"
-description: "Как core-возможности, frontend bindings, package adapters и декларативные packs превращают знакомую запись формул в детерминированный результат."
+description: "Как core-возможности, frontend bindings, встроенные package adapters и ограниченные макросы TeX-преамбулы превращают знакомую запись формул в детерминированный результат."
 ---
 
 import ExtensionFlow from "../../../../../components/docs/ExtensionFlow.astro";
@@ -16,7 +16,7 @@ import ExtensionPlayground from "../../../../../components/docs/ExtensionPlaygro
 Это небольшой контракт, который разделяет смысл формулы, синтаксис её записи и способ упаковать эти знания для хоста.
 
 <div class="mw-ext-callout">
-  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию, и TeX находит эти команды через внутренний прототип registry. У формата <code>mathwright-extension-pack/1</code> есть опубликованная JSON Schema, вложенные вызовы шаблонов используют явный бюджет раскрытия и сохраняют source spans, а Typst math применяет общий lowering для <code>binom</code>. Rust <code>Engine</code> принимает проверенные in-memory packs через <code>register_extension_pack</code> и <code>set_extension_packs</code>, а CLI загружает JSON packs через повторяемый флаг <code>--extension-pack</code>, тогда как остальные host bindings, SDK нативных плагинов и dynamic ABI пока не открывают packs.</p>
+  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию. TeX-frontend принимает отдельную ограниченную преамбулу с <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, последовательными параметрами <code>\def</code> и <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. Rust <code>Engine</code> предоставляет <code>compile_preamble</code>, <code>set_preamble</code> и явные методы с преамбулой, а CLI загружает её через <code>--preamble</code>. Произвольное TeX-программирование, optional-аргументы по умолчанию, delimited-параметры <code>\def</code>, нативные плагины и dynamic ABI пока недоступны.</p>
 </div>
 
 Mathwright не ставит целью parity с LaTeX.
@@ -37,7 +37,7 @@ a \coloneqq b + \operatorname{rank}(M)
 
 <ol class="mw-ext-story">
   <li><strong>Распознать синтаксис.</strong> TeX-фронтенд видит имя команды <code>coloneqq</code>. Ему не нужно знать, как выглядит отношение «двоеточие равно» в вёрстке.</li>
-  <li><strong>Найти frontend binding.</strong> Встроенный пакет говорит, что TeX <code>coloneqq</code> указывает на core-символ <code>mathtools.coloneqq</code>.</li>
+  <li><strong>Найти frontend binding.</strong> Встроенная таблица adapter-ов говорит, что TeX <code>coloneqq</code> указывает на core-символ <code>mathtools.coloneqq</code>.</li>
   <li><strong>Прочитать core-определение.</strong> Core-символ хранит канонический глиф <code>≔</code> и семантическую роль <code>Relation</code>.</li>
   <li><strong>Построить Math IR.</strong> Парсер создаёт узел <code>Operator</code> с глифом, ролью и source span. Вёрстка и шрифты ещё не запускались.</li>
   <li><strong>Сверстать и отрисовать один раз.</strong> Вёрстка использует те же правила отношения, что и для любого оператора, а бэкенды рисуют одну Scene. MathML сериализуется из Math IR.</li>
@@ -68,9 +68,9 @@ a \coloneqq b + \operatorname{rank}(M)
     <p>Curated battery из bindings для полезной нотации из пакета вроде <code>amsmath</code> или <code>mathtools</code>. Она не стремится к полному parity с пакетом и не загружает настоящие <code>.sty</code>-файлы.</p>
   </article>
   <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Extension pack</span>
-    <h3>Переносимые данные</h3>
-    <p>Версионированное декларативное описание символов, шаблонов и bindings. Пакет не содержит исполняемого кода и рассчитан на передачу хостом в память, когда загрузка packs будет доступна.</p>
+    <span class="mw-ext-concept__tag">Preamble macro</span>
+    <h3>Ограниченные TeX-определения</h3>
+    <p>Отдельная TeX-преамбула, компилируемая перед формулой. Она поддерживает небольшое подмножество <code>\newcommand</code>, <code>\def</code> и <code>\DeclareMathOperator</code> и детерминированно раскрывается в поддерживаемый TeX-subset с учётом input-лимитов.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Native plugin</span>
@@ -101,12 +101,12 @@ a \coloneqq b
 | Вёрстка и бэкенды | Метрики глифа и spacing из OpenType MATH | Все цели рендеринга используют одну геометрию |
 
 <div class="mw-ext-callout">
-  <p><strong>Почему не добавить ещё один match arm?</strong> Жёстко зашитая ветка работает для TeX, но потом Typst math, AST JSON и будущие пакеты требуют своих копий. Binding сохраняет один core-символ и делает строгие профили проверкой реестра, а не дублированием условий.</p>
+  <p><strong>Почему не добавить ещё один match arm?</strong> Жёстко зашитая ветка работает для TeX, но потом Typst math, AST JSON и будущие пакеты требуют своих копий. Binding сохраняет один core-символ и делает строгие профили проверкой встроенных bindings, а не дублированием условий.</p>
 </div>
 
 ### Три синтаксиса, один core-символ
 
-Встроенный registry связывает одно отношение из TeX, UnicodeMath и Typst math.
+Встроенные bindings связывают одно отношение из TeX, UnicodeMath и Typst math.
 
 | Frontend | Вход | Binding |
 |---|---|---|
@@ -116,12 +116,12 @@ a \coloneqq b
 
 Все три дают один и тот же `Operator { symbol: "≔", role: "relation" }`, побайтово одинаковую postcard Scene и одинаковый MathML Core.
 Source spans остаются нативными для каждого frontend-а.
-Тот же паттерн registry связывает `≕` и `∷` во всех трёх форматах.
+Та же таблица bindings связывает `≕` и `∷` во всех трёх форматах.
 
 ## Попробуйте тот же движок прямо здесь
 
 Этот блок запускает браузерную WASM-сборку документационного сайта.
-Переключайте пресеты или меняйте исходник, чтобы увидеть, как работают один реестр и одна core-вёрстка.
+Переключайте пресеты или меняйте исходник, чтобы увидеть, как работают одни bindings и одна core-вёрстка.
 
 <div class="mw-ext-demo">
   <ExtensionPlayground locale="ru" />
@@ -131,19 +131,19 @@ Source spans остаются нативными для каждого frontend-
 ## Один шаблон, два frontend-а: `\binom`
 
 Некоторые конструкции — это не просто один символ.
-Биномиальный коэффициент имеет одинаковый математический смысл в TeX и Typst math, поэтому оба frontend-а привязаны к одному декларативному шаблону.
+Биномиальный коэффициент имеет одинаковый математический смысл в TeX и Typst math, поэтому оба frontend-а используют одно внутреннее правило lowering.
 
 | Frontend | Вход | Frontend binding | Core-результат |
 |---|---|---|---|
-| TeX | `\binom{a}{b}` | `common-math:tex:binom` | `Template(binom)` → fraction с фиксированными скобками и `bar = false` |
-| Typst math | `binom(a, b)` | `common-math:typst-math:binom` | Тот же `Fraction` и та же геометрия |
+| TeX | `\binom{a}{b}` | встроенный binding `common-math` | `binom` → fraction с фиксированными скобками и `bar = false` |
+| Typst math | `binom(a, b)` | встроенный binding `common-math` | Тот же `Fraction` и та же геометрия |
 
 Оба входа дают побайтово одинаковые postcard Scene и одинаковый MathML Core в тестах.
 Их source spans и ошибки остаются специфичными для формата: TeX сообщает `parse` в конце отсутствующего аргумента, а Typst math — `typst_missing_operand` со span-ом вызова функции.
 Один общий геометрический контракт не стирает нативную диагностику frontend-а.
 
 <div class="mw-ext-callout">
-  <p><strong>Зачем нужны шаблоны.</strong> Шаблон — это рецепт только из данных поверх готовых частей Math IR. Он позволяет пакету сказать «binom — это дробь без линии в скобках», не встраивая парсер или layout-функцию в пакет.</p>
+  <p><strong>Почему это внутри движка.</strong> Встроенный lowering <code>binom</code> использует одно правило для TeX и Typst math и не открывает внешний pack-формат. Пользовательская нотация задаётся в TeX-преамбуле, где макросы раскрываются в поддерживаемый TeX-subset.</p>
 </div>
 
 ## Профиль по умолчанию и строгий режим
@@ -154,9 +154,9 @@ Source spans остаются нативными для каждого frontend-
 |---|---|---|
 | `TexExtensions::DEFAULT` | Включает встроенные привязки `amsmath` и `mathtools` | Обычный разбор TeX в движке, CLI и хостах |
 | `TexExtensions::STRICT` | Оставляет только базовое TeX-подмножество | Редакторы с минимальной грамматикой или своей политикой |
-| Пакет `common-math` | Разделяет шаблон `binom` между TeX и Typst math | Кросс-форматная семантическая эквивалентность |
-| `tex-declarations` | Зарезервированная opt-in поверхность для ограниченных объявлений | Будущие объявления макросов, по умолчанию выключено |
-| `\newcommand`, `\def`, пакеты | Не входят в движок по умолчанию | Препроцессинг хоста или отдельный документный инструмент |
+| Встроенный адаптер `common-math` | Разделяет lowering `binom` между TeX и Typst math | Кросс-форматная семантическая эквивалентность |
+| TeX-преамбула | Ограниченные `\newcommand`, `\renewcommand`, `\def` и `\DeclareMathOperator` | Переиспользуемая нотация документа, передаваемая отдельно от формулы |
+| LaTeX-пакеты | Не загружаются движком | Препроцессинг хоста или отдельный документный инструмент |
 
 ```rust
 let parsed = mathwright_input::TexFrontend::parse_text_with_extensions(
@@ -175,8 +175,8 @@ let parsed = mathwright_input::TexFrontend::parse_text_with_extensions(
 Mathwright — движок формул, а не компилятор TeX-документов.
 Слой расширений сознательно останавливается на математических возможностях.
 
-- **Не macro engine:** `\newcommand`, `\def`, `\let` и рекурсивное раскрытие не входят в профиль по умолчанию.
-- **Не загрузчик пакетов:** `.sty`-файлы, файловый ввод и сеть никогда не исполняются внутри ядра.
+- **Не произвольный macro engine:** преамбула поддерживает ограниченные `\newcommand`, `\def` и `\DeclareMathOperator`, но отклоняет условия, catcodes, optional defaults, delimited-параметры `\def` и рекурсивное TeX-программирование.
+- **Не загрузчик пакетов:** `.sty`-файлы, внешние форматы расширений, файловый ввод и сеть никогда не исполняются внутри ядра; хост читает необязательный файл преамбулы и передаёт его текст движку.
 - **Не документная система:** Нумерация, `\label`, `\ref`, floats, вёрстка страниц и TikZ остаются хосту или отдельному типографскому инструменту.
 - **Не TeX-центричный дизайн:** Core extensions используют Math IR, вёрстку и семантические метаданные, а не форму TeX-команд.
 
@@ -188,18 +188,18 @@ Mathwright — движок формул, а не компилятор TeX-до�
 <div class="mw-ext-concepts">
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Сейчас</span>
-    <h3>Встроенный реестр</h3>
-    <p>Реестр описывает символы отношений, laps, stretchy arrows и общий шаблон <code>binom</code>. Вложенные вызовы шаблонов используют явные лимиты глубины и числа узлов, сохраняют source spans и отклоняют циклы при валидации. TeX, Typst math и UnicodeMath находят extension bindings через активный snapshot реестра.</p>
+    <h3>Встроенные адаптеры</h3>
+    <p>Встроенные адаптеры покрывают выбранные команды <code>amsmath</code> и <code>mathtools</code>, общие relation bindings и общий lowering <code>binom</code>. TeX, Typst math и UnicodeMath используют один Math IR и одни правила вёрстки.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Сейчас</span>
-    <h3>Переносимые packs в Engine</h3>
-    <p>У формата <code>mathwright-extension-pack/1</code> опубликована JSON Schema, а <code>Engine</code> принимает проверенные in-memory packs через <code>register_extension_pack</code> и <code>set_extension_packs</code>. Изменение runtime registry очищает кэш вёрстки и входит в ключ кэша через детерминированный fingerprint реестра.</p>
+    <h3>Макросы TeX-преамбулы</h3>
+    <p><code>Engine::compile_preamble</code> и <code>set_preamble</code> устанавливают ограниченную TeX-преамбулу, а явные методы с преамбулой не меняют состояние движка. Ключ кэша вёрстки включает fingerprint преамбулы, а CLI загружает файлы через <code>--preamble</code>.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Дальше</span>
-    <h3>Поверхности хост-хостов</h3>
-    <p>Node.js, WASM, OHOS, C ABI и нативные мобильные хосты будут передавать JSON packs в тот же <code>Engine</code> без доступа к файлам внутри ядра. Публичная загрузка сохранит одинаковые детерминированные проверки конфликтов и зависимостей на всех хостах.</p>
+    <h3>Определения других frontend-ов</h3>
+    <p>Typst math и другие хосты получат свои ограниченные формы объявлений там, где у frontend-а есть нативный синтаксис. Ядро продолжит принимать только разобранную нотацию и никогда не будет читать файлы или исполнять произвольный код.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Позже</span>

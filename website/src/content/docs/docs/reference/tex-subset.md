@@ -105,7 +105,7 @@ The default TeX profile enables selected math-mode extensions from `amsmath` and
 ## Explicitly unsupported
 
 - `multline`, equation numbering and automatic tag placement.
-- `\newcommand`, `\def`, macro expansion and `\csname`.
+- `\newcommand` and `\def` inside formula bodies; bounded preamble definitions are supported separately, while `\csname`, conditionals and arbitrary macro programming are not.
 - TikZ, `\begin{picture}` and arbitrary drawing commands.
 - `\includegraphics`, `\href` and file or URL commands.
 - `\mathchoice` and dynamic TeX programming primitives.

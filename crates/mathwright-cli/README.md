@@ -10,7 +10,7 @@ Command-line interface for Mathwright.
 
 The `mathwright` binary provides `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `verify-font` and `report`.
 Agent commands accept `--json` for the `agent-response/1` envelope with artifacts, hashes and structured diagnostics.
-Input commands accept repeatable `--extension-pack <FILE>` flags for validated `mathwright-extension-pack/1` JSON packs.
+Input commands accept `--preamble <FILE>` for bounded TeX macro definitions and operator declarations.
 The default `bundled-lm-math` feature embeds Latin Modern Math so the first render needs no external font, and `--font` switches to any OpenType math font.
 
 ## Install
@@ -27,7 +27,7 @@ mathwright render '\sum_{i=1}^{n} i^2' --display --pdf out.pdf
 mathwright render '\int_0^1 x^2\,dx' --display --png out.png
 mathwright render 'E = mc^2' --mathml out.mml
 mathwright parse '\frac{a+b}{c}' --json
-mathwright render '\myrel' --extension-pack custom-pack.json --svg out.svg
+mathwright render '\R' --preamble preamble.tex --svg out.svg
 mathwright measure '\frac{a+b}{c}' --json --size 24
 mathwright verify --corpus --json
 ```

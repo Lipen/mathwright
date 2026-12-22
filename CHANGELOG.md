@@ -9,14 +9,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added bounded TeX preamble macros through `Engine::compile_preamble`, `Engine::set_preamble` and explicit preamble variants of `parse`, `layout`, `inspect` and `measure`, supporting `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*` with expansion limits and source-span mapping.
+- Added `--preamble <FILE>` to the CLI input commands, loading and compiling the preamble at the host boundary while the core never reads files.
 - Added a header-only C++ RAII wrapper at `cpp/include/mathwright.hpp`, a `Mathwright::mathwright` CMake package config in `cpp/cmake/`, and working CMake and Meson C++ smoke projects in `cpp/tests/`.
-- Added a format-neutral `ExtensionRegistry` and `mathwright-extension-pack/1` prototype in `mathwright-input`, routing existing TeX symbol, lap and arrow extensions through declarative packs, sharing the `binom` template across TeX and Typst math bindings, and lowering declarative template bodies into canonical Fraction nodes, with Typst math `binom` using the shared lowering helper.
-- Added registry-backed `≔`, `≕` and `∷` relation symbols to UnicodeMath and Typst math alongside TeX commands, bumped UnicodeMath to `unicodemath-subset/2` and Typst math to `typst-math-subset/3`, and documented cross-frontend symbol bindings and inline presets.
+- Added built-in bindings for `≔`, `≕` and `∷` relation symbols in UnicodeMath and Typst math alongside TeX commands, bumped UnicodeMath to `unicodemath-subset/2` and Typst math to `typst-math-subset/3`, and documented cross-frontend symbol bindings and inline presets.
 - Added a concept guide for extensions with a layered flow diagram, terminology cards, worked examples, default and strict profiles, and an inline WASM playground that renders extension presets directly in the documentation.
 - Added syntax highlighting for all six input formats to the Playground source editor through a synchronized overlay and extended token colors to every format in the Examples dialog.
-- Published JSON Schema `extension-pack-1.json` for `mathwright-extension-pack/1` with validated exact pack dependencies, nested template calls with permutation-only argument remapping, cycle validation, explicit depth and node budgets, preserved source spans and schema contract tests.
-- Added in-memory extension packs to `Engine` through `register_extension_pack`, `set_extension_packs` and `extension_registry`; TeX, Typst math and UnicodeMath parse through the active registry snapshot and layout cache keys include a deterministic registry fingerprint.
-- Added repeatable `--extension-pack <FILE>` flags to CLI input commands, loading validated `mathwright-extension-pack/1` JSON packs on the host boundary before `Engine::set_extension_packs`.
 
 ### Changed
 

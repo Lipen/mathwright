@@ -33,13 +33,13 @@ Resource limit flags only tighten defaults and appear in every engine command ta
 Input commands accept either a positional input or `--input-file`, not both.
 The input is read as bytes, so non-UTF-8 input fails with a structured diagnostic.
 
-## Extension packs
+## Preamble
 
-`parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept repeatable `--extension-pack <FILE>` options.
-Each file is parsed as a `mathwright-extension-pack/1` JSON document on the host boundary and passed to `Engine::set_extension_packs`, so the core never reads files.
-Unknown formats, invalid packs, conflicts with built-in packs and dependency errors exit with code 2.
-The CLI uses the same deterministic registry and cache fingerprint contract as the Rust `Engine`.
-The `capabilities` command advertises the `extension-pack` operation and `extension-packs/1` feature.
+`parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept `--preamble <FILE>`.
+The file is read as TeX on the host boundary, compiled with `Engine::compile_preamble`, and installed with `Engine::set_preamble`; the core never reads files.
+The preamble supports `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*`.
+Macro expansion is bounded by the active input limits and maps diagnostics back to the original formula spans.
+Invalid preamble definitions, unsupported TeX programming and missing files exit with code 2.
 
 ## Limit flags
 

@@ -10,10 +10,9 @@ Input frontends and the shared frontend contract for Mathwright.
 
 The crate provides `Frontend` adapters for TeX, AST JSON, MathML Core, UnicodeMath, Typst math and OMML.
 The default TeX profile includes selected `amsmath` and `mathtools` math-mode extensions for relation symbols, zero-width laps and annotated stretchy arrows, while `TexExtensions::STRICT` leaves the base TeX subset.
-The crate also exposes a format-neutral `ExtensionRegistry` prototype for declarative `mathwright-extension-pack/1` packs with symbol, template, lap and arrow targets and frontend bindings.
-The pack format has a published JSON Schema at `website/assets/schemas/extension-pack-1.json`.
-Pack dependencies resolve by exact id and version with deterministic cycle detection.
-Template lowering supports nested template calls with permutation-only argument remapping, explicit depth and node budgets, cycle validation and preserved source spans.
+The TeX frontend accepts a separate bounded preamble with `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*`.
+Preamble macros expand deterministically into the supported TeX subset under input byte and recursion limits and map expanded diagnostics back to original formula spans.
+Optional macro arguments, delimited `\def` parameters, conditionals, catcodes and arbitrary TeX programming are rejected.
 The built-in registry binds `≔`, `≕` and `∷` from TeX, UnicodeMath and Typst math to the same mathtools relation symbols.
 Every adapter lowers input to the canonical `MathIrDocument` and reports explicit losses without touching fonts, layout, Scene or platform hosts.
 

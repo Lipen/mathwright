@@ -9,6 +9,7 @@ use crate::contract::InputFormat;
 use crate::error::InputError;
 use crate::extension::{ExtensionRegistry, ExtensionTarget, ResolvedExtension};
 use crate::limits::{InputLimitKind as LimitKind, InputLimits as Limits};
+use crate::preamble::ExpandedTex;
 use crate::tex::TexExtensions;
 use crate::tex::ir::{
     AccentKind, Align, AtomClass, DelimMiddle, DelimSpec, EnvKind, Expr, FracKind, LimitsMode,
@@ -23,6 +24,7 @@ pub(crate) fn parse_tex_with_display_and_registry(
     display: bool,
     extensions: TexExtensions,
     registry: &ExtensionRegistry,
+    span_map: Option<&ExpandedTex>,
 ) -> Result<Expr, InputError> {
     if tex.len() as u64 > limits.max_input_bytes {
         return Err(InputError::limit(
@@ -41,6 +43,7 @@ pub(crate) fn parse_tex_with_display_and_registry(
         },
         extensions,
         registry,
+        span_map,
     );
     let expr = parser.parse_sequence(None, false, true, false, 0)?;
     if parser.at < parser.src.len() {
@@ -81,9 +84,11 @@ struct Parser<'a> {
     ctx: ParseCtx,
     extensions: TexExtensions,
     registry: &'a ExtensionRegistry,
+    span_map: Option<&'a ExpandedTex>,
 }
 
 impl<'a> Parser<'a> {
+    #[allow(clippy::too_many_arguments)]
     fn new(
         full: &'a str,
         src: &'a str,
@@ -92,6 +97,7 @@ impl<'a> Parser<'a> {
         ctx: ParseCtx,
         extensions: TexExtensions,
         registry: &'a ExtensionRegistry,
+        span_map: Option<&'a ExpandedTex>,
     ) -> Self {
         Self {
             full,
@@ -102,6 +108,7 @@ impl<'a> Parser<'a> {
             ctx,
             extensions,
             registry,
+            span_map,
         }
     }
 
@@ -191,19 +198,23 @@ impl<'a> Parser<'a> {
     fn spanned(&self, local_start: usize, expr: Expr) -> Expr {
         let start = self.base + local_start;
         let end = self.base + self.at.max(local_start);
-        match SourceSpan::new(start, end) {
-            Some(span) => Expr::Spanned {
-                span,
-                body: Box::new(expr),
-            },
-            None => expr,
-        }
+        self.spanned_expanded(start, end, expr)
     }
 
     fn spanned_range(&self, local_start: usize, local_end: usize, expr: Expr) -> Expr {
         let start = self.base + local_start;
         let end = self.base + local_end.max(local_start);
-        match SourceSpan::new(start, end) {
+        self.spanned_expanded(start, end, expr)
+    }
+
+    fn spanned_expanded(&self, start: usize, end: usize, expr: Expr) -> Expr {
+        let span = SourceSpan::new(start, end);
+        let span = match (span, self.span_map) {
+            (Some(span), Some(map)) => Some(map.map_span(span)),
+            (Some(span), None) => Some(span),
+            (None, _) => None,
+        };
+        match span {
             Some(span) => Expr::Spanned {
                 span,
                 body: Box::new(expr),
@@ -937,12 +948,16 @@ impl<'a> Parser<'a> {
                 return Err(self.err("\\end without \\begin", command_start));
             }
             "operator" | "operatorname" => {
+                let default_limits = command_str == "operatorname" && self.peek() == Some('*') && {
+                    self.bump();
+                    true
+                };
                 let raw = self.parse_raw_group()?;
                 let name = raw.trim().to_string();
                 return Ok(Step::Atom(Some(ParsedAtom {
                     expr: Expr::OpName {
                         name,
-                        default_limits: false,
+                        default_limits,
                         class: AtomClass::Op,
                     },
                     class: AtomClass::Op,
@@ -1477,25 +1492,8 @@ impl<'a> Parser<'a> {
                 let Some(template) = self.registry.resolve_fenced_fraction(id) else {
                     return Err(self.unsupported(command_str, command_start));
                 };
-                if template.arguments.len() != 2 {
-                    return Err(self.unsupported(command_str, command_start));
-                }
-                let mut arguments = Vec::with_capacity(2);
-                for _ in 0..2 {
-                    arguments.push(self.parse_argument(self.ctx, depth + 1)?);
-                }
-                let mut slots: Vec<Option<Expr>> = arguments.into_iter().map(Some).collect();
-                let mut ordered = Vec::with_capacity(2);
-                for &index in &template.arguments {
-                    let Some(argument) = slots.get_mut(index).and_then(Option::take) else {
-                        return Err(self.unsupported(command_str, command_start));
-                    };
-                    ordered.push(argument);
-                }
-                let mut iter = ordered.into_iter();
-                let (Some(numerator), Some(denominator)) = (iter.next(), iter.next()) else {
-                    return Err(self.unsupported(command_str, command_start));
-                };
+                let numerator = self.parse_argument(self.ctx, depth + 1)?;
+                let denominator = self.parse_argument(self.ctx, depth + 1)?;
                 let expr = self.spanned(
                     command_start,
                     Expr::Frac {
@@ -1602,6 +1600,7 @@ impl<'a> Parser<'a> {
                         ctx,
                         self.extensions,
                         self.registry,
+                        self.span_map,
                     );
                     let expr = parser.parse_sequence(None, false, true, false, depth)?;
                     if parser.at < parser.src.len() {
@@ -1804,6 +1803,7 @@ impl<'a> Parser<'a> {
             ctx,
             self.extensions,
             self.registry,
+            self.span_map,
         );
         let expr = parser.parse_sequence(None, false, true, false, depth)?;
         if parser.at < parser.src.len() {

@@ -93,7 +93,7 @@ Output of the first command, rendered with the bundled Latin Modern Math.
 
 - Inputs: `--format mathml`, `unicodemath`, `omml`, `ast-json`
 - Fonts: `--font fonts/STIXTwoMath-Regular.otf`
-- Extension packs: `--extension-pack custom.json`
+- Preamble macros: `--preamble preamble.tex` with `\newcommand`, `\def` and `\DeclareMathOperator`
 - Guides: [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) and [agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/)
 
 ## Playground
@@ -199,7 +199,7 @@ All frontends share diagnostics, source spans, resource limits and the same Math
 | **MathJax** | Rich browser and Node.js DOM typesetting with broad TeX and MathML coverage | **Mathwright** moves the engine out of the DOM, with compiled Rust layout, deterministic scenes and native or PDF output |
 | **KaTeX** | Fast, lightweight TeX for web pages | **Mathwright** pairs font-accurate OpenType MATH geometry with one Scene for web, native, PDF and PNG |
 | **Typst** | Full document compiler with modern math syntax | **Mathwright** is the focused formula kernel you embed in your own app, with six input formats and a deterministic Scene |
-| **LaTeX / TeX** | Full documents, macros and packages | **Mathwright** gives you a practical formula subset with structured errors and predictable output instead of a full toolchain |
+| **LaTeX / TeX** | Full documents, unrestricted macros and packages | **Mathwright** gives you a practical formula subset with bounded TeX preamble macros, structured errors and predictable output instead of a full toolchain |
 | **MathML Core** | Semantic math in browsers, with layout left to the browser | **Mathwright** reads and writes MathML while computing geometry itself in a deterministic Scene |
 | **MathLive** | Interactive formula editor UI | **Mathwright** is the headless layout and rendering engine you can put behind it |
 
@@ -217,7 +217,7 @@ Line breaking, paragraph layout, equation numbering and document classes stay wi
 - MathML Core is serialized from Math IR for accessibility and semantic search.
 - Unsupported syntax returns a stable error code and byte offset.
 - Resource limits are explicit on every host.
-- TeX macros, package loading, TikZ and arbitrary code execution are out of scope.
+- Arbitrary TeX programming, package loading, TikZ and code execution are out of scope; bounded preamble macros are supported separately from formulas.
 
 [Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/)
 

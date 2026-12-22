@@ -309,7 +309,7 @@ impl TypstMathFrontend {
     }
 
     /// Parses Typst math text using an explicit extension registry snapshot.
-    pub fn parse_text_with_registry(
+    fn parse_text_with_registry(
         text: &str,
         options: &ParseOptions,
         limits: &InputLimits,
@@ -389,23 +389,6 @@ impl Frontend for TypstMathFrontend {
             .with_format(InputFormat::TypstMath)
         })?;
         Self::parse_text(text, options, limits)
-    }
-
-    fn parse_with_registry(
-        &self,
-        input: &[u8],
-        options: &ParseOptions,
-        limits: &InputLimits,
-        registry: &ExtensionRegistry,
-    ) -> Result<ParsedInput, InputError> {
-        let text = std::str::from_utf8(input).map_err(|error| {
-            InputError::new(
-                "invalid_utf8",
-                format!("input is not valid UTF-8 at byte {}", error.valid_up_to()),
-            )
-            .with_format(InputFormat::TypstMath)
-        })?;
-        Self::parse_text_with_registry(text, options, limits, registry)
     }
 }
 

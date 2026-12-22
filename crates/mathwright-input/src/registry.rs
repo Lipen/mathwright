@@ -3,10 +3,10 @@
 use crate::ast_json::AstJsonFrontend;
 use crate::contract::{Frontend, InputFormat, ParseOptions, ParsedInput};
 use crate::error::InputError;
-use crate::extension::{ExtensionRegistry, builtin_registry};
 use crate::limits::InputLimits;
 use crate::mathml::MathMlFrontend;
 use crate::omml::{OmmlFrontend, looks_like_omml};
+use crate::preamble::Preamble;
 use crate::tex::TexFrontend;
 use crate::typst_math::{TypstMathFrontend, is_supported_function_name};
 use crate::unicodemath::UnicodeMathFrontend;
@@ -51,16 +51,16 @@ pub fn parse_with_format(
     options: &ParseOptions,
     limits: &InputLimits,
 ) -> Result<ParsedInput, InputError> {
-    parse_with_registry(input, format, options, limits, builtin_registry())
+    parse_with_preamble(input, format, options, limits, &Preamble::empty())
 }
 
 /// Parses input using an explicit registry snapshot.
-pub fn parse_with_registry(
+pub fn parse_with_preamble(
     input: &[u8],
     format: InputFormat,
     options: &ParseOptions,
     limits: &InputLimits,
-    registry: &ExtensionRegistry,
+    preamble: &Preamble,
 ) -> Result<ParsedInput, InputError> {
     limits.check_input_bytes(input.len()).map_err(|error| {
         let mut error = if error.format.is_none() {
@@ -87,7 +87,7 @@ pub fn parse_with_registry(
         error
     })?;
     if format == InputFormat::Auto {
-        return parse_auto_with_registry(input, options, limits, registry);
+        return parse_auto_with_preamble(input, options, limits, preamble);
     }
     let frontend = frontend(format).ok_or_else(|| {
         InputError::new(
@@ -96,7 +96,7 @@ pub fn parse_with_registry(
         )
     })?;
     let mut parsed = frontend
-        .parse_with_registry(input, options, limits, registry)
+        .parse_with_preamble(input, options, limits, preamble)
         .map_err(|error| {
             if error.format.is_none() {
                 error.with_format(format)
@@ -115,15 +115,15 @@ pub fn parse_auto(
     options: &ParseOptions,
     limits: &InputLimits,
 ) -> Result<ParsedInput, InputError> {
-    parse_auto_with_registry(input, options, limits, builtin_registry())
+    parse_auto_with_preamble(input, options, limits, &Preamble::empty())
 }
 
 /// Auto-detects an input format using an explicit registry snapshot.
-pub fn parse_auto_with_registry(
+pub fn parse_auto_with_preamble(
     input: &[u8],
     options: &ParseOptions,
     limits: &InputLimits,
-    registry: &ExtensionRegistry,
+    preamble: &Preamble,
 ) -> Result<ParsedInput, InputError> {
     limits.check_input_bytes(input.len())?;
     let text = std::str::from_utf8(input).map_err(|error| {
@@ -147,7 +147,7 @@ pub fn parse_auto_with_registry(
         )
     })?;
     let mut parsed = frontend
-        .parse_with_registry(input, options, limits, registry)
+        .parse_with_preamble(input, options, limits, preamble)
         .map_err(|error| {
             if error.format.is_none() {
                 error.with_format(format)

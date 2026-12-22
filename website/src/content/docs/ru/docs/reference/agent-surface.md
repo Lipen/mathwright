@@ -136,7 +136,6 @@ SHA-256 вычисляется по точным байтам артефакта
 | Измерения | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
 | Диагностики | [`diagnostic-1.json`](/mathwright/docs/reference/schemas/diagnostic-1.json) | `diagnostic/1` |
 | Возможности | [`capabilities-1.json`](/mathwright/docs/reference/schemas/capabilities-1.json) | `capabilities/1` |
-| Extension pack | [`extension-pack-1.json`](/mathwright/docs/reference/schemas/extension-pack-1.json) | `mathwright-extension-pack/1` |
 
 Версии схем независимы и меняются при несовместимых изменениях JSON.
 

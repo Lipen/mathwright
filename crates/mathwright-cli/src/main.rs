@@ -9,10 +9,10 @@ use std::sync::Arc;
 
 use clap::{Args, Parser, Subcommand};
 use mathwright::{
-    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, ExtensionPack, GlyphChoice,
-    InputFormat, InspectionFilter, LayoutOptions, Limits, MathConstant, MathFontProvider,
-    MathStyle, MathwrightError, ParseOptions, RenderOptions, SvgBackend, SvgOptions,
-    filter_inspection, render_scene, scale_measurements, verify_bytes,
+    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, GlyphChoice, InputFormat,
+    InspectionFilter, LayoutOptions, Limits, MathConstant, MathFontProvider, MathStyle,
+    MathwrightError, ParseOptions, RenderOptions, SvgBackend, SvgOptions, filter_inspection,
+    render_scene, scale_measurements, verify_bytes,
 };
 use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
@@ -258,10 +258,10 @@ struct CapabilitiesArgs {
 }
 
 #[derive(Args, Debug, Clone, Default)]
-struct ExtensionPackArgs {
-    /// Path to a mathwright-extension-pack/1 JSON file; repeat for multiple packs.
-    #[arg(long = "extension-pack", value_name = "PATH")]
-    extension_packs: Vec<PathBuf>,
+struct PreambleArgs {
+    /// Path to a TeX preamble file with macro definitions and operators.
+    #[arg(long = "preamble", value_name = "FILE")]
+    preamble: Option<PathBuf>,
 }
 
 #[derive(Parser, Debug)]
@@ -283,7 +283,7 @@ struct ParseArgs {
     #[command(flatten)]
     limits: LimitArgs,
     #[command(flatten)]
-    extensions: ExtensionPackArgs,
+    preamble: PreambleArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -302,7 +302,7 @@ struct ValidateArgs {
     #[command(flatten)]
     limits: LimitArgs,
     #[command(flatten)]
-    extensions: ExtensionPackArgs,
+    preamble: PreambleArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -339,7 +339,7 @@ struct InspectArgs {
     #[command(flatten)]
     limits: LimitArgs,
     #[command(flatten)]
-    extensions: ExtensionPackArgs,
+    preamble: PreambleArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -367,7 +367,7 @@ struct MeasureArgs {
     #[command(flatten)]
     limits: LimitArgs,
     #[command(flatten)]
-    extensions: ExtensionPackArgs,
+    preamble: PreambleArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -401,7 +401,7 @@ struct HashArgs {
     #[command(flatten)]
     limits: LimitArgs,
     #[command(flatten)]
-    extensions: ExtensionPackArgs,
+    preamble: PreambleArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -435,7 +435,7 @@ struct VerifyArgs {
     #[command(flatten)]
     limits: LimitArgs,
     #[command(flatten)]
-    extensions: ExtensionPackArgs,
+    preamble: PreambleArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -487,7 +487,7 @@ struct RenderArgs {
     #[command(flatten)]
     limits: LimitArgs,
     #[command(flatten)]
-    extensions: ExtensionPackArgs,
+    preamble: PreambleArgs,
 }
 
 #[derive(Parser, Debug)]
@@ -600,45 +600,35 @@ fn empty_engine_with_limits(limits: &LimitArgs) -> Result<Engine, String> {
     Ok(engine)
 }
 
-fn apply_extension_packs(engine: &mut Engine, packs: &ExtensionPackArgs) -> Result<(), String> {
-    if packs.extension_packs.is_empty() {
+fn apply_preamble(engine: &mut Engine, args: &PreambleArgs) -> Result<(), String> {
+    let Some(path) = &args.preamble else {
         return Ok(());
-    }
-    let mut parsed = Vec::with_capacity(packs.extension_packs.len());
-    for path in &packs.extension_packs {
-        let text = std::fs::read_to_string(path)
-            .map_err(|error| format!("cannot read extension pack {}: {error}", path.display()))?;
-        let pack = ExtensionPack::from_json(&text).map_err(|error| {
-            format!(
-                "invalid extension pack {}: {}",
-                path.display(),
-                error.message()
-            )
-        })?;
-        parsed.push(pack);
-    }
-    engine
-        .set_extension_packs(parsed)
-        .map_err(|error| format!("extension pack failed: {}", error.message()))?;
+    };
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| format!("cannot read preamble {}: {error}", path.display()))?;
+    let preamble = engine
+        .compile_preamble(&text)
+        .map_err(|error| format!("invalid preamble {}: {error}", path.display()))?;
+    engine.set_preamble(preamble);
     Ok(())
 }
 
-fn build_engine_with_packs(
+fn build_engine_with_preamble(
     font: &Option<PathBuf>,
     limits: &LimitArgs,
-    packs: &ExtensionPackArgs,
+    preamble: &PreambleArgs,
 ) -> Result<Engine, String> {
     let mut engine = build_engine_with_limits(font, limits)?;
-    apply_extension_packs(&mut engine, packs)?;
+    apply_preamble(&mut engine, preamble)?;
     Ok(engine)
 }
 
-fn empty_engine_with_packs(
+fn empty_engine_with_preamble(
     limits: &LimitArgs,
-    packs: &ExtensionPackArgs,
+    preamble: &PreambleArgs,
 ) -> Result<Engine, String> {
     let mut engine = empty_engine_with_limits(limits)?;
-    apply_extension_packs(&mut engine, packs)?;
+    apply_preamble(&mut engine, preamble)?;
     Ok(engine)
 }
 
@@ -847,9 +837,7 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let capabilities = capabilities_for_host(&engine, "cli", cfg!(feature = "bundled-lm-math"))
-        .with_operation("extension-pack")
-        .with_feature("extension-packs/1");
+    let capabilities = capabilities_for_host(&engine, "cli", cfg!(feature = "bundled-lm-math"));
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,
@@ -865,7 +853,7 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
 }
 
 fn run_parse(args: ParseArgs) -> ExitCode {
-    let engine = match empty_engine_with_packs(&args.limits, &args.extensions) {
+    let engine = match empty_engine_with_preamble(&args.limits, &args.preamble) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -909,7 +897,7 @@ fn run_parse(args: ParseArgs) -> ExitCode {
 }
 
 fn run_validate(args: ValidateArgs) -> ExitCode {
-    let engine = match empty_engine_with_packs(&args.limits, &args.extensions) {
+    let engine = match empty_engine_with_preamble(&args.limits, &args.preamble) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -962,7 +950,7 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
 }
 
 fn run_inspect(args: InspectArgs) -> ExitCode {
-    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
+    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -1011,7 +999,7 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
 }
 
 fn run_measure(args: MeasureArgs) -> ExitCode {
-    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
+    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -1069,7 +1057,7 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
 }
 
 fn run_hash(args: HashArgs) -> ExitCode {
-    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
+    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -1136,7 +1124,7 @@ fn run_hash(args: HashArgs) -> ExitCode {
 }
 
 fn run_verify(args: VerifyArgs) -> ExitCode {
-    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
+    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");
@@ -1313,7 +1301,7 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
 }
 
 fn run_render(args: RenderArgs) -> ExitCode {
-    let engine = match build_engine_with_packs(&args.font, &args.limits, &args.extensions) {
+    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
         Err(message) => {
             eprintln!("mathwright: {message}");

@@ -11,8 +11,9 @@ use crate::contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, ParseOptions, ParsedInput,
 };
 use crate::error::InputError;
-use crate::extension::{ExtensionRegistry, builtin_registry};
+use crate::extension::builtin_registry;
 use crate::limits::{InputLimits, validate_ir_limits};
+use crate::preamble::Preamble;
 
 /// Stable format identifier for TeX.
 pub const TEX_INPUT_FORMAT: &str = "tex";
@@ -78,10 +79,11 @@ const SUPPORTED: &[&str] = &[
     "amsmath default extensions: stretchy arrows",
     "mathtools default extensions: relation symbols and lap commands",
     "tex-declarations opt-in extension identifier",
+    r"preamble macros: \newcommand, \renewcommand, \providecommand, \def and \DeclareMathOperator",
 ];
 
 const UNSUPPORTED: &[&str] = &[
-    "user macros",
+    "arbitrary TeX programming and catcodes",
     "full LaTeX packages",
     "tex-declarations commands until opt-in support is implemented",
     "file input and code execution",
@@ -112,31 +114,34 @@ impl TexFrontend {
         limits: &InputLimits,
         extensions: TexExtensions,
     ) -> Result<ParsedInput, InputError> {
-        Self::parse_text_with_extensions_and_registry(
+        Self::parse_text_with_extensions_and_preamble(
             tex,
             options,
             limits,
             extensions,
-            builtin_registry(),
+            &Preamble::empty(),
         )
     }
 
-    /// Parses TeX source text with an explicit extension profile and registry snapshot.
-    pub fn parse_text_with_extensions_and_registry(
+    /// Parses TeX source text with an explicit extension profile and preamble.
+    pub fn parse_text_with_extensions_and_preamble(
         tex: &str,
         options: &ParseOptions,
         limits: &InputLimits,
         extensions: TexExtensions,
-        registry: &ExtensionRegistry,
+        preamble: &Preamble,
     ) -> Result<ParsedInput, InputError> {
         limits.check_input_bytes(tex.len())?;
+        let expanded = preamble.expand(tex, limits)?;
         let expr = parser::parse_tex_with_display_and_registry(
-            tex,
+            &expanded.text,
             limits,
             options.display,
             extensions,
-            registry,
+            builtin_registry(),
+            Some(&expanded),
         )
+        .map_err(|error| expanded.map_error(error))
         .map_err(|error| error.with_format(InputFormat::Tex))?;
         let mut next_id: NodeId = 0;
         let root = convert::expr_to_node(&expr, &mut next_id);
@@ -206,12 +211,12 @@ impl Frontend for TexFrontend {
         Self::parse_text(text, options, limits)
     }
 
-    fn parse_with_registry(
+    fn parse_with_preamble(
         &self,
         input: &[u8],
         options: &ParseOptions,
         limits: &InputLimits,
-        registry: &ExtensionRegistry,
+        preamble: &Preamble,
     ) -> Result<ParsedInput, InputError> {
         let text = std::str::from_utf8(input).map_err(|error| {
             InputError::new(
@@ -224,12 +229,12 @@ impl Frontend for TexFrontend {
             })
             .with_format(InputFormat::Tex)
         })?;
-        Self::parse_text_with_extensions_and_registry(
+        Self::parse_text_with_extensions_and_preamble(
             text,
             options,
             limits,
             TexExtensions::DEFAULT,
-            registry,
+            preamble,
         )
     }
 }
