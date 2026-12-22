@@ -80,6 +80,23 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 ./ffi-smoke
 ```
 
+## TeX preamble
+
+`mw_engine_set_preamble(engine, source, len)` compiles and atomically replaces the active bounded TeX preamble on one engine.
+An empty source, or `NULL` with `len == 0`, clears the preamble, while `NULL` with `len > 0` and invalid UTF-8 return `MW_ERR_INVALID_ARGUMENT`.
+A failed compile preserves the previous preamble and layout cache.
+The preamble affects only TeX input and does not change parsing for MathML, UnicodeMath, Typst math, OMML or AST JSON.
+Installing the same preamble again is a no-op that preserves the cache, while a changed preamble clears cached layouts.
+
+```c
+const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";
+status = mw_engine_set_preamble(engine, preamble, strlen(preamble));
+if (status != MW_OK) {
+    fprintf(stderr, "%s\n", mw_last_error());
+    return 1;
+}
+```
+
 ## Memory rules
 
 Input font bytes are copied during `mw_engine_register_font`, so the caller may free them right after the call returns.

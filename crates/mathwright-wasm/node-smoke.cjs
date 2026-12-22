@@ -21,6 +21,31 @@ function check(condition, message) {
 const engine = new pkg.MathwrightEngine();
 engine.registerFont('lm-math', new Uint8Array(font));
 
+engine.setPreamble('\\newcommand{\\R}{\\mathbb{R}}');
+check(engine.validate('\\R', 'tex').valid === true, 'preamble macro valid');
+let invalidPreamble = false;
+try {
+  engine.setPreamble('\\newcommand{\\a}{x}\\newcommand{\\a}{y}');
+} catch (error) {
+  invalidPreamble = error.name === 'MathwrightError' && (error.kind === 'frontend' || error.code === 11);
+}
+check(invalidPreamble, 'invalid preamble rejected');
+check(engine.validate('\\R', 'tex').valid === true, 'failed preamble keeps previous state');
+const mathmlBefore = engine.layout('<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>', {
+  display: false,
+  format: 'mathml',
+});
+const mathmlWithPreamble = engine.layout('<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>', {
+  display: false,
+  format: 'mathml',
+});
+check(
+  JSON.stringify(mathmlBefore) === JSON.stringify(mathmlWithPreamble),
+  'mathml ignores preamble',
+);
+engine.setPreamble('');
+check(engine.validate('\\R', 'tex').valid === false, 'empty preamble clears macro');
+
 const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'wasm-browser', 'capabilities host');

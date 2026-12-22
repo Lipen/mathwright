@@ -31,6 +31,7 @@ int main() {
 
 `Engine::layout` возвращает `Scene`, который можно переиспользовать для нескольких отрисовок, а `Engine::render_svg`, `Engine::render_rgba` и `Engine::to_commands` дают однострочные обёртки над вёрсткой.
 `Engine::limits()` возвращает типизированный снимок `mathwright::Limits`, а `Engine::set_limits` принимает ту же структуру.
+`Engine::set_preamble(std::string_view)` компилирует и атомарно заменяет активную TeX-преамбулу, а пустой view очищает её.
 
 Smoke-тест в `cpp/tests/main.cpp` проверяет вёрстку, SVG, RGBA, сериализацию, лимиты и обработку ошибок.
 

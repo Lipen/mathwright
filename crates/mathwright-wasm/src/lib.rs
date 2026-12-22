@@ -228,6 +228,17 @@ impl MathwrightEngine {
             .map_err(|error| throw_error(&error))
     }
 
+    /// Sets or clears the active TeX preamble.
+    #[wasm_bindgen(js_name = setPreamble)]
+    pub fn set_preamble(&mut self, preamble: &str) -> Result<(), JsValue> {
+        let compiled = self
+            .engine
+            .compile_preamble(preamble)
+            .map_err(|error| throw_error(&error))?;
+        self.engine.set_preamble(compiled);
+        Ok(())
+    }
+
     /// Returns machine-readable host capabilities.
     #[wasm_bindgen(unchecked_return_type = "Capabilities")]
     pub fn capabilities(&self) -> Result<JsValue, JsValue> {

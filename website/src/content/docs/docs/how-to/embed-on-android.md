@@ -137,6 +137,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
+`setPreamble(String)` compiles and atomically replaces the active TeX preamble, while an empty string clears it and embedded NUL bytes fail with `ErrorCode.INVALID_ARGUMENT`.
 A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`, while `InputFormat.AUTO` selects auto-detection.
 The public types also include `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
 

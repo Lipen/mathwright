@@ -57,6 +57,7 @@ The C ABI capabilities document reports host `c-abi` with `thread_model.serializ
 | `mw_engine_clear_cache` | Clear all cached layouts in an engine |
 | `mw_engine_get_limits` | Write the active resource limits snapshot |
 | `mw_engine_set_limits` | Replace resource limits and clear the layout cache |
+| `mw_engine_set_preamble` | Compile and replace or clear the active TeX preamble |
 | `mw_engine_register_font` | Copy font bytes, register a math font and write its id |
 | `mw_engine_set_default_math_font` | Select the default math font by id |
 | `mw_engine_layout` | Lay out TeX into an owned `mw_scene_t` |
@@ -73,6 +74,7 @@ The C ABI capabilities document reports host `c-abi` with `thread_model.serializ
 | `mw_abi_version` | Return the numeric ABI version |
 | `mw_version_string` | Return the static package version string |
 
+`mw_engine_set_preamble(engine, source, len)` compiles and atomically replaces the active TeX preamble, while an empty source clears it. `NULL` with `len == 0` clears the preamble, while `NULL` with `len > 0` or invalid UTF-8 returns `MW_ERR_INVALID_ARGUMENT`. A failed compile keeps the previous preamble and cache, and the preamble affects only TeX input.
 `mw_engine_capabilities_json` reports host `c-abi`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, the available font, layout, scene, cache and limit operations, active limits and thread model. `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` and `mw_engine_validate_json` accept an explicit format or a NULL format for automatic detection.
 The Android JNI host exposes the same schema with host `android-jni` and an empty deviations list.
 Passing NULL where a pointer is required returns `MW_ERR_INVALID_ARGUMENT` unless the options pointer is explicitly optional.

@@ -116,6 +116,7 @@ FFI entry points catch panics and return `MW_ERR_INTERNAL`.
 All hosts use the same numeric error codes: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, scene 7, render 8, internal 9, IR 10 and frontend 11.
 C ABI returns `mw_status`, N-API adapters prefix messages with `MW:<code>:` and optional `@<offset>`.
 Every host applies the same `Limits` object and can only tighten limits for platform reasons.
+Every host also exposes an engine-scoped `setPreamble(text)` operation that compiles and atomically replaces or clears the bounded TeX preamble, while the preamble affects only TeX input.
 Input parse errors use the `input` diagnostic stage and structured diagnostic records.
 
 ## JVM host

@@ -63,6 +63,7 @@ final class NativeBinding {
     private final MethodHandle mwEngineClearCache;
     private final MethodHandle mwEngineGetLimits;
     private final MethodHandle mwEngineSetLimits;
+    private final MethodHandle mwEngineSetPreamble;
     private final MethodHandle mwEngineRegisterFont;
     private final MethodHandle mwEngineSetDefaultMathFont;
     private final MethodHandle mwEngineCapabilitiesJson;
@@ -121,6 +122,11 @@ final class NativeBinding {
                 lookup,
                 "mw_engine_set_limits",
                 FunctionDescriptor.of(i32, address, address));
+        this.mwEngineSetPreamble = downcall(
+                linker,
+                lookup,
+                "mw_engine_set_preamble",
+                FunctionDescriptor.of(i32, address, address, sizeT));
         this.mwEngineRegisterFont = downcall(
                 linker,
                 lookup,
@@ -313,6 +319,14 @@ final class NativeBinding {
 
     int setLimits(MemorySegment engine, MemorySegment limits) {
         return callInt(mwEngineSetLimits, engine, limits);
+    }
+
+    int setPreamble(MemorySegment engine, String preamble) {
+        try (Arena local = Arena.ofConfined()) {
+            byte[] bytes = preamble.getBytes(StandardCharsets.UTF_8);
+            MemorySegment segment = allocateBytes(local, bytes);
+            return callInt(mwEngineSetPreamble, engine, segment, (long) bytes.length);
+        }
     }
 
     int registerFont(MemorySegment engine, String name, byte[] data, MemorySegment outId) {

@@ -107,6 +107,19 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
+    /// Replaces or clears the active TeX preamble.
+    public func setPreamble(_ preamble: String) throws {
+        try withOpenHandle { handle in
+            let length = preamble.utf8.count
+            let status = try NativeSupport.withCString(preamble, label: "preamble") { pointer in
+                mw_engine_set_preamble(handle, pointer, length)
+            }
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+        }
+    }
+
     /// Parses UTF-8 input in an explicit format and returns the decoded parse result.
     public func parse(_ input: String, format: String = "tex") throws -> ParseResult {
         try parse(Data(input.utf8), format: format)

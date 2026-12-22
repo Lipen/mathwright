@@ -147,5 +147,8 @@ It exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`,
 Each tool returns one `agent-response/1` JSON payload in MCP text content and sets MCP `isError` from `ok`.
 The host keeps no engine state and performs no network access.
 Relative file arguments resolve inside the current working directory or `MATHWRIGHT_MCP_ROOT`, and other paths are rejected.
+`parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept `preamble` inline text or `preamble_file` inside the allowed root, with inline `preamble` taking precedence when both are present.
+A failed preamble compile returns an error envelope with `ok: false` and leaves the server running.
+CLI input commands use `--preamble <FILE>` for the same bounded TeX preamble.
 
 See [Use Mathwright from agents](../../how-to/use-mathwright-from-agents/) for a runnable workflow and [CLI reference](../cli/) for flags.

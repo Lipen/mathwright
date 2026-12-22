@@ -123,6 +123,7 @@ Native validation remains authoritative for syntax, formats, fonts and resource 
 `parse`, `inspect`, `measure` and `validate` return decoded Swift structs, and `sceneToCommands` returns `DrawCommands`.
 Schema-driven payloads such as IR expression nodes and model blocks decode into the `JSONValue` enum.
 `engine.limits()` reads the full 16-field `mw_limits_t` snapshot through `mw_engine_get_limits`, and `engine.setLimits(_:)` replaces it through `mw_engine_set_limits` and clears the layout cache.
+`engine.setPreamble(_:)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
 Every `Limits` field is a literal limit including zero, unlike `EngineOptions.maxCacheEntries` where zero keeps the default. `engine.clearCache()` calls `mw_engine_clear_cache`. `capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and deviations.
 
 `MathwrightEngine` and `MathwrightScene` are `@unchecked Sendable` and synchronize handle access with a lock, matching the C ABI thread model.

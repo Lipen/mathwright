@@ -31,7 +31,7 @@ println!("width = {} em", output.scene.width);
 
 `Engine::layout` returns a `LayoutOutput` with the Scene and warnings.
 The cache key includes the input text, display flag, font fingerprint, TeX preamble fingerprint and layout version, and `set_limits` clears the cache.
-`Engine::compile_preamble` and `Engine::set_preamble` install a bounded TeX preamble, while `layout_with_preamble`, `parse_with_preamble`, `inspect_with_preamble` and `measure_with_preamble` accept an explicit preamble without mutating the engine.
+`Engine::compile_preamble` and `Engine::set_preamble` install a bounded TeX preamble, while `layout_with_preamble`, `parse_with_preamble`, `inspect_with_preamble` and `measure_with_preamble` accept an explicit preamble without mutating the engine. Installing a preamble equal to the active one is a no-op that preserves the layout cache.
 `Engine::register_frontend` registers a compile-time `NamedFrontend` plugin under a string `FrontendId`; `parse_with_frontend` and `layout_with_frontend` validate its Math IR and include it in `capabilities().inputs` without changing `InputFormat`.
 For most applications prefer the [`mathwright`](https://crates.io/crates/mathwright) facade crate.
 

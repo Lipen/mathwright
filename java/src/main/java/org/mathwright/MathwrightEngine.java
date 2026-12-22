@@ -393,6 +393,19 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
+    /** Replaces or clears the active TeX preamble. */
+    public synchronized void setPreamble(String preamble) throws MathwrightException {
+        Objects.requireNonNull(preamble, "preamble");
+        if (preamble.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("string must not contain a NUL byte");
+        }
+        ensureOpen();
+        int status = binding.setPreamble(handle, preamble);
+        if (status != 0) {
+            throw NativeErrors.error(binding, status);
+        }
+    }
+
     private String finishJson(int status, MemorySegment outPtr, MemorySegment outLen) throws MathwrightException {
         if (status != 0) {
             throw NativeErrors.error(binding, status);

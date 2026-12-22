@@ -70,6 +70,8 @@ final class NativeBridge {
 
     static native void setLimits(long engineHandle, long[] limits);
 
+    static native void setPreamble(long engineHandle, String preamble);
+
     static native int registerFont(long engineHandle, String name, byte[] data);
 
     static native void setDefaultMathFont(long engineHandle, int fontId);

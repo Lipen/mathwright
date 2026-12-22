@@ -129,7 +129,7 @@ fn tool_definitions() -> Value {
             "limits": { "type": "object", "description": "Tightened resource limits keyed by limit field name" }
         }
     });
-    json!([
+    let mut tools = json!([
         {
             "name": "version",
             "description": "Return engine version, build hash and schema versions.",
@@ -243,7 +243,35 @@ fn tool_definitions() -> Value {
                 }
             }
         }
-    ])
+    ]);
+    if let Some(array) = tools.as_array_mut() {
+        for tool in array {
+            let name = tool.get("name").and_then(Value::as_str).unwrap_or("");
+            if matches!(
+                name,
+                "parse" | "validate" | "inspect" | "measure" | "render" | "hash" | "verify"
+            ) && let Some(properties) = tool
+                .pointer_mut("/inputSchema/properties")
+                .and_then(Value::as_object_mut)
+            {
+                properties.insert(
+                    "preamble".to_string(),
+                    json!({
+                        "type": "string",
+                        "description": "Inline TeX preamble text; an empty string clears the active preamble"
+                    }),
+                );
+                properties.insert(
+                    "preamble_file".to_string(),
+                    json!({
+                        "type": "string",
+                        "description": "TeX preamble file path inside the allowed root; inline preamble wins when both are given"
+                    }),
+                );
+            }
+        }
+    }
+    tools
 }
 
 fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
@@ -252,7 +280,7 @@ fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnve
             Ok(value) => ResponseEnvelope::success(value, Vec::new(), Vec::new()),
             Err(error) => invalid_envelope(format!("version serialization failed: {error}")),
         },
-        "capabilities" => match make_engine(args, root, false) {
+        "capabilities" => match make_engine(args, root, false, false) {
             Ok(engine) => {
                 let capabilities = capabilities_for_host(&engine, "mcp", true);
                 match serde_json::to_value(capabilities) {
@@ -262,7 +290,7 @@ fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnve
                     }
                 }
             }
-            Err(message) => invalid_envelope(message),
+            Err(envelope) => *envelope,
         },
         "parse" => tool_parse(args, root),
         "validate" => tool_validate(args, root),
@@ -444,19 +472,50 @@ fn load_font(args: &Map<String, Value>, root: &Path) -> Result<Arc<[u8]>, String
     }
 }
 
-fn make_engine(args: &Map<String, Value>, root: &Path, with_font: bool) -> Result<Engine, String> {
+fn read_preamble(args: &Map<String, Value>, root: &Path) -> Result<Option<String>, String> {
+    if let Some(text) = optional_str(args, "preamble")? {
+        return Ok(Some(text.to_string()));
+    }
+    if let Some(raw) = optional_str(args, "preamble_file")? {
+        let path = allowed_path(root, raw, false)?;
+        return std::fs::read_to_string(&path)
+            .map(Some)
+            .map_err(|error| format!("cannot read preamble {}: {error}", path.display()));
+    }
+    Ok(None)
+}
+
+fn make_engine(
+    args: &Map<String, Value>,
+    root: &Path,
+    with_font: bool,
+    with_preamble: bool,
+) -> Result<Engine, Box<ResponseEnvelope<Value>>> {
     let mut engine = Engine::new();
     let mut limits = engine.limits().clone();
-    apply_limits(args, &mut limits)?;
+    apply_limits(args, &mut limits).map_err(|message| Box::new(invalid_envelope(message)))?;
     engine.set_limits(limits);
+    if with_preamble
+        && let Some(text) =
+            read_preamble(args, root).map_err(|message| Box::new(invalid_envelope(message)))?
+    {
+        let preamble = engine
+            .compile_preamble(&text)
+            .map_err(|error| Box::new(error_envelope(&error, Some(InputFormat::Tex.as_str()))))?;
+        engine.set_preamble(preamble);
+    }
     if with_font {
-        let data = load_font(args, root)?;
+        let data = load_font(args, root).map_err(|message| Box::new(invalid_envelope(message)))?;
         let id = engine
             .register_math_font("mcp-math", data)
-            .map_err(|error| format!("font registration failed: {error}"))?;
-        engine
-            .set_default_math_font(id)
-            .map_err(|error| format!("font selection failed: {error}"))?;
+            .map_err(|error| {
+                Box::new(invalid_envelope(format!(
+                    "font registration failed: {error}"
+                )))
+            })?;
+        engine.set_default_math_font(id).map_err(|error| {
+            Box::new(invalid_envelope(format!("font selection failed: {error}")))
+        })?;
     }
     Ok(engine)
 }
@@ -499,9 +558,9 @@ fn parse_color(args: &Map<String, Value>) -> Result<Option<Color>, String> {
 }
 
 fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, false) {
+    let engine = match make_engine(args, root, false, true) {
         Ok(engine) => engine,
-        Err(message) => return invalid_envelope(message),
+        Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
@@ -528,9 +587,9 @@ fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value>
 }
 
 fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, false) {
+    let engine = match make_engine(args, root, false, true) {
         Ok(engine) => engine,
-        Err(message) => return invalid_envelope(message),
+        Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
@@ -554,9 +613,9 @@ fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Val
 }
 
 fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true) {
+    let engine = match make_engine(args, root, true, true) {
         Ok(engine) => engine,
-        Err(message) => return invalid_envelope(message),
+        Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
@@ -619,9 +678,9 @@ fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
 }
 
 fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true) {
+    let engine = match make_engine(args, root, true, true) {
         Ok(engine) => engine,
-        Err(message) => return invalid_envelope(message),
+        Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
@@ -731,9 +790,9 @@ fn write_render_artifacts(
 }
 
 fn tool_render(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true) {
+    let engine = match make_engine(args, root, true, true) {
         Ok(engine) => engine,
-        Err(message) => return invalid_envelope(message),
+        Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
@@ -768,9 +827,9 @@ fn tool_render(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
 }
 
 fn tool_hash(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true) {
+    let engine = match make_engine(args, root, true, true) {
         Ok(engine) => engine,
-        Err(message) => return invalid_envelope(message),
+        Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
@@ -798,9 +857,9 @@ fn tool_hash(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> 
 }
 
 fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true) {
+    let engine = match make_engine(args, root, true, true) {
         Ok(engine) => engine,
-        Err(message) => return invalid_envelope(message),
+        Err(envelope) => return *envelope,
     };
     let format = match parse_format(args) {
         Ok(format) => format,

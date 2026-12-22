@@ -208,6 +208,17 @@ impl MathwrightEngine {
             .map_err(|error| napi_error(&error))
     }
 
+    /// Sets or clears the active TeX preamble.
+    #[napi]
+    pub fn set_preamble(&mut self, preamble: String) -> Result<()> {
+        let mut engine = lock_engine(&self.engine)?;
+        let compiled = engine
+            .compile_preamble(&preamble)
+            .map_err(|error| napi_error(&error))?;
+        engine.set_preamble(compiled);
+        Ok(())
+    }
+
     /// Returns machine-readable host capabilities.
     #[napi]
     pub fn capabilities(&self) -> Result<serde_json::Value> {

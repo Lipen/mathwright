@@ -235,6 +235,14 @@ enum mw_status mw_engine_get_limits(const struct mw_engine_t *engine, struct mw_
 enum mw_status mw_engine_set_limits(struct mw_engine_t *engine, const struct mw_limits_t *limits);
 
 /**
+ * Replaces or clears the active TeX preamble.
+ *
+ * Passing a null pointer with a zero length clears the preamble.
+ * Passing a null pointer with a non-zero length is invalid.
+ */
+enum mw_status mw_engine_set_preamble(struct mw_engine_t *engine, const char *source, size_t len);
+
+/**
  * Registers an OpenType math font from host-owned bytes.
  */
 enum mw_status mw_engine_register_font(struct mw_engine_t *engine,

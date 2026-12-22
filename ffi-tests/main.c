@@ -69,6 +69,26 @@ int main(int argc, char **argv) {
     layout_options.struct_size = sizeof(layout_options);
     layout_options.flags = MW_LAYOUT_DISPLAY;
     mw_scene_t *scene = NULL;
+    const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";
+    CHECK(mw_engine_set_preamble(engine, preamble, strlen(preamble)) == MW_OK, "preamble set");
+    mw_scene_t *macro_scene = NULL;
+    CHECK(mw_engine_layout(engine, "\\R", NULL, &macro_scene) == MW_OK && macro_scene != NULL,
+          "preamble macro layout");
+    mw_scene_destroy(macro_scene);
+    const char *invalid_preamble = "\\newcommand{\\a}{x}\\newcommand{\\a}{y}";
+    CHECK(mw_engine_set_preamble(engine, invalid_preamble, strlen(invalid_preamble)) != MW_OK,
+          "invalid preamble rejected");
+    CHECK(mw_engine_layout(engine, "\\R", NULL, &macro_scene) == MW_OK && macro_scene != NULL,
+          "failed preamble install preserves previous preamble");
+    mw_scene_destroy(macro_scene);
+    CHECK(mw_engine_set_preamble(engine, NULL, 0) == MW_OK, "null zero-length preamble clears");
+    CHECK(mw_engine_layout(engine, "\\R", NULL, &macro_scene) == MW_ERR_UNSUPPORTED,
+          "cleared preamble removes macro");
+    CHECK(mw_engine_set_preamble(engine, NULL, 1) == MW_ERR_INVALID_ARGUMENT,
+          "null non-zero preamble rejected");
+    const unsigned char bad_utf8[] = {0xFF};
+    CHECK(mw_engine_set_preamble(engine, (const char *)bad_utf8, 1) == MW_ERR_INVALID_ARGUMENT,
+          "invalid utf8 preamble rejected");
     status = mw_engine_layout(engine, "\\frac{a+b}{c}", &layout_options, &scene);
     CHECK(status == MW_OK, "layout ok");
     CHECK(scene != NULL, "scene handle non-null");

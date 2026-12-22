@@ -16,7 +16,7 @@ Extensions are not a list of extra TeX commands bolted onto the parser.
 They are a small contract that separates what a formula means, which syntax spells it and how each frontend exposes it.
 
 <div class="mw-ext-callout">
-  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default. The TeX frontend accepts a separate bounded preamble with <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, sequential <code>\def</code> parameters and <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. The Rust <code>Engine</code> exposes <code>compile_preamble</code>, <code>set_preamble</code> and explicit preamble context methods, and the CLI loads a preamble with <code>--preamble</code>. Static Rust plugins can add custom frontends and render backends through <code>NamedFrontend</code> and <code>RenderBackend</code>. Arbitrary TeX programming, optional default arguments, delimited <code>\def</code> parameters, custom layout nodes and dynamic ABI are not available yet.</p>
+  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default. The TeX frontend accepts a separate bounded preamble with <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, sequential <code>\def</code> parameters and <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. The Rust <code>Engine</code> exposes <code>compile_preamble</code>, <code>set_preamble</code> and explicit preamble context methods, and every host exposes an engine-scoped <code>setPreamble</code>, while the CLI loads a preamble with <code>--preamble</code>. Static Rust plugins can add custom frontends and render backends through <code>NamedFrontend</code> and <code>RenderBackend</code>. Arbitrary TeX programming, optional default arguments, delimited <code>\def</code> parameters, custom layout nodes and dynamic ABI are not available yet.</p>
 </div>
 
 Mathwright is not a LaTeX parity project.
@@ -194,7 +194,7 @@ It also keeps the output honest: a command is either supported with a verified s
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Now</span>
     <h3>TeX preamble macros</h3>
-    <p><code>Engine::compile_preamble</code> and <code>set_preamble</code> install a bounded TeX preamble, while explicit preamble methods leave the engine unchanged. Layout cache keys include the preamble fingerprint, and the CLI loads preamble files through <code>--preamble</code>.</p>
+    <p><code>Engine::compile_preamble</code> and <code>set_preamble</code> install a bounded TeX preamble, while explicit preamble methods leave the engine unchanged. Layout cache keys include the preamble fingerprint, every host exposes an engine-scoped <code>setPreamble</code>, and the CLI loads preamble files through <code>--preamble</code>.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Next</span>

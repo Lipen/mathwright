@@ -112,6 +112,8 @@ Use this server configuration in an MCP client.
 The host exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
 Tool results contain the same envelope and diagnostics as the CLI.
 File arguments resolve only inside `MATHWRIGHT_MCP_ROOT` or the current working directory.
+Formula tools accept `preamble` inline text or `preamble_file` inside the allowed root, and inline `preamble` wins when both are present.
+An invalid preamble returns an error envelope without stopping the MCP server, while the CLI loads the same bounded macros through `--preamble <FILE>`.
 
 ## Check the documented examples
 

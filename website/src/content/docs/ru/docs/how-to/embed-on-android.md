@@ -137,6 +137,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
 Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
+`setPreamble(String)` компилирует и атомарно заменяет активную TeX-преамбулу, а пустая строка очищает её и встроенный NUL завершается ошибкой `ErrorCode.INVALID_ARGUMENT`.
 Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают вход первым аргументом и значение перечисления `InputFormat` по умолчанию `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
 К публичным типам также относятся `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
 

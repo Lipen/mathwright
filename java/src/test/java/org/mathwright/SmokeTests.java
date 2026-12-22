@@ -350,6 +350,43 @@ public final class SmokeTests {
             }
         }, fontData);
 
+        test("preamble set replace and clear", new TestCase() {
+            @Override
+            public void run(byte[] fontData) throws Exception {
+                try (MathwrightEngine engine = new MathwrightEngine()) {
+                    int fontId = engine.registerFont("lm-math", fontData);
+                    engine.setDefaultMathFont(fontId);
+                    engine.setPreamble("\\newcommand{\\R}{\\mathbb{R}}");
+                    check(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":true"),
+                            "preamble macro valid");
+                    MathwrightException invalid = expectMathwright(
+                            ErrorCode.FRONTEND,
+                            () -> engine.setPreamble("\\newcommand{\\a}{x}\\newcommand{\\a}{y}"),
+                            "invalid preamble");
+                    check(invalid.getMessage().contains("already defined"), "invalid preamble message");
+                    check(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":true"),
+                            "failed preamble keeps previous state");
+                    String mathmlBefore = engine.validate(
+                            "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+                            InputFormat.MATHML);
+                    engine.setPreamble("");
+                    check(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":false"),
+                            "empty preamble clears macro");
+                    engine.setPreamble("\\newcommand{\\Q}{q}");
+                    String mathmlAfter = engine.validate(
+                            "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+                            InputFormat.MATHML);
+                    equal(mathmlAfter, mathmlBefore, "preamble does not affect mathml");
+                    try {
+                        engine.setPreamble("x\0y");
+                        throw new AssertionError("NUL in preamble should be rejected");
+                    } catch (IllegalArgumentException expected) {
+                        check(expected.getMessage().contains("NUL"), "NUL rejection message");
+                    }
+                }
+            }
+        }, fontData);
+
         System.out.println("jvm-smoke: ok (" + passed + " tests)");
     }
 

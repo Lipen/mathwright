@@ -129,6 +129,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 The public surface is `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `EngineOptions`, `LayoutOptions`, `RenderOptions`, `RgbaImage`, `Capabilities`, `Limits`, `SceneMetrics`, `SceneFormat`, `FontLoader` and `BitmapHelper`.
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable` and repeated `close()` calls are safe.
 A Scene keeps its native fonts independent of the engine handle, so it can render after the engine closes.
+`setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
 
 ## Fonts, Bitmap and memory
 

@@ -285,4 +285,24 @@ public final class AndroidSmokeTest {
             assertArrayEquals(rgbaA, rgbaB);
         }
     }
+
+    @Test
+    public void preambleSetReplaceAndClear() throws Exception {
+        try (MathwrightEngine engine = new MathwrightEngine()) {
+            configureFont(engine);
+            engine.setPreamble("\\newcommand{\\R}{\\mathbb{R}}");
+            assertTrue(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":true"));
+            MathwrightException invalid = expectError(
+                    "invalid preamble",
+                    () -> engine.setPreamble("\\newcommand{\\a}{x}\\newcommand{\\a}{y}"));
+            assertEquals(ErrorCode.FRONTEND, invalid.code());
+            assertTrue(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":true"));
+            MathwrightException nul = expectError(
+                    "NUL preamble",
+                    () -> engine.setPreamble("x\0y"));
+            assertEquals(ErrorCode.INVALID_ARGUMENT, nul.code());
+            engine.setPreamble("");
+            assertTrue(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":false"));
+        }
+    }
 }

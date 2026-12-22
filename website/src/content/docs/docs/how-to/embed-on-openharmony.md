@@ -156,6 +156,10 @@ engine.setDefaultMathFont(id);
 
 The constructor takes an explicit options object because optional N-API arguments have ROM compatibility issues. `registerFont` selects the font as default when no math font is registered yet.
 
+`engine.setPreamble(text)` compiles and atomically replaces the active TeX preamble on one engine.
+An empty string clears it, an invalid preamble keeps the previous state, and embedded NUL bytes become a normal parse error.
+The preamble affects only TeX input.
+
 ## Display formulas as PixelMap
 
 ```ts

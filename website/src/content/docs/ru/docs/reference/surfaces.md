@@ -71,6 +71,7 @@ MCP-хост общается по JSON-RPC через stdio, предостав
 - `mw_abi_version()` и `mw_version_string()` сообщают версии.
 - `mw_engine_create(opts)` принимает необязательный `mw_engine_options_t` с `struct_size`, `abi_version` и `max_cache_entries`.
 - `mw_engine_clear_cache(engine)` очищает кэш вёрстки, а `mw_engine_get_limits`/`mw_engine_set_limits` читают и заменяют `mw_limits_t`.
+- `mw_engine_set_preamble(engine, source, len)` компилирует и атомарно заменяет активную TeX-преамбулу, а пустой источник или `NULL` с `len == 0` очищает её.
 - `mw_engine_register_font(engine, name, data, len, out_id)` копирует байты шрифта.
 - `mw_engine_set_default_math_font(engine, id)` выбирает математический шрифт по умолчанию.
 - `mw_engine_layout(engine, tex, opts, out_scene)` принимает необязательный `mw_layout_options_t` с `flags` (`MW_LAYOUT_DISPLAY`).
@@ -104,6 +105,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 - `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
+- `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, nullable offset, stage, format и сообщением; ошибки загрузки бросают `MathwrightLoadException`.
 
 У хоста нет JNI или JNA транспорта, и в этом срезе он не заявляет PDF или PNG.
@@ -122,6 +124,7 @@ Apple-хост живёт в `apple/` и представляет собой Swi
 - `layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg`, `renderRgba` и `sceneToCommands`, а `deserializeScene(_:)` читает postcard или JSON Scene.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(_:)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
+- `setPreamble(_:)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `RgbaImage` владеет прямыми байтами RGBA8 с явными метаданными `RgbaPixelFormat.straightRGBA8` и `RgbaColorSpace.sRGB`; `makeCGImage()` строит `CGImage` с прямым альфа-каналом sRGB через CoreGraphics без UIKit.
 - Нативные ошибки бросают `MathwrightError` с общим числовым `ErrorCode`, kind, необязательными stage, format и offset, а также нативным сообщением.
 
@@ -143,6 +146,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
+- `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `RgbaImage` хранит прямой RGBA с положительными размерами, `BitmapHelper.toBitmap` возвращает `ARGB_8888` bitmap, а `FontLoader` читает assets, файлы и пути.
 - Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, nullable offset, stage, format и сообщением, а ошибки загрузки бросают `MathwrightLoadException`.
 
@@ -157,6 +161,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `registerFont(name, bytes)` возвращает идентификатор шрифта и выбирает его по умолчанию, если он ещё не задан.
 - `registerTextFont(name, bytes)` возвращает идентификатор текстового шрифта.
 - `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `setPreamble(preamble)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `capabilities()` возвращает декодированный документ возможностей хоста.
 - `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` и `validate(input, format?)` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или `auto`, по умолчанию `auto` для разбора и `tex` для отрисовки.
 - `layout(input, { display, format, color? })` возвращает `{ width, ascent, descent }` в `em`.
@@ -180,6 +185,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `registerFont(name, bytes)` регистрирует шрифт, возвращает его идентификатор и выбирает его по умолчанию, если он ещё не задан.
 - `registerTextFont(name, bytes)` регистрирует текстовый шрифт для `\text{}`.
 - `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `setPreamble(preamble)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `capabilities()` возвращает декодированный документ возможностей.
 - `parse(input, format?, opts)`, `inspect(input, format?, opts)`, `measure(input, format?, opts)` и `validate(input, format?)` предоставляют общий контракт в виде типизированных объектов вместо JSON-строк.
 - `layout(input, { display?, format?, color? })` возвращает `{ width, ascent, descent }`.
@@ -204,6 +210,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `new MathwrightEngine({ cacheEntries? })` создаёт движок.
 - `registerFont(name, bytes)` и `registerTextFont(name, bytes)` принимают `Buffer` или `Uint8Array`.
 - `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `setPreamble(preamble)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `capabilities()` возвращает документ возможностей хоста.
 - `parse`, `inspect`, `measure` и `validate` принимают вход, необязательный формат и опции display и возвращают типизированные значения `ParseResult`, `Inspection`, `Measurements` и `ValidationReport`.
 - `layout`, `sceneToCommands`, `renderSvg`, `renderMathMl`, `renderRgba` и `renderPdf` принимают опции `{ display, format, color }` с форматом `tex` по умолчанию для отрисовки и `auto` для разбора.

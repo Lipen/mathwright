@@ -74,6 +74,18 @@ The staged package manifest has name `@mathwright/wasm` and version equal to the
 The WASM build contains no font data.
 The host must fetch or bundle an OpenType MATH font and pass its bytes. `registerFont` automatically selects the font as default when no default exists. `registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
 
+## Set a TeX preamble
+
+`engine.setPreamble(text)` compiles and atomically replaces the active bounded TeX preamble on one engine.
+An empty string clears it, an invalid preamble keeps the previous state, and a failed compile throws `MathwrightError` with the parse offset inside the preamble text.
+The preamble affects only TeX input, and installing the same preamble again preserves the layout cache.
+
+```js
+engine.setPreamble("\\newcommand{\\R}{\\mathbb{R}}");
+const svg = engine.renderSvg("\\R", { display: true }, 32);
+engine.setPreamble("");
+```
+
 ## Render SVG
 
 ```js

@@ -103,6 +103,7 @@ fun main() {
 
 Java 24 and newer may require `--enable-native-access=ALL-UNNAMED` to suppress restricted native-access warnings.
 `parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`.
+`setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
 `registerFont(name, Path)` reads font files directly, while `registerFont(name, byte[])` keeps the in-memory path.
 The public API follows the C ABI error codes, limits and capabilities and does not claim PDF or PNG output in this first slice.
 

@@ -55,5 +55,6 @@ const svg = engine.renderSvg('\\frac{a+b}{c}', { display: true }, vp2px(24));
 
 `renderRgba` returns straight RGBA bytes in a `Uint8Array`.
 Pass `result.data.buffer` to `image.createPixelMap` with `PixelMapPixelFormat.RGBA_8888` and `AlphaType.UNPREMUL`.
+`setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
 
 See [embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) and [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/).

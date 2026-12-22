@@ -206,6 +206,34 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(invalid.diagnostics.count, 1)
     }
 
+    func testPreambleSetReplaceAndClear() throws {
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        defer { engine.close() }
+        try engine.setPreamble("\\newcommand{\\R}{\\mathbb{R}}")
+        XCTAssertTrue(try engine.validate("\\R", format: "tex").valid)
+        let invalid = expectFailure {
+            try engine.setPreamble("\\newcommand{\\a}{x}\\newcommand{\\a}{y}")
+        }
+        XCTAssertEqual(invalid.code, .frontend)
+        XCTAssertTrue(try engine.validate("\\R", format: "tex").valid)
+        expectError(.invalidArgument) {
+            try engine.setPreamble("x\0y")
+        }
+        let mathmlBefore = try engine.validate(
+            "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+            format: "mathml"
+        )
+        try engine.setPreamble("")
+        XCTAssertFalse(try engine.validate("\\R", format: "tex").valid)
+        try engine.setPreamble("\\newcommand{\\Q}{q}")
+        let mathmlAfter = try engine.validate(
+            "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+            format: "mathml"
+        )
+        XCTAssertEqual(mathmlBefore.valid, mathmlAfter.valid)
+    }
+
     func testRenderSvgRgbaAndCanvasCommands() throws {
         let font = try loadFont()
         let engine = try makeEngine(font: font)

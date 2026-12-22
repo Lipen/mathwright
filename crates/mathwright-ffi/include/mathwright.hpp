@@ -571,6 +571,11 @@ public:
         detail::check(mw_engine_set_limits(handle_, &raw));
     }
 
+    /// Replaces or clears the active TeX preamble.
+    void set_preamble(std::string_view preamble) {
+        detail::check(mw_engine_set_preamble(handle_, preamble.data(), preamble.size()));
+    }
+
     /// Registers an OpenType math font from bytes.
     uint32_t register_font(std::string_view name, const uint8_t* data, size_t size) {
         uint32_t id = 0;

@@ -93,7 +93,7 @@ mathwright parse '\frac{a+b}{c}' --json
 
 - Другие входы: `--format mathml`, `unicodemath`, `omml`, `ast-json`
 - Другие шрифты: `--font fonts/STIXTwoMath-Regular.otf`
-- Макросы преамбулы: `--preamble preamble.tex` с `\newcommand`, `\def` и `\DeclareMathOperator`
+- Макросы преамбулы: `--preamble preamble.tex` с `\newcommand`, `\def` и `\DeclareMathOperator`, а также engine-scoped `setPreamble` во всех API хостов
 - Руководства: [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) и [поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/)
 
 ## Playground

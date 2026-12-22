@@ -374,6 +374,17 @@ public final class MathwrightEngine implements AutoCloseable {
         });
     }
 
+    /** Replaces or clears the active TeX preamble. */
+    public synchronized void setPreamble(String preamble) throws MathwrightException {
+        Objects.requireNonNull(preamble, "preamble");
+        ensureOpen();
+        long current = handle;
+        NativeErrors.call(() -> {
+            NativeBridge.setPreamble(current, preamble);
+            return null;
+        });
+    }
+
     private static long[] encodeLimits(Limits limits) {
         return new long[] {
                 limits.maxInputBytes(),

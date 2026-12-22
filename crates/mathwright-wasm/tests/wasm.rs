@@ -47,6 +47,31 @@ fn layout_svg_commands_and_rgba_smoke() {
 }
 
 #[wasm_bindgen_test]
+fn preamble_set_replace_and_clear_smoke() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    engine.set_preamble(r"\newcommand{\R}{\mathbb{R}}").unwrap();
+    let valid = engine.validate(r"\R", Some("tex".to_string())).unwrap();
+    assert!(property(&valid, "valid").as_bool().unwrap());
+
+    let error = engine
+        .set_preamble(r"\newcommand{\a}{x}\newcommand{\a}{y}")
+        .unwrap_err();
+    assert_eq!(
+        property(&error, "name").as_string().unwrap(),
+        "MathwrightError"
+    );
+    let valid = engine.validate(r"\R", Some("tex".to_string())).unwrap();
+    assert!(property(&valid, "valid").as_bool().unwrap());
+
+    engine.set_preamble("").unwrap();
+    let invalid = engine.validate(r"\R", Some("tex".to_string())).unwrap();
+    assert!(!property(&invalid, "valid").as_bool().unwrap());
+}
+
+#[wasm_bindgen_test]
 fn errors_throw_mathwright_error_properties() {
     let mut engine = MathwrightEngine::new(None).unwrap();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();

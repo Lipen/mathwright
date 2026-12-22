@@ -38,6 +38,27 @@ void run(const char* font_path) {
     uint32_t font_id = engine.register_font("lm-math", font);
     engine.set_default_math_font(font_id);
 
+    engine.set_preamble("\\newcommand{\\R}{\\mathbb{R}}");
+    require(engine.layout("\\R").metrics().width > 0.1, "preamble macro layout");
+    bool invalid_preamble = false;
+    try {
+        engine.set_preamble("\\newcommand{\\a}{x}\\newcommand{\\a}{y}");
+    } catch (const mathwright::Error& error) {
+        invalid_preamble = error.kind() == "frontend" || error.kind() == "parse" ||
+                           error.status() == MW_ERR_FRONTEND || error.status() == MW_ERR_PARSE;
+    }
+    require(invalid_preamble, "invalid preamble rejected");
+    require(engine.layout("\\R").metrics().width > 0.1,
+            "failed preamble install preserves previous preamble");
+    engine.set_preamble(std::string_view{});
+    bool preamble_cleared = false;
+    try {
+        (void)engine.layout("\\R");
+    } catch (const mathwright::Error& error) {
+        preamble_cleared = error.status() == MW_ERR_UNSUPPORTED;
+    }
+    require(preamble_cleared, "empty preamble cleared macros");
+
     mathwright::LayoutOptions display;
     display.display = true;
     mathwright::Scene scene = engine.layout("\\frac{a+b}{c} = \\sqrt{x^2 + y^2}", display);

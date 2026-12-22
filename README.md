@@ -93,7 +93,7 @@ Output of the first command, rendered with the bundled Latin Modern Math.
 
 - Inputs: `--format mathml`, `unicodemath`, `omml`, `ast-json`
 - Fonts: `--font fonts/STIXTwoMath-Regular.otf`
-- Preamble macros: `--preamble preamble.tex` with `\newcommand`, `\def` and `\DeclareMathOperator`
+- Preamble macros: `--preamble preamble.tex` with `\newcommand`, `\def` and `\DeclareMathOperator`, and engine-scoped `setPreamble` in every host API
 - Guides: [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) and [agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/)
 
 ## Playground

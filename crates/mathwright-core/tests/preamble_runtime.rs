@@ -132,3 +132,41 @@ fn invalid_preamble_returns_structured_frontend_error() {
         other => panic!("unexpected error: {other:?}"),
     }
 }
+
+#[test]
+fn equal_preamble_reinstall_is_noop_and_non_tex_formats_are_unchanged() {
+    let mut engine = engine_with_lm();
+    let preamble = engine
+        .compile_preamble(r"\newcommand{\R}{\mathbb{R}}")
+        .unwrap();
+    engine.set_preamble(preamble.clone());
+    let first = engine
+        .layout(r"\R", LayoutOptions::default())
+        .map(|output| serialize(&output.scene, SceneFormat::Postcard).unwrap())
+        .unwrap();
+    engine.set_preamble(preamble);
+    let second = engine
+        .layout(r"\R", LayoutOptions::default())
+        .map(|output| serialize(&output.scene, SceneFormat::Postcard).unwrap())
+        .unwrap();
+    assert_eq!(first, second);
+    assert_eq!(
+        engine.preamble().fingerprint(),
+        engine
+            .compile_preamble(r"\newcommand{\R}{\mathbb{R}}")
+            .unwrap()
+            .fingerprint()
+    );
+
+    let mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
+    let baseline_engine = engine_with_lm();
+    let baseline = baseline_engine
+        .layout_with_format(mathml, InputFormat::MathMl, LayoutOptions::default())
+        .map(|output| serialize(&output.scene, SceneFormat::Postcard).unwrap())
+        .unwrap();
+    let with_preamble = engine
+        .layout_with_format(mathml, InputFormat::MathMl, LayoutOptions::default())
+        .map(|output| serialize(&output.scene, SceneFormat::Postcard).unwrap())
+        .unwrap();
+    assert_eq!(baseline, with_preamble);
+}

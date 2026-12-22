@@ -167,7 +167,7 @@ The `CGImage` uses straight alpha and can also be wrapped in `UIImage` on iOS or
 
 ## Fonts, layout and render helpers
 
-`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id.
+`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id. `setPreamble(_:)` compiles and atomically replaces the active TeX preamble, while an empty string clears it and embedded NUL bytes throw `MathwrightError` with `.invalidArgument`.
 Mathwright never falls back to a system font for math glyphs.
 A missing glyph fails with `ErrorCode.missingGlyph`.
 

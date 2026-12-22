@@ -112,8 +112,11 @@ impl Engine {
             .map_err(|error| map_input_error(error, source.as_bytes(), Some(InputFormat::Tex)))
     }
 
-    /// Sets the active TeX preamble and clears cached layouts.
+    /// Sets the active TeX preamble and clears cached layouts when it changes.
     pub fn set_preamble(&mut self, preamble: Preamble) {
+        if self.preamble == preamble {
+            return;
+        }
         self.preamble = preamble;
         self.clear_cache();
     }

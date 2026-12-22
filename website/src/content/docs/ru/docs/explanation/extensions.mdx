@@ -16,7 +16,7 @@ import ExtensionPlayground from "../../../../../components/docs/ExtensionPlaygro
 Это небольшой контракт, который разделяет смысл формулы, синтаксис её записи и способ упаковать эти знания для хоста.
 
 <div class="mw-ext-callout">
-  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию. TeX-frontend принимает отдельную ограниченную преамбулу с <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, последовательными параметрами <code>\def</code> и <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. Rust <code>Engine</code> предоставляет <code>compile_preamble</code>, <code>set_preamble</code> и явные методы с преамбулой, а CLI загружает её через <code>--preamble</code>. Статические Rust-плагины могут добавлять кастомные frontend-ы и бэкенды отрисовки через <code>NamedFrontend</code> и <code>RenderBackend</code>. Произвольное TeX-программирование, optional-аргументы по умолчанию, delimited-параметры <code>\def</code>, пользовательские layout-узлы и dynamic ABI пока недоступны.</p>
+  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию. TeX-frontend принимает отдельную ограниченную преамбулу с <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, последовательными параметрами <code>\def</code> и <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. Rust <code>Engine</code> предоставляет <code>compile_preamble</code>, <code>set_preamble</code> и явные методы с преамбулой, а каждый хост предоставляет engine-scoped <code>setPreamble</code>, и CLI загружает её через <code>--preamble</code>. Статические Rust-плагины могут добавлять кастомные frontend-ы и бэкенды отрисовки через <code>NamedFrontend</code> и <code>RenderBackend</code>. Произвольное TeX-программирование, optional-аргументы по умолчанию, delimited-параметры <code>\def</code>, пользовательские layout-узлы и dynamic ABI пока недоступны.</p>
 </div>
 
 Mathwright не ставит целью parity с LaTeX.
@@ -194,7 +194,7 @@ Mathwright — движок формул, а не компилятор TeX-до�
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Сейчас</span>
     <h3>Макросы TeX-преамбулы</h3>
-    <p><code>Engine::compile_preamble</code> и <code>set_preamble</code> устанавливают ограниченную TeX-преамбулу, а явные методы с преамбулой не меняют состояние движка. Ключ кэша вёрстки включает fingerprint преамбулы, а CLI загружает файлы через <code>--preamble</code>.</p>
+    <p><code>Engine::compile_preamble</code> и <code>set_preamble</code> устанавливают ограниченную TeX-преамбулу, а явные методы с преамбулой не меняют состояние движка. Ключ кэша вёрстки включает fingerprint преамбулы, каждый хост предоставляет engine-scoped <code>setPreamble</code>, а CLI загружает файлы через <code>--preamble</code>.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Дальше</span>

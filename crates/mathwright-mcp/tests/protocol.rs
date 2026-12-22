@@ -3,12 +3,21 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::io::Write;
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 
 fn run_protocol(messages: &[Value]) -> Vec<Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_mathwright-mcp"))
+    run_protocol_in_root(messages, None)
+}
+
+fn run_protocol_in_root(messages: &[Value], root: Option<&Path>) -> Vec<Value> {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mathwright-mcp"));
+    if let Some(root) = root {
+        command.env("MATHWRIGHT_MCP_ROOT", root);
+    }
+    let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -157,4 +166,104 @@ fn mcp_initializes_lists_tools_and_returns_shared_envelopes() {
     assert_eq!(hash["result"]["kind"], "svg");
     assert_eq!(hash["artifacts"][0]["sha256"], hash["result"]["sha256"]);
     assert_eq!(hash["result"]["sha256"].as_str().unwrap().len(), 64);
+}
+
+#[test]
+fn mcp_preamble_inline_file_precedence_and_error_envelope() {
+    let root = std::env::temp_dir().join(format!("mw-mcp-preamble-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("preamble.tex"), "\\newcommand{\\R}{\\mathbb{R}}").unwrap();
+
+    let messages = vec![
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+        tool_call(
+            2,
+            "parse",
+            json!({
+                "input": "\\R",
+                "format": "tex",
+                "preamble": "\\newcommand{\\R}{\\mathbb{R}}"
+            }),
+        ),
+        tool_call(
+            3,
+            "parse",
+            json!({
+                "input": "\\R",
+                "format": "tex",
+                "preamble": "\\newcommand{\\a}{x}\\newcommand{\\a}{y}"
+            }),
+        ),
+        tool_call(4, "parse", json!({ "input": "x", "format": "tex" })),
+        tool_call(
+            5,
+            "parse",
+            json!({ "input": "\\R", "format": "tex", "preamble_file": "preamble.tex" }),
+        ),
+        tool_call(
+            6,
+            "parse",
+            json!({
+                "input": "\\Q",
+                "format": "tex",
+                "preamble": "\\newcommand{\\Q}{q}",
+                "preamble_file": "preamble.tex"
+            }),
+        ),
+        tool_call(
+            7,
+            "parse",
+            json!({
+                "input": "\\R",
+                "format": "tex",
+                "preamble": "\\newcommand{\\Q}{q}",
+                "preamble_file": "preamble.tex"
+            }),
+        ),
+        tool_call(
+            8,
+            "parse",
+            json!({ "input": "x", "format": "tex", "preamble_file": "../outside.tex" }),
+        ),
+    ];
+    let responses = run_protocol_in_root(&messages, Some(&root));
+    std::fs::remove_dir_all(&root).ok();
+    assert_eq!(responses.len(), 8);
+
+    let tools = responses[0]["result"]["tools"].as_array().unwrap();
+    for tool in tools {
+        let name = tool["name"].as_str().unwrap();
+        let properties = tool["inputSchema"]["properties"].as_object().unwrap();
+        let has_preamble =
+            properties.contains_key("preamble") && properties.contains_key("preamble_file");
+        assert_eq!(
+            has_preamble,
+            matches!(
+                name,
+                "parse" | "validate" | "inspect" | "measure" | "render" | "hash" | "verify"
+            ),
+            "preamble schema fields on tool {name}"
+        );
+    }
+
+    let parse_envelope = |index: usize| -> Value {
+        let text = responses[index]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap();
+        serde_json::from_str(text).unwrap()
+    };
+
+    assert_eq!(parse_envelope(1)["ok"], true);
+    let invalid = parse_envelope(2);
+    assert_eq!(responses[2]["result"]["isError"], true);
+    assert_eq!(invalid["ok"], false);
+    assert_eq!(invalid["diagnostics"][0]["code"], "invalid_argument");
+    assert!(invalid["diagnostics"][0]["span"]["start"].is_number());
+    assert_eq!(parse_envelope(3)["ok"], true);
+    assert_eq!(parse_envelope(4)["ok"], true);
+    assert_eq!(parse_envelope(5)["ok"], true);
+    let inline_wins_missing = parse_envelope(6);
+    assert_eq!(responses[6]["result"]["isError"], true);
+    assert_eq!(inline_wins_missing["ok"], false);
+    assert_eq!(responses[7]["result"]["isError"], true);
 }

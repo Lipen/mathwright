@@ -46,6 +46,7 @@ The generated `binding.cjs` loads a local build first and then the matching `@ma
 The adapter exposes layout, SVG, MathML, PDF, RGBA, Canvas commands, parsing, inspection, measurement, validation and capabilities.
 `index.d.ts` declares typed options and result interfaces for capabilities, diagnostics, Math IR, measurements, validation and draw commands.
 Render options accept `display`, `format` and a CSS hex `color`; `parse`, `inspect`, `measure` and `validate` default to auto-detection while rendering defaults to TeX.
+`engine.setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
 Errors use the same numeric codes as every other Mathwright host and carry `MW:<code>:<message>`.
 
 See [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/) for the capability matrix and conformance rules.

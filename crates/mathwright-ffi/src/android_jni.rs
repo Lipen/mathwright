@@ -397,6 +397,23 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_clearCache<'loca
     });
 }
 
+/// Replaces or clears the active TeX preamble.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_setPreamble<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+    preamble: jstring,
+) {
+    let _: () = jni_guard(&mut env, (), |env| {
+        let engine = engine_pointer(engine_handle)?;
+        let text = required_c_string(env, preamble, "preamble")?;
+        let status =
+            unsafe { crate::mw_engine_set_preamble(engine, text.as_ptr(), text.as_bytes().len()) };
+        check_status(status)
+    });
+}
+
 /// Writes the active resource limits as a 16-element array.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_getLimits<'local>(

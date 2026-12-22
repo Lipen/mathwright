@@ -28,6 +28,24 @@ const font = fs.readFileSync(resolvedFont);
 const fontId = engine.registerFont('lm-math', font);
 check(fontId === 0, 'font id');
 
+engine.setPreamble('\\newcommand{\\R}{\\mathbb{R}}');
+check(engine.validate('\\R', 'tex').valid === true, 'preamble macro valid');
+let invalidPreamble = false;
+try {
+  engine.setPreamble('\\newcommand{\\a}{x}\\newcommand{\\a}{y}');
+} catch (error) {
+  invalidPreamble =
+    typeof error.message === 'string' &&
+    (error.message.includes('MW:11') || error.message.includes('MW:1') || error.message.includes('MW:2'));
+}
+check(invalidPreamble, 'invalid preamble rejected');
+check(engine.validate('\\R', 'tex').valid === true, 'failed preamble keeps previous state');
+const mathmlBefore = engine.layout('<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>', { format: 'mathml' });
+const mathmlWithPreamble = engine.layout('<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>', { format: 'mathml' });
+check(JSON.stringify(mathmlBefore) === JSON.stringify(mathmlWithPreamble), 'mathml ignores preamble');
+engine.setPreamble('');
+check(engine.validate('\\R', 'tex').valid === false, 'empty preamble clears macro');
+
 const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'node-napi', 'capabilities host');

@@ -71,6 +71,7 @@ Core groups are engine lifecycle, font registration, layout, Scene query, SVG re
 - `mw_abi_version()` and `mw_version_string()` report versions.
 - `mw_engine_create(opts)` takes optional `mw_engine_options_t` with `struct_size`, `abi_version` and `max_cache_entries`.
 - `mw_engine_clear_cache(engine)` clears cached layouts, and `mw_engine_get_limits`/`mw_engine_set_limits` read and replace `mw_limits_t`.
+- `mw_engine_set_preamble(engine, source, len)` compiles and atomically replaces the active TeX preamble, while an empty source or `NULL` with `len == 0` clears it.
 - `mw_engine_register_font(engine, name, data, len, out_id)` copies font bytes.
 - `mw_engine_set_default_math_font(engine, id)` selects the default math font.
 - `mw_engine_layout(engine, tex, opts, out_scene)` takes optional `mw_layout_options_t` with `flags` (`MW_LAYOUT_DISPLAY`).
@@ -104,6 +105,7 @@ The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and
 - `layout(tex, LayoutOptions)` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
+- `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble.
 - Native failures throw checked `MathwrightException` with the shared numeric code, kind, nullable offset, stage, format and message; load failures throw `MathwrightLoadException`.
 
 The host has no JNI or JNA transport and does not claim PDF or PNG output in this slice.
@@ -122,6 +124,7 @@ The package combines a binary XCFramework target `CMathwrightFFI`, built from `m
 - `layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg`, `renderRgba` and `sceneToCommands`, and `deserializeScene(_:)` reads postcard or JSON Scenes.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(_:)` and `clearCache()` expose the C ABI limits snapshot and cache control.
+- `setPreamble(_:)` compiles and atomically replaces or clears the active TeX preamble.
 - `RgbaImage` owns straight RGBA8 bytes with explicit `RgbaPixelFormat.straightRGBA8` and `RgbaColorSpace.sRGB` metadata; `makeCGImage()` builds a straight-alpha sRGB `CGImage` through CoreGraphics without UIKit.
 - Native failures throw `MathwrightError` with the shared numeric `ErrorCode`, kind, optional stage, format and offset, and native message.
 
@@ -143,6 +146,7 @@ The version is read from the workspace `Cargo.toml`.
 - `layout(tex, LayoutOptions)` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
+- `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble.
 - `RgbaImage` carries straight RGBA with positive dimensions, `BitmapHelper.toBitmap` returns an `ARGB_8888` bitmap, and `FontLoader` reads assets, files and paths.
 - Native failures throw checked `MathwrightException` with the shared numeric code, kind, nullable offset, stage, format and message, while load failures throw `MathwrightLoadException`.
 
@@ -157,6 +161,7 @@ Local JVM unit tests and instrumented emulator smoke tests cover the API, and CI
 - `registerFont(name, bytes)` returns a font id and selects it as default when none is set.
 - `registerTextFont(name, bytes)` returns a text font id.
 - `setDefaultMathFont(id)` selects the default math font.
+- `setPreamble(preamble)` compiles and atomically replaces or clears the active TeX preamble.
 - `capabilities()` returns the decoded host capabilities document.
 - `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` and `validate(input, format?)` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto`, defaulting to `auto` for parsing and `tex` for rendering.
 - `layout(input, { display, format, color? })` returns `{ width, ascent, descent }` in `em`.
@@ -180,6 +185,7 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `registerFont(name, bytes)` registers a font and returns its id and selects it as default when none is set.
 - `registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
 - `setDefaultMathFont(id)` selects the default math font.
+- `setPreamble(preamble)` compiles and atomically replaces or clears the active TeX preamble.
 - `capabilities()` returns the decoded capabilities document.
 - `parse(input, format?, opts)`, `inspect(input, format?, opts)`, `measure(input, format?, opts)` and `validate(input, format?)` expose the shared contract as typed objects instead of JSON strings.
 - `layout(input, { display?, format?, color? })` returns `{ width, ascent, descent }`.
@@ -204,6 +210,7 @@ It is separate from the OpenHarmony N-API adapter and uses the same error codes 
 - `new MathwrightEngine({ cacheEntries? })` creates an engine.
 - `registerFont(name, bytes)` and `registerTextFont(name, bytes)` accept `Buffer` or `Uint8Array`.
 - `setDefaultMathFont(id)` selects the default math font.
+- `setPreamble(preamble)` compiles and atomically replaces or clears the active TeX preamble.
 - `capabilities()` returns the host capabilities document.
 - `parse`, `inspect`, `measure` and `validate` accept input, optional format and display options and return typed `ParseResult`, `Inspection`, `Measurements` and `ValidationReport` values.
 - `layout`, `sceneToCommands`, `renderSvg`, `renderMathMl`, `renderRgba` and `renderPdf` accept `{ display, format, color }` options, defaulting to `tex` for rendering and `auto` for parsing.

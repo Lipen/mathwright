@@ -599,6 +599,47 @@ pub unsafe extern "C" fn mw_engine_set_limits(
     })
 }
 
+/// Replaces or clears the active TeX preamble.
+///
+/// Passing a null pointer with a zero length clears the preamble.
+/// Passing a null pointer with a non-zero length is invalid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_set_preamble(
+    engine: *mut mw_engine,
+    source: *const c_char,
+    len: usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_set_preamble");
+        }
+        let bytes: &[u8] = if source.is_null() {
+            if len == 0 {
+                &[]
+            } else {
+                return invalid_argument("null preamble pointer with non-zero length");
+            }
+        } else {
+            unsafe { std::slice::from_raw_parts(source.cast::<u8>(), len) }
+        };
+        let Ok(text) = std::str::from_utf8(bytes) else {
+            return invalid_argument("preamble is not valid UTF-8");
+        };
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return mw_status::MW_ERR_INTERNAL,
+        };
+        let preamble = match guard.compile_preamble(text) {
+            Ok(preamble) => preamble,
+            Err(error) => return fail_with(&error),
+        };
+        guard.set_preamble(preamble);
+        mw_status::MW_OK
+    })
+}
+
 /// Registers an OpenType math font from host-owned bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_engine_register_font(

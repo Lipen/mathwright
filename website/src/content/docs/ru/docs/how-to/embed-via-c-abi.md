@@ -81,6 +81,23 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 ./ffi-smoke
 ```
 
+## TeX-преамбула
+
+`mw_engine_set_preamble(engine, source, len)` компилирует и атомарно заменяет активную ограниченную TeX-преамбулу одного движка.
+Пустой источник или `NULL` с `len == 0` очищает преамбулу, а `NULL` с `len > 0` и невалидный UTF-8 возвращают `MW_ERR_INVALID_ARGUMENT`.
+Неудачная компиляция сохраняет прежнюю преамбулу и кэш вёрстки.
+Преамбула влияет только на TeX-вход и не меняет разбор MathML, UnicodeMath, Typst math, OMML и AST JSON.
+Повторная установка той же преамбулы ничего не делает и сохраняет кэш, а изменённая преамбула очищает кэш вёрстки.
+
+```c
+const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";
+status = mw_engine_set_preamble(engine, preamble, strlen(preamble));
+if (status != MW_OK) {
+    fprintf(stderr, "%s\n", mw_last_error());
+    return 1;
+}
+```
+
 ## Правила памяти
 
 Входные байты шрифта копируются внутри `mw_engine_register_font`, поэтому вызывающий код может освободить их сразу после возврата.
