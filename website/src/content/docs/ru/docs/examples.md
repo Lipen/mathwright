@@ -4,7 +4,7 @@ description: "Готовые примеры для входных формато
 ---
 
 У Mathwright одно ядро и много поверхностей.
-На этой странице одни и те же операции показаны для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony, причём различия между ними не скрываются.
+На этой странице одни и те же операции показаны для CLI, Rust, C ABI, C++, WASM, Node.js и OpenHarmony, причём различия между ними не скрываются.
 Для интерактивных проверок откройте [Playground](/mathwright/ru/playground/).
 
 ## Выберите поверхность
@@ -13,7 +13,8 @@ description: "Готовые примеры для входных формато
 |---|---|---|---|
 | CLI | бинарник `mathwright` | Скрипты, CI, отладка и пакетные задачи | [Использовать CLI](../how-to/use-the-cli/) |
 | Rust | фасад `mathwright` | Нативные приложения и сервисы | [Встроить в Rust](../how-to/embed-in-rust/) |
-| C ABI | `mathwright-ffi` и `mathwright.h` | Хосты на C, C++, JNI и FFI | [Встроить через C ABI](../how-to/embed-via-c-abi/) |
+| C ABI | `mathwright-ffi` и `mathwright.h` | Хосты на C, JNI и FFI | [Встроить через C ABI](../how-to/embed-via-c-abi/) |
+| C++ | `cpp/include/mathwright.hpp` | C++17-хосты поверх C ABI | [Встроить в C++](../how-to/embed-in-cpp/) |
 | Apple Swift | пакет `Mathwright` в `apple/` | Приложения macOS и iOS | [Встроить на Apple](../how-to/embed-on-apple/) |
 | Browser WASM | npm-пакет `@mathwright/wasm` | Веб-страницы и сборщики | [Рендеринг в браузере](../how-to/render-on-the-web/) |
 | Node.js WASM | цель `nodejs` у `mathwright-wasm` | Серверный JavaScript без нативных бинарников | [Проверка Node](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
@@ -164,7 +165,7 @@ mw_buf_free(inspection, inspection_len);
 
 `mw_engine_parse_json`, `mw_engine_measure_json` и `mw_engine_validate_json` используют тот же контракт владеемых буферов.
 Каждая точка входа FFI перехватывает панику и сообщает `MW_ERR_INTERNAL`.
-Подробности в разделах [Встроить через C ABI](../how-to/embed-via-c-abi/) и [Справочник C API](../reference/c-api/).
+Подробности в разделах [Встроить через C ABI](../how-to/embed-via-c-abi/), [Встроить в C++](../how-to/embed-in-cpp/) и [Справочник C API](../reference/c-api/).
 
 ### OpenHarmony
 

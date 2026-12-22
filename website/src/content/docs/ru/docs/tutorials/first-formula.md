@@ -93,6 +93,8 @@ fn main() -> Result<(), mathwright::MathwrightError> {
   Читайте [встраивание в Rust](../../how-to/embed-in-rust/).
 - Нужен заголовок C?
   Читайте [встраивание через C ABI](../../how-to/embed-via-c-abi/).
+- Нужна обёртка для C++?
+  Читайте [встраивание в C++](../../how-to/embed-in-cpp/).
 - Нужен виджет для браузера?
   Читайте [рендеринг в вебе](../../how-to/render-on-the-web/).
 - Нужен PDF?

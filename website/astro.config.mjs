@@ -15,6 +15,7 @@ const legacyRedirects = Object.fromEntries(
     ["how-to/embed-in-rust", "docs/how-to/embed-in-rust"],
     ["how-to/embed-on-openharmony", "docs/how-to/embed-on-openharmony"],
     ["how-to/embed-via-c-abi", "docs/how-to/embed-via-c-abi"],
+    ["how-to/embed-in-cpp", "docs/how-to/embed-in-cpp"],
     ["how-to/export-pdf", "docs/how-to/export-pdf"],
     ["how-to/publish-crates", "docs/contributing/publish-crates"],
     ["how-to/publish-npm", "docs/contributing/publish-npm"],
@@ -119,6 +120,11 @@ export default defineConfig({
               label: "Embed via C ABI",
               translations: { ru: "Встроить через C ABI" },
               slug: "docs/how-to/embed-via-c-abi",
+            },
+            {
+              label: "Embed in C++",
+              translations: { ru: "Встроить в C++" },
+              slug: "docs/how-to/embed-in-cpp",
             },
             {
               label: "Embed in JVM",

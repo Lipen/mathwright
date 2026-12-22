@@ -135,7 +135,7 @@ Rust-фасад предоставляет прямой доступ к движ
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="website/assets/readme/badges/ru/rust.svg" alt="Rust"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/"><img src="website/assets/readme/badges/ru/cli.svg" alt="CLI"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="website/assets/readme/badges/ru/c-abi.svg" alt="C ABI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="website/assets/readme/badges/ru/cpp.svg" alt="C++"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/"><img src="website/assets/readme/badges/ru/cpp.svg" alt="C++"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="website/assets/readme/badges/ru/desktop.svg" alt="Десктоп"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="website/assets/readme/badges/ru/browser.svg" alt="Браузер"></a>
   <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="website/assets/readme/badges/ru/node.svg" alt="Node.js"></a>
@@ -229,7 +229,7 @@ Mathwright верстает одну формулу за раз.
 | Попробовать формулы в браузере | [Playground](https://lipen.github.io/mathwright/ru/playground/) |
 | Отрендерить первую формулу | [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) |
 | Использовать CLI или API агента | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) · [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) |
-| Встроить в хост | [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| Встроить в хост | [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/) · [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
 | Проверить поддерживаемый синтаксис | [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) |
 | Сравнить подходы | [Сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) |
 | Проверить вывод и детерминизм | [Проверка рендеринга](https://lipen.github.io/mathwright/ru/docs/how-to/verify-rendering/) · [Детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/) |

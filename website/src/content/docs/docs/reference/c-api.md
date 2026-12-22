@@ -91,4 +91,4 @@ Pass the exact returned length for byte buffers and `strlen(svg) + 1` for NUL-te
 
 ## Example
 
-See [the C ABI guide](../../how-to/embed-via-c-abi/) for a complete compile and run example.
+See [the C ABI guide](../../how-to/embed-via-c-abi/) for a complete C compile and run example and [the C++ guide](../../how-to/embed-in-cpp/) for the header-only wrapper.

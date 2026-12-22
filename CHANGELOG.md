@@ -23,6 +23,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - README and crate README images now use repository-relative paths for local previews and GitHub, while crate and npm publication steps rewrite them to absolute site URLs before packaging.
 - Redesigned the Playground around a unified workbench shell with a source format chip, fill-height editor, drafting-grid preview stage, structured metric readouts and refreshed light and dark palettes aligned with the site.
 - Renamed the Playground and documentation format label from TeX subset to TeX while the reference page continues to document the supported subset.
+- Split the header-only C++ wrapper guide out of the C ABI how-to into its own C++ page with sidebar, README badge, index and examples links.
 
 ### Fixed
 

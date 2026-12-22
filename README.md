@@ -135,7 +135,7 @@ Every other host wraps the same engine with the same errors and limits:
   <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/"><img src="website/assets/readme/badges/en/rust.svg" alt="Rust"></a>
   <a href="https://lipen.github.io/mathwright/docs/how-to/use-the-cli/"><img src="website/assets/readme/badges/en/cli.svg" alt="CLI"></a>
   <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="website/assets/readme/badges/en/c-abi.svg" alt="C ABI"></a>
-  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/"><img src="website/assets/readme/badges/en/cpp.svg" alt="C++"></a>
+  <a href="https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/"><img src="website/assets/readme/badges/en/cpp.svg" alt="C++"></a>
   <a href="https://lipen.github.io/mathwright/docs/how-to/use-desktop-viewer/"><img src="website/assets/readme/badges/en/desktop.svg" alt="Desktop"></a>
   <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/"><img src="website/assets/readme/badges/en/browser.svg" alt="Browser"></a>
   <a href="https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs"><img src="website/assets/readme/badges/en/node.svg" alt="Node.js"></a>
@@ -229,7 +229,7 @@ Docs follow Diátaxis and cover tutorials, guides, reference and explanation.
 | Try formulas in the browser | [Playground](https://lipen.github.io/mathwright/playground/) |
 | Render the first formula | [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/) |
 | Use the CLI or agent API | [CLI](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) · [Agent surface](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/) |
-| Embed in a host | [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
+| Embed in a host | [Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) · [C++](https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/) · [JVM](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) |
 | Check supported syntax | [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/) · [TeX](https://lipen.github.io/mathwright/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) |
 | Compare approaches | [Comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/) |
 | Verify output and determinism | [Verify rendering](https://lipen.github.io/mathwright/docs/how-to/verify-rendering/) · [Determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/) |

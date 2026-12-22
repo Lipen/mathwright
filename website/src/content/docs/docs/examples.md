@@ -4,7 +4,7 @@ description: "Runnable examples across inputs, renders, inspection, metrics, deb
 ---
 
 Mathwright has one engine and many surfaces.
-This page maps the same operations to the CLI, Rust, C ABI, WASM, Node.js and OpenHarmony without hiding their differences.
+This page maps the same operations to the CLI, Rust, C ABI, C++, WASM, Node.js and OpenHarmony without hiding their differences.
 For interactive checks use the [Playground](/mathwright/playground/).
 
 ## Pick a surface
@@ -13,7 +13,8 @@ For interactive checks use the [Playground](/mathwright/playground/).
 |---|---|---|---|
 | CLI | `mathwright` binary | Scripts, CI, debugging and batch jobs | [Use the CLI](../how-to/use-the-cli/) |
 | Rust | `mathwright` facade | Native applications and services | [Embed in Rust](../how-to/embed-in-rust/) |
-| C ABI | `mathwright-ffi` and `mathwright.h` | C, C++, JNI and FFI hosts | [Embed via C ABI](../how-to/embed-via-c-abi/) |
+| C ABI | `mathwright-ffi` and `mathwright.h` | C, JNI and FFI hosts | [Embed via C ABI](../how-to/embed-via-c-abi/) |
+| C++ | `cpp/include/mathwright.hpp` | C++17 hosts over the C ABI | [Embed in C++](../how-to/embed-in-cpp/) |
 | Apple Swift | `Mathwright` package in `apple/` | macOS and iOS applications | [Embed on Apple](../how-to/embed-on-apple/) |
 | Browser WASM | npm `@mathwright/wasm` | Web pages and bundlers | [Render on the web](../how-to/render-on-the-web/) |
 | Node.js WASM | `mathwright-wasm` nodejs target | Server-side JavaScript without native binaries | [Node smoke](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
@@ -164,7 +165,7 @@ mw_buf_free(inspection, inspection_len);
 
 `mw_engine_parse_json`, `mw_engine_measure_json` and `mw_engine_validate_json` use the same owned-buffer contract.
 Every FFI entry point catches panics and reports `MW_ERR_INTERNAL`.
-See [Embed via C ABI](../how-to/embed-via-c-abi/) and the [C API reference](../reference/c-api/).
+See [Embed via C ABI](../how-to/embed-via-c-abi/), [Embed in C++](../how-to/embed-in-cpp/) and the [C API reference](../reference/c-api/).
 
 ### OpenHarmony
 

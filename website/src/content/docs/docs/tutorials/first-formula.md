@@ -93,6 +93,8 @@ The `output.scene` value is a plain data structure that you can cache, serialize
   Read [embed in Rust](../../how-to/embed-in-rust/).
 - Need a C header?
   Read [embed via C ABI](../../how-to/embed-via-c-abi/).
+- Need a C++ wrapper?
+  Read [embed in C++](../../how-to/embed-in-cpp/).
 - Need a browser widget?
   Read [render on the web](../../how-to/render-on-the-web/).
 - Need a PDF?
