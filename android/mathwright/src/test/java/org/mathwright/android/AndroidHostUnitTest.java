@@ -97,25 +97,25 @@ public final class AndroidHostUnitTest {
     public void parseInspectMeasureAndValidate() throws Exception {
         try (MathwrightEngine engine = new MathwrightEngine()) {
             configureFont(engine);
-            String parsed = engine.parse("tex", "\\frac{a+b}{c}");
+            String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
             assertTrue(parsed.contains("\"format\":\"tex\""));
             assertFalse(engine.parse("\\frac{a+b}{c}").isEmpty());
-            String typst = engine.parse("typst-math", "(a+b)/c");
+            String typst = engine.parse("(a+b)/c", InputFormat.TYPST_MATH);
             assertTrue(typst.contains("\"format\":\"typst-math\""));
-            assertTrue(engine.inspect("tex", "x^2", true).contains("\"font_metrics\""));
-            assertTrue(engine.measure("tex", "x^2", true).contains("\"width\""));
-            assertTrue(engine.validate("tex", "x+1").contains("\"valid\":true"));
-            assertTrue(engine.validate("tex", "\\frac{").contains("\"valid\":false"));
+            assertTrue(engine.inspect("x^2", InputFormat.TEX, true).contains("\"font_metrics\""));
+            assertTrue(engine.measure("x^2", InputFormat.TEX, true).contains("\"width\""));
+            assertTrue(engine.validate("x+1", InputFormat.TEX).contains("\"valid\":true"));
+            assertTrue(engine.validate("\\frac{", InputFormat.TEX).contains("\"valid\":false"));
 
             MathwrightException invalidUtf8 = expectError(
                     "invalid UTF-8",
-                    () -> engine.parse("tex", new byte[] {(byte) 0xFF, (byte) 0xFE}));
+                    () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}));
             assertFalse(invalidUtf8.code() == ErrorCode.OK);
             assertTrue(invalidUtf8.status() != 0);
 
             MathwrightException empty = expectError(
                     "empty input",
-                    () -> engine.parse("tex", new byte[0]));
+                    () -> engine.parse(new byte[0]));
             assertEquals(ErrorCode.INVALID_ARGUMENT, empty.code());
 
             MathwrightException unsupported = expectError(
@@ -133,7 +133,7 @@ public final class AndroidHostUnitTest {
                     + "\"variant\":\"normal\",\"role\":\"ordinary\"}}}";
             MathwrightException missingGlyph = expectError(
                     "missing glyph",
-                    () -> engine.measure("ast-json", astCjk, false));
+                    () -> engine.measure(astCjk, InputFormat.AST_JSON, false));
             assertEquals(ErrorCode.MISSING_GLYPH, missingGlyph.code());
 
             MathwrightException badFont = expectError(
@@ -141,7 +141,7 @@ public final class AndroidHostUnitTest {
                     () -> engine.registerFont("broken", new byte[] {0, 1, 2, 3}));
             assertEquals(ErrorCode.FONT, badFont.code());
 
-            assertThrows(NullPointerException.class, () -> engine.parse(null, "x"));
+            assertThrows(NullPointerException.class, () -> engine.parse(null, InputFormat.TEX));
             assertThrows(NullPointerException.class, () -> engine.registerFont("lm", (byte[]) null));
         }
     }
@@ -211,7 +211,7 @@ public final class AndroidHostUnitTest {
                 assertEquals(4L, engine.limits().maxInputBytes());
                 MathwrightException limit = expectError(
                         "input limit",
-                        () -> engine.parse("tex", "x+y+z"));
+                        () -> engine.parse("x+y+z", InputFormat.TEX));
                 assertEquals(ErrorCode.RESOURCE_LIMIT, limit.code());
             } finally {
                 engine.setLimits(original);
@@ -221,7 +221,7 @@ public final class AndroidHostUnitTest {
             try {
                 MathwrightException outputLimit = expectError(
                         "output limit",
-                        () -> engine.parse("tex", "x"));
+                        () -> engine.parse("x", InputFormat.TEX));
                 assertEquals(ErrorCode.RESOURCE_LIMIT, outputLimit.code());
             } finally {
                 engine.setLimits(original);

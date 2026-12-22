@@ -149,3 +149,26 @@ fn rejects_invalid_scale_and_missing_glyph() {
     let error = scene_to_commands(&scene, engine.fonts(), &opts).unwrap_err();
     assert!(error.message().contains("out of range"));
 }
+
+#[cfg(feature = "serde")]
+#[test]
+fn serialized_commands_use_javascript_field_names() {
+    let engine = engine();
+    let output = engine
+        .layout(r"\cancel{x}", LayoutOptions::default())
+        .unwrap();
+    let opts = RenderOptions {
+        px_per_em: 24.0,
+        default_color: Color::BLACK,
+        viewport: None,
+    };
+    let commands = scene_to_commands(&output.scene, engine.fonts(), &opts).unwrap();
+    let value = serde_json::to_value(&commands).unwrap();
+    let items = value["items"].as_array().unwrap();
+    let stroke = items
+        .iter()
+        .find(|item| item.get("stroke").is_some())
+        .unwrap();
+    assert!(stroke.get("strokeWidth").and_then(|v| v.as_f64()).is_some());
+    assert!(stroke.get("stroke_width").is_none());
+}

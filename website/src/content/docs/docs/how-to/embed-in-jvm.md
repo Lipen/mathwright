@@ -167,10 +167,10 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
             RgbaOptions.DEFAULT);
     String commands = engine.sceneToCommands("\\frac{a+b}{c}");
 
-    String parsed = engine.parse("tex", "\\frac{a+b}{c}");
-    String validated = engine.validate("tex", "\\frac{a+b}{c}");
-    String inspected = engine.inspect("tex", "\\frac{a+b}{c}", true);
-    String measured = engine.measure("tex", "\\frac{a+b}{c}", true);
+    String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
+    String validated = engine.validate("\\frac{a+b}{c}", InputFormat.AUTO);
+    String inspected = engine.inspect("\\frac{a+b}{c}", InputFormat.TEX, true);
+    String measured = engine.measure("\\frac{a+b}{c}", InputFormat.TEX, true);
     String capabilities = engine.capabilities();
 }
 ```
@@ -206,7 +206,7 @@ fun main() {
 Kotlin does not require checked exception declarations for `MathwrightException`.
 Catch it explicitly when you need to inspect `code()`, `kind()`, `offset()` or `stage()`.
 
-`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`. `registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font. `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
+`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`. `registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font. `registerFont(name, Path)` reads font files directly. `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`, while `InputFormat.AUTO` selects auto-detection. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 A Scene keeps the native library loaded until the Scene is closed, even if the engine was closed first.
 
 ## Errors, limits and capabilities

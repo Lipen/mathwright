@@ -29,6 +29,9 @@ int main() {
 }
 ```
 
+`Engine::layout` returns a `Scene` that can be reused for several renders, while `Engine::render_svg`, `Engine::render_rgba` and `Engine::to_commands` provide one-call convenience over layout.
+`Engine::limits()` returns a typed `mathwright::Limits` snapshot and `Engine::set_limits` accepts the same struct.
+
 The smoke test in `cpp/tests/main.cpp` covers layout, SVG, RGBA, serialization, limits and error handling.
 
 ## Add the library to a CMake project

@@ -86,7 +86,6 @@ Kotlin is the primary Android integration path and calls the same Java API in `o
 import android.app.Activity
 import android.graphics.Bitmap
 import android.widget.ImageView
-import org.mathwright.android.BitmapHelper
 import org.mathwright.android.FontLoader
 import org.mathwright.android.LayoutOptions
 import org.mathwright.android.MathwrightEngine
@@ -97,12 +96,11 @@ fun renderFormula(activity: Activity, imageView: ImageView) {
     MathwrightEngine().use { engine ->
         val fontId = engine.registerFont("latinmodern", font)
         engine.setDefaultMathFont(fontId)
-        val image = engine.renderRgba(
+        val bitmap: Bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             RenderOptions(32.0, 0x000000FF),
         )
-        val bitmap: Bitmap = BitmapHelper.toBitmap(image)
         imageView.setImageBitmap(bitmap)
     }
 }
@@ -123,24 +121,23 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             new RenderOptions(32.0, 0x000000FF));
-    RgbaImage image = engine.renderRgba(
+    Bitmap bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             new RenderOptions(32.0, 0x000000FF));
-    Bitmap bitmap = BitmapHelper.toBitmap(image);
     String commands = engine.sceneToCommands("\\frac{a+b}{c}");
 
-    String parsed = engine.parse("tex", "\\frac{a+b}{c}");
-    String validated = engine.validate("tex", "\\frac{a+b}{c}");
-    String inspected = engine.inspect("tex", "\\frac{a+b}{c}", true);
-    String measured = engine.measure("tex", "\\frac{a+b}{c}", true);
+    String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
+    String validated = engine.validate("\\frac{a+b}{c}", InputFormat.AUTO);
+    String inspected = engine.inspect("\\frac{a+b}{c}", InputFormat.TEX, true);
+    String measured = engine.measure("\\frac{a+b}{c}", InputFormat.TEX, true);
     Capabilities capabilities = engine.capabilities();
 }
 ```
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
-A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
+A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`, while `InputFormat.AUTO` selects auto-detection.
 The public types also include `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
 
 ## Fonts and Bitmap conversion
@@ -151,7 +148,7 @@ A missing font or malformed font table returns `ErrorCode.FONT`, and a missing m
 Latin Modern Math is packaged as an asset in the instrumented tests and the demo application, not inside the AAR.
 
 Mathwright raster output is straight RGBA in `RgbaImage`, with positive width and height and exact `width * height * 4` bytes.
-`BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap and maps each pixel to `(alpha << 24) | (red << 16) | (green << 8) | blue`.
+`BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap and maps each pixel to `(alpha << 24) | (red << 16) | (green << 8) | blue`, and `renderBitmap` calls it directly.
 An instrumented test checks the red and blue channel order with constant-color pixels and with a red formula render.
 
 ## Errors, limits, capabilities and threads

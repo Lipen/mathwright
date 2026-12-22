@@ -88,7 +88,6 @@ Kotlin:
 import android.app.Activity
 import android.graphics.Bitmap
 import android.widget.ImageView
-import org.mathwright.android.BitmapHelper
 import org.mathwright.android.FontLoader
 import org.mathwright.android.LayoutOptions
 import org.mathwright.android.MathwrightEngine
@@ -99,12 +98,11 @@ fun renderFormula(activity: Activity, imageView: ImageView) {
     MathwrightEngine().use { engine ->
         val fontId = engine.registerFont("latinmodern", font)
         engine.setDefaultMathFont(fontId)
-        val image = engine.renderRgba(
+        val bitmap: Bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             RenderOptions(32.0, 0x000000FF),
         )
-        val bitmap: Bitmap = BitmapHelper.toBitmap(image)
         imageView.setImageBitmap(bitmap)
     }
 }
@@ -121,11 +119,10 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     int fontId = engine.registerFont("latinmodern", font);
     engine.setDefaultMathFont(fontId);
 
-    RgbaImage image = engine.renderRgba(
+    Bitmap bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             new RenderOptions(32.0, 0x000000FF));
-    Bitmap bitmap = BitmapHelper.toBitmap(image);
 }
 ```
 
@@ -136,6 +133,8 @@ A Scene keeps its native fonts independent of the engine handle, so it can rende
 ## Fonts, Bitmap and memory
 
 `registerFont` accepts byte arrays, application files and `AssetManager` assets, and the engine copies the font bytes during registration.
+`parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`.
+`renderBitmap` returns an `ARGB_8888` `Bitmap` directly, while `renderRgba` and `BitmapHelper.toBitmap` expose the two-step path.
 `RgbaImage` stores straight RGBA bytes with positive width and height and exact `width * height * 4` length.
 `BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap and maps straight RGBA to Android ARGB ints with the red, green and blue channels in the expected order.
 Bundled Latin Modern Math is used as a test and demo asset and is not embedded in the AAR.

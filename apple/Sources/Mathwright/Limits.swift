@@ -115,3 +115,47 @@ public struct Limits: Equatable, Sendable {
         raw.max_cache_entries = maxCacheEntries
     }
 }
+
+extension Limits: Decodable {
+    /// Decodes a limits snapshot from capabilities JSON.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            maxInputBytes: try container.decode(UInt64.self, forKey: .maxInputBytes),
+            maxSceneItems: try container.decode(UInt64.self, forKey: .maxSceneItems),
+            maxRecursionDepth: try container.decode(UInt64.self, forKey: .maxRecursionDepth),
+            maxDepth: try container.decode(UInt64.self, forKey: .maxDepth),
+            maxNodes: try container.decode(UInt64.self, forKey: .maxNodes),
+            maxSourceMapEntries: try container.decode(UInt64.self, forKey: .maxSourceMapEntries),
+            maxFonts: try container.decode(UInt64.self, forKey: .maxFonts),
+            maxFontBytes: try container.decode(UInt64.self, forKey: .maxFontBytes),
+            maxGridRows: try container.decode(UInt64.self, forKey: .maxGridRows),
+            maxGridColumns: try container.decode(UInt64.self, forKey: .maxGridColumns),
+            maxOutputBytes: try container.decode(UInt64.self, forKey: .maxOutputBytes),
+            maxAssemblyExtenders: try container.decode(UInt64.self, forKey: .maxAssemblyExtenders),
+            maxDimensionPx: try container.decode(UInt64.self, forKey: .maxDimensionPx),
+            maxPixels: try container.decode(UInt64.self, forKey: .maxPixels),
+            maxFontSizePx: try container.decode(UInt64.self, forKey: .maxFontSizePx),
+            maxCacheEntries: try container.decode(UInt64.self, forKey: .maxCacheEntries)
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case maxInputBytes = "max_input_bytes"
+        case maxSceneItems = "max_scene_items"
+        case maxRecursionDepth = "max_recursion_depth"
+        case maxDepth = "max_depth"
+        case maxNodes = "max_nodes"
+        case maxSourceMapEntries = "max_source_map_entries"
+        case maxFonts = "max_fonts"
+        case maxFontBytes = "max_font_bytes"
+        case maxGridRows = "max_grid_rows"
+        case maxGridColumns = "max_grid_columns"
+        case maxOutputBytes = "max_output_bytes"
+        case maxAssemblyExtenders = "max_assembly_extenders"
+        case maxDimensionPx = "max_dimension_px"
+        case maxPixels = "max_pixels"
+        case maxFontSizePx = "max_font_size_px"
+        case maxCacheEntries = "max_cache_entries"
+    }
+}

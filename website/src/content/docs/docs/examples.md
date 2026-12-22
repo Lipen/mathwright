@@ -172,9 +172,9 @@ See [Embed via C ABI](../how-to/embed-via-c-abi/), [Embed in C++](../how-to/embe
 ```ts
 const engine = new MathwrightEngine({ cacheEntries: 16 });
 engine.registerFont("lm-math", fontBytes);
-const capabilities = JSON.parse(engine.capabilitiesJson());
-const inspections = JSON.parse(engine.inspectJson("\\frac{a+b}{c}", "tex", { display: true }));
-const validation = JSON.parse(engine.validateJson("\\frac{", "tex"));
+const capabilities = engine.capabilities();
+const inspections = engine.inspect("\\frac{a+b}{c}", "tex", { display: true });
+const validation = engine.validate("\\frac{", "tex");
 ```
 
 Async RGBA rendering keeps the ArkUI thread free.

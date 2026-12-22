@@ -62,13 +62,39 @@ fn parse_format(format: Option<String>) -> Result<InputFormat> {
     }
 }
 
-fn render_options(px_per_em: f64) -> Result<RenderOptions> {
+fn request_options(
+    opts: Option<LayoutOptions>,
+    default_format: InputFormat,
+) -> Result<RequestOptions> {
+    let (display, format, color) = match opts {
+        Some(value) => (value.display.unwrap_or(false), value.format, value.color),
+        None => (false, None, None),
+    };
+    let format = match format {
+        Some(text) => parse_input_format(&text).map_err(|message| invalid_argument(&message))?,
+        None => default_format,
+    };
+    let default_color = match color {
+        Some(text) => Some(
+            Color::parse_hex(&text)
+                .ok_or_else(|| invalid_argument(&format!("invalid color {text:?}")))?,
+        ),
+        None => None,
+    };
+    Ok(RequestOptions {
+        layout: CoreLayoutOptions { display },
+        format,
+        default_color,
+    })
+}
+
+fn render_options(px_per_em: f64, default_color: Option<Color>) -> Result<RenderOptions> {
     if !(px_per_em.is_finite() && px_per_em > 0.0) {
         return Err(invalid_argument("pxPerEm must be finite and positive"));
     }
     Ok(RenderOptions {
         px_per_em,
-        default_color: Color::BLACK,
+        default_color: default_color.unwrap_or(Color::BLACK),
         viewport: None,
     })
 }
@@ -78,10 +104,10 @@ fn to_json_value<T: serde::Serialize>(value: &T) -> Result<serde_json::Value> {
         .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
 }
 
-fn core_options(opts: Option<LayoutOptions>) -> CoreLayoutOptions {
-    CoreLayoutOptions {
-        display: opts.and_then(|value| value.display).unwrap_or(false),
-    }
+struct RequestOptions {
+    layout: CoreLayoutOptions,
+    format: InputFormat,
+    default_color: Option<Color>,
 }
 
 /// Engine constructor options.
@@ -91,11 +117,15 @@ pub struct EngineOptions {
     pub cache_entries: Option<u32>,
 }
 
-/// Layout options.
+/// Layout and render options.
 #[napi(object)]
 pub struct LayoutOptions {
     /// Display style at the root formula.
     pub display: Option<bool>,
+    /// Input format. Defaults to TeX for rendering and auto-detection for parsing.
+    pub format: Option<String>,
+    /// Optional default color as a CSS hex string for rendering.
+    pub color: Option<String>,
 }
 
 /// Scene metrics in em.
@@ -209,14 +239,18 @@ impl MathwrightEngine {
         format: Option<String>,
         opts: Option<LayoutOptions>,
     ) -> Result<serde_json::Value> {
-        let format = parse_format(format)?;
+        let request = request_options(opts, InputFormat::Auto)?;
+        let format = match format {
+            Some(_) => parse_format(format)?,
+            None => request.format,
+        };
         let engine = lock_engine(&self.engine)?;
         let parsed = engine
             .parse_input_text(
                 &input,
                 format,
                 mathwright_core::ParseOptions {
-                    display: core_options(opts).display,
+                    display: request.layout.display,
                 },
             )
             .map_err(|error| napi_error(&error))?;
@@ -231,10 +265,14 @@ impl MathwrightEngine {
         format: Option<String>,
         opts: Option<LayoutOptions>,
     ) -> Result<serde_json::Value> {
-        let format = parse_format(format)?;
+        let request = request_options(opts, InputFormat::Auto)?;
+        let format = match format {
+            Some(_) => parse_format(format)?,
+            None => request.format,
+        };
         let engine = lock_engine(&self.engine)?;
         let inspection = engine
-            .inspect_with_format(&input, format, core_options(opts))
+            .inspect_with_format(&input, format, request.layout)
             .map_err(|error| napi_error(&error))?;
         to_json_value(&inspection)
     }
@@ -247,10 +285,14 @@ impl MathwrightEngine {
         format: Option<String>,
         opts: Option<LayoutOptions>,
     ) -> Result<serde_json::Value> {
-        let format = parse_format(format)?;
+        let request = request_options(opts, InputFormat::Auto)?;
+        let format = match format {
+            Some(_) => parse_format(format)?,
+            None => request.format,
+        };
         let engine = lock_engine(&self.engine)?;
         let measurements = engine
-            .measure_with_format(&input, format, core_options(opts))
+            .measure_with_format(&input, format, request.layout)
             .map_err(|error| napi_error(&error))?;
         to_json_value(&measurements)
     }
@@ -264,12 +306,13 @@ impl MathwrightEngine {
         to_json_value(&report)
     }
 
-    /// Lays out TeX and returns Scene metrics in em.
+    /// Lays out any input format and returns Scene metrics in em.
     #[napi]
-    pub fn layout(&self, tex: String, opts: Option<LayoutOptions>) -> Result<SceneInfo> {
+    pub fn layout(&self, input: String, opts: Option<LayoutOptions>) -> Result<SceneInfo> {
+        let request = request_options(opts, InputFormat::Tex)?;
         let engine = lock_engine(&self.engine)?;
         let output = engine
-            .layout(&tex, core_options(opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         Ok(SceneInfo {
             width: output.scene.width,
@@ -278,36 +321,38 @@ impl MathwrightEngine {
         })
     }
 
-    /// Lays out TeX and returns canvas draw commands as JSON.
+    /// Lays out any input format and returns canvas draw commands as JSON.
     #[napi]
     pub fn scene_to_commands(
         &self,
-        tex: String,
+        input: String,
         opts: Option<LayoutOptions>,
         px_per_em: f64,
     ) -> Result<serde_json::Value> {
-        let render_opts = render_options(px_per_em)?;
+        let request = request_options(opts, InputFormat::Tex)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let engine = lock_engine(&self.engine)?;
         let output = engine
-            .layout(&tex, core_options(opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         let commands = scene_to_commands(&output.scene, engine.fonts(), &render_opts)
             .map_err(|error| napi_error(&error))?;
         to_json_value(&commands)
     }
 
-    /// Lays out TeX and renders a self-contained SVG string.
+    /// Lays out any input format and renders a self-contained SVG string.
     #[napi]
     pub fn render_svg(
         &self,
-        tex: String,
+        input: String,
         opts: Option<LayoutOptions>,
         px_per_em: f64,
     ) -> Result<String> {
-        let render_opts = render_options(px_per_em)?;
+        let request = request_options(opts, InputFormat::Tex)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let engine = lock_engine(&self.engine)?;
         let output = engine
-            .layout(&tex, core_options(opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         mathwright_render::render_scene(
             &output.scene,
@@ -318,31 +363,39 @@ impl MathwrightEngine {
         .map_err(|error| napi_error(&error))
     }
 
-    /// Lays out TeX and renders MathML Core for accessibility.
+    /// Parses any input format and returns a MathML Core element for accessibility.
     #[napi(js_name = "renderMathMl")]
-    pub fn render_mathml(&self, tex: String, opts: Option<LayoutOptions>) -> Result<String> {
+    pub fn render_mathml(&self, input: String, opts: Option<LayoutOptions>) -> Result<String> {
+        let request = request_options(opts, InputFormat::Tex)?;
         let engine = lock_engine(&self.engine)?;
-        let display = core_options(opts).display;
-        let document = engine
-            .parse(&tex, CoreLayoutOptions { display })
+        let parsed = engine
+            .parse_input_text(
+                &input,
+                request.format,
+                mathwright_core::ParseOptions {
+                    display: request.layout.display,
+                },
+            )
             .map_err(|error| napi_error(&error))?;
         Ok(mathwright_core::to_math_ml_document_with_display(
-            &document, display,
+            &parsed.document,
+            request.layout.display,
         ))
     }
 
-    /// Lays out TeX and renders straight RGBA pixels.
+    /// Lays out any input format and renders straight RGBA pixels.
     #[napi]
     pub fn render_rgba(
         &self,
-        tex: String,
+        input: String,
         opts: Option<LayoutOptions>,
         px_per_em: f64,
     ) -> Result<RgbaResult> {
-        let render_opts = render_options(px_per_em)?;
+        let request = request_options(opts, InputFormat::Tex)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let engine = lock_engine(&self.engine)?;
         let output = engine
-            .layout(&tex, core_options(opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         let image = mathwright_render::render_scene(
             &output.scene,
@@ -358,24 +411,25 @@ impl MathwrightEngine {
         })
     }
 
-    /// Lays out TeX and returns a complete vector PDF document.
+    /// Lays out any input format and returns a complete vector PDF document.
     #[napi]
     pub fn render_pdf(
         &self,
-        tex: String,
+        input: String,
         opts: Option<LayoutOptions>,
         pt_per_em: f64,
     ) -> Result<Buffer> {
         if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
             return Err(invalid_argument("ptPerEm must be finite and positive"));
         }
+        let request = request_options(opts, InputFormat::Tex)?;
         let engine = lock_engine(&self.engine)?;
         let output = engine
-            .layout(&tex, core_options(opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         let pdf_options = mathwright_pdf::PdfOptions {
             pt_per_em,
-            default_color: Color::BLACK,
+            default_color: request.default_color.unwrap_or(Color::BLACK),
             ..mathwright_pdf::PdfOptions::default()
         };
         let bytes = mathwright_pdf::render_pdf(&output.scene, engine.fonts(), &pdf_options)

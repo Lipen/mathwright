@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
-    Engine, InputFormat, LayoutOptions, MathwrightError, ParseOptions, parse_input_format,
+    Engine, InputFormat, LayoutOptions, Limits, MathwrightError, ParseOptions, parse_input_format,
     to_math_ml_document_with_display,
 };
 use mathwright_pdf::PdfOptions;
@@ -27,6 +27,12 @@ struct LayoutOpts {
     display: bool,
     format: Option<String>,
     color: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct EngineOpts {
+    cache_entries: Option<u32>,
 }
 
 struct RequestOptions {
@@ -103,19 +109,29 @@ fn parse_format(format: &str) -> Result<mathwright_core::InputFormat, JsValue> {
     parse_input_format(format).map_err(|message| invalid_argument(&message))
 }
 
-fn parse_request_options(opts: JsValue) -> Result<RequestOptions, JsValue> {
-    if opts.is_undefined() || opts.is_null() {
+fn parse_format_opt(format: Option<String>, fallback: InputFormat) -> Result<InputFormat, JsValue> {
+    match format {
+        Some(text) => parse_format(&text),
+        None => Ok(fallback),
+    }
+}
+
+fn parse_request_options(
+    opts: Option<JsValue>,
+    default_format: InputFormat,
+) -> Result<RequestOptions, JsValue> {
+    let Some(opts) = opts.filter(|value| !value.is_undefined() && !value.is_null()) else {
         return Ok(RequestOptions {
             layout: LayoutOptions::default(),
-            format: InputFormat::Tex,
+            format: default_format,
             default_color: None,
         });
-    }
+    };
     let parsed: LayoutOpts = serde_wasm_bindgen::from_value(opts)
         .map_err(|error| invalid_argument(&error.to_string()))?;
     let format = match parsed.format.as_deref() {
         Some(format) => parse_format(format)?,
-        None => InputFormat::Tex,
+        None => default_format,
     };
     let default_color = match parsed.color.as_deref() {
         Some(text) => Some(
@@ -162,12 +178,21 @@ pub struct MathwrightEngine {
 
 #[wasm_bindgen]
 impl MathwrightEngine {
-    /// Creates an empty engine with default limits.
+    /// Creates an engine with optional cache limits.
     #[wasm_bindgen(constructor)]
-    pub fn new() -> MathwrightEngine {
-        MathwrightEngine {
-            engine: Engine::new(),
+    pub fn new(opts: Option<JsValue>) -> Result<MathwrightEngine, JsValue> {
+        let mut engine = Engine::new();
+        if let Some(opts) = opts.filter(|value| !value.is_undefined() && !value.is_null()) {
+            let parsed: EngineOpts = serde_wasm_bindgen::from_value(opts)
+                .map_err(|error| invalid_argument(&error.to_string()))?;
+            if let Some(cache_entries) = parsed.cache_entries {
+                engine.set_limits(Limits {
+                    max_cache_entries: u64::from(cache_entries),
+                    ..Limits::default()
+                });
+            }
         }
+        Ok(MathwrightEngine { engine })
     }
 
     /// Registers an OpenType math font and returns its font id.
@@ -204,6 +229,7 @@ impl MathwrightEngine {
     }
 
     /// Returns machine-readable host capabilities.
+    #[wasm_bindgen(unchecked_return_type = "Capabilities")]
     pub fn capabilities(&self) -> Result<JsValue, JsValue> {
         let mut capabilities = self
             .engine
@@ -224,9 +250,15 @@ impl MathwrightEngine {
     }
 
     /// Parses any supported input format into canonical Math IR and diagnostics.
-    pub fn parse(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let request = parse_request_options(opts)?;
-        let format = parse_format(format)?;
+    #[wasm_bindgen(unchecked_return_type = "ParseResult")]
+    pub fn parse(
+        &self,
+        input: &str,
+        format: Option<String>,
+        opts: Option<JsValue>,
+    ) -> Result<JsValue, JsValue> {
+        let request = parse_request_options(opts, InputFormat::Auto)?;
+        let format = parse_format_opt(format, request.format)?;
         let parsed = self
             .engine
             .parse_input_text(
@@ -241,9 +273,15 @@ impl MathwrightEngine {
     }
 
     /// Returns IR, virtual model, font metrics, diagnostics and losses without rendering.
-    pub fn inspect(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let request = parse_request_options(opts)?;
-        let format = parse_format(format)?;
+    #[wasm_bindgen(unchecked_return_type = "Inspection")]
+    pub fn inspect(
+        &self,
+        input: &str,
+        format: Option<String>,
+        opts: Option<JsValue>,
+    ) -> Result<JsValue, JsValue> {
+        let request = parse_request_options(opts, InputFormat::Auto)?;
+        let format = parse_format_opt(format, request.format)?;
         let inspection = self
             .engine
             .inspect_with_format(input, format, request.layout)
@@ -252,9 +290,15 @@ impl MathwrightEngine {
     }
 
     /// Returns inline measurements without rendering.
-    pub fn measure(&self, input: &str, format: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let request = parse_request_options(opts)?;
-        let format = parse_format(format)?;
+    #[wasm_bindgen(unchecked_return_type = "Measurements")]
+    pub fn measure(
+        &self,
+        input: &str,
+        format: Option<String>,
+        opts: Option<JsValue>,
+    ) -> Result<JsValue, JsValue> {
+        let request = parse_request_options(opts, InputFormat::Auto)?;
+        let format = parse_format_opt(format, request.format)?;
         let measurements = self
             .engine
             .measure_with_format(input, format, request.layout)
@@ -263,15 +307,17 @@ impl MathwrightEngine {
     }
 
     /// Validates input and returns a structured report without layout or rendering.
-    pub fn validate(&self, input: &str, format: &str) -> Result<JsValue, JsValue> {
-        let format = parse_format(format)?;
+    #[wasm_bindgen(unchecked_return_type = "ValidationReport")]
+    pub fn validate(&self, input: &str, format: Option<String>) -> Result<JsValue, JsValue> {
+        let format = parse_format_opt(format, InputFormat::Auto)?;
         let report = self.engine.validate_input(input.as_bytes(), format);
         to_js_value(&report)
     }
 
     /// Lays out any input format and returns Scene metrics in em.
-    pub fn layout(&self, input: &str, opts: JsValue) -> Result<JsValue, JsValue> {
-        let request = parse_request_options(opts)?;
+    #[wasm_bindgen(unchecked_return_type = "SceneInfo")]
+    pub fn layout(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
+        let request = parse_request_options(opts, InputFormat::Tex)?;
         let output = self
             .engine
             .layout_with_format(input, request.format, request.layout)
@@ -286,14 +332,14 @@ impl MathwrightEngine {
     /// Lays out any input format and returns canvas draw commands in pixels.
     ///
     /// The optional `color` field in `opts` overrides the default color for items without an explicit color.
-    #[wasm_bindgen(js_name = sceneToCommands)]
+    #[wasm_bindgen(js_name = sceneToCommands, unchecked_return_type = "DrawCommands")]
     pub fn scene_to_commands(
         &self,
         input: &str,
-        opts: JsValue,
+        opts: Option<JsValue>,
         px_per_em: f64,
     ) -> Result<JsValue, JsValue> {
-        let request = parse_request_options(opts)?;
+        let request = parse_request_options(opts, InputFormat::Tex)?;
         let render_opts = render_options(px_per_em, request.default_color)?;
         let output = self
             .engine
@@ -306,8 +352,8 @@ impl MathwrightEngine {
 
     /// Parses any input format and returns a MathML Core element for accessibility.
     #[wasm_bindgen(js_name = renderMathMl)]
-    pub fn render_mathml(&self, input: &str, opts: JsValue) -> Result<String, JsValue> {
-        let request = parse_request_options(opts)?;
+    pub fn render_mathml(&self, input: &str, opts: Option<JsValue>) -> Result<String, JsValue> {
+        let request = parse_request_options(opts, InputFormat::Tex)?;
         let parsed = self
             .engine
             .parse_input_text(
@@ -329,10 +375,10 @@ impl MathwrightEngine {
     pub fn render_pdf(
         &self,
         input: &str,
-        opts: JsValue,
+        opts: Option<JsValue>,
         pt_per_em: f64,
     ) -> Result<Vec<u8>, JsValue> {
-        let request = parse_request_options(opts)?;
+        let request = parse_request_options(opts, InputFormat::Tex)?;
         if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
             return Err(invalid_argument("ptPerEm must be finite and positive"));
         }
@@ -354,10 +400,10 @@ impl MathwrightEngine {
     pub fn render_svg(
         &self,
         input: &str,
-        opts: JsValue,
+        opts: Option<JsValue>,
         px_per_em: f64,
     ) -> Result<String, JsValue> {
-        let request = parse_request_options(opts)?;
+        let request = parse_request_options(opts, InputFormat::Tex)?;
         let render_opts = render_options(px_per_em, request.default_color)?;
         let output = self
             .engine
@@ -372,15 +418,21 @@ impl MathwrightEngine {
         .map_err(|error| throw_error(&error))
     }
 
+    /// Clears the layout cache.
+    #[wasm_bindgen(js_name = clearCache)]
+    pub fn clear_cache(&self) {
+        self.engine.clear_cache();
+    }
+
     /// Lays out any input format and renders straight RGBA pixels into an object with an `ArrayBuffer`.
-    #[wasm_bindgen(js_name = renderRgba)]
+    #[wasm_bindgen(js_name = renderRgba, unchecked_return_type = "RgbaResult")]
     pub fn render_rgba(
         &self,
         input: &str,
-        opts: JsValue,
+        opts: Option<JsValue>,
         px_per_em: f64,
     ) -> Result<JsValue, JsValue> {
-        let request = parse_request_options(opts)?;
+        let request = parse_request_options(opts, InputFormat::Tex)?;
         let render_opts = render_options(px_per_em, request.default_color)?;
         let output = self
             .engine
@@ -412,9 +464,196 @@ impl MathwrightEngine {
 
 impl Default for MathwrightEngine {
     fn default() -> Self {
-        Self::new()
+        MathwrightEngine {
+            engine: Engine::new(),
+        }
     }
 }
+
+/// TypeScript result interfaces appended to the generated declaration file.
+#[wasm_bindgen(typescript_custom_section)]
+const TS_TYPES: &'static str = r#"
+export type InputFormat =
+  | "tex"
+  | "typst-math"
+  | "unicodemath"
+  | "mathml"
+  | "omml"
+  | "ast-json"
+  | "auto";
+
+export interface EngineOptions {
+  /** Maximum layout cache entries. */
+  cacheEntries?: number;
+}
+
+export interface LayoutOptions {
+  /** Display style at the root formula. */
+  display?: boolean;
+  /** Input format; defaults to tex for rendering and auto for parsing. */
+  format?: InputFormat;
+  /** Default color as a CSS hex string for rendering. */
+  color?: string;
+}
+
+export interface SceneInfo {
+  width: number;
+  ascent: number;
+  descent: number;
+}
+
+export interface RgbaResult {
+  width: number;
+  height: number;
+  data: ArrayBuffer;
+}
+
+export interface DrawCommand {
+  d: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+}
+
+export interface DrawCommands {
+  width: number;
+  height: number;
+  items: DrawCommand[];
+}
+
+export interface SourceSpan {
+  start: number;
+  end: number;
+}
+
+export interface Diagnostic {
+  code: string;
+  stage: string;
+  severity: "warning" | "info" | "error";
+  message: string;
+  span: SourceSpan | null;
+  input_format: string | null;
+  details: unknown;
+}
+
+export interface Loss {
+  kind: string;
+  code: string;
+  message: string;
+  span: SourceSpan | null;
+  path: string | null;
+}
+
+export interface SourceMapEntry {
+  node_id: number;
+  span: SourceSpan;
+  input_format: string | null;
+}
+
+export interface MathIrNode {
+  id: number;
+  kind: { type: string } & Record<string, unknown>;
+  presentation?: Record<string, unknown>;
+  extensions?: Record<string, unknown>;
+}
+
+export interface MathIrDocument {
+  schema_version: string;
+  expression: MathIrNode;
+  source_map: SourceMapEntry[];
+  diagnostics: Diagnostic[];
+  metadata: Record<string, unknown>;
+  extensions: Record<string, unknown>;
+}
+
+export interface ParseResult {
+  format: string;
+  document: MathIrDocument;
+  diagnostics: Diagnostic[];
+  source_map: SourceMapEntry[];
+  losses: Loss[];
+}
+
+export interface Inspection {
+  document: MathIrDocument;
+  model: Record<string, unknown>;
+  font_metrics: Record<string, unknown>;
+  diagnostics: Diagnostic[];
+  losses: Loss[];
+}
+
+export interface Measurements {
+  units: string;
+  width: number;
+  ascent: number;
+  descent: number;
+  height: number;
+  baseline: number;
+  ink_bounds: Record<string, unknown> | null;
+  layout_version: number;
+  layout_fingerprint: string;
+}
+
+export interface ValidationReport {
+  valid: boolean;
+  format: string | null;
+  diagnostics: Diagnostic[];
+}
+
+export interface SchemaVersions {
+  math_ir: string;
+  model: string;
+  font_metrics: string;
+  tex: string;
+  ast_json: string;
+  mathml: string;
+  unicode_math: string;
+  typst_math: string;
+  omml: string;
+  scene_internal: number;
+  layout: number;
+  diagnostic: string;
+  measurements: string;
+}
+
+export interface InputCapability {
+  format: string;
+  versions: string[];
+  supported: string[];
+  unsupported: string[];
+  unknown_attribute_policy: string;
+  loss_codes: string[];
+}
+
+export interface CapabilityDeviation {
+  platform: string;
+  capability: string;
+  reason: string;
+  impact: string;
+}
+
+export interface Capabilities {
+  schema_version: string;
+  host: string;
+  engine_version: string;
+  schemas: SchemaVersions;
+  inputs: InputCapability[];
+  outputs: string[];
+  operations: string[];
+  features: string[];
+  limits: Record<string, number>;
+  thread_model: Record<string, unknown>;
+  deterministic: boolean;
+  deviations: CapabilityDeviation[];
+}
+
+export interface MathwrightError extends Error {
+  name: "MathwrightError";
+  code: number;
+  kind: string;
+  offset?: number;
+}
+"#;
 
 /// Returns the adapter version string.
 #[wasm_bindgen(js_name = version)]

@@ -92,9 +92,9 @@ void run(const char* font_path) {
     require(engine.validate_json("tex", "\\frac{").find("\"valid\":false") != std::string::npos,
             "validate invalid");
 
-    mw_limits_t limits = engine.limits();
+    mathwright::Limits limits = engine.limits();
     require(limits.max_input_bytes > 4, "default input limit");
-    mw_limits_t tight = limits;
+    mathwright::Limits tight = limits;
     tight.max_input_bytes = 3;
     engine.set_limits(tight);
     bool limit_thrown = false;

@@ -66,14 +66,14 @@ import java.nio.file.Path;
 import org.mathwright.*;
 
 try (MathwrightEngine engine = new MathwrightEngine()) {
-    byte[] font = Files.readAllBytes(Path.of("fonts/latinmodern-math.otf"));
-    int fontId = engine.registerFont("latinmodern", font);
+    int fontId = engine.registerFont("latinmodern", Path.of("fonts/latinmodern-math.otf"));
     engine.setDefaultMathFont(fontId);
     String svg = engine.renderSvg(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             new SvgOptions(32.0, 0x000000FF));
-    System.out.println(svg);
+    String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
+    System.out.println(svg + parsed);
 }
 ```
 
@@ -102,6 +102,8 @@ fun main() {
 ```
 
 Java 24 and newer may require `--enable-native-access=ALL-UNNAMED` to suppress restricted native-access warnings.
+`parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`.
+`registerFont(name, Path)` reads font files directly, while `registerFont(name, byte[])` keeps the in-memory path.
 The public API follows the C ABI error codes, limits and capabilities and does not claim PDF or PNG output in this first slice.
 
 See the [JVM host guide](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) for API details, limits and loading rules.

@@ -48,6 +48,11 @@ check(
   defaultCommands.items.some((item) => item.fill === '#000000'),
   'canvas default color',
 );
+const strokeCommands = engine.sceneToCommands('\\cancel{x}', { color: '#00ff00' }, 24);
+const stroke = strokeCommands.items.find((item) => item.stroke);
+check(stroke && stroke.stroke === '#00ff00', 'canvas color option');
+check(typeof stroke.strokeWidth === 'number' && !('stroke_width' in stroke), 'camelCase strokeWidth');
+engine.clearCache();
 const colored = engine.sceneToCommands('x^2', { color: '#ff0000' }, 24);
 check(
   colored.items.some((item) => item.fill === '#ff0000'),

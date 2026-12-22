@@ -86,7 +86,6 @@ Kotlin это основной путь интеграции в Android и вы�
 import android.app.Activity
 import android.graphics.Bitmap
 import android.widget.ImageView
-import org.mathwright.android.BitmapHelper
 import org.mathwright.android.FontLoader
 import org.mathwright.android.LayoutOptions
 import org.mathwright.android.MathwrightEngine
@@ -97,12 +96,11 @@ fun renderFormula(activity: Activity, imageView: ImageView) {
     MathwrightEngine().use { engine ->
         val fontId = engine.registerFont("latinmodern", font)
         engine.setDefaultMathFont(fontId)
-        val image = engine.renderRgba(
+        val bitmap: Bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             RenderOptions(32.0, 0x000000FF),
         )
-        val bitmap: Bitmap = BitmapHelper.toBitmap(image)
         imageView.setImageBitmap(bitmap)
     }
 }
@@ -123,24 +121,23 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             new RenderOptions(32.0, 0x000000FF));
-    RgbaImage image = engine.renderRgba(
+    Bitmap bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
             new RenderOptions(32.0, 0x000000FF));
-    Bitmap bitmap = BitmapHelper.toBitmap(image);
     String commands = engine.sceneToCommands("\\frac{a+b}{c}");
 
-    String parsed = engine.parse("tex", "\\frac{a+b}{c}");
-    String validated = engine.validate("tex", "\\frac{a+b}{c}");
-    String inspected = engine.inspect("tex", "\\frac{a+b}{c}", true);
-    String measured = engine.measure("tex", "\\frac{a+b}{c}", true);
+    String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
+    String validated = engine.validate("\\frac{a+b}{c}", InputFormat.AUTO);
+    String inspected = engine.inspect("\\frac{a+b}{c}", InputFormat.TEX, true);
+    String measured = engine.measure("\\frac{a+b}{c}", InputFormat.TEX, true);
     Capabilities capabilities = engine.capabilities();
 }
 ```
 
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
 Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
-Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` или `auto`.
+Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают вход первым аргументом и значение перечисления `InputFormat` по умолчанию `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
 К публичным типам также относятся `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
 
 ## Шрифты и конвертация Bitmap

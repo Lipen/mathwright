@@ -122,11 +122,11 @@ final class MathwrightTests: XCTestCase {
         XCTAssertFalse(version.isEmpty)
         XCTAssertEqual(MathwrightEngine.packageVersion, version)
         let capabilities = try engine.capabilities()
-        XCTAssertTrue(capabilities.contains("\"schema_version\":\"capabilities/1\""))
-        XCTAssertTrue(capabilities.contains("\"host\":\"c-abi\""))
-        XCTAssertTrue(capabilities.contains("\"limits\""))
-        XCTAssertTrue(capabilities.contains("\"outputs\""))
-        XCTAssertTrue(capabilities.contains("\"serialized_access\":true"))
+        XCTAssertEqual(capabilities.schemaVersion, "capabilities/1")
+        XCTAssertEqual(capabilities.host, "c-abi")
+        XCTAssertFalse(capabilities.outputs.isEmpty)
+        XCTAssertTrue(capabilities.threadModel.serializedAccess)
+        XCTAssertEqual(capabilities.limits.maxInputBytes, 4096)
 
         let configured = try MathwrightEngine(options: EngineOptions(maxCacheEntries: 17))
         defer { configured.close() }
@@ -185,19 +185,25 @@ final class MathwrightTests: XCTestCase {
         let engine = try makeEngine(font: font)
         defer { engine.close() }
         let parsed = try engine.parse("\\frac{a+b}{c}", format: "tex")
-        XCTAssertTrue(parsed.contains("\"format\":\"tex\""))
+        XCTAssertEqual(parsed.format, "tex")
+        XCTAssertEqual(parsed.document.schemaVersion, "math-ir/1")
         let auto = try engine.parse(Data("\\frac{a+b}{c}".utf8))
-        XCTAssertFalse(auto.isEmpty)
+        XCTAssertEqual(auto.format, "tex")
         let typst = try engine.parse("(a+b)/c", format: "typst-math")
-        XCTAssertTrue(typst.contains("\"format\":\"typst-math\""))
+        XCTAssertEqual(typst.format, "typst-math")
         let inspected = try engine.inspect("x^2", format: "tex", display: true)
-        XCTAssertTrue(inspected.contains("\"font_metrics\""))
+        guard case .object = inspected.fontMetrics else {
+            XCTFail("font metrics should decode as a JSON object")
+            return
+        }
         let measured = try engine.measure("x^2", format: "tex", display: true)
-        XCTAssertTrue(measured.contains("\"width\""))
+        XCTAssertEqual(measured.units, "em")
+        XCTAssertGreaterThan(measured.width, 0.0)
         let valid = try engine.validate("x+1", format: "tex")
-        XCTAssertTrue(valid.contains("\"valid\":true"))
+        XCTAssertTrue(valid.valid)
         let invalid = try engine.validate("\\frac{", format: "tex")
-        XCTAssertTrue(invalid.contains("\"valid\":false"))
+        XCTAssertFalse(invalid.valid)
+        XCTAssertEqual(invalid.diagnostics.count, 1)
     }
 
     func testRenderSvgRgbaAndCanvasCommands() throws {
@@ -239,7 +245,8 @@ final class MathwrightTests: XCTestCase {
             layout: .displayStyle,
             options: RenderOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
         )
-        XCTAssertTrue(commands.contains("\"items\""))
+        XCTAssertGreaterThanOrEqual(commands.items.count, 3)
+        XCTAssertGreaterThan(commands.width, 1.0)
     }
 
     func testLimitsCacheAndErrors() throws {

@@ -27,7 +27,7 @@ engine.setDefaultMathFont(fontId);
 
 const svg = engine.renderSvg(
   "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
-  { display: true },
+  { display: true, format: "tex", color: "#111827" },
   32,
 );
 console.log(svg);
@@ -44,6 +44,8 @@ node test/smoke.cjs ./mathwright.linux-x64-gnu.node ../../fonts/latinmodern-math
 
 The generated `binding.cjs` loads a local build first and then the matching `@mathwright/core-<platform>` package.
 The adapter exposes layout, SVG, MathML, PDF, RGBA, Canvas commands, parsing, inspection, measurement, validation and capabilities.
+`index.d.ts` declares typed options and result interfaces for capabilities, diagnostics, Math IR, measurements, validation and draw commands.
+Render options accept `display`, `format` and a CSS hex `color`; `parse`, `inspect`, `measure` and `validate` default to auto-detection while rendering defaults to TeX.
 Errors use the same numeric codes as every other Mathwright host and carry `MW:<code>:<message>`.
 
 See [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/) for the capability matrix and conformance rules.

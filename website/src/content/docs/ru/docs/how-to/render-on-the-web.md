@@ -184,8 +184,11 @@ const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
 
 ## Инспекция, измерение и проверка без рендеринга
 
-Класс `MathwrightEngine` предоставляет методы `capabilities()`, `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` и `validate(input, format)`.
-Эти методы возвращают совместимые с JSON объекты без рендеринга и используют те же лимиты и коды ошибок, что и остальные хосты. `validate` возвращает `{ valid, format, diagnostics }` и не выбрасывает исключение при некорректном входе.
+Класс `MathwrightEngine` предоставляет методы `capabilities()`, `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` и `validate(input, format?)`.
+Эти методы возвращают типизированные объекты без рендеринга и используют те же лимиты и коды ошибок, что и остальные хосты. `validate` возвращает `{ valid, format, diagnostics }` и не выбрасывает исключение при некорректном входе.
+`new MathwrightEngine({ cacheEntries })` настраивает кэш вёрстки, а `clearCache()` его очищает.
+Сгенерированный файл деклараций включает интерфейсы возможностей, диагностики, потерь, Math IR, измерений, валидации и команд отрисовки.
+Node.js использует те же типизированные объекты результатов и принимает `format` и `color` в опциях отрисовки.
 Сборку того же WASM-пакета для Node.js проверяет `node-smoke.cjs` в CI.
 
 ## Попробуйте Playground

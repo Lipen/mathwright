@@ -1,9 +1,12 @@
 package org.mathwright;
 
+import java.io.IOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Objects;
 
 /** Owned Mathwright engine over the native C ABI. */
@@ -52,6 +55,12 @@ public final class MathwrightEngine implements AutoCloseable {
         return binding.versionString();
     }
 
+    /** Registers an OpenType math font loaded from a file path. */
+    public synchronized int registerFont(String name, Path path) throws IOException, MathwrightException {
+        Objects.requireNonNull(path, "path");
+        return registerFont(name, Files.readAllBytes(path));
+    }
+
     /** Returns the capabilities JSON document. */
     public synchronized String capabilities() throws MathwrightException {
         ensureOpen();
@@ -87,30 +96,28 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
-    /** Parses any supported input format into the parsed JSON envelope. */
-    public String parse(String format, byte[] input) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
-        Objects.requireNonNull(input, "input");
-        return parseInternal(format, input);
-    }
-
-    /** Parses input with auto-detected format. */
-    public String parse(byte[] input) throws MathwrightException {
-        Objects.requireNonNull(input, "input");
-        return parseInternal(null, input);
-    }
-
-    /** Parses UTF-8 input with an explicit format. */
-    public String parse(String format, String input) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
-        Objects.requireNonNull(input, "input");
-        return parseInternal(format, input.getBytes(StandardCharsets.UTF_8));
-    }
-
-    /** Parses UTF-8 input with auto-detected format. */
+    /** Parses UTF-8 input in TeX. */
     public String parse(String input) throws MathwrightException {
+        return parse(input, InputFormat.TEX);
+    }
+
+    /** Parses UTF-8 input in an explicit format. */
+    public String parse(String input, InputFormat format) throws MathwrightException {
         Objects.requireNonNull(input, "input");
-        return parseInternal(null, input.getBytes(StandardCharsets.UTF_8));
+        Objects.requireNonNull(format, "format");
+        return parseInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Parses bytes in TeX. */
+    public String parse(byte[] input) throws MathwrightException {
+        return parse(input, InputFormat.TEX);
+    }
+
+    /** Parses bytes in an explicit format. */
+    public String parse(byte[] input, InputFormat format) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(format, "format");
+        return parseInternal(format.wireName(), input);
     }
 
     private synchronized String parseInternal(String format, byte[] input) throws MathwrightException {
@@ -123,30 +130,28 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
-    /** Validates input in an explicit format and returns the validation JSON report. */
-    public String validate(String format, byte[] input) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
-        Objects.requireNonNull(input, "input");
-        return validateInternal(format, input);
-    }
-
-    /** Validates input with auto-detected format. */
-    public String validate(byte[] input) throws MathwrightException {
-        Objects.requireNonNull(input, "input");
-        return validateInternal(null, input);
+    /** Validates UTF-8 input in TeX. */
+    public String validate(String input) throws MathwrightException {
+        return validate(input, InputFormat.TEX);
     }
 
     /** Validates UTF-8 input in an explicit format. */
-    public String validate(String format, String input) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
+    public String validate(String input, InputFormat format) throws MathwrightException {
         Objects.requireNonNull(input, "input");
-        return validateInternal(format, input.getBytes(StandardCharsets.UTF_8));
+        Objects.requireNonNull(format, "format");
+        return validateInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Validates UTF-8 input with auto-detected format. */
-    public String validate(String input) throws MathwrightException {
+    /** Validates bytes in TeX. */
+    public String validate(byte[] input) throws MathwrightException {
+        return validate(input, InputFormat.TEX);
+    }
+
+    /** Validates bytes in an explicit format. */
+    public String validate(byte[] input, InputFormat format) throws MathwrightException {
         Objects.requireNonNull(input, "input");
-        return validateInternal(null, input.getBytes(StandardCharsets.UTF_8));
+        Objects.requireNonNull(format, "format");
+        return validateInternal(format.wireName(), input);
     }
 
     private synchronized String validateInternal(String format, byte[] input) throws MathwrightException {
@@ -159,28 +164,48 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
-    /** Inspects input in an explicit format without rendering. */
-    public String inspect(String format, byte[] input, boolean display) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
-        Objects.requireNonNull(input, "input");
-        return inspectInternal(format, input, display);
+    /** Inspects UTF-8 input in TeX with inline layout. */
+    public String inspect(String input) throws MathwrightException {
+        return inspect(input, InputFormat.TEX, false);
     }
 
-    /** Inspects input in an explicit format with inline layout. */
-    public String inspect(String format, byte[] input) throws MathwrightException {
-        return inspect(format, input, false);
-    }
-
-    /** Inspects UTF-8 input in an explicit format. */
-    public String inspect(String format, String input, boolean display) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
-        Objects.requireNonNull(input, "input");
-        return inspectInternal(format, input.getBytes(StandardCharsets.UTF_8), display);
+    /** Inspects UTF-8 input in TeX with an explicit display flag. */
+    public String inspect(String input, boolean display) throws MathwrightException {
+        return inspect(input, InputFormat.TEX, display);
     }
 
     /** Inspects UTF-8 input in an explicit format with inline layout. */
-    public String inspect(String format, String input) throws MathwrightException {
-        return inspect(format, input, false);
+    public String inspect(String input, InputFormat format) throws MathwrightException {
+        return inspect(input, format, false);
+    }
+
+    /** Inspects UTF-8 input in an explicit format. */
+    public String inspect(String input, InputFormat format, boolean display) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(format, "format");
+        return inspectInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8), display);
+    }
+
+    /** Inspects bytes in TeX with inline layout. */
+    public String inspect(byte[] input) throws MathwrightException {
+        return inspect(input, InputFormat.TEX, false);
+    }
+
+    /** Inspects bytes in TeX with an explicit display flag. */
+    public String inspect(byte[] input, boolean display) throws MathwrightException {
+        return inspect(input, InputFormat.TEX, display);
+    }
+
+    /** Inspects bytes in an explicit format with inline layout. */
+    public String inspect(byte[] input, InputFormat format) throws MathwrightException {
+        return inspect(input, format, false);
+    }
+
+    /** Inspects bytes in an explicit format. */
+    public String inspect(byte[] input, InputFormat format, boolean display) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(format, "format");
+        return inspectInternal(format.wireName(), input, display);
     }
 
     private synchronized String inspectInternal(String format, byte[] input, boolean display) throws MathwrightException {
@@ -193,28 +218,48 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
-    /** Measures input in an explicit format without rendering. */
-    public String measure(String format, byte[] input, boolean display) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
-        Objects.requireNonNull(input, "input");
-        return measureInternal(format, input, display);
+    /** Measures UTF-8 input in TeX with inline layout. */
+    public String measure(String input) throws MathwrightException {
+        return measure(input, InputFormat.TEX, false);
     }
 
-    /** Measures input in an explicit format with inline layout. */
-    public String measure(String format, byte[] input) throws MathwrightException {
-        return measure(format, input, false);
-    }
-
-    /** Measures UTF-8 input in an explicit format. */
-    public String measure(String format, String input, boolean display) throws MathwrightException {
-        Objects.requireNonNull(format, "format");
-        Objects.requireNonNull(input, "input");
-        return measureInternal(format, input.getBytes(StandardCharsets.UTF_8), display);
+    /** Measures UTF-8 input in TeX with an explicit display flag. */
+    public String measure(String input, boolean display) throws MathwrightException {
+        return measure(input, InputFormat.TEX, display);
     }
 
     /** Measures UTF-8 input in an explicit format with inline layout. */
-    public String measure(String format, String input) throws MathwrightException {
-        return measure(format, input, false);
+    public String measure(String input, InputFormat format) throws MathwrightException {
+        return measure(input, format, false);
+    }
+
+    /** Measures UTF-8 input in an explicit format. */
+    public String measure(String input, InputFormat format, boolean display) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(format, "format");
+        return measureInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8), display);
+    }
+
+    /** Measures bytes in TeX with inline layout. */
+    public String measure(byte[] input) throws MathwrightException {
+        return measure(input, InputFormat.TEX, false);
+    }
+
+    /** Measures bytes in TeX with an explicit display flag. */
+    public String measure(byte[] input, boolean display) throws MathwrightException {
+        return measure(input, InputFormat.TEX, display);
+    }
+
+    /** Measures bytes in an explicit format with inline layout. */
+    public String measure(byte[] input, InputFormat format) throws MathwrightException {
+        return measure(input, format, false);
+    }
+
+    /** Measures bytes in an explicit format. */
+    public String measure(byte[] input, InputFormat format, boolean display) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(format, "format");
+        return measureInternal(format.wireName(), input, display);
     }
 
     private synchronized String measureInternal(String format, byte[] input, boolean display) throws MathwrightException {

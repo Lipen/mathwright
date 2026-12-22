@@ -54,10 +54,10 @@ public final class MathwrightEngine: @unchecked Sendable {
         try withOpenHandle { _ in MathwrightEngine.packageVersion }
     }
 
-    /// Returns the capabilities JSON document.
-    public func capabilities() throws -> String {
+    /// Returns the decoded `capabilities/1` document.
+    public func capabilities() throws -> Capabilities {
         try withOpenHandle { handle in
-            try NativeSupport.jsonString { outPtr, outLen in
+            try NativeSupport.decodeJSON(Capabilities.self) { outPtr, outLen in
                 mw_engine_capabilities_json(handle, outPtr, outLen)
             }
         }
@@ -107,18 +107,18 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
-    /// Parses UTF-8 input in an explicit format and returns the parsed JSON envelope.
-    public func parse(_ input: String, format: String = "tex") throws -> String {
+    /// Parses UTF-8 input in an explicit format and returns the decoded parse result.
+    public func parse(_ input: String, format: String = "tex") throws -> ParseResult {
         try parse(Data(input.utf8), format: format)
     }
 
     /// Parses bytes in an explicit format, or auto-detects when `format` is nil.
-    public func parse(_ data: Data, format: String? = nil) throws -> String {
+    public func parse(_ data: Data, format: String? = nil) throws -> ParseResult {
         try NativeSupport.validateInput(data)
         return try withOpenHandle { handle in
             try NativeSupport.withOptionalCString(format) { formatPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.jsonString(format: format, input: data) { outPtr, outLen in
+                    try NativeSupport.decodeJSON(ParseResult.self, format: format, input: data) { outPtr, outLen in
                         mw_engine_parse_json(handle, formatPointer, base, count, outPtr, outLen)
                     }
                 }
@@ -126,18 +126,18 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
-    /// Validates UTF-8 input in an explicit format and returns the validation JSON report.
-    public func validate(_ input: String, format: String = "tex") throws -> String {
+    /// Validates UTF-8 input in an explicit format and returns the decoded validation report.
+    public func validate(_ input: String, format: String = "tex") throws -> ValidationReport {
         try validate(Data(input.utf8), format: format)
     }
 
     /// Validates bytes in an explicit format, or auto-detects when `format` is nil.
-    public func validate(_ data: Data, format: String? = nil) throws -> String {
+    public func validate(_ data: Data, format: String? = nil) throws -> ValidationReport {
         try NativeSupport.validateInput(data)
         return try withOpenHandle { handle in
             try NativeSupport.withOptionalCString(format) { formatPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.jsonString(format: format, input: data) { outPtr, outLen in
+                    try NativeSupport.decodeJSON(ValidationReport.self, format: format, input: data) { outPtr, outLen in
                         mw_engine_validate_json(handle, formatPointer, base, count, outPtr, outLen)
                     }
                 }
@@ -145,19 +145,19 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
-    /// Inspects UTF-8 input without rendering and returns JSON.
-    public func inspect(_ input: String, format: String = "tex", display: Bool = false) throws -> String {
+    /// Inspects UTF-8 input without rendering and returns the decoded inspection result.
+    public func inspect(_ input: String, format: String = "tex", display: Bool = false) throws -> Inspection {
         try inspect(Data(input.utf8), format: format, display: display)
     }
 
-    /// Inspects bytes without rendering and returns JSON.
-    public func inspect(_ data: Data, format: String? = nil, display: Bool = false) throws -> String {
+    /// Inspects bytes without rendering and returns the decoded inspection result.
+    public func inspect(_ data: Data, format: String? = nil, display: Bool = false) throws -> Inspection {
         try NativeSupport.validateInput(data)
         let displayFlag: Int32 = display ? 1 : 0
         return try withOpenHandle { handle in
             try NativeSupport.withOptionalCString(format) { formatPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.jsonString(format: format, input: data) { outPtr, outLen in
+                    try NativeSupport.decodeJSON(Inspection.self, format: format, input: data) { outPtr, outLen in
                         mw_engine_inspect_json(
                             handle,
                             formatPointer,
@@ -173,19 +173,19 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
-    /// Measures UTF-8 input without rendering and returns JSON.
-    public func measure(_ input: String, format: String = "tex", display: Bool = false) throws -> String {
+    /// Measures UTF-8 input without rendering and returns decoded em measurements.
+    public func measure(_ input: String, format: String = "tex", display: Bool = false) throws -> Measurements {
         try measure(Data(input.utf8), format: format, display: display)
     }
 
-    /// Measures bytes without rendering and returns JSON.
-    public func measure(_ data: Data, format: String? = nil, display: Bool = false) throws -> String {
+    /// Measures bytes without rendering and returns decoded em measurements.
+    public func measure(_ data: Data, format: String? = nil, display: Bool = false) throws -> Measurements {
         try NativeSupport.validateInput(data)
         let displayFlag: Int32 = display ? 1 : 0
         return try withOpenHandle { handle in
             try NativeSupport.withOptionalCString(format) { formatPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.jsonString(format: format, input: data) { outPtr, outLen in
+                    try NativeSupport.decodeJSON(Measurements.self, format: format, input: data) { outPtr, outLen in
                         mw_engine_measure_json(
                             handle,
                             formatPointer,
@@ -259,12 +259,12 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
-    /// Lays out and converts TeX to JSON Canvas commands.
+    /// Lays out and converts input to decoded Canvas commands.
     public func sceneToCommands(
         _ tex: String,
         layout: LayoutOptions = LayoutOptions(),
         options: RenderOptions = RenderOptions()
-    ) throws -> String {
+    ) throws -> DrawCommands {
         try NativeSupport.validateRenderOptions(options)
         return try withOpenHandle { handle in
             let scene = try MathwrightEngine.layoutScene(handle: handle, tex: tex, options: layout)
@@ -400,9 +400,9 @@ public final class MathwrightEngine: @unchecked Sendable {
         return try RgbaImage(width: Int(width), height: Int(height), rgba: data)
     }
 
-    static func renderSceneCommands(scene: OpaquePointer, options: RenderOptions) throws -> String {
+    static func renderSceneCommands(scene: OpaquePointer, options: RenderOptions) throws -> DrawCommands {
         var renderOptions = try NativeSupport.renderOptions(options)
-        return try NativeSupport.jsonString { outPtr, outLen in
+        return try NativeSupport.decodeJSON(DrawCommands.self) { outPtr, outLen in
             mw_scene_to_commands(scene, &renderOptions, outPtr, outLen)
         }
     }

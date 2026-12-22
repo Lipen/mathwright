@@ -10,6 +10,7 @@ use crate::{RenderOptions, transform_glyph_outline};
 /// One draw command with an SVG-compatible path string.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub struct DrawCommand {
     /// Path data string (`M`, `L`, `Q`, `C`, `Z` commands).
     pub d: String,
@@ -27,6 +28,7 @@ pub struct DrawCommand {
 /// All draw commands for a rendered scene.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub struct DrawCommands {
     /// Canvas width in pixels.
     pub width: f64,

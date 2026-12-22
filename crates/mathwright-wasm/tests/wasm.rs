@@ -17,32 +17,28 @@ fn property(value: &JsValue, key: &str) -> JsValue {
 
 #[wasm_bindgen_test]
 fn layout_svg_commands_and_rgba_smoke() {
-    let mut engine = MathwrightEngine::new();
+    let mut engine = MathwrightEngine::new(None).unwrap();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
 
-    let info = engine.layout(r"\frac{a+b}{c}", JsValue::UNDEFINED).unwrap();
+    let info = engine.layout(r"\frac{a+b}{c}", None).unwrap();
     let width = property(&info, "width").as_f64().unwrap();
     let ascent = property(&info, "ascent").as_f64().unwrap();
     assert!(width > 1.0, "width = {width}");
     assert!(ascent > 0.5, "ascent = {ascent}");
 
-    let svg = engine
-        .render_svg(r"\frac{a+b}{c}", JsValue::UNDEFINED, 24.0)
-        .unwrap();
+    let svg = engine.render_svg(r"\frac{a+b}{c}", None, 24.0).unwrap();
     assert!(svg.contains("<svg"));
     assert!(svg.contains("<path"));
     assert!(svg.contains("<rect"));
 
     let commands = engine
-        .scene_to_commands(r"\frac{a+b}{c}", JsValue::UNDEFINED, 24.0)
+        .scene_to_commands(r"\frac{a+b}{c}", None, 24.0)
         .unwrap();
     let items = property(&commands, "items");
     assert!(js_sys::Array::from(&items).length() >= 3);
 
-    let rgba = engine
-        .render_rgba(r"\frac{a+b}{c}", JsValue::UNDEFINED, 24.0)
-        .unwrap();
+    let rgba = engine.render_rgba(r"\frac{a+b}{c}", None, 24.0).unwrap();
     let width = property(&rgba, "width").as_f64().unwrap();
     let height = property(&rgba, "height").as_f64().unwrap();
     let data = property(&rgba, "data");
@@ -52,7 +48,7 @@ fn layout_svg_commands_and_rgba_smoke() {
 
 #[wasm_bindgen_test]
 fn errors_throw_mathwright_error_properties() {
-    let mut engine = MathwrightEngine::new();
+    let mut engine = MathwrightEngine::new(None).unwrap();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
     let error = engine
@@ -69,7 +65,7 @@ fn errors_throw_mathwright_error_properties() {
 
 #[wasm_bindgen_test]
 fn capabilities_parse_inspect_measure_validate_smoke() {
-    let mut engine = MathwrightEngine::new();
+    let mut engine = MathwrightEngine::new(None).unwrap();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
 
@@ -89,22 +85,24 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     let outputs = property(&capabilities, "outputs");
     assert!(js_sys::Array::from(&outputs).length() >= 4);
 
-    let parsed = engine.parse("x^2", "tex", JsValue::UNDEFINED).unwrap();
+    let parsed = engine.parse("x^2", Some("tex".to_string()), None).unwrap();
     assert_eq!(property(&parsed, "format").as_string().unwrap(), "tex");
 
     let inspected = engine
-        .inspect(r"\frac{a+b}{c}", "tex", JsValue::UNDEFINED)
+        .inspect(r"\frac{a+b}{c}", Some("tex".to_string()), None)
         .unwrap();
     let model = property(&inspected, "model");
     let blocks = property(&model, "blocks");
     assert!(js_sys::Array::from(&blocks).length() > 0);
 
-    let measured = engine.measure("x^2", "tex", JsValue::UNDEFINED).unwrap();
+    let measured = engine
+        .measure("x^2", Some("tex".to_string()), None)
+        .unwrap();
     assert!(property(&measured, "width").as_f64().unwrap() > 0.0);
 
-    let valid = engine.validate("x+1", "tex").unwrap();
+    let valid = engine.validate("x+1", Some("tex".to_string())).unwrap();
     assert!(property(&valid, "valid").as_bool().unwrap());
-    let invalid = engine.validate(r"\frac{", "tex").unwrap();
+    let invalid = engine.validate(r"\frac{", Some("tex".to_string())).unwrap();
     assert!(!property(&invalid, "valid").as_bool().unwrap());
     let diagnostics = property(&invalid, "diagnostics");
     assert_eq!(js_sys::Array::from(&diagnostics).length(), 1);
@@ -112,7 +110,7 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
 
 #[wasm_bindgen_test]
 fn render_methods_accept_format_option() {
-    let mut engine = MathwrightEngine::new();
+    let mut engine = MathwrightEngine::new(None).unwrap();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
 
@@ -127,17 +125,17 @@ fn render_methods_accept_format_option() {
     assert!(svg.contains("<svg") && svg.contains("<path"));
 
     let unicode_opts = js_sys::JSON::parse(r#"{"display":false,"format":"unicodemath"}"#).unwrap();
-    let info = engine.layout("{a+b}/c", unicode_opts).unwrap();
+    let info = engine.layout("{a+b}/c", Some(unicode_opts)).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
 
     let typst_opts = js_sys::JSON::parse(r#"{"display":false,"format":"typst-math"}"#).unwrap();
-    let info = engine.layout("root(3, x)", typst_opts).unwrap();
+    let info = engine.layout("root(3, x)", Some(typst_opts)).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
 
     let omml_opts = js_sys::JSON::parse(r#"{"display":false,"format":"omml"}"#).unwrap();
     let omml = r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>"#;
-    let info = engine.layout(omml, omml_opts).unwrap();
+    let info = engine.layout(omml, Some(omml_opts)).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
-    let parsed = engine.parse(omml, "omml", JsValue::UNDEFINED).unwrap();
+    let parsed = engine.parse(omml, Some("omml".to_string()), None).unwrap();
     assert_eq!(property(&parsed, "format").as_string().unwrap(), "omml");
 }

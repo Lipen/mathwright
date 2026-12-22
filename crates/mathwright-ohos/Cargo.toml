@@ -21,6 +21,7 @@ mathwright-svg = { workspace = true }
 mathwright-raster = { workspace = true, features = ["png"] }
 napi-ohos = { workspace = true }
 napi-derive-ohos = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

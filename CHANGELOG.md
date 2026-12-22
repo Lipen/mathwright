@@ -17,6 +17,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Refactored every host binding toward native platform APIs: Node.js, WASM and OpenHarmony return typed result objects and accept `{ display, format, color }` render options, with TypeScript declarations for capabilities, diagnostics, Math IR, measurements, validation and draw commands.
+- Refactored the Swift package to decode JSON results into `Capabilities`, `ParseResult`, `Inspection`, `Measurements`, `ValidationReport` and `DrawCommands` values while keeping schema-driven payloads in `JSONValue`.
+- Refactored the JVM and Android hosts to use an `InputFormat` enum, input-first method ordering, typed format selection, `Path` font registration on the JVM and direct `renderBitmap` on Android.
+- Refactored the C++ wrapper with typed `mathwright::Limits` snapshots and one-call `render_svg`, `render_rgba` and `to_commands` helpers.
+- Serialized Canvas draw command stroke widths as `strokeWidth` across all hosts to match the existing JavaScript and documentation contract.
 - Refined the comparison documentation with fair MathJax DOM-adapter wording, corrected JVM, C ABI, WASM and Scene facts, an embedding-surface table, and current Math IR and source-map details.
 - Repositioned public package and site metadata from a TeX-centric tagline to deterministic math typesetting across TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON.
 - Redesigned README EN/RU with custom light and dark hero and pipeline illustrations, a quick-start render preview and Rust SVG example, a rendered formula gallery with inline TeX sources and Playground links, inline Playground showcase, custom pastel SVG host surface badges, product-focused feature cards, an input format table, a compact comparison table, clear scope and documentation sections, and aligned Playground documentation cards with all six input formats.

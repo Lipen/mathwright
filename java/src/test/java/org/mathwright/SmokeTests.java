@@ -166,22 +166,22 @@ public final class SmokeTests {
                 try (MathwrightEngine engine = new MathwrightEngine()) {
                     int fontId = engine.registerFont("lm-math", fontData);
                     engine.setDefaultMathFont(fontId);
-                    String parsed = engine.parse("tex", "\\frac{a+b}{c}");
+                    String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
                     check(parsed.contains("\"format\":\"tex\""), "parse JSON format");
-                    check(!engine.parse("\\frac{a+b}{c}").isEmpty(), "auto parse");
-                    String typst = engine.parse("typst-math", "(a+b)/c");
+                    check(!engine.parse("\\frac{a+b}{c}").isEmpty(), "default TeX parse");
+                    String typst = engine.parse("(a+b)/c", InputFormat.TYPST_MATH);
                     check(typst.contains("\"format\":\"typst-math\""), "typst parse");
                     String omml = engine.parse(
-                            "omml",
-                            "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>");
+                            "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>",
+                            InputFormat.OMML);
                     check(omml.contains("\"format\":\"omml\""), "omml parse");
-                    String inspected = engine.inspect("tex", "x^2", true);
+                    String inspected = engine.inspect("x^2", InputFormat.TEX, true);
                     check(inspected.contains("\"font_metrics\""), "inspect JSON");
-                    String measured = engine.measure("tex", "x^2", true);
+                    String measured = engine.measure("x^2", InputFormat.TEX, true);
                     check(measured.contains("\"width\""), "measure JSON");
-                    String valid = engine.validate("tex", "x+1");
+                    String valid = engine.validate("x+1", InputFormat.TEX);
                     check(valid.contains("\"valid\":true"), "validate valid JSON");
-                    String invalid = engine.validate("tex", "\\frac{");
+                    String invalid = engine.validate("\\frac{", InputFormat.TEX);
                     check(invalid.contains("\"valid\":false"), "validate invalid JSON");
                 }
             }
@@ -236,7 +236,7 @@ public final class SmokeTests {
                         equal(engine.limits().maxInputBytes(), 4L, "updated input limit");
                         expectMathwright(
                                 ErrorCode.RESOURCE_LIMIT,
-                                () -> engine.parse("tex", "x+y+z"),
+                                () -> engine.parse("x+y+z", InputFormat.TEX),
                                 "input limit");
                     } finally {
                         engine.setLimits(original);
@@ -246,7 +246,7 @@ public final class SmokeTests {
                     try {
                         expectMathwright(
                                 ErrorCode.RESOURCE_LIMIT,
-                                () -> engine.parse("tex", "x"),
+                                () -> engine.parse("x", InputFormat.TEX),
                                 "output limit");
                     } finally {
                         engine.setLimits(original);
@@ -278,7 +278,7 @@ public final class SmokeTests {
                             "parse error");
                     MathwrightException invalidUtf8 = expectMathwright(
                             null,
-                            () -> engine.parse("tex", new byte[] {(byte) 0xFF, (byte) 0xFE}),
+                            () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}, InputFormat.TEX),
                             "invalid UTF-8");
                     check(invalidUtf8.code() != ErrorCode.OK, "invalid UTF-8 code");
                     String astCjk = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
@@ -286,7 +286,7 @@ public final class SmokeTests {
                             + "\"variant\":\"normal\",\"role\":\"ordinary\"}}}";
                     expectMathwright(
                             ErrorCode.MISSING_GLYPH,
-                            () -> engine.measure("ast-json", astCjk, false),
+                            () -> engine.measure(astCjk, InputFormat.AST_JSON, false),
                             "missing glyph");
                 }
             }

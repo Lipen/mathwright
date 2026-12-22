@@ -113,6 +113,34 @@ enum NativeSupport {
         return String(decoding: data, as: UTF8.self)
     }
 
+    static func decodeJSON<T: Decodable>(
+        _ type: T.Type,
+        format: String? = nil,
+        input: Data? = nil,
+        _ call: (
+            UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>,
+            UnsafeMutablePointer<Int>
+        ) -> mw_status
+    ) throws -> T {
+        let text = try jsonString(format: format, input: input, call)
+        guard let data = text.data(using: .utf8) else {
+            throw MathwrightError(
+                code: .internalError,
+                message: "native JSON response is not valid UTF-8",
+                format: format
+            )
+        }
+        do {
+            return try JSONDecoder().decode(type, from: data)
+        } catch {
+            throw MathwrightError(
+                code: .internalError,
+                message: "failed to decode native JSON: \(error)",
+                format: format
+            )
+        }
+    }
+
     static func layoutOptions(_ options: LayoutOptions) -> mw_layout_options_t {
         var raw = mw_layout_options_t()
         raw.struct_size = MemoryLayout<mw_layout_options_t>.size

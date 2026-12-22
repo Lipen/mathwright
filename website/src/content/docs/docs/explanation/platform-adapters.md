@@ -135,7 +135,7 @@ The Apple host lives in `apple/` and targets macOS 12+ and iOS 15+ with Swift 5.
 The Swift package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`. `apple/scripts/build-xcframework.sh` builds macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64 slices from `mathwright-ffi` with a reproducible `xcodebuild -create-xcframework` step.
 `MathwrightEngine` and `MathwrightScene` own their native handles and release them in `deinit` and `close()`.
 Native failures map to `MathwrightError` values with shared numeric `ErrorCode` values, `kind`, optional `stage` and `offset`, and native messages.
-`Limits`, `setLimits`, `clearCache` and `capabilities` use the shared C ABI contract.
+`Limits`, `setLimits`, `clearCache` and `capabilities` use the shared C ABI contract, and `parse`, `inspect`, `measure`, `validate` and `sceneToCommands` return typed Swift values.
 The supported CI matrix is macOS x86_64 and arm64 Swift tests plus iOS device and Simulator builds.
 See [Embed on Apple](../../how-to/embed-on-apple/) for API examples, build steps and limitations.
 
@@ -147,7 +147,7 @@ The AAR first wave supports `arm64-v8a` and `x86_64` and contains classes, JNI l
 The build reads the AAR version and ABI version from the workspace `Cargo.toml` and generated C header, and cross-compiles with the pinned Android NDK and the shared `Cargo.lock`.
 Native Android libraries are linked with 16 KB page alignment for Android 15+ devices, and the AAR checker verifies the ELF `PT_LOAD` alignment.
 The API exposes `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` and `BitmapHelper`.
-`RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order. `capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
+`RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order, while `renderBitmap` returns the `Bitmap` directly. The format-neutral methods take an `InputFormat` enum. `capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
 PDF, PNG and MathML output are not part of the C ABI and therefore not claimed by the Android host.
 The nightly CI job builds the AAR, runs host JVM unit tests and checks both ABI libraries.
 The weekly and manual Android emulator workflow runs instrumented smoke on `x86_64` using API 30 `default` images in software TCG mode.
@@ -159,7 +159,7 @@ The Node.js N-API adapter lives in `crates/mathwright-node` and uses `@napi-rs/c
 The published package is `@mathwright/core` with five platform packages under `@mathwright/core-<platform>`.
 The first slice supports `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` and `win32-x64-msvc`.
 The unscoped package `mathwright` is a thin bridge that re-exports every `@mathwright/core` export.
-The package has a manually maintained `index.d.ts` checked against the generated `binding.d.ts` in CI.
+The package has a manually maintained `index.d.ts` with typed result interfaces checked against the generated `binding.d.ts` in CI.
 The loader selects a local build first and then the matching platform package, and it reports an error with the current platform when none is available.
 The adapter is independent from the OpenHarmony N-API crate and must not pull OHOS code.
 The browser package `@mathwright/wasm` is built from `crates/mathwright-wasm` with `--target web` and never falls back to another renderer.

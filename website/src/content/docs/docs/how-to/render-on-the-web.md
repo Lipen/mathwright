@@ -184,8 +184,11 @@ const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
 
 ## Inspect, measure and validate without rendering
 
-The `MathwrightEngine` class exposes `capabilities()`, `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)`.
-These methods return JSON-compatible objects without rendering and use the same limits and error codes as every other host. `validate` returns `{ valid, format, diagnostics }` instead of throwing for invalid input.
+The `MathwrightEngine` class exposes `capabilities()`, `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` and `validate(input, format?)`.
+These methods return typed objects without rendering and use the same limits and error codes as every other host. `validate` returns `{ valid, format, diagnostics }` instead of throwing for invalid input.
+`new MathwrightEngine({ cacheEntries })` configures the layout cache, and `clearCache()` resets it.
+The generated declaration file includes interfaces for capabilities, diagnostics, losses, Math IR, measurements, validation and draw commands.
+Node.js uses the same typed result objects and accepts `format` and `color` in its render options.
 A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 
 ## Try the playground

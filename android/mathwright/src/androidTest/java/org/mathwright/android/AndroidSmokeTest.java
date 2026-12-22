@@ -120,17 +120,17 @@ public final class AndroidSmokeTest {
     public void parseInspectMeasureValidateAndErrors() throws Exception {
         try (MathwrightEngine engine = new MathwrightEngine()) {
             configureFont(engine);
-            assertTrue(engine.parse("tex", "\\frac{a+b}{c}").contains("\"format\":\"tex\""));
+            assertTrue(engine.parse("\\frac{a+b}{c}", InputFormat.TEX).contains("\"format\":\"tex\""));
             assertFalse(engine.parse("\\frac{a+b}{c}").isEmpty());
-            assertTrue(engine.parse("typst-math", "(a+b)/c").contains("\"format\":\"typst-math\""));
-            assertTrue(engine.inspect("tex", "x^2", true).contains("\"font_metrics\""));
-            assertTrue(engine.measure("tex", "x^2", true).contains("\"width\""));
-            assertTrue(engine.validate("tex", "x+1").contains("\"valid\":true"));
-            assertTrue(engine.validate("tex", "\\frac{").contains("\"valid\":false"));
+            assertTrue(engine.parse("(a+b)/c", InputFormat.TYPST_MATH).contains("\"format\":\"typst-math\""));
+            assertTrue(engine.inspect("x^2", InputFormat.TEX, true).contains("\"font_metrics\""));
+            assertTrue(engine.measure("x^2", InputFormat.TEX, true).contains("\"width\""));
+            assertTrue(engine.validate("x+1", InputFormat.TEX).contains("\"valid\":true"));
+            assertTrue(engine.validate("\\frac{", InputFormat.TEX).contains("\"valid\":false"));
 
             MathwrightException invalidUtf8 = expectError(
                     "invalid UTF-8",
-                    () -> engine.parse("tex", new byte[] {(byte) 0xFF, (byte) 0xFE}));
+                    () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}, InputFormat.TEX));
             assertFalse(invalidUtf8.code() == ErrorCode.OK);
             assertTrue(invalidUtf8.status() != 0);
 
@@ -149,7 +149,7 @@ public final class AndroidSmokeTest {
                     + "\"variant\":\"normal\",\"role\":\"ordinary\"}}}";
             MathwrightException missingGlyph = expectError(
                     "missing glyph",
-                    () -> engine.measure("ast-json", astCjk, false));
+                    () -> engine.measure(astCjk, InputFormat.AST_JSON, false));
             assertEquals(ErrorCode.MISSING_GLYPH, missingGlyph.code());
 
             Limits original = engine.limits();
@@ -157,7 +157,7 @@ public final class AndroidSmokeTest {
             try {
                 MathwrightException limit = expectError(
                         "input limit",
-                        () -> engine.parse("tex", "x+y+z"));
+                        () -> engine.parse("x+y+z", InputFormat.TEX));
                 assertEquals(ErrorCode.RESOURCE_LIMIT, limit.code());
             } finally {
                 engine.setLimits(original);

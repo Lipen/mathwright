@@ -71,6 +71,21 @@ check(mathml.includes('<math'), 'mathml render');
 const commands = engine.sceneToCommands('x^2', null, 24);
 check(commands.width > 0 && commands.items.length > 0, 'canvas commands');
 
+const strokeCommands = engine.sceneToCommands('\\cancel{x}', { color: '#00ff00' }, 24);
+const stroke = strokeCommands.items.find((item) => item.stroke);
+check(stroke && stroke.stroke === '#00ff00', 'canvas color option');
+check(typeof stroke.strokeWidth === 'number' && !('stroke_width' in stroke), 'camelCase strokeWidth');
+
+const mathmlSvg = engine.renderSvg(
+  '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
+  { display: true, format: 'mathml' },
+  24,
+);
+check(mathmlSvg.includes('<svg') && mathmlSvg.includes('<path'), 'mathml format render');
+
+const declared = engine.renderMathMl('x^2', { format: 'tex', display: true });
+check(declared.includes('<math'), 'mathml format option');
+
 const rgba = engine.renderRgba('x^2', null, 24);
 check(rgba.width > 0 && rgba.height > 0, 'rgba dimensions');
 check(rgba.data.length === rgba.width * rgba.height * 4, 'rgba data length');

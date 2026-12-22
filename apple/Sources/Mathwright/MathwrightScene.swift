@@ -78,8 +78,8 @@ public final class MathwrightScene: @unchecked Sendable {
         }
     }
 
-    /// Converts the Scene to JSON draw commands for canvas and Path2D hosts.
-    public func sceneToCommands(options: RenderOptions = RenderOptions()) throws -> String {
+    /// Converts the Scene to decoded draw commands for canvas and Path2D hosts.
+    public func sceneToCommands(options: RenderOptions = RenderOptions()) throws -> DrawCommands {
         try withOpenHandle { scene in
             try MathwrightEngine.renderSceneCommands(scene: scene, options: options)
         }

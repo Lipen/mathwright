@@ -102,6 +102,7 @@ let measured = try engine.measure("\\frac{a+b}{c}", format: "tex", display: true
 let validated = try engine.validate("\\frac{a+b}{c}", format: "tex")
 let commands = try engine.sceneToCommands("\\frac{a+b}{c}", layout: .displayStyle)
 let capabilities = try engine.capabilities()
+print(parsed.format, validated.valid, measured.width, commands.items.count, capabilities.host)
 ```
 
 `registerFont` copies font bytes into the native engine, so the source `Data` can be released after the call.
@@ -119,6 +120,8 @@ Shared numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3
 Empty byte inputs, empty font names, non-positive or non-finite `pxPerEm` values and invalid RGBA dimensions are rejected with `invalidArgument` before the native call.
 Native validation remains authoritative for syntax, formats, fonts and resource limits.
 
+`parse`, `inspect`, `measure` and `validate` return decoded Swift structs, and `sceneToCommands` returns `DrawCommands`.
+Schema-driven payloads such as IR expression nodes and model blocks decode into the `JSONValue` enum.
 `engine.limits()` reads the full 16-field `mw_limits_t` snapshot through `mw_engine_get_limits`, and `engine.setLimits(_:)` replaces it through `mw_engine_set_limits` and clears the layout cache.
 Every `Limits` field is a literal limit including zero, unlike `EngineOptions.maxCacheEntries` where zero keeps the default. `engine.clearCache()` calls `mw_engine_clear_cache`. `capabilities()` returns the raw `capabilities/1` JSON document from the `c-abi` host with inputs, outputs, active limits, thread model and deviations.
 

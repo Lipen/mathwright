@@ -135,7 +135,7 @@ Apple-хост живёт в `apple/` и рассчитан на macOS 12+ и iO
 Swift-пакет объединяет бинарную цель XCFramework `CMathwrightFFI` и Swift-цель обёртки `Mathwright`. `apple/scripts/build-xcframework.sh` собирает слайсы macOS arm64 и x86_64, iOS устройства arm64 и iOS Simulator arm64 и x86_64 из `mathwright-ffi` воспроизводимым шагом `xcodebuild -create-xcframework`.
 `MathwrightEngine` и `MathwrightScene` владеют нативными дескрипторами и освобождают их в `deinit` и `close()`.
 Нативные ошибки превращаются в значения `MathwrightError` с общими числовыми `ErrorCode`, `kind`, необязательными `stage` и `offset`, а также нативным сообщением.
-`Limits`, `setLimits`, `clearCache` и `capabilities` используют общий контракт C ABI.
+`Limits`, `setLimits`, `clearCache` и `capabilities` используют общий контракт C ABI, а `parse`, `inspect`, `measure`, `validate` и `sceneToCommands` возвращают типизированные Swift-значения.
 Поддерживаемая матрица CI это Swift-тесты macOS x86_64 и arm64 плюс сборки под iOS устройство и Simulator.
 См. [Встроить на Apple](../../how-to/embed-on-apple/) для примеров API, шагов сборки и ограничений.
 
@@ -159,7 +159,7 @@ API предоставляет `MathwrightEngine`, `MathwrightScene`, `Mathwrigh
 Опубликованный пакет называется `@mathwright/core` и имеет пять платформенных пакетов под `@mathwright/core-<platform>`.
 Первый срез поддерживает `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` и `win32-x64-msvc`.
 Пакет `mathwright` без области видимости это тонкий мост, который реэкспортирует все экспорты `@mathwright/core`.
-У пакета есть вручную поддерживаемый `index.d.ts`, который в CI сверяется со сгенерированным `binding.d.ts`.
+У пакета есть вручную поддерживаемый `index.d.ts` с типизированными интерфейсами результатов, который в CI сверяется со сгенерированным `binding.d.ts`.
 Загрузчик сначала выбирает локальную сборку, затем подходящий платформенный пакет, а если ничего нет, сообщает ошибку с текущей платформой.
 Адаптер не зависит от крейта OpenHarmony N-API и не должен тянуть код OHOS.
 Браузерный пакет `@mathwright/wasm` собирается из `crates/mathwright-wasm` с `--target web` и никогда не откатывается к другому рендереру.

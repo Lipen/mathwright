@@ -10,7 +10,8 @@
 use std::sync::{Arc, Mutex};
 
 use mathwright_core::{
-    Engine, LayoutOptions as CoreLayoutOptions, Limits, MathwrightError, parse_input_format,
+    Engine, InputFormat, LayoutOptions as CoreLayoutOptions, Limits, MathwrightError, ParseOptions,
+    parse_input_format, to_math_ml_document_with_display,
 };
 use mathwright_raster::{RasterBackend, RasterOptions, encode_png};
 use mathwright_render::{RenderOptions, scene_to_commands};
@@ -49,12 +50,17 @@ fn napi_error(error: &MathwrightError) -> Error {
     Error::new(Status::GenericFailure, tagged_message(error))
 }
 
-fn parse_format(format: Option<&str>) -> Result<mathwright_core::InputFormat> {
+fn parse_format(format: Option<&str>) -> Result<InputFormat> {
     match format {
-        None => Ok(mathwright_core::InputFormat::Auto),
+        None => Ok(InputFormat::Auto),
         Some(text) => parse_input_format(text)
             .map_err(|message| Error::new(Status::InvalidArg, format!("MW:1:{message}"))),
     }
+}
+
+fn to_json_value<T: serde::Serialize>(value: &T) -> Result<serde_json::Value> {
+    serde_json::to_value(value)
+        .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
 }
 
 fn lock_engine(engine: &Mutex<Engine>) -> Result<std::sync::MutexGuard<'_, Engine>> {
@@ -63,7 +69,7 @@ fn lock_engine(engine: &Mutex<Engine>) -> Result<std::sync::MutexGuard<'_, Engin
         .map_err(|_| Error::new(Status::GenericFailure, "MW:9:engine lock poisoned"))
 }
 
-fn render_options(px_per_em: f64) -> Result<RenderOptions> {
+fn render_options(px_per_em: f64, default_color: Option<Color>) -> Result<RenderOptions> {
     if !(px_per_em.is_finite() && px_per_em > 0.0) {
         return Err(Error::new(
             Status::InvalidArg,
@@ -72,8 +78,35 @@ fn render_options(px_per_em: f64) -> Result<RenderOptions> {
     }
     Ok(RenderOptions {
         px_per_em,
-        default_color: Color::BLACK,
+        default_color: default_color.unwrap_or(Color::BLACK),
         viewport: None,
+    })
+}
+
+struct RequestOptions {
+    layout: CoreLayoutOptions,
+    format: InputFormat,
+    default_color: Option<Color>,
+}
+
+fn request_options(opts: &LayoutOptions, default_format: InputFormat) -> Result<RequestOptions> {
+    let format = match opts.format.as_deref() {
+        Some(text) => parse_input_format(text)
+            .map_err(|message| Error::new(Status::InvalidArg, format!("MW:1:{message}")))?,
+        None => default_format,
+    };
+    let default_color = match opts.color.as_deref() {
+        Some(text) => Some(Color::parse_hex(text).ok_or_else(|| {
+            Error::new(Status::InvalidArg, format!("MW:1:invalid color {text:?}"))
+        })?),
+        None => None,
+    };
+    Ok(RequestOptions {
+        layout: CoreLayoutOptions {
+            display: opts.display.unwrap_or(false),
+        },
+        format,
+        default_color,
     })
 }
 
@@ -84,11 +117,15 @@ pub struct EngineOptions {
     pub cache_entries: Option<u32>,
 }
 
-/// Layout options passed from ArkTS.
+/// Layout and render options passed from ArkTS.
 #[napi(object)]
 pub struct LayoutOptions {
     /// Display style at the root formula.
     pub display: Option<bool>,
+    /// Input format; defaults to tex for rendering and auto for parsing.
+    pub format: Option<String>,
+    /// Optional default color as a CSS hex string for rendering.
+    pub color: Option<String>,
 }
 
 /// Scene metrics in `em`.
@@ -137,12 +174,6 @@ pub struct RgbaResult {
     pub data: Uint8Array,
 }
 
-fn core_options(opts: &LayoutOptions) -> CoreLayoutOptions {
-    CoreLayoutOptions {
-        display: opts.display.unwrap_or(false),
-    }
-}
-
 fn encode_base64(data: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
@@ -177,12 +208,12 @@ fn encode_base64(data: &[u8]) -> String {
 
 fn render_rgba_inner(
     engine: &Mutex<Engine>,
-    tex: &str,
-    opts: &LayoutOptions,
+    input: &str,
+    request: &RequestOptions,
     px_per_em: f64,
     expected_generation: Option<u32>,
 ) -> Result<(u32, u32, Vec<u8>)> {
-    let render_opts = render_options(px_per_em)?;
+    let render_opts = render_options(px_per_em, request.default_color)?;
     let guard = lock_engine(engine)?;
     if let Some(generation) = expected_generation
         && guard.fonts().version() != generation
@@ -190,7 +221,7 @@ fn render_rgba_inner(
         return Err(Error::new(Status::GenericFailure, "MW:6:cancelled"));
     }
     let output = guard
-        .layout(tex, core_options(opts))
+        .layout_with_format(input, request.format, request.layout)
         .map_err(|error| napi_error(&error))?;
     let image = mathwright_render::render_scene(
         &output.scene,
@@ -205,8 +236,10 @@ fn render_rgba_inner(
 /// Worker task for asynchronous RGBA rendering.
 pub struct RenderRgbaTask {
     engine: Arc<Mutex<Engine>>,
-    tex: String,
+    input: String,
+    format: InputFormat,
     display: bool,
+    default_color: Option<Color>,
     px_per_em: f64,
     generation: u32,
 }
@@ -216,13 +249,17 @@ impl Task for RenderRgbaTask {
     type JsValue = RgbaResult;
 
     fn compute(&mut self) -> Result<Self::Output> {
-        let opts = LayoutOptions {
-            display: Some(self.display),
+        let request = RequestOptions {
+            layout: CoreLayoutOptions {
+                display: self.display,
+            },
+            format: self.format,
+            default_color: self.default_color,
         };
         render_rgba_inner(
             &self.engine,
-            &self.tex,
-            &opts,
+            &self.input,
+            &request,
             self.px_per_em,
             Some(self.generation),
         )
@@ -285,8 +322,17 @@ impl MathwrightEngine {
             .map_err(|error| napi_error(&error))
     }
 
-    /// Returns machine-readable host capabilities as JSON.
-    pub fn capabilities_json(&self) -> Result<String> {
+    /// Registers a text font used by `\text{}` shaping and returns its id.
+    pub fn register_text_font(&mut self, name: String, data: Uint8Array) -> Result<u32> {
+        let bytes: Arc<[u8]> = Arc::from(&data[..]);
+        let mut engine = lock_engine(&self.engine)?;
+        engine
+            .register_text_font(&name, bytes)
+            .map_err(|error| napi_error(&error))
+    }
+
+    /// Returns machine-readable host capabilities as an object.
+    pub fn capabilities(&self) -> Result<serde_json::Value> {
         let guard = lock_engine(&self.engine)?;
         let mut capabilities = guard
             .host_capabilities("ohos")
@@ -305,67 +351,86 @@ impl MathwrightEngine {
                 "ArkTS calls share one Arc<Mutex<Engine>>; async RGBA work runs on a worker thread"
                     .to_string(),
         };
-        serde_json::to_string(&capabilities)
-            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+        to_json_value(&capabilities)
     }
 
-    /// Parses text in any supported format and returns the parsed JSON envelope.
-    pub fn parse_json(&self, input: String, format: Option<String>) -> Result<String> {
-        let format = parse_format(format.as_deref())?;
+    /// Parses text in any supported format and returns the parsed envelope.
+    pub fn parse(
+        &self,
+        input: String,
+        format: Option<String>,
+        opts: LayoutOptions,
+    ) -> Result<serde_json::Value> {
+        let request = request_options(&opts, InputFormat::Auto)?;
+        let format = match format.as_deref() {
+            Some(_) => parse_format(format.as_deref())?,
+            None => request.format,
+        };
         let guard = lock_engine(&self.engine)?;
         let parsed = guard
-            .parse_input_text(&input, format, Default::default())
+            .parse_input_text(
+                &input,
+                format,
+                ParseOptions {
+                    display: request.layout.display,
+                },
+            )
             .map_err(|error| napi_error(&error))?;
-        serde_json::to_string(&parsed)
-            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+        to_json_value(&parsed)
     }
 
-    /// Inspects text in any supported format and returns JSON without rendering.
-    pub fn inspect_json(
+    /// Inspects text in any supported format without rendering.
+    pub fn inspect(
         &self,
         input: String,
         format: Option<String>,
         opts: LayoutOptions,
-    ) -> Result<String> {
-        let format = parse_format(format.as_deref())?;
+    ) -> Result<serde_json::Value> {
+        let request = request_options(&opts, InputFormat::Auto)?;
+        let format = match format.as_deref() {
+            Some(_) => parse_format(format.as_deref())?,
+            None => request.format,
+        };
         let guard = lock_engine(&self.engine)?;
         let inspection = guard
-            .inspect_with_format(&input, format, core_options(&opts))
+            .inspect_with_format(&input, format, request.layout)
             .map_err(|error| napi_error(&error))?;
-        serde_json::to_string(&inspection)
-            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+        to_json_value(&inspection)
     }
 
-    /// Measures text in any supported format and returns JSON without rendering.
-    pub fn measure_json(
+    /// Measures text in any supported format without rendering.
+    pub fn measure(
         &self,
         input: String,
         format: Option<String>,
         opts: LayoutOptions,
-    ) -> Result<String> {
-        let format = parse_format(format.as_deref())?;
+    ) -> Result<serde_json::Value> {
+        let request = request_options(&opts, InputFormat::Auto)?;
+        let format = match format.as_deref() {
+            Some(_) => parse_format(format.as_deref())?,
+            None => request.format,
+        };
         let guard = lock_engine(&self.engine)?;
         let measurements = guard
-            .measure_with_format(&input, format, core_options(&opts))
+            .measure_with_format(&input, format, request.layout)
             .map_err(|error| napi_error(&error))?;
-        serde_json::to_string(&measurements)
-            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+        to_json_value(&measurements)
     }
 
-    /// Validates text in any supported format and returns a JSON validation report.
-    pub fn validate_json(&self, input: String, format: Option<String>) -> Result<String> {
+    /// Validates text in any supported format and returns a validation report.
+    pub fn validate(&self, input: String, format: Option<String>) -> Result<serde_json::Value> {
         let format = parse_format(format.as_deref())?;
         let guard = lock_engine(&self.engine)?;
         let report = guard.validate_input(input.as_bytes(), format);
-        serde_json::to_string(&report)
-            .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+        to_json_value(&report)
     }
 
-    /// Lays out TeX and returns Scene metrics in em.
-    pub fn layout(&self, tex: String, opts: LayoutOptions) -> Result<SceneInfo> {
+    /// Lays out any input format and returns Scene metrics in em.
+    pub fn layout(&self, input: String, opts: LayoutOptions) -> Result<SceneInfo> {
+        let request = request_options(&opts, InputFormat::Tex)?;
         let guard = lock_engine(&self.engine)?;
         let output = guard
-            .layout(&tex, core_options(&opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         Ok(SceneInfo {
             width: output.scene.width,
@@ -374,17 +439,18 @@ impl MathwrightEngine {
         })
     }
 
-    /// Lays out TeX and returns draw commands for ArkUI Canvas and Path2D.
+    /// Lays out any input format and returns draw commands for ArkUI Canvas and Path2D.
     pub fn scene_to_commands(
         &self,
-        tex: String,
+        input: String,
         opts: LayoutOptions,
         px_per_em: f64,
     ) -> Result<DrawCommands> {
-        let render_opts = render_options(px_per_em)?;
+        let request = request_options(&opts, InputFormat::Tex)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let guard = lock_engine(&self.engine)?;
         let output = guard
-            .layout(&tex, core_options(&opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         let commands = scene_to_commands(&output.scene, guard.fonts(), &render_opts)
             .map_err(|error| napi_error(&error))?;
@@ -404,12 +470,13 @@ impl MathwrightEngine {
         })
     }
 
-    /// Lays out TeX and renders a self-contained SVG string.
-    pub fn render_svg(&self, tex: String, opts: LayoutOptions, px_per_em: f64) -> Result<String> {
-        let render_opts = render_options(px_per_em)?;
+    /// Lays out any input format and renders a self-contained SVG string.
+    pub fn render_svg(&self, input: String, opts: LayoutOptions, px_per_em: f64) -> Result<String> {
+        let request = request_options(&opts, InputFormat::Tex)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let guard = lock_engine(&self.engine)?;
         let output = guard
-            .layout(&tex, core_options(&opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         mathwright_render::render_scene(
             &output.scene,
@@ -420,14 +487,35 @@ impl MathwrightEngine {
         .map_err(|error| napi_error(&error))
     }
 
-    /// Lays out TeX and renders straight RGBA pixels.
+    /// Parses any input format and returns a MathML Core element for accessibility.
+    pub fn render_mathml(&self, input: String, opts: LayoutOptions) -> Result<String> {
+        let request = request_options(&opts, InputFormat::Tex)?;
+        let guard = lock_engine(&self.engine)?;
+        let parsed = guard
+            .parse_input_text(
+                &input,
+                request.format,
+                ParseOptions {
+                    display: request.layout.display,
+                },
+            )
+            .map_err(|error| napi_error(&error))?;
+        Ok(to_math_ml_document_with_display(
+            &parsed.document,
+            request.layout.display,
+        ))
+    }
+
+    /// Lays out any input format and renders straight RGBA pixels.
     pub fn render_rgba(
         &self,
-        tex: String,
+        input: String,
         opts: LayoutOptions,
         px_per_em: f64,
     ) -> Result<RgbaResult> {
-        let (width, height, data) = render_rgba_inner(&self.engine, &tex, &opts, px_per_em, None)?;
+        let request = request_options(&opts, InputFormat::Tex)?;
+        let (width, height, data) =
+            render_rgba_inner(&self.engine, &input, &request, px_per_em, None)?;
         Ok(RgbaResult {
             width,
             height,
@@ -435,37 +523,41 @@ impl MathwrightEngine {
         })
     }
 
-    /// Lays out TeX and renders RGBA pixels on a worker thread as a Promise.
+    /// Lays out any input format and renders RGBA pixels on a worker thread as a Promise.
     pub fn render_rgba_async(
         &self,
-        tex: String,
+        input: String,
         opts: LayoutOptions,
         px_per_em: f64,
     ) -> Result<AsyncTask<RenderRgbaTask>> {
+        let request = request_options(&opts, InputFormat::Tex)?;
         let generation = {
             let guard = lock_engine(&self.engine)?;
             guard.fonts().version()
         };
         Ok(AsyncTask::new(RenderRgbaTask {
             engine: Arc::clone(&self.engine),
-            tex,
-            display: opts.display.unwrap_or(false),
+            input,
+            format: request.format,
+            display: request.layout.display,
+            default_color: request.default_color,
             px_per_em,
             generation,
         }))
     }
 
-    /// Lays out TeX and returns a PNG data URI compatible with ArkUI Image and ImageSpan.
+    /// Lays out any input format and returns a PNG data URI compatible with ArkUI Image and ImageSpan.
     pub fn render_png_data_uri(
         &self,
-        tex: String,
+        input: String,
         opts: LayoutOptions,
         px_per_em: f64,
     ) -> Result<String> {
-        let render_opts = render_options(px_per_em)?;
+        let request = request_options(&opts, InputFormat::Tex)?;
+        let render_opts = render_options(px_per_em, request.default_color)?;
         let guard = lock_engine(&self.engine)?;
         let output = guard
-            .layout(&tex, core_options(&opts))
+            .layout_with_format(&input, request.format, request.layout)
             .map_err(|error| napi_error(&error))?;
         let image = mathwright_render::render_scene(
             &output.scene,
@@ -476,6 +568,13 @@ impl MathwrightEngine {
         .map_err(|error| napi_error(&error))?;
         let png = encode_png(&image).map_err(|error| napi_error(&error))?;
         Ok(format!("data:image/png;base64,{}", encode_base64(&png)))
+    }
+
+    /// Clears the layout cache without releasing the engine handle.
+    pub fn clear_cache(&self) {
+        if let Ok(guard) = self.engine.lock() {
+            guard.clear_cache();
+        }
     }
 
     /// Clears the layout cache. The shared library stays loaded for the whole process.

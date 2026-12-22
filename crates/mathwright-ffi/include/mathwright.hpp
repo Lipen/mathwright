@@ -116,6 +116,30 @@ struct RgbaImage {
     std::vector<uint8_t> pixels;
 };
 
+/// Active resource limits mirrored from `mw_limits_t`.
+///
+/// Every field is a literal limit including zero, unlike `EngineOptions::max_cache_entries`
+/// where zero keeps the default.
+struct Limits {
+    uint64_t max_input_bytes = 0;
+    uint64_t max_scene_items = 0;
+    uint64_t max_recursion_depth = 0;
+    uint64_t max_depth = 0;
+    uint64_t max_nodes = 0;
+    uint64_t max_source_map_entries = 0;
+    uint64_t max_fonts = 0;
+    uint64_t max_font_bytes = 0;
+    uint64_t max_grid_rows = 0;
+    uint64_t max_grid_columns = 0;
+    uint64_t max_output_bytes = 0;
+    uint64_t max_assembly_extenders = 0;
+    uint64_t max_dimension_px = 0;
+    uint64_t max_pixels = 0;
+    uint64_t max_font_size_px = 0;
+    uint64_t max_cache_entries = 0;
+
+};
+
 /// Scene serialization formats.
 enum class SceneFormat : int {
     /// Binary postcard format.
@@ -314,6 +338,49 @@ inline std::string_view text(const uint8_t* data, size_t size) noexcept {
 }
 
 /// Converts layout options to the C ABI struct.
+inline mw_limits_t to_c(Limits limits) noexcept {
+    mw_limits_t raw{};
+    raw.struct_size = sizeof(raw);
+    raw.max_input_bytes = limits.max_input_bytes;
+    raw.max_scene_items = limits.max_scene_items;
+    raw.max_recursion_depth = limits.max_recursion_depth;
+    raw.max_depth = limits.max_depth;
+    raw.max_nodes = limits.max_nodes;
+    raw.max_source_map_entries = limits.max_source_map_entries;
+    raw.max_fonts = limits.max_fonts;
+    raw.max_font_bytes = limits.max_font_bytes;
+    raw.max_grid_rows = limits.max_grid_rows;
+    raw.max_grid_columns = limits.max_grid_columns;
+    raw.max_output_bytes = limits.max_output_bytes;
+    raw.max_assembly_extenders = limits.max_assembly_extenders;
+    raw.max_dimension_px = limits.max_dimension_px;
+    raw.max_pixels = limits.max_pixels;
+    raw.max_font_size_px = limits.max_font_size_px;
+    raw.max_cache_entries = limits.max_cache_entries;
+    return raw;
+}
+
+inline Limits from_c(const mw_limits_t& raw) noexcept {
+    Limits limits;
+    limits.max_input_bytes = raw.max_input_bytes;
+    limits.max_scene_items = raw.max_scene_items;
+    limits.max_recursion_depth = raw.max_recursion_depth;
+    limits.max_depth = raw.max_depth;
+    limits.max_nodes = raw.max_nodes;
+    limits.max_source_map_entries = raw.max_source_map_entries;
+    limits.max_fonts = raw.max_fonts;
+    limits.max_font_bytes = raw.max_font_bytes;
+    limits.max_grid_rows = raw.max_grid_rows;
+    limits.max_grid_columns = raw.max_grid_columns;
+    limits.max_output_bytes = raw.max_output_bytes;
+    limits.max_assembly_extenders = raw.max_assembly_extenders;
+    limits.max_dimension_px = raw.max_dimension_px;
+    limits.max_pixels = raw.max_pixels;
+    limits.max_font_size_px = raw.max_font_size_px;
+    limits.max_cache_entries = raw.max_cache_entries;
+    return limits;
+}
+
 inline mw_layout_options_t to_c(LayoutOptions options) noexcept {
     mw_layout_options_t raw{};
     raw.struct_size = sizeof(raw);
@@ -491,17 +558,17 @@ public:
     }
 
     /// Reads the active resource limits.
-    mw_limits_t limits() const {
+    Limits limits() const {
         mw_limits_t raw{};
         raw.struct_size = sizeof(raw);
         detail::check(mw_engine_get_limits(handle_, &raw));
-        return raw;
+        return detail::from_c(raw);
     }
 
     /// Replaces resource limits and clears the layout cache.
-    void set_limits(mw_limits_t limits) {
-        limits.struct_size = sizeof(limits);
-        detail::check(mw_engine_set_limits(handle_, &limits));
+    void set_limits(Limits limits) {
+        mw_limits_t raw = detail::to_c(limits);
+        detail::check(mw_engine_set_limits(handle_, &raw));
     }
 
     /// Registers an OpenType math font from bytes.
@@ -609,6 +676,24 @@ public:
     /// Deserializes a Scene from a string view.
     Scene deserialize_scene(std::string_view data) {
         return deserialize_scene(detail::bytes(data), data.size());
+    }
+
+    /// Lays out input and renders a self-contained SVG string in one call.
+    std::string render_svg(std::string_view input, LayoutOptions layout = {},
+                           RenderOptions render = {}) {
+        return this->layout(input, layout).render_svg(render);
+    }
+
+    /// Lays out input and renders straight RGBA pixels in one call.
+    RgbaImage render_rgba(std::string_view input, LayoutOptions layout = {},
+                          RenderOptions render = {}) {
+        return this->layout(input, layout).render_rgba(render);
+    }
+
+    /// Lays out input and returns JSON draw commands in one call.
+    std::string to_commands(std::string_view input, LayoutOptions layout = {},
+                            RenderOptions render = {}) {
+        return this->layout(input, layout).to_commands(render);
     }
 
 private:

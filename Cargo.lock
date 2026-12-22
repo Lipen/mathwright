@@ -2006,6 +2006,7 @@ dependencies = [
  "mathwright-font",
  "mathwright-scene",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

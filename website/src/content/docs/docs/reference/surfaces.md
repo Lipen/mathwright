@@ -98,8 +98,8 @@ The package is `org.mathwright`; the Gradle JAR includes Java classes, the platf
 The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and the classpath resource `org/mathwright/native/<platform>/<library>` in that order.
 
 - `new MathwrightEngine()` and `new MathwrightEngine(EngineOptions)` create an engine; `MathwrightEngine` implements `AutoCloseable`.
-- `registerFont(name, bytes)` and `setDefaultMathFont(id)` configure fonts.
-- `parse`, `validate`, `inspect` and `measure` accept an explicit format or `auto` and return JSON strings; `capabilities()` returns the [`capabilities/1`](../schemas/) JSON string.
+- `registerFont(name, bytes)` and `registerFont(name, Path)` register fonts, and `setDefaultMathFont(id)` selects the default math font.
+- `parse`, `validate`, `inspect` and `measure` accept input plus an `InputFormat` enum value, defaulting to `TEX`, and return JSON strings; `capabilities()` returns the [`capabilities/1`](../schemas/) JSON string.
 - `layout(tex, LayoutOptions)` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
@@ -115,7 +115,9 @@ The package combines a binary XCFramework target `CMathwrightFFI`, built from `m
 
 - `MathwrightEngine(options:)` creates an engine; `close()` and `deinit` release the native handle.
 - `registerFont(name:data:)` and `registerFont(name:url:)` copy font bytes, and `setDefaultMathFont(_:)` selects the default math font.
-- `parse`, `validate`, `inspect` and `measure` accept `String` or `Data` with an explicit format or nil for `auto`, and return JSON strings; `capabilities()` returns the `capabilities/1` JSON string.
+- `parse`, `validate`, `inspect` and `measure` accept `String` or `Data` with an explicit format or nil for `auto`, and return decoded `ParseResult`, `ValidationReport`, `Inspection` and `Measurements` values; `capabilities()` returns decoded `Capabilities`.
+- `ParseResult` and `Inspection` expose typed documents, diagnostics and losses, while schema-driven payloads such as expression nodes, model blocks and font metrics decode into `JSONValue`.
+- `renderSvg`, `renderRgba` and `sceneToCommands` return owned Swift values, and `sceneToCommands` decodes `DrawCommands` with `strokeWidth` fields.
 - `layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg`, `renderRgba` and `sceneToCommands`, and `deserializeScene(_:)` reads postcard or JSON Scenes.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(_:)` and `clearCache()` expose the C ABI limits snapshot and cache control.
@@ -134,8 +136,9 @@ The version is read from the workspace `Cargo.toml`.
 
 - `new MathwrightEngine()` and `new MathwrightEngine(EngineOptions)` create an engine, and `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`.
 - `registerFont(name, bytes)`, `registerFont(name, File)`, `registerFont(name, AssetManager, path)` and `setDefaultMathFont(id)` configure fonts.
-- `parse`, `validate`, `inspect` and `measure` accept an explicit format or `auto` and return JSON strings.
+- `parse`, `validate`, `inspect` and `measure` accept input plus an `InputFormat` enum value, defaulting to `TEX`, and return JSON strings.
 - `capabilities()` returns `Capabilities` with the raw `capabilities/1` JSON, host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, and an empty deviations list.
+- `renderBitmap(tex, LayoutOptions, RenderOptions)` renders straight to an `ARGB_8888` Android `Bitmap`.
 - `layout(tex, LayoutOptions)` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
@@ -147,21 +150,22 @@ Local JVM unit tests and instrumented emulator smoke tests cover the API, and CI
 
 ## WebAssembly API
 
-`MathwrightEngine` is a wasm-bindgen class with these methods.
+`MathwrightEngine` is a wasm-bindgen class with typed TypeScript declarations for its results and options.
 
-- `new()` creates an engine with default limits.
+- `new MathwrightEngine({ cacheEntries? })` creates an engine with optional cache limits.
 - `registerFont(name, bytes)` returns a font id and selects it as default when none is set.
 - `registerTextFont(name, bytes)` returns a text font id.
 - `setDefaultMathFont(id)` selects the default math font.
-- `capabilities()` returns the host capabilities document.
-- `parse(input, format, opts)`, `inspect(input, format, opts)`, `measure(input, format, opts)` and `validate(input, format)` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto`.
-- `layout(input, { display, format })` returns `{ width, ascent, descent }` in `em`.
-- `sceneToCommands(input, { display, format }, pxPerEm)` returns `{ width, height, items }`.
-- `renderSvg(input, { display, format }, pxPerEm)` returns a complete SVG string.
-- `renderRgba(input, { display, format }, pxPerEm)` returns `{ width, height, data }` with an `ArrayBuffer` of straight RGBA bytes.
-- `renderPdf(input, { display, format }, ptPerEm)` returns a `Uint8Array` containing a vector PDF document.
+- `capabilities()` returns the decoded host capabilities document.
+- `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` and `validate(input, format?)` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto`, defaulting to `auto` for parsing and `tex` for rendering.
+- `layout(input, { display, format, color? })` returns `{ width, ascent, descent }` in `em`.
+- `sceneToCommands(input, { display, format, color? }, pxPerEm)` returns `{ width, height, items }`.
+- `renderSvg(input, { display, format, color? }, pxPerEm)` returns a complete SVG string.
+- `renderRgba(input, { display, format, color? }, pxPerEm)` returns `{ width, height, data }` with an `ArrayBuffer` of straight RGBA bytes.
+- `renderPdf(input, { display, format, color? }, ptPerEm)` returns a `Uint8Array` containing a vector PDF document.
 - `renderMathMl(input, { display, format })` returns a MathML Core `<math>` string.
-Render options accept `format` with values `tex`, `typst-math`, `unicodemath`, `mathml`, `omml`, `ast-json` or `auto`, defaulting to `tex`.
+- `clearCache()` clears the layout cache.
+Render options accept `color` as a CSS hex string and `format` with values `tex`, `typst-math`, `unicodemath`, `mathml`, `omml`, `ast-json` or `auto`, defaulting to `tex`.
 
 The module also exports `version()` returning the crate version.
 Commands items have `d`, `fill`, `stroke` and optional `strokeWidth`.
@@ -173,15 +177,18 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 
 - `new MathwrightEngine({ cacheEntries? })` creates a native engine.
 - `registerFont(name, bytes)` registers a font and returns its id and selects it as default when none is set.
+- `registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
 - `setDefaultMathFont(id)` selects the default math font.
-- `capabilitiesJson()`, `parseJson(input, format?)`, `inspectJson(input, format, opts)`, `measureJson(input, format, opts)` and `validateJson(input, format?)` expose the shared capabilities and validation contract as JSON.
-- `layout(tex, { display? })` returns `{ width, ascent, descent }`.
-- `sceneToCommands(tex, opts, pxPerEm)` returns pixel-space draw commands.
-- `renderSvg(tex, opts, pxPerEm)` returns an SVG string.
-- `renderRgba(tex, opts, pxPerEm)` returns `{ width, height, data: Uint8Array }`.
-- `renderRgbaAsync(tex, opts, pxPerEm)` runs rendering on a worker thread.
-- `renderPngDataUri(tex, opts, pxPerEm)` returns a base64 PNG data URI.
-- `dispose()` clears caches and releases the native handle without unloading the library.
+- `capabilities()` returns the decoded capabilities document.
+- `parse(input, format?, opts)`, `inspect(input, format?, opts)`, `measure(input, format?, opts)` and `validate(input, format?)` expose the shared contract as typed objects instead of JSON strings.
+- `layout(input, { display?, format?, color? })` returns `{ width, ascent, descent }`.
+- `sceneToCommands(input, opts, pxPerEm)` returns pixel-space draw commands with `strokeWidth`.
+- `renderSvg(input, opts, pxPerEm)` returns an SVG string.
+- `renderMathMl(input, opts)` returns a MathML Core `<math>` string.
+- `renderRgba(input, opts, pxPerEm)` returns `{ width, height, data: Uint8Array }`.
+- `renderRgbaAsync(input, opts, pxPerEm)` runs rendering on a worker thread.
+- `renderPngDataUri(input, opts, pxPerEm)` returns a base64 PNG data URI.
+- `clearCache()` clears the layout cache, and `dispose()` releases the native handle without unloading the library.
 
 `parseMathwrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages. `abiVersion()` returns the native ABI version.
 
@@ -197,8 +204,9 @@ It is separate from the OpenHarmony N-API adapter and uses the same error codes 
 - `registerFont(name, bytes)` and `registerTextFont(name, bytes)` accept `Buffer` or `Uint8Array`.
 - `setDefaultMathFont(id)` selects the default math font.
 - `capabilities()` returns the host capabilities document.
-- `parse`, `inspect`, `measure` and `validate` accept input, optional format and display options and return structured JSON-compatible values.
-- `layout`, `sceneToCommands`, `renderSvg`, `renderMathMl`, `renderRgba` and `renderPdf` mirror the shared render contract.
+- `parse`, `inspect`, `measure` and `validate` accept input, optional format and display options and return typed `ParseResult`, `Inspection`, `Measurements` and `ValidationReport` values.
+- `layout`, `sceneToCommands`, `renderSvg`, `renderMathMl`, `renderRgba` and `renderPdf` accept `{ display, format, color }` options, defaulting to `tex` for rendering and `auto` for parsing.
+- `index.d.ts` declares typed interfaces for capabilities, diagnostics, losses, Math IR, measurements, validation and draw commands.
 - `clearCache()` clears the layout cache.
 
 The module also exports `version()` and `abiVersion()`.
