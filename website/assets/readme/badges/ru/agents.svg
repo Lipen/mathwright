@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="115" height="24" viewBox="0 0 115 24" role="img" aria-label="Агенты и MCP">
+  <title>Агенты и MCP</title>
+  <rect x="0.5" y="0.5" width="114" height="23" rx="11.5" fill="#ffe4e6" stroke="#fb7185" stroke-width="1"/>
+  <circle cx="14" cy="12" r="4.4" fill="#e11d48" opacity="0.2"/>
+  <circle cx="14" cy="12" r="2.3" fill="#e11d48"/>
+  <text x="23" y="12.4" fill="#881337" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.5" dominant-baseline="central">АГЕНТЫ И MCP</text>
+</svg>

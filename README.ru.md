@@ -132,18 +132,18 @@ Rust-фасад предоставляет прямой доступ к движ
 Все остальные хосты оборачивают тот же движок с теми же ошибками и лимитами:
 
 <p>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="https://img.shields.io/badge/Rust-b45309" alt="Rust"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/"><img src="https://img.shields.io/badge/CLI-b45309" alt="CLI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%20ABI-b45309" alt="C ABI"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="https://img.shields.io/badge/C%2B%2B-b45309" alt="C++"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="https://img.shields.io/badge/Десктоп-b45309" alt="Десктоп"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="https://img.shields.io/badge/Браузер-047857" alt="Браузер"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="https://img.shields.io/badge/Node.js-047857" alt="Node.js"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/"><img src="https://img.shields.io/badge/JVM-6d28d9" alt="JVM"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/"><img src="https://img.shields.io/badge/Swift%20%2F%20Apple-6d28d9" alt="Swift и Apple"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/"><img src="https://img.shields.io/badge/Android-6d28d9" alt="Android"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/"><img src="https://img.shields.io/badge/OpenHarmony-6d28d9" alt="OpenHarmony"></a>
-  <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/"><img src="https://img.shields.io/badge/Агенты%20%26%20MCP-be185d" alt="Агенты и MCP"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/"><img src="website/assets/readme/badges/ru/rust.svg" alt="Rust"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/"><img src="website/assets/readme/badges/ru/cli.svg" alt="CLI"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="website/assets/readme/badges/ru/c-abi.svg" alt="C ABI"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/"><img src="website/assets/readme/badges/ru/cpp.svg" alt="C++"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/use-desktop-viewer/"><img src="website/assets/readme/badges/ru/desktop.svg" alt="Десктоп"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/"><img src="website/assets/readme/badges/ru/browser.svg" alt="Браузер"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/#использование-из-nodejs"><img src="website/assets/readme/badges/ru/node.svg" alt="Node.js"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/"><img src="website/assets/readme/badges/ru/jvm.svg" alt="JVM"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/"><img src="website/assets/readme/badges/ru/apple.svg" alt="Apple"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/"><img src="website/assets/readme/badges/ru/android.svg" alt="Android"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/"><img src="website/assets/readme/badges/ru/openharmony.svg" alt="OpenHarmony"></a>
+  <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/"><img src="website/assets/readme/badges/ru/agents.svg" alt="Агенты и MCP"></a>
 </p>
 
 ```toml

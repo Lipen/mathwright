@@ -172,11 +172,13 @@ ci:
 [group('docs')]
 docs-render-assets:
     bash tools/render_docs_assets.sh
+    python3 tools/render_readme_badges.py
 
 # Verify the committed README and landing renders match the current layout.
 [group('docs')]
 docs-check-assets:
     bash tools/render_docs_assets.sh --check
+    python3 tools/render_readme_badges.py --check
 
 # Build the Astro and Starlight website into website/dist/.
 [group('docs')]

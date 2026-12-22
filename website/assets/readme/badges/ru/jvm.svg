@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="24" viewBox="0 0 54 24" role="img" aria-label="JVM">
+  <title>JVM</title>
+  <rect x="0.5" y="0.5" width="53" height="23" rx="11.5" fill="#ede9fe" stroke="#a78bfa" stroke-width="1"/>
+  <circle cx="14" cy="12" r="4.4" fill="#7c3aed" opacity="0.2"/>
+  <circle cx="14" cy="12" r="2.3" fill="#7c3aed"/>
+  <text x="23" y="12.4" fill="#4c1d95" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.5" dominant-baseline="central">JVM</text>
+</svg>
