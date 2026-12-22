@@ -14,6 +14,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added registry-backed `≔`, `≕` and `∷` relation symbols to UnicodeMath and Typst math alongside TeX commands, bumped UnicodeMath to `unicodemath-subset/2` and Typst math to `typst-math-subset/3`, and documented cross-frontend symbol bindings and inline presets.
 - Added a concept guide for extensions with a layered flow diagram, terminology cards, worked examples, default and strict profiles, and an inline WASM playground that renders extension presets directly in the documentation.
 - Added syntax highlighting for all six input formats to the Playground source editor through a synchronized overlay and extended token colors to every format in the Examples dialog.
+- Published JSON Schema `extension-pack-1.json` for `mathwright-extension-pack/1` and added nested template calls with cycle validation, explicit depth and node budgets, preserved source spans and schema contract tests.
 
 ### Changed
 
@@ -32,6 +33,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- `InputFormat` JSON serialization now uses the stable contract identifiers such as `unicodemath` and `mathml` while keeping legacy aliases readable.
 - Grid environments such as `cases`, matrices, arrays, aligned and gathered blocks now center on the font math axis, aligning `f(x) =` and other surrounding expressions with the brace or delimiter.
 
 ## [0.4.0] - 2026-12-21

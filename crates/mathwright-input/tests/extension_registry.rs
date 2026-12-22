@@ -7,7 +7,9 @@ use mathwright_input::{
     InputLimits, ParseOptions, TexExtensions, TexFrontend, builtin_packs, builtin_registry,
     parse_with_format,
 };
-use mathwright_ir::{Alignment, IrNode, MathIrDocument, MathRole, MathVariant, NodeKind};
+use mathwright_ir::{
+    Alignment, IrNode, MathIrDocument, MathRole, MathVariant, NodeKind, SourceSpan,
+};
 
 fn parse_ir(format: InputFormat, input: &str) -> MathIrDocument {
     parse_with_format(
@@ -534,4 +536,308 @@ fn extension_packs_validate_and_roundtrip_json() {
             .message()
             .contains("declared by more than one pack")
     );
+}
+
+fn ident_node(id: u32, text: &str, span: SourceSpan) -> IrNode {
+    let mut node = IrNode::new(
+        id,
+        NodeKind::Identifier {
+            text: text.to_string(),
+            variant: MathVariant::Italic,
+            role: MathRole::Ordinary,
+        },
+    );
+    node.span = Some(span);
+    node
+}
+
+fn nested_pack() -> ExtensionPack {
+    ExtensionPack {
+        schema_version: EXTENSION_PACK_SCHEMA_VERSION.to_string(),
+        id: "nested".to_string(),
+        version: "1".to_string(),
+        description: String::new(),
+        symbols: Vec::new(),
+        templates: vec![
+            ExtensionTemplate {
+                id: "inner".to_string(),
+                description: String::new(),
+                body: Some(ExtensionTemplateBody::FencedFraction {
+                    left: '[',
+                    right: ']',
+                    bar: true,
+                }),
+            },
+            ExtensionTemplate {
+                id: "outer".to_string(),
+                description: String::new(),
+                body: Some(ExtensionTemplateBody::TemplateCall {
+                    template: "inner".to_string(),
+                    arguments: vec![1, 0],
+                }),
+            },
+        ],
+        bindings: Vec::new(),
+    }
+}
+
+#[test]
+fn nested_templates_remap_arguments_preserve_spans_and_respect_budget() {
+    let pack = nested_pack();
+    let encoded = pack.to_json().unwrap();
+    assert!(encoded.contains("\"template_call\""));
+    assert_eq!(ExtensionPack::from_json(&encoded).unwrap(), pack);
+    let registry = ExtensionRegistry::new([pack]).unwrap();
+    let numerator_span = SourceSpan { start: 4, end: 5 };
+    let denominator_span = SourceSpan { start: 9, end: 10 };
+    let call_span = SourceSpan { start: 0, end: 14 };
+    let lowered = registry
+        .lower_template_with_span(
+            "outer",
+            vec![
+                ident_node(1, "a", numerator_span),
+                ident_node(2, "b", denominator_span),
+            ],
+            Some(call_span),
+            &InputLimits::default(),
+        )
+        .unwrap()
+        .unwrap();
+    let NodeKind::Fraction {
+        numerator,
+        denominator,
+        bar,
+        left,
+        right,
+        ..
+    } = lowered
+    else {
+        panic!("expected lowered fraction");
+    };
+    assert!(bar);
+    assert_eq!(left, Some('['));
+    assert_eq!(right, Some(']'));
+    assert_eq!(numerator.span, Some(denominator_span));
+    assert_eq!(denominator.span, Some(numerator_span));
+
+    let depth_limits = InputLimits {
+        max_recursion_depth: 1,
+        ..InputLimits::default()
+    };
+    let depth_error = registry
+        .lower_template_with_span(
+            "outer",
+            vec![
+                ident_node(3, "a", numerator_span),
+                ident_node(4, "b", denominator_span),
+            ],
+            Some(call_span),
+            &depth_limits,
+        )
+        .unwrap_err();
+    assert_eq!(depth_error.code, "resource_limit");
+    assert_eq!(depth_error.span, Some(call_span));
+    assert_eq!(
+        depth_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("limit_kind"))
+            .and_then(serde_json::Value::as_str),
+        Some("recursion_depth")
+    );
+
+    let node_limits = InputLimits {
+        max_nodes: 1,
+        ..InputLimits::default()
+    };
+    let node_error = registry
+        .lower_template_with_span(
+            "outer",
+            vec![
+                ident_node(5, "a", numerator_span),
+                ident_node(6, "b", denominator_span),
+            ],
+            Some(call_span),
+            &node_limits,
+        )
+        .unwrap_err();
+    assert_eq!(node_error.code, "resource_limit");
+    assert_eq!(node_error.span, Some(call_span));
+    assert_eq!(
+        node_error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("limit_kind"))
+            .and_then(serde_json::Value::as_str),
+        Some("nodes")
+    );
+
+    let missing_argument = registry
+        .lower_template_with_span(
+            "outer",
+            vec![ident_node(7, "a", numerator_span)],
+            Some(call_span),
+            &InputLimits::default(),
+        )
+        .unwrap_err();
+    assert_eq!(missing_argument.code, "invalid_argument");
+    assert_eq!(missing_argument.span, Some(call_span));
+}
+
+#[test]
+fn template_graph_validation_rejects_cycles_unknown_targets_and_arity_mismatch() {
+    let cycle = ExtensionPack {
+        schema_version: EXTENSION_PACK_SCHEMA_VERSION.to_string(),
+        id: "cycle".to_string(),
+        version: "1".to_string(),
+        description: String::new(),
+        symbols: Vec::new(),
+        templates: vec![
+            ExtensionTemplate {
+                id: "a".to_string(),
+                description: String::new(),
+                body: Some(ExtensionTemplateBody::TemplateCall {
+                    template: "b".to_string(),
+                    arguments: vec![0, 1],
+                }),
+            },
+            ExtensionTemplate {
+                id: "b".to_string(),
+                description: String::new(),
+                body: Some(ExtensionTemplateBody::TemplateCall {
+                    template: "a".to_string(),
+                    arguments: vec![0, 1],
+                }),
+            },
+        ],
+        bindings: Vec::new(),
+    };
+    let cycle_error = cycle.validate().unwrap_err().message().to_string();
+    assert!(cycle_error.contains("extension template cycle: a -> b -> a"));
+
+    let unknown = ExtensionPack {
+        schema_version: EXTENSION_PACK_SCHEMA_VERSION.to_string(),
+        id: "unknown".to_string(),
+        version: "1".to_string(),
+        description: String::new(),
+        symbols: Vec::new(),
+        templates: vec![ExtensionTemplate {
+            id: "outer".to_string(),
+            description: String::new(),
+            body: Some(ExtensionTemplateBody::TemplateCall {
+                template: "missing".to_string(),
+                arguments: vec![0, 1],
+            }),
+        }],
+        bindings: Vec::new(),
+    };
+    assert!(
+        unknown
+            .validate()
+            .unwrap_err()
+            .message()
+            .contains("unknown template")
+    );
+
+    let mut wrong_arity = nested_pack();
+    if let Some(body) = wrong_arity.templates[1].body.as_mut() {
+        *body = ExtensionTemplateBody::TemplateCall {
+            template: "inner".to_string(),
+            arguments: vec![0],
+        };
+    }
+    assert!(
+        wrong_arity
+            .validate()
+            .unwrap_err()
+            .message()
+            .contains("expected 2")
+    );
+
+    let mut bodyless = nested_pack();
+    bodyless.templates[0].body = None;
+    assert!(
+        bodyless
+            .validate()
+            .unwrap_err()
+            .message()
+            .contains("without a declarative body")
+    );
+}
+
+#[test]
+fn typst_binom_template_preserves_call_and_argument_spans() {
+    let document = parse_ir(InputFormat::TypstMath, "binom(a, b)");
+    let root = root_node(&document);
+    assert_eq!(root.span, Some(SourceSpan { start: 0, end: 11 }));
+    let NodeKind::Fraction {
+        numerator,
+        denominator,
+        ..
+    } = &root.kind
+    else {
+        panic!("expected lowered fraction");
+    };
+    assert_eq!(numerator.span, Some(SourceSpan { start: 6, end: 7 }));
+    assert_eq!(denominator.span, Some(SourceSpan { start: 9, end: 10 }));
+}
+
+#[test]
+fn published_extension_pack_schema_matches_contract() {
+    let schema: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../website/assets/schemas/extension-pack-1.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        schema["$schema"],
+        "https://json-schema.org/draft/2020-12/schema"
+    );
+    assert_eq!(
+        schema["properties"]["schema_version"]["const"],
+        EXTENSION_PACK_SCHEMA_VERSION
+    );
+    let bodies = schema["$defs"]["template_body"]["oneOf"]
+        .as_array()
+        .unwrap();
+    assert_eq!(bodies[0]["properties"]["type"]["const"], "fenced_fraction");
+    assert_eq!(bodies[1]["properties"]["type"]["const"], "template_call");
+    let targets: Vec<&str> = schema["$defs"]["target"]["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["properties"]["type"]["const"].as_str().unwrap())
+        .collect();
+    assert_eq!(targets, ["symbol", "template", "lap", "stretchy_arrow"]);
+}
+
+#[test]
+fn input_format_json_uses_stable_contract_names() {
+    for format in [
+        InputFormat::Tex,
+        InputFormat::AstJson,
+        InputFormat::MathMl,
+        InputFormat::UnicodeMath,
+        InputFormat::TypstMath,
+        InputFormat::Omml,
+        InputFormat::Auto,
+    ] {
+        assert_eq!(
+            serde_json::to_value(format).unwrap(),
+            serde_json::Value::String(format.as_str().to_string())
+        );
+        let decoded: InputFormat =
+            serde_json::from_value(serde_json::json!(format.as_str())).unwrap();
+        assert_eq!(decoded, format);
+    }
+    let legacy: InputFormat = serde_json::from_str("\"unicode-math\"").unwrap();
+    assert_eq!(legacy, InputFormat::UnicodeMath);
+}
+
+#[test]
+fn published_extension_pack_fixture_matches_builtin_packs() {
+    let fixture: Vec<ExtensionPack> = serde_json::from_str(include_str!(
+        "../../../website/scripts/fixtures/extension-packs.json"
+    ))
+    .unwrap();
+    assert_eq!(fixture, builtin_packs());
 }

@@ -9,10 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::OnceLock;
 
-use mathwright_ir::{Alignment, IrNode, MathRole, NodeKind};
+use mathwright_ir::{Alignment, IrNode, MathRole, NodeKind, SourceSpan};
 use serde::{Deserialize, Serialize};
 
 use crate::contract::InputFormat;
+use crate::error::InputError;
+use crate::limits::{InputLimitKind, InputLimits};
 
 /// Version of the declarative extension pack schema.
 pub const EXTENSION_PACK_SCHEMA_VERSION: &str = "mathwright-extension-pack/1";
@@ -41,6 +43,13 @@ pub enum ExtensionTemplateBody {
         right: char,
         /// Whether a fraction rule is drawn.
         bar: bool,
+    },
+    /// Delegates expansion to another template in the same pack.
+    TemplateCall {
+        /// Target template identifier.
+        template: String,
+        /// Indices into the caller arguments passed to the target template.
+        arguments: Vec<usize>,
     },
 }
 
@@ -120,6 +129,77 @@ pub struct ExtensionPack {
     pub bindings: Vec<ExtensionBinding>,
 }
 
+fn validate_template_graph(templates: &[ExtensionTemplate]) -> Result<(), ExtensionError> {
+    let by_id: BTreeMap<&str, &ExtensionTemplate> = templates
+        .iter()
+        .map(|template| (template.id.as_str(), template))
+        .collect();
+    let mut memo: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut stack: Vec<&str> = Vec::new();
+    for template in templates {
+        validate_template(template, &by_id, &mut memo, &mut stack)?;
+    }
+    Ok(())
+}
+
+fn validate_template<'a>(
+    template: &'a ExtensionTemplate,
+    templates: &BTreeMap<&'a str, &'a ExtensionTemplate>,
+    memo: &mut BTreeMap<&'a str, usize>,
+    stack: &mut Vec<&'a str>,
+) -> Result<usize, ExtensionError> {
+    let id = template.id.as_str();
+    if let Some(arity) = memo.get(id) {
+        return Ok(*arity);
+    }
+    if let Some(position) = stack.iter().position(|entry| *entry == id) {
+        let mut chain: Vec<&str> = stack[position..].to_vec();
+        chain.push(id);
+        return Err(ExtensionError::new(format!(
+            "extension template cycle: {}",
+            chain.join(" -> ")
+        )));
+    }
+    stack.push(id);
+    let Some(body) = template.body.as_ref() else {
+        stack.pop();
+        memo.insert(id, 0);
+        return Ok(0);
+    };
+    let arity = match body {
+        ExtensionTemplateBody::FencedFraction { .. } => 2,
+        ExtensionTemplateBody::TemplateCall {
+            template: target_id,
+            arguments,
+        } => {
+            let Some(target) = templates.get(target_id.as_str()) else {
+                stack.pop();
+                return Err(ExtensionError::new(format!(
+                    "template {id:?} references unknown template {target_id:?}"
+                )));
+            };
+            if target.body.is_none() {
+                stack.pop();
+                return Err(ExtensionError::new(format!(
+                    "template {id:?} calls template {target_id:?} without a declarative body"
+                )));
+            }
+            let target_arity = validate_template(target, templates, memo, stack)?;
+            if arguments.len() != target_arity {
+                stack.pop();
+                return Err(ExtensionError::new(format!(
+                    "template {id:?} passes {} argument(s) to {target_id:?}, expected {target_arity}",
+                    arguments.len()
+                )));
+            }
+            arguments.iter().max().map_or(0, |index| index + 1)
+        }
+    };
+    stack.pop();
+    memo.insert(id, arity);
+    Ok(arity)
+}
+
 impl ExtensionPack {
     /// Creates an empty pack with the current schema version.
     pub fn new(id: impl Into<String>, version: impl Into<String>) -> Self {
@@ -192,6 +272,7 @@ impl ExtensionPack {
                 )));
             }
         }
+        validate_template_graph(&self.templates)?;
         let mut bindings = BTreeSet::new();
         for binding in &self.bindings {
             if binding.name.trim().is_empty() {
@@ -416,9 +497,96 @@ impl ExtensionRegistry {
         numerator: IrNode,
         denominator: IrNode,
     ) -> Option<NodeKind> {
-        match self.templates.get(id)?.body.as_ref()? {
+        self.lower_template_with_span(
+            id,
+            vec![numerator, denominator],
+            None,
+            &InputLimits::default(),
+        )
+        .ok()
+        .flatten()
+    }
+
+    /// Lowers a template with an explicit source span and expansion budget.
+    pub fn lower_template_with_span(
+        &self,
+        id: &str,
+        arguments: Vec<IrNode>,
+        call_span: Option<SourceSpan>,
+        limits: &InputLimits,
+    ) -> Result<Option<NodeKind>, InputError> {
+        let mut active = Vec::new();
+        let mut nodes = 0u64;
+        self.lower_template_inner(id, arguments, call_span, limits, 1, &mut nodes, &mut active)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn lower_template_inner(
+        &self,
+        id: &str,
+        arguments: Vec<IrNode>,
+        call_span: Option<SourceSpan>,
+        limits: &InputLimits,
+        depth: u64,
+        nodes: &mut u64,
+        active: &mut Vec<String>,
+    ) -> Result<Option<NodeKind>, InputError> {
+        let with_span = |error: InputError| match call_span {
+            Some(span) => error.with_span(span),
+            None => error,
+        };
+        let Some(template) = self.templates.get(id) else {
+            return Ok(None);
+        };
+        let Some(body) = template.body.as_ref() else {
+            return Ok(None);
+        };
+        if active.iter().any(|active_id| active_id == id) {
+            return Err(with_span(InputError::new(
+                "invalid_argument",
+                format!("extension template cycle at {id:?}"),
+            )));
+        }
+        if depth > limits.max_recursion_depth {
+            return Err(with_span(InputError::limit_actual(
+                InputLimitKind::RecursionDepth,
+                limits.max_recursion_depth,
+                depth,
+            )));
+        }
+        *nodes = nodes.saturating_add(1);
+        if *nodes > limits.max_nodes {
+            return Err(with_span(InputError::limit_actual(
+                InputLimitKind::Nodes,
+                limits.max_nodes,
+                *nodes,
+            )));
+        }
+        match body {
             ExtensionTemplateBody::FencedFraction { left, right, bar } => {
-                Some(NodeKind::Fraction {
+                if arguments.len() != 2 {
+                    return Err(with_span(InputError::new(
+                        "invalid_argument",
+                        format!(
+                            "extension template {id:?} expects 2 arguments, got {}",
+                            arguments.len()
+                        ),
+                    )));
+                }
+                let mut iter = arguments.into_iter();
+                let Some(numerator) = iter.next() else {
+                    return Err(with_span(InputError::new(
+                        "invalid_argument",
+                        format!("extension template {id:?} is missing its numerator"),
+                    )));
+                };
+                let Some(denominator) = iter.next() else {
+                    return Err(with_span(InputError::new(
+                        "invalid_argument",
+                        format!("extension template {id:?} is missing its denominator"),
+                    )));
+                };
+                Ok(Some(NodeKind::Fraction {
                     numerator: Box::new(numerator),
                     denominator: Box::new(denominator),
                     bar: *bar,
@@ -426,7 +594,36 @@ impl ExtensionRegistry {
                     left: Some(*left),
                     right: Some(*right),
                     forced_display: None,
-                })
+                }))
+            }
+            ExtensionTemplateBody::TemplateCall {
+                template: target,
+                arguments: indices,
+            } => {
+                let mut nested = Vec::with_capacity(indices.len());
+                for &index in indices {
+                    let Some(argument) = arguments.get(index) else {
+                        return Err(with_span(InputError::new(
+                            "invalid_argument",
+                            format!(
+                                "extension template {id:?} references missing argument {index}"
+                            ),
+                        )));
+                    };
+                    nested.push(argument.clone());
+                }
+                active.push(id.to_string());
+                let result = self.lower_template_inner(
+                    target,
+                    nested,
+                    call_span,
+                    limits,
+                    depth + 1,
+                    nodes,
+                    active,
+                );
+                active.pop();
+                result
             }
         }
     }

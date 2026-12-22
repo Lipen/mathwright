@@ -136,6 +136,7 @@ Published schemas live next to the documentation in [`schemas/`](/mathwright/doc
 | Measurements | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
 | Diagnostics | [`diagnostic-1.json`](/mathwright/docs/reference/schemas/diagnostic-1.json) | `diagnostic/1` |
 | Capabilities | [`capabilities-1.json`](/mathwright/docs/reference/schemas/capabilities-1.json) | `capabilities/1` |
+| Extension pack | [`extension-pack-1.json`](/mathwright/docs/reference/schemas/extension-pack-1.json) | `mathwright-extension-pack/1` |
 
 Schema versions are independent and change with incompatible JSON changes.
 

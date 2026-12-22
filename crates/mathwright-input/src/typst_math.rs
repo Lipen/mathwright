@@ -2878,7 +2878,13 @@ impl<'a> Parser<'a> {
                 let numerator = self.take_expr(upper_value, upper_span, function)?;
                 let denominator = self.take_expr(lower_value, lower_span, function)?;
                 let kind = builtin_registry()
-                    .lower_template("binom", numerator, denominator)
+                    .lower_template_with_span(
+                        "binom",
+                        vec![numerator, denominator],
+                        Some(call_span),
+                        self.limits,
+                    )
+                    .map_err(|error| error.with_format(InputFormat::TypstMath))?
                     .ok_or_else(|| {
                         self.error_span(
                             "typst_syntax",

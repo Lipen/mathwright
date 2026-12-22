@@ -14,5 +14,6 @@ The schemas in this directory describe every public JSON contract emitted by Mat
 | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` | Inline em and pixel measurements |
 | [`diagnostic-1.json`](/mathwright/docs/reference/schemas/diagnostic-1.json) | `diagnostic/1` | Diagnostic code, stage, severity, span and details |
 | [`capabilities-1.json`](/mathwright/docs/reference/schemas/capabilities-1.json) | `capabilities/1` | Host capabilities, limits and schema matrix |
+| [`extension-pack-1.json`](/mathwright/docs/reference/schemas/extension-pack-1.json) | `mathwright-extension-pack/1` | Declarative extension packs with symbols, templates and frontend bindings |
 
 Schema versions are independent and change only with incompatible JSON changes.

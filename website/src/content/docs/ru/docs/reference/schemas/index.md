@@ -14,5 +14,6 @@ description: "Схемы в этом каталоге описывают каж�
 | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` | Инлайновые измерения в `em` и пикселях |
 | [`diagnostic-1.json`](/mathwright/docs/reference/schemas/diagnostic-1.json) | `diagnostic/1` | Код, стадия, уровень, диапазон и подробности диагностики |
 | [`capabilities-1.json`](/mathwright/docs/reference/schemas/capabilities-1.json) | `capabilities/1` | Возможности хоста, лимиты и матрица схем |
+| [`extension-pack-1.json`](/mathwright/docs/reference/schemas/extension-pack-1.json) | `mathwright-extension-pack/1` | Декларативные extension packs с символами, шаблонами и frontend bindings |
 
 Версии схем независимы и меняются только при несовместимых изменениях JSON.

@@ -10,21 +10,27 @@ use crate::limits::InputLimits;
 
 /// Stable identifier of an input format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
 pub enum InputFormat {
     /// Mathwright TeX math subset.
+    #[serde(rename = "tex")]
     Tex,
     /// Programmatic AST JSON envelope.
+    #[serde(rename = "ast-json")]
     AstJson,
     /// Presentation MathML Core subset.
+    #[serde(rename = "mathml", alias = "math-ml", alias = "mml")]
     MathMl,
     /// UnicodeMath and ASCII-compatible notation subset.
+    #[serde(rename = "unicodemath", alias = "unicode-math")]
     UnicodeMath,
     /// Typst math mode subset.
+    #[serde(rename = "typst-math", alias = "typst")]
     TypstMath,
     /// Office Math Markup Language subset.
+    #[serde(rename = "omml")]
     Omml,
     /// Explicit auto-detection mode.
+    #[serde(rename = "auto")]
     Auto,
 }
 
