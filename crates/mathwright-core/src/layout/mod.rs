@@ -883,6 +883,19 @@ pub(crate) fn layout_scene(
     let items = std::mem::take(&mut scene_box.items);
     let text_runs = std::mem::take(&mut scene_box.text_runs);
     let item_bindings = std::mem::take(&mut scene_box.item_bindings);
+    if item_bindings.len() != items.len() {
+        return Err(MathwrightError::scene(format!(
+            "internal layout binding length {} does not match item count {}",
+            item_bindings.len(),
+            items.len()
+        )));
+    }
+    let has_bindings = item_bindings.iter().any(Option::is_some);
+    if has_bindings && item_bindings.iter().any(Option::is_none) {
+        return Err(MathwrightError::scene(
+            "internal layout binding coverage has a gap",
+        ));
+    }
     if items.len() as u64 > limits.max_scene_items {
         return Err(MathwrightError::ResourceLimit {
             kind: mathwright_font::LimitKind::SceneItems,

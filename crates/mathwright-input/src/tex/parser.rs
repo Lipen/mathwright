@@ -566,7 +566,11 @@ impl<'a> Parser<'a> {
             return Err(self.err("unclosed \"{\"", open_at));
         }
         self.bump();
-        Ok(self.spanned_range(open_at, self.at, expr))
+        if matches!(expr, Expr::Spanned { .. }) {
+            Ok(expr)
+        } else {
+            Ok(self.spanned_range(open_at, self.at, expr))
+        }
     }
 
     fn parse_raw_group(&mut self) -> Result<String, InputError> {

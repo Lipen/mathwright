@@ -79,3 +79,22 @@ fn all_frontends_cover_node_spans_and_source_map() {
         );
     }
 }
+
+#[test]
+fn tex_group_braces_preserve_inner_atom_span() {
+    let input = "{x}";
+    let parsed = parse_with_format(
+        input.as_bytes(),
+        InputFormat::Tex,
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap();
+    let mut found = None;
+    parsed.document.expression.visit(&mut |node| {
+        if matches!(node.kind, mathwright_ir::NodeKind::Identifier { .. }) {
+            found = node.span;
+        }
+    });
+    assert_eq!(found, mathwright_ir::SourceSpan::new(1, 2));
+}
