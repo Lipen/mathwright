@@ -80,7 +80,7 @@
     <circle cx="18" cy="18" r="2" fill="#ffffff" stroke="none"/>
   </g>
   <text x="264" y="294" fill="#e6edf3" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="22" font-weight="700">Math IR</text>
-  <text x="264" y="318" fill="#cbd5e1" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">schema math-ir/1</text>
+  <text x="264" y="318" fill="#cbd5e1" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">shared expression tree</text>
 
   <g fill="none" stroke="#81a5f3" stroke-width="1.8">
     <path d="M340 352V370Q340 380 330 380H290Q280 380 280 390V404" marker-end="url(#arrow)"/>
