@@ -11,6 +11,7 @@ use crate::contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, ParseOptions, ParsedInput,
 };
 use crate::error::InputError;
+use crate::extension::{ExtensionRegistry, builtin_registry};
 use crate::limits::{InputLimits, validate_ir_limits};
 
 /// Stable format identifier for TeX.
@@ -111,9 +112,32 @@ impl TexFrontend {
         limits: &InputLimits,
         extensions: TexExtensions,
     ) -> Result<ParsedInput, InputError> {
+        Self::parse_text_with_extensions_and_registry(
+            tex,
+            options,
+            limits,
+            extensions,
+            builtin_registry(),
+        )
+    }
+
+    /// Parses TeX source text with an explicit extension profile and registry snapshot.
+    pub fn parse_text_with_extensions_and_registry(
+        tex: &str,
+        options: &ParseOptions,
+        limits: &InputLimits,
+        extensions: TexExtensions,
+        registry: &ExtensionRegistry,
+    ) -> Result<ParsedInput, InputError> {
         limits.check_input_bytes(tex.len())?;
-        let expr = parser::parse_tex_with_display(tex, limits, options.display, extensions)
-            .map_err(|error| error.with_format(InputFormat::Tex))?;
+        let expr = parser::parse_tex_with_display_and_registry(
+            tex,
+            limits,
+            options.display,
+            extensions,
+            registry,
+        )
+        .map_err(|error| error.with_format(InputFormat::Tex))?;
         let mut next_id: NodeId = 0;
         let root = convert::expr_to_node(&expr, &mut next_id);
         let mut document = MathIrDocument::new(root)
@@ -180,5 +204,32 @@ impl Frontend for TexFrontend {
             .with_format(InputFormat::Tex)
         })?;
         Self::parse_text(text, options, limits)
+    }
+
+    fn parse_with_registry(
+        &self,
+        input: &[u8],
+        options: &ParseOptions,
+        limits: &InputLimits,
+        registry: &ExtensionRegistry,
+    ) -> Result<ParsedInput, InputError> {
+        let text = std::str::from_utf8(input).map_err(|error| {
+            InputError::new(
+                "invalid_utf8",
+                format!("input is not valid UTF-8 at byte {}", error.valid_up_to()),
+            )
+            .with_span(SourceSpan {
+                start: error.valid_up_to(),
+                end: error.valid_up_to(),
+            })
+            .with_format(InputFormat::Tex)
+        })?;
+        Self::parse_text_with_extensions_and_registry(
+            text,
+            options,
+            limits,
+            TexExtensions::DEFAULT,
+            registry,
+        )
     }
 }

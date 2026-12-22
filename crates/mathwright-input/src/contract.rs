@@ -6,6 +6,7 @@ use mathwright_ir::{Diagnostic, DiagnosticSeverity, DiagnosticStage, SourceMapEn
 use serde::{Deserialize, Serialize};
 
 use crate::error::InputError;
+use crate::extension::ExtensionRegistry;
 use crate::limits::InputLimits;
 
 /// Stable identifier of an input format.
@@ -259,4 +260,16 @@ pub trait Frontend: Send + Sync {
         options: &ParseOptions,
         limits: &InputLimits,
     ) -> Result<ParsedInput, InputError>;
+
+    /// Parses bytes using an explicit extension registry snapshot.
+    fn parse_with_registry(
+        &self,
+        input: &[u8],
+        options: &ParseOptions,
+        limits: &InputLimits,
+        registry: &ExtensionRegistry,
+    ) -> Result<ParsedInput, InputError> {
+        let _ = registry;
+        self.parse(input, options, limits)
+    }
 }

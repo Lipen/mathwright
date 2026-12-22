@@ -16,7 +16,9 @@ pub mod verify;
 
 pub use canonical::{
     TEX_INPUT_FORMAT, input_limits, lower_ir_to_expr, map_input_error, parse, parse_input,
-    parse_input_text, parse_ir_json, parse_tex_ir, parse_tex_parsed, parse_with_display,
+    parse_input_text, parse_input_text_with_registry, parse_input_with_registry, parse_ir_json,
+    parse_tex_ir, parse_tex_ir_with_registry, parse_tex_parsed, parse_tex_parsed_with_registry,
+    parse_with_display,
 };
 pub use capabilities::{
     CAPABILITIES_SCHEMA_VERSION, Capabilities, CapabilityDeviation, CapabilityLimits,
@@ -36,12 +38,14 @@ pub use mathwright_font::{
     Diagnostic, GlyphRef, LimitKind, MathStyle, MathwrightError, TextStyle, styled_code_point,
 };
 pub use mathwright_input::{
-    AST_JSON_SCHEMA_VERSION, AstJsonFrontend, Frontend, FrontendCapabilities, InputError,
-    InputFormat, InputLimitKind, InputLimits, Loss, LossKind, MATHML_INPUT_VERSION, MathMlFrontend,
-    OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend, ParseOptions, ParsedInput, TEX_INPUT_VERSION,
-    TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend, TypstMathFrontend,
-    UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, frontend, frontends, parse_auto,
-    parse_with_format,
+    AST_JSON_SCHEMA_VERSION, AstJsonFrontend, EXTENSION_PACK_SCHEMA_VERSION, ExtensionBinding,
+    ExtensionDependency, ExtensionError, ExtensionPack, ExtensionRegistry, ExtensionSymbol,
+    ExtensionTarget, ExtensionTemplate, ExtensionTemplateBody, Frontend, FrontendCapabilities,
+    InputError, InputFormat, InputLimitKind, InputLimits, Loss, LossKind, MATHML_INPUT_VERSION,
+    MathMlFrontend, OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend, ParseOptions, ParsedInput,
+    TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend, TypstMathFrontend,
+    UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, builtin_packs, builtin_registry, frontend,
+    frontends, parse_auto, parse_auto_with_registry, parse_with_format, parse_with_registry,
 };
 pub use mathwright_ir::{
     AccentSpec, Alignment, DIAGNOSTIC_SCHEMA_VERSION, DiagnosticSeverity, DiagnosticStage,

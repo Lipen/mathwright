@@ -1,14 +1,18 @@
 //! Stateful engine facade: fonts, limits, layout and cache.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use mathwright_font::{FontData, FontSet, MathwrightError};
-use mathwright_input::{InputFormat, ParseOptions, ParsedInput};
+use mathwright_input::{
+    ExtensionError, ExtensionPack, ExtensionRegistry, InputFormat, ParseOptions, ParsedInput,
+    builtin_packs, builtin_registry,
+};
 use mathwright_ir::MathIrDocument;
 use mathwright_model::{CoverageRequest, FontMetricsReport};
 use mathwright_scene::FontId;
 
-use crate::canonical::{parse_input, parse_tex_ir, parse_with_display};
+use crate::canonical::{parse_input_with_registry, parse_tex_ir_with_registry};
 use crate::capabilities::{Capabilities, ValidationReport, validate_input};
 use crate::inspect::{
     Inspection, Measurements, build_font_metrics_report, collect_coverage_requests,
@@ -35,15 +39,17 @@ struct CacheEntry {
 
 struct CacheState {
     fingerprint: u64,
+    extensions_fingerprint: u64,
     layout_version: u32,
     tick: u64,
     entries: Vec<CacheEntry>,
 }
 
 impl CacheState {
-    fn new(fingerprint: u64) -> Self {
+    fn new(fingerprint: u64, extensions_fingerprint: u64) -> Self {
         Self {
             fingerprint,
+            extensions_fingerprint,
             layout_version: LAYOUT_VERSION,
             tick: 0,
             entries: Vec::new(),
@@ -55,10 +61,26 @@ impl CacheState {
     }
 }
 
-/// Font registry, limits and layout cache.
+fn extension_invalid(message: impl Into<String>) -> MathwrightError {
+    MathwrightError::Frontend {
+        code: "extension_invalid".to_string(),
+        message: message.into(),
+        offset: None,
+        path: None,
+        format: None,
+    }
+}
+
+fn extension_invalid_from(error: ExtensionError) -> MathwrightError {
+    extension_invalid(error.message().to_string())
+}
+
+/// Font registry, limits, extension packs and layout cache.
 pub struct Engine {
     fonts: FontSet,
     limits: Limits,
+    extensions: ExtensionRegistry,
+    runtime_packs: BTreeMap<String, ExtensionPack>,
     cache: Mutex<CacheState>,
 }
 
@@ -69,13 +91,70 @@ impl Default for Engine {
 }
 
 impl Engine {
-    /// Creates an engine with default limits and no registered fonts.
+    /// Creates an engine with default limits, built-in extension packs and no registered fonts.
     pub fn new() -> Self {
+        let extensions = builtin_registry().clone();
+        let extensions_fingerprint = extensions.fingerprint();
         Self {
             fonts: FontSet::new(),
             limits: Limits::default(),
-            cache: Mutex::new(CacheState::new(0)),
+            extensions,
+            runtime_packs: BTreeMap::new(),
+            cache: Mutex::new(CacheState::new(0, extensions_fingerprint)),
         }
+    }
+
+    /// Returns the active extension registry snapshot.
+    pub fn extension_registry(&self) -> &ExtensionRegistry {
+        &self.extensions
+    }
+
+    /// Registers one in-memory extension pack and clears cached layouts.
+    pub fn register_extension_pack(&mut self, pack: ExtensionPack) -> Result<(), MathwrightError> {
+        let mut runtime_packs = self.runtime_packs.clone();
+        if runtime_packs.contains_key(&pack.id)
+            || builtin_packs().iter().any(|builtin| builtin.id == pack.id)
+        {
+            return Err(extension_invalid(format!(
+                "extension pack id {:?} is already registered",
+                pack.id
+            )));
+        }
+        runtime_packs.insert(pack.id.clone(), pack);
+        let extensions = Self::build_extension_registry(&runtime_packs)?;
+        self.runtime_packs = runtime_packs;
+        self.extensions = extensions;
+        self.clear_cache();
+        Ok(())
+    }
+
+    /// Replaces all runtime extension packs, keeping built-in packs active.
+    pub fn set_extension_packs(
+        &mut self,
+        packs: impl IntoIterator<Item = ExtensionPack>,
+    ) -> Result<(), MathwrightError> {
+        let mut runtime_packs = BTreeMap::new();
+        for pack in packs {
+            if runtime_packs.insert(pack.id.clone(), pack).is_some() {
+                return Err(extension_invalid("duplicate runtime extension pack id"));
+            }
+        }
+        let extensions = Self::build_extension_registry(&runtime_packs)?;
+        self.runtime_packs = runtime_packs;
+        self.extensions = extensions;
+        self.clear_cache();
+        Ok(())
+    }
+
+    fn build_extension_registry(
+        runtime_packs: &BTreeMap<String, ExtensionPack>,
+    ) -> Result<ExtensionRegistry, MathwrightError> {
+        ExtensionRegistry::new(
+            builtin_packs()
+                .into_iter()
+                .chain(runtime_packs.values().cloned()),
+        )
+        .map_err(extension_invalid_from)
     }
 
     /// Replaces resource limits and clears the layout cache.
@@ -176,8 +255,13 @@ impl Engine {
     fn sync_cache_fingerprint(&self) {
         if let Ok(mut cache) = self.cache.lock() {
             let fingerprint = self.fonts.fingerprint();
-            if cache.fingerprint != fingerprint || cache.layout_version != LAYOUT_VERSION {
+            let extensions_fingerprint = self.extensions.fingerprint();
+            if cache.fingerprint != fingerprint
+                || cache.extensions_fingerprint != extensions_fingerprint
+                || cache.layout_version != LAYOUT_VERSION
+            {
                 cache.fingerprint = fingerprint;
+                cache.extensions_fingerprint = extensions_fingerprint;
                 cache.layout_version = LAYOUT_VERSION;
                 cache.entries.clear();
                 cache.tick = 0;
@@ -191,7 +275,7 @@ impl Engine {
         tex: &str,
         options: LayoutOptions,
     ) -> Result<MathIrDocument, MathwrightError> {
-        parse_with_display(tex, &self.limits, options.display)
+        parse_tex_ir_with_registry(tex, &self.limits, options.display, &self.extensions)
     }
 
     /// Parses a serialized canonical Math IR document from JSON.
@@ -206,7 +290,7 @@ impl Engine {
         format: InputFormat,
         options: ParseOptions,
     ) -> Result<ParsedInput, MathwrightError> {
-        parse_input(input, format, options, &self.limits)
+        parse_input_with_registry(input, format, options, &self.limits, &self.extensions)
     }
 
     /// Parses a UTF-8 string in an explicit or auto-detected input format.
@@ -216,7 +300,7 @@ impl Engine {
         format: InputFormat,
         options: ParseOptions,
     ) -> Result<ParsedInput, MathwrightError> {
-        parse_input(input.as_bytes(), format, options, &self.limits)
+        self.parse_input(input.as_bytes(), format, options)
     }
 
     /// Lays out bytes from any input format and appends frontend warnings.
@@ -352,9 +436,14 @@ impl Engine {
             return Err(MathwrightError::font("no default math font registered"));
         }
         let fingerprint = self.fonts.fingerprint();
+        let extensions_fingerprint = self.extensions.fingerprint();
         if let Ok(mut cache) = self.cache.lock() {
-            if cache.fingerprint != fingerprint || cache.layout_version != LAYOUT_VERSION {
+            if cache.fingerprint != fingerprint
+                || cache.extensions_fingerprint != extensions_fingerprint
+                || cache.layout_version != LAYOUT_VERSION
+            {
                 cache.fingerprint = fingerprint;
+                cache.extensions_fingerprint = extensions_fingerprint;
                 cache.layout_version = LAYOUT_VERSION;
                 cache.entries.clear();
                 cache.tick = 0;
@@ -370,7 +459,8 @@ impl Engine {
                 return Ok(entry.output.clone());
             }
         }
-        let document = parse_tex_ir(tex, &self.limits, options.display)?;
+        let document =
+            parse_tex_ir_with_registry(tex, &self.limits, options.display, &self.extensions)?;
         let mut output = layout_ir(&document, &self.fonts, &self.limits, options.display)?;
         let tex_arc: Arc<str> = Arc::from(tex);
         if let Some(group) = output.scene.groups.first_mut() {
@@ -379,6 +469,7 @@ impl Engine {
         let estimated_bytes = output.scene.items.len() * 64 + tex.len();
         if let Ok(mut cache) = self.cache.lock()
             && cache.fingerprint == fingerprint
+            && cache.extensions_fingerprint == extensions_fingerprint
             && cache.layout_version == LAYOUT_VERSION
         {
             cache.tick += 1;
@@ -417,7 +508,8 @@ impl Engine {
         tex: &str,
         options: LayoutOptions,
     ) -> Result<Inspection, MathwrightError> {
-        let document = parse_with_display(tex, &self.limits, options.display)?;
+        let document =
+            parse_tex_ir_with_registry(tex, &self.limits, options.display, &self.extensions)?;
         self.inspect_ir(&document, options)
     }
 
@@ -447,7 +539,8 @@ impl Engine {
         tex: &str,
         options: LayoutOptions,
     ) -> Result<Measurements, MathwrightError> {
-        let document = parse_with_display(tex, &self.limits, options.display)?;
+        let document =
+            parse_tex_ir_with_registry(tex, &self.limits, options.display, &self.extensions)?;
         self.measure_ir(&document, options)
     }
 

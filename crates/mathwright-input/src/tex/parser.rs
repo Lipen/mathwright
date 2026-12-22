@@ -7,7 +7,7 @@ use mathwright_ir::{IrColor as Color, MathRole, SourceSpan, StrikeKind, TextStyl
 
 use crate::contract::InputFormat;
 use crate::error::InputError;
-use crate::extension::{ExtensionTarget, ResolvedExtension, builtin_registry};
+use crate::extension::{ExtensionRegistry, ExtensionTarget, ResolvedExtension};
 use crate::limits::{InputLimitKind as LimitKind, InputLimits as Limits};
 use crate::tex::TexExtensions;
 use crate::tex::ir::{
@@ -16,12 +16,13 @@ use crate::tex::ir::{
 };
 use crate::tex::vocabulary;
 
-/// Parses a TeX math string into the internal TeX frontend AST.
-pub(crate) fn parse_tex_with_display(
+/// Parses TeX into the frontend AST using an explicit extension registry.
+pub(crate) fn parse_tex_with_display_and_registry(
     tex: &str,
     limits: &Limits,
     display: bool,
     extensions: TexExtensions,
+    registry: &ExtensionRegistry,
 ) -> Result<Expr, InputError> {
     if tex.len() as u64 > limits.max_input_bytes {
         return Err(InputError::limit(
@@ -39,6 +40,7 @@ pub(crate) fn parse_tex_with_display(
             script_level: 0,
         },
         extensions,
+        registry,
     );
     let expr = parser.parse_sequence(None, false, true, false, 0)?;
     if parser.at < parser.src.len() {
@@ -78,6 +80,7 @@ struct Parser<'a> {
     limits: &'a Limits,
     ctx: ParseCtx,
     extensions: TexExtensions,
+    registry: &'a ExtensionRegistry,
 }
 
 impl<'a> Parser<'a> {
@@ -88,6 +91,7 @@ impl<'a> Parser<'a> {
         limits: &'a Limits,
         ctx: ParseCtx,
         extensions: TexExtensions,
+        registry: &'a ExtensionRegistry,
     ) -> Self {
         Self {
             full,
@@ -97,6 +101,7 @@ impl<'a> Parser<'a> {
             limits,
             ctx,
             extensions,
+            registry,
         }
     }
 
@@ -726,7 +731,7 @@ impl<'a> Parser<'a> {
                 class,
             })));
         }
-        if let Some(resolved) = builtin_registry().resolve_binding(InputFormat::Tex, command_str)
+        if let Some(resolved) = self.registry.resolve_binding(InputFormat::Tex, command_str)
             && self.extension_pack_enabled(resolved.pack_id)
             && let Some(step) =
                 self.parse_extension_binding(&resolved, command_start, command_str, depth)?
@@ -1441,7 +1446,7 @@ impl<'a> Parser<'a> {
             "mathtools" => self.extensions.contains(TexExtensions::MATHTOOLS),
             "common-math" => true,
             "tex-declarations" => self.extensions.contains(TexExtensions::TEX_DECLARATIONS),
-            _ => false,
+            _ => true,
         }
     }
 
@@ -1468,7 +1473,49 @@ impl<'a> Parser<'a> {
                 );
                 Ok(Some(Step::Atom(Some(ParsedAtom { expr, class }))))
             }
-            ExtensionTarget::Template { .. } => Ok(None),
+            ExtensionTarget::Template { id } => {
+                let Some(template) = self.registry.resolve_fenced_fraction(id) else {
+                    return Err(self.unsupported(command_str, command_start));
+                };
+                if template.arguments.len() != 2 {
+                    return Err(self.unsupported(command_str, command_start));
+                }
+                let mut arguments = Vec::with_capacity(2);
+                for _ in 0..2 {
+                    arguments.push(self.parse_argument(self.ctx, depth + 1)?);
+                }
+                let mut slots: Vec<Option<Expr>> = arguments.into_iter().map(Some).collect();
+                let mut ordered = Vec::with_capacity(2);
+                for &index in &template.arguments {
+                    let Some(argument) = slots.get_mut(index).and_then(Option::take) else {
+                        return Err(self.unsupported(command_str, command_start));
+                    };
+                    ordered.push(argument);
+                }
+                let mut iter = ordered.into_iter();
+                let (Some(numerator), Some(denominator)) = (iter.next(), iter.next()) else {
+                    return Err(self.unsupported(command_str, command_start));
+                };
+                let expr = self.spanned(
+                    command_start,
+                    Expr::Frac {
+                        num: Box::new(numerator),
+                        den: Box::new(denominator),
+                        kind: FracKind::Genfrac {
+                            bar: template.bar,
+                            rule_thickness: None,
+                            left: Some(template.left),
+                            right: Some(template.right),
+                            forced_display: None,
+                        },
+                        align: None,
+                    },
+                );
+                Ok(Some(Step::Atom(Some(ParsedAtom {
+                    expr,
+                    class: AtomClass::Inner,
+                }))))
+            }
             ExtensionTarget::Lap { align } => {
                 let body = self.parse_argument(self.ctx, depth + 1)?;
                 let align = match align {
@@ -1554,6 +1601,7 @@ impl<'a> Parser<'a> {
                         self.limits,
                         ctx,
                         self.extensions,
+                        self.registry,
                     );
                     let expr = parser.parse_sequence(None, false, true, false, depth)?;
                     if parser.at < parser.src.len() {
@@ -1748,7 +1796,15 @@ impl<'a> Parser<'a> {
         if depth as u64 > self.limits.max_recursion_depth {
             return Err(self.resource(LimitKind::RecursionDepth, self.limits.max_recursion_depth));
         }
-        let mut parser = Parser::new(self.full, cell, base, self.limits, ctx, self.extensions);
+        let mut parser = Parser::new(
+            self.full,
+            cell,
+            base,
+            self.limits,
+            ctx,
+            self.extensions,
+            self.registry,
+        );
         let expr = parser.parse_sequence(None, false, true, false, depth)?;
         if parser.at < parser.src.len() {
             let ch = parser.peek().unwrap_or('?');

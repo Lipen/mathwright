@@ -3,6 +3,7 @@
 use crate::ast_json::AstJsonFrontend;
 use crate::contract::{Frontend, InputFormat, ParseOptions, ParsedInput};
 use crate::error::InputError;
+use crate::extension::{ExtensionRegistry, builtin_registry};
 use crate::limits::InputLimits;
 use crate::mathml::MathMlFrontend;
 use crate::omml::{OmmlFrontend, looks_like_omml};
@@ -50,6 +51,17 @@ pub fn parse_with_format(
     options: &ParseOptions,
     limits: &InputLimits,
 ) -> Result<ParsedInput, InputError> {
+    parse_with_registry(input, format, options, limits, builtin_registry())
+}
+
+/// Parses input using an explicit registry snapshot.
+pub fn parse_with_registry(
+    input: &[u8],
+    format: InputFormat,
+    options: &ParseOptions,
+    limits: &InputLimits,
+    registry: &ExtensionRegistry,
+) -> Result<ParsedInput, InputError> {
     limits.check_input_bytes(input.len()).map_err(|error| {
         let mut error = if error.format.is_none() {
             error.with_format(format)
@@ -75,7 +87,7 @@ pub fn parse_with_format(
         error
     })?;
     if format == InputFormat::Auto {
-        return parse_auto(input, options, limits);
+        return parse_auto_with_registry(input, options, limits, registry);
     }
     let frontend = frontend(format).ok_or_else(|| {
         InputError::new(
@@ -83,13 +95,15 @@ pub fn parse_with_format(
             format!("unsupported input format {}", format.as_str()),
         )
     })?;
-    let mut parsed = frontend.parse(input, options, limits).map_err(|error| {
-        if error.format.is_none() {
-            error.with_format(format)
-        } else {
-            error
-        }
-    })?;
+    let mut parsed = frontend
+        .parse_with_registry(input, options, limits, registry)
+        .map_err(|error| {
+            if error.format.is_none() {
+                error.with_format(format)
+            } else {
+                error
+            }
+        })?;
     parsed.format = format;
     parsed.document.metadata.input_format = Some(format.as_str().to_string());
     Ok(parsed)
@@ -100,6 +114,16 @@ pub fn parse_auto(
     input: &[u8],
     options: &ParseOptions,
     limits: &InputLimits,
+) -> Result<ParsedInput, InputError> {
+    parse_auto_with_registry(input, options, limits, builtin_registry())
+}
+
+/// Auto-detects an input format using an explicit registry snapshot.
+pub fn parse_auto_with_registry(
+    input: &[u8],
+    options: &ParseOptions,
+    limits: &InputLimits,
+    registry: &ExtensionRegistry,
 ) -> Result<ParsedInput, InputError> {
     limits.check_input_bytes(input.len())?;
     let text = std::str::from_utf8(input).map_err(|error| {
@@ -122,13 +146,15 @@ pub fn parse_auto(
             format!("unsupported input format {}", format.as_str()),
         )
     })?;
-    let mut parsed = frontend.parse(input, options, limits).map_err(|error| {
-        if error.format.is_none() {
-            error.with_format(format)
-        } else {
-            error
-        }
-    })?;
+    let mut parsed = frontend
+        .parse_with_registry(input, options, limits, registry)
+        .map_err(|error| {
+            if error.format.is_none() {
+                error.with_format(format)
+            } else {
+                error
+            }
+        })?;
     parsed.format = format;
     parsed.document.metadata.input_format = Some(format.as_str().to_string());
     Ok(parsed)

@@ -449,6 +449,16 @@ pub struct ExtensionRegistry {
     symbols: BTreeMap<String, ExtensionSymbol>,
     templates: BTreeMap<String, ExtensionTemplate>,
     bindings: BTreeMap<InputFormat, BTreeMap<String, RegisteredBinding>>,
+    fingerprint: u64,
+}
+
+/// Resolved fenced-fraction template body and argument permutation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ResolvedFencedFraction {
+    pub(crate) left: char,
+    pub(crate) right: char,
+    pub(crate) bar: bool,
+    pub(crate) arguments: Vec<usize>,
 }
 
 impl ExtensionRegistry {
@@ -531,7 +541,65 @@ impl ExtensionRegistry {
             }
         }
         validate_pack_dependency_cycles(&registry.packs)?;
+        registry.fingerprint = registry.compute_fingerprint();
         Ok(registry)
+    }
+
+    /// Returns a deterministic fingerprint of the registered packs and bindings.
+    pub fn fingerprint(&self) -> u64 {
+        self.fingerprint
+    }
+
+    fn compute_fingerprint(&self) -> u64 {
+        fn mix(hash: &mut u64, bytes: &[u8]) {
+            for byte in bytes {
+                *hash ^= u64::from(*byte);
+                *hash = hash.wrapping_mul(0x100000001b3);
+            }
+        }
+        let mut hash = 0xcbf29ce484222325u64;
+        mix(&mut hash, b"packs\0");
+        for (id, metadata) in &self.packs {
+            mix(&mut hash, id.as_bytes());
+            mix(&mut hash, b"\0");
+            mix(&mut hash, metadata.version.as_bytes());
+            mix(&mut hash, b"\0");
+            for dependency in &metadata.dependencies {
+                mix(&mut hash, dependency.id.as_bytes());
+                mix(&mut hash, b"\0");
+                mix(&mut hash, dependency.version.as_bytes());
+                mix(&mut hash, b"\0");
+            }
+        }
+        mix(&mut hash, b"symbols\0");
+        for (id, symbol) in &self.symbols {
+            mix(&mut hash, id.as_bytes());
+            if let Ok(json) = serde_json::to_vec(symbol) {
+                mix(&mut hash, &json);
+            }
+        }
+        mix(&mut hash, b"templates\0");
+        for (id, template) in &self.templates {
+            mix(&mut hash, id.as_bytes());
+            if let Ok(json) = serde_json::to_vec(template) {
+                mix(&mut hash, &json);
+            }
+        }
+        mix(&mut hash, b"bindings\0");
+        for (format, bindings) in &self.bindings {
+            mix(&mut hash, format.as_str().as_bytes());
+            mix(&mut hash, b"\0");
+            for (name, binding) in bindings {
+                mix(&mut hash, name.as_bytes());
+                mix(&mut hash, b"\0");
+                mix(&mut hash, binding.pack_id.as_bytes());
+                mix(&mut hash, b"\0");
+                if let Ok(json) = serde_json::to_vec(&binding.target) {
+                    mix(&mut hash, &json);
+                }
+            }
+        }
+        hash
     }
 
     fn empty() -> Self {
@@ -578,6 +646,53 @@ impl ExtensionRegistry {
     /// Returns a registered template by identifier.
     pub fn template(&self, id: &str) -> Option<&ExtensionTemplate> {
         self.templates.get(id)
+    }
+
+    pub(crate) fn resolve_fenced_fraction(&self, id: &str) -> Option<ResolvedFencedFraction> {
+        let mut stack = Vec::new();
+        self.resolve_fenced_fraction_inner(id, &mut stack)
+    }
+
+    fn resolve_fenced_fraction_inner(
+        &self,
+        id: &str,
+        stack: &mut Vec<String>,
+    ) -> Option<ResolvedFencedFraction> {
+        if stack.iter().any(|entry| entry == id) {
+            return None;
+        }
+        let template = self.templates.get(id)?;
+        let body = template.body.as_ref()?;
+        stack.push(id.to_string());
+        let result = match body {
+            ExtensionTemplateBody::FencedFraction { left, right, bar } => {
+                Some(ResolvedFencedFraction {
+                    left: *left,
+                    right: *right,
+                    bar: *bar,
+                    arguments: vec![0, 1],
+                })
+            }
+            ExtensionTemplateBody::TemplateCall {
+                template: target,
+                arguments: indices,
+            } => self
+                .resolve_fenced_fraction_inner(target, stack)
+                .and_then(|target| {
+                    let mut arguments = Vec::with_capacity(target.arguments.len());
+                    for &argument in &target.arguments {
+                        arguments.push(*indices.get(argument)?);
+                    }
+                    Some(ResolvedFencedFraction {
+                        left: target.left,
+                        right: target.right,
+                        bar: target.bar,
+                        arguments,
+                    })
+                }),
+        };
+        stack.pop();
+        result
     }
 
     /// Resolves a frontend binding that targets a core symbol.

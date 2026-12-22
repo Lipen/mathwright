@@ -4,7 +4,8 @@
 
 use mathwright_font::{LimitKind, MathStyle, MathwrightError, TextStyle as FontTextStyle};
 use mathwright_input::{
-    InputError, InputFormat, InputLimits, ParseOptions, ParsedInput, parse_with_format,
+    ExtensionRegistry, InputError, InputFormat, InputLimits, ParseOptions, ParsedInput,
+    parse_with_format, parse_with_registry,
 };
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, DiagnosticStage, GridKind, IrColor,
@@ -120,6 +121,19 @@ pub fn parse_input(
         .map_err(|error| map_input_error(error, input, fallback))
 }
 
+/// Parses any supported input format using an explicit extension registry.
+pub fn parse_input_with_registry(
+    input: &[u8],
+    format: InputFormat,
+    options: ParseOptions,
+    limits: &Limits,
+    registry: &ExtensionRegistry,
+) -> Result<ParsedInput, MathwrightError> {
+    let fallback = (format != InputFormat::Auto).then_some(format);
+    parse_with_registry(input, format, &options, &input_limits(limits), registry)
+        .map_err(|error| map_input_error(error, input, fallback))
+}
+
 /// Parses a UTF-8 string in an explicit or auto format.
 pub fn parse_input_text(
     input: &str,
@@ -128,6 +142,17 @@ pub fn parse_input_text(
     limits: &Limits,
 ) -> Result<ParsedInput, MathwrightError> {
     parse_input(input.as_bytes(), format, options, limits)
+}
+
+/// Parses a UTF-8 string using an explicit extension registry.
+pub fn parse_input_text_with_registry(
+    input: &str,
+    format: InputFormat,
+    options: ParseOptions,
+    limits: &Limits,
+    registry: &ExtensionRegistry,
+) -> Result<ParsedInput, MathwrightError> {
+    parse_input_with_registry(input.as_bytes(), format, options, limits, registry)
 }
 
 /// Parses a TeX expression into canonical Math IR.
@@ -140,6 +165,23 @@ pub fn parse_tex_ir(
         .map(|parsed| parsed.document)
 }
 
+/// Parses a TeX expression into canonical Math IR using an explicit registry.
+pub fn parse_tex_ir_with_registry(
+    tex: &str,
+    limits: &Limits,
+    display: bool,
+    registry: &ExtensionRegistry,
+) -> Result<MathIrDocument, MathwrightError> {
+    parse_input_text_with_registry(
+        tex,
+        InputFormat::Tex,
+        ParseOptions { display },
+        limits,
+        registry,
+    )
+    .map(|parsed| parsed.document)
+}
+
 /// Parses a TeX expression and returns the full frontend result.
 pub fn parse_tex_parsed(
     tex: &str,
@@ -147,6 +189,22 @@ pub fn parse_tex_parsed(
     display: bool,
 ) -> Result<ParsedInput, MathwrightError> {
     parse_input_text(tex, InputFormat::Tex, ParseOptions { display }, limits)
+}
+
+/// Parses a TeX expression with an explicit registry and returns the full result.
+pub fn parse_tex_parsed_with_registry(
+    tex: &str,
+    limits: &Limits,
+    display: bool,
+    registry: &ExtensionRegistry,
+) -> Result<ParsedInput, MathwrightError> {
+    parse_input_text_with_registry(
+        tex,
+        InputFormat::Tex,
+        ParseOptions { display },
+        limits,
+        registry,
+    )
 }
 
 /// Parses a TeX expression into canonical Math IR.

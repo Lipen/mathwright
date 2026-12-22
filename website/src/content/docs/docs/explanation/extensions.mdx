@@ -16,7 +16,7 @@ Extensions are not a list of extra TeX commands bolted onto the parser.
 They are a small contract that separates what a formula means, which syntax spells it and how a host can package that knowledge.
 
 <div class="mw-ext-callout">
-  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. The <code>mathwright-extension-pack/1</code> format has a published JSON Schema, nested template calls share an expansion budget and preserve source spans, and Typst math uses the shared <code>binom</code> lowering. Host-supplied packs, a native plugin SDK and dynamic ABI are not available yet.</p>
+  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default, and TeX resolves those commands through an internal registry prototype. The <code>mathwright-extension-pack/1</code> format has a published JSON Schema, nested template calls share an expansion budget and preserve source spans, and Typst math uses the shared <code>binom</code> lowering. The Rust <code>Engine</code> accepts validated in-memory packs through <code>register_extension_pack</code> and <code>set_extension_packs</code>, while host bindings, a native plugin SDK and dynamic ABI do not expose packs yet.</p>
 </div>
 
 Mathwright is not a LaTeX parity project.
@@ -189,17 +189,17 @@ It also keeps the output honest: a command is either supported with a verified s
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Now</span>
     <h3>Built-in registry</h3>
-    <p>The internal registry prototype describes relation symbols, laps, stretchy arrows and the shared <code>binom</code> template. Nested template calls use explicit depth and node budgets, preserve source spans and reject cycles during validation. TeX resolves its built-in commands through the registry, but packs are not host-loadable yet.</p>
+    <p>The registry describes relation symbols, laps, stretchy arrows and the shared <code>binom</code> template. Nested template calls use explicit depth and node budgets, preserve source spans and reject cycles during validation. TeX, Typst math and UnicodeMath resolve their extension bindings through the active registry snapshot.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Now</span>
-    <h3>Portable pack schema</h3>
-    <p><code>mathwright-extension-pack/1</code> has a published JSON Schema for pack dependencies, symbols, templates, nested template calls with permutation-only arguments and frontend bindings. The lap target remains TeX-centric until another frontend has a standard zero-width lap syntax, while AST JSON can represent it directly.</p>
+    <h3>Portable packs in Engine</h3>
+    <p><code>mathwright-extension-pack/1</code> has a published JSON Schema and <code>Engine</code> accepts validated in-memory packs through <code>register_extension_pack</code> and <code>set_extension_packs</code>. Runtime registry changes clear the layout cache and participate in the cache key through a deterministic registry fingerprint.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Next</span>
-    <h3>Host-supplied packs</h3>
-    <p>Hosts will pass validated in-memory packs without files inside the core. Runtime pack composition will enter the engine cache key before any host surface exposes it.</p>
+    <h3>Host pack surfaces</h3>
+    <p>Node.js, WASM, OHOS, C ABI and native mobile hosts will pass JSON packs into the same Engine API without file access in the core. Public pack loading will keep deterministic conflicts and dependency validation identical across hosts.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Later</span>

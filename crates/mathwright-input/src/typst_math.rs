@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::contract::{Frontend, FrontendCapabilities, InputFormat, ParseOptions, ParsedInput};
 use crate::error::InputError;
-use crate::extension::builtin_registry;
+use crate::extension::{ExtensionRegistry, ExtensionTarget, builtin_registry};
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported Typst math subset.
@@ -305,6 +305,16 @@ impl TypstMathFrontend {
         options: &ParseOptions,
         limits: &InputLimits,
     ) -> Result<ParsedInput, InputError> {
+        Self::parse_text_with_registry(text, options, limits, builtin_registry())
+    }
+
+    /// Parses Typst math text using an explicit extension registry snapshot.
+    pub fn parse_text_with_registry(
+        text: &str,
+        options: &ParseOptions,
+        limits: &InputLimits,
+        registry: &ExtensionRegistry,
+    ) -> Result<ParsedInput, InputError> {
         limits
             .check_input_bytes(text.len())
             .map_err(|error| error.with_format(InputFormat::TypstMath))?;
@@ -316,6 +326,7 @@ impl TypstMathFrontend {
             limit: end,
             next_id: 0,
             limits,
+            registry,
         };
         let expression = parser.parse_document()?;
         let full_span = SourceSpan {
@@ -378,6 +389,23 @@ impl Frontend for TypstMathFrontend {
             .with_format(InputFormat::TypstMath)
         })?;
         Self::parse_text(text, options, limits)
+    }
+
+    fn parse_with_registry(
+        &self,
+        input: &[u8],
+        options: &ParseOptions,
+        limits: &InputLimits,
+        registry: &ExtensionRegistry,
+    ) -> Result<ParsedInput, InputError> {
+        let text = std::str::from_utf8(input).map_err(|error| {
+            InputError::new(
+                "invalid_utf8",
+                format!("input is not valid UTF-8 at byte {}", error.valid_up_to()),
+            )
+            .with_format(InputFormat::TypstMath)
+        })?;
+        Self::parse_text_with_registry(text, options, limits, registry)
     }
 }
 
@@ -482,6 +510,7 @@ struct Parser<'a> {
     limit: usize,
     next_id: NodeId,
     limits: &'a InputLimits,
+    registry: &'a ExtensionRegistry,
 }
 
 impl<'a> Parser<'a> {
@@ -1437,7 +1466,11 @@ impl<'a> Parser<'a> {
                 },
             ));
         }
-        if has_call && is_supported_function_name(&name) {
+        let template_binding = self
+            .registry
+            .resolve_binding(InputFormat::TypstMath, &name)
+            .is_some_and(|resolved| matches!(resolved.target, ExtensionTarget::Template { .. }));
+        if has_call && (template_binding || is_supported_function_name(&name)) {
             let open_pos = self.pos;
             self.bump();
             let node = self.parse_call(&name, start, open_pos, depth)?;
@@ -1446,7 +1479,9 @@ impl<'a> Parser<'a> {
                 grouped: false,
             });
         }
-        if is_supported_function_name(&name) && name != "dot" {
+        if (template_binding && name != "dot")
+            || (is_supported_function_name(&name) && name != "dot")
+        {
             return Err(self
                 .missing_operand(
                     &name,
@@ -1616,7 +1651,8 @@ impl<'a> Parser<'a> {
                     });
                 }
                 let mut symbol_name = [0u8; 4];
-                if let Some(symbol) = builtin_registry()
+                if let Some(symbol) = self
+                    .registry
                     .resolve_symbol(InputFormat::TypstMath, ch.encode_utf8(&mut symbol_name))
                 {
                     return Ok(Primary {
@@ -2804,6 +2840,34 @@ impl<'a> Parser<'a> {
         let named_value = |key: &str| -> Option<&(String, ArgValue, SourceSpan)> {
             named.iter().find(|(name, _, _)| name == key)
         };
+        if function != "binom" {
+            let template_id = self
+                .registry
+                .resolve_binding(InputFormat::TypstMath, function)
+                .and_then(|resolved| match resolved.target {
+                    ExtensionTarget::Template { id } => Some(id.clone()),
+                    _ => None,
+                });
+            if let Some(template_id) = template_id {
+                let mut arguments = Vec::with_capacity(positional.len());
+                for (value, span) in positional {
+                    arguments.push(self.take_expr(value, span, function)?);
+                }
+                let kind = self
+                    .registry
+                    .lower_template_with_span(&template_id, arguments, Some(call_span), self.limits)
+                    .map_err(|error| error.with_format(InputFormat::TypstMath))?
+                    .ok_or_else(|| {
+                        self.error_span(
+                            "typst_syntax",
+                            format!("missing template {template_id:?}"),
+                            call_span.start,
+                            call_span.end,
+                        )
+                    })?;
+                return Ok(self.node(kind, call_span));
+            }
+        }
         match function {
             "sqrt" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
@@ -2877,7 +2941,8 @@ impl<'a> Parser<'a> {
                 let (lower_value, lower_span) = self.next_arg(&mut iter, function, call_span)?;
                 let numerator = self.take_expr(upper_value, upper_span, function)?;
                 let denominator = self.take_expr(lower_value, lower_span, function)?;
-                let kind = builtin_registry()
+                let kind = self
+                    .registry
                     .lower_template_with_span(
                         "binom",
                         vec![numerator, denominator],
@@ -3312,7 +3377,7 @@ impl<'a> Parser<'a> {
                     .named_relative_factor(function, &named, "size")?
                     .unwrap_or(1.0);
                 let horizontal = stretch_is_horizontal(glyph);
-                let role = symbol_role_for_char(glyph);
+                let role = symbol_role_for_char(glyph, self.registry);
                 Ok(self.node(
                     NodeKind::Delimiter {
                         glyph,
@@ -3819,13 +3884,13 @@ fn stretch_is_horizontal(glyph: char) -> bool {
     )
 }
 
-fn symbol_role_for_char(ch: char) -> MathRole {
+fn symbol_role_for_char(ch: char, registry: &ExtensionRegistry) -> MathRole {
     if let Some(role) = delimiter_role(ch) {
         return role;
     }
     let mut symbol_name = [0u8; 4];
     if let Some(symbol) =
-        builtin_registry().resolve_symbol(InputFormat::TypstMath, ch.encode_utf8(&mut symbol_name))
+        registry.resolve_symbol(InputFormat::TypstMath, ch.encode_utf8(&mut symbol_name))
     {
         return symbol.role;
     }

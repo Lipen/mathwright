@@ -33,7 +33,10 @@ pub use extension::{
 pub use limits::{InputLimitKind, InputLimits, validate_ir_limits};
 pub use mathml::{MATHML_INPUT_VERSION, MathMlFrontend};
 pub use omml::{OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend};
-pub use registry::{frontend, frontends, parse_auto, parse_with_format};
+pub use registry::{
+    frontend, frontends, parse_auto, parse_auto_with_registry, parse_with_format,
+    parse_with_registry,
+};
 pub use tex::{TEX_INPUT_VERSION, TexExtensions, TexFrontend};
 pub use typst_math::{TYPST_MATH_INPUT_VERSION, TypstMathFrontend};
 pub use unicodemath::{UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend};

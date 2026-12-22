@@ -9,7 +9,7 @@ use crate::contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, LossKind, ParseOptions, ParsedInput,
 };
 use crate::error::InputError;
-use crate::extension::builtin_registry;
+use crate::extension::{ExtensionRegistry, builtin_registry};
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported UnicodeMath subset.
@@ -47,6 +47,16 @@ impl UnicodeMathFrontend {
         options: &ParseOptions,
         limits: &InputLimits,
     ) -> Result<ParsedInput, InputError> {
+        Self::parse_text_with_registry(text, options, limits, builtin_registry())
+    }
+
+    /// Parses UnicodeMath text using an explicit extension registry snapshot.
+    pub fn parse_text_with_registry(
+        text: &str,
+        options: &ParseOptions,
+        limits: &InputLimits,
+        registry: &ExtensionRegistry,
+    ) -> Result<ParsedInput, InputError> {
         limits.check_input_bytes(text.len())?;
         let mut parser = Parser {
             source: text,
@@ -54,6 +64,7 @@ impl UnicodeMathFrontend {
             next_id: 0,
             losses: Vec::new(),
             limits,
+            registry,
         };
         let root_children = parser.parse_sequence(&[], 0)?;
         parser.skip_spaces();
@@ -125,6 +136,23 @@ impl Frontend for UnicodeMathFrontend {
         })?;
         Self::parse_text(text, options, limits)
     }
+
+    fn parse_with_registry(
+        &self,
+        input: &[u8],
+        options: &ParseOptions,
+        limits: &InputLimits,
+        registry: &ExtensionRegistry,
+    ) -> Result<ParsedInput, InputError> {
+        let text = std::str::from_utf8(input).map_err(|error| {
+            InputError::new(
+                "invalid_utf8",
+                format!("input is not valid UTF-8 at byte {}", error.valid_up_to()),
+            )
+            .with_format(InputFormat::UnicodeMath)
+        })?;
+        Self::parse_text_with_registry(text, options, limits, registry)
+    }
 }
 
 struct Parser<'a> {
@@ -133,6 +161,7 @@ struct Parser<'a> {
     next_id: NodeId,
     losses: Vec<Loss>,
     limits: &'a InputLimits,
+    registry: &'a ExtensionRegistry,
 }
 
 impl<'a> Parser<'a> {
@@ -751,7 +780,8 @@ impl<'a> Parser<'a> {
             return Ok(self.operator_node("−", start, end, role_for_char('−')));
         }
         let mut symbol_name = [0u8; 4];
-        if let Some(symbol) = builtin_registry()
+        if let Some(symbol) = self
+            .registry
             .resolve_symbol(InputFormat::UnicodeMath, ch.encode_utf8(&mut symbol_name))
         {
             return Ok(self.operator_node(&symbol.glyph.to_string(), start, end, symbol.role));

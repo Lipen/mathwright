@@ -30,7 +30,8 @@ println!("width = {} em", output.scene.width);
 ```
 
 `Engine::layout` returns a `LayoutOutput` with the Scene and warnings.
-The cache key is the input text, display flag, font fingerprint and layout version, and `set_limits` clears the cache.
+The cache key includes the input text, display flag, font fingerprint, extension registry fingerprint and layout version, and `set_limits` clears the cache.
+`Engine::register_extension_pack` and `Engine::set_extension_packs` accept validated in-memory `mathwright-extension-pack/1` packs, and registry changes clear cached layouts.
 For most applications prefer the [`mathwright`](https://crates.io/crates/mathwright) facade crate.
 
 See [embed in Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) and the [architecture notes](https://lipen.github.io/mathwright/docs/explanation/architecture/).

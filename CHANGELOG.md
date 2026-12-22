@@ -15,6 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added a concept guide for extensions with a layered flow diagram, terminology cards, worked examples, default and strict profiles, and an inline WASM playground that renders extension presets directly in the documentation.
 - Added syntax highlighting for all six input formats to the Playground source editor through a synchronized overlay and extended token colors to every format in the Examples dialog.
 - Published JSON Schema `extension-pack-1.json` for `mathwright-extension-pack/1` with validated exact pack dependencies, nested template calls with permutation-only argument remapping, cycle validation, explicit depth and node budgets, preserved source spans and schema contract tests.
+- Added in-memory extension packs to `Engine` through `register_extension_pack`, `set_extension_packs` and `extension_registry`; TeX, Typst math and UnicodeMath parse through the active registry snapshot and layout cache keys include a deterministic registry fingerprint.
 
 ### Changed
 

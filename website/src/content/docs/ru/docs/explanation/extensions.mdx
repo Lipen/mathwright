@@ -16,7 +16,7 @@ import ExtensionPlayground from "../../../../../components/docs/ExtensionPlaygro
 Это небольшой контракт, который разделяет смысл формулы, синтаксис её записи и способ упаковать эти знания для хоста.
 
 <div class="mw-ext-callout">
-  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию, и TeX находит эти команды через внутренний прототип registry. У формата <code>mathwright-extension-pack/1</code> есть опубликованная JSON Schema, вложенные вызовы шаблонов используют явный бюджет раскрытия и сохраняют source spans, а Typst math применяет общий lowering для <code>binom</code>. Пользовательские packs от хоста, SDK нативных плагинов и dynamic ABI пока недоступны.</p>
+  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию, и TeX находит эти команды через внутренний прототип registry. У формата <code>mathwright-extension-pack/1</code> есть опубликованная JSON Schema, вложенные вызовы шаблонов используют явный бюджет раскрытия и сохраняют source spans, а Typst math применяет общий lowering для <code>binom</code>. Rust <code>Engine</code> принимает проверенные in-memory packs через <code>register_extension_pack</code> и <code>set_extension_packs</code>, но host bindings, SDK нативных плагинов и dynamic ABI пока не открывают packs.</p>
 </div>
 
 Mathwright не ставит целью parity с LaTeX.
@@ -189,17 +189,17 @@ Mathwright — движок формул, а не компилятор TeX-до�
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Сейчас</span>
     <h3>Встроенный реестр</h3>
-    <p>Внутренний прототип реестра описывает символы отношений, laps, stretchy arrows и общий шаблон <code>binom</code>. Вложенные вызовы шаблонов используют явные лимиты глубины и числа узлов, сохраняют source spans и отклоняют циклы при валидации. TeX находит в реестре свои встроенные команды, но загрузка packs хостом пока недоступна.</p>
+    <p>Реестр описывает символы отношений, laps, stretchy arrows и общий шаблон <code>binom</code>. Вложенные вызовы шаблонов используют явные лимиты глубины и числа узлов, сохраняют source spans и отклоняют циклы при валидации. TeX, Typst math и UnicodeMath находят extension bindings через активный snapshot реестра.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Сейчас</span>
-    <h3>Схема переносимых пакетов</h3>
-    <p>У формата <code>mathwright-extension-pack/1</code> опубликована JSON Schema для зависимостей packs, символов, шаблонов, вложенных вызовов с permutation-only аргументами и frontend bindings. Цель lap пока остаётся TeX-центричной, пока в другом frontend-е нет стандартного синтаксиса zero-width lap, а AST JSON может выразить её напрямую.</p>
+    <h3>Переносимые packs в Engine</h3>
+    <p>У формата <code>mathwright-extension-pack/1</code> опубликована JSON Schema, а <code>Engine</code> принимает проверенные in-memory packs через <code>register_extension_pack</code> и <code>set_extension_packs</code>. Изменение runtime registry очищает кэш вёрстки и входит в ключ кэша через детерминированный fingerprint реестра.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Дальше</span>
-    <h3>Пакеты от хоста</h3>
-    <p>Хосты будут передавать проверенные packs в память без файлов внутри ядра. Состав runtime-пакетов войдёт в ключ кэша движка до появления публичной поверхности.</p>
+    <h3>Поверхности хост-хостов</h3>
+    <p>Node.js, WASM, OHOS, C ABI и нативные мобильные хосты будут передавать JSON packs в тот же <code>Engine</code> без доступа к файлам внутри ядра. Публичная загрузка сохранит одинаковые детерминированные проверки конфликтов и зависимостей на всех хостах.</p>
   </article>
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Позже</span>
