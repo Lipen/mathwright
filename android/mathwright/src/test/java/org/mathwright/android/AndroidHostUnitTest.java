@@ -141,7 +141,7 @@ public final class AndroidHostUnitTest {
                     () -> engine.registerFont("broken", new byte[] {0, 1, 2, 3}));
             assertEquals(ErrorCode.FONT, badFont.code());
 
-            assertThrows(NullPointerException.class, () -> engine.parse(null, InputFormat.TEX));
+            assertThrows(NullPointerException.class, () -> engine.parse((String) null, InputFormat.TEX));
             assertThrows(NullPointerException.class, () -> engine.registerFont("lm", (byte[]) null));
         }
     }
