@@ -1972,6 +1972,7 @@ dependencies = [
  "mathwright-svg",
  "napi-derive-ohos",
  "napi-ohos",
+ "serde",
  "serde_json",
 ]
 
@@ -2243,6 +2244,8 @@ dependencies = [
  "napi-sys-ohos",
  "nohash-hasher",
  "rustc-hash 2.1.5",
+ "serde",
+ "serde_json",
  "tokio",
 ]
 
