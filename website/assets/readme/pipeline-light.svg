@@ -28,7 +28,6 @@
     <path d="M12 3v12M12 15l-4-4M12 15l4-4M5 21h14"/>
   </g>
   <text x="118" y="51" fill="#0f172a" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="15" font-weight="700">Six input formats</text>
-  <text x="920" y="51" fill="#64748b" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">one contract · Math IR</text>
 
   <g font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12" font-weight="600">
     <rect x="190" y="62" width="76" height="36" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
@@ -65,7 +64,7 @@
     <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>
   </g>
   <text x="300" y="184" fill="#0f172a" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="17" font-weight="700">Frontend adapters</text>
-  <text x="300" y="205" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">loss-aware parse · byte spans · limits</text>
+  <text x="300" y="205" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">parse each format into Math IR</text>
 
   <path d="M500 222V252" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
 
@@ -81,7 +80,7 @@
     <circle cx="18" cy="18" r="2" fill="#ffffff" stroke="none"/>
   </g>
   <text x="264" y="294" fill="#0f172a" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="22" font-weight="700">Math IR</text>
-  <text x="264" y="318" fill="#475569" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">math-ir/1 · canonical semantics</text>
+  <text x="264" y="318" fill="#475569" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">schema math-ir/1</text>
 
   <g fill="none" stroke="#2563eb" stroke-width="1.8">
     <path d="M340 352V370Q340 380 330 380H290Q280 380 280 390V404" marker-end="url(#arrow)"/>
@@ -95,7 +94,7 @@
     <path d="M3 13l4 6 5-15h9"/>
   </g>
   <text x="160" y="444" fill="#0f172a" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="17" font-weight="700">OpenType MATH layout</text>
-  <text x="160" y="466" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">glyphs · variants · assemblies · rules</text>
+  <text x="160" y="466" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">font metrics, glyphs and variants</text>
 
   <!-- MathML Core -->
   <rect x="520" y="404" width="400" height="90" rx="16" fill="#ffffff" stroke="#dbe2ea" stroke-width="1.5" filter="url(#cardShadow)"/>
@@ -104,7 +103,7 @@
     <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>
   </g>
   <text x="600" y="444" fill="#0f172a" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="17" font-weight="700">MathML Core</text>
-  <text x="600" y="466" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">accessible semantics from Math IR</text>
+  <text x="600" y="466" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">serialized from Math IR</text>
 
   <path d="M280 494V522" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
 
@@ -118,7 +117,7 @@
     <path d="M9 7h11M9 12h9M9 17h11" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
   </g>
   <text x="160" y="558" fill="#0f172a" font-family="'DejaVu Sans','Segoe UI',Arial,sans-serif" font-size="17" font-weight="700">Scene in em</text>
-  <text x="160" y="580" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">deterministic display list</text>
+  <text x="160" y="580" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">glyph ids, rules and paths</text>
 
   <path d="M480 563H520" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow)"/>
 
