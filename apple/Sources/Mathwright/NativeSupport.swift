@@ -65,13 +65,6 @@ enum NativeSupport {
         return data
     }
 
-    static func copyAndFreeString(_ pointer: UnsafeMutablePointer<CChar>) -> String {
-        let text = String(cString: pointer)
-        let length = strlen(pointer) + 1
-        mw_buf_free(UnsafeMutableRawPointer(pointer).assumingMemoryBound(to: UInt8.self), length)
-        return text
-    }
-
     static func validateCString(_ string: String, label: String = "string") throws {
         if string.utf8.contains(0) {
             throw MathwrightError(

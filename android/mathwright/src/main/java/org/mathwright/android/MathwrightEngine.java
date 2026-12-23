@@ -333,6 +333,9 @@ public final class MathwrightEngine implements AutoCloseable {
     public MathwrightScene layoutInput(InputFormat format, String input, LayoutOptions options)
             throws MathwrightException {
         Objects.requireNonNull(input, "input");
+        if (input.indexOf('\0') >= 0) {
+            throw new MathwrightException(ErrorCode.INVALID_ARGUMENT, "input must not contain a NUL byte");
+        }
         return layoutInput(format, input.getBytes(StandardCharsets.UTF_8), options);
     }
 

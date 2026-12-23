@@ -3,6 +3,8 @@
 //! These functions are thin JNI wrappers over the C ABI entry points, compiled only when the `jni` feature is enabled.
 //! Each entry point catches panics and translates C ABI statuses into the message-prefixed `NativeFailure` exception expected by `org.mathwright.android`.
 
+#![allow(clippy::result_large_err)]
+
 use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
 use std::panic::AssertUnwindSafe;

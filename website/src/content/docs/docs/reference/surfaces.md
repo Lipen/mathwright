@@ -69,8 +69,8 @@ The generated header `include/mathwright.h` is the source of truth.
 Core groups are engine lifecycle, font registration, layout, Scene query, SVG render, RGBA render, capabilities and format-neutral parse, inspect, measure and validate JSON.
 
 - `mw_abi_version()` and `mw_version_string()` report versions.
-- `mw_engine_create(opts, out)` returns a status code and writes the handle to `out`; `mw_engine_options_t` carries `struct_size`, `abi_version`, `max_cache_entries` and `flags`.
-- `mw_engine_clear_cache(engine)` clears cached layouts, `mw_engine_get_limits`/`mw_engine_set_limits` read and replace `mw_limits_t`, and `mw_engine_default_limits`/`mw_engine_reset_limits` expose compiled defaults.
+- `mw_engine_create(opts, out)` returns a status code and writes the handle to `out`. `mw_engine_options_t` carries `struct_size`, `abi_version`, `max_cache_entries` and `flags`.
+- `mw_engine_clear_cache(engine)` clears cached layouts. `mw_engine_get_limits` and `mw_engine_set_limits` read and replace `mw_limits_t`, while `mw_engine_default_limits` and `mw_engine_reset_limits` expose compiled defaults.
 - `mw_engine_set_preamble(engine, source, len)` compiles and atomically replaces the active TeX preamble, while an empty source or `NULL` with `len == 0` clears it.
 - `mw_engine_register_font` and `mw_engine_register_text_font` copy font bytes, and `mw_engine_set_default_math_font`/`mw_engine_set_default_text_font` select defaults.
 - `mw_engine_layout_input(engine, format, input, len, opts, out_scene)` lays out non-empty bytes in any input format, while `mw_engine_render_mathml` returns MathML Core markup through `mw_buffer_t`.
