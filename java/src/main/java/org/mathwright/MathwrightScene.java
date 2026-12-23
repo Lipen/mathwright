@@ -80,15 +80,12 @@ public final class MathwrightScene implements AutoCloseable {
         Objects.requireNonNull(options, "options");
         ensureOpen();
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment outSvg = arena.allocate(ValueLayout.ADDRESS);
-            int status = binding.renderSvg(handle, options.toRenderOptions(), outSvg);
+            MemorySegment outBuffer = binding.allocateBuffer(arena);
+            int status = binding.renderSvg(handle, options.toRenderOptions(), outBuffer);
             if (status != 0) {
                 throw NativeErrors.error(binding, status);
             }
-            MemorySegment pointer = outSvg.get(ValueLayout.ADDRESS, 0);
-            byte[] bytes = binding.readCStringBytes(pointer);
-            binding.freeBuffer(pointer, bytes.length + 1L);
-            return new String(bytes, StandardCharsets.UTF_8);
+            return new String(binding.takeBuffer(outBuffer), StandardCharsets.UTF_8);
         }
     }
 
@@ -102,20 +99,13 @@ public final class MathwrightScene implements AutoCloseable {
         Objects.requireNonNull(options, "options");
         ensureOpen();
         try (Arena arena = Arena.ofConfined()) {
-            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
-            MemorySegment outWidth = arena.allocate(ValueLayout.JAVA_INT);
-            MemorySegment outHeight = arena.allocate(ValueLayout.JAVA_INT);
-            int status = binding.renderRgba(handle, options.toRenderOptions(), outPtr, outWidth, outHeight);
+            MemorySegment outImage = binding.allocateImage(arena);
+            int status = binding.renderRgba(handle, options.toRenderOptions(), outImage);
             if (status != 0) {
                 throw NativeErrors.error(binding, status);
             }
-            long width = Integer.toUnsignedLong(outWidth.get(ValueLayout.JAVA_INT, 0));
-            long height = Integer.toUnsignedLong(outHeight.get(ValueLayout.JAVA_INT, 0));
-            long expected = Math.multiplyExact(Math.multiplyExact(width, height), 4L);
-            MemorySegment pointer = outPtr.get(ValueLayout.ADDRESS, 0);
-            byte[] bytes = binding.takeBytes(pointer, expected);
-            binding.freeBuffer(pointer, expected);
-            return new RgbaImage(Math.toIntExact(width), Math.toIntExact(height), bytes);
+            NativeBinding.ImageData image = binding.takeImage(outImage);
+            return new RgbaImage(image.width(), image.height(), image.pixels());
         }
     }
 

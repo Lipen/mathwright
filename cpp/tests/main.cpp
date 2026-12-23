@@ -98,6 +98,14 @@ void run(const char* font_path) {
 
     std::string commands = scene.to_commands(render);
     require(commands.find("\"items\"") != std::string::npos, "canvas commands");
+    require(commands.find("\"schemaVersion\":\"draw-commands/1\"") != std::string::npos,
+            "canvas commands schema version");
+    mathwright::Scene format_scene = engine.layout("\\frac{a}{b}", "tex", display);
+    require(format_scene.metrics().width > 0.1, "format-aware layout");
+    require(engine.render_mathml("tex", "x^2").find("<math") != std::string::npos,
+            "mathml render");
+    require(engine.take_warnings_json().find("[") != std::string::npos, "warnings json");
+    require(mathwright::Engine::default_limits().max_input_bytes > 4, "default limits");
 
     std::string capabilities = engine.capabilities_json();
     require(capabilities.find("\"schema_version\":\"capabilities/1\"") != std::string::npos,

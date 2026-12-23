@@ -185,6 +185,16 @@ public final class SmokeTests {
                     check(valid.contains("\"valid\":true"), "validate valid JSON");
                     String invalid = engine.validate("\\frac{", InputFormat.TEX);
                     check(invalid.contains("\"valid\":false"), "validate invalid JSON");
+                    try (MathwrightScene mathmlScene = engine.layoutInput(
+                            InputFormat.MATHML,
+                            "<math><mi>x</mi></math>",
+                            LayoutOptions.DEFAULT)) {
+                        check(mathmlScene.metrics().width() > 0.0, "MathML layout");
+                    }
+                    String mathml = engine.renderMathml(InputFormat.TEX, "x^2", false);
+                    check(mathml.contains("<math"), "MathML render");
+                    check(engine.takeWarningsJson().startsWith("["), "warnings JSON");
+                    check(MathwrightEngine.defaultLimits().maxInputBytes() > 4, "default limits");
                 }
             }
         }, fontData);

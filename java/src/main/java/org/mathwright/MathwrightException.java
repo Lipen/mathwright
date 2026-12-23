@@ -10,6 +10,17 @@ public final class MathwrightException extends Exception {
     private final String format;
     private final String path;
     private final String detailsJson;
+    private final int line;
+    private final int column;
+    private final String command;
+    private final String limitName;
+    private final long limit;
+    private final long actual;
+    private final long glyphFont;
+    private final long glyphCodePoint;
+    private final long glyphId;
+    private final String glyphName;
+    private final String context;
 
     /** Creates an exception from an error code and message with host defaults. */
     public MathwrightException(ErrorCode code, String message) {
@@ -27,6 +38,32 @@ public final class MathwrightException extends Exception {
             String format,
             String path,
             String detailsJson) {
+        this(code, message, kind, diagnosticCode, offset, stage, format, path, detailsJson,
+                0, 0, null, null, 0L, 0L, Long.MAX_VALUE, -1L, Long.MAX_VALUE, null, null);
+    }
+
+    /** Creates an exception with direct diagnostic details. */
+    public MathwrightException(
+            ErrorCode code,
+            String message,
+            String kind,
+            String diagnosticCode,
+            Long offset,
+            String stage,
+            String format,
+            String path,
+            String detailsJson,
+            int line,
+            int column,
+            String command,
+            String limitName,
+            long limit,
+            long actual,
+            long glyphFont,
+            long glyphCodePoint,
+            long glyphId,
+            String glyphName,
+            String context) {
         super(message == null || message.isBlank() ? code.kind() : message);
         this.code = code;
         this.kind = kind == null ? code.kind() : kind;
@@ -36,6 +73,17 @@ public final class MathwrightException extends Exception {
         this.format = format;
         this.path = path;
         this.detailsJson = detailsJson;
+        this.line = line;
+        this.column = column;
+        this.command = command;
+        this.limitName = limitName;
+        this.limit = limit;
+        this.actual = actual;
+        this.glyphFont = glyphFont;
+        this.glyphCodePoint = glyphCodePoint;
+        this.glyphId = glyphId;
+        this.glyphName = glyphName;
+        this.context = context;
     }
 
     /** Returns the stable numeric Mathwright error code. */
@@ -81,5 +129,60 @@ public final class MathwrightException extends Exception {
     /** Returns serialized JSON details when they are known. */
     public String detailsJson() {
         return detailsJson;
+    }
+
+    /** Returns the one-based source line, or zero when absent. */
+    public int line() {
+        return line;
+    }
+
+    /** Returns the one-based source column, or zero when absent. */
+    public int column() {
+        return column;
+    }
+
+    /** Returns the unsupported command name when supplied. */
+    public String command() {
+        return command;
+    }
+
+    /** Returns the resource limit name when supplied. */
+    public String limitName() {
+        return limitName;
+    }
+
+    /** Returns the configured resource limit, or zero. */
+    public long limit() {
+        return limit;
+    }
+
+    /** Returns the observed value for a resource limit, or zero. */
+    public long actual() {
+        return actual;
+    }
+
+    /** Returns the missing glyph font id, or Long.MAX_VALUE when absent. */
+    public long glyphFont() {
+        return glyphFont;
+    }
+
+    /** Returns the missing glyph code point, or -1 when absent. */
+    public long glyphCodePoint() {
+        return glyphCodePoint;
+    }
+
+    /** Returns the missing glyph id, or Long.MAX_VALUE when absent. */
+    public long glyphId() {
+        return glyphId;
+    }
+
+    /** Returns the missing glyph name when supplied. */
+    public String glyphName() {
+        return glyphName;
+    }
+
+    /** Returns the missing glyph context when supplied. */
+    public String context() {
+        return context;
     }
 }

@@ -2,10 +2,33 @@
 public struct EngineOptions: Equatable, Sendable {
     /// Layout cache capacity. Zero keeps the engine default.
     public var maxCacheEntries: UInt32
+    /// Selects the first registered math and text fonts as defaults.
+    public var autoDefaultFonts: Bool
 
     /// Creates engine options with an optional cache capacity.
-    public init(maxCacheEntries: UInt32 = 0) {
+    public init(maxCacheEntries: UInt32 = 0, autoDefaultFonts: Bool = false) {
         self.maxCacheEntries = maxCacheEntries
+        self.autoDefaultFonts = autoDefaultFonts
+    }
+}
+
+/// Pixel viewport clip rectangle.
+public struct RenderViewport: Equatable, Sendable {
+    /// Left edge in pixels.
+    public var x: Double
+    /// Top edge in pixels.
+    public var y: Double
+    /// Width in pixels.
+    public var width: Double
+    /// Height in pixels.
+    public var height: Double
+
+    /// Creates a viewport rectangle.
+    public init(x: Double, y: Double, width: Double, height: Double) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
     }
 }
 
@@ -32,21 +55,33 @@ public struct RenderOptions: Equatable, Sendable {
     public var pxPerEm: Double
     /// Default color packed as `0xRRGGBBAA`.
     public var rgbaColor: UInt32
+    /// Optional pixel viewport clip.
+    public var viewport: RenderViewport?
 
     /// Creates render options with a scale and `0xRRGGBBAA` default color.
-    public init(pxPerEm: Double = 1.0, rgbaColor: UInt32 = 0x000000FF) {
+    public init(
+        pxPerEm: Double = 1.0,
+        rgbaColor: UInt32 = 0x000000FF,
+        viewport: RenderViewport? = nil
+    ) {
         self.pxPerEm = pxPerEm
         self.rgbaColor = rgbaColor
+        self.viewport = viewport
     }
 
     /// Returns options with a new scale.
     public func withPxPerEm(_ value: Double) -> RenderOptions {
-        RenderOptions(pxPerEm: value, rgbaColor: rgbaColor)
+        RenderOptions(pxPerEm: value, rgbaColor: rgbaColor, viewport: viewport)
     }
 
     /// Returns options with a new `0xRRGGBBAA` default color.
     public func withRgbaColor(_ value: UInt32) -> RenderOptions {
-        RenderOptions(pxPerEm: pxPerEm, rgbaColor: value)
+        RenderOptions(pxPerEm: pxPerEm, rgbaColor: value, viewport: viewport)
+    }
+
+    /// Returns options clipped to a pixel viewport.
+    public func withViewport(_ viewport: RenderViewport) -> RenderOptions {
+        RenderOptions(pxPerEm: pxPerEm, rgbaColor: rgbaColor, viewport: viewport)
     }
 }
 

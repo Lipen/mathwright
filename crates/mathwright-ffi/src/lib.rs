@@ -1,6 +1,6 @@
 //! C ABI for Mathwright.
 //!
-//! Every entry point catches panics and reports failures through [`mw_status`] plus the thread-local [`mw_last_error`] message.
+//! Every entry point catches panics and reports failures through [`mw_status`] plus the thread-local [`mw_last_error_info`] snapshot.
 //! Opaque handles own their Rust memory and must be released with the matching `mw_*_destroy` function.
 
 #![allow(unsafe_code)]
@@ -16,11 +16,12 @@ use std::sync::Mutex;
 
 use mathwright_core::{
     Capabilities, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, LayoutOptions,
-    Limits, MathwrightError, ThreadModel, parse_input_format,
+    Limits, MathwrightError, ParseOptions, ThreadModel, parse_input_format,
+    to_math_ml_document_with_display,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
-use mathwright_render::{RenderOptions, scene_to_commands};
+use mathwright_render::{Rect, RenderOptions, scene_to_commands};
 use mathwright_scene::{Color, Scene, SceneFormat, serialize};
 use mathwright_svg::{SvgBackend, SvgOptions};
 
@@ -33,9 +34,16 @@ use limit_probe::{read_limit_u64, write_limit_u64};
 pub const MW_ABI_VERSION: u32 = 1;
 /// Layout flag enabling display style.
 pub const MW_LAYOUT_DISPLAY: u32 = 1;
+/// Engine option selecting the first registered math and text fonts as defaults.
+pub const MW_ENGINE_AUTO_DEFAULT_FONTS: u32 = 1;
+/// Render option enabling the viewport clip rectangle.
+pub const MW_RENDER_VIEWPORT: u32 = 1;
+/// Straight RGBA8 pixel format.
+pub const MW_PIXEL_FORMAT_RGBA8: u32 = 1;
+/// sRGB color space.
+pub const MW_COLOR_SPACE_SRGB: u32 = 1;
 
 thread_local! {
-    static LAST_ERROR: RefCell<CString> = RefCell::new(CString::new("").unwrap_or_default());
     static LAST_INFO: RefCell<Box<ErrorStrings>> = RefCell::new(Box::new(ErrorStrings::empty()));
     static LAST_INFO_STRUCT: RefCell<Option<ErrorInfo>> = const { RefCell::new(None) };
     static ERROR_TABLE: RefCell<Box<mw_error_info_t>> = RefCell::new(Box::new(empty_error_table()));
@@ -54,6 +62,10 @@ struct ErrorStrings {
     format: CString,
     path: CString,
     details: CString,
+    command: CString,
+    limit_name: CString,
+    glyph_name: CString,
+    context: CString,
 }
 
 impl ErrorStrings {
@@ -66,6 +78,10 @@ impl ErrorStrings {
             format: c_string_bytes(""),
             path: c_string_bytes(""),
             details: c_string_bytes(""),
+            command: c_string_bytes(""),
+            limit_name: c_string_bytes(""),
+            glyph_name: c_string_bytes(""),
+            context: c_string_bytes(""),
         }
     }
 }
@@ -88,6 +104,89 @@ fn empty_error_table() -> mw_error_info_t {
         details_json: ptr::null(),
         span_start: -1,
         span_end: -1,
+        line: 0,
+        column: 0,
+        command: ptr::null(),
+        limit_name: ptr::null(),
+        limit: 0,
+        actual: 0,
+        glyph_font: u64::MAX,
+        glyph_code_point: -1,
+        glyph_id: u64::MAX,
+        glyph_name: ptr::null(),
+        context: ptr::null(),
+    }
+}
+
+fn parse_error_details(details: Option<&serde_json::Value>) -> ErrorDetails {
+    let mut parsed = ErrorDetails::default();
+    let Some(details) = details else {
+        return parsed;
+    };
+    parsed.command = details
+        .get("command")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_string);
+    parsed.limit_name = details
+        .get("limit_name")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_string);
+    parsed.limit = details
+        .get("limit")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0);
+    parsed.actual = details
+        .get("actual")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0);
+    if let Some(glyph) = details.get("glyph") {
+        parsed.glyph_font = details
+            .get("font")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(u64::MAX);
+        if let Some(code_point) = glyph.get("code_point").and_then(serde_json::Value::as_i64) {
+            parsed.glyph_code_point = code_point;
+        }
+        if let Some(glyph_id) = glyph.get("glyph_id").and_then(serde_json::Value::as_u64) {
+            parsed.glyph_id = glyph_id;
+        }
+        parsed.glyph_name = glyph
+            .get("name")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string);
+        parsed.context = details
+            .get("context")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string);
+    }
+    parsed
+}
+
+struct ErrorDetails {
+    command: Option<String>,
+    limit_name: Option<String>,
+    limit: u64,
+    actual: u64,
+    glyph_font: u64,
+    glyph_code_point: i64,
+    glyph_id: u64,
+    glyph_name: Option<String>,
+    context: Option<String>,
+}
+
+impl Default for ErrorDetails {
+    fn default() -> Self {
+        Self {
+            command: None,
+            limit_name: None,
+            limit: 0,
+            actual: 0,
+            glyph_font: u64::MAX,
+            glyph_code_point: -1,
+            glyph_id: u64::MAX,
+            glyph_name: None,
+            context: None,
+        }
     }
 }
 
@@ -109,27 +208,15 @@ const fn status_for_kind(kind: ErrorKind) -> mw_status {
     }
 }
 
-fn set_last_error(message: &str) {
-    let mut bytes: Vec<u8> = Vec::with_capacity(256);
-    for ch in message.chars() {
-        let mut buf = [0u8; 4];
-        let encoded = ch.encode_utf8(&mut buf);
-        if bytes.len() + encoded.len() > 255 {
-            break;
-        }
-        bytes.extend_from_slice(encoded.as_bytes());
-    }
-    let text = CString::new(bytes).unwrap_or_default();
-    LAST_ERROR.with(|cell| {
-        *cell.borrow_mut() = text;
-    });
-}
-
 fn set_error_info(info: ErrorInfo) {
-    set_last_error(&info.message);
+    let details = parse_error_details(info.details.as_ref());
     let format_present = info.format.is_some();
     let path_present = info.path.is_some();
     let details_present = info.details.is_some();
+    let command_present = details.command.is_some();
+    let limit_name_present = details.limit_name.is_some();
+    let glyph_name_present = details.glyph_name.is_some();
+    let context_present = details.context.is_some();
     let strings = ErrorStrings {
         code: c_string_bytes(&info.code),
         kind: c_string_bytes(info.kind.as_str()),
@@ -144,6 +231,10 @@ fn set_error_info(info: ErrorInfo) {
                 .map(|value| serde_json::to_string(value).unwrap_or_else(|_| "null".to_string()))
                 .unwrap_or_default(),
         ),
+        command: c_string_bytes(details.command.as_deref().unwrap_or("")),
+        limit_name: c_string_bytes(details.limit_name.as_deref().unwrap_or("")),
+        glyph_name: c_string_bytes(details.glyph_name.as_deref().unwrap_or("")),
+        context: c_string_bytes(details.context.as_deref().unwrap_or("")),
     };
     let table = mw_error_info_t {
         struct_size: std::mem::size_of::<mw_error_info_t>(),
@@ -169,6 +260,33 @@ fn set_error_info(info: ErrorInfo) {
         },
         span_start: info.span_start(),
         span_end: info.span_end(),
+        line: info.line.unwrap_or(0),
+        column: info.column.unwrap_or(0),
+        command: if command_present {
+            strings.command.as_ptr()
+        } else {
+            ptr::null()
+        },
+        limit_name: if limit_name_present {
+            strings.limit_name.as_ptr()
+        } else {
+            ptr::null()
+        },
+        limit: details.limit,
+        actual: details.actual,
+        glyph_font: details.glyph_font,
+        glyph_code_point: details.glyph_code_point,
+        glyph_id: details.glyph_id,
+        glyph_name: if glyph_name_present {
+            strings.glyph_name.as_ptr()
+        } else {
+            ptr::null()
+        },
+        context: if context_present {
+            strings.context.as_ptr()
+        } else {
+            ptr::null()
+        },
     };
     LAST_INFO.with(|cell| {
         **cell.borrow_mut() = strings;
@@ -182,9 +300,6 @@ fn set_error_info(info: ErrorInfo) {
 }
 
 fn clear_last_error() {
-    LAST_ERROR.with(|cell| {
-        *cell.borrow_mut() = CString::new("").unwrap_or_default();
-    });
     let strings = ErrorStrings::empty();
     let table = mw_error_info_t {
         struct_size: std::mem::size_of::<mw_error_info_t>(),
@@ -198,6 +313,17 @@ fn clear_last_error() {
         details_json: ptr::null(),
         span_start: -1,
         span_end: -1,
+        line: 0,
+        column: 0,
+        command: ptr::null(),
+        limit_name: ptr::null(),
+        limit: 0,
+        actual: 0,
+        glyph_font: u64::MAX,
+        glyph_code_point: -1,
+        glyph_id: u64::MAX,
+        glyph_name: ptr::null(),
+        context: ptr::null(),
     };
     LAST_INFO.with(|cell| {
         **cell.borrow_mut() = strings;
@@ -263,16 +389,6 @@ fn guard_void(action: impl FnOnce()) {
     }
 }
 
-fn guard_ptr<T>(action: impl FnOnce() -> *mut T) -> *mut T {
-    match std::panic::catch_unwind(AssertUnwindSafe(action)) {
-        Ok(value) => value,
-        Err(_) => {
-            set_error_info(panic_error());
-            ptr::null_mut()
-        }
-    }
-}
-
 /// Operation status codes.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -333,6 +449,28 @@ pub struct mw_error_info_t {
     pub span_start: i64,
     /// Source span end in bytes, or -1.
     pub span_end: i64,
+    /// One-based source line, or 0 when absent.
+    pub line: u32,
+    /// One-based source column in characters, or 0 when absent.
+    pub column: u32,
+    /// Unsupported command name, or NULL.
+    pub command: *const c_char,
+    /// Resource limit name, or NULL.
+    pub limit_name: *const c_char,
+    /// Configured resource limit, or 0.
+    pub limit: u64,
+    /// Observed value, or 0.
+    pub actual: u64,
+    /// Missing glyph font id, or UINT64_MAX when absent.
+    pub glyph_font: u64,
+    /// Missing glyph Unicode code point, or -1 when not a char.
+    pub glyph_code_point: i64,
+    /// Missing raw glyph id, or UINT64_MAX when absent.
+    pub glyph_id: u64,
+    /// Missing glyph name, or NULL.
+    pub glyph_name: *const c_char,
+    /// Missing glyph context, or NULL.
+    pub context: *const c_char,
 }
 
 /// Engine options struct, append-only with `struct_size`.
@@ -345,6 +483,8 @@ pub struct mw_engine_options_t {
     pub abi_version: u32,
     /// Maximum cache entries, zero uses the default.
     pub max_cache_entries: u32,
+    /// Engine flags (`MW_ENGINE_AUTO_DEFAULT_FONTS`).
+    pub flags: u32,
 }
 
 /// Resource limits snapshot, append-only with `struct_size`.
@@ -407,11 +547,59 @@ pub struct mw_render_options_t {
     pub px_per_em: f64,
     /// Default color as `0xRRGGBBAA`.
     pub rgba_color: u32,
+    /// Render flags (`MW_RENDER_VIEWPORT`).
+    pub flags: u32,
+    /// Viewport left edge in pixels.
+    pub viewport_x: f64,
+    /// Viewport top edge in pixels, measured from the scene top.
+    pub viewport_y: f64,
+    /// Viewport width in pixels.
+    pub viewport_width: f64,
+    /// Viewport height in pixels.
+    pub viewport_height: f64,
+}
+
+/// Owned byte buffer returned by C ABI calls.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct mw_buffer_t {
+    /// Size of this struct in bytes.
+    pub struct_size: usize,
+    /// Owned bytes freed with `mw_buf_free(data, len)`.
+    pub data: *mut u8,
+    /// Number of bytes in `data`.
+    pub len: usize,
+}
+
+/// Owned straight RGBA8 image returned by C ABI calls.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct mw_image_t {
+    /// Size of this struct in bytes.
+    pub struct_size: usize,
+    /// Owned bytes freed with `mw_buf_free(data, len)`.
+    pub data: *mut u8,
+    /// Number of bytes in `data`.
+    pub len: usize,
+    /// Image width in pixels.
+    pub width: u32,
+    /// Image height in pixels.
+    pub height: u32,
+    /// Bytes per row.
+    pub row_stride: u32,
+    /// Pixel format, currently `MW_PIXEL_FORMAT_RGBA8`.
+    pub pixel_format: u32,
+    /// Color space, currently `MW_COLOR_SPACE_SRGB`.
+    pub color_space: u32,
+    /// Non-zero for premultiplied alpha.
+    pub premultiplied: u32,
 }
 
 /// Opaque engine handle.
 pub struct mw_engine {
     inner: Mutex<Engine>,
+    auto_default_fonts: bool,
+    warnings: Mutex<Vec<mathwright_core::Diagnostic>>,
 }
 
 /// Opaque layout scene handle.
@@ -433,10 +621,25 @@ fn read_f64(base: *const u8, offset: usize) -> f64 {
     unsafe { ptr::read_unaligned(base.add(offset) as *const f64) }
 }
 
-fn parse_engine_options(opts: *const mw_engine_options_t) -> Result<Limits, mw_status> {
+struct ParsedEngineOptions {
+    limits: Limits,
+    auto_default_fonts: bool,
+}
+
+fn ends_within(struct_size: usize, offset: usize, size: usize) -> bool {
+    struct_size >= offset.saturating_add(size)
+}
+
+fn parse_engine_options(
+    opts: *const mw_engine_options_t,
+) -> Result<ParsedEngineOptions, mw_status> {
     let mut limits = Limits::default();
+    let mut auto_default_fonts = false;
     if opts.is_null() {
-        return Ok(limits);
+        return Ok(ParsedEngineOptions {
+            limits,
+            auto_default_fonts,
+        });
     }
     let base = opts as *const u8;
     let struct_size = read_usize(base);
@@ -445,21 +648,31 @@ fn parse_engine_options(opts: *const mw_engine_options_t) -> Result<Limits, mw_s
             "mw_engine_options_t.struct_size is too small",
         ));
     }
-    if struct_size >= 12 {
-        let abi = read_u32(base, 8);
+    let abi_offset = std::mem::offset_of!(mw_engine_options_t, abi_version);
+    if ends_within(struct_size, abi_offset, std::mem::size_of::<u32>()) {
+        let abi = read_u32(base, abi_offset);
         if abi != 0 && abi != MW_ABI_VERSION {
             return Err(invalid_argument(format!(
                 "unsupported abi_version {abi}, expected {MW_ABI_VERSION}"
             )));
         }
     }
-    if struct_size >= 16 {
-        let cache = read_u32(base, 12);
+    let cache_offset = std::mem::offset_of!(mw_engine_options_t, max_cache_entries);
+    if ends_within(struct_size, cache_offset, std::mem::size_of::<u32>()) {
+        let cache = read_u32(base, cache_offset);
         if cache > 0 {
             limits.max_cache_entries = u64::from(cache);
         }
     }
-    Ok(limits)
+    let flags_offset = std::mem::offset_of!(mw_engine_options_t, flags);
+    if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
+        let flags = read_u32(base, flags_offset);
+        auto_default_fonts = flags & MW_ENGINE_AUTO_DEFAULT_FONTS != 0;
+    }
+    Ok(ParsedEngineOptions {
+        limits,
+        auto_default_fonts,
+    })
 }
 
 fn parse_layout_options(opts: *const mw_layout_options_t) -> Result<LayoutOptions, mw_status> {
@@ -473,8 +686,9 @@ fn parse_layout_options(opts: *const mw_layout_options_t) -> Result<LayoutOption
             "mw_layout_options_t.struct_size is too small",
         ));
     }
-    let flags = if struct_size >= 12 {
-        read_u32(base, 8)
+    let flags_offset = std::mem::offset_of!(mw_layout_options_t, flags);
+    let flags = if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, flags_offset)
     } else {
         0
     };
@@ -486,6 +700,7 @@ fn parse_layout_options(opts: *const mw_layout_options_t) -> Result<LayoutOption
 struct ParsedRenderOptions {
     px_per_em: f64,
     color: Color,
+    viewport_px: Option<(f64, f64, f64, f64)>,
 }
 
 fn parse_render_options(
@@ -495,6 +710,7 @@ fn parse_render_options(
         return Ok(ParsedRenderOptions {
             px_per_em: 1.0,
             color: Color::BLACK,
+            viewport_px: None,
         });
     }
     let base = opts as *const u8;
@@ -504,57 +720,192 @@ fn parse_render_options(
             "mw_render_options_t.struct_size is too small",
         ));
     }
-    let px_per_em = if struct_size >= 16 {
-        read_f64(base, 8)
+    let px_offset = std::mem::offset_of!(mw_render_options_t, px_per_em);
+    let px_per_em = if ends_within(struct_size, px_offset, std::mem::size_of::<f64>()) {
+        read_f64(base, px_offset)
     } else {
         1.0
     };
-    let rgba = if struct_size >= 20 {
-        read_u32(base, 16)
+    let rgba_offset = std::mem::offset_of!(mw_render_options_t, rgba_color);
+    let rgba = if ends_within(struct_size, rgba_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, rgba_offset)
     } else {
         Color::BLACK.to_u32()
+    };
+    let flags_offset = std::mem::offset_of!(mw_render_options_t, flags);
+    let flags = if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, flags_offset)
+    } else {
+        0
     };
     if !(px_per_em.is_finite() && px_per_em > 0.0) {
         return Err(invalid_argument(format!(
             "px_per_em must be finite and positive, got {px_per_em}"
         )));
     }
+    let mut viewport_px = None;
+    if flags & MW_RENDER_VIEWPORT != 0 {
+        let x_offset = std::mem::offset_of!(mw_render_options_t, viewport_x);
+        let y_offset = std::mem::offset_of!(mw_render_options_t, viewport_y);
+        let width_offset = std::mem::offset_of!(mw_render_options_t, viewport_width);
+        let height_offset = std::mem::offset_of!(mw_render_options_t, viewport_height);
+        if !ends_within(struct_size, x_offset, std::mem::size_of::<f64>())
+            || !ends_within(struct_size, y_offset, std::mem::size_of::<f64>())
+            || !ends_within(struct_size, width_offset, std::mem::size_of::<f64>())
+            || !ends_within(struct_size, height_offset, std::mem::size_of::<f64>())
+        {
+            return Err(invalid_argument(
+                "mw_render_options_t viewport fields are incomplete",
+            ));
+        }
+        let x = read_f64(base, x_offset);
+        let y = read_f64(base, y_offset);
+        let width = read_f64(base, width_offset);
+        let height = read_f64(base, height_offset);
+        if !(x.is_finite() && y.is_finite() && width.is_finite() && height.is_finite())
+            || width <= 0.0
+            || height <= 0.0
+        {
+            return Err(invalid_argument(
+                "viewport must be finite with positive width and height",
+            ));
+        }
+        viewport_px = Some((x, y, width, height));
+    }
     Ok(ParsedRenderOptions {
         px_per_em,
         color: Color::from_u32(rgba),
+        viewport_px,
     })
 }
 
+fn render_options_for_scene(parsed: &ParsedRenderOptions, scene: &Scene) -> RenderOptions {
+    let viewport = parsed.viewport_px.map(|(x, y, width, height)| Rect {
+        x: x / parsed.px_per_em,
+        y: scene.ascent - (y + height) / parsed.px_per_em,
+        width: width / parsed.px_per_em,
+        height: height / parsed.px_per_em,
+    });
+    RenderOptions {
+        px_per_em: parsed.px_per_em,
+        default_color: parsed.color,
+        viewport,
+    }
+}
+
 fn leak_bytes(data: Vec<u8>) -> (*mut u8, usize) {
+    // The boxed slice bounds are exact, so mw_buf_free(data, len) is sound only when every
+    // producer returns a slice whose capacity equals len.
     let boxed: Box<[u8]> = data.into_boxed_slice();
     let len = boxed.len();
     let ptr = Box::into_raw(boxed) as *mut u8;
     (ptr, len)
 }
 
-fn leak_c_string(text: String) -> *mut c_char {
-    let bytes = match CString::new(text) {
-        Ok(value) => value.into_bytes_with_nul(),
-        Err(_) => CString::new("").unwrap_or_default().into_bytes_with_nul(),
-    };
-    let boxed: Box<[u8]> = bytes.into_boxed_slice();
-    Box::into_raw(boxed) as *mut c_char
+fn zero_buffer(out: *mut mw_buffer_t) {
+    unsafe {
+        *out = mw_buffer_t {
+            struct_size: std::mem::size_of::<mw_buffer_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+        };
+    }
 }
 
-/// Creates a new engine, or returns NULL on invalid options.
+fn zero_image(out: *mut mw_image_t) {
+    unsafe {
+        *out = mw_image_t {
+            struct_size: std::mem::size_of::<mw_image_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+            width: 0,
+            height: 0,
+            row_stride: 0,
+            pixel_format: 0,
+            color_space: 0,
+            premultiplied: 0,
+        };
+    }
+}
+
+fn write_buffer_bytes(bytes: Vec<u8>, out: *mut mw_buffer_t, max_output_bytes: u64) -> mw_status {
+    if bytes.len() as u64 > max_output_bytes {
+        return resource_limit_output(max_output_bytes, bytes.len());
+    }
+    let (data, len) = leak_bytes(bytes);
+    unsafe {
+        *out = mw_buffer_t {
+            struct_size: std::mem::size_of::<mw_buffer_t>(),
+            data,
+            len,
+        };
+    }
+    mw_status::MW_OK
+}
+
+fn write_image(
+    image: mathwright_raster::RgbaBuf,
+    out: *mut mw_image_t,
+    max_output_bytes: u64,
+) -> mw_status {
+    if image.data.len() as u64 > max_output_bytes {
+        return resource_limit_output(max_output_bytes, image.data.len());
+    }
+    let Some(row_stride) = image.width.checked_mul(4) else {
+        return fail_info(ErrorInfo::new(
+            ErrorKind::Render,
+            DiagnosticStage::Render,
+            "internal error: RGBA row stride overflow",
+        ));
+    };
+    let width = image.width;
+    let height = image.height;
+    let (data, len) = leak_bytes(image.data);
+    unsafe {
+        *out = mw_image_t {
+            struct_size: std::mem::size_of::<mw_image_t>(),
+            data,
+            len,
+            width,
+            height,
+            row_stride,
+            pixel_format: MW_PIXEL_FORMAT_RGBA8,
+            color_space: MW_COLOR_SPACE_SRGB,
+            premultiplied: 0,
+        };
+    }
+    mw_status::MW_OK
+}
+
+/// Creates a new engine and writes its handle to `out`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_engine_create(opts: *const mw_engine_options_t) -> *mut mw_engine {
-    guard_ptr(|| {
+pub unsafe extern "C" fn mw_engine_create(
+    opts: *const mw_engine_options_t,
+    out: *mut *mut mw_engine,
+) -> mw_status {
+    guard_status(|| {
         clear_last_error();
-        let limits = match parse_engine_options(opts) {
-            Ok(limits) => limits,
-            Err(_) => return ptr::null_mut(),
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_engine_create");
+        }
+        unsafe {
+            *out = ptr::null_mut();
+        }
+        let options = match parse_engine_options(opts) {
+            Ok(options) => options,
+            Err(status) => return status,
         };
         let mut engine = Engine::new();
-        engine.set_limits(limits);
-        Box::into_raw(Box::new(mw_engine {
+        engine.set_limits(options.limits);
+        let handle = Box::into_raw(Box::new(mw_engine {
             inner: Mutex::new(engine),
-        }))
+            auto_default_fonts: options.auto_default_fonts,
+            warnings: Mutex::new(Vec::new()),
+        }));
+        unsafe {
+            *out = handle;
+        }
+        mw_status::MW_OK
     })
 }
 
@@ -794,6 +1145,42 @@ pub unsafe extern "C" fn mw_engine_set_limits(
     })
 }
 
+/// Writes the compiled default resource limits.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_default_limits(out: *mut mw_limits_t) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if out.is_null() {
+            return invalid_argument("null pointer passed to mw_engine_default_limits");
+        }
+        let base = out as *const u8;
+        let struct_size = read_usize(base);
+        if struct_size < std::mem::size_of::<usize>() {
+            return invalid_argument("mw_limits_t.struct_size is too small");
+        }
+        write_limits(out as *mut u8, struct_size, &Limits::default());
+        mw_status::MW_OK
+    })
+}
+
+/// Resets an engine to the compiled default resource limits.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_reset_limits(engine: *mut mw_engine) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_reset_limits");
+        }
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        guard.set_limits(Limits::default());
+        mw_status::MW_OK
+    })
+}
+
 /// Replaces or clears the active TeX preamble.
 ///
 /// Passing a null pointer with a zero length clears the preamble.
@@ -865,6 +1252,12 @@ pub unsafe extern "C" fn mw_engine_register_font(
         };
         match guard.register_math_font(name_text, font_data) {
             Ok(id) => {
+                if engine_ref.auto_default_fonts
+                    && guard.fonts().default_math_id().is_none()
+                    && let Err(error) = guard.set_default_math_font(id)
+                {
+                    return fail_with(&error);
+                }
                 unsafe {
                     *out_id = id;
                 }
@@ -898,6 +1291,75 @@ pub unsafe extern "C" fn mw_engine_set_default_math_font(
     })
 }
 
+/// Registers a text font used by `\text{}` from host-owned bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_register_text_font(
+    engine: *mut mw_engine,
+    name: *const c_char,
+    data: *const u8,
+    len: usize,
+    out_id: *mut u32,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() || name.is_null() || data.is_null() || out_id.is_null() {
+            return invalid_argument("null pointer passed to mw_engine_register_text_font");
+        }
+        if len == 0 {
+            return invalid_argument("font data length is zero");
+        }
+        let name_text = match unsafe { CStr::from_ptr(name) }.to_str() {
+            Ok(text) => text,
+            Err(_) => return invalid_argument("font name is not valid UTF-8"),
+        };
+        let bytes = unsafe { std::slice::from_raw_parts(data, len) };
+        let font_data: std::sync::Arc<[u8]> = std::sync::Arc::from(bytes);
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        match guard.register_text_font(name_text, font_data) {
+            Ok(id) => {
+                if engine_ref.auto_default_fonts
+                    && guard.fonts().default_text_font_id().is_none()
+                    && let Err(error) = guard.set_default_text_font(id)
+                {
+                    return fail_with(&error);
+                }
+                unsafe {
+                    *out_id = id;
+                }
+                mw_status::MW_OK
+            }
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
+/// Selects the default text font by id.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_set_default_text_font(
+    engine: *mut mw_engine,
+    id: u32,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_set_default_text_font");
+        }
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        match guard.set_default_text_font(id) {
+            Ok(()) => mw_status::MW_OK,
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
 fn parse_format_argument(format: *const c_char) -> Result<InputFormat, mw_status> {
     if format.is_null() {
         return Ok(InputFormat::Auto);
@@ -911,14 +1373,19 @@ fn parse_format_argument(format: *const c_char) -> Result<InputFormat, mw_status
 fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities {
     let mut capabilities = guard.host_capabilities(host);
     capabilities.outputs.clear();
-    for output in ["svg", "rgba", "canvas-commands", "scene"] {
+    for output in ["svg", "rgba", "canvas-commands", "scene", "mathml"] {
         capabilities = capabilities.with_output(output);
     }
     for operation in [
         "version",
         "registerFont",
         "setDefaultMathFont",
+        "registerTextFont",
+        "setDefaultTextFont",
+        "layoutInput",
         "render",
+        "renderMathMl",
+        "warnings",
         "sceneSerialize",
         "sceneDeserialize",
         "clearCache",
@@ -926,6 +1393,7 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
     ] {
         capabilities = capabilities.with_operation(operation);
     }
+    capabilities = capabilities.with_feature("text-fonts");
     capabilities.thread_model = ThreadModel {
         parallel_calls: true,
         serialized_access: true,
@@ -948,6 +1416,8 @@ fn resource_limit_output(limit: u64, actual: usize) -> mw_status {
         stage: DiagnosticStage::Render,
         message: format!("resource limit exceeded: output bytes (limit {limit}, actual {actual})"),
         span: None,
+        line: None,
+        column: None,
         format: None,
         path: None,
         details: Some(serde_json::json!({
@@ -1187,34 +1657,52 @@ pub unsafe extern "C" fn mw_engine_validate_json(
     })
 }
 
-/// Lays out a TeX formula into a scene handle.
+/// Lays out bytes in any input format into a scene handle.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_engine_layout(
+pub unsafe extern "C" fn mw_engine_layout_input(
     engine: *mut mw_engine,
-    tex: *const c_char,
+    format: *const c_char,
+    input: *const u8,
+    len: usize,
     opts: *const mw_layout_options_t,
     out: *mut *mut mw_scene,
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
-        if engine.is_null() || tex.is_null() || out.is_null() {
-            return invalid_argument("null pointer passed to mw_engine_layout");
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_engine_layout_input");
         }
-        let tex_text = match unsafe { CStr::from_ptr(tex) }.to_str() {
-            Ok(text) => text,
-            Err(_) => return invalid_argument("TeX input is not valid UTF-8"),
+        unsafe {
+            *out = ptr::null_mut();
+        }
+        if engine.is_null() || input.is_null() || len == 0 {
+            return invalid_argument(
+                "null engine/input or empty input passed to mw_engine_layout_input",
+            );
+        }
+        let format = match parse_format_argument(format) {
+            Ok(format) => format,
+            Err(status) => return status,
         };
+        let format_name = format.as_str();
         let layout_options = match parse_layout_options(opts) {
             Ok(options) => options,
             Err(status) => return status,
         };
+        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
             Err(_) => return lock_poisoned(),
         };
-        match guard.layout(tex_text, layout_options) {
+        if let Ok(mut warnings) = engine_ref.warnings.lock() {
+            warnings.clear();
+        }
+        match guard.layout_input(bytes, format, layout_options) {
             Ok(output) => {
+                if let Ok(mut warnings) = engine_ref.warnings.lock() {
+                    *warnings = output.warnings.clone();
+                }
                 let scene = Box::into_raw(Box::new(mw_scene {
                     scene: output.scene,
                     fonts: guard.fonts().clone(),
@@ -1225,7 +1713,100 @@ pub unsafe extern "C" fn mw_engine_layout(
                 }
                 mw_status::MW_OK
             }
-            Err(error) => fail_with_format(&error, Some("tex")),
+            Err(error) => fail_with_format(&error, Some(format_name)),
+        }
+    })
+}
+
+/// Renders MathML Core markup for input in any supported format.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_render_mathml(
+    engine: *mut mw_engine,
+    format: *const c_char,
+    input: *const u8,
+    len: usize,
+    opts: *const mw_layout_options_t,
+    out: *mut mw_buffer_t,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_engine_render_mathml");
+        }
+        zero_buffer(out);
+        if engine.is_null() || input.is_null() || len == 0 {
+            return invalid_argument(
+                "null engine/input or empty input passed to mw_engine_render_mathml",
+            );
+        }
+        let format = match parse_format_argument(format) {
+            Ok(format) => format,
+            Err(status) => return status,
+        };
+        let format_name = format.as_str();
+        let options = match parse_layout_options(opts) {
+            Ok(options) => options,
+            Err(status) => return status,
+        };
+        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        if let Ok(mut warnings) = engine_ref.warnings.lock() {
+            warnings.clear();
+        }
+        match guard.parse_input(
+            bytes,
+            format,
+            ParseOptions {
+                display: options.display,
+            },
+        ) {
+            Ok(parsed) => {
+                if let Ok(mut warnings) = engine_ref.warnings.lock() {
+                    *warnings = parsed.diagnostics.clone();
+                }
+                let markup = to_math_ml_document_with_display(&parsed.document, options.display);
+                write_buffer_bytes(markup.into_bytes(), out, guard.limits().max_output_bytes)
+            }
+            Err(error) => fail_with_format(&error, Some(format_name)),
+        }
+    })
+}
+
+/// Returns and clears warnings collected by the most recent layout or MathML parse.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_take_warnings_json(
+    engine: *mut mw_engine,
+    out: *mut mw_buffer_t,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_engine_take_warnings_json");
+        }
+        zero_buffer(out);
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_take_warnings_json");
+        }
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        let warnings = match engine_ref.warnings.lock() {
+            Ok(mut warnings) => std::mem::take(&mut *warnings),
+            Err(_) => return lock_poisoned(),
+        };
+        match serde_json::to_vec(&warnings) {
+            Ok(bytes) => write_buffer_bytes(bytes, out, guard.limits().max_output_bytes),
+            Err(error) => fail_info(ErrorInfo::new(
+                ErrorKind::Internal,
+                DiagnosticStage::Host,
+                format!("internal error: warning serialization failed: {error}"),
+            )),
         }
     })
 }
@@ -1382,12 +1963,8 @@ pub unsafe extern "C" fn mw_scene_to_commands(
             Ok(parsed) => parsed,
             Err(status) => return status,
         };
-        let render_opts = RenderOptions {
-            px_per_em: parsed.px_per_em,
-            default_color: parsed.color,
-            viewport: None,
-        };
         let scene_ref = unsafe { &*scene };
+        let render_opts = render_options_for_scene(&parsed, &scene_ref.scene);
         let commands = match scene_to_commands(&scene_ref.scene, &scene_ref.fonts, &render_opts) {
             Ok(commands) => commands,
             Err(error) => return fail_with(&error),
@@ -1413,28 +1990,28 @@ pub unsafe extern "C" fn mw_scene_to_commands(
     })
 }
 
-/// Renders a scene to a NUL-terminated SVG string freed with `mw_buf_free`.
+/// Renders a scene to an owned SVG byte buffer freed with `mw_buf_free(data, len)`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_render_svg(
     scene: *const mw_scene,
     opts: *const mw_render_options_t,
-    out: *mut *mut c_char,
+    out: *mut mw_buffer_t,
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
-        if scene.is_null() || out.is_null() {
-            return invalid_argument("null pointer passed to mw_render_svg");
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_render_svg");
+        }
+        zero_buffer(out);
+        if scene.is_null() {
+            return invalid_argument("null scene passed to mw_render_svg");
         }
         let parsed = match parse_render_options(opts) {
             Ok(parsed) => parsed,
             Err(status) => return status,
         };
-        let render_opts = RenderOptions {
-            px_per_em: parsed.px_per_em,
-            default_color: parsed.color,
-            viewport: None,
-        };
         let scene_ref = unsafe { &*scene };
+        let render_opts = render_options_for_scene(&parsed, &scene_ref.scene);
         let svg_options = SvgOptions {
             inherit_color: false,
             ..SvgOptions::default()
@@ -1445,46 +2022,34 @@ pub unsafe extern "C" fn mw_render_svg(
             SvgBackend::new(svg_options),
             &render_opts,
         ) {
-            Ok(svg) => {
-                let output_len = svg.len().saturating_add(1);
-                if output_len as u64 > scene_ref.limits.max_output_bytes {
-                    return resource_limit_output(scene_ref.limits.max_output_bytes, output_len);
-                }
-                let pointer = leak_c_string(svg);
-                unsafe {
-                    *out = pointer;
-                }
-                mw_status::MW_OK
-            }
+            Ok(svg) => write_buffer_bytes(svg.into_bytes(), out, scene_ref.limits.max_output_bytes),
             Err(error) => fail_with(&error),
         }
     })
 }
 
-/// Renders a scene to straight RGBA pixels freed with `mw_buf_free`.
+/// Renders a scene to an owned straight RGBA8 image freed with `mw_buf_free(data, len)`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_render_rgba(
     scene: *const mw_scene,
     opts: *const mw_render_options_t,
-    out: *mut *mut u8,
-    width: *mut u32,
-    height: *mut u32,
+    out: *mut mw_image_t,
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
-        if scene.is_null() || out.is_null() || width.is_null() || height.is_null() {
-            return invalid_argument("null pointer passed to mw_render_rgba");
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_render_rgba");
+        }
+        zero_image(out);
+        if scene.is_null() {
+            return invalid_argument("null scene passed to mw_render_rgba");
         }
         let parsed = match parse_render_options(opts) {
             Ok(parsed) => parsed,
             Err(status) => return status,
         };
-        let render_opts = RenderOptions {
-            px_per_em: parsed.px_per_em,
-            default_color: parsed.color,
-            viewport: None,
-        };
         let scene_ref = unsafe { &*scene };
+        let render_opts = render_options_for_scene(&parsed, &scene_ref.scene);
         let raster_options = raster_options_from_limits(&scene_ref.limits);
         match mathwright_render::render_scene(
             &scene_ref.scene,
@@ -1492,29 +2057,16 @@ pub unsafe extern "C" fn mw_render_rgba(
             RasterBackend::new(raster_options),
             &render_opts,
         ) {
-            Ok(image) => {
-                if image.data.len() as u64 > scene_ref.limits.max_output_bytes {
-                    return resource_limit_output(
-                        scene_ref.limits.max_output_bytes,
-                        image.data.len(),
-                    );
-                }
-                let image_width = image.width;
-                let image_height = image.height;
-                let (ptr, _len) = leak_bytes(image.data);
-                unsafe {
-                    *out = ptr;
-                    *width = image_width;
-                    *height = image_height;
-                }
-                mw_status::MW_OK
-            }
+            Ok(image) => write_image(image, out, scene_ref.limits.max_output_bytes),
             Err(error) => fail_with(&error),
         }
     })
 }
 
-/// Frees a buffer returned by the engine, `len` must match the returned length.
+/// Frees a buffer returned by the engine.
+///
+/// Producers allocate an exact boxed slice, so `len` must match the returned length exactly.
+/// Passing any other length is undefined behavior.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_buf_free(pointer: *mut u8, len: usize) {
     guard_void(|| {
@@ -1526,12 +2078,6 @@ pub unsafe extern "C" fn mw_buf_free(pointer: *mut u8, len: usize) {
             drop(Box::from_raw(slice));
         }
     });
-}
-
-/// Returns the last error message on this thread as a NUL-terminated string.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_last_error() -> *const c_char {
-    LAST_ERROR.with(|cell| cell.borrow().as_ptr())
 }
 
 /// Returns the structured last error snapshot for this thread.

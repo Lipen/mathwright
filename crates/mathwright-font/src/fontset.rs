@@ -112,9 +112,6 @@ impl FontSet {
         let id = u32::try_from(self.entries.len())
             .map_err(|_| MathwrightError::font("too many registered fonts"))?;
         self.entries.push(FontEntry::Text(text));
-        if self.default_text.is_none() {
-            self.default_text = Some(id);
-        }
         self.refresh();
         Ok(id)
     }
@@ -134,7 +131,7 @@ impl FontSet {
         }
     }
 
-    /// Selects the text font used for `\text{}`. Defaults to the first registered text font, falling back to the default math font.
+    /// Selects the text font used for `\text{}`. When unset, `\text{}` falls back to the default math font.
     pub fn set_default_text_font(&mut self, id: FontId) -> Result<(), MathwrightError> {
         match self.entries.get(id as usize) {
             Some(_) => {

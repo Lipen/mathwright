@@ -202,8 +202,23 @@ impl MathwrightEngine {
     #[wasm_bindgen(js_name = registerTextFont)]
     pub fn register_text_font(&mut self, name: &str, data: &[u8]) -> Result<u32, JsValue> {
         let bytes: Arc<[u8]> = Arc::from(data);
-        self.engine
+        let id = self
+            .engine
             .register_text_font(name, bytes)
+            .map_err(|error| throw_error(&error))?;
+        if self.engine.fonts().default_text_font_id().is_none() {
+            self.engine
+                .set_default_text_font(id)
+                .map_err(|error| throw_error(&error))?;
+        }
+        Ok(id)
+    }
+
+    /// Selects the default text font by id.
+    #[wasm_bindgen(js_name = setDefaultTextFont)]
+    pub fn set_default_text_font(&mut self, id: u32) -> Result<(), JsValue> {
+        self.engine
+            .set_default_text_font(id)
             .map_err(|error| throw_error(&error))
     }
 
@@ -237,7 +252,9 @@ impl MathwrightEngine {
             .with_output("rgba")
             .with_output("canvas-commands")
             .with_output("mathml")
-            .with_operation("render");
+            .with_operation("render")
+            .with_operation("registerTextFont")
+            .with_operation("setDefaultTextFont");
         capabilities.thread_model = mathwright_core::ThreadModel {
             parallel_calls: false,
             serialized_access: true,

@@ -278,7 +278,7 @@ public final class AndroidHostUnitTest {
         assertTrue(sceneHandle.getMessage().contains("scene handle is null or closed"));
         NativeFailure options = assertThrows(
                 NativeFailure.class,
-                () -> NativeBridge.createEngine(-1));
+                () -> NativeBridge.createEngine(-1, false));
         assertTrue(options.getMessage().contains("maxCacheEntries must be non-negative"));
 
         MathwrightException parsed = new NativeFailure(

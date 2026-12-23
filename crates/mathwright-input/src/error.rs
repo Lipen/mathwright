@@ -132,6 +132,8 @@ impl InputError {
             stage: DiagnosticStage::Input,
             message: self.message.clone(),
             span: self.span,
+            line: None,
+            column: None,
             format: self.format.map(|format| format.as_str().to_string()),
             path: self.path.clone(),
             details: self.details.clone(),

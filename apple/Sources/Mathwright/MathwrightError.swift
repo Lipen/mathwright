@@ -18,6 +18,28 @@ public struct MathwrightError: Error, Equatable, Sendable, LocalizedError, Custo
     public let path: String?
     /// Serialized JSON details when they are known.
     public let detailsJson: String?
+    /// One-based source line, when known.
+    public let line: Int?
+    /// One-based source column, when known.
+    public let column: Int?
+    /// Unsupported command, when known.
+    public let command: String?
+    /// Resource limit name, when known.
+    public let limitName: String?
+    /// Configured resource limit, when known.
+    public let limit: UInt64?
+    /// Observed value for a resource limit, when known.
+    public let actual: UInt64?
+    /// Missing glyph font id, when known.
+    public let glyphFont: UInt64?
+    /// Missing glyph code point, when known.
+    public let glyphCodePoint: Int64?
+    /// Missing glyph id, when known.
+    public let glyphId: UInt64?
+    /// Missing glyph name, when known.
+    public let glyphName: String?
+    /// Missing glyph context, when known.
+    public let context: String?
     /// Human-readable diagnostic message.
     public let message: String
 
@@ -31,7 +53,18 @@ public struct MathwrightError: Error, Equatable, Sendable, LocalizedError, Custo
         kind: String? = nil,
         diagnosticCode: String? = nil,
         path: String? = nil,
-        detailsJson: String? = nil
+        detailsJson: String? = nil,
+        line: Int? = nil,
+        column: Int? = nil,
+        command: String? = nil,
+        limitName: String? = nil,
+        limit: UInt64? = nil,
+        actual: UInt64? = nil,
+        glyphFont: UInt64? = nil,
+        glyphCodePoint: Int64? = nil,
+        glyphId: UInt64? = nil,
+        glyphName: String? = nil,
+        context: String? = nil
     ) {
         let resolvedMessage = message.flatMap { $0.isEmpty ? nil : $0 } ?? code.kind
         self.code = code
@@ -42,6 +75,17 @@ public struct MathwrightError: Error, Equatable, Sendable, LocalizedError, Custo
         self.offset = offset
         self.path = path
         self.detailsJson = detailsJson
+        self.line = line
+        self.column = column
+        self.command = command
+        self.limitName = limitName
+        self.limit = limit
+        self.actual = actual
+        self.glyphFont = glyphFont
+        self.glyphCodePoint = glyphCodePoint
+        self.glyphId = glyphId
+        self.glyphName = glyphName
+        self.context = context
         self.message = resolvedMessage
     }
 

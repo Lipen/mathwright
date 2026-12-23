@@ -53,6 +53,7 @@ pub struct SvgBackend {
     options: SvgOptions,
     out: String,
     ascent_px: f64,
+    x_origin_px: f64,
     inherited_opts: RenderOptions,
 }
 
@@ -63,6 +64,7 @@ impl SvgBackend {
             options,
             out: String::new(),
             ascent_px: 0.0,
+            x_origin_px: 0.0,
             inherited_opts: RenderOptions::default(),
         }
     }
@@ -173,9 +175,22 @@ impl RenderBackend for SvgBackend {
     fn begin(&mut self, scene: &Scene, opts: &RenderOptions) {
         self.inherited_opts = opts.clone();
         let px_per_em = opts.px_per_em;
-        let width_px = scene.width * px_per_em;
-        let height_px = (scene.ascent + scene.descent) * px_per_em;
-        self.ascent_px = scene.ascent * px_per_em;
+        let (width_px, height_px, x_origin_px, top_px) = match opts.viewport {
+            Some(viewport) => (
+                viewport.width * px_per_em,
+                viewport.height * px_per_em,
+                viewport.x * px_per_em,
+                (viewport.y + viewport.height) * px_per_em,
+            ),
+            None => (
+                scene.width * px_per_em,
+                (scene.ascent + scene.descent) * px_per_em,
+                0.0,
+                scene.ascent * px_per_em,
+            ),
+        };
+        self.x_origin_px = x_origin_px;
+        self.ascent_px = top_px;
         let width_text = self.fmt(width_px);
         let height_text = self.fmt(height_px);
         let tex = scene
@@ -214,7 +229,8 @@ impl RenderBackend for SvgBackend {
             return;
         }
         let ascent_px = self.ascent_px;
-        let d = self.path_d(outline, |x, y| (x, ascent_px - y));
+        let x_origin_px = self.x_origin_px;
+        let d = self.path_d(outline, |x, y| (x - x_origin_px, ascent_px - y));
         let fill = self.fill_color(item.color);
         self.out
             .push_str(&format!("<path d=\"{d}\" fill=\"{fill}\"/>\n"));
@@ -222,7 +238,7 @@ impl RenderBackend for SvgBackend {
 
     fn rule(&mut self, item: &RuleItem) {
         let px_per_em = self.inherited_opts.px_per_em;
-        let x = item.x * px_per_em;
+        let x = item.x * px_per_em - self.x_origin_px;
         let top = item.y_top * px_per_em;
         let height = item.thickness * px_per_em;
         let width = item.width * px_per_em;
@@ -243,8 +259,9 @@ impl RenderBackend for SvgBackend {
         }
         let px_per_em = self.inherited_opts.px_per_em;
         let ascent_px = self.ascent_px;
+        let x_origin_px = self.x_origin_px;
         let d = self.path_d(&item.cmds, |x, y| {
-            (x * px_per_em, ascent_px - y * px_per_em)
+            (x * px_per_em - x_origin_px, ascent_px - y * px_per_em)
         });
         if d.is_empty() {
             return;

@@ -32,7 +32,8 @@ pub struct LayoutOptions {
 const MAX_CACHE_BYTES: usize = 2 * 1024 * 1024;
 
 struct CacheEntry {
-    tex: Arc<str>,
+    source: Arc<[u8]>,
+    format: InputFormat,
     display: bool,
     tick: u64,
     estimated_bytes: usize,
@@ -396,15 +397,58 @@ impl Engine {
         format: InputFormat,
         options: LayoutOptions,
     ) -> Result<LayoutOutput, MathwrightError> {
+        self.layout_input_with_preamble(input, format, options, &self.preamble)
+    }
+
+    fn layout_input_with_preamble(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+        preamble: &Preamble,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        if input.len() as u64 > self.limits.max_input_bytes {
+            return Err(MathwrightError::ResourceLimit {
+                kind: mathwright_font::LimitKind::InputBytes,
+                limit: self.limits.max_input_bytes,
+                actual: input.len() as u64,
+            });
+        }
         if self.fonts.default_math().is_none() {
             return Err(MathwrightError::font("no default math font registered"));
         }
-        let parsed = self.parse_input(
+        let fingerprint = self.fonts.fingerprint();
+        let preamble_fingerprint = preamble.fingerprint();
+        if let Ok(mut cache) = self.cache.lock() {
+            if cache.fingerprint != fingerprint
+                || cache.preamble_fingerprint != preamble_fingerprint
+                || cache.layout_version != LAYOUT_VERSION
+            {
+                cache.fingerprint = fingerprint;
+                cache.preamble_fingerprint = preamble_fingerprint;
+                cache.layout_version = LAYOUT_VERSION;
+                cache.entries.clear();
+                cache.tick = 0;
+            }
+            cache.tick += 1;
+            let tick = cache.tick;
+            if let Some(entry) = cache.entries.iter_mut().find(|entry| {
+                entry.format == format
+                    && entry.display == options.display
+                    && entry.source.as_ref() == input
+            }) {
+                entry.tick = tick;
+                return Ok(entry.output.clone());
+            }
+        }
+        let parsed = parse_input_with_preamble(
             input,
             format,
             ParseOptions {
                 display: options.display,
             },
+            &self.limits,
+            preamble,
         )?;
         let mut output = layout_ir(&parsed.document, &self.fonts, &self.limits, options.display)?;
         if let Some(group) = output.scene.groups.first_mut()
@@ -414,6 +458,41 @@ impl Engine {
         }
         output.warnings.extend(parsed.diagnostics.clone());
         output.diagnostics.extend(parsed.diagnostics);
+        let source: Arc<[u8]> = Arc::from(input);
+        let estimated_bytes = output.scene.items.len() * 64 + input.len();
+        if let Ok(mut cache) = self.cache.lock()
+            && cache.fingerprint == fingerprint
+            && cache.preamble_fingerprint == preamble_fingerprint
+            && cache.layout_version == LAYOUT_VERSION
+        {
+            cache.tick += 1;
+            let tick = cache.tick;
+            let max_entries = self.limits.max_cache_entries.max(1) as usize;
+            if estimated_bytes <= MAX_CACHE_BYTES {
+                while cache.entries.len() >= max_entries
+                    || (!cache.entries.is_empty()
+                        && cache.total_bytes() + estimated_bytes > MAX_CACHE_BYTES)
+                {
+                    let Some((index, _)) = cache
+                        .entries
+                        .iter()
+                        .enumerate()
+                        .min_by_key(|(_, entry)| entry.tick)
+                    else {
+                        break;
+                    };
+                    cache.entries.swap_remove(index);
+                }
+                cache.entries.push(CacheEntry {
+                    source,
+                    format,
+                    display: options.display,
+                    tick,
+                    estimated_bytes,
+                    output: output.clone(),
+                });
+            }
+        }
         Ok(output)
     }
 
@@ -521,80 +600,7 @@ impl Engine {
         options: LayoutOptions,
         preamble: &Preamble,
     ) -> Result<LayoutOutput, MathwrightError> {
-        if tex.len() as u64 > self.limits.max_input_bytes {
-            return Err(MathwrightError::ResourceLimit {
-                kind: mathwright_font::LimitKind::InputBytes,
-                limit: self.limits.max_input_bytes,
-                actual: tex.len() as u64,
-            });
-        }
-        if self.fonts.default_math().is_none() {
-            return Err(MathwrightError::font("no default math font registered"));
-        }
-        let fingerprint = self.fonts.fingerprint();
-        let preamble_fingerprint = preamble.fingerprint();
-        if let Ok(mut cache) = self.cache.lock() {
-            if cache.fingerprint != fingerprint
-                || cache.preamble_fingerprint != preamble_fingerprint
-                || cache.layout_version != LAYOUT_VERSION
-            {
-                cache.fingerprint = fingerprint;
-                cache.preamble_fingerprint = preamble_fingerprint;
-                cache.layout_version = LAYOUT_VERSION;
-                cache.entries.clear();
-                cache.tick = 0;
-            }
-            cache.tick += 1;
-            let tick = cache.tick;
-            if let Some(entry) = cache
-                .entries
-                .iter_mut()
-                .find(|entry| entry.display == options.display && &*entry.tex == tex)
-            {
-                entry.tick = tick;
-                return Ok(entry.output.clone());
-            }
-        }
-        let document = parse_tex_ir_with_preamble(tex, &self.limits, options.display, preamble)?;
-        let mut output = layout_ir(&document, &self.fonts, &self.limits, options.display)?;
-        let tex_arc: Arc<str> = Arc::from(tex);
-        if let Some(group) = output.scene.groups.first_mut() {
-            group.tex = Some(tex_arc.clone());
-        }
-        let estimated_bytes = output.scene.items.len() * 64 + tex.len();
-        if let Ok(mut cache) = self.cache.lock()
-            && cache.fingerprint == fingerprint
-            && cache.preamble_fingerprint == preamble_fingerprint
-            && cache.layout_version == LAYOUT_VERSION
-        {
-            cache.tick += 1;
-            let tick = cache.tick;
-            let max_entries = self.limits.max_cache_entries.max(1) as usize;
-            if estimated_bytes <= MAX_CACHE_BYTES {
-                while cache.entries.len() >= max_entries
-                    || (!cache.entries.is_empty()
-                        && cache.total_bytes() + estimated_bytes > MAX_CACHE_BYTES)
-                {
-                    let Some((index, _)) = cache
-                        .entries
-                        .iter()
-                        .enumerate()
-                        .min_by_key(|(_, entry)| entry.tick)
-                    else {
-                        break;
-                    };
-                    cache.entries.swap_remove(index);
-                }
-                cache.entries.push(CacheEntry {
-                    tex: tex_arc,
-                    display: options.display,
-                    tick,
-                    estimated_bytes,
-                    output: output.clone(),
-                });
-            }
-        }
-        Ok(output)
+        self.layout_input_with_preamble(tex.as_bytes(), InputFormat::Tex, options, preamble)
     }
 
     /// Inspects a TeX formula without rendering: IR, model, font metrics and diagnostics.

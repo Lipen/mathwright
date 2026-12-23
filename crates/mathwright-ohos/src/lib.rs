@@ -384,8 +384,25 @@ impl MathwrightEngine {
         (|| -> CoreResult<u32> {
             let bytes: Arc<[u8]> = Arc::from(&data[..]);
             let mut engine = lock_engine(&self.engine)?;
-            engine
+            let id = engine
                 .register_text_font(&name, bytes)
+                .map_err(|error| math_error(&error))?;
+            if engine.fonts().default_text_font_id().is_none() {
+                engine
+                    .set_default_text_font(id)
+                    .map_err(|error| math_error(&error))?;
+            }
+            Ok(id)
+        })()
+        .map_err(|info| error_from_info(&env, info))
+    }
+
+    /// Selects the default text font by id.
+    pub fn set_default_text_font(&mut self, env: Env, id: u32) -> Result<()> {
+        (|| -> CoreResult<()> {
+            let mut engine = lock_engine(&self.engine)?;
+            engine
+                .set_default_text_font(id)
                 .map_err(|error| math_error(&error))
         })()
         .map_err(|info| error_from_info(&env, info))
@@ -403,6 +420,8 @@ impl MathwrightEngine {
                 .with_output("canvas-commands")
                 .with_output("mathml")
                 .with_operation("render")
+            .with_operation("registerTextFont")
+            .with_operation("setDefaultTextFont")
                 .with_operation("renderRgbaAsync")
                 .with_feature("ohos-napi");
             capabilities.thread_model = mathwright_core::ThreadModel {

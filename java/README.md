@@ -104,6 +104,8 @@ fun main() {
 Java 24 and newer may require `--enable-native-access=ALL-UNNAMED` to suppress restricted native-access warnings.
 `parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`.
 `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
+`registerTextFont(name, bytes|Path)` registers a text font, `layoutInput(InputFormat, input, options)` lays out any input format, `renderMathml` returns MathML Core, and `takeWarningsJson` returns warnings from the last layout call.
+`defaultLimits()` and `resetLimits()` expose compiled defaults and reset an engine without recreating it.
 `registerFont(name, Path)` reads font files directly, while `registerFont(name, byte[])` keeps the in-memory path.
 Native failures throw `MathwrightException` with `code()`, `status()`, `kind()`, `diagnosticCode()`, `offset()`, `stage()`, `format()`, `path()`, `detailsJson()` and the native message read from the structured C ABI snapshot.
 The public API follows the C ABI error codes, limits and capabilities and does not claim PDF or PNG output in this first slice.

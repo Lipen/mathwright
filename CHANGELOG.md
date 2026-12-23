@@ -9,6 +9,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added the C ABI API wave for prebuilt native hosts: `mw_engine_create(opts, out)` returns a status, `mw_engine_layout_input` accepts all input formats, `mw_engine_render_mathml` emits MathML through `mw_buffer_t`, `mw_engine_take_warnings_json` exposes layout warnings, and `mw_engine_register_text_font`, `mw_engine_set_default_text_font`, `mw_engine_default_limits` and `mw_engine_reset_limits` extend engine control.
+- Added `mw_buffer_t` and `mw_image_t` output structures, pixel viewport fields on `mw_render_options_t`, draw-command metadata (`schemaVersion`, `pxPerEm`, `ascent`, `descent`) and bundled Latin Modern Roman 10 text font provenance.
+- Extended `mw_error_info_t` with direct line, column, command, limit, glyph and context fields while preserving `details_json`; removed legacy `mw_last_error`.
 - Added canonical `ErrorKind` and `ErrorInfo` in `mathwright-ir` with `MathwrightError::info()`, `InputError::info()`, `ErrorInfo::to_diagnostic()` and one status mapping across core and hosts: 1 invalid_argument, 2 parse, 3 unsupported, 4 missing_glyph, 5 font, 6 resource_limit, 7 scene, 8 render, 9 internal, 10 ir, 11 frontend, 12 cancelled and 13 io.
 - Added C ABI `mw_error_info_t` and `mw_last_error_info()` with structured status, code, kind, stage, message, format, path, details JSON and byte span; C++, JVM, Android and Swift read these fields directly without parsing messages, and `MW_ERR_CANCELLED` and `MW_ERR_IO` join `mw_status`.
 - Unified agent error behavior: CLI `--json` emits one failure envelope for every usage, I/O and engine failure with exit 0, 1 or 2; host-only `invalid_argument` and `io` diagnostics use stage `host`; MCP preserves engine error kinds and preamble diagnostics carry `details.source = "preamble"`.

@@ -39,7 +39,8 @@ EXPECTED_SYMBOLS = {
     "Java_org_mathwright_android_NativeBridge_layout",
     "Java_org_mathwright_android_NativeBridge_renderRgba",
     "mw_engine_create",
-    "mw_engine_layout",
+    "mw_engine_layout_input",
+    "mw_engine_register_text_font",
     "mw_render_rgba",
 }
 

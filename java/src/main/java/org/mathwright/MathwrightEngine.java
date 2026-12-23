@@ -24,11 +24,21 @@ public final class MathwrightEngine implements AutoCloseable {
     public MathwrightEngine(EngineOptions options) throws MathwrightException {
         Objects.requireNonNull(options, "options");
         NativeBinding loaded = NativeBinding.load();
-        MemorySegment created = loaded.createEngine(options.maxCacheEntries());
+        MemorySegment created;
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.ADDRESS);
+            int status = loaded.createEngine(
+                    options.maxCacheEntries(), options.autoDefaultFonts(), out);
+            if (status != 0) {
+                MathwrightException error = NativeErrors.error(loaded, status);
+                loaded.release();
+                throw error;
+            }
+            created = out.get(ValueLayout.ADDRESS, 0);
+        }
         if (NativeBinding.isNull(created)) {
-            MathwrightException error = NativeErrors.error(loaded, ErrorCode.INVALID_ARGUMENT.code());
             loaded.release();
-            throw error;
+            throw new MathwrightException(ErrorCode.INTERNAL, "native engine creation returned a null handle");
         }
         this.binding = loaded;
         this.handle = created;
@@ -88,6 +98,36 @@ public final class MathwrightEngine implements AutoCloseable {
     public synchronized void setDefaultMathFont(int id) throws MathwrightException {
         ensureOpen();
         int status = binding.setDefaultMathFont(handle, id);
+        if (status != 0) {
+            throw NativeErrors.error(binding, status);
+        }
+    }
+
+    /** Registers a text font loaded from a file path. */
+    public synchronized int registerTextFont(String name, Path path) throws IOException, MathwrightException {
+        Objects.requireNonNull(path, "path");
+        return registerTextFont(name, Files.readAllBytes(path));
+    }
+
+    /** Registers a text font used by `\\text{}` shaping. */
+    public synchronized int registerTextFont(String name, byte[] data) throws MathwrightException {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(data, "data");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outId = arena.allocate(ValueLayout.JAVA_INT);
+            int status = binding.registerTextFont(handle, name, data, outId);
+            if (status != 0) {
+                throw NativeErrors.error(binding, status);
+            }
+            return outId.get(ValueLayout.JAVA_INT, 0);
+        }
+    }
+
+    /** Selects the default text font by id. */
+    public synchronized void setDefaultTextFont(int id) throws MathwrightException {
+        ensureOpen();
+        int status = binding.setDefaultTextFont(handle, id);
         if (status != 0) {
             throw NativeErrors.error(binding, status);
         }
@@ -283,10 +323,38 @@ public final class MathwrightEngine implements AutoCloseable {
     }
 
     private synchronized MathwrightScene layoutInternal(String tex, LayoutOptions options) throws MathwrightException {
+        if (tex.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("string must not contain a NUL byte");
+        }
+        return layoutInput("tex", tex.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Lays out utf-8 input in an explicit format into an owned Scene. */
+    public MathwrightScene layoutInput(InputFormat format, String input, LayoutOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(format, "format");
+        Objects.requireNonNull(input, "input");
+        if (input.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("string must not contain a NUL byte");
+        }
+        return layoutInput(format.wireName(), input.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Lays out bytes in an explicit format into an owned Scene. */
+    public MathwrightScene layoutInput(InputFormat format, byte[] input, LayoutOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(format, "format");
+        Objects.requireNonNull(input, "input");
+        return layoutInput(format.wireName(), input, options);
+    }
+
+    private synchronized MathwrightScene layoutInput(String format, byte[] input, LayoutOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(options, "options");
         ensureOpen();
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment outScene = arena.allocate(ValueLayout.ADDRESS);
-            int status = binding.layout(handle, tex, options.display(), outScene);
+            int status = binding.layoutInput(handle, format, input, options.display(), outScene);
             if (status != 0) {
                 throw NativeErrors.error(binding, status);
             }
@@ -295,6 +363,48 @@ public final class MathwrightEngine implements AutoCloseable {
                 throw new MathwrightException(ErrorCode.INTERNAL, "native layout returned a null scene");
             }
             return MathwrightScene.adopt(binding, scene);
+        }
+    }
+
+    /** Renders any supported input format to MathML Core markup. */
+    public synchronized String renderMathml(InputFormat format, String input, boolean display)
+            throws MathwrightException {
+        Objects.requireNonNull(format, "format");
+        Objects.requireNonNull(input, "input");
+        return renderMathmlInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8), display);
+    }
+
+    /** Renders input bytes to MathML Core markup. */
+    public synchronized String renderMathml(InputFormat format, byte[] input, boolean display)
+            throws MathwrightException {
+        Objects.requireNonNull(format, "format");
+        Objects.requireNonNull(input, "input");
+        return renderMathmlInternal(format.wireName(), input, display);
+    }
+
+    private synchronized String renderMathmlInternal(String format, byte[] input, boolean display)
+            throws MathwrightException {
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outBuffer = binding.allocateBuffer(arena);
+            int status = binding.renderMathml(handle, format, input, display, outBuffer);
+            if (status != 0) {
+                throw NativeErrors.error(binding, status);
+            }
+            return new String(binding.takeBuffer(outBuffer), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** Returns and clears warnings collected by the last layout or MathML call. */
+    public synchronized String takeWarningsJson() throws MathwrightException {
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outBuffer = binding.allocateBuffer(arena);
+            int status = binding.takeWarningsJson(handle, outBuffer);
+            if (status != 0) {
+                throw NativeErrors.error(binding, status);
+            }
+            return new String(binding.takeBuffer(outBuffer), StandardCharsets.UTF_8);
         }
     }
 
@@ -378,6 +488,30 @@ public final class MathwrightEngine implements AutoCloseable {
             if (status != 0) {
                 throw NativeErrors.error(binding, status);
             }
+        }
+    }
+
+    /** Returns the compiled default resource limits. */
+    public static Limits defaultLimits() throws MathwrightException {
+        NativeBinding loaded = NativeBinding.load();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment segment = loaded.allocateLimitsBuffer(arena);
+            int status = loaded.defaultLimits(segment);
+            if (status != 0) {
+                throw NativeErrors.error(loaded, status);
+            }
+            return loaded.readLimits(segment);
+        } finally {
+            loaded.release();
+        }
+    }
+
+    /** Resets resource limits to compiled defaults and clears the layout cache. */
+    public synchronized void resetLimits() throws MathwrightException {
+        ensureOpen();
+        int status = binding.resetLimits(handle);
+        if (status != 0) {
+            throw NativeErrors.error(binding, status);
         }
     }
 

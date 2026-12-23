@@ -127,7 +127,6 @@ description: "Все API, которые могут завершиться ош�
 Снимок содержит `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start` и `span_end`.
 Указатель и его строки валидны до следующего вызова Mathwright на том же потоке.
 `span_start` и `span_end` равны `-1`, когда диапазона нет, а `format`, `path` и `details_json` равны `NULL`, когда поле отсутствует.
-`mw_last_error()` остаётся для устаревшего короткого сообщения.
 
 C++ `mathwright::Error` предоставляет `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()` и `offset()`.
 JVM и Android `MathwrightException` предоставляет `code()` (`ErrorCode`), `status()`, `kind()`, `diagnosticCode()`, `stage()`, `offset()`, `format()`, `path()` и `detailsJson()`.

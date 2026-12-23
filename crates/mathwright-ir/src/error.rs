@@ -112,6 +112,12 @@ pub struct ErrorInfo {
     /// Source span in bytes when available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub span: Option<SourceSpan>,
+    /// One-based source line when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+    /// One-based source column in characters when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column: Option<u32>,
     /// Input format identifier when available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
@@ -132,6 +138,8 @@ impl ErrorInfo {
             stage,
             message: message.into(),
             span: None,
+            line: None,
+            column: None,
             format: None,
             path: None,
             details: None,

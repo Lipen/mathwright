@@ -60,7 +60,7 @@ final class NativeBridge {
 
     static native String nativeLastError();
 
-    static native long createEngine(int maxCacheEntries);
+    static native long createEngine(int maxCacheEntries, boolean autoDefaultFonts);
 
     static native void destroyEngine(long engineHandle);
 
@@ -70,11 +70,19 @@ final class NativeBridge {
 
     static native void setLimits(long engineHandle, long[] limits);
 
+    static native long[] defaultLimits();
+
+    static native void resetLimits(long engineHandle);
+
     static native void setPreamble(long engineHandle, String preamble);
 
     static native int registerFont(long engineHandle, String name, byte[] data);
 
+    static native int registerTextFont(long engineHandle, String name, byte[] data);
+
     static native void setDefaultMathFont(long engineHandle, int fontId);
+
+    static native void setDefaultTextFont(long engineHandle, int fontId);
 
     static native String capabilitiesJson(long engineHandle);
 
@@ -87,6 +95,12 @@ final class NativeBridge {
     static native String validateJson(long engineHandle, String format, byte[] input);
 
     static native long layout(long engineHandle, String tex, int display);
+
+    static native long layoutInput(long engineHandle, String format, byte[] input, int display);
+
+    static native String renderMathml(long engineHandle, String format, byte[] input, int display);
+
+    static native String takeWarningsJson(long engineHandle);
 
     static native void destroyScene(long sceneHandle);
 

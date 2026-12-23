@@ -17,14 +17,14 @@ public final class MathwrightEngine: @unchecked Sendable {
         raw.struct_size = MemoryLayout<mw_engine_options_t>.size
         raw.abi_version = UInt32(MW_ABI_VERSION)
         raw.max_cache_entries = options.maxCacheEntries
-        guard let created = mw_engine_create(&raw) else {
-            let message = NativeSupport.lastErrorMessage()
-            let code: ErrorCode =
-                message.hasPrefix("internal error:") ? .internalError : .invalidArgument
-            throw MathwrightError(
-                code: code,
-                message: message.isEmpty ? "failed to create Mathwright engine" : message
-            )
+        raw.flags = options.autoDefaultFonts ? UInt32(MW_ENGINE_AUTO_DEFAULT_FONTS) : 0
+        var created: OpaquePointer?
+        let status = mw_engine_create(&raw, &created)
+        if !NativeSupport.isOK(status) {
+            throw NativeSupport.makeError(status: status)
+        }
+        guard let created else {
+            throw MathwrightError(code: .internalError, message: "native engine creation returned a null handle")
         }
         self.handle = created
     }
@@ -101,6 +101,46 @@ public final class MathwrightEngine: @unchecked Sendable {
     public func setDefaultMathFont(_ id: UInt32) throws {
         try withOpenHandle { handle in
             let status = mw_engine_set_default_math_font(handle, id)
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+        }
+    }
+
+    /// Registers a text font used by `\text{}` shaping and returns its font id.
+    public func registerTextFont(name: String, data: Data) throws -> UInt32 {
+        if name.isEmpty {
+            throw MathwrightError(code: .invalidArgument, message: "font name is empty")
+        }
+        if data.isEmpty {
+            throw MathwrightError(code: .invalidArgument, message: "font data is empty")
+        }
+        return try withOpenHandle { handle in
+            var id: UInt32 = 0
+            let status = try NativeSupport.withCString(name, label: "font name") { namePointer in
+                try data.withUnsafeBytes { raw -> mw_status in
+                    guard let base = raw.bindMemory(to: UInt8.self).baseAddress else {
+                        throw MathwrightError(code: .invalidArgument, message: "font data is empty")
+                    }
+                    return mw_engine_register_text_font(handle, namePointer, base, raw.count, &id)
+                }
+            }
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+            return id
+        }
+    }
+
+    /// Registers a text font loaded from a file URL.
+    public func registerTextFont(name: String, url: URL) throws -> UInt32 {
+        try registerTextFont(name: name, data: Data(contentsOf: url))
+    }
+
+    /// Selects the default text font by id.
+    public func setDefaultTextFont(_ id: UInt32) throws {
+        try withOpenHandle { handle in
+            let status = mw_engine_set_default_text_font(handle, id)
             if !NativeSupport.isOK(status) {
                 throw NativeSupport.makeError(status: status)
             }
@@ -216,10 +256,54 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     /// Lays out a TeX formula into an owned Scene.
     public func layout(_ tex: String, options: LayoutOptions = LayoutOptions()) throws -> MathwrightScene {
+        try NativeSupport.validateCString(tex, label: "tex")
+        return try layoutInput(Data(tex.utf8), format: "tex", options: options)
+    }
+
+    /// Lays out input bytes in an explicit format into an owned Scene.
+    public func layoutInput(
+        _ data: Data,
+        format: String,
+        options: LayoutOptions = LayoutOptions()
+    ) throws -> MathwrightScene {
+        try NativeSupport.validateInput(data)
         let sceneHandle = try withOpenHandle { handle in
-            try MathwrightEngine.layoutScene(handle: handle, tex: tex, options: options)
+            try MathwrightEngine.layoutScene(
+                handle: handle,
+                data: data,
+                format: format,
+                options: options
+            )
         }
         return MathwrightScene(handle: sceneHandle)
+    }
+
+    /// Renders input bytes in an explicit format to MathML Core markup.
+    public func renderMathml(
+        _ data: Data,
+        format: String? = nil,
+        options: LayoutOptions = LayoutOptions()
+    ) throws -> String {
+        try NativeSupport.validateInput(data)
+        return try withOpenHandle { handle in
+            try NativeSupport.renderMathml(handle: handle, data: data, format: format, options: options)
+        }
+    }
+
+    /// Renders UTF-8 input in an explicit format to MathML Core markup.
+    public func renderMathml(
+        _ input: String,
+        format: String? = nil,
+        options: LayoutOptions = LayoutOptions()
+    ) throws -> String {
+        try renderMathml(Data(input.utf8), format: format, options: options)
+    }
+
+    /// Returns and clears warnings collected by the last layout or MathML call.
+    public func takeWarningsJson() throws -> String {
+        try withOpenHandle { handle in
+            try NativeSupport.takeWarningsJson(handle: handle)
+        }
     }
 
     /// Deserializes a postcard or JSON Scene using the engine fonts.
@@ -250,9 +334,15 @@ public final class MathwrightEngine: @unchecked Sendable {
         layout: LayoutOptions = LayoutOptions(),
         options: SvgOptions = SvgOptions()
     ) throws -> String {
+        try NativeSupport.validateCString(tex, label: "tex")
         try NativeSupport.validateRenderOptions(options.toRenderOptions())
         return try withOpenHandle { handle in
-            let scene = try MathwrightEngine.layoutScene(handle: handle, tex: tex, options: layout)
+            let scene = try MathwrightEngine.layoutScene(
+                handle: handle,
+                data: Data(tex.utf8),
+                format: "tex",
+                options: layout
+            )
             defer { mw_scene_destroy(scene) }
             return try MathwrightEngine.renderSceneSvg(scene: scene, options: options.toRenderOptions())
         }
@@ -264,9 +354,15 @@ public final class MathwrightEngine: @unchecked Sendable {
         layout: LayoutOptions = LayoutOptions(),
         options: RgbaOptions = RgbaOptions()
     ) throws -> RgbaImage {
+        try NativeSupport.validateCString(tex, label: "tex")
         try NativeSupport.validateRenderOptions(options.toRenderOptions())
         return try withOpenHandle { handle in
-            let scene = try MathwrightEngine.layoutScene(handle: handle, tex: tex, options: layout)
+            let scene = try MathwrightEngine.layoutScene(
+                handle: handle,
+                data: Data(tex.utf8),
+                format: "tex",
+                options: layout
+            )
             defer { mw_scene_destroy(scene) }
             return try MathwrightEngine.renderSceneRgba(scene: scene, options: options.toRenderOptions())
         }
@@ -278,9 +374,15 @@ public final class MathwrightEngine: @unchecked Sendable {
         layout: LayoutOptions = LayoutOptions(),
         options: RenderOptions = RenderOptions()
     ) throws -> DrawCommands {
+        try NativeSupport.validateCString(tex, label: "tex")
         try NativeSupport.validateRenderOptions(options)
         return try withOpenHandle { handle in
-            let scene = try MathwrightEngine.layoutScene(handle: handle, tex: tex, options: layout)
+            let scene = try MathwrightEngine.layoutScene(
+                handle: handle,
+                data: Data(tex.utf8),
+                format: "tex",
+                options: layout
+            )
             defer { mw_scene_destroy(scene) }
             return try MathwrightEngine.renderSceneCommands(
                 scene: scene,
@@ -308,6 +410,27 @@ public final class MathwrightEngine: @unchecked Sendable {
             var raw = mw_limits_t()
             limits.write(to: &raw)
             let status = mw_engine_set_limits(handle, &raw)
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+        }
+    }
+
+    /// Returns the compiled default resource limits.
+    public static func defaultLimits() throws -> Limits {
+        var raw = mw_limits_t()
+        raw.struct_size = MemoryLayout<mw_limits_t>.size
+        let status = mw_engine_default_limits(&raw)
+        if !NativeSupport.isOK(status) {
+            throw NativeSupport.makeError(status: status)
+        }
+        return Limits(raw: raw)
+    }
+
+    /// Resets resource limits to compiled defaults and clears the layout cache.
+    public func resetLimits() throws {
+        try withOpenHandle { handle in
+            let status = mw_engine_reset_limits(handle)
             if !NativeSupport.isOK(status) {
                 throw NativeSupport.makeError(status: status)
             }
@@ -350,16 +473,19 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     static func layoutScene(
         handle: OpaquePointer,
-        tex: String,
+        data: Data,
+        format: String,
         options: LayoutOptions
     ) throws -> OpaquePointer {
         var layoutOptions = NativeSupport.layoutOptions(options)
         var scene: OpaquePointer?
-        let status = try NativeSupport.withCString(tex, label: "tex") { texPointer in
-            mw_engine_layout(handle, texPointer, &layoutOptions, &scene)
+        let status = try NativeSupport.withOptionalCString(format) { formatPointer in
+            try NativeSupport.withInputBytes(data) { base, count in
+                mw_engine_layout_input(handle, formatPointer, base, count, &layoutOptions, &scene)
+            }
         }
         if !NativeSupport.isOK(status) {
-            throw NativeSupport.makeError(status: status, format: "tex", input: Data(tex.utf8))
+            throw NativeSupport.makeError(status: status, format: format, input: data)
         }
         guard let scene else {
             throw MathwrightError(
@@ -371,46 +497,11 @@ public final class MathwrightEngine: @unchecked Sendable {
     }
 
     static func renderSceneSvg(scene: OpaquePointer, options: RenderOptions) throws -> String {
-        var renderOptions = try NativeSupport.renderOptions(options)
-        var pointer: UnsafeMutablePointer<CChar>?
-        let status = mw_render_svg(scene, &renderOptions, &pointer)
-        if !NativeSupport.isOK(status) {
-            throw NativeSupport.makeError(status: status)
-        }
-        guard let pointer else {
-            throw MathwrightError(
-                code: .internalError,
-                message: "native SVG render returned a null string"
-            )
-        }
-        return NativeSupport.copyAndFreeString(pointer)
+        try NativeSupport.renderSvg(scene: scene, options: options)
     }
 
     static func renderSceneRgba(scene: OpaquePointer, options: RenderOptions) throws -> RgbaImage {
-        var renderOptions = try NativeSupport.renderOptions(options)
-        var pointer: UnsafeMutablePointer<UInt8>?
-        var width: UInt32 = 0
-        var height: UInt32 = 0
-        let status = mw_render_rgba(scene, &renderOptions, &pointer, &width, &height)
-        if !NativeSupport.isOK(status) {
-            throw NativeSupport.makeError(status: status)
-        }
-        guard let pointer else {
-            throw MathwrightError(
-                code: .internalError,
-                message: "native RGBA render returned a null buffer"
-            )
-        }
-        let pixelCount = UInt64(width) * UInt64(height)
-        guard pixelCount <= UInt64(Int.max / 4) else {
-            throw MathwrightError(
-                code: .internalError,
-                message: "native RGBA image dimensions overflow Swift integer sizes"
-            )
-        }
-        let byteCount = Int(pixelCount) * 4
-        let data = NativeSupport.copyAndFreeBytes(pointer, length: byteCount)
-        return try RgbaImage(width: Int(width), height: Int(height), rgba: data)
+        try NativeSupport.renderRgba(scene: scene, options: options)
     }
 
     static func renderSceneCommands(scene: OpaquePointer, options: RenderOptions) throws -> DrawCommands {

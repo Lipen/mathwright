@@ -18,6 +18,26 @@
 #define MW_LAYOUT_DISPLAY 1
 
 /**
+ * Engine option selecting the first registered math and text fonts as defaults.
+ */
+#define MW_ENGINE_AUTO_DEFAULT_FONTS 1
+
+/**
+ * Render option enabling the viewport clip rectangle.
+ */
+#define MW_RENDER_VIEWPORT 1
+
+/**
+ * Straight RGBA8 pixel format.
+ */
+#define MW_PIXEL_FORMAT_RGBA8 1
+
+/**
+ * sRGB color space.
+ */
+#define MW_COLOR_SPACE_SRGB 1
+
+/**
  * Operation status codes.
  */
 typedef enum mw_status {
@@ -105,6 +125,10 @@ typedef struct mw_engine_options_t {
    * Maximum cache entries, zero uses the default.
    */
   uint32_t max_cache_entries;
+  /**
+   * Engine flags (`MW_ENGINE_AUTO_DEFAULT_FONTS`).
+   */
+  uint32_t flags;
 } mw_engine_options_t;
 
 /**
@@ -196,6 +220,24 @@ typedef struct mw_layout_options_t {
 } mw_layout_options_t;
 
 /**
+ * Owned byte buffer returned by C ABI calls.
+ */
+typedef struct mw_buffer_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Owned bytes freed with `mw_buf_free(data, len)`.
+   */
+  uint8_t *data;
+  /**
+   * Number of bytes in `data`.
+   */
+  size_t len;
+} mw_buffer_t;
+
+/**
  * Render options struct, append-only with `struct_size`.
  */
 typedef struct mw_render_options_t {
@@ -211,7 +253,69 @@ typedef struct mw_render_options_t {
    * Default color as `0xRRGGBBAA`.
    */
   uint32_t rgba_color;
+  /**
+   * Render flags (`MW_RENDER_VIEWPORT`).
+   */
+  uint32_t flags;
+  /**
+   * Viewport left edge in pixels.
+   */
+  double viewport_x;
+  /**
+   * Viewport top edge in pixels, measured from the scene top.
+   */
+  double viewport_y;
+  /**
+   * Viewport width in pixels.
+   */
+  double viewport_width;
+  /**
+   * Viewport height in pixels.
+   */
+  double viewport_height;
 } mw_render_options_t;
+
+/**
+ * Owned straight RGBA8 image returned by C ABI calls.
+ */
+typedef struct mw_image_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Owned bytes freed with `mw_buf_free(data, len)`.
+   */
+  uint8_t *data;
+  /**
+   * Number of bytes in `data`.
+   */
+  size_t len;
+  /**
+   * Image width in pixels.
+   */
+  uint32_t width;
+  /**
+   * Image height in pixels.
+   */
+  uint32_t height;
+  /**
+   * Bytes per row.
+   */
+  uint32_t row_stride;
+  /**
+   * Pixel format, currently `MW_PIXEL_FORMAT_RGBA8`.
+   */
+  uint32_t pixel_format;
+  /**
+   * Color space, currently `MW_COLOR_SPACE_SRGB`.
+   */
+  uint32_t color_space;
+  /**
+   * Non-zero for premultiplied alpha.
+   */
+  uint32_t premultiplied;
+} mw_image_t;
 
 /**
  * Structured error snapshot returned by [`mw_last_error_info`].
@@ -261,6 +365,50 @@ typedef struct mw_error_info_t {
    * Source span end in bytes, or -1.
    */
   int64_t span_end;
+  /**
+   * One-based source line, or 0 when absent.
+   */
+  uint32_t line;
+  /**
+   * One-based source column in characters, or 0 when absent.
+   */
+  uint32_t column;
+  /**
+   * Unsupported command name, or NULL.
+   */
+  const char *command;
+  /**
+   * Resource limit name, or NULL.
+   */
+  const char *limit_name;
+  /**
+   * Configured resource limit, or 0.
+   */
+  uint64_t limit;
+  /**
+   * Observed value, or 0.
+   */
+  uint64_t actual;
+  /**
+   * Missing glyph font id, or UINT64_MAX when absent.
+   */
+  uint64_t glyph_font;
+  /**
+   * Missing glyph Unicode code point, or -1 when not a char.
+   */
+  int64_t glyph_code_point;
+  /**
+   * Missing raw glyph id, or UINT64_MAX when absent.
+   */
+  uint64_t glyph_id;
+  /**
+   * Missing glyph name, or NULL.
+   */
+  const char *glyph_name;
+  /**
+   * Missing glyph context, or NULL.
+   */
+  const char *context;
 } mw_error_info_t;
 
 #ifdef __cplusplus
@@ -268,9 +416,9 @@ extern "C" {
 #endif // __cplusplus
 
 /**
- * Creates a new engine, or returns NULL on invalid options.
+ * Creates a new engine and writes its handle to `out`.
  */
-struct mw_engine_t *mw_engine_create(const struct mw_engine_options_t *opts);
+enum mw_status mw_engine_create(const struct mw_engine_options_t *opts, struct mw_engine_t **out);
 
 /**
  * Destroys an engine handle.
@@ -293,6 +441,16 @@ enum mw_status mw_engine_get_limits(const struct mw_engine_t *engine, struct mw_
 enum mw_status mw_engine_set_limits(struct mw_engine_t *engine, const struct mw_limits_t *limits);
 
 /**
+ * Writes the compiled default resource limits.
+ */
+enum mw_status mw_engine_default_limits(struct mw_limits_t *out);
+
+/**
+ * Resets an engine to the compiled default resource limits.
+ */
+enum mw_status mw_engine_reset_limits(struct mw_engine_t *engine);
+
+/**
  * Replaces or clears the active TeX preamble.
  *
  * Passing a null pointer with a zero length clears the preamble.
@@ -313,6 +471,20 @@ enum mw_status mw_engine_register_font(struct mw_engine_t *engine,
  * Selects the default math font by id.
  */
 enum mw_status mw_engine_set_default_math_font(struct mw_engine_t *engine, uint32_t id);
+
+/**
+ * Registers a text font used by `\text{}` from host-owned bytes.
+ */
+enum mw_status mw_engine_register_text_font(struct mw_engine_t *engine,
+                                            const char *name,
+                                            const uint8_t *data,
+                                            size_t len,
+                                            uint32_t *out_id);
+
+/**
+ * Selects the default text font by id.
+ */
+enum mw_status mw_engine_set_default_text_font(struct mw_engine_t *engine, uint32_t id);
 
 /**
  * Writes host capabilities as JSON.
@@ -364,12 +536,29 @@ enum mw_status mw_engine_validate_json(struct mw_engine_t *engine,
                                        size_t *out_len);
 
 /**
- * Lays out a TeX formula into a scene handle.
+ * Lays out bytes in any input format into a scene handle.
  */
-enum mw_status mw_engine_layout(struct mw_engine_t *engine,
-                                const char *tex,
-                                const struct mw_layout_options_t *opts,
-                                struct mw_scene_t **out);
+enum mw_status mw_engine_layout_input(struct mw_engine_t *engine,
+                                      const char *format,
+                                      const uint8_t *input,
+                                      size_t len,
+                                      const struct mw_layout_options_t *opts,
+                                      struct mw_scene_t **out);
+
+/**
+ * Renders MathML Core markup for input in any supported format.
+ */
+enum mw_status mw_engine_render_mathml(struct mw_engine_t *engine,
+                                       const char *format,
+                                       const uint8_t *input,
+                                       size_t len,
+                                       const struct mw_layout_options_t *opts,
+                                       struct mw_buffer_t *out);
+
+/**
+ * Returns and clears warnings collected by the most recent layout or MathML parse.
+ */
+enum mw_status mw_engine_take_warnings_json(struct mw_engine_t *engine, struct mw_buffer_t *out);
 
 /**
  * Destroys a scene handle.
@@ -414,30 +603,26 @@ enum mw_status mw_scene_to_commands(const struct mw_scene_t *scene,
                                     size_t *out_len);
 
 /**
- * Renders a scene to a NUL-terminated SVG string freed with `mw_buf_free`.
+ * Renders a scene to an owned SVG byte buffer freed with `mw_buf_free(data, len)`.
  */
 enum mw_status mw_render_svg(const struct mw_scene_t *scene,
                              const struct mw_render_options_t *opts,
-                             char **out);
+                             struct mw_buffer_t *out);
 
 /**
- * Renders a scene to straight RGBA pixels freed with `mw_buf_free`.
+ * Renders a scene to an owned straight RGBA8 image freed with `mw_buf_free(data, len)`.
  */
 enum mw_status mw_render_rgba(const struct mw_scene_t *scene,
                               const struct mw_render_options_t *opts,
-                              uint8_t **out,
-                              uint32_t *width,
-                              uint32_t *height);
+                              struct mw_image_t *out);
 
 /**
- * Frees a buffer returned by the engine, `len` must match the returned length.
+ * Frees a buffer returned by the engine.
+ *
+ * Producers allocate an exact boxed slice, so `len` must match the returned length exactly.
+ * Passing any other length is undefined behavior.
  */
 void mw_buf_free(uint8_t *pointer, size_t len);
-
-/**
- * Returns the last error message on this thread as a NUL-terminated string.
- */
-const char *mw_last_error(void);
 
 /**
  * Returns the structured last error snapshot for this thread.

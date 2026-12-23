@@ -80,6 +80,7 @@ pub struct RasterBackend {
     options: RasterOptions,
     opts: RenderOptions,
     baseline_y: f32,
+    x_origin_px: f32,
     pixmap: Option<Pixmap>,
     error: Option<MathwrightError>,
 }
@@ -91,6 +92,7 @@ impl RasterBackend {
             options,
             opts: RenderOptions::default(),
             baseline_y: 0.0,
+            x_origin_px: 0.0,
             pixmap: None,
             error: None,
         }
@@ -208,8 +210,20 @@ impl RenderBackend for RasterBackend {
             });
             return;
         }
-        let natural_width = (scene.width * px_per_em).ceil().max(1.0);
-        let natural_height = ((scene.ascent + scene.descent) * px_per_em).ceil().max(1.0);
+        let (natural_width, natural_height, x_origin_px, top_y_px) = match opts.viewport {
+            Some(viewport) => (
+                (viewport.width * px_per_em).ceil().max(1.0),
+                (viewport.height * px_per_em).ceil().max(1.0),
+                viewport.x * px_per_em,
+                (viewport.y + viewport.height) * px_per_em,
+            ),
+            None => (
+                (scene.width * px_per_em).ceil().max(1.0),
+                ((scene.ascent + scene.descent) * px_per_em).ceil().max(1.0),
+                0.0,
+                scene.ascent * px_per_em,
+            ),
+        };
         if !(natural_width.is_finite() && natural_height.is_finite()) {
             self.fail(MathwrightError::render("non-finite raster dimensions"));
             return;
@@ -232,7 +246,8 @@ impl RenderBackend for RasterBackend {
             });
             return;
         }
-        self.baseline_y = (scene.ascent * px_per_em) as f32;
+        self.x_origin_px = x_origin_px as f32;
+        self.baseline_y = top_y_px as f32;
         match Pixmap::new(width, height) {
             Some(pixmap) => self.pixmap = Some(pixmap),
             None => self.fail(MathwrightError::render(format!(
@@ -246,7 +261,9 @@ impl RenderBackend for RasterBackend {
             return;
         }
         let baseline = self.baseline_y;
-        let Some(path) = self.build_pixel_path(outline, |x, y| (x as f32, baseline - y as f32))
+        let x_origin = self.x_origin_px;
+        let Some(path) =
+            self.build_pixel_path(outline, |x, y| (x as f32 - x_origin, baseline - y as f32))
         else {
             return;
         };
@@ -259,7 +276,7 @@ impl RenderBackend for RasterBackend {
             return;
         }
         let px_per_em = self.opts.px_per_em;
-        let x = (item.x * px_per_em) as f32;
+        let x = (item.x * px_per_em - f64::from(self.x_origin_px)) as f32;
         let width = (item.width * px_per_em) as f32;
         let thickness = (item.thickness * px_per_em) as f32;
         let y = self.baseline_y - (item.y_top * px_per_em) as f32;
@@ -287,8 +304,12 @@ impl RenderBackend for RasterBackend {
         }
         let px_per_em = self.opts.px_per_em;
         let baseline = self.baseline_y;
+        let x_origin = self.x_origin_px;
         let Some(path) = self.build_pixel_path(&item.cmds, |x, y| {
-            ((x * px_per_em) as f32, baseline - (y * px_per_em) as f32)
+            (
+                (x * px_per_em) as f32 - x_origin,
+                baseline - (y * px_per_em) as f32,
+            )
         }) else {
             return;
         };

@@ -196,6 +196,7 @@ export class MathwrightEngine {
   registerFont(name: string, data: Uint8Array | ArrayBuffer): number;
   registerTextFont(name: string, data: Uint8Array | ArrayBuffer): number;
   setDefaultMathFont(id: number): void;
+  setDefaultTextFont(id: number): void;
   setPreamble(preamble: string): void;
   capabilities(): Capabilities;
   parse(input: string, format: string | undefined, opts: LayoutOptions): ParseResult;

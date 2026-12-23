@@ -130,6 +130,7 @@ The public surface is `MathwrightEngine`, `MathwrightScene`, `MathwrightExceptio
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable` and repeated `close()` calls are safe.
 A Scene keeps its native fonts independent of the engine handle, so it can render after the engine closes.
 `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
+`registerTextFont`, `layoutInput`, `renderMathml`, `takeWarningsJson`, `defaultLimits` and `resetLimits` mirror the new C ABI operations.
 
 ## Fonts, Bitmap and memory
 

@@ -25,10 +25,24 @@ cargo build --release -p mathwright-ffi
 #include <stdlib.h>
 #include <string.h>
 
+static void print_error(void) {
+    const mw_error_info_t *info = mw_last_error_info();
+    if (info != NULL && info->message != NULL) {
+        fprintf(stderr, "%s\n", info->message);
+    }
+}
+
 int main(void) {
-    mw_engine_options_t engine_opts = { sizeof(engine_opts), 0, 0 };
-    mw_engine_t *engine = mw_engine_create(&engine_opts);
-    if (!engine) return 2;
+    mw_engine_options_t engine_opts = {0};
+    engine_opts.struct_size = sizeof(engine_opts);
+    engine_opts.abi_version = MW_ABI_VERSION;
+    engine_opts.flags = MW_ENGINE_AUTO_DEFAULT_FONTS;
+    mw_engine_t *engine = NULL;
+    mw_status status = mw_engine_create(&engine_opts, &engine);
+    if (status != MW_OK) {
+        print_error();
+        return 1;
+    }
 
     FILE *file = fopen("fonts/latinmodern-math.otf", "rb");
     if (!file) {
@@ -43,26 +57,36 @@ int main(void) {
     fclose(file);
 
     uint32_t id = 0;
-    mw_status status = mw_engine_register_font(engine, "lm-math", font, (size_t)size, &id);
+    status = mw_engine_register_font(engine, "lm-math", font, (size_t)size, &id);
     if (status != MW_OK) {
-        fprintf(stderr, "%s\n", mw_last_error());
+        print_error();
+        mw_engine_destroy(engine);
+        free(font);
         return 1;
     }
-    mw_engine_set_default_math_font(engine, id);
 
-    mw_layout_options_t layout = { sizeof(layout), MW_LAYOUT_DISPLAY };
+    mw_layout_options_t layout = {0};
+    layout.struct_size = sizeof(layout);
+    layout.flags = MW_LAYOUT_DISPLAY;
+    const char *tex = "\\frac{a+b}{c}";
     mw_scene_t *scene = NULL;
-    status = mw_engine_layout(engine, "\\frac{a+b}{c}", &layout, &scene);
+    status = mw_engine_layout_input(
+        engine, "tex", (const uint8_t *)tex, strlen(tex), &layout, &scene);
     if (status != MW_OK) {
-        fprintf(stderr, "%s\n", mw_last_error());
+        print_error();
+        mw_engine_destroy(engine);
+        free(font);
         return 1;
     }
 
-    mw_render_options_t render = { sizeof(render), 32.0, 0x000000FFu };
-    char *svg = NULL;
+    mw_render_options_t render = {0};
+    render.struct_size = sizeof(render);
+    render.px_per_em = 32.0;
+    render.rgba_color = 0x000000FFu;
+    mw_buffer_t svg = {0};
     if (mw_render_svg(scene, &render, &svg) == MW_OK) {
-        printf("%s", svg);
-        mw_buf_free((uint8_t *)svg, strlen(svg) + 1);
+        fwrite(svg.data, 1, svg.len, stdout);
+        mw_buf_free(svg.data, svg.len);
     }
 
     mw_scene_destroy(scene);
@@ -81,28 +105,36 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 ./ffi-smoke
 ```
 
+## Текстовые шрифты и значения по умолчанию
+
+`mw_engine_register_font` регистрирует math-шрифт, а `mw_engine_register_text_font` регистрирует text-шрифт для `\text{}`.
+`mw_engine_set_default_math_font` и `mw_engine_set_default_text_font` выбирают явные значения по умолчанию.
+`MW_ENGINE_AUTO_DEFAULT_FONTS` в `mw_engine_options_t.flags` автоматически выбирает первый зарегистрированный math- и text-шрифт, как это делают N-API-хосты.
+Если text-шрифт не зарегистрирован, `\text{}` использует fallback на math-шрифт по умолчанию.
+
 ## TeX-преамбула
 
 `mw_engine_set_preamble(engine, source, len)` компилирует и атомарно заменяет активную ограниченную TeX-преамбулу одного движка.
 Пустой источник или `NULL` с `len == 0` очищает преамбулу, а `NULL` с `len > 0` и невалидный UTF-8 возвращают `MW_ERR_INVALID_ARGUMENT`.
-Неудачная компиляция сохраняет прежнюю преамбулу и кэш вёрстки.
+Неудачная компиляция сохраняет прежнюю преамбулу и кэш вёрстки, а ошибки преамбулы несут `format = "tex"`.
 Преамбула влияет только на TeX-вход и не меняет разбор MathML, UnicodeMath, Typst math, OMML и AST JSON.
-Повторная установка той же преамбулы ничего не делает и сохраняет кэш, а изменённая преамбула очищает кэш вёрстки.
+Повторная установка той же преамбулы сохраняет кэш, а изменённая преамбула очищает кэш вёрстки.
 
 ```c
 const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";
 status = mw_engine_set_preamble(engine, preamble, strlen(preamble));
 if (status != MW_OK) {
-    fprintf(stderr, "%s\n", mw_last_error());
+    print_error();
     return 1;
 }
 ```
 
 ## Правила памяти
 
-Входные байты шрифта копируются внутри `mw_engine_register_font`, поэтому вызывающий код может освободить их сразу после возврата.
-Буферы, возвращённые через `uint8_t **out` или `char **out`, принадлежат библиотеке и освобождаются вызовом `mw_buf_free(pointer, len)`.
-Для байтовых буферов передавайте точную длину из `out_len`, а для строк SVG с завершающим нулём используйте `strlen(svg) + 1`.
+Входные байты шрифтов копируются внутри `mw_engine_register_font` и `mw_engine_register_text_font`, поэтому вызывающий код может освободить их сразу после возврата.
+`mw_buffer_t.data`, `mw_image_t.data` и JSON-байты принадлежат библиотеке и освобождаются вызовом `mw_buf_free(data, len)`.
+Передавайте точную возвращённую длину. Каждый производитель выделяет точный boxed slice, а передача другой длины не определена.
+`mw_render_svg` возвращает UTF-8 байты без обязательного завершающего нуля, и вызывающий код добавляет его сам, если нужна C-строка.
 Scene освобождается через `mw_scene_destroy`, а движок через `mw_engine_destroy`.
 
 ## Структуры опций и эволюция ABI
@@ -110,11 +142,12 @@ Scene освобождается через `mw_scene_destroy`, а движок 
 Каждая структура опций начинается с поля `struct_size`.
 Новые поля добавляются в конец, а вызывающий код передаёт размер своей структуры.
 Поля за пределами `struct_size` игнорируются, поэтому старые вызывающие программы продолжают работать после обновления минорной версии. `mw_engine_options_t.abi_version`, равный нулю, означает согласие с текущей версией ABI. `mw_abi_version()` и `mw_version_string()` сообщают номера версий.
+`mw_render_options_t` содержит пиксельный прямоугольник viewport, когда `flags` включает `MW_RENDER_VIEWPORT`.
 
 ## Потоки и паники
 
-`mw_engine_t` можно передавать между потоками, потому что доступ внутри сериализован. `mw_scene_t` неизменяем, его можно отрисовывать из многих потоков одновременно. `mw_last_error()` возвращает строку, локальную для потока, действительную до следующего вызова FFI в этом потоке.
-`mw_last_error_info()` возвращает структурированный локальный для потока снимок `mw_error_info_t` со статусом, кодом, категорией, стадией, сообщением, форматом, путём, JSON-деталями и байтовым диапазоном, действительный до следующего вызова в том же потоке.
+`mw_engine_t` можно передавать между потоками, потому что доступ внутри сериализован. `mw_scene_t` неизменяем, его можно отрисовывать из многих потоков одновременно.
+`mw_last_error_info()` возвращает структурированный локальный для потока снимок `mw_error_info_t` со статусом, кодом, категорией, стадией, полным сообщением, форматом, путём, JSON-деталями, байтовым диапазоном, строкой, колонкой, командой, лимитом, глифом и контекстом, действительный до следующего вызова в том же потоке.
 Каждая точка входа перехватывает паники Rust и возвращает `MW_ERR_INTERNAL` со структурированным снимком ошибки.
 
 ## Коды состояния
@@ -122,7 +155,7 @@ Scene освобождается через `mw_scene_destroy`, а движок 
 | Статус | Значение |
 |---|---|
 | `MW_OK` | Успех |
-| `MW_ERR_INVALID_ARGUMENT` | Нулевой указатель или некорректная опция |
+| `MW_ERR_INVALID_ARGUMENT` | Нулевой указатель, некорректная опция или пустой вход |
 | `MW_ERR_PARSE` | Синтаксическая ошибка TeX |
 | `MW_ERR_UNSUPPORTED` | Неподдерживаемая команда или окружение |
 | `MW_ERR_MISSING_GLYPH` | Отсутствует математический глиф |

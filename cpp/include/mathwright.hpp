@@ -67,7 +67,18 @@ public:
           std::string_view stage = {},
           std::optional<std::string> format = std::nullopt,
           std::optional<std::string> path = std::nullopt,
-          std::optional<std::string> details_json = std::nullopt)
+          std::optional<std::string> details_json = std::nullopt,
+          uint32_t line = 0,
+          uint32_t column = 0,
+          std::optional<std::string> command = std::nullopt,
+          std::optional<std::string> limit_name = std::nullopt,
+          uint64_t limit = 0,
+          uint64_t actual = 0,
+          uint64_t glyph_font = UINT64_MAX,
+          int64_t glyph_code_point = -1,
+          uint64_t glyph_id = UINT64_MAX,
+          std::optional<std::string> glyph_name = std::nullopt,
+          std::optional<std::string> context = std::nullopt)
         : std::runtime_error(message),
           status_(status),
           offset_(offset),
@@ -76,7 +87,18 @@ public:
           stage_(stage),
           format_(std::move(format)),
           path_(std::move(path)),
-          details_json_(std::move(details_json)) {}
+          details_json_(std::move(details_json)),
+          line_(line),
+          column_(column),
+          command_(std::move(command)),
+          limit_name_(std::move(limit_name)),
+          limit_(limit),
+          actual_(actual),
+          glyph_font_(glyph_font),
+          glyph_code_point_(glyph_code_point),
+          glyph_id_(glyph_id),
+          glyph_name_(std::move(glyph_name)),
+          context_(std::move(context)) {}
 
     /// Returns the numeric Mathwright C ABI status code.
     mw_status status() const noexcept { return status_; }
@@ -102,6 +124,39 @@ public:
     /// Returns the serialized JSON details when supplied by the native layer.
     const std::optional<std::string>& details_json() const noexcept { return details_json_; }
 
+    /// Returns the one-based source line, or zero when absent.
+    uint32_t line() const noexcept { return line_; }
+
+    /// Returns the one-based source column, or zero when absent.
+    uint32_t column() const noexcept { return column_; }
+
+    /// Returns the unsupported command name when supplied.
+    const std::optional<std::string>& command() const noexcept { return command_; }
+
+    /// Returns the resource limit name when supplied.
+    const std::optional<std::string>& limit_name() const noexcept { return limit_name_; }
+
+    /// Returns the configured resource limit, or zero.
+    uint64_t limit() const noexcept { return limit_; }
+
+    /// Returns the observed value for a resource limit, or zero.
+    uint64_t actual() const noexcept { return actual_; }
+
+    /// Returns the missing glyph font id, or UINT64_MAX when absent.
+    uint64_t glyph_font() const noexcept { return glyph_font_; }
+
+    /// Returns the missing glyph Unicode code point, or -1 when not a char.
+    int64_t glyph_code_point() const noexcept { return glyph_code_point_; }
+
+    /// Returns the missing raw glyph id, or UINT64_MAX when absent.
+    uint64_t glyph_id() const noexcept { return glyph_id_; }
+
+    /// Returns the missing glyph name when supplied.
+    const std::optional<std::string>& glyph_name() const noexcept { return glyph_name_; }
+
+    /// Returns the missing glyph context when supplied.
+    const std::optional<std::string>& context() const noexcept { return context_; }
+
 private:
     mw_status status_;
     std::optional<size_t> offset_;
@@ -111,6 +166,17 @@ private:
     std::optional<std::string> format_;
     std::optional<std::string> path_;
     std::optional<std::string> details_json_;
+    uint32_t line_ = 0;
+    uint32_t column_ = 0;
+    std::optional<std::string> command_;
+    std::optional<std::string> limit_name_;
+    uint64_t limit_ = 0;
+    uint64_t actual_ = 0;
+    uint64_t glyph_font_ = UINT64_MAX;
+    int64_t glyph_code_point_ = -1;
+    uint64_t glyph_id_ = UINT64_MAX;
+    std::optional<std::string> glyph_name_;
+    std::optional<std::string> context_;
 };
 
 /// Options for creating an Engine.
@@ -119,6 +185,8 @@ struct EngineOptions {
     uint32_t abi_version = MW_ABI_VERSION;
     /// Maximum cache entries. Zero keeps the default cache size.
     uint32_t max_cache_entries = 0;
+    /// Select the first registered math and text fonts as defaults.
+    bool auto_default_fonts = false;
 };
 
 /// Options for laying out a formula.
@@ -133,6 +201,16 @@ struct RenderOptions {
     double px_per_em = 24.0;
     /// Default color as `0xRRGGBBAA`.
     uint32_t rgba_color = 0x000000FFu;
+    /// Clip output to the viewport rectangle in pixels.
+    bool has_viewport = false;
+    /// Viewport left edge in pixels.
+    double viewport_x = 0.0;
+    /// Viewport top edge in pixels.
+    double viewport_y = 0.0;
+    /// Viewport width in pixels.
+    double viewport_width = 0.0;
+    /// Viewport height in pixels.
+    double viewport_height = 0.0;
 };
 
 /// Scene metrics in em units.
@@ -217,10 +295,9 @@ private:
     size_t size_;
 };
 
-/// Returns the thread-local C ABI error message.
-inline const char* last_error_message() noexcept {
-    const char* message = mw_last_error();
-    return (message != nullptr && message[0] != '\0') ? message : "Mathwright operation failed";
+/// Returns the fallback message when no structured snapshot is available.
+inline const char* fallback_error_message() noexcept {
+    return "Mathwright operation failed";
 }
 
 /// Copies a nullable C string into an optional string.
@@ -245,10 +322,10 @@ inline void check(mw_status status, std::string_view input = {}) {
     }
     const mw_error_info_t* info = mw_last_error_info();
     if (info == nullptr) {
-        throw Error(status, last_error_message());
+        throw Error(status, fallback_error_message());
     }
     const std::string message =
-        info->message != nullptr ? std::string(info->message) : last_error_message();
+        info->message != nullptr ? std::string(info->message) : fallback_error_message();
     const std::optional<size_t> offset =
         info->span_start >= 0 ? std::optional<size_t>(static_cast<size_t>(info->span_start))
                               : std::nullopt;
@@ -256,7 +333,10 @@ inline void check(mw_status status, std::string_view input = {}) {
     const std::string kind = info->kind != nullptr ? std::string(info->kind) : std::string();
     const std::string stage = info->stage != nullptr ? std::string(info->stage) : std::string();
     throw Error(status, message, offset, code, kind, stage, optional_string(info->format),
-                optional_string(info->path), optional_string(info->details_json));
+                optional_string(info->path), optional_string(info->details_json), info->line,
+                info->column, optional_string(info->command), optional_string(info->limit_name),
+                info->limit, info->actual, info->glyph_font, info->glyph_code_point, info->glyph_id,
+                optional_string(info->glyph_name), optional_string(info->context));
 }
 
 /// Converts a string view to input bytes without copying.
@@ -328,7 +408,41 @@ inline mw_render_options_t to_c(RenderOptions options) noexcept {
     raw.struct_size = sizeof(raw);
     raw.px_per_em = options.px_per_em;
     raw.rgba_color = options.rgba_color;
+    if (options.has_viewport) {
+        raw.flags = MW_RENDER_VIEWPORT;
+        raw.viewport_x = options.viewport_x;
+        raw.viewport_y = options.viewport_y;
+        raw.viewport_width = options.viewport_width;
+        raw.viewport_height = options.viewport_height;
+    }
     return raw;
+}
+
+/// Copies an owned C ABI buffer and frees it.
+inline std::vector<uint8_t> take_buffer(const mw_buffer_t& buffer) {
+    if (buffer.data == nullptr) {
+        return {};
+    }
+    BufferGuard guard(buffer.data, buffer.len);
+    return std::vector<uint8_t>(buffer.data, buffer.data + buffer.len);
+}
+
+/// Copies an owned C ABI UTF-8 buffer and frees it.
+inline std::string take_buffer_string(const mw_buffer_t& buffer) {
+    std::vector<uint8_t> bytes = take_buffer(buffer);
+    if (bytes.empty()) {
+        return {};
+    }
+    return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+}
+
+/// Copies an owned C ABI image and frees it.
+inline std::vector<uint8_t> take_image(const mw_image_t& image) {
+    if (image.data == nullptr) {
+        return {};
+    }
+    BufferGuard guard(image.data, image.len);
+    return std::vector<uint8_t>(image.data, image.data + image.len);
 }
 
 /// Copies and frees a byte buffer.
@@ -416,27 +530,23 @@ public:
     /// Renders the scene to a complete SVG string.
     std::string render_svg(RenderOptions options = {}) const {
         mw_render_options_t raw = detail::to_c(options);
-        char* data = nullptr;
-        detail::check(mw_render_svg(handle_, &raw, &data));
-        return detail::take_c_string(data);
+        mw_buffer_t buffer{};
+        buffer.struct_size = sizeof(buffer);
+        detail::check(mw_render_svg(handle_, &raw, &buffer));
+        return detail::take_buffer_string(buffer);
     }
 
     /// Renders the scene to straight RGBA pixels.
     RgbaImage render_rgba(RenderOptions options = {}) const {
         mw_render_options_t raw = detail::to_c(options);
-        uint8_t* data = nullptr;
-        uint32_t width = 0;
-        uint32_t height = 0;
-        detail::check(mw_render_rgba(handle_, &raw, &data, &width, &height));
-        RgbaImage image;
-        image.width = width;
-        image.height = height;
-        if (data != nullptr) {
-            size_t size = static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
-            detail::BufferGuard guard(data, size);
-            image.pixels.assign(data, data + size);
-        }
-        return image;
+        mw_image_t image{};
+        image.struct_size = sizeof(image);
+        detail::check(mw_render_rgba(handle_, &raw, &image));
+        RgbaImage result;
+        result.width = image.width;
+        result.height = image.height;
+        result.pixels = detail::take_image(image);
+        return result;
     }
 
 private:
@@ -462,10 +572,8 @@ public:
         raw.struct_size = sizeof(raw);
         raw.abi_version = options.abi_version;
         raw.max_cache_entries = options.max_cache_entries;
-        handle_ = mw_engine_create(&raw);
-        if (handle_ == nullptr) {
-            detail::check(detail::last_error_status());
-        }
+        raw.flags = options.auto_default_fonts ? MW_ENGINE_AUTO_DEFAULT_FONTS : 0;
+        detail::check(mw_engine_create(&raw, &handle_));
     }
 
     Engine(Engine&& other) noexcept : handle_(other.handle_) {
@@ -505,6 +613,19 @@ public:
         detail::check(mw_engine_set_limits(handle_, &raw));
     }
 
+    /// Returns the compiled default resource limits.
+    static Limits default_limits() {
+        mw_limits_t raw{};
+        raw.struct_size = sizeof(raw);
+        detail::check(mw_engine_default_limits(&raw));
+        return detail::from_c(raw);
+    }
+
+    /// Resets resource limits to compiled defaults and clears the layout cache.
+    void reset_limits() {
+        detail::check(mw_engine_reset_limits(handle_));
+    }
+
     /// Replaces or clears the active TeX preamble.
     void set_preamble(std::string_view preamble) {
         detail::check(mw_engine_set_preamble(handle_, preamble.data(), preamble.size()));
@@ -531,6 +652,50 @@ public:
     /// Selects the default math font by id.
     void set_default_math_font(uint32_t id) {
         detail::check(mw_engine_set_default_math_font(handle_, id));
+    }
+
+    /// Registers a text font used for `\text{}` shaping from bytes.
+    uint32_t register_text_font(std::string_view name, const uint8_t* data, size_t size) {
+        uint32_t id = 0;
+        std::string font_name(name);
+        detail::check(mw_engine_register_text_font(handle_, font_name.c_str(), data, size, &id));
+        return id;
+    }
+
+    /// Registers a text font from a byte vector.
+    uint32_t register_text_font(std::string_view name, const std::vector<uint8_t>& data) {
+        return register_text_font(name, data.data(), data.size());
+    }
+
+    /// Registers a text font from binary data.
+    uint32_t register_text_font(std::string_view name, std::string_view data) {
+        return register_text_font(name, detail::bytes(data), data.size());
+    }
+
+    /// Selects the default text font by id.
+    void set_default_text_font(uint32_t id) {
+        detail::check(mw_engine_set_default_text_font(handle_, id));
+    }
+
+    /// Returns and clears diagnostics from the most recent layout or MathML parse.
+    std::string take_warnings_json() {
+        mw_buffer_t buffer{};
+        buffer.struct_size = sizeof(buffer);
+        detail::check(mw_engine_take_warnings_json(handle_, &buffer));
+        return detail::take_buffer_string(buffer);
+    }
+
+    /// Renders MathML Core markup for input in any supported format.
+    std::string render_mathml(std::string_view format, std::string_view input,
+                              LayoutOptions options = {}) {
+        mw_layout_options_t raw = detail::to_c(options);
+        mw_buffer_t buffer{};
+        buffer.struct_size = sizeof(buffer);
+        std::string format_name(format);
+        mw_status status = mw_engine_render_mathml(handle_, format_name.c_str(),
+                                                  detail::bytes(input), input.size(), &raw, &buffer);
+        detail::check(status, input);
+        return detail::take_buffer_string(buffer);
     }
 
     /// Returns capabilities as a JSON string.
@@ -588,18 +753,24 @@ public:
         return detail::take_string(data, size);
     }
 
-    /// Lays out a TeX formula into a Scene.
-    Scene layout(std::string_view tex, LayoutOptions options = {}) {
+    /// Lays out input in any supported format into a Scene.
+    Scene layout(std::string_view input, std::string_view format, LayoutOptions options = {}) {
         mw_layout_options_t raw = detail::to_c(options);
         mw_scene_t* scene = nullptr;
-        std::string formula(tex);
-        mw_status status = mw_engine_layout(handle_, formula.c_str(), &raw, &scene);
-        detail::check(status, tex);
+        std::string format_name(format);
+        mw_status status = mw_engine_layout_input(handle_, format_name.c_str(),
+                                                  detail::bytes(input), input.size(), &raw, &scene);
+        detail::check(status, input);
         if (scene == nullptr) {
             throw Error(MW_ERR_INTERNAL, "internal error: layout returned a null scene",
                         std::nullopt, "internal", "internal", "host");
         }
         return Scene(scene);
+    }
+
+    /// Lays out a TeX formula into a Scene.
+    Scene layout(std::string_view tex, LayoutOptions options = {}) {
+        return layout(tex, "tex", options);
     }
 
     /// Deserializes a Scene using the engine's fonts.

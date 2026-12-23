@@ -220,8 +220,23 @@ impl MathwrightEngine {
     pub fn register_text_font(&mut self, env: Env, name: String, data: Uint8Array) -> Result<u32> {
         let bytes: Arc<[u8]> = Arc::from(&data[..]);
         let mut engine = lock_engine(env, &self.engine)?;
-        engine
+        let id = engine
             .register_text_font(&name, bytes)
+            .map_err(|error| napi_error(env, &error))?;
+        if engine.fonts().default_text_font_id().is_none() {
+            engine
+                .set_default_text_font(id)
+                .map_err(|error| napi_error(env, &error))?;
+        }
+        Ok(id)
+    }
+
+    /// Selects the default text font by id.
+    #[napi]
+    pub fn set_default_text_font(&mut self, env: Env, id: u32) -> Result<()> {
+        let mut engine = lock_engine(env, &self.engine)?;
+        engine
+            .set_default_text_font(id)
             .map_err(|error| napi_error(env, &error))
     }
 
@@ -257,6 +272,8 @@ impl MathwrightEngine {
             .with_output("canvas-commands")
             .with_output("mathml")
             .with_operation("render")
+            .with_operation("registerTextFont")
+            .with_operation("setDefaultTextFont")
             .with_feature("node-napi");
         capabilities.thread_model = mathwright_core::ThreadModel {
             parallel_calls: true,

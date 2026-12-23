@@ -30,10 +30,18 @@ pub struct DrawCommand {
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub struct DrawCommands {
+    /// Stable draw command schema identifier.
+    pub schema_version: String,
     /// Canvas width in pixels.
     pub width: f64,
     /// Canvas height in pixels.
     pub height: f64,
+    /// Scale in device pixels per `em`.
+    pub px_per_em: f64,
+    /// Baseline offset from the canvas top in pixels.
+    pub ascent: f64,
+    /// Descent below the baseline in pixels.
+    pub descent: f64,
     /// Commands in paint order.
     pub items: Vec<DrawCommand>,
 }
@@ -148,9 +156,20 @@ pub fn scene_to_commands(
         }
     }
     let px_per_em = opts.px_per_em;
-    let ascent_px = scene.ascent * px_per_em;
-    let width = scene.width * px_per_em;
-    let height = (scene.ascent + scene.descent) * px_per_em;
+    let (width, height, x_origin_px, top_px) = match opts.viewport {
+        Some(viewport) => (
+            viewport.width * px_per_em,
+            viewport.height * px_per_em,
+            viewport.x * px_per_em,
+            (viewport.y + viewport.height) * px_per_em,
+        ),
+        None => (
+            scene.width * px_per_em,
+            (scene.ascent + scene.descent) * px_per_em,
+            0.0,
+            scene.ascent * px_per_em,
+        ),
+    };
     let mut items = Vec::with_capacity(scene.items.len());
     for item in &scene.items {
         match item {
@@ -160,7 +179,7 @@ pub fn scene_to_commands(
                     continue;
                 };
                 let transformed = transform_glyph_outline(&outline, glyph, px_per_em);
-                let flipped = map_cmds(&transformed, |x, y| (x, ascent_px - y));
+                let flipped = map_cmds(&transformed, |x, y| (x - x_origin_px, top_px - y));
                 let d = path_string(&flipped);
                 if d.is_empty() {
                     continue;
@@ -174,10 +193,10 @@ pub fn scene_to_commands(
                 });
             }
             SceneItem::Rule(rule) => {
-                let x0 = rule.x * px_per_em;
-                let x1 = (rule.x + rule.width) * px_per_em;
-                let top = ascent_px - rule.y_top * px_per_em;
-                let bottom = ascent_px - (rule.y_top - rule.thickness) * px_per_em;
+                let x0 = rule.x * px_per_em - x_origin_px;
+                let x1 = (rule.x + rule.width) * px_per_em - x_origin_px;
+                let top = top_px - rule.y_top * px_per_em;
+                let bottom = top_px - (rule.y_top - rule.thickness) * px_per_em;
                 let cmds = vec![
                     PathCmd::M(x0, top),
                     PathCmd::L(x1, top),
@@ -198,7 +217,7 @@ pub fn scene_to_commands(
                     continue;
                 }
                 let cmds = map_cmds(&path.cmds, |x, y| {
-                    (x * px_per_em, ascent_px - y * px_per_em)
+                    (x * px_per_em - x_origin_px, top_px - y * px_per_em)
                 });
                 let d = path_string(&cmds);
                 if d.is_empty() {
@@ -222,8 +241,12 @@ pub fn scene_to_commands(
         }
     }
     Ok(DrawCommands {
+        schema_version: "draw-commands/1".to_string(),
         width,
         height,
+        px_per_em,
+        ascent: scene.ascent * px_per_em,
+        descent: scene.descent * px_per_em,
         items,
     })
 }

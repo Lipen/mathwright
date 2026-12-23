@@ -22,7 +22,8 @@ public final class MathwrightEngine implements AutoCloseable {
     public MathwrightEngine(EngineOptions options) throws MathwrightException {
         Objects.requireNonNull(options, "options");
         NativeBridge.ensureLoaded();
-        this.handle = NativeErrors.call(() -> NativeBridge.createEngine(options.maxCacheEntries()));
+        this.handle = NativeErrors.call(() -> NativeBridge.createEngine(
+                options.maxCacheEntries(), options.autoDefaultFonts()));
         if (this.handle == 0L) {
             throw new MathwrightException(ErrorCode.INTERNAL, "native engine creation returned a null handle");
         }
@@ -84,6 +85,33 @@ public final class MathwrightEngine implements AutoCloseable {
         long current = handle;
         NativeErrors.call(() -> {
             NativeBridge.setDefaultMathFont(current, fontId);
+            return null;
+        });
+    }
+
+    /** Registers a text font from bytes and returns its font id. */
+    public synchronized int registerTextFont(String name, byte[] data) throws MathwrightException {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(data, "data");
+        ensureOpen();
+        long current = handle;
+        return NativeErrors.call(() -> NativeBridge.registerTextFont(current, name, data));
+    }
+
+    /** Registers a text font from a file accessible to the application. */
+    public synchronized int registerTextFont(String name, File file)
+            throws IOException, MathwrightException {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(file, "file");
+        return registerTextFont(name, FontLoader.readFile(file));
+    }
+
+    /** Selects the default text font by id. */
+    public synchronized void setDefaultTextFont(int fontId) throws MathwrightException {
+        ensureOpen();
+        long current = handle;
+        NativeErrors.call(() -> {
+            NativeBridge.setDefaultTextFont(current, fontId);
             return null;
         });
     }
@@ -280,6 +308,74 @@ public final class MathwrightEngine implements AutoCloseable {
                 tex,
                 options.display() ? 1 : 0));
         return MathwrightScene.adopt(sceneHandle);
+    }
+
+    /** Lays out input bytes in an explicit format into an owned Scene. */
+    public synchronized MathwrightScene layoutInput(InputFormat format, byte[] input, LayoutOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(format, "format");
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        long current = handle;
+        long sceneHandle = NativeErrors.call(() -> NativeBridge.layoutInput(
+                current,
+                format.wireName(),
+                input,
+                options.display() ? 1 : 0));
+        return MathwrightScene.adopt(sceneHandle);
+    }
+
+    /** Lays out UTF-8 input in an explicit format into an owned Scene. */
+    public MathwrightScene layoutInput(InputFormat format, String input, LayoutOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        return layoutInput(format, input.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Renders input bytes in an explicit format to MathML Core markup. */
+    public synchronized String renderMathml(InputFormat format, byte[] input, boolean display)
+            throws MathwrightException {
+        Objects.requireNonNull(format, "format");
+        Objects.requireNonNull(input, "input");
+        ensureOpen();
+        long current = handle;
+        return NativeErrors.call(() -> NativeBridge.renderMathml(
+                current,
+                format.wireName(),
+                input,
+                display ? 1 : 0));
+    }
+
+    /** Renders UTF-8 input in an explicit format to MathML Core markup. */
+    public String renderMathml(InputFormat format, String input, boolean display)
+            throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        return renderMathml(format, input.getBytes(StandardCharsets.UTF_8), display);
+    }
+
+    /** Returns and clears warnings collected by the last layout or MathML call. */
+    public synchronized String takeWarningsJson() throws MathwrightException {
+        ensureOpen();
+        long current = handle;
+        return NativeErrors.call(() -> NativeBridge.takeWarningsJson(current));
+    }
+
+    /** Returns the compiled default resource limits. */
+    public static Limits defaultLimits() throws MathwrightException {
+        NativeBridge.ensureLoaded();
+        long[] values = NativeErrors.call(NativeBridge::defaultLimits);
+        return decodeLimits(values);
+    }
+
+    /** Resets resource limits to compiled defaults and clears the layout cache. */
+    public synchronized void resetLimits() throws MathwrightException {
+        ensureOpen();
+        long current = handle;
+        NativeErrors.call(() -> {
+            NativeBridge.resetLimits(current);
+            return null;
+        });
     }
 
     /** Deserializes a postcard or JSON Scene using the engine fonts. */

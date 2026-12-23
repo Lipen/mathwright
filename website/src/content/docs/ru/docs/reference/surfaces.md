@@ -69,20 +69,19 @@ MCP-хост общается по JSON-RPC через stdio, предостав
 Основные группы: жизненный цикл движка, регистрация шрифтов, вёрстка, запросы к Scene, отрисовка SVG, отрисовка RGBA, возможности и нейтральные к формату разбор, инспекция, измерение и валидация JSON.
 
 - `mw_abi_version()` и `mw_version_string()` сообщают версии.
-- `mw_engine_create(opts)` принимает необязательный `mw_engine_options_t` с `struct_size`, `abi_version` и `max_cache_entries`.
-- `mw_engine_clear_cache(engine)` очищает кэш вёрстки, а `mw_engine_get_limits`/`mw_engine_set_limits` читают и заменяют `mw_limits_t`.
+- `mw_engine_create(opts, out)` возвращает код состояния и записывает ручку в `out`; `mw_engine_options_t` содержит `struct_size`, `abi_version`, `max_cache_entries` и `flags`.
+- `mw_engine_clear_cache(engine)` очищает кэш вёрстки, `mw_engine_get_limits`/`mw_engine_set_limits` читают и заменяют `mw_limits_t`, а `mw_engine_default_limits`/`mw_engine_reset_limits` открывают лимиты по умолчанию.
 - `mw_engine_set_preamble(engine, source, len)` компилирует и атомарно заменяет активную TeX-преамбулу, а пустой источник или `NULL` с `len == 0` очищает её.
-- `mw_engine_register_font(engine, name, data, len, out_id)` копирует байты шрифта.
-- `mw_engine_set_default_math_font(engine, id)` выбирает математический шрифт по умолчанию.
-- `mw_engine_layout(engine, tex, opts, out_scene)` принимает необязательный `mw_layout_options_t` с `flags` (`MW_LAYOUT_DISPLAY`).
+- `mw_engine_register_font` и `mw_engine_register_text_font` копируют байты шрифтов, а `mw_engine_set_default_math_font`/`mw_engine_set_default_text_font` выбирают шрифты по умолчанию.
+- `mw_engine_layout_input(engine, format, input, len, opts, out_scene)` верстает непустые байты любого входного формата, а `mw_engine_render_mathml` возвращает MathML Core через `mw_buffer_t`.
+- `mw_engine_take_warnings_json(engine, out_buffer)` возвращает и очищает предупреждения последней вёрстки или MathML-вызова.
 - `mw_engine_capabilities_json(engine, out_json, out_len)` возвращает документ возможностей хоста.
 - `mw_engine_parse_json`, `mw_engine_inspect_json`, `mw_engine_measure_json` и `mw_engine_validate_json` принимают идентификатор формата и возвращают JSON.
-- `mw_scene_metrics`, `mw_scene_item_count`, `mw_scene_serialize`, `mw_scene_deserialize` и `mw_scene_to_commands` проверяют Scene или перемещают их.
-- `mw_render_svg(scene, opts, out)` возвращает SVG-строку с завершающим нулём.
-- `mw_render_rgba(scene, opts, out_data, out_width, out_height)` возвращает байты прямого RGBA.
-- `mw_buf_free(ptr, len)` освобождает принадлежащие движку буферы, а `mw_last_error()` возвращает локальное для потока сообщение об ошибке.
+- `mw_scene_metrics`, `mw_scene_item_count`, `mw_scene_serialize`, `mw_scene_deserialize` и `mw_scene_to_commands` инспектируют или перемещают Scene.
+- `mw_render_svg(scene, opts, out_buffer)` возвращает SVG-байты через `mw_buffer_t`, а `mw_render_rgba(scene, opts, out_image)` возвращает прямой RGBA через `mw_image_t`.
+- `mw_buf_free(data, len)` освобождает принадлежащие движку буферы с точной возвращённой длиной, а `mw_last_error_info()` возвращает структурированный локальный для потока снимок ошибки.
 
-Структуры опций начинаются с `struct_size` и только дополняются для прямой совместимости. `mw_render_options_t` несёт `px_per_em` и `rgba_color` в виде `0xRRGGBBAA`.
+Структуры опций начинаются с `struct_size` и дополняются только в конец для прямой совместимости. `mw_render_options_t` содержит `px_per_em`, `rgba_color` в виде `0xRRGGBBAA`, флаги и пиксельный прямоугольник viewport.
 
 ## PDF API
 
@@ -100,12 +99,12 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 Загрузчик выбирает `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` и ресурс classpath `org/mathwright/native/<platform>/<library>` в этом порядке.
 
 - `new MathwrightEngine()` и `new MathwrightEngine(EngineOptions)` создают движок; `MathwrightEngine` реализует `AutoCloseable`.
-- `registerFont(name, bytes)` и `registerFont(name, Path)` регистрируют шрифты, а `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `registerFont(name, bytes)` и `registerFont(name, Path)` регистрируют math-шрифты, `registerTextFont(name, bytes|Path)` регистрирует text-шрифт, а `setDefaultMathFont`/`setDefaultTextFont` выбирают шрифты по умолчанию.
 - `parse`, `validate`, `inspect` и `measure` принимают вход и значение перечисления `InputFormat` по умолчанию `TEX` и возвращают JSON-строки; `capabilities()` возвращает JSON-строку [`capabilities/1`](../schemas/).
-- `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
+- `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`, а `layoutInput(InputFormat, input, LayoutOptions)` обрабатывает любой входной формат.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
-- `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
+- `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу, а `renderMathml` и `takeWarningsJson` открывают MathML и предупреждения вёрстки.
 - Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, diagnosticCode, nullable offset, непустым stage, необязательными format, path, detailsJson и сообщением; ошибки загрузки бросают `MathwrightLoadException`.
 
 У хоста нет JNI или JNA транспорта, и в этом срезе он не заявляет PDF или PNG.
@@ -117,16 +116,16 @@ Apple-хост живёт в `apple/` и представляет собой Swi
 Пакет объединяет бинарную цель XCFramework `CMathwrightFFI`, собираемую из `mathwright-ffi` скриптом `apple/scripts/build-xcframework.sh`, и Swift-цель обёртки `Mathwright`.
 
 - `MathwrightEngine(options:)` создаёт движок; `close()` и `deinit` освобождают нативный дескриптор.
-- `registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта, а `setDefaultMathFont(_:)` выбирает математический шрифт по умолчанию.
+- `registerFont(name:data:)` и `registerFont(name:url:)` копируют байты math-шрифта, `registerTextFont(name:data:)` регистрирует text-шрифт, а `setDefaultMathFont`/`setDefaultTextFont` выбирают шрифты по умолчанию.
 - `parse`, `validate`, `inspect` и `measure` принимают `String` или `Data` с явным форматом либо nil для `auto` и возвращают декодированные значения `ParseResult`, `ValidationReport`, `Inspection` и `Measurements`; `capabilities()` возвращает декодированный `Capabilities`.
 - `ParseResult` и `Inspection` предоставляют типизированные документы, диагностику и потери, а управляемые схемой части вроде узлов выражений, блоков модели и метрик шрифта декодируются в `JSONValue`.
 - `renderSvg`, `renderRgba` и `sceneToCommands` возвращают принадлежащие вызывающему Swift-значения, а `sceneToCommands` декодирует `DrawCommands` с полем `strokeWidth`.
-- `layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg`, `renderRgba` и `sceneToCommands`, а `deserializeScene(_:)` читает postcard или JSON Scene.
+- `layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg`, `renderRgba` и `sceneToCommands`, `layoutInput(_:format:options:)` обрабатывает любой формат, а `deserializeScene(_:)` читает postcard или JSON Scene.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(_:)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
-- `setPreamble(_:)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
+- `setPreamble(_:)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу, а `renderMathml`, `takeWarningsJson()`, `defaultLimits()` и `resetLimits()` открывают MathML, предупреждения и значения по умолчанию.
 - `RgbaImage` владеет прямыми байтами RGBA8 с явными метаданными `RgbaPixelFormat.straightRGBA8` и `RgbaColorSpace.sRGB`; `makeCGImage()` строит `CGImage` с прямым альфа-каналом sRGB через CoreGraphics без UIKit.
-- Нативные ошибки бросают `MathwrightError` с общим числовым `ErrorCode`, kind, diagnosticCode, stage, необязательными format, offset, path, detailsJson, а также нативным сообщением.
+- Нативные ошибки бросают `MathwrightError` с общим числовым `ErrorCode`, kind, diagnosticCode, stage, необязательными format, offset, path, detailsJson, line, column, command, limit, glyph и context, а также нативным сообщением.
 
 Поддерживаемые слайсы: macOS arm64 и x86_64, iOS устройство arm64 и iOS Simulator arm64 и x86_64.
 CI запускает `swift test` на macOS arm64 и x86_64 и собирает цели пакета под iOS устройство и Simulator.
@@ -139,18 +138,18 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 Версия читается из корневого `Cargo.toml`.
 
 - `new MathwrightEngine()` и `new MathwrightEngine(EngineOptions)` создают движок, а `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`.
-- `registerFont(name, bytes)`, `registerFont(name, File)`, `registerFont(name, AssetManager, path)` и `setDefaultMathFont(id)` настраивают шрифты.
+- `registerFont(name, bytes)`, `registerFont(name, File)`, `registerFont(name, AssetManager, path)` и `setDefaultMathFont(id)` настраивают math-шрифты, а `registerTextFont` и `setDefaultTextFont` настраивают text-шрифты.
 - `parse`, `validate`, `inspect` и `measure` принимают вход и значение перечисления `InputFormat` по умолчанию `TEX` и возвращают JSON-строки.
-- `capabilities()` возвращает `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands` и `scene` и пустым списком отклонений.
+- `capabilities()` возвращает `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands`, `scene` и `mathml` и пустым списком отклонений.
 - `renderBitmap(tex, LayoutOptions, RenderOptions)` сразу рисует в `ARGB_8888` Android `Bitmap`.
-- `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`.
+- `layout(tex, LayoutOptions)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`, а `layoutInput(InputFormat, input, LayoutOptions)` обрабатывает любой входной формат.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
-- `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
+- `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу, а `renderMathml` и `takeWarningsJson` открывают MathML и предупреждения вёрстки.
 - `RgbaImage` хранит прямой RGBA с положительными размерами, `BitmapHelper.toBitmap` возвращает `ARGB_8888` bitmap, а `FontLoader` читает assets, файлы и пути.
 - Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, diagnosticCode, nullable offset, непустым stage, необязательными format, path, detailsJson и сообщением, а ошибки загрузки бросают `MathwrightLoadException`.
 
-Хост не заявляет вывод PDF, PNG или MathML, потому что C ABI не экспортирует эти операции.
+Хост не заявляет вывод PDF или PNG, потому что C ABI не экспортирует эти операции. MathML-вывод доступен через `renderMathml`.
 Локальные JVM unit-тесты и инструментальные эмуляционные smoke-тесты покрывают API, а CI собирает и проверяет AAR.
 
 ## WebAssembly API
@@ -159,13 +158,13 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 
 - `new MathwrightEngine({ cacheEntries? })` создаёт движок с необязательными лимитами кэша.
 - `registerFont(name, bytes)` возвращает идентификатор шрифта и выбирает его по умолчанию, если он ещё не задан.
-- `registerTextFont(name, bytes)` возвращает идентификатор текстового шрифта.
-- `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `registerTextFont(name, bytes)` возвращает идентификатор текстового шрифта и выбирает его по умолчанию, если default ещё не задан.
+- `setDefaultMathFont(id)` и `setDefaultTextFont(id)` выбирают шрифты по умолчанию.
 - `setPreamble(preamble)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `capabilities()` возвращает декодированный документ возможностей хоста.
 - `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` и `validate(input, format?)` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или `auto`, по умолчанию `auto` для разбора и `tex` для отрисовки.
 - `layout(input, { display, format, color? })` возвращает `{ width, ascent, descent }` в `em`.
-- `sceneToCommands(input, { display, format, color? }, pxPerEm)` возвращает `{ width, height, items }`.
+- `sceneToCommands(input, { display, format, color? }, pxPerEm)` возвращает `{ schemaVersion, width, height, pxPerEm, ascent, descent, items }`.
 - `renderSvg(input, { display, format, color? }, pxPerEm)` возвращает полную SVG-строку.
 - `renderRgba(input, { display, format, color? }, pxPerEm)` возвращает `{ width, height, data }` с `ArrayBuffer` байтов прямого RGBA.
 - `renderPdf(input, { display, format, color? }, ptPerEm)` возвращает `Uint8Array` с векторным PDF-документом.
@@ -184,7 +183,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `new MathwrightEngine({ cacheEntries? })` создаёт нативный движок.
 - `registerFont(name, bytes)` регистрирует шрифт, возвращает его идентификатор и выбирает его по умолчанию, если он ещё не задан.
 - `registerTextFont(name, bytes)` регистрирует текстовый шрифт для `\text{}`.
-- `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `setDefaultMathFont(id)` и `setDefaultTextFont(id)` выбирают шрифты по умолчанию.
 - `setPreamble(preamble)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `capabilities()` возвращает декодированный документ возможностей.
 - `parse(input, format?, opts)`, `inspect(input, format?, opts)`, `measure(input, format?, opts)` и `validate(input, format?)` предоставляют общий контракт в виде типизированных объектов вместо JSON-строк.
@@ -209,7 +208,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 
 - `new MathwrightEngine({ cacheEntries? })` создаёт движок.
 - `registerFont(name, bytes)` и `registerTextFont(name, bytes)` принимают `Buffer` или `Uint8Array`.
-- `setDefaultMathFont(id)` выбирает математический шрифт по умолчанию.
+- `setDefaultMathFont(id)` и `setDefaultTextFont(id)` выбирают шрифты по умолчанию.
 - `setPreamble(preamble)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `capabilities()` возвращает документ возможностей хоста.
 - `parse`, `inspect`, `measure` и `validate` принимают вход, необязательный формат и опции display и возвращают типизированные значения `ParseResult`, `Inspection`, `Measurements` и `ValidationReport`.

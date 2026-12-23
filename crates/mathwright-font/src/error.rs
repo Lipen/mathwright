@@ -354,12 +354,18 @@ impl MathwrightError {
             MathwrightError::Frontend { path, .. } => path.as_deref().map(str::to_string),
             _ => None,
         };
+        let (line, column) = match self {
+            MathwrightError::Parse { line, col, .. } => (Some(*line), Some(*col)),
+            _ => (None, None),
+        };
         ErrorInfo {
             kind: self.kind(),
             code: self.code().to_string(),
             stage: self.stage(),
             message: self.message(),
             span: self.span(),
+            line,
+            column,
             format,
             path,
             details,

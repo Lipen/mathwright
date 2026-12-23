@@ -127,7 +127,6 @@ C ABI failures return `mw_status` and populate the thread-local `mw_error_info_t
 The snapshot carries `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start` and `span_end`.
 The pointer and its strings are valid until the next Mathwright call on the same thread.
 `span_start` and `span_end` are `-1` when the span is absent and `format`, `path` and `details_json` are `NULL` when absent.
-`mw_last_error()` remains available for its legacy short message.
 
 C++ `mathwright::Error` exposes `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()` and `offset()`.
 JVM and Android `MathwrightException` expose `code()` (`ErrorCode`), `status()`, `kind()`, `diagnosticCode()`, `stage()`, `offset()`, `format()`, `path()` and `detailsJson()`.
