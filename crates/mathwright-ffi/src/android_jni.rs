@@ -10,8 +10,11 @@ use std::ptr;
 use std::slice;
 
 use jni::JNIEnv;
-use jni::objects::{JByteArray, JClass, JIntArray, JLongArray, JString};
+use jni::objects::{
+    JByteArray, JClass, JIntArray, JLongArray, JObject, JString, JThrowable, JValue,
+};
 use jni::sys::{jbyteArray, jdoubleArray, jint, jintArray, jlong, jlongArray, jstring};
+use mathwright_core::ErrorKind;
 
 use crate::{
     MW_ABI_VERSION, MW_LAYOUT_DISPLAY, mw_engine, mw_engine_options_t, mw_layout_options_t,
@@ -22,15 +25,30 @@ const NATIVE_FAILURE_CLASS: &str = "org/mathwright/android/NativeFailure";
 const LIMIT_COUNT: usize = 16;
 
 struct Failure {
-    code: i32,
+    status: i32,
+    code: String,
+    kind: String,
+    stage: String,
     message: String,
+    offset: i64,
+    format: Option<String>,
+    path: Option<String>,
+    details_json: Option<String>,
 }
 
 impl Failure {
-    fn new(code: i32, message: impl Into<String>) -> Self {
+    fn new(status: i32, message: impl Into<String>) -> Self {
+        let kind = ErrorKind::from_status_code(status as u32).unwrap_or(ErrorKind::Internal);
         Self {
-            code,
+            status,
+            code: kind.as_str().to_string(),
+            kind: kind.as_str().to_string(),
+            stage: "host".to_string(),
             message: message.into(),
+            offset: -1,
+            format: None,
+            path: None,
+            details_json: None,
         }
     }
 
@@ -43,14 +61,29 @@ impl Failure {
     }
 
     fn from_status(status: mw_status) -> Self {
-        let code = status as i32;
+        let status_code = status as i32;
+        if let Some(info) = crate::last_error_snapshot() {
+            return Self {
+                status: info.status_code() as i32,
+                code: info.code,
+                kind: info.kind.as_str().to_string(),
+                stage: info.stage.as_str().to_string(),
+                message: info.message,
+                offset: info.span.map(|span| span.start as i64).unwrap_or(-1),
+                format: info.format,
+                path: info.path,
+                details_json: info
+                    .details
+                    .and_then(|value| serde_json::to_string(&value).ok()),
+            };
+        }
         let message = last_error_string();
         let message = if message.is_empty() {
-            default_status_message(code).to_string()
+            default_status_message(status_code).to_string()
         } else {
             message
         };
-        Self::new(code, message)
+        Self::new(status_code, message)
     }
 }
 
@@ -67,6 +100,8 @@ fn default_status_message(code: i32) -> &'static str {
         9 => "internal error",
         10 => "math IR error",
         11 => "frontend error",
+        12 => "cancelled",
+        13 => "io error",
         _ => "unknown native error",
     }
 }
@@ -86,12 +121,53 @@ fn jni_failure(error: &jni::errors::Error) -> Failure {
 }
 
 fn throw_failure(env: &mut JNIEnv, failure: &Failure) {
-    let message = format!("MW:{}:{}", failure.code, failure.message);
-    if env
-        .throw_new(NATIVE_FAILURE_CLASS, message.clone())
-        .is_err()
-    {
-        let _ = env.throw_new("java/lang/RuntimeException", message);
+    let constructed = (|| -> jni::errors::Result<()> {
+        let code = env.new_string(&failure.code)?;
+        let kind = env.new_string(&failure.kind)?;
+        let stage = env.new_string(&failure.stage)?;
+        let message = env.new_string(&failure.message)?;
+        let format = match &failure.format {
+            Some(value) => JObject::from(env.new_string(value)?),
+            None => JObject::null(),
+        };
+        let path = match &failure.path {
+            Some(value) => JObject::from(env.new_string(value)?),
+            None => JObject::null(),
+        };
+        let details = match &failure.details_json {
+            Some(value) => JObject::from(env.new_string(value)?),
+            None => JObject::null(),
+        };
+        let code_object = JObject::from(code);
+        let kind_object = JObject::from(kind);
+        let stage_object = JObject::from(stage);
+        let message_object = JObject::from(message);
+        let args = [
+            JValue::Int(failure.status),
+            JValue::Object(&code_object),
+            JValue::Object(&kind_object),
+            JValue::Object(&stage_object),
+            JValue::Object(&message_object),
+            JValue::Long(failure.offset),
+            JValue::Object(&format),
+            JValue::Object(&path),
+            JValue::Object(&details),
+        ];
+        let object = env.new_object(
+            NATIVE_FAILURE_CLASS,
+            "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+            &args,
+        )?;
+        env.throw(JThrowable::from(object))
+    })();
+    if constructed.is_err() {
+        let message = format!("MW:{}:{}", failure.status, failure.message);
+        if env
+            .throw_new(NATIVE_FAILURE_CLASS, message.clone())
+            .is_err()
+        {
+            let _ = env.throw_new("java/lang/RuntimeException", message);
+        }
     }
 }
 

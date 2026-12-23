@@ -8,6 +8,7 @@
 
 pub mod diagnostic;
 pub mod document;
+pub mod error;
 pub mod node;
 pub mod source_index;
 
@@ -16,6 +17,7 @@ pub use diagnostic::{
     SourceMapEntry,
 };
 pub use document::{MATH_IR_SCHEMA_VERSION, MathIrDocument, Metadata, validate_span};
+pub use error::{ErrorInfo, ErrorKind};
 pub use node::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, Extensions, FencedMiddle, GridKind,
     IrColor, IrNode, LimitsPlacement, MathRole, MathVariant, NodeId, NodeKind, PhantomMode,

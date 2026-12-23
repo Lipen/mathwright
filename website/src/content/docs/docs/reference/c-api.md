@@ -31,6 +31,8 @@ Build it with `cargo build --release -p mathwright-ffi --features jni`.
 | `MW_ERR_INTERNAL` | 9 | Internal error or caught panic |
 | `MW_ERR_IR` | 10 | Math IR validation or conversion error |
 | `MW_ERR_FRONTEND` | 11 | Input frontend format or schema error |
+| `MW_ERR_CANCELLED` | 12 | Background operation cancelled by the host |
+| `MW_ERR_IO` | 13 | Host filesystem or environment error |
 
 ## Types
 
@@ -42,6 +44,7 @@ Build it with `cargo build --release -p mathwright-ffi --features jni`.
 | `mw_limits_t` | Append-only struct | Fields `struct_size` and 16 `uint64_t` resource limits matching `Limits` |
 | `mw_layout_options_t` | Append-only struct | Fields `struct_size`, `flags` |
 | `mw_render_options_t` | Append-only struct | Fields `struct_size`, `px_per_em`, `rgba_color` as `0xRRGGBBAA` |
+| `mw_error_info_t` | Error snapshot struct | Fields `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end` |
 
 Every option struct starts with its byte size in `struct_size`.
 Fields beyond `struct_size` are ignored for forward compatibility. `abi_version = 0` accepts the current ABI version. `mw_engine_options_t.max_cache_entries = 0` keeps the default cache size, while every field of `mw_limits_t` is a literal limit, so a zero value rejects matching work. `mw_engine_get_limits` writes only fields covered by the caller's `struct_size`, and `mw_engine_set_limits` preserves the current values for fields beyond the supplied `struct_size`.
@@ -71,6 +74,7 @@ The C ABI capabilities document reports host `c-abi` with `thread_model.serializ
 | `mw_render_rgba` | Render to straight RGBA bytes with width and height outputs |
 | `mw_buf_free` | Free an engine-owned buffer with its matching length |
 | `mw_last_error` | Return the thread-local error message |
+| `mw_last_error_info` | Return the structured thread-local error snapshot |
 | `mw_abi_version` | Return the numeric ABI version |
 | `mw_version_string` | Return the static package version string |
 
@@ -79,6 +83,14 @@ The C ABI capabilities document reports host `c-abi` with `thread_model.serializ
 The Android JNI host exposes the same schema with host `android-jni` and an empty deviations list.
 Passing NULL where a pointer is required returns `MW_ERR_INVALID_ARGUMENT` unless the options pointer is explicitly optional.
 Every entry point catches Rust panics and converts them to `MW_ERR_INTERNAL`.
+
+## Structured errors
+
+`mw_last_error_info()` returns a pointer to the thread-local `mw_error_info_t` snapshot for the last error on the current thread.
+The snapshot carries `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start` and `span_end`.
+The pointer and its strings remain valid until the next Mathwright call on the same thread.
+`span_start` and `span_end` are `-1` when no span exists, and `format`, `path` and `details_json` are `NULL` when absent.
+`mw_last_error()` remains available and keeps its legacy short message behavior.
 
 ## Memory ownership
 
@@ -89,7 +101,7 @@ Pass the exact returned length for byte buffers and `strlen(svg) + 1` for NUL-te
 
 ## Threading
 
-`mw_engine_t` serializes internal access and may be shared across threads. `mw_scene_t` is immutable after creation and can be rendered from several threads. `mw_last_error()` is thread-local and remains valid until the next FFI call on that thread.
+`mw_engine_t` serializes internal access and may be shared across threads. `mw_scene_t` is immutable after creation and can be rendered from several threads. `mw_last_error()` and `mw_last_error_info()` are thread-local and remain valid until the next FFI call on that thread.
 
 ## Example
 

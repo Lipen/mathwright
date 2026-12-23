@@ -106,7 +106,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы поверх вёрстки TeX.
 - `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
 - `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
-- Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, nullable offset, stage, format и сообщением; ошибки загрузки бросают `MathwrightLoadException`.
+- Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, diagnosticCode, nullable offset, непустым stage, необязательными format, path, detailsJson и сообщением; ошибки загрузки бросают `MathwrightLoadException`.
 
 У хоста нет JNI или JNA транспорта, и в этом срезе он не заявляет PDF или PNG.
 Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.
@@ -126,7 +126,7 @@ Apple-хост живёт в `apple/` и представляет собой Swi
 - `limits()`, `setLimits(_:)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
 - `setPreamble(_:)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `RgbaImage` владеет прямыми байтами RGBA8 с явными метаданными `RgbaPixelFormat.straightRGBA8` и `RgbaColorSpace.sRGB`; `makeCGImage()` строит `CGImage` с прямым альфа-каналом sRGB через CoreGraphics без UIKit.
-- Нативные ошибки бросают `MathwrightError` с общим числовым `ErrorCode`, kind, необязательными stage, format и offset, а также нативным сообщением.
+- Нативные ошибки бросают `MathwrightError` с общим числовым `ErrorCode`, kind, diagnosticCode, stage, необязательными format, offset, path, detailsJson, а также нативным сообщением.
 
 Поддерживаемые слайсы: macOS arm64 и x86_64, iOS устройство arm64 и iOS Simulator arm64 и x86_64.
 CI запускает `swift test` на macOS arm64 и x86_64 и собирает цели пакета под iOS устройство и Simulator.
@@ -148,7 +148,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `limits()`, `setLimits(Limits)` и `clearCache()` открывают снимок лимитов C ABI и управление кэшем.
 - `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу.
 - `RgbaImage` хранит прямой RGBA с положительными размерами, `BitmapHelper.toBitmap` возвращает `ARGB_8888` bitmap, а `FontLoader` читает assets, файлы и пути.
-- Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, nullable offset, stage, format и сообщением, а ошибки загрузки бросают `MathwrightLoadException`.
+- Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, diagnosticCode, nullable offset, непустым stage, необязательными format, path, detailsJson и сообщением, а ошибки загрузки бросают `MathwrightLoadException`.
 
 Хост не заявляет вывод PDF, PNG или MathML, потому что C ABI не экспортирует эти операции.
 Локальные JVM unit-тесты и инструментальные эмуляционные smoke-тесты покрывают API, а CI собирает и проверяет AAR.
@@ -197,7 +197,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `renderPngDataUri(input, opts, pxPerEm)` возвращает data URI PNG в base64.
 - `clearCache()` очищает кэш вёрстки, а `dispose()` освобождает нативную ручку, не выгружая библиотеку.
 
-`parseMathwrightError(error)` извлекает `{ code, offset?, message }` из сообщений `MW:<code>:...`. `abiVersion()` возвращает версию нативного ABI.
+`parseMathwrightError(error)` читает структурированные свойства JS-ошибки `{ status, kind, code, stage, message, offset?, span?, format?, path?, details? }` и сохраняет запасной разбор устаревших сообщений `MW:<code>:...`. `abiVersion()` возвращает версию нативного ABI.
 
 ## API Node.js N-API
 
@@ -205,7 +205,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 Пакет поставляет `index.js`, `index.d.ts`, сгенерированный `binding.cjs` и README, а нативные бинарники `index.node` лежат в пяти платформенных пакетах `@mathwright/core-<platform>`.
 Пакет без области видимости `mathwright` реэкспортирует ту же поверхность.
 Установка: `npm install mathwright` или `npm install @mathwright/core`.
-Он отделён от адаптера N-API OpenHarmony и использует те же коды ошибок и префикс сообщения `MW:<code>:`.
+Он отделён от адаптера N-API OpenHarmony и бросает JS `Error` с именем `MathwrightError` и структурированными свойствами `status`, `kind`, `code` и `stage`, а также экспортирует `parseMathwrightError(error)`.
 
 - `new MathwrightEngine({ cacheEntries? })` создаёт движок.
 - `registerFont(name, bytes)` и `registerTextFont(name, bytes)` принимают `Buffer` или `Uint8Array`.
@@ -217,7 +217,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `index.d.ts` объявляет типизированные интерфейсы возможностей, диагностики, потерь, Math IR, измерений, валидации и команд отрисовки.
 - `clearCache()` очищает кэш вёрстки.
 
-Модуль также экспортирует `version()` и `abiVersion()`.
+Модуль также экспортирует `version()`, `abiVersion()` и `parseMathwrightError(error)`.
 
 ## npm-пакеты
 

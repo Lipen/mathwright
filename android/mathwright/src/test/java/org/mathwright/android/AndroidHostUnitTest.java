@@ -127,6 +127,10 @@ public final class AndroidHostUnitTest {
                     "parse error",
                     () -> engine.layout("\\frac{a", LayoutOptions.DEFAULT));
             assertEquals(ErrorCode.PARSE, parseError.code());
+            assertEquals("input", parseError.stage());
+            assertEquals("tex", parseError.format());
+            assertEquals("parse", parseError.diagnosticCode());
+            assertNotNull(parseError.offset());
 
             String astCjk = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
                     + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"中\","
@@ -277,11 +281,33 @@ public final class AndroidHostUnitTest {
                 () -> NativeBridge.createEngine(-1));
         assertTrue(options.getMessage().contains("maxCacheEntries must be non-negative"));
 
-        MathwrightException parsed = NativeErrors.parse("MW:4:missing glyph: U+4E2D");
+        MathwrightException parsed = new NativeFailure(
+                4,
+                "missing_glyph",
+                "missing_glyph",
+                "font",
+                "missing glyph: U+4E2D",
+                -1,
+                "tex",
+                null,
+                "{\"context\":\"script\"}").toException();
         assertEquals(ErrorCode.MISSING_GLYPH, parsed.code());
         assertEquals(4, parsed.status());
         assertEquals("missing_glyph", parsed.kind());
-        MathwrightException offset = NativeErrors.parse("MW:2@7:parse error at byte 7");
+        assertEquals("missing_glyph", parsed.diagnosticCode());
+        assertEquals("font", parsed.stage());
+        assertEquals("tex", parsed.format());
+        assertEquals("{\"context\":\"script\"}", parsed.detailsJson());
+        MathwrightException offset = new NativeFailure(
+                2,
+                "parse",
+                "parse",
+                "input",
+                "parse error",
+                7,
+                "tex",
+                null,
+                null).toException();
         assertEquals(ErrorCode.PARSE, offset.code());
         assertEquals(Long.valueOf(7), offset.offset());
     }

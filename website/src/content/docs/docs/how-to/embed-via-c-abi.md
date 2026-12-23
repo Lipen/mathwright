@@ -113,7 +113,8 @@ Fields beyond `struct_size` are ignored, so older callers keep working after a m
 ## Threading and panics
 
 `mw_engine_t` may be shared across threads because access is serialized internally. `mw_scene_t` is immutable and can be rendered from many threads at once. `mw_last_error()` returns a thread-local string valid until the next FFI call on that thread.
-Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with an error message.
+`mw_last_error_info()` returns a structured thread-local `mw_error_info_t` snapshot with status, code, kind, stage, message, format, path, details JSON and byte span, valid until the next call on the same thread.
+Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with a structured error snapshot.
 
 ## Status codes
 
@@ -131,3 +132,5 @@ Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with an erro
 | `MW_ERR_INTERNAL` | Internal error or caught panic |
 | `MW_ERR_IR` | Math IR validation or conversion error |
 | `MW_ERR_FRONTEND` | Input frontend format or schema error |
+| `MW_ERR_CANCELLED` | Background operation cancelled by the host |
+| `MW_ERR_IO` | Host filesystem or environment error |

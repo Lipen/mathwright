@@ -106,7 +106,7 @@ The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over a TeX layout.
 - `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
 - `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble.
-- Native failures throw checked `MathwrightException` with the shared numeric code, kind, nullable offset, stage, format and message; load failures throw `MathwrightLoadException`.
+- Native failures throw checked `MathwrightException` with the shared numeric code, kind, diagnosticCode, nullable offset, non-null stage, optional format, path, detailsJson and message; load failures throw `MathwrightLoadException`.
 
 The host has no JNI or JNA transport and does not claim PDF or PNG output in this slice.
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
@@ -126,7 +126,7 @@ The package combines a binary XCFramework target `CMathwrightFFI`, built from `m
 - `limits()`, `setLimits(_:)` and `clearCache()` expose the C ABI limits snapshot and cache control.
 - `setPreamble(_:)` compiles and atomically replaces or clears the active TeX preamble.
 - `RgbaImage` owns straight RGBA8 bytes with explicit `RgbaPixelFormat.straightRGBA8` and `RgbaColorSpace.sRGB` metadata; `makeCGImage()` builds a straight-alpha sRGB `CGImage` through CoreGraphics without UIKit.
-- Native failures throw `MathwrightError` with the shared numeric `ErrorCode`, kind, optional stage, format and offset, and native message.
+- Native failures throw `MathwrightError` with the shared numeric `ErrorCode`, kind, diagnosticCode, stage, optional format, offset, path, detailsJson, and native message.
 
 The supported slices are macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64.
 CI runs `swift test` on macOS arm64 and x86_64 and builds the iOS device and Simulator package targets.
@@ -148,7 +148,7 @@ The version is read from the workspace `Cargo.toml`.
 - `limits()`, `setLimits(Limits)` and `clearCache()` expose the C ABI limits snapshot and cache control.
 - `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble.
 - `RgbaImage` carries straight RGBA with positive dimensions, `BitmapHelper.toBitmap` returns an `ARGB_8888` bitmap, and `FontLoader` reads assets, files and paths.
-- Native failures throw checked `MathwrightException` with the shared numeric code, kind, nullable offset, stage, format and message, while load failures throw `MathwrightLoadException`.
+- Native failures throw checked `MathwrightException` with the shared numeric code, kind, diagnosticCode, nullable offset, non-null stage, optional format, path, detailsJson and message, while load failures throw `MathwrightLoadException`.
 
 The host does not claim PDF, PNG or MathML output because the C ABI does not export those operations.
 Local JVM unit tests and instrumented emulator smoke tests cover the API, and CI builds and verifies the AAR.
@@ -197,7 +197,7 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `renderPngDataUri(input, opts, pxPerEm)` returns a base64 PNG data URI.
 - `clearCache()` clears the layout cache, and `dispose()` releases the native handle without unloading the library.
 
-`parseMathwrightError(error)` extracts `{ code, offset?, message }` from `MW:<code>:...` messages. `abiVersion()` returns the native ABI version.
+`parseMathwrightError(error)` reads the structured JS error properties `{ status, kind, code, stage, message, offset?, span?, format?, path?, details? }` and keeps a fallback for legacy `MW:<code>:...` messages. `abiVersion()` returns the native ABI version.
 
 ## Node.js N-API API
 
@@ -205,7 +205,7 @@ The `mathwright-node` crate builds the native addon with `@napi-rs/cli` and publ
 The package ships `index.js`, `index.d.ts`, generated `binding.cjs` and a README, while the native `index.node` binaries live in the five `@mathwright/core-<platform>` packages.
 The unscoped package `mathwright` re-exports the same surface.
 Install with `npm install mathwright` or `npm install @mathwright/core`.
-It is separate from the OpenHarmony N-API adapter and uses the same error codes and `MW:<code>:` message prefix.
+It is separate from the OpenHarmony N-API adapter and throws JS `Error` instances named `MathwrightError` with structured `status`, `kind`, `code` and `stage` properties, and exports `parseMathwrightError(error)`.
 
 - `new MathwrightEngine({ cacheEntries? })` creates an engine.
 - `registerFont(name, bytes)` and `registerTextFont(name, bytes)` accept `Buffer` or `Uint8Array`.
@@ -217,7 +217,7 @@ It is separate from the OpenHarmony N-API adapter and uses the same error codes 
 - `index.d.ts` declares typed interfaces for capabilities, diagnostics, losses, Math IR, measurements, validation and draw commands.
 - `clearCache()` clears the layout cache.
 
-The module also exports `version()` and `abiVersion()`.
+The module also exports `version()`, `abiVersion()` and `parseMathwrightError(error)`.
 
 ## npm packages
 

@@ -173,16 +173,23 @@ export interface Capabilities {
 }
 
 export interface MathwrightNativeError {
-  code: number;
-  offset?: number;
+  status: number;
+  kind: string;
+  code: string;
+  stage: string;
   message: string;
+  offset?: number;
+  span?: { start: number; end: number };
+  format?: string;
+  path?: string;
+  details?: Object;
 }
 
 export function parseMathwrightError(error: Error): MathwrightNativeError;
 
 /**
  * Native Mathwright engine wrapper for OpenHarmony ArkTS.
- * Errors carry a message prefixed with MW:<code>: or MW:<code>@<offset>:.
+ * Errors are Error instances named MathwrightError with status, kind, code, stage and optional source fields.
  */
 export class MathwrightEngine {
   constructor(opts: EngineOptions);

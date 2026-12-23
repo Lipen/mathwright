@@ -81,8 +81,10 @@ fn errors_throw_mathwright_error_properties() {
         property(&error, "name").as_string().unwrap(),
         "MathwrightError"
     );
-    assert_eq!(property(&error, "code").as_f64().unwrap(), 3.0);
+    assert_eq!(property(&error, "status").as_f64().unwrap(), 3.0);
+    assert_eq!(property(&error, "code").as_string().unwrap(), "unsupported");
     assert_eq!(property(&error, "kind").as_string().unwrap(), "unsupported");
+    assert_eq!(property(&error, "stage").as_string().unwrap(), "input");
     assert_eq!(property(&error, "offset").as_f64().unwrap(), 0.0);
 }
 

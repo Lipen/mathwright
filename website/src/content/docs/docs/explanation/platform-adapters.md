@@ -113,8 +113,9 @@ FFI entry points catch panics and return `MW_ERR_INTERNAL`.
 
 ## Error and limit parity
 
-All hosts use the same numeric error codes: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, scene 7, render 8, internal 9, IR 10 and frontend 11.
-C ABI returns `mw_status`, N-API adapters prefix messages with `MW:<code>:` and optional `@<offset>`.
+All hosts use the same numeric error codes: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, scene 7, render 8, internal 9, IR 10, frontend 11, cancelled 12 and io 13.
+C ABI returns `mw_status` plus a structured thread-local snapshot from `mw_last_error_info()` with status, code, kind, stage, message, format, path, details JSON and byte span.
+C++, JVM, Android and Apple read that snapshot directly, while WASM, Node and OHOS throw JS `Error` objects named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional source fields.
 Every host applies the same `Limits` object and can only tighten limits for platform reasons.
 Every host also exposes an engine-scoped `setPreamble(text)` operation that compiles and atomically replaces or clears the bounded TeX preamble, while the preamble affects only TeX input.
 Input parse errors use the `input` diagnostic stage and structured diagnostic records.
@@ -135,7 +136,7 @@ See [Embed in JVM](../../how-to/embed-in-jvm/) for the API and build steps.
 The Apple host lives in `apple/` and targets macOS 12+ and iOS 15+ with Swift 5.9 and Xcode 15.
 The Swift package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`. `apple/scripts/build-xcframework.sh` builds macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64 slices from `mathwright-ffi` with a reproducible `xcodebuild -create-xcframework` step.
 `MathwrightEngine` and `MathwrightScene` own their native handles and release them in `deinit` and `close()`.
-Native failures map to `MathwrightError` values with shared numeric `ErrorCode` values, `kind`, optional `stage` and `offset`, and native messages.
+Native failures map to `MathwrightError` values with shared numeric `ErrorCode` values, `kind`, `diagnosticCode`, `stage`, optional `format`, `offset`, `path`, `detailsJson`, and the native message.
 `Limits`, `setLimits`, `clearCache` and `capabilities` use the shared C ABI contract, and `parse`, `inspect`, `measure`, `validate` and `sceneToCommands` return typed Swift values.
 The supported CI matrix is macOS x86_64 and arm64 Swift tests plus iOS device and Simulator builds.
 See [Embed on Apple](../../how-to/embed-on-apple/) for API examples, build steps and limitations.

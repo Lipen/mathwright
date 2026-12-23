@@ -5,8 +5,8 @@
 
 use std::fmt;
 
-pub use mathwright_ir::Diagnostic;
-use mathwright_ir::{DiagnosticSeverity, DiagnosticStage, SourceSpan};
+pub use mathwright_ir::{Diagnostic, ErrorInfo, ErrorKind};
+use mathwright_ir::{DiagnosticStage, SourceSpan};
 use mathwright_scene::{FontId, SceneError};
 
 /// Reference to a glyph that could not be resolved.
@@ -63,8 +63,6 @@ pub enum LimitKind {
     GridColumns,
     /// Maximum output bytes.
     OutputBytes,
-    /// Background task cancelled by a font generation change.
-    Cancelled,
 }
 
 impl LimitKind {
@@ -86,7 +84,6 @@ impl LimitKind {
             LimitKind::GridRows => "grid_rows",
             LimitKind::GridColumns => "grid_columns",
             LimitKind::OutputBytes => "output_bytes",
-            LimitKind::Cancelled => "cancelled",
         }
     }
 }
@@ -141,8 +138,8 @@ pub enum MathwrightError {
         code: String,
         /// Human-readable message.
         message: String,
-        /// Byte offset or structured path detail.
-        offset: Option<usize>,
+        /// Source span in bytes, when available.
+        span: Option<SourceSpan>,
         /// JSON Pointer or element path, when available.
         path: Option<String>,
         /// Input format identifier, when available.
@@ -230,20 +227,33 @@ impl MathwrightError {
         }
     }
 
+    /// Returns the coarse shared error category.
+    pub fn kind(&self) -> ErrorKind {
+        match self {
+            MathwrightError::Parse { .. } => ErrorKind::Parse,
+            MathwrightError::Unsupported { .. } => ErrorKind::Unsupported,
+            MathwrightError::MissingGlyph { .. } => ErrorKind::MissingGlyph,
+            MathwrightError::Font { .. } => ErrorKind::Font,
+            MathwrightError::ResourceLimit { .. } => ErrorKind::ResourceLimit,
+            MathwrightError::Frontend { .. } => ErrorKind::Frontend,
+            MathwrightError::Ir { .. } => ErrorKind::Ir,
+            MathwrightError::Scene { .. } => ErrorKind::Scene,
+            MathwrightError::Render { .. } => ErrorKind::Render,
+            MathwrightError::Internal { .. } => ErrorKind::Internal,
+        }
+    }
+
     /// Returns the stable machine-readable error code.
     pub fn code(&self) -> &str {
         match self {
-            MathwrightError::Parse { .. } => "parse",
-            MathwrightError::Unsupported { .. } => "unsupported",
-            MathwrightError::MissingGlyph { .. } => "missing_glyph",
-            MathwrightError::Font { .. } => "font",
-            MathwrightError::ResourceLimit { .. } => "resource_limit",
             MathwrightError::Frontend { code, .. } => code,
-            MathwrightError::Ir { .. } => "ir",
-            MathwrightError::Scene { .. } => "scene",
-            MathwrightError::Render { .. } => "render",
-            MathwrightError::Internal { .. } => "internal",
+            _ => self.kind().as_str(),
         }
+    }
+
+    /// Returns the numeric status code shared with host adapters.
+    pub fn status_code(&self) -> u32 {
+        self.kind().status_code()
     }
 
     /// Returns the processing stage that produced this error.
@@ -270,7 +280,6 @@ impl MathwrightError {
                 | LimitKind::Pixels
                 | LimitKind::FontSize
                 | LimitKind::OutputBytes => DiagnosticStage::Render,
-                LimitKind::Cancelled => DiagnosticStage::Host,
             },
             MathwrightError::Ir { .. } => DiagnosticStage::Ir,
             MathwrightError::Scene { .. } => DiagnosticStage::Scene,
@@ -279,30 +288,33 @@ impl MathwrightError {
         }
     }
 
-    /// Converts this error into the common structured diagnostic contract.
-    pub fn to_diagnostic(&self, input_format: Option<&str>) -> Diagnostic {
-        let span = match self {
+    /// Returns the source span when the error has a precise input position.
+    pub fn span(&self) -> Option<SourceSpan> {
+        match self {
             MathwrightError::Parse { offset, .. } | MathwrightError::Unsupported { offset, .. } => {
                 Some(SourceSpan {
                     start: *offset,
                     end: *offset,
                 })
             }
-            MathwrightError::Frontend {
-                offset: Some(offset),
-                ..
-            } => Some(SourceSpan {
-                start: *offset,
-                end: *offset,
-            }),
+            MathwrightError::Frontend { span, .. } => *span,
             _ => None,
-        };
+        }
+    }
+
+    /// Returns the byte start of the source span when available.
+    pub fn offset(&self) -> Option<usize> {
+        self.span().map(|span| span.start)
+    }
+
+    /// Converts this error into the canonical structured descriptor.
+    pub fn info(&self, input_format: Option<&str>) -> ErrorInfo {
         let format = self
             .format_identifier()
             .or_else(|| input_format.map(str::to_string));
         let details = match self {
-            MathwrightError::Frontend { path, .. } if path.is_some() => {
-                Some(serde_json::json!({ "path": path }))
+            MathwrightError::Unsupported { command, .. } => {
+                Some(serde_json::json!({ "command": command }))
             }
             MathwrightError::ResourceLimit {
                 kind,
@@ -335,15 +347,25 @@ impl MathwrightError {
             }
             _ => None,
         };
-        Diagnostic {
+        let path = match self {
+            MathwrightError::Frontend { path, .. } => path.clone(),
+            _ => None,
+        };
+        ErrorInfo {
+            kind: self.kind(),
             code: self.code().to_string(),
             stage: self.stage(),
-            severity: DiagnosticSeverity::Error,
             message: self.message(),
-            span,
-            input_format: format,
+            span: self.span(),
+            format,
+            path,
             details,
         }
+    }
+
+    /// Converts this error into the common structured diagnostic contract.
+    pub fn to_diagnostic(&self, input_format: Option<&str>) -> Diagnostic {
+        self.info(input_format).to_diagnostic()
     }
 
     /// Returns the input format identifier attached to a frontend error.

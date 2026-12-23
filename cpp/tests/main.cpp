@@ -134,10 +134,15 @@ void run(const char* font_path) {
     } catch (const mathwright::Error& error) {
         error_thrown = error.status() == MW_ERR_UNSUPPORTED &&
                        error.kind() == "unsupported" &&
-                       !error.offset().has_value() &&
+                       error.code() == "unsupported" &&
+                       error.stage() == "input" &&
+                       error.format().has_value() && *error.format() == "tex" &&
+                       error.offset().has_value() && *error.offset() == 0 &&
+                       error.details_json().has_value() &&
+                       error.details_json()->find("unknowncommand") != std::string::npos &&
                        std::string(error.what()).find("unsupported command") != std::string::npos;
     }
-    require(error_thrown, "error status, kind and message");
+    require(error_thrown, "error status, kind, code, stage, format and message");
 
     bool parse_offset_ok = false;
     try {
@@ -145,6 +150,9 @@ void run(const char* font_path) {
     } catch (const mathwright::Error& error) {
         parse_offset_ok = error.status() == MW_ERR_PARSE &&
                           error.kind() == "parse" &&
+                          error.code() == "parse" &&
+                          error.stage() == "input" &&
+                          error.format().has_value() && *error.format() == "tex" &&
                           error.offset().has_value() &&
                           *error.offset() == 5;
     }

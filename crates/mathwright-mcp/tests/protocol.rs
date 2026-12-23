@@ -258,6 +258,7 @@ fn mcp_preamble_inline_file_precedence_and_error_envelope() {
     assert_eq!(responses[2]["result"]["isError"], true);
     assert_eq!(invalid["ok"], false);
     assert_eq!(invalid["diagnostics"][0]["code"], "invalid_argument");
+    assert_eq!(invalid["diagnostics"][0]["details"]["source"], "preamble");
     assert!(invalid["diagnostics"][0]["span"]["start"].is_number());
     assert_eq!(parse_envelope(3)["ok"], true);
     assert_eq!(parse_envelope(4)["ok"], true);
@@ -266,4 +267,70 @@ fn mcp_preamble_inline_file_precedence_and_error_envelope() {
     assert_eq!(responses[6]["result"]["isError"], true);
     assert_eq!(inline_wins_missing["ok"], false);
     assert_eq!(responses[7]["result"]["isError"], true);
+}
+
+#[test]
+fn mcp_host_errors_keep_codes_and_server_stays_alive() {
+    let root = std::env::temp_dir().join(format!("mw-mcp-errors-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("broken-font.otf"), [0u8, 1, 2, 3]).unwrap();
+    let messages = vec![
+        tool_call(
+            1,
+            "parse",
+            json!({ "format": "tex", "input_file": "missing.tex" }),
+        ),
+        tool_call(
+            2,
+            "inspect",
+            json!({ "input": "x", "format": "tex", "font": "missing-font.otf" }),
+        ),
+        tool_call(
+            3,
+            "inspect",
+            json!({ "input": "x", "format": "tex", "font": "broken-font.otf" }),
+        ),
+        tool_call(
+            4,
+            "parse",
+            json!({ "input": "x", "format": "tex", "preamble_file": "../outside.tex" }),
+        ),
+        tool_call(5, "version", json!({})),
+    ];
+    let responses = run_protocol_in_root(&messages, Some(&root));
+    std::fs::remove_dir_all(&root).ok();
+    assert_eq!(responses.len(), 5);
+
+    let envelope = |index: usize| -> Value {
+        let text = responses[index]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap();
+        serde_json::from_str(text).unwrap()
+    };
+
+    let missing_input = envelope(0);
+    assert_eq!(responses[0]["result"]["isError"], true);
+    assert_eq!(missing_input["ok"], false);
+    assert_eq!(missing_input["diagnostics"][0]["code"], "io");
+    assert_eq!(missing_input["diagnostics"][0]["stage"], "host");
+
+    let missing_font = envelope(1);
+    assert_eq!(responses[1]["result"]["isError"], true);
+    assert_eq!(missing_font["diagnostics"][0]["code"], "io");
+    assert_eq!(missing_font["diagnostics"][0]["stage"], "host");
+
+    let broken_font = envelope(2);
+    assert_eq!(responses[2]["result"]["isError"], true);
+    assert_eq!(broken_font["ok"], false);
+    assert_eq!(broken_font["diagnostics"][0]["code"], "font");
+    assert_eq!(broken_font["diagnostics"][0]["stage"], "font");
+
+    let outside = envelope(3);
+    assert_eq!(responses[3]["result"]["isError"], true);
+    assert_eq!(outside["diagnostics"][0]["code"], "invalid_argument");
+    assert_eq!(outside["diagnostics"][0]["stage"], "host");
+
+    let version = envelope(4);
+    assert_eq!(responses[4]["result"]["isError"], false);
+    assert_eq!(version["ok"], true);
 }

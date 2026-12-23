@@ -220,7 +220,7 @@ const result = await engine.renderRgbaAsync(tex, { display: true }, vp2px(24));
 ```
 
 The work runs on a worker thread through an ohos-rs `Task`.
-If the engine font set changes while a task is running, the task rejects with message `MW:6:cancelled`.
+If the engine font set changes while a task is running, the task rejects with a `MathwrightError` whose `status` is 12, `kind` is `cancelled` and `code` is `cancelled`.
 
 ## PNG data URI convenience
 
@@ -232,8 +232,8 @@ This method returns `data:image/png;base64,...` for `Image` or `ImageSpan` sourc
 
 ## Errors
 
-Native errors carry a message prefix `MW:<code>:` or `MW:<code>@<offset>:`.
-Use the helper exported by the HAR entry point.
+Native errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties.
+Use the helper exported by the HAR entry point to read the structured fields and normalize legacy `MW:` messages.
 
 ```ts
 import { parseMathwrightError } from 'mathwright-ohos';
@@ -242,7 +242,7 @@ try {
   engine.layout('\\unknowncommand{x}', {});
 } catch (error) {
   const parsed = parseMathwrightError(error as Error);
-  console.error(parsed.code, parsed.offset, parsed.message);
+  console.error(parsed.status, parsed.kind, parsed.code, parsed.stage, parsed.offset, parsed.message);
 }
 ```
 

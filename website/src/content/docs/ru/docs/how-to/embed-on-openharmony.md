@@ -220,7 +220,7 @@ const result = await engine.renderRgbaAsync(tex, { display: true }, vp2px(24));
 ```
 
 Работа выполняется в рабочем потоке через `Task` из ohos-rs.
-Если набор шрифтов движка меняется во время выполнения задачи, задача завершается с сообщением `MW:6:cancelled`.
+Если набор шрифтов движка меняется во время выполнения задачи, задача завершается ошибкой `MathwrightError` со `status` 12, `kind` `cancelled` и `code` `cancelled`.
 
 ## Удобный PNG data URI
 
@@ -232,8 +232,8 @@ const uri = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
 
 ## Ошибки
 
-Нативные ошибки несут префикс сообщения `MW:<code>:` или `MW:<code>@<offset>:`.
-Используйте вспомогательную функцию, которую экспортирует точка входа HAR.
+Нативные ошибки это JS `Error` с именем `MathwrightError` и свойствами `status`, `kind`, `code`, `stage`, `message` и необязательными `offset`, `span`, `format`, `path` и `details`.
+Используйте вспомогательную функцию из точки входа HAR для чтения структурированных полей и нормализации устаревших сообщений `MW:`.
 
 ```ts
 import { parseMathwrightError } from 'mathwright-ohos';
@@ -242,7 +242,7 @@ try {
   engine.layout('\\unknowncommand{x}', {});
 } catch (error) {
   const parsed = parseMathwrightError(error as Error);
-  console.error(parsed.code, parsed.offset, parsed.message);
+  console.error(parsed.status, parsed.kind, parsed.code, parsed.stage, parsed.offset, parsed.message);
 }
 ```
 

@@ -178,7 +178,7 @@ const validation = engine.validate("\\frac{", "tex");
 ```
 
 Async RGBA rendering keeps the ArkUI thread free.
-Errors are decoded with `parseMathwrightError` into `{ code, offset?, message }`.
+Errors are decoded with `parseMathwrightError` into `{ status, kind, code, stage, message, offset?, span?, format?, path?, details? }`.
 See [Embed on OpenHarmony](../how-to/embed-on-openharmony/) and [Platform adapters](../explanation/platform-adapters/).
 
 ## Metrics, debugging and agents
@@ -196,7 +196,7 @@ A failure returns a structured diagnostic instead of a human-only string.
 | Failure | Where to look? |
 |---|---|
 | TeX syntax or unsupported command | `code`, `stage`, `span`, `message` in envelope `diagnostics` |
-| Format schema or unknown field | `code`, `path`, `format` in `MathwrightError::Frontend` or diagnostic `details` |
+| Format schema or unknown field | `code`, `input_format`, `details.path` and `span` in the diagnostic envelope |
 | Limit exceeded | `limit_name`, `limit`, `actual` in diagnostic `details` |
 | Missing glyph | `font`, `glyph`, `context` and `required_capability` in diagnostic `details` |
 | Validation only | `ValidationReport` with `valid` and diagnostics |

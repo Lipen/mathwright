@@ -556,62 +556,126 @@ struct ReportArgs {
     limit: Option<usize>,
 }
 
-fn load_font(font: &Option<PathBuf>) -> Result<Arc<[u8]>, String> {
+enum SetupError {
+    Host {
+        code: &'static str,
+        message: String,
+    },
+    Engine {
+        error: Box<MathwrightError>,
+        format: Option<&'static str>,
+        source: Option<&'static str>,
+        file: Option<String>,
+    },
+}
+
+impl SetupError {
+    fn host(code: &'static str, message: impl Into<String>) -> Self {
+        Self::Host {
+            code,
+            message: message.into(),
+        }
+    }
+
+    fn engine(error: MathwrightError, format: Option<&'static str>) -> Self {
+        Self::Engine {
+            error: Box::new(error),
+            format,
+            source: None,
+            file: None,
+        }
+    }
+
+    fn preamble(error: MathwrightError, path: &Path) -> Self {
+        Self::Engine {
+            error: Box::new(error),
+            format: Some("tex"),
+            source: Some("preamble"),
+            file: Some(path.display().to_string()),
+        }
+    }
+
+    fn message(&self) -> String {
+        match self {
+            SetupError::Host { message, .. } => message.clone(),
+            SetupError::Engine { error, .. } => error.to_string(),
+        }
+    }
+}
+
+fn load_font(font: &Option<PathBuf>) -> Result<Arc<[u8]>, SetupError> {
     match font {
-        Some(path) => std::fs::read(path)
-            .map(Arc::from)
-            .map_err(|error| format!("cannot read font {}: {error}", path.display())),
+        Some(path) => std::fs::read(path).map(Arc::from).map_err(|error| {
+            SetupError::host(
+                "io",
+                format!("cannot read font {}: {error}", path.display()),
+            )
+        }),
         None => bundled_font(),
     }
 }
 
 #[cfg(feature = "bundled-lm-math")]
-fn bundled_font() -> Result<Arc<[u8]>, String> {
+fn bundled_font() -> Result<Arc<[u8]>, SetupError> {
     Ok(Arc::from(BUNDLED_LM_MATH))
 }
 
 #[cfg(not(feature = "bundled-lm-math"))]
-fn bundled_font() -> Result<Arc<[u8]>, String> {
-    Err("no --font given and the bundled-lm-math feature is disabled".to_string())
+fn bundled_font() -> Result<Arc<[u8]>, SetupError> {
+    Err(SetupError::host(
+        "invalid_argument",
+        "no --font given and the bundled-lm-math feature is disabled",
+    ))
 }
 
-fn build_engine(font: &Option<PathBuf>) -> Result<Engine, String> {
+fn build_engine(font: &Option<PathBuf>) -> Result<Engine, SetupError> {
     let data = load_font(font)?;
     let mut engine = Engine::new();
     let id = engine
         .register_math_font("primary-math", data)
-        .map_err(|error| format!("font registration failed: {error}"))?;
+        .map_err(|error| SetupError::engine(error, None))?;
     engine
         .set_default_math_font(id)
-        .map_err(|error| format!("font selection failed: {error}"))?;
+        .map_err(|error| SetupError::engine(error, None))?;
     Ok(engine)
 }
 
-fn build_engine_with_limits(font: &Option<PathBuf>, limits: &LimitArgs) -> Result<Engine, String> {
+fn build_engine_with_limits(
+    font: &Option<PathBuf>,
+    limits: &LimitArgs,
+) -> Result<Engine, SetupError> {
     let mut engine = build_engine(font)?;
     let mut active = engine.limits().clone();
-    limits.apply(&mut active)?;
+    limits
+        .apply(&mut active)
+        .map_err(|message| SetupError::host("invalid_argument", message))?;
     engine.set_limits(active);
     Ok(engine)
 }
 
-fn empty_engine_with_limits(limits: &LimitArgs) -> Result<Engine, String> {
+fn empty_engine_with_limits(limits: &LimitArgs) -> Result<Engine, SetupError> {
     let mut engine = Engine::new();
     let mut active = engine.limits().clone();
-    limits.apply(&mut active)?;
+    limits
+        .apply(&mut active)
+        .map_err(|message| SetupError::host("invalid_argument", message))?;
     engine.set_limits(active);
     Ok(engine)
 }
 
-fn apply_preamble(engine: &mut Engine, args: &PreambleArgs) -> Result<(), String> {
+fn apply_preamble(engine: &mut Engine, args: &PreambleArgs) -> Result<(), SetupError> {
     let Some(path) = &args.preamble else {
         return Ok(());
     };
-    let text = std::fs::read_to_string(path)
-        .map_err(|error| format!("cannot read preamble {}: {error}", path.display()))?;
+    let text = std::fs::read_to_string(path).map_err(|error| {
+        SetupError::host(
+            "io",
+            format!("cannot read preamble {}: {error}", path.display()),
+        )
+    })?;
     let preamble = engine
         .compile_preamble(&text)
-        .map_err(|error| format!("invalid preamble {}: {error}", path.display()))?;
+        .map_err(|error| SetupError::preamble(error, path))?;
     engine.set_preamble(preamble);
     Ok(())
 }
@@ -620,7 +684,7 @@ fn build_engine_with_preamble(
     font: &Option<PathBuf>,
     limits: &LimitArgs,
     preamble: &PreambleArgs,
-) -> Result<Engine, String> {
+) -> Result<Engine, SetupError> {
     let mut engine = build_engine_with_limits(font, limits)?;
     apply_preamble(&mut engine, preamble)?;
     Ok(engine)
@@ -629,7 +693,7 @@ fn build_engine_with_preamble(
 fn empty_engine_with_preamble(
     limits: &LimitArgs,
     preamble: &PreambleArgs,
-) -> Result<Engine, String> {
+) -> Result<Engine, SetupError> {
     let mut engine = empty_engine_with_limits(limits)?;
     apply_preamble(&mut engine, preamble)?;
     Ok(engine)
@@ -638,19 +702,32 @@ fn empty_engine_with_preamble(
 fn read_input_bytes(
     input: &Option<String>,
     input_file: &Option<PathBuf>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, SetupError> {
     match (input, input_file) {
         (Some(text), None) => Ok(text.as_bytes().to_vec()),
-        (None, Some(path)) => std::fs::read(path)
-            .map_err(|error| format!("cannot read input file {}: {error}", path.display())),
-        (Some(_), Some(_)) => Err("provide either INPUT or --input-file, not both".to_string()),
-        (None, None) => Err("missing input; pass INPUT or --input-file PATH".to_string()),
+        (None, Some(path)) => std::fs::read(path).map_err(|error| {
+            SetupError::host(
+                "io",
+                format!("cannot read input file {}: {error}", path.display()),
+            )
+        }),
+        (Some(_), Some(_)) => Err(SetupError::host(
+            "invalid_argument",
+            "provide either INPUT or --input-file, not both",
+        )),
+        (None, None) => Err(SetupError::host(
+            "invalid_argument",
+            "missing input; pass INPUT or --input-file PATH",
+        )),
     }
 }
 
-fn parse_format_arg(value: &str) -> Result<InputFormat, String> {
+fn parse_format_arg(value: &str) -> Result<InputFormat, SetupError> {
     InputFormat::parse(value).ok_or_else(|| {
-        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml or auto")
+        SetupError::host(
+            "invalid_argument",
+            format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml or auto"),
+        )
     })
 }
 
@@ -671,8 +748,7 @@ fn print_json_stdout<T: Serialize>(value: &T) -> ExitCode {
     }
 }
 
-fn fail_agent(error: &MathwrightError, format: Option<&str>, json: bool) -> ExitCode {
-    let diagnostics = error_diagnostics(error, format);
+fn emit_failure_diagnostics(diagnostics: Vec<Diagnostic>, json: bool, exit_code: u8) -> ExitCode {
     if json {
         let envelope = ResponseEnvelope::<serde_json::Value>::failure(diagnostics, Vec::new());
         match envelope.to_json_pretty() {
@@ -693,7 +769,69 @@ fn fail_agent(error: &MathwrightError, format: Option<&str>, json: bool) -> Exit
             }
         }
     }
-    ExitCode::from(1)
+    ExitCode::from(exit_code)
+}
+
+fn host_failure(json: bool, code: &'static str, message: impl Into<String>) -> ExitCode {
+    let message = message.into();
+    if json {
+        return emit_failure_diagnostics(
+            vec![diagnostic_error(code, DiagnosticStage::Host, message)],
+            true,
+            2,
+        );
+    }
+    eprintln!("mathwright: {message}");
+    ExitCode::from(2)
+}
+
+fn fail_agent(error: &MathwrightError, format: Option<&str>, json: bool) -> ExitCode {
+    emit_failure_diagnostics(error_diagnostics(error, format), json, 1)
+}
+
+fn fail_agent_with_details(
+    error: &MathwrightError,
+    format: Option<&str>,
+    json: bool,
+    source: Option<&str>,
+    file: Option<&str>,
+) -> ExitCode {
+    let mut diagnostics = error_diagnostics(error, format);
+    if let (Some(diagnostic), Some(source)) = (diagnostics.first_mut(), source) {
+        let mut details = match diagnostic.details.take() {
+            Some(serde_json::Value::Object(map)) => map,
+            Some(other) => {
+                let mut map = serde_json::Map::new();
+                map.insert("value".to_string(), other);
+                map
+            }
+            None => serde_json::Map::new(),
+        };
+        details.insert(
+            "source".to_string(),
+            serde_json::Value::String(source.to_string()),
+        );
+        if let Some(file) = file {
+            details.insert(
+                "path".to_string(),
+                serde_json::Value::String(file.to_string()),
+            );
+        }
+        diagnostic.details = Some(serde_json::Value::Object(details));
+    }
+    emit_failure_diagnostics(diagnostics, json, 1)
+}
+
+fn setup_failure(error: SetupError, json: bool) -> ExitCode {
+    match error {
+        SetupError::Host { code, message } => host_failure(json, code, message),
+        SetupError::Engine {
+            error,
+            format,
+            source,
+            file,
+        } => fail_agent_with_details(&error, format, json, source, file.as_deref()),
+    }
 }
 
 fn emit_success<T: Serialize>(
@@ -721,40 +859,12 @@ fn diagnostic_error(code: &str, stage: DiagnosticStage, message: impl Into<Strin
     }
 }
 
-fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
-    match error {
-        MathwrightError::Parse { offset, .. } => ("parse", 2, Some(*offset)),
-        MathwrightError::Unsupported { offset, .. } => ("unsupported", 3, Some(*offset)),
-        MathwrightError::MissingGlyph { .. } => ("missing_glyph", 4, None),
-        MathwrightError::Font { .. } => ("font", 5, None),
-        MathwrightError::ResourceLimit { .. } => ("resource_limit", 6, None),
-        MathwrightError::Frontend { offset, .. } => ("frontend", 11, *offset),
-        MathwrightError::Ir { .. } => ("ir", 10, None),
-        MathwrightError::Scene { .. } => ("scene", 7, None),
-        MathwrightError::Render { .. } => ("render", 8, None),
-        MathwrightError::Internal { .. } => ("internal", 9, None),
+fn print_error_diagnostic(error: &MathwrightError, format: Option<&str>) {
+    let diagnostic = error.to_diagnostic(format);
+    match serde_json::to_string(&diagnostic) {
+        Ok(text) => eprintln!("{text}"),
+        Err(_) => eprintln!("mathwright: {error}"),
     }
-}
-
-fn print_error_json(error: &MathwrightError) {
-    let (kind, code, offset) = error_code(error);
-    let mut value = serde_json::json!({
-        "error": kind,
-        "code": code,
-        "code_name": error.code(),
-        "stage": error.stage().as_str(),
-        "message": error.message(),
-        "offset": offset,
-    });
-    if let MathwrightError::Frontend { path, format, .. } = error {
-        if let Some(path) = path {
-            value["path"] = serde_json::Value::String(path.clone());
-        }
-        if let Some(format) = format {
-            value["format"] = serde_json::Value::String(format.clone());
-        }
-    }
-    eprintln!("{value}");
 }
 
 fn parse_color_arg(color: &Option<String>) -> Result<Option<Color>, String> {
@@ -807,10 +917,7 @@ fn run_version(args: VersionArgs) -> ExitCode {
     if args.json {
         let result = match to_json_value(&info) {
             Ok(value) => value,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
-                return ExitCode::from(2);
-            }
+            Err(message) => return host_failure(true, "internal", message),
         };
         let envelope = ResponseEnvelope::success(result, Vec::new(), Vec::new());
         return print_json_stdout(&envelope);
@@ -835,19 +942,13 @@ fn run_version(args: VersionArgs) -> ExitCode {
 fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
     let engine = match empty_engine_with_limits(&args.limits) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let capabilities = capabilities_for_host(&engine, "cli", cfg!(feature = "bundled-lm-math"));
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
-                return ExitCode::from(2);
-            }
+            Err(message) => return host_failure(true, "internal", message),
         };
         let envelope = ResponseEnvelope::success(result, Vec::new(), Vec::new());
         return print_json_stdout(&envelope);
@@ -858,24 +959,15 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
 fn run_parse(args: ParseArgs) -> ExitCode {
     let engine = match empty_engine_with_preamble(&args.limits, &args.preamble) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
         Ok(bytes) => bytes,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let format = match parse_format_arg(&args.format) {
         Ok(format) => format,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     match engine.parse_input(
         &bytes,
@@ -888,10 +980,7 @@ fn run_parse(args: ParseArgs) -> ExitCode {
             let diagnostics = parsed.diagnostics.clone();
             let result = match to_json_value(&parsed) {
                 Ok(value) => value,
-                Err(message) => {
-                    eprintln!("mathwright: {message}");
-                    return ExitCode::from(2);
-                }
+                Err(message) => return host_failure(args.json, "internal", message),
             };
             emit_success(result, diagnostics, Vec::new(), args.json)
         }
@@ -902,33 +991,21 @@ fn run_parse(args: ParseArgs) -> ExitCode {
 fn run_validate(args: ValidateArgs) -> ExitCode {
     let engine = match empty_engine_with_preamble(&args.limits, &args.preamble) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
         Ok(bytes) => bytes,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let format = match parse_format_arg(&args.format) {
         Ok(format) => format,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let report = engine.validate_input(&bytes, format);
     let diagnostics = report.diagnostics.clone();
     let result = match to_json_value(&report) {
         Ok(value) => value,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "internal", message),
     };
     if args.json {
         let envelope = if report.valid {
@@ -955,24 +1032,15 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
 fn run_inspect(args: InspectArgs) -> ExitCode {
     let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
         Ok(bytes) => bytes,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let format = match parse_format_arg(&args.format) {
         Ok(format) => format,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let inspection = match engine.inspect_input(
         &bytes,
@@ -992,10 +1060,7 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
     };
     let result = match filter_inspection(&inspection, &filter) {
         Ok(value) => value,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
     let diagnostics = inspection.diagnostics.clone();
     emit_success(result, diagnostics, Vec::new(), args.json)
@@ -1004,24 +1069,15 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
 fn run_measure(args: MeasureArgs) -> ExitCode {
     let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
         Ok(bytes) => bytes,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let format = match parse_format_arg(&args.format) {
         Ok(format) => format,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let measurements = match engine.measure_input(
         &bytes,
@@ -1035,10 +1091,7 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
     };
     let mut result = match to_json_value(&measurements) {
         Ok(value) => value,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "internal", message),
     };
     if let Some(size) = args.size {
         let pixels = match scale_measurements(&measurements, size) {
@@ -1047,10 +1100,7 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
         };
         let pixels = match to_json_value(&pixels) {
             Ok(value) => value,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
-                return ExitCode::from(2);
-            }
+            Err(message) => return host_failure(args.json, "internal", message),
         };
         if let Some(object) = result.as_object_mut() {
             object.insert("pixels".to_string(), pixels);
@@ -1062,38 +1112,23 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
 fn run_hash(args: HashArgs) -> ExitCode {
     let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
         Ok(bytes) => bytes,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let format = match parse_format_arg(&args.format) {
         Ok(format) => format,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let kind = match args.artifact.parse::<ArtifactKind>() {
         Ok(kind) => kind,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
     let color = match parse_color_arg(&args.color) {
         Ok(color) => color,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
     let options = AgentRenderOptions {
         format,
@@ -1107,15 +1142,11 @@ fn run_hash(args: HashArgs) -> ExitCode {
         Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
     };
     let Some(rendered) = output.artifacts.first() else {
-        eprintln!("mathwright: hash produced no artifact");
-        return ExitCode::from(2);
+        return host_failure(args.json, "internal", "hash produced no artifact");
     };
     let result = match to_json_value(&rendered.artifact) {
         Ok(value) => value,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "internal", message),
     };
     if args.json {
         let envelope =
@@ -1130,25 +1161,22 @@ fn run_hash(args: HashArgs) -> ExitCode {
 fn run_verify(args: VerifyArgs) -> ExitCode {
     let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     if let Some(file) = &args.file {
         let bytes = match std::fs::read(file) {
             Ok(bytes) => bytes,
             Err(error) => {
-                eprintln!("mathwright: cannot read {}: {error}", file.display());
-                return ExitCode::from(2);
+                return host_failure(
+                    args.json,
+                    "io",
+                    format!("cannot read {}: {error}", file.display()),
+                );
             }
         };
         let format = match parse_format_arg(&args.format) {
             Ok(format) => format,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
-                return ExitCode::from(2);
-            }
+            Err(error) => return setup_failure(error, args.json),
         };
         let report = verify_bytes(&engine, &bytes, format, args.display, args.expect_error);
         let result = serde_json::json!({
@@ -1176,10 +1204,7 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
     let dir = corpus_dir(&args.dir);
     let files = match corpus_files(&dir) {
         Ok(files) => files,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "io", message),
     };
     let errors_dir = dir.join("errors");
     let error_files = if errors_dir.is_dir() {
@@ -1193,10 +1218,7 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
     for path in &files {
         let formula = match load_formula(path) {
             Ok(formula) => formula,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
-                return ExitCode::from(2);
-            }
+            Err(message) => return host_failure(args.json, "io", message),
         };
         let options = LayoutOptions {
             display: formula.display,
@@ -1261,10 +1283,7 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
     for path in &error_files {
         let formula = match load_formula(path) {
             Ok(formula) => formula,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
-                return ExitCode::from(2);
-            }
+            Err(message) => return host_failure(args.json, "io", message),
         };
         match engine.layout(
             &formula.tex,
@@ -1307,24 +1326,15 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
 fn run_render(args: RenderArgs) -> ExitCode {
     let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     let color = match parse_color_arg(&args.color) {
         Ok(color) => color,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
     let format = match parse_format_arg(&args.format) {
         Ok(format) => format,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, args.json),
     };
     if args.inspect {
         let parsed = match engine.parse_input_text(
@@ -1352,16 +1362,12 @@ fn run_render(args: RenderArgs) -> ExitCode {
         let diagnostics = inspection.diagnostics.clone();
         let result = match to_json_value(&inspection) {
             Ok(value) => value,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
-                return ExitCode::from(2);
-            }
+            Err(message) => return host_failure(args.json, "internal", message),
         };
         return emit_success(result, diagnostics, Vec::new(), args.json);
     }
     if args.pdf_text && args.pdf.is_none() {
-        eprintln!("mathwright: --pdf-text requires --pdf");
-        return ExitCode::from(2);
+        return host_failure(args.json, "invalid_argument", "--pdf-text requires --pdf");
     }
     let explicit_outputs = args.svg.is_some()
         || args.png.is_some()
@@ -1416,8 +1422,11 @@ fn run_render(args: RenderArgs) -> ExitCode {
         let mut artifact = rendered.artifact.clone();
         if let Some(path) = path_for(rendered.artifact.kind.as_str()) {
             if let Err(error) = std::fs::write(path, &rendered.bytes) {
-                eprintln!("mathwright: cannot write {}: {error}", path.display());
-                return ExitCode::from(2);
+                return host_failure(
+                    args.json,
+                    "io",
+                    format!("cannot write {}: {error}", path.display()),
+                );
             }
             artifact.path = Some(path.display().to_string());
         }
@@ -1458,13 +1467,16 @@ fn run_render(args: RenderArgs) -> ExitCode {
         match result {
             Ok(bytes) => {
                 if let Err(error) = std::fs::write(path, bytes) {
-                    eprintln!("mathwright: cannot write {}: {error}", path.display());
-                    return ExitCode::from(2);
+                    return host_failure(
+                        args.json,
+                        "io",
+                        format!("cannot write {}: {error}", path.display()),
+                    );
                 }
             }
             Err(error) => {
-                eprintln!("mathwright: cannot serialize scene: {error}");
-                return ExitCode::from(2);
+                let error = MathwrightError::from(error);
+                return fail_agent(&error, None, args.json);
             }
         }
     }
@@ -1492,10 +1504,11 @@ fn run_render(args: RenderArgs) -> ExitCode {
                 print!("{text}");
                 ExitCode::SUCCESS
             }
-            Err(error) => {
-                eprintln!("mathwright: SVG output is not UTF-8: {error}");
-                ExitCode::from(2)
-            }
+            Err(error) => host_failure(
+                args.json,
+                "internal",
+                format!("SVG output is not UTF-8: {error}"),
+            ),
         }
     } else {
         ExitCode::SUCCESS
@@ -1579,7 +1592,7 @@ fn run_golden_hash(engine: &Engine, files: &[PathBuf]) -> ExitCode {
             Ok(output) => output,
             Err(error) => {
                 eprintln!("mathwright: {}: {error}", path.display());
-                print_error_json(&error);
+                print_error_diagnostic(&error, Some("tex"));
                 return ExitCode::from(1);
             }
         };
@@ -1635,10 +1648,7 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
     }
     let engine = match build_engine(&args.font) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, false),
     };
     let dir = corpus_dir(&args.dir);
     let files = match corpus_files(&dir) {
@@ -1683,7 +1693,7 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
             Ok(output) => output,
             Err(error) => {
                 eprintln!("mathwright: {}: {error}", path.display());
-                print_error_json(&error);
+                print_error_diagnostic(&error, Some("tex"));
                 return ExitCode::from(1);
             }
         };
@@ -1697,7 +1707,7 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
         let svg = match render_svg(&output.scene, &engine, &render_opts, true) {
             Ok(svg) => svg,
             Err(error) => {
-                print_error_json(&error);
+                print_error_diagnostic(&error, None);
                 return ExitCode::from(1);
             }
         };
@@ -1784,7 +1794,7 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
     let font = match mathwright::MathFont::new("candidate", data.clone()) {
         Ok(font) => font,
         Err(error) => {
-            print_error_json(&error);
+            print_error_diagnostic(&error, None);
             return ExitCode::from(2);
         }
     };
@@ -1864,8 +1874,8 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
         };
         let reference_data = match load_font(&args.reference) {
             Ok(data) => data,
-            Err(message) => {
-                eprintln!("mathwright: {message}");
+            Err(error) => {
+                eprintln!("mathwright: {}", error.message());
                 return ExitCode::from(2);
             }
         };
@@ -1949,10 +1959,7 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
 fn run_corpus(args: CorpusArgs) -> ExitCode {
     let engine = match build_engine(&args.font) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, false),
     };
     let dir = corpus_dir(&args.dir);
     let files = match corpus_files(&dir) {
@@ -2094,10 +2101,7 @@ fn escape_html(text: &str) -> String {
 fn run_report(args: ReportArgs) -> ExitCode {
     let engine = match build_engine(&args.font) {
         Ok(engine) => engine,
-        Err(message) => {
-            eprintln!("mathwright: {message}");
-            return ExitCode::from(2);
-        }
+        Err(error) => return setup_failure(error, false),
     };
     let dir = corpus_dir(&args.dir);
     let mut files = match corpus_files(&dir) {
@@ -2203,7 +2207,22 @@ fn run_report(args: ReportArgs) -> ExitCode {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    let raw_args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    let wants_json = raw_args.iter().any(|arg| arg == "--json");
+    let cli = match Cli::try_parse_from(&raw_args) {
+        Ok(cli) => cli,
+        Err(error) => {
+            if !error.use_stderr() {
+                let _ = error.print();
+                return ExitCode::SUCCESS;
+            }
+            if wants_json {
+                return host_failure(true, "invalid_argument", error.to_string());
+            }
+            let _ = error.print();
+            return ExitCode::from(2);
+        }
+    };
     match cli.command {
         Command::Version(args) => run_version(args),
         Command::Capabilities(args) => run_capabilities(args),

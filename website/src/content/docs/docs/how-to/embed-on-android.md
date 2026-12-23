@@ -154,7 +154,8 @@ An instrumented test checks the red and blue channel order with constant-color p
 
 ## Errors, limits, capabilities and threads
 
-Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` and native message.
+Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, `diagnosticCode`, nullable `offset`, non-null `stage`, optional `format`, `path`, `detailsJson` and native message.
+JNI passes structured error fields without message parsing.
 JNI entry points catch Rust panics and translate them to `ErrorCode.INTERNAL`, and zero or closed handles are rejected with clear invalid argument messages.
 Library load failures and ABI mismatches throw `MathwrightLoadException` with the expected library name and supported ABIs.
 

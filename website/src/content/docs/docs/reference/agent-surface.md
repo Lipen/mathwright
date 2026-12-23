@@ -14,7 +14,8 @@ The internal Scene is never part of this public JSON contract.
 Every command with `--json` writes one `agent-response/1` envelope to stdout.
 Successful operations set `ok` to `true` and return their payload in `result`.
 Failed operations set `ok` to `false`, keep stdout as valid JSON and put structured diagnostics in `diagnostics`.
-Process exit code `0` appears only with `ok: true`.
+With `--json`, every CLI failure including argument parsing, usage and file I/O writes one failure envelope to stdout.
+Process exit code `0` appears only with `ok: true`; exit code 1 reports engine or verification failures and exit code 2 reports CLI usage, environment or file I/O host errors.
 
 ```json
 {
@@ -49,6 +50,9 @@ The `diagnostics` array is shared with the library and every platform adapter.
 Each diagnostic contains `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
 Resource-limit details include `limit_name`, `limit` and `actual`.
 Missing-glyph details include the requested font, glyph identity, context and required capability.
+Structured frontend paths live in `details.path`.
+Host-level usage errors use `code = "invalid_argument"` and `stage = "host"`, while file I/O errors use `code = "io"` and `stage = "host"`.
+Preamble errors set `details.source = "preamble"` and include `details.path` for file preambles.
 
 ## Operations
 
@@ -148,7 +152,9 @@ Each tool returns one `agent-response/1` JSON payload in MCP text content and se
 The host keeps no engine state and performs no network access.
 Relative file arguments resolve inside the current working directory or `MATHWRIGHT_MCP_ROOT`, and other paths are rejected.
 `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept `preamble` inline text or `preamble_file` inside the allowed root, with inline `preamble` taking precedence when both are present.
-A failed preamble compile returns an error envelope with `ok: false` and leaves the server running.
+A failed preamble compile returns an error envelope with `ok: false`, `details.source = "preamble"` and leaves the server running.
+MCP host failures use `invalid_argument` for argument or path confinement errors and `io` for file reads, while font loading and selection errors keep their engine kinds and codes.
+JSON-RPC protocol errors remain JSON-RPC error objects.
 CLI input commands use `--preamble <FILE>` for the same bounded TeX preamble.
 
 See [Use Mathwright from agents](../../how-to/use-mathwright-from-agents/) for a runnable workflow and [CLI reference](../cli/) for flags.

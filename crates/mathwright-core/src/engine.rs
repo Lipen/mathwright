@@ -82,11 +82,10 @@ fn map_named_frontend_error(error: InputError, input: &[u8], frontend_id: &str) 
     if error.code == "resource_limit" {
         return map_input_error(error, input, None);
     }
-    let offset = error.offset();
     MathwrightError::Frontend {
         code: error.code,
         message: error.message,
-        offset,
+        span: error.span,
         path: error.path,
         format: Some(frontend_id.to_string()),
     }
@@ -137,7 +136,7 @@ impl Engine {
             return Err(MathwrightError::Frontend {
                 code: "duplicate_frontend".to_string(),
                 message: format!("frontend {id:?} is already registered"),
-                offset: None,
+                span: None,
                 path: None,
                 format: Some(id.to_string()),
             });
@@ -164,7 +163,7 @@ impl Engine {
             return Err(MathwrightError::Frontend {
                 code: "unknown_frontend".to_string(),
                 message: format!("unknown frontend {frontend_id:?}"),
-                offset: None,
+                span: None,
                 path: None,
                 format: Some(frontend_id.to_string()),
             });
@@ -182,7 +181,7 @@ impl Engine {
             .map_err(|error| MathwrightError::Frontend {
                 code: "ir_invalid".to_string(),
                 message: error.message().to_string(),
-                offset: None,
+                span: None,
                 path: None,
                 format: Some(frontend_id.to_string()),
             })?;

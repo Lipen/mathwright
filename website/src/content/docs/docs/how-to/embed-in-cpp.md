@@ -8,7 +8,7 @@ Build `mathwright-ffi` first as described in the [C ABI guide](../embed-via-c-ab
 
 ## C++ API
 
-The `mathwright::Engine` and `mathwright::Scene` classes own native handles, and failures throw `mathwright::Error` with numeric `status()`, `kind()` and optional byte `offset()` plus the C ABI message.
+The `mathwright::Engine` and `mathwright::Scene` classes own native handles, and failures throw `mathwright::Error` with `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()` and optional byte `offset()` read from the structured C ABI snapshot.
 
 ```cpp
 #include <mathwright.hpp>

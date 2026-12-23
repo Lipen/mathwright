@@ -17,13 +17,32 @@ enum NativeSupport {
         format: String? = nil,
         input: Data? = nil
     ) -> MathwrightError {
-        let code = ErrorCode(status: status)
-        let message = lastErrorMessage()
-        return MathwrightError.from(
+        _ = input
+        let fallbackCode = ErrorCode(status: status)
+        guard let info = mw_last_error_info() else {
+            return MathwrightError(
+                code: fallbackCode,
+                message: lastErrorMessage(),
+                format: format
+            )
+        }
+        func copy(_ pointer: UnsafePointer<CChar>?) -> String? {
+            guard let pointer else { return nil }
+            return String(cString: pointer)
+        }
+        let code = ErrorCode(status: info.pointee.status)
+        let message = copy(info.pointee.message) ?? lastErrorMessage()
+        let offset: Int? = info.pointee.span_start >= 0 ? Int(info.pointee.span_start) : nil
+        return MathwrightError(
             code: code,
-            message: message.isEmpty ? code.kind : message,
-            format: format,
-            input: input
+            message: message,
+            offset: offset,
+            stage: copy(info.pointee.stage),
+            format: copy(info.pointee.format) ?? format,
+            kind: copy(info.pointee.kind),
+            diagnosticCode: copy(info.pointee.code),
+            path: copy(info.pointee.path),
+            detailsJson: copy(info.pointee.details_json)
         )
     }
 

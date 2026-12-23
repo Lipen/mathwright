@@ -8,7 +8,7 @@ description: "Используйте header-only C++-обёртку с RAII-ти
 
 ## C++ API
 
-Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` с числовым `status()`, `kind()` и необязательным байтовым `offset()` плюс сообщением C ABI.
+Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` со `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()` и необязательным байтовым `offset()` из структурированного снимка C ABI.
 
 ```cpp
 #include <mathwright.hpp>

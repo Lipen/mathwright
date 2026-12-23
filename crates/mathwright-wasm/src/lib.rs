@@ -1,7 +1,7 @@
 //! WASM adapter for Mathwright built with wasm-bindgen.
 //!
 //! The JavaScript class [`MathwrightEngine`] wraps the Rust engine for browser and SSR hosts.
-//! Errors are thrown as `Error` instances named `MathwrightError` carrying `code`, `kind` and optional `offset` properties.
+//! Errors are thrown as `Error` instances named `MathwrightError` carrying `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
@@ -10,8 +10,8 @@ use std::sync::Arc;
 
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
-    Engine, InputFormat, LayoutOptions, Limits, MathwrightError, ParseOptions, parse_input_format,
-    to_math_ml_document_with_display,
+    Engine, ErrorInfo, InputFormat, LayoutOptions, Limits, MathwrightError, ParseOptions,
+    parse_input_format, to_math_ml_document_with_display,
 };
 use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -48,61 +48,48 @@ struct SceneInfo {
     descent: f64,
 }
 
-fn error_code(error: &MathwrightError) -> (&'static str, u32, Option<usize>) {
-    match error {
-        MathwrightError::Parse { offset, .. } => ("parse", 2, Some(*offset)),
-        MathwrightError::Unsupported { offset, .. } => ("unsupported", 3, Some(*offset)),
-        MathwrightError::MissingGlyph { .. } => ("missing_glyph", 4, None),
-        MathwrightError::Font { .. } => ("font", 5, None),
-        MathwrightError::ResourceLimit { .. } => ("resource_limit", 6, None),
-        MathwrightError::Frontend { offset, .. } => ("frontend", 11, *offset),
-        MathwrightError::Ir { .. } => ("ir", 10, None),
-        MathwrightError::Scene { .. } => ("scene", 7, None),
-        MathwrightError::Render { .. } => ("render", 8, None),
-        MathwrightError::Internal { .. } => ("internal", 9, None),
+fn set_property(target: &JsValue, name: &str, value: JsValue) {
+    let _ = Reflect::set(target, &JsValue::from_str(name), &value);
+}
+
+fn throw_error_info(info: &ErrorInfo) -> JsValue {
+    let js_error = Error::new(&info.message);
+    let base: JsValue = js_error.into();
+    set_property(&base, "name", JsValue::from_str("MathwrightError"));
+    set_property(
+        &base,
+        "status",
+        JsValue::from_f64(f64::from(info.status_code())),
+    );
+    set_property(&base, "kind", JsValue::from_str(info.kind.as_str()));
+    set_property(&base, "code", JsValue::from_str(&info.code));
+    set_property(&base, "stage", JsValue::from_str(info.stage.as_str()));
+    if let Some(span) = info.span {
+        set_property(&base, "offset", JsValue::from_f64(span.start as f64));
+        if let Ok(value) = serde_wasm_bindgen::to_value(&span) {
+            set_property(&base, "span", value);
+        }
     }
+    if let Some(format) = &info.format {
+        set_property(&base, "format", JsValue::from_str(format));
+    }
+    if let Some(path) = &info.path {
+        set_property(&base, "path", JsValue::from_str(path));
+    }
+    if let Some(details) = &info.details
+        && let Ok(value) = serde_wasm_bindgen::to_value(details)
+    {
+        set_property(&base, "details", value);
+    }
+    base
 }
 
 fn throw_error(error: &MathwrightError) -> JsValue {
-    let (kind, code, offset) = error_code(error);
-    let js_error = Error::new(&error.message());
-    let base: JsValue = js_error.into();
-    let _ = Reflect::set(
-        &base,
-        &JsValue::from_str("name"),
-        &JsValue::from_str("MathwrightError"),
-    );
-    let _ = Reflect::set(&base, &JsValue::from_str("kind"), &JsValue::from_str(kind));
-    let _ = Reflect::set(
-        &base,
-        &JsValue::from_str("code"),
-        &JsValue::from_f64(f64::from(code)),
-    );
-    if let Some(offset) = offset {
-        let _ = Reflect::set(
-            &base,
-            &JsValue::from_str("offset"),
-            &JsValue::from_f64(offset as f64),
-        );
-    }
-    base
+    throw_error_info(&error.info(None))
 }
 
 fn invalid_argument(message: &str) -> JsValue {
-    let js_error = Error::new(message);
-    let base: JsValue = js_error.into();
-    let _ = Reflect::set(
-        &base,
-        &JsValue::from_str("name"),
-        &JsValue::from_str("MathwrightError"),
-    );
-    let _ = Reflect::set(
-        &base,
-        &JsValue::from_str("kind"),
-        &JsValue::from_str("invalid_argument"),
-    );
-    let _ = Reflect::set(&base, &JsValue::from_str("code"), &JsValue::from_f64(1.0));
-    base
+    throw_error_info(&ErrorInfo::invalid_argument(message))
 }
 
 fn parse_format(format: &str) -> Result<mathwright_core::InputFormat, JsValue> {

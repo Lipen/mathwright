@@ -115,8 +115,8 @@ The full SwiftUI view example and Xcode resource steps are in the [Apple host gu
 
 ## Errors, limits, capabilities and threading
 
-`MathwrightError` carries `code`, `kind`, `stage`, optional `format` and `offset`, and the native message.
-Shared numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10 and frontend 11.
+`MathwrightError` carries `code`, `kind`, `diagnosticCode`, `stage`, optional `format`, `offset`, `path` and `detailsJson`, and the native message read from the structured C ABI error snapshot.
+Shared numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11, cancelled 12 and io 13.
 Empty byte inputs, empty font names, non-positive or non-finite `pxPerEm` values and invalid RGBA dimensions are rejected with `invalidArgument` before the native call.
 Native validation remains authoritative for syntax, formats, fonts and resource limits.
 

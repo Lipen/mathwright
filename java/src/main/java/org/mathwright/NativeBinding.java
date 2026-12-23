@@ -4,6 +4,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
 import java.lang.foreign.MemoryLayout;
+import java.lang.foreign.MemoryLayout.PathElement;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.StructLayout;
@@ -50,6 +51,31 @@ final class NativeBinding {
             ValueLayout.JAVA_LONG.withName("max_pixels"),
             ValueLayout.JAVA_LONG.withName("max_font_size_px"),
             ValueLayout.JAVA_LONG.withName("max_cache_entries"));
+    private static final StructLayout ERROR_INFO_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.JAVA_INT.withName("status"),
+            MemoryLayout.paddingLayout(4),
+            ValueLayout.ADDRESS.withName("code"),
+            ValueLayout.ADDRESS.withName("kind"),
+            ValueLayout.ADDRESS.withName("stage"),
+            ValueLayout.ADDRESS.withName("message"),
+            ValueLayout.ADDRESS.withName("format"),
+            ValueLayout.ADDRESS.withName("path"),
+            ValueLayout.ADDRESS.withName("details_json"),
+            ValueLayout.JAVA_LONG.withName("span_start"),
+            ValueLayout.JAVA_LONG.withName("span_end"));
+
+    /** Structured native error snapshot copied out of thread-local storage. */
+    record ErrorSnapshot(
+            int status,
+            String code,
+            String kind,
+            String stage,
+            String message,
+            String format,
+            String path,
+            String detailsJson,
+            Long offset) {}
 
     private final NativeLibraryLoader.ResolvedLibrary resolved;
     private final Arena arena;
@@ -58,6 +84,7 @@ final class NativeBinding {
     private final MethodHandle mwAbiVersion;
     private final MethodHandle mwVersionString;
     private final MethodHandle mwLastError;
+    private final MethodHandle mwLastErrorInfo;
     private final MethodHandle mwEngineCreate;
     private final MethodHandle mwEngineDestroy;
     private final MethodHandle mwEngineClearCache;
@@ -97,6 +124,8 @@ final class NativeBinding {
         this.mwAbiVersion = downcall(linker, lookup, "mw_abi_version", FunctionDescriptor.of(i32));
         this.mwVersionString = downcall(linker, lookup, "mw_version_string", FunctionDescriptor.of(address));
         this.mwLastError = downcall(linker, lookup, "mw_last_error", FunctionDescriptor.of(address));
+        this.mwLastErrorInfo = downcall(
+                linker, lookup, "mw_last_error_info", FunctionDescriptor.of(address));
         this.mwEngineCreate = downcall(
                 linker,
                 lookup,
@@ -293,6 +322,38 @@ final class NativeBinding {
 
     String lastError() {
         return readCString(callAddress(mwLastError));
+    }
+
+    ErrorSnapshot lastErrorInfo() {
+        MemorySegment pointer = callAddress(mwLastErrorInfo);
+        if (isNull(pointer)) {
+            return null;
+        }
+        MemorySegment info = pointer.reinterpret(ERROR_INFO_LAYOUT.byteSize());
+        int status = info.get(
+                ValueLayout.JAVA_INT,
+                ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("status")));
+        long spanStart = info.get(
+                ValueLayout.JAVA_LONG,
+                ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("span_start")));
+        Long offset = spanStart >= 0 ? Long.valueOf(spanStart) : null;
+        return new ErrorSnapshot(
+                status,
+                readOptionalErrorString(info, "code"),
+                readOptionalErrorString(info, "kind"),
+                readOptionalErrorString(info, "stage"),
+                readOptionalErrorString(info, "message"),
+                readOptionalErrorString(info, "format"),
+                readOptionalErrorString(info, "path"),
+                readOptionalErrorString(info, "details_json"),
+                offset);
+    }
+
+    private String readOptionalErrorString(MemorySegment info, String field) {
+        MemorySegment pointer = info.get(
+                ValueLayout.ADDRESS,
+                ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement(field)));
+        return isNull(pointer) ? null : readCString(pointer);
     }
 
     MemorySegment createEngine(int maxCacheEntries) {

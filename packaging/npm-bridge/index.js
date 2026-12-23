@@ -7,3 +7,4 @@ const core = require('@mathwright/core');
 exports.MathwrightEngine = core.MathwrightEngine;
 exports.version = core.version;
 exports.abiVersion = core.abiVersion;
+exports.parseMathwrightError = core.parseMathwrightError;

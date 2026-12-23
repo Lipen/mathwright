@@ -39,7 +39,7 @@ The input is read as bytes, so non-UTF-8 input fails with a structured diagnosti
 The file is read as TeX on the host boundary, compiled with `Engine::compile_preamble`, and installed with `Engine::set_preamble`; the core never reads files.
 The preamble supports `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*`.
 Macro expansion is bounded by the active input limits and maps diagnostics back to the original formula spans.
-Invalid preamble definitions, unsupported TeX programming and missing files exit with code 2.
+Invalid preamble definitions and unsupported TeX programming exit with code 1 and structured engine diagnostics, while a missing or unreadable file exits with code 2 as an `io` host error.
 
 ## Limit flags
 
@@ -281,9 +281,11 @@ Error cases live in `<dir>/errors` and are expected to fail layout.
 
 ## Error output
 
-With `--json`, parse, layout, rendering, limit and serialization failures keep stdout as one `agent-response/1` envelope with `ok: false` and structured diagnostics.
+With `--json`, every failure including argument parsing, usage, file I/O, parse, layout, rendering, limit and serialization errors keeps stdout as one `agent-response/1` envelope with `ok: false` and structured diagnostics, while stderr stays free of JSON error payloads.
 Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
-Without `--json`, new agent commands print structured diagnostic JSON to stderr while `render --inspect` keeps its legacy error JSON.
+Host usage errors use `invalid_argument` with stage `host`, and file I/O errors use `io` with stage `host`.
+Preamble diagnostics set `details.source = "preamble"` and include `details.path` for file preambles.
+Without `--json`, all commands print structured diagnostic JSON to stderr.
 
 Resource-limit diagnostics include `limit_name`, `limit` and `actual`.
 Missing-glyph diagnostics include `font`, `glyph`, `context` and `required_capability`.
@@ -293,5 +295,5 @@ Missing-glyph diagnostics include `font`, `glyph`, `context` and `required_capab
 | Code | Meaning |
 |---|---|
 | 0 | Success with `ok: true` in JSON mode |
-| 1 | Formula error, failed validation or verification mismatch |
-| 2 | CLI usage, environment, font path or file I/O error |
+| 1 | Engine error, preamble compile error, failed validation or verification mismatch |
+| 2 | CLI usage, environment, font path or file I/O host error |

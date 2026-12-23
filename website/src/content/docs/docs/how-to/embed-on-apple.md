@@ -185,11 +185,11 @@ The test suite renders `\textcolor{red}{x}` and checks that red pixels stay red,
 
 ## Errors, limits and capabilities
 
-Native failures map to `MathwrightError` values with `code`, `kind`, optional `stage`, `format` and `offset`, and the native message.
-The numeric `ErrorCode` values match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10 and frontend 11.
+Native failures map to `MathwrightError` values read from the structured native error snapshot: `code`, `kind`, `diagnosticCode`, `stage`, optional `format`, `offset`, `path`, `detailsJson`, and the native message.
+The numeric `ErrorCode` values match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11, cancelled 12 and io 13.
 Empty byte inputs, empty font names, non-positive or non-finite `pxPerEm` values and invalid RGBA dimensions are rejected with `invalidArgument` before the native call.
 Native validation remains authoritative for syntax, input formats, font tables and resource limits.
-Parse errors preserve a byte offset when the native message carries a line and column and the input bytes are available.
+Offsets and stages come from the native snapshot, not from parsing the message text.
 
 ```swift
 let active = try engine.limits()

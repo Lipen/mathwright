@@ -88,25 +88,26 @@ final class MathwrightTests: XCTestCase {
     }
 
     func testErrorCodesMatchSharedContract() {
-        let expected: [(ErrorCode, Int32, String, String?)] = [
-            (.ok, 0, "ok", "host"),
-            (.invalidArgument, 1, "invalid_argument", "host"),
-            (.parse, 2, "parse", "input"),
-            (.unsupported, 3, "unsupported", "input"),
-            (.missingGlyph, 4, "missing_glyph", "font"),
-            (.font, 5, "font", "font"),
-            (.resourceLimit, 6, "resource_limit", nil),
-            (.scene, 7, "scene", "scene"),
-            (.render, 8, "render", "render"),
-            (.internalError, 9, "internal", "host"),
-            (.ir, 10, "ir", "ir"),
-            (.frontend, 11, "frontend", "input"),
+        let expected: [(ErrorCode, Int32, String)] = [
+            (.ok, 0, "ok"),
+            (.invalidArgument, 1, "invalid_argument"),
+            (.parse, 2, "parse"),
+            (.unsupported, 3, "unsupported"),
+            (.missingGlyph, 4, "missing_glyph"),
+            (.font, 5, "font"),
+            (.resourceLimit, 6, "resource_limit"),
+            (.scene, 7, "scene"),
+            (.render, 8, "render"),
+            (.internalError, 9, "internal"),
+            (.ir, 10, "ir"),
+            (.frontend, 11, "frontend"),
+            (.cancelled, 12, "cancelled"),
+            (.io, 13, "io"),
         ]
-        for (code, raw, kind, stage) in expected {
+        for (code, raw, kind) in expected {
             XCTAssertEqual(code.rawValue, raw)
             XCTAssertEqual(code.code, raw)
             XCTAssertEqual(code.kind, kind)
-            XCTAssertEqual(code.stage, stage)
         }
         XCTAssertEqual(ErrorCode.allCases.count, expected.count)
         XCTAssertEqual(ErrorCode(statusCode: 99), .internalError)
@@ -320,6 +321,7 @@ final class MathwrightTests: XCTestCase {
         let parseError = expectFailure { _ = try engine.layout("\\frac{a") }
         XCTAssertEqual(parseError.code, .parse)
         XCTAssertEqual(parseError.kind, "parse")
+        XCTAssertEqual(parseError.diagnosticCode, "parse")
         XCTAssertEqual(parseError.stage, "input")
         XCTAssertEqual(parseError.format, "tex")
         XCTAssertNotNil(parseError.offset)

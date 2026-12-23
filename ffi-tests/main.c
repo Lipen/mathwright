@@ -175,13 +175,46 @@ int main(int argc, char **argv) {
     status = mw_engine_layout(engine, "\\unknowncommand{x}", NULL, &bad_scene);
     CHECK(status == MW_ERR_UNSUPPORTED, "unknown command status");
     CHECK(strstr(mw_last_error(), "unsupported command") != NULL, "last error prefix");
+    const mw_error_info_t *error_info = mw_last_error_info();
+    CHECK(error_info != NULL, "last error info");
+    CHECK(error_info->status == MW_ERR_UNSUPPORTED, "unsupported info status");
+    CHECK(error_info->kind != NULL && strcmp(error_info->kind, "unsupported") == 0, "unsupported kind");
+    CHECK(error_info->code != NULL && strcmp(error_info->code, "unsupported") == 0, "unsupported code");
+    CHECK(error_info->stage != NULL && strcmp(error_info->stage, "input") == 0, "unsupported stage");
+    CHECK(error_info->format != NULL && strcmp(error_info->format, "tex") == 0, "unsupported format");
+    CHECK(error_info->span_start >= 0 && error_info->span_end >= error_info->span_start, "unsupported span");
+    CHECK(error_info->details_json != NULL && strstr(error_info->details_json, "unknowncommand") != NULL,
+          "unsupported details");
     status = mw_engine_layout(engine, "\\frac{a", NULL, &bad_scene);
     CHECK(status == MW_ERR_PARSE, "parse error status");
     CHECK(strstr(mw_last_error(), "parse error") != NULL, "parse error message");
+    error_info = mw_last_error_info();
+    CHECK(error_info != NULL && error_info->status == MW_ERR_PARSE, "parse info status");
+    CHECK(error_info->kind != NULL && strcmp(error_info->kind, "parse") == 0, "parse kind");
+    CHECK(error_info->stage != NULL && strcmp(error_info->stage, "input") == 0, "parse stage");
+    CHECK(error_info->format != NULL && strcmp(error_info->format, "tex") == 0, "parse format");
+    CHECK(error_info->span_start >= 0, "parse span");
     status = mw_engine_layout(engine, NULL, NULL, &bad_scene);
     CHECK(status == MW_ERR_INVALID_ARGUMENT, "null argument status");
+    error_info = mw_last_error_info();
+    CHECK(error_info != NULL && error_info->kind != NULL && strcmp(error_info->kind, "invalid_argument") == 0,
+          "invalid argument kind");
+    CHECK(error_info->stage != NULL && strcmp(error_info->stage, "host") == 0, "invalid argument stage");
     status = mw_engine_layout(engine, "x", NULL, NULL);
     CHECK(status == MW_ERR_INVALID_ARGUMENT, "null out status");
+
+    uint8_t *frontend_json = NULL;
+    size_t frontend_len = 0;
+    status = mw_engine_parse_json(engine, "ast-json", (const uint8_t *)"{}", 2,
+                                  &frontend_json, &frontend_len);
+    CHECK(status == MW_ERR_FRONTEND, "frontend status");
+    error_info = mw_last_error_info();
+    CHECK(error_info != NULL && error_info->status == MW_ERR_FRONTEND, "frontend info status");
+    CHECK(error_info->kind != NULL && strcmp(error_info->kind, "frontend") == 0, "frontend kind");
+    CHECK(error_info->code != NULL && strcmp(error_info->code, "ast_json_schema") == 0, "frontend code");
+    CHECK(error_info->format != NULL && strcmp(error_info->format, "ast-json") == 0, "frontend format");
+    CHECK(error_info->path != NULL && strcmp(error_info->path, "/input_schema") == 0, "frontend path");
+    CHECK(error_info->span_start == -1 && error_info->span_end == -1, "frontend absent span");
 
     mw_engine_options_t bad_options = {0};
     bad_options.struct_size = sizeof(bad_options);

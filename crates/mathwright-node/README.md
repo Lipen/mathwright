@@ -47,6 +47,7 @@ The adapter exposes layout, SVG, MathML, PDF, RGBA, Canvas commands, parsing, in
 `index.d.ts` declares typed options and result interfaces for capabilities, diagnostics, Math IR, measurements, validation and draw commands.
 Render options accept `display`, `format` and a CSS hex `color`; `parse`, `inspect`, `measure` and `validate` default to auto-detection while rendering defaults to TeX.
 `engine.setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
-Errors use the same numeric codes as every other Mathwright host and carry `MW:<code>:<message>`.
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties.
+The package exports `parseMathwrightError(error)` to read those fields and normalize legacy `MW:` messages.
 
 See [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/) for the capability matrix and conformance rules.

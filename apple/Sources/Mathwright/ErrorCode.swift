@@ -26,6 +26,10 @@ public enum ErrorCode: Int32, Equatable, Sendable, CaseIterable {
     case ir = 10
     /// Input frontend format or schema error.
     case frontend = 11
+    /// Background operation cancelled by the host.
+    case cancelled = 12
+    /// Host filesystem or environment error.
+    case io = 13
 
     /// Numeric C ABI status code.
     public var code: Int32 { rawValue }
@@ -45,19 +49,8 @@ public enum ErrorCode: Int32, Equatable, Sendable, CaseIterable {
         case .internalError: return "internal"
         case .ir: return "ir"
         case .frontend: return "frontend"
-        }
-    }
-
-    /// Processing stage derived from the status code when known.
-    public var stage: String? {
-        switch self {
-        case .ok, .invalidArgument, .internalError: return "host"
-        case .parse, .unsupported, .frontend: return "input"
-        case .missingGlyph, .font: return "font"
-        case .resourceLimit: return nil
-        case .scene: return "scene"
-        case .render: return "render"
-        case .ir: return "ir"
+        case .cancelled: return "cancelled"
+        case .io: return "io"
         }
     }
 

@@ -23,5 +23,6 @@ The package contains the generated wasm-bindgen module, `.wasm` binary, typed Ty
 Result methods return typed objects for capabilities, parsing, inspection, measurements, validation and draw commands.
 Render options accept `display`, `format` and a CSS hex `color`, and `clearCache()` resets layout cache entries.
 `setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional source fields.
 It has no native binaries and no platform dependencies.
 See [render on the web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) for browser setup and size gates.

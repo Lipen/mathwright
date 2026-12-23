@@ -204,15 +204,16 @@ fun main() {
 ```
 
 Kotlin does not require checked exception declarations for `MathwrightException`.
-Catch it explicitly when you need to inspect `code()`, `kind()`, `offset()` or `stage()`.
+Catch it explicitly when you need to inspect `code()`, `kind()`, `diagnosticCode()`, `offset()`, `stage()`, `format()`, `path()` or `detailsJson()`.
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`. `registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font. `registerFont(name, Path)` reads font files directly. `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`, while `InputFormat.AUTO` selects auto-detection. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`. `setPreamble(String)` compiles and atomically replaces the active TeX preamble on one engine, while an empty string clears it and an invalid preamble keeps the previous state and throws `MathwrightException` with `ErrorCode.FRONTEND`.
 A Scene keeps the native library loaded until the Scene is closed, even if the engine was closed first.
 
 ## Errors, limits and capabilities
 
-Native failures become checked `MathwrightException` instances with the C ABI numeric status, stable `ErrorCode`, `kind`, nullable `offset`, `stage`, `format` and the native message.
-The numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10 and frontend 11. `null` Java arguments are rejected before the native call, while malformed input formats, invalid layout options and rendering options are validated by the native layer and reported with the shared codes.
+Native failures become checked `MathwrightException` instances read from the structured native error snapshot: numeric C ABI status, `ErrorCode`, `kind`, `diagnosticCode`, nullable `offset`, non-null `stage`, optional `format`, `path`, `detailsJson` and the native message.
+The numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11, cancelled 12 and io 13. `null` Java arguments are rejected before the native call, while malformed input formats, invalid layout options and rendering options are validated by the native layer and reported with the shared codes.
+Offsets and stages come from the native snapshot, not from parsing the message text.
 
 ```java
 Limits active = engine.limits(); // native-backed snapshot of all 16 fields

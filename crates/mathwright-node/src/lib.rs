@@ -9,8 +9,8 @@
 use std::sync::{Arc, Mutex};
 
 use mathwright_core::{
-    Engine, InputFormat, LayoutOptions as CoreLayoutOptions, Limits, MathwrightError,
-    parse_input_format,
+    Engine, ErrorInfo, ErrorKind, InputFormat, LayoutOptions as CoreLayoutOptions, Limits,
+    MathwrightError, parse_input_format,
 };
 use mathwright_raster::{RasterBackend, RasterOptions};
 use mathwright_render::{RenderOptions, scene_to_commands};
@@ -21,48 +21,73 @@ use napi_derive::napi;
 
 const MW_ABI_VERSION: u32 = 1;
 
-fn error_code(error: &MathwrightError) -> (u32, Option<usize>) {
-    match error {
-        MathwrightError::Parse { offset, .. } => (2, Some(*offset)),
-        MathwrightError::Unsupported { offset, .. } => (3, Some(*offset)),
-        MathwrightError::MissingGlyph { .. } => (4, None),
-        MathwrightError::Font { .. } => (5, None),
-        MathwrightError::ResourceLimit { .. } => (6, None),
-        MathwrightError::Frontend { offset, .. } => (11, *offset),
-        MathwrightError::Ir { .. } => (10, None),
-        MathwrightError::Scene { .. } => (7, None),
-        MathwrightError::Render { .. } => (8, None),
-        MathwrightError::Internal { .. } => (9, None),
+fn error_from_info(env: Env, info: ErrorInfo) -> Error {
+    let message = info.message.clone();
+    let build = || -> Result<Object<'_>> {
+        let mut object = env.create_error(Error::new(Status::GenericFailure, message.clone()))?;
+        object.set_named_property("name", "MathwrightError")?;
+        object.set_named_property("status", info.status_code())?;
+        object.set_named_property("kind", info.kind.as_str())?;
+        object.set_named_property("code", info.code.clone())?;
+        object.set_named_property("stage", info.stage.as_str())?;
+        if let Some(span) = info.span {
+            object.set_named_property("offset", span.start as u32)?;
+            let mut span_object = Object::new(&env)?;
+            span_object.set_named_property("start", span.start as u32)?;
+            span_object.set_named_property("end", span.end as u32)?;
+            object.set_named_property("span", span_object)?;
+        }
+        if let Some(format) = &info.format {
+            object.set_named_property("format", format.clone())?;
+        }
+        if let Some(path) = &info.path {
+            object.set_named_property("path", path.clone())?;
+        }
+        if let Some(details) = &info.details {
+            object.set_named_property("details", details.clone())?;
+        }
+        Ok(object)
+    };
+    match build().and_then(|object| object.into_unknown(&env)) {
+        Ok(unknown) => Error::from_unknown_without_coercion(unknown),
+        Err(_) => Error::new(Status::GenericFailure, message),
     }
 }
 
-fn napi_error(error: &MathwrightError) -> Error {
-    let (code, offset) = error_code(error);
-    let message = match offset {
-        Some(offset) => format!("MW:{code}@{offset}:{}", error.message()),
-        None => format!("MW:{code}:{}", error.message()),
-    };
-    Error::new(Status::GenericFailure, message)
+fn napi_error(env: Env, error: &MathwrightError) -> Error {
+    error_from_info(env, error.info(None))
 }
 
-fn invalid_argument(message: &str) -> Error {
-    Error::new(Status::InvalidArg, format!("MW:1:{message}"))
+fn invalid_argument(env: Env, message: &str) -> Error {
+    error_from_info(env, ErrorInfo::invalid_argument(message))
 }
 
-fn lock_engine(engine: &Mutex<Engine>) -> Result<std::sync::MutexGuard<'_, Engine>> {
+fn internal_error(env: Env, message: impl Into<String>) -> Error {
+    error_from_info(
+        env,
+        ErrorInfo::new(
+            ErrorKind::Internal,
+            mathwright_core::DiagnosticStage::Host,
+            message,
+        ),
+    )
+}
+
+fn lock_engine(env: Env, engine: &Mutex<Engine>) -> Result<std::sync::MutexGuard<'_, Engine>> {
     engine
         .lock()
-        .map_err(|_| Error::new(Status::GenericFailure, "MW:9:engine lock poisoned"))
+        .map_err(|_| internal_error(env, "engine lock poisoned"))
 }
 
-fn parse_format(format: Option<String>) -> Result<InputFormat> {
+fn parse_format(env: Env, format: Option<String>) -> Result<InputFormat> {
     match format {
         None => Ok(InputFormat::Auto),
-        Some(text) => parse_input_format(&text).map_err(|message| invalid_argument(&message)),
+        Some(text) => parse_input_format(&text).map_err(|message| invalid_argument(env, &message)),
     }
 }
 
 fn request_options(
+    env: Env,
     opts: Option<LayoutOptions>,
     default_format: InputFormat,
 ) -> Result<RequestOptions> {
@@ -71,13 +96,15 @@ fn request_options(
         None => (false, None, None),
     };
     let format = match format {
-        Some(text) => parse_input_format(&text).map_err(|message| invalid_argument(&message))?,
+        Some(text) => {
+            parse_input_format(&text).map_err(|message| invalid_argument(env, &message))?
+        }
         None => default_format,
     };
     let default_color = match color {
         Some(text) => Some(
             Color::parse_hex(&text)
-                .ok_or_else(|| invalid_argument(&format!("invalid color {text:?}")))?,
+                .ok_or_else(|| invalid_argument(env, &format!("invalid color {text:?}")))?,
         ),
         None => None,
     };
@@ -88,9 +115,9 @@ fn request_options(
     })
 }
 
-fn render_options(px_per_em: f64, default_color: Option<Color>) -> Result<RenderOptions> {
+fn render_options(env: Env, px_per_em: f64, default_color: Option<Color>) -> Result<RenderOptions> {
     if !(px_per_em.is_finite() && px_per_em > 0.0) {
-        return Err(invalid_argument("pxPerEm must be finite and positive"));
+        return Err(invalid_argument(env, "pxPerEm must be finite and positive"));
     }
     Ok(RenderOptions {
         px_per_em,
@@ -99,9 +126,8 @@ fn render_options(px_per_em: f64, default_color: Option<Color>) -> Result<Render
     })
 }
 
-fn to_json_value<T: serde::Serialize>(value: &T) -> Result<serde_json::Value> {
-    serde_json::to_value(value)
-        .map_err(|error| Error::new(Status::GenericFailure, format!("MW:9:{error}")))
+fn to_json_value<T: serde::Serialize>(env: Env, value: &T) -> Result<serde_json::Value> {
+    serde_json::to_value(value).map_err(|error| internal_error(env, error.to_string()))
 }
 
 struct RequestOptions {
@@ -175,54 +201,54 @@ impl MathwrightEngine {
 
     /// Registers an OpenType math font from a Buffer or Uint8Array.
     #[napi]
-    pub fn register_font(&mut self, name: String, data: Uint8Array) -> Result<u32> {
+    pub fn register_font(&mut self, env: Env, name: String, data: Uint8Array) -> Result<u32> {
         let bytes: Arc<[u8]> = Arc::from(&data[..]);
-        let mut engine = lock_engine(&self.engine)?;
+        let mut engine = lock_engine(env, &self.engine)?;
         let id = engine
             .register_math_font(&name, bytes)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         if engine.fonts().default_math_id().is_none() {
             engine
                 .set_default_math_font(id)
-                .map_err(|error| napi_error(&error))?;
+                .map_err(|error| napi_error(env, &error))?;
         }
         Ok(id)
     }
 
     /// Registers a text font used by `\text{}` shaping.
     #[napi]
-    pub fn register_text_font(&mut self, name: String, data: Uint8Array) -> Result<u32> {
+    pub fn register_text_font(&mut self, env: Env, name: String, data: Uint8Array) -> Result<u32> {
         let bytes: Arc<[u8]> = Arc::from(&data[..]);
-        let mut engine = lock_engine(&self.engine)?;
+        let mut engine = lock_engine(env, &self.engine)?;
         engine
             .register_text_font(&name, bytes)
-            .map_err(|error| napi_error(&error))
+            .map_err(|error| napi_error(env, &error))
     }
 
     /// Selects the default math font by id.
     #[napi]
-    pub fn set_default_math_font(&mut self, id: u32) -> Result<()> {
-        let mut engine = lock_engine(&self.engine)?;
+    pub fn set_default_math_font(&mut self, env: Env, id: u32) -> Result<()> {
+        let mut engine = lock_engine(env, &self.engine)?;
         engine
             .set_default_math_font(id)
-            .map_err(|error| napi_error(&error))
+            .map_err(|error| napi_error(env, &error))
     }
 
     /// Sets or clears the active TeX preamble.
     #[napi]
-    pub fn set_preamble(&mut self, preamble: String) -> Result<()> {
-        let mut engine = lock_engine(&self.engine)?;
+    pub fn set_preamble(&mut self, env: Env, preamble: String) -> Result<()> {
+        let mut engine = lock_engine(env, &self.engine)?;
         let compiled = engine
             .compile_preamble(&preamble)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         engine.set_preamble(compiled);
         Ok(())
     }
 
     /// Returns machine-readable host capabilities.
     #[napi]
-    pub fn capabilities(&self) -> Result<serde_json::Value> {
-        let engine = lock_engine(&self.engine)?;
+    pub fn capabilities(&self, env: Env) -> Result<serde_json::Value> {
+        let engine = lock_engine(env, &self.engine)?;
         let mut capabilities = engine
             .host_capabilities("node-napi")
             .with_output("svg")
@@ -239,23 +265,24 @@ impl MathwrightEngine {
                 "Node addon shares one Mutex<Engine>; independent engines may run in worker threads"
                     .to_string(),
         };
-        to_json_value(&capabilities)
+        to_json_value(env, &capabilities)
     }
 
     /// Parses input in any format and returns the parsed JSON envelope.
     #[napi]
     pub fn parse(
         &self,
+        env: Env,
         input: String,
         format: Option<String>,
         opts: Option<LayoutOptions>,
     ) -> Result<serde_json::Value> {
-        let request = request_options(opts, InputFormat::Auto)?;
+        let request = request_options(env, opts, InputFormat::Auto)?;
         let format = match format {
-            Some(_) => parse_format(format)?,
+            Some(_) => parse_format(env, format)?,
             None => request.format,
         };
-        let engine = lock_engine(&self.engine)?;
+        let engine = lock_engine(env, &self.engine)?;
         let parsed = engine
             .parse_input_text(
                 &input,
@@ -264,67 +291,79 @@ impl MathwrightEngine {
                     display: request.layout.display,
                 },
             )
-            .map_err(|error| napi_error(&error))?;
-        to_json_value(&parsed)
+            .map_err(|error| napi_error(env, &error))?;
+        to_json_value(env, &parsed)
     }
 
     /// Inspects input in any format without rendering.
     #[napi]
     pub fn inspect(
         &self,
+        env: Env,
         input: String,
         format: Option<String>,
         opts: Option<LayoutOptions>,
     ) -> Result<serde_json::Value> {
-        let request = request_options(opts, InputFormat::Auto)?;
+        let request = request_options(env, opts, InputFormat::Auto)?;
         let format = match format {
-            Some(_) => parse_format(format)?,
+            Some(_) => parse_format(env, format)?,
             None => request.format,
         };
-        let engine = lock_engine(&self.engine)?;
+        let engine = lock_engine(env, &self.engine)?;
         let inspection = engine
             .inspect_with_format(&input, format, request.layout)
-            .map_err(|error| napi_error(&error))?;
-        to_json_value(&inspection)
+            .map_err(|error| napi_error(env, &error))?;
+        to_json_value(env, &inspection)
     }
 
     /// Measures input in any format without rendering.
     #[napi]
     pub fn measure(
         &self,
+        env: Env,
         input: String,
         format: Option<String>,
         opts: Option<LayoutOptions>,
     ) -> Result<serde_json::Value> {
-        let request = request_options(opts, InputFormat::Auto)?;
+        let request = request_options(env, opts, InputFormat::Auto)?;
         let format = match format {
-            Some(_) => parse_format(format)?,
+            Some(_) => parse_format(env, format)?,
             None => request.format,
         };
-        let engine = lock_engine(&self.engine)?;
+        let engine = lock_engine(env, &self.engine)?;
         let measurements = engine
             .measure_with_format(&input, format, request.layout)
-            .map_err(|error| napi_error(&error))?;
-        to_json_value(&measurements)
+            .map_err(|error| napi_error(env, &error))?;
+        to_json_value(env, &measurements)
     }
 
     /// Validates input in any format and returns a structured report.
     #[napi]
-    pub fn validate(&self, input: String, format: Option<String>) -> Result<serde_json::Value> {
-        let format = parse_format(format)?;
-        let engine = lock_engine(&self.engine)?;
+    pub fn validate(
+        &self,
+        env: Env,
+        input: String,
+        format: Option<String>,
+    ) -> Result<serde_json::Value> {
+        let format = parse_format(env, format)?;
+        let engine = lock_engine(env, &self.engine)?;
         let report = engine.validate_input(input.as_bytes(), format);
-        to_json_value(&report)
+        to_json_value(env, &report)
     }
 
     /// Lays out any input format and returns Scene metrics in em.
     #[napi]
-    pub fn layout(&self, input: String, opts: Option<LayoutOptions>) -> Result<SceneInfo> {
-        let request = request_options(opts, InputFormat::Tex)?;
-        let engine = lock_engine(&self.engine)?;
+    pub fn layout(
+        &self,
+        env: Env,
+        input: String,
+        opts: Option<LayoutOptions>,
+    ) -> Result<SceneInfo> {
+        let request = request_options(env, opts, InputFormat::Tex)?;
+        let engine = lock_engine(env, &self.engine)?;
         let output = engine
             .layout_with_format(&input, request.format, request.layout)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         Ok(SceneInfo {
             width: output.scene.width,
             ascent: output.scene.ascent,
@@ -336,49 +375,56 @@ impl MathwrightEngine {
     #[napi]
     pub fn scene_to_commands(
         &self,
+        env: Env,
         input: String,
         opts: Option<LayoutOptions>,
         px_per_em: f64,
     ) -> Result<serde_json::Value> {
-        let request = request_options(opts, InputFormat::Tex)?;
-        let render_opts = render_options(px_per_em, request.default_color)?;
-        let engine = lock_engine(&self.engine)?;
+        let request = request_options(env, opts, InputFormat::Tex)?;
+        let render_opts = render_options(env, px_per_em, request.default_color)?;
+        let engine = lock_engine(env, &self.engine)?;
         let output = engine
             .layout_with_format(&input, request.format, request.layout)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         let commands = scene_to_commands(&output.scene, engine.fonts(), &render_opts)
-            .map_err(|error| napi_error(&error))?;
-        to_json_value(&commands)
+            .map_err(|error| napi_error(env, &error))?;
+        to_json_value(env, &commands)
     }
 
     /// Lays out any input format and renders a self-contained SVG string.
     #[napi]
     pub fn render_svg(
         &self,
+        env: Env,
         input: String,
         opts: Option<LayoutOptions>,
         px_per_em: f64,
     ) -> Result<String> {
-        let request = request_options(opts, InputFormat::Tex)?;
-        let render_opts = render_options(px_per_em, request.default_color)?;
-        let engine = lock_engine(&self.engine)?;
+        let request = request_options(env, opts, InputFormat::Tex)?;
+        let render_opts = render_options(env, px_per_em, request.default_color)?;
+        let engine = lock_engine(env, &self.engine)?;
         let output = engine
             .layout_with_format(&input, request.format, request.layout)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         mathwright_render::render_scene(
             &output.scene,
             engine.fonts(),
             SvgBackend::new(SvgOptions::default()),
             &render_opts,
         )
-        .map_err(|error| napi_error(&error))
+        .map_err(|error| napi_error(env, &error))
     }
 
     /// Parses any input format and returns a MathML Core element for accessibility.
     #[napi(js_name = "renderMathMl")]
-    pub fn render_mathml(&self, input: String, opts: Option<LayoutOptions>) -> Result<String> {
-        let request = request_options(opts, InputFormat::Tex)?;
-        let engine = lock_engine(&self.engine)?;
+    pub fn render_mathml(
+        &self,
+        env: Env,
+        input: String,
+        opts: Option<LayoutOptions>,
+    ) -> Result<String> {
+        let request = request_options(env, opts, InputFormat::Tex)?;
+        let engine = lock_engine(env, &self.engine)?;
         let parsed = engine
             .parse_input_text(
                 &input,
@@ -387,7 +433,7 @@ impl MathwrightEngine {
                     display: request.layout.display,
                 },
             )
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         Ok(mathwright_core::to_math_ml_document_with_display(
             &parsed.document,
             request.layout.display,
@@ -398,23 +444,24 @@ impl MathwrightEngine {
     #[napi]
     pub fn render_rgba(
         &self,
+        env: Env,
         input: String,
         opts: Option<LayoutOptions>,
         px_per_em: f64,
     ) -> Result<RgbaResult> {
-        let request = request_options(opts, InputFormat::Tex)?;
-        let render_opts = render_options(px_per_em, request.default_color)?;
-        let engine = lock_engine(&self.engine)?;
+        let request = request_options(env, opts, InputFormat::Tex)?;
+        let render_opts = render_options(env, px_per_em, request.default_color)?;
+        let engine = lock_engine(env, &self.engine)?;
         let output = engine
             .layout_with_format(&input, request.format, request.layout)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         let image = mathwright_render::render_scene(
             &output.scene,
             engine.fonts(),
             RasterBackend::new(RasterOptions::default()),
             &render_opts,
         )
-        .map_err(|error| napi_error(&error))?;
+        .map_err(|error| napi_error(env, &error))?;
         Ok(RgbaResult {
             width: image.width,
             height: image.height,
@@ -426,25 +473,26 @@ impl MathwrightEngine {
     #[napi]
     pub fn render_pdf(
         &self,
+        env: Env,
         input: String,
         opts: Option<LayoutOptions>,
         pt_per_em: f64,
     ) -> Result<Buffer> {
         if !(pt_per_em.is_finite() && pt_per_em > 0.0) {
-            return Err(invalid_argument("ptPerEm must be finite and positive"));
+            return Err(invalid_argument(env, "ptPerEm must be finite and positive"));
         }
-        let request = request_options(opts, InputFormat::Tex)?;
-        let engine = lock_engine(&self.engine)?;
+        let request = request_options(env, opts, InputFormat::Tex)?;
+        let engine = lock_engine(env, &self.engine)?;
         let output = engine
             .layout_with_format(&input, request.format, request.layout)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         let pdf_options = mathwright_pdf::PdfOptions {
             pt_per_em,
             default_color: request.default_color.unwrap_or(Color::BLACK),
             ..mathwright_pdf::PdfOptions::default()
         };
         let bytes = mathwright_pdf::render_pdf(&output.scene, engine.fonts(), &pdf_options)
-            .map_err(|error| napi_error(&error))?;
+            .map_err(|error| napi_error(env, &error))?;
         Ok(bytes.into())
     }
 

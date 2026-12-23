@@ -35,6 +35,8 @@ public final class SmokeTests {
             if (code != null) {
                 equal(error.code(), code, message + " code");
             }
+            check(error.stage() != null && !error.stage().isEmpty(), message + " stage");
+            check(error.diagnosticCode() != null && !error.diagnosticCode().isEmpty(), message + " diagnosticCode");
             return error;
         }
         throw new AssertionError(message + ": expected MathwrightException");
@@ -272,10 +274,14 @@ public final class SmokeTests {
                             ErrorCode.UNSUPPORTED,
                             () -> engine.layout("\\unknowncommand{x}", LayoutOptions.DEFAULT),
                             "unsupported command");
-                    expectMathwright(
+                    MathwrightException parseError = expectMathwright(
                             ErrorCode.PARSE,
                             () -> engine.layout("\\frac{a", LayoutOptions.DEFAULT),
                             "parse error");
+                    equal(parseError.stage(), "input", "parse stage");
+                    equal(parseError.format(), "tex", "parse format");
+                    equal(parseError.diagnosticCode(), "parse", "parse diagnostic code");
+                    check(parseError.offset() != null, "parse offset");
                     MathwrightException invalidUtf8 = expectMathwright(
                             null,
                             () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}, InputFormat.TEX),

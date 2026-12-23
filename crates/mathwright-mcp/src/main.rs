@@ -303,10 +303,39 @@ fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnve
     }
 }
 
-fn invalid_envelope(message: impl Into<String>) -> ResponseEnvelope<Value> {
+struct HostError {
+    code: &'static str,
+    message: String,
+}
+
+impl HostError {
+    fn invalid(message: impl Into<String>) -> Self {
+        Self {
+            code: "invalid_argument",
+            message: message.into(),
+        }
+    }
+
+    fn io(message: impl Into<String>) -> Self {
+        Self {
+            code: "io",
+            message: message.into(),
+        }
+    }
+}
+
+impl From<String> for HostError {
+    fn from(message: String) -> Self {
+        HostError::invalid(message)
+    }
+}
+
+type HostResult<T> = Result<T, HostError>;
+
+fn host_envelope(code: &str, message: impl Into<String>) -> ResponseEnvelope<Value> {
     ResponseEnvelope::failure(
         vec![Diagnostic {
-            code: "invalid_argument".to_string(),
+            code: code.to_string(),
             stage: DiagnosticStage::Host,
             severity: DiagnosticSeverity::Error,
             message: message.into(),
@@ -318,8 +347,37 @@ fn invalid_envelope(message: impl Into<String>) -> ResponseEnvelope<Value> {
     )
 }
 
+fn host_error_envelope(error: HostError) -> ResponseEnvelope<Value> {
+    host_envelope(error.code, error.message)
+}
+
+fn invalid_envelope(message: impl Into<String>) -> ResponseEnvelope<Value> {
+    host_envelope("invalid_argument", message)
+}
+
 fn error_envelope(error: &MathwrightError, format: Option<&str>) -> ResponseEnvelope<Value> {
     ResponseEnvelope::failure(error_diagnostics(error, format), Vec::new())
+}
+
+fn preamble_error_envelope(error: &MathwrightError, file: Option<&str>) -> ResponseEnvelope<Value> {
+    let mut diagnostics = error_diagnostics(error, Some(InputFormat::Tex.as_str()));
+    if let Some(diagnostic) = diagnostics.first_mut() {
+        let mut details = match diagnostic.details.take() {
+            Some(Value::Object(map)) => map,
+            Some(other) => {
+                let mut map = Map::new();
+                map.insert("value".to_string(), other);
+                map
+            }
+            None => Map::new(),
+        };
+        details.insert("source".to_string(), Value::String("preamble".to_string()));
+        if let Some(file) = file {
+            details.insert("path".to_string(), Value::String(file.to_string()));
+        }
+        diagnostic.details = Some(Value::Object(details));
+    }
+    ResponseEnvelope::failure(diagnostics, Vec::new())
 }
 
 fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, String> {
@@ -417,70 +475,115 @@ fn apply_limits(args: &Map<String, Value>, limits: &mut Limits) -> Result<(), St
     Ok(())
 }
 
-fn allowed_path(root: &Path, raw: &str, for_write: bool) -> Result<PathBuf, String> {
+fn normalize_lexical(path: &Path) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::ParentDir => {
+                if !normalized.pop() {
+                    normalized.push("..");
+                }
+            }
+            std::path::Component::CurDir => {}
+            other => normalized.push(other.as_os_str()),
+        }
+    }
+    normalized
+}
+
+fn allowed_path(root: &Path, raw: &str, for_write: bool) -> HostResult<PathBuf> {
     let candidate = Path::new(raw);
     let joined = if candidate.is_absolute() {
         candidate.to_path_buf()
     } else {
         root.join(candidate)
     };
-    if joined.exists() {
-        let resolved = joined
-            .canonicalize()
-            .map_err(|error| format!("cannot resolve path {}: {error}", joined.display()))?;
-        if resolved.starts_with(root) {
-            return Ok(resolved);
-        }
-        return Err(format!(
+    let lexical = normalize_lexical(&joined);
+    if !lexical.starts_with(root) {
+        return Err(HostError::invalid(format!(
             "path {} is outside the allowed root {}",
             joined.display(),
             root.display()
-        ));
+        )));
+    }
+    if joined.exists() {
+        let resolved = joined.canonicalize().map_err(|error| {
+            HostError::io(format!("cannot resolve path {}: {error}", joined.display()))
+        })?;
+        if resolved.starts_with(root) {
+            return Ok(resolved);
+        }
+        return Err(HostError::invalid(format!(
+            "path {} is outside the allowed root {}",
+            joined.display(),
+            root.display()
+        )));
     }
     if !for_write {
-        return Err(format!("path {} does not exist", joined.display()));
+        return Err(HostError::io(format!(
+            "path {} does not exist",
+            joined.display()
+        )));
     }
-    let parent = joined
-        .parent()
-        .ok_or_else(|| format!("path {} has no parent directory", joined.display()))?;
-    let parent = parent
-        .canonicalize()
-        .map_err(|error| format!("cannot resolve parent {}: {error}", parent.display()))?;
+    let parent = joined.parent().ok_or_else(|| {
+        HostError::invalid(format!("path {} has no parent directory", joined.display()))
+    })?;
+    let parent = parent.canonicalize().map_err(|error| {
+        HostError::io(format!(
+            "cannot resolve parent {}: {error}",
+            parent.display()
+        ))
+    })?;
     let name = joined
         .file_name()
-        .ok_or_else(|| format!("path {} has no file name", joined.display()))?;
+        .ok_or_else(|| HostError::invalid(format!("path {} has no file name", joined.display())))?;
     let resolved = parent.join(name);
     if resolved.starts_with(root) {
         Ok(resolved)
     } else {
-        Err(format!(
+        Err(HostError::invalid(format!(
             "path {} is outside the allowed root {}",
             joined.display(),
             root.display()
-        ))
+        )))
     }
 }
 
-fn load_font(args: &Map<String, Value>, root: &Path) -> Result<Arc<[u8]>, String> {
+fn load_font(args: &Map<String, Value>, root: &Path) -> HostResult<Arc<[u8]>> {
     if let Some(raw) = optional_str(args, "font")? {
         let path = allowed_path(root, raw, false)?;
         std::fs::read(&path)
             .map(Arc::from)
-            .map_err(|error| format!("cannot read font {}: {error}", path.display()))
+            .map_err(|error| HostError::io(format!("cannot read font {}: {error}", path.display())))
     } else {
         Ok(Arc::from(BUNDLED_LM_MATH))
     }
 }
 
-fn read_preamble(args: &Map<String, Value>, root: &Path) -> Result<Option<String>, String> {
+struct PreambleSource {
+    text: String,
+    file: Option<String>,
+}
+
+fn read_preamble(args: &Map<String, Value>, root: &Path) -> HostResult<Option<PreambleSource>> {
     if let Some(text) = optional_str(args, "preamble")? {
-        return Ok(Some(text.to_string()));
+        return Ok(Some(PreambleSource {
+            text: text.to_string(),
+            file: None,
+        }));
     }
     if let Some(raw) = optional_str(args, "preamble_file")? {
         let path = allowed_path(root, raw, false)?;
         return std::fs::read_to_string(&path)
-            .map(Some)
-            .map_err(|error| format!("cannot read preamble {}: {error}", path.display()));
+            .map(|text| {
+                Some(PreambleSource {
+                    text,
+                    file: Some(path.display().to_string()),
+                })
+            })
+            .map_err(|error| {
+                HostError::io(format!("cannot read preamble {}: {error}", path.display()))
+            });
     }
     Ok(None)
 }
@@ -496,26 +599,22 @@ fn make_engine(
     apply_limits(args, &mut limits).map_err(|message| Box::new(invalid_envelope(message)))?;
     engine.set_limits(limits);
     if with_preamble
-        && let Some(text) =
-            read_preamble(args, root).map_err(|message| Box::new(invalid_envelope(message)))?
+        && let Some(source) =
+            read_preamble(args, root).map_err(|error| Box::new(host_error_envelope(error)))?
     {
         let preamble = engine
-            .compile_preamble(&text)
-            .map_err(|error| Box::new(error_envelope(&error, Some(InputFormat::Tex.as_str()))))?;
+            .compile_preamble(&source.text)
+            .map_err(|error| Box::new(preamble_error_envelope(&error, source.file.as_deref())))?;
         engine.set_preamble(preamble);
     }
     if with_font {
-        let data = load_font(args, root).map_err(|message| Box::new(invalid_envelope(message)))?;
+        let data = load_font(args, root).map_err(|error| Box::new(host_error_envelope(error)))?;
         let id = engine
             .register_math_font("mcp-math", data)
-            .map_err(|error| {
-                Box::new(invalid_envelope(format!(
-                    "font registration failed: {error}"
-                )))
-            })?;
-        engine.set_default_math_font(id).map_err(|error| {
-            Box::new(invalid_envelope(format!("font selection failed: {error}")))
-        })?;
+            .map_err(|error| Box::new(error_envelope(&error, None)))?;
+        engine
+            .set_default_math_font(id)
+            .map_err(|error| Box::new(error_envelope(&error, None)))?;
     }
     Ok(engine)
 }
@@ -527,16 +626,19 @@ fn parse_format(args: &Map<String, Value>) -> Result<InputFormat, String> {
     })
 }
 
-fn read_input(args: &Map<String, Value>, root: &Path) -> Result<Vec<u8>, String> {
+fn read_input(args: &Map<String, Value>, root: &Path) -> HostResult<Vec<u8>> {
     if let Some(text) = args.get("input").and_then(Value::as_str) {
         return Ok(text.as_bytes().to_vec());
     }
     if let Some(raw) = optional_str(args, "input_file")? {
         let path = allowed_path(root, raw, false)?;
-        return std::fs::read(&path)
-            .map_err(|error| format!("cannot read input {}: {error}", path.display()));
+        return std::fs::read(&path).map_err(|error| {
+            HostError::io(format!("cannot read input {}: {error}", path.display()))
+        });
     }
-    Err("missing input; provide input or input_file".to_string())
+    Err(HostError::invalid(
+        "missing input; provide input or input_file",
+    ))
 }
 
 fn parse_color(args: &Map<String, Value>) -> Result<Option<Color>, String> {
@@ -564,7 +666,7 @@ fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value>
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
-        Err(message) => return invalid_envelope(message),
+        Err(error) => return host_error_envelope(error),
     };
     let format = match parse_format(args) {
         Ok(format) => format,
@@ -593,7 +695,7 @@ fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Val
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
-        Err(message) => return invalid_envelope(message),
+        Err(error) => return host_error_envelope(error),
     };
     let format = match parse_format(args) {
         Ok(format) => format,
@@ -619,7 +721,7 @@ fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
-        Err(message) => return invalid_envelope(message),
+        Err(error) => return host_error_envelope(error),
     };
     let format = match parse_format(args) {
         Ok(format) => format,
@@ -684,7 +786,7 @@ fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
-        Err(message) => return invalid_envelope(message),
+        Err(error) => return host_error_envelope(error),
     };
     let format = match parse_format(args) {
         Ok(format) => format,
@@ -760,15 +862,17 @@ fn write_render_artifacts(
     args: &Map<String, Value>,
     root: &Path,
     artifacts: &mut [AgentArtifact],
-) -> Result<(), String> {
+) -> HostResult<()> {
     let single_path = optional_str(args, "output_path")?;
     let paths = match args.get("output_paths") {
         None | Some(Value::Null) => None,
         Some(Value::Object(map)) => Some(map),
-        Some(_) => return Err("output_paths must be an object".to_string()),
+        Some(_) => return Err(HostError::invalid("output_paths must be an object")),
     };
     if single_path.is_some() && artifacts.len() != 1 {
-        return Err("output_path requires exactly one artifact".to_string());
+        return Err(HostError::invalid(
+            "output_path requires exactly one artifact",
+        ));
     }
     for rendered in artifacts {
         let raw_path = if let Some(path) = single_path {
@@ -783,7 +887,7 @@ fn write_render_artifacts(
         };
         let path = allowed_path(root, raw_path, true)?;
         std::fs::write(&path, &rendered.bytes)
-            .map_err(|error| format!("cannot write {}: {error}", path.display()))?;
+            .map_err(|error| HostError::io(format!("cannot write {}: {error}", path.display())))?;
         rendered.artifact.path = Some(path.display().to_string());
     }
     Ok(())
@@ -796,7 +900,7 @@ fn tool_render(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
-        Err(message) => return invalid_envelope(message),
+        Err(error) => return host_error_envelope(error),
     };
     let (options, kinds) = match render_options(args) {
         Ok(value) => value,
@@ -806,8 +910,8 @@ fn tool_render(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
         Ok(output) => output,
         Err(error) => return error_envelope(&error, Some(options.format.as_str())),
     };
-    if let Err(message) = write_render_artifacts(args, root, &mut output.artifacts) {
-        return invalid_envelope(message);
+    if let Err(error) = write_render_artifacts(args, root, &mut output.artifacts) {
+        return host_error_envelope(error);
     }
     let artifacts: Vec<Artifact> = output
         .artifacts
@@ -833,7 +937,7 @@ fn tool_hash(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> 
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
-        Err(message) => return invalid_envelope(message),
+        Err(error) => return host_error_envelope(error),
     };
     let (options, kinds) = match render_options(args) {
         Ok(value) => value,
@@ -880,12 +984,12 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
     if let Some(file) = file {
         let path = match allowed_path(root, file, false) {
             Ok(path) => path,
-            Err(message) => return invalid_envelope(message),
+            Err(error) => return host_error_envelope(error),
         };
         let bytes = match std::fs::read(&path) {
             Ok(bytes) => bytes,
             Err(error) => {
-                return invalid_envelope(format!("cannot read {}: {error}", path.display()));
+                return host_envelope("io", format!("cannot read {}: {error}", path.display()));
             }
         };
         let report = verify_bytes(&engine, &bytes, format, display, expect_error);
@@ -927,7 +1031,7 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
     if let Some(dir) = dir {
         let dir = match allowed_path(root, dir, false) {
             Ok(path) => path,
-            Err(message) => return invalid_envelope(message),
+            Err(error) => return host_error_envelope(error),
         };
         return verify_corpus(&engine, &dir);
     }
@@ -955,7 +1059,7 @@ fn verify_corpus(engine: &Engine, dir: &Path) -> ResponseEnvelope<Value> {
     };
     let files = match collect(dir) {
         Ok(files) => files,
-        Err(message) => return invalid_envelope(message),
+        Err(message) => return host_envelope("io", message),
     };
     let error_files = collect(&dir.join("errors")).unwrap_or_default();
     for path in &files {

@@ -165,18 +165,18 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 
 ## Ошибки
 
-При сбое выбрасывается `Error` с именем `MathwrightError` и свойствами `code`, `kind` и необязательным `offset`.
+При сбое выбрасывается `Error` с именем `MathwrightError` и свойствами `status`, `kind`, `code`, `stage`, `message` и необязательными `offset`, `span`, `format`, `path` и `details`.
 
 ```js
 try {
   engine.renderSvg("\\unknowncommand{x}", {}, 24);
 } catch (error) {
-  console.error(error.name, error.code, error.kind, error.offset, error.message);
+  console.error(error.name, error.status, error.kind, error.code, error.stage, error.offset, error.message);
 }
 ```
 
-Значения `kind`: `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir` и `frontend`.
-Коды идут от 1 до 11 и совпадают с числовым отображением C ABI.
+Значения `kind`: `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir`, `frontend`, `cancelled` и `io`.
+Числовые значения `status` идут от 1 до 13 и совпадают с отображением C ABI.
 Модуль также экспортирует `version()`, которая возвращает строку версии пакета.
 
 ## Выбор входного формата

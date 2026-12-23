@@ -185,12 +185,24 @@ export interface Capabilities {
   deviations: CapabilityDeviation[];
 }
 
-export interface MathwrightError extends Error {
-  name: "MathwrightError";
-  code: number;
+export interface MathwrightErrorInfo {
+  status: number;
   kind: string;
+  code: string;
+  stage: string;
+  message: string;
   offset?: number;
+  span?: SourceSpan;
+  format?: string;
+  path?: string;
+  details?: unknown;
 }
+
+export interface MathwrightError extends Error, MathwrightErrorInfo {
+  name: "MathwrightError";
+}
+
+export function parseMathwrightError(error: Error): MathwrightErrorInfo;
 
 export class MathwrightEngine {
   constructor(options?: EngineOptions);

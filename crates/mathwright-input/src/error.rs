@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use mathwright_ir::{Diagnostic, DiagnosticSeverity, DiagnosticStage, SourceSpan};
+use mathwright_ir::{Diagnostic, DiagnosticStage, ErrorInfo, ErrorKind, SourceSpan};
 use serde::{Deserialize, Serialize};
 
 use crate::contract::InputFormat;
@@ -118,17 +118,29 @@ impl InputError {
         self.span.map(|span| span.start)
     }
 
-    /// Converts this error into the shared diagnostic contract.
-    pub fn to_diagnostic(&self) -> Diagnostic {
-        Diagnostic {
+    /// Converts this error into the canonical structured descriptor.
+    pub fn info(&self) -> ErrorInfo {
+        let kind = match self.code.as_str() {
+            "parse" => ErrorKind::Parse,
+            "unsupported" => ErrorKind::Unsupported,
+            "resource_limit" => ErrorKind::ResourceLimit,
+            _ => ErrorKind::Frontend,
+        };
+        ErrorInfo {
+            kind,
             code: self.code.clone(),
             stage: DiagnosticStage::Input,
-            severity: DiagnosticSeverity::Error,
             message: self.message.clone(),
             span: self.span,
-            input_format: self.format.map(|format| format.as_str().to_string()),
+            format: self.format.map(|format| format.as_str().to_string()),
+            path: self.path.clone(),
             details: self.details.clone(),
         }
+    }
+
+    /// Converts this error into the shared diagnostic contract.
+    pub fn to_diagnostic(&self) -> Diagnostic {
+        self.info().to_diagnostic()
     }
 }
 

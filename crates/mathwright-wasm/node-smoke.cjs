@@ -27,7 +27,13 @@ let invalidPreamble = false;
 try {
   engine.setPreamble('\\newcommand{\\a}{x}\\newcommand{\\a}{y}');
 } catch (error) {
-  invalidPreamble = error.name === 'MathwrightError' && (error.kind === 'frontend' || error.code === 11);
+  invalidPreamble =
+    error.name === 'MathwrightError' &&
+    error.status === 11 &&
+    error.kind === 'frontend' &&
+    error.code === 'invalid_argument' &&
+    error.stage === 'input' &&
+    typeof error.offset === 'number';
 }
 check(invalidPreamble, 'invalid preamble rejected');
 check(engine.validate('\\R', 'tex').valid === true, 'failed preamble keeps previous state');

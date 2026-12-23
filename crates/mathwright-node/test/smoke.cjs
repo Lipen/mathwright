@@ -35,8 +35,12 @@ try {
   engine.setPreamble('\\newcommand{\\a}{x}\\newcommand{\\a}{y}');
 } catch (error) {
   invalidPreamble =
-    typeof error.message === 'string' &&
-    (error.message.includes('MW:11') || error.message.includes('MW:1') || error.message.includes('MW:2'));
+    error.name === 'MathwrightError' &&
+    typeof error.status === 'number' &&
+    error.kind === 'frontend' &&
+    error.code === 'invalid_argument' &&
+    error.stage === 'input' &&
+    typeof error.offset === 'number';
 }
 check(invalidPreamble, 'invalid preamble rejected');
 check(engine.validate('\\R', 'tex').valid === true, 'failed preamble keeps previous state');

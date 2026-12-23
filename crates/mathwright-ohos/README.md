@@ -10,7 +10,8 @@ OpenHarmony N-API adapter for Mathwright.
 
 The module name is `mathwright_ohos` and the built shared library is `libmathwright_ohos.so`.
 `MathwrightEngine` exposes font registration, layout, SVG, straight RGBA, PNG data URI, Canvas commands, parsing, inspection, measurement, validation and capabilities to ArkTS.
-Errors are returned as N-API errors whose message starts with `MW:<code>:` and may include `@<offset>` before the colon.
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties, and `parseMathwrightError(error)` reads them with a legacy `MW:` fallback.
+Background RGBA cancellation rejects with status `12` and kind `cancelled`.
 The module stays loaded for the whole process because OpenHarmony emulated TLS makes `dlclose` of a Rust library crash, and `dispose()` only clears caches.
 
 ## Build the HAR

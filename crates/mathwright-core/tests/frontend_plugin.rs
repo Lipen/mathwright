@@ -133,13 +133,10 @@ fn frontend_errors_and_limits_keep_named_format() {
         .unwrap_err();
     match error {
         MathwrightError::Frontend {
-            code,
-            offset,
-            format,
-            ..
+            code, span, format, ..
         } => {
             assert_eq!(code, "parse");
-            assert_eq!(offset, Some(0));
+            assert_eq!(span.map(|span| span.start), Some(0));
             assert_eq!(format.as_deref(), Some("bracket-tex"));
         }
         other => panic!("unexpected error: {other:?}"),

@@ -9,6 +9,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added canonical `ErrorKind` and `ErrorInfo` in `mathwright-ir` with `MathwrightError::info()`, `InputError::info()`, `ErrorInfo::to_diagnostic()` and one status mapping across core and hosts: 1 invalid_argument, 2 parse, 3 unsupported, 4 missing_glyph, 5 font, 6 resource_limit, 7 scene, 8 render, 9 internal, 10 ir, 11 frontend, 12 cancelled and 13 io.
+- Added C ABI `mw_error_info_t` and `mw_last_error_info()` with structured status, code, kind, stage, message, format, path, details JSON and byte span; C++, JVM, Android and Swift read these fields directly without parsing messages, and `MW_ERR_CANCELLED` and `MW_ERR_IO` join `mw_status`.
+- Unified agent error behavior: CLI `--json` emits one failure envelope for every usage, I/O and engine failure with exit 0, 1 or 2; host-only `invalid_argument` and `io` diagnostics use stage `host`; MCP preserves engine error kinds and preamble diagnostics carry `details.source = "preamble"`.
+- Added `parseMathwrightError` to the Node npm package alongside OHOS and documented structured JS error properties `status`, `kind`, `code`, `stage`, `message`, `offset`, `span`, `format`, `path` and `details`.
+
 - Added `ModelSceneBinding`, `ModelSceneGroupBinding` and `BindingOrigin` to `VirtualModel` with deterministic layout-written `scene_bindings` and `scene_group_bindings` covering Scene items and groups, plus `SourceIndex` and `SourceLocation` in `mathwright-ir` for one-based UTF-8 line and column lookup.
 - Extended source-map population across all input frontends and improved TeX parser spans for atoms, arguments, groups and rows; `VirtualModel.validate` checks binding ranges, ordering, group uniqueness and block references while legacy `math-model/1` JSON without bindings still loads.
 - Added opt-in PDF text mode (`PdfTextMode::Text`, `PdfOptions::text` and CLI `--pdf-text`) that emits Type3 fonts, ToUnicode from `Scene.text_runs`, font reverse-map fallback and root TeX ActualText while keeping path-only PDF bytes unchanged by default.

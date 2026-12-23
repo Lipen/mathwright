@@ -704,9 +704,9 @@ fn new_tex_commands_report_stable_errors() {
         }
     }
     match parse(r"\genfrac{}{}{abc}{}{a}{b}", &Limits::default()) {
-        Err(MathwrightError::Frontend { code, offset, .. }) => {
+        Err(MathwrightError::Frontend { code, span, .. }) => {
             assert_eq!(code, "invalid_argument");
-            assert_eq!(offset, Some(12));
+            assert_eq!(span.map(|span| span.start), Some(12));
         }
         other => panic!("expected invalid thickness, got {other:?}"),
     }

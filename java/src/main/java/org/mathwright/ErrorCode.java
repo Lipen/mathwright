@@ -2,27 +2,27 @@ package org.mathwright;
 
 /** Stable Mathwright status codes shared with the C ABI. */
 public enum ErrorCode {
-    OK(0, "ok", "host"),
-    INVALID_ARGUMENT(1, "invalid_argument", "host"),
-    PARSE(2, "parse", "input"),
-    UNSUPPORTED(3, "unsupported", "input"),
-    MISSING_GLYPH(4, "missing_glyph", "font"),
-    FONT(5, "font", "font"),
-    RESOURCE_LIMIT(6, "resource_limit", null),
-    SCENE(7, "scene", "scene"),
-    RENDER(8, "render", "render"),
-    INTERNAL(9, "internal", "host"),
-    IR(10, "ir", "ir"),
-    FRONTEND(11, "frontend", "input");
+    OK(0, "ok"),
+    INVALID_ARGUMENT(1, "invalid_argument"),
+    PARSE(2, "parse"),
+    UNSUPPORTED(3, "unsupported"),
+    MISSING_GLYPH(4, "missing_glyph"),
+    FONT(5, "font"),
+    RESOURCE_LIMIT(6, "resource_limit"),
+    SCENE(7, "scene"),
+    RENDER(8, "render"),
+    INTERNAL(9, "internal"),
+    IR(10, "ir"),
+    FRONTEND(11, "frontend"),
+    CANCELLED(12, "cancelled"),
+    IO(13, "io");
 
     private final int code;
     private final String kind;
-    private final String stage;
 
-    ErrorCode(int code, String kind, String stage) {
+    ErrorCode(int code, String kind) {
         this.code = code;
         this.kind = kind;
-        this.stage = stage;
     }
 
     /** Returns the numeric C ABI status code. */
@@ -33,11 +33,6 @@ public enum ErrorCode {
     /** Returns the stable machine-readable error kind. */
     public String kind() {
         return kind;
-    }
-
-    /** Returns the processing stage when it can be derived from the status code. */
-    public String stage() {
-        return stage;
     }
 
     /** Maps a non-zero C ABI status code to an error code. */

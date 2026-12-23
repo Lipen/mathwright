@@ -18,7 +18,8 @@ JNI_EXPORTS = ROOT / "crates/mathwright-ffi/src/android_jni.rs"
 JNI_PREFIX = "Java_org_mathwright_android_NativeBridge_"
 # Capabilities are built through the shared host_capabilities helper so the Android host can
 # report host "android-jni" while keeping one capabilities schema implementation in Rust.
-SHARED_HELPER_FUNCTIONS = {"mw_engine_capabilities_json"}
+# Structured errors are read through the shared last_error_snapshot helper backed by mw_last_error_info.
+SHARED_HELPER_FUNCTIONS = {"mw_engine_capabilities_json", "mw_last_error_info"}
 
 
 def strip_c_comments(text: str) -> str:

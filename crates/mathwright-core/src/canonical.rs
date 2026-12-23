@@ -93,7 +93,7 @@ pub fn map_input_error(
         _ => MathwrightError::Frontend {
             code: error.code,
             message: error.message,
-            offset,
+            span: error.span,
             path: error.path,
             format,
         },

@@ -347,13 +347,68 @@ fn preamble_flag_loads_macros_and_reports_invalid_definitions() {
 
     let malformed = directory.path().join("malformed.tex");
     std::fs::write(&malformed, r"\newcommand{\a}{x}\newcommand{\a}{y}").unwrap();
-    let invalid = run(&["parse", "x", "--preamble", malformed.to_str().unwrap()]);
-    assert_eq!(invalid.status.code(), Some(2));
-    let stderr = String::from_utf8_lossy(&invalid.stderr);
+    let invalid = run(&[
+        "parse",
+        "x",
+        "--json",
+        "--preamble",
+        malformed.to_str().unwrap(),
+    ]);
+    assert_eq!(invalid.status.code(), Some(1));
+    let invalid = stdout_json(&invalid);
+    assert_eq!(invalid["ok"], false);
+    let diagnostic = &invalid["diagnostics"][0];
+    assert_eq!(diagnostic["stage"], "input");
+    assert_eq!(diagnostic["details"]["source"], "preamble");
     assert!(
-        stderr.contains("invalid preamble") && stderr.contains("already defined"),
-        "stderr: {stderr}"
+        diagnostic["details"]["path"]
+            .as_str()
+            .is_some_and(|path| path.ends_with("malformed.tex"))
     );
+    assert!(
+        diagnostic["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("already defined"))
+    );
+}
+
+#[test]
+fn host_failures_use_envelopes_and_exit_two() {
+    let directory = TestDir::new("host-errors");
+    let missing = directory.path().join("missing.tex");
+
+    let missing_input = run(&["parse", "--json", "--input-file", missing.to_str().unwrap()]);
+    assert_eq!(missing_input.status.code(), Some(2));
+    let missing_input = stdout_json(&missing_input);
+    assert_eq!(missing_input["ok"], false);
+    assert_eq!(missing_input["diagnostics"][0]["code"], "io");
+    assert_eq!(missing_input["diagnostics"][0]["stage"], "host");
+
+    let bad_format = run(&["parse", "x", "--json", "--format", "bogus"]);
+    assert_eq!(bad_format.status.code(), Some(2));
+    let bad_format = stdout_json(&bad_format);
+    assert_eq!(bad_format["ok"], false);
+    assert_eq!(bad_format["diagnostics"][0]["code"], "invalid_argument");
+    assert_eq!(bad_format["diagnostics"][0]["stage"], "host");
+
+    let bad_flag = run(&["parse", "x", "--json", "--unknown-flag"]);
+    assert_eq!(bad_flag.status.code(), Some(2));
+    let bad_flag = stdout_json(&bad_flag);
+    assert_eq!(bad_flag["ok"], false);
+    assert_eq!(bad_flag["diagnostics"][0]["code"], "invalid_argument");
+    assert_eq!(bad_flag["diagnostics"][0]["stage"], "host");
+
+    let missing_preamble = run(&[
+        "parse",
+        "x",
+        "--json",
+        "--preamble",
+        missing.to_str().unwrap(),
+    ]);
+    assert_eq!(missing_preamble.status.code(), Some(2));
+    let missing_preamble = stdout_json(&missing_preamble);
+    assert_eq!(missing_preamble["diagnostics"][0]["code"], "io");
+    assert_eq!(missing_preamble["diagnostics"][0]["stage"], "host");
 }
 
 #[test]

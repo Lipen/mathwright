@@ -178,7 +178,7 @@ const validation = engine.validate("\\frac{", "tex");
 ```
 
 Асинхронный рендеринг RGBA не блокирует поток ArkUI.
-Ошибки декодируются через `parseMathwrightError` в `{ code, offset?, message }`.
+Ошибки декодируются через `parseMathwrightError` в `{ status, kind, code, stage, message, offset?, span?, format?, path?, details? }`.
 См. [Встроить в OpenHarmony](../how-to/embed-on-openharmony/) и [Платформенные адаптеры](../explanation/platform-adapters/).
 
 ## Метрики, отладка и агенты
@@ -196,7 +196,7 @@ const validation = engine.validate("\\frac{", "tex");
 | Ошибка | Куда смотреть? |
 |---|---|
 | Синтаксис TeX или неподдерживаемая команда | `code`, `stage`, `span`, `message` в `diagnostics` конверта |
-| Схема формата или неизвестное поле | `code`, `path`, `format` в `MathwrightError::Frontend` или `details` диагностики |
+| Схема формата или неизвестное поле | `code`, `input_format`, `details.path` и `span` в диагностике конверта |
 | Превышение лимита | `limit_name`, `limit`, `actual` в `details` диагностики |
 | Отсутствующий глиф | `font`, `glyph`, `context` и `required_capability` в `details` диагностики |
 | Только валидация | `ValidationReport` с `valid` и диагностикой |

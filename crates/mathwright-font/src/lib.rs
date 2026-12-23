@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 use mathwright_scene::PathCmd;
 
-pub use error::{Diagnostic, GlyphRef, LimitKind, MathwrightError};
+pub use error::{Diagnostic, ErrorInfo, ErrorKind, GlyphRef, LimitKind, MathwrightError};
 pub use fontset::FontSet;
 pub use mathfont::MathFont;
 pub use plane1::{MathStyle, ascii_of_styled, styled_code_point};

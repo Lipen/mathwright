@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mathwright_core::{
-    BlockRole, DiagnosticSeverity, DiagnosticStage, Engine, LayoutOptions, Limits,
-    MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant, MathwrightError, NodeKind,
-    layout_ir, parse, to_math_ml_document, try_to_math_ml_document,
+    BlockRole, DiagnosticSeverity, DiagnosticStage, Engine, InputError, InputFormat, LayoutOptions,
+    Limits, MATH_IR_SCHEMA_VERSION, MathIrDocument, MathRole, MathVariant, MathwrightError,
+    NodeKind, SourceSpan, layout_ir, parse, to_math_ml_document, try_to_math_ml_document,
 };
 use mathwright_font::FontData;
 
@@ -116,6 +116,50 @@ fn errors_have_stable_code_stage_and_span() {
         parse_error.to_diagnostic(Some("tex")).span.unwrap().start,
         8
     );
+}
+
+#[test]
+fn errors_map_to_canonical_error_info() {
+    let error = parse(r"\frac{a}{b", &Limits::default()).unwrap_err();
+    let info = error.info(Some("tex"));
+    assert_eq!(info.kind, mathwright_core::ErrorKind::Parse);
+    assert_eq!(info.code, "parse");
+    assert_eq!(info.status_code(), 2);
+    assert_eq!(info.stage, DiagnosticStage::Input);
+    assert_eq!(info.format.as_deref(), Some("tex"));
+    assert_eq!(info.span.unwrap().start, info.span.unwrap().end);
+
+    let error = parse(r"\unknowncommand{x}", &Limits::default()).unwrap_err();
+    let info = error.info(Some("tex"));
+    assert_eq!(info.kind, mathwright_core::ErrorKind::Unsupported);
+    assert_eq!(info.code, "unsupported");
+    assert_eq!(info.details.as_ref().unwrap()["command"], "unknowncommand");
+    assert_eq!(info.span_start(), 0);
+
+    let input_error = InputError::new("mathml_invalid_content", "bad content")
+        .with_span(SourceSpan { start: 1, end: 4 })
+        .with_path("/math/mfrac")
+        .with_format(InputFormat::MathMl)
+        .with_details(serde_json::json!({ "node": "mfrac" }));
+    let info = input_error.info();
+    assert_eq!(info.kind, mathwright_core::ErrorKind::Frontend);
+    assert_eq!(info.code, "mathml_invalid_content");
+    assert_eq!(info.format.as_deref(), Some("mathml"));
+    assert_eq!(info.span, Some(SourceSpan { start: 1, end: 4 }));
+    let diagnostic = info.to_diagnostic();
+    assert_eq!(diagnostic.code, "mathml_invalid_content");
+    assert_eq!(diagnostic.details.as_ref().unwrap()["path"], "/math/mfrac");
+    assert_eq!(diagnostic.details.as_ref().unwrap()["node"], "mfrac");
+
+    let invalid = mathwright_core::ErrorInfo::invalid_argument("bad option");
+    assert_eq!(invalid.status_code(), 1);
+    assert_eq!(invalid.kind.as_str(), "invalid_argument");
+    assert_eq!(invalid.stage, DiagnosticStage::Host);
+    let io = mathwright_core::ErrorInfo::io("cannot read file");
+    assert_eq!(io.status_code(), 13);
+    assert_eq!(io.kind.as_str(), "io");
+    let cancelled = mathwright_core::ErrorInfo::cancelled("cancelled");
+    assert_eq!(cancelled.status_code(), 12);
 }
 
 #[test]

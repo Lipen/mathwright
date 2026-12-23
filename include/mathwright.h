@@ -69,6 +69,14 @@ typedef enum mw_status {
    * Input frontend format or schema error.
    */
   MW_ERR_FRONTEND = 11,
+  /**
+   * Background operation cancelled by the host.
+   */
+  MW_ERR_CANCELLED = 12,
+  /**
+   * Host filesystem or environment error.
+   */
+  MW_ERR_IO = 13,
 } mw_status;
 
 /**
@@ -204,6 +212,56 @@ typedef struct mw_render_options_t {
    */
   uint32_t rgba_color;
 } mw_render_options_t;
+
+/**
+ * Structured error snapshot returned by [`mw_last_error_info`].
+ */
+typedef struct mw_error_info_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Numeric status code.
+   */
+  enum mw_status status;
+  /**
+   * Stable specific machine-readable error code.
+   */
+  const char *code;
+  /**
+   * Coarse error category.
+   */
+  const char *kind;
+  /**
+   * Processing stage.
+   */
+  const char *stage;
+  /**
+   * Full human-readable error message.
+   */
+  const char *message;
+  /**
+   * Input format identifier, or NULL.
+   */
+  const char *format;
+  /**
+   * Structured path or JSON pointer, or NULL.
+   */
+  const char *path;
+  /**
+   * Serialized JSON details, or NULL.
+   */
+  const char *details_json;
+  /**
+   * Source span start in bytes, or -1.
+   */
+  int64_t span_start;
+  /**
+   * Source span end in bytes, or -1.
+   */
+  int64_t span_end;
+} mw_error_info_t;
 
 #ifdef __cplusplus
 extern "C" {
@@ -380,6 +438,13 @@ void mw_buf_free(uint8_t *pointer, size_t len);
  * Returns the last error message on this thread as a NUL-terminated string.
  */
 const char *mw_last_error(void);
+
+/**
+ * Returns the structured last error snapshot for this thread.
+ *
+ * The returned pointer and its strings are valid until the next Mathwright call on the same thread.
+ */
+const struct mw_error_info_t *mw_last_error_info(void);
 
 /**
  * Returns the C ABI version.

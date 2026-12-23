@@ -113,7 +113,7 @@ The host exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `mea
 Tool results contain the same envelope and diagnostics as the CLI.
 File arguments resolve only inside `MATHWRIGHT_MCP_ROOT` or the current working directory.
 Formula tools accept `preamble` inline text or `preamble_file` inside the allowed root, and inline `preamble` wins when both are present.
-An invalid preamble returns an error envelope without stopping the MCP server, while the CLI loads the same bounded macros through `--preamble <FILE>`.
+An invalid preamble returns an error envelope with `details.source = "preamble"` without stopping the MCP server, while the CLI loads the same bounded macros through `--preamble <FILE>` and reports compile errors with exit code 1.
 
 ## Check the documented examples
 

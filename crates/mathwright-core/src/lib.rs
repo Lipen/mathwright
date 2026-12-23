@@ -35,7 +35,8 @@ pub use layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
 pub use limits::Limits;
 pub use mathml::{to_math_ml_document, to_math_ml_document_with_display, try_to_math_ml_document};
 pub use mathwright_font::{
-    Diagnostic, GlyphRef, LimitKind, MathStyle, MathwrightError, TextStyle, styled_code_point,
+    Diagnostic, ErrorInfo, ErrorKind, GlyphRef, LimitKind, MathStyle, MathwrightError, TextStyle,
+    styled_code_point,
 };
 pub use mathwright_input::{
     AST_JSON_SCHEMA_VERSION, AstJsonFrontend, Frontend, FrontendCapabilities, FrontendId,

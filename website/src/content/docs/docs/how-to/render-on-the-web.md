@@ -165,18 +165,18 @@ Multiply by `pxPerEm` to size an inline canvas or image.
 
 ## Errors
 
-Failures throw an `Error` named `MathwrightError` with `code`, `kind` and optional `offset` properties.
+Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties.
 
 ```js
 try {
   engine.renderSvg("\\unknowncommand{x}", {}, 24);
 } catch (error) {
-  console.error(error.name, error.code, error.kind, error.offset, error.message);
+  console.error(error.name, error.status, error.kind, error.code, error.stage, error.offset, error.message);
 }
 ```
 
-`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir` and `frontend`.
-Codes run from 1 to 11 with the same numeric mapping as the C ABI.
+`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir`, `frontend`, `cancelled` and `io`.
+Numeric `status` values run from 1 to 13 with the same mapping as the C ABI.
 The module also exports `version()` returning the package version string.
 
 ## Select input format

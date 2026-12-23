@@ -46,6 +46,10 @@ inline std::string_view kind_for_status(mw_status status) noexcept {
         return "ir";
     case MW_ERR_FRONTEND:
         return "frontend";
+    case MW_ERR_CANCELLED:
+        return "cancelled";
+    case MW_ERR_IO:
+        return "io";
     }
     return "internal";
 }
@@ -55,23 +59,58 @@ inline std::string_view kind_for_status(mw_status status) noexcept {
 /// Error thrown when a C ABI call does not return `MW_OK`.
 class Error : public std::runtime_error {
 public:
-    /// Creates an error with a C ABI status code, message and optional byte offset.
+    /// Creates an error with a C ABI status code, message and optional structured fields.
     Error(mw_status status, const std::string& message,
-          std::optional<size_t> offset = std::nullopt)
-        : std::runtime_error(message), status_(status), offset_(offset) {}
+          std::optional<size_t> offset = std::nullopt,
+          std::string code = {},
+          std::string_view kind = {},
+          std::string_view stage = {},
+          std::optional<std::string> format = std::nullopt,
+          std::optional<std::string> path = std::nullopt,
+          std::optional<std::string> details_json = std::nullopt)
+        : std::runtime_error(message),
+          status_(status),
+          offset_(offset),
+          code_(code.empty() ? std::string(detail::kind_for_status(status)) : std::move(code)),
+          kind_(kind.empty() ? std::string(detail::kind_for_status(status)) : std::string(kind)),
+          stage_(stage),
+          format_(std::move(format)),
+          path_(std::move(path)),
+          details_json_(std::move(details_json)) {}
 
     /// Returns the numeric Mathwright C ABI status code.
     mw_status status() const noexcept { return status_; }
 
+    /// Returns the stable specific machine-readable error code.
+    const std::string& code() const noexcept { return code_; }
+
     /// Returns the stable machine-readable error kind.
-    std::string_view kind() const noexcept { return detail::kind_for_status(status_); }
+    std::string_view kind() const noexcept { return kind_; }
+
+    /// Returns the processing stage when supplied by the native layer.
+    std::string_view stage() const noexcept { return stage_; }
 
     /// Returns the byte offset when the native layer supplied one.
     std::optional<size_t> offset() const noexcept { return offset_; }
 
+    /// Returns the input format when supplied by the native layer.
+    const std::optional<std::string>& format() const noexcept { return format_; }
+
+    /// Returns the structured path when supplied by the native layer.
+    const std::optional<std::string>& path() const noexcept { return path_; }
+
+    /// Returns the serialized JSON details when supplied by the native layer.
+    const std::optional<std::string>& details_json() const noexcept { return details_json_; }
+
 private:
     mw_status status_;
     std::optional<size_t> offset_;
+    std::string code_;
+    std::string kind_;
+    std::string stage_;
+    std::optional<std::string> format_;
+    std::optional<std::string> path_;
+    std::optional<std::string> details_json_;
 };
 
 /// Options for creating an Engine.
@@ -184,145 +223,40 @@ inline const char* last_error_message() noexcept {
     return (message != nullptr && message[0] != '\0') ? message : "Mathwright operation failed";
 }
 
-/// Parses a decimal number after an ASCII case-insensitive keyword.
-inline std::optional<size_t> parse_number_after(std::string_view message,
-                                                std::string_view keyword) {
-    if (keyword.empty() || message.size() < keyword.size()) {
+/// Copies a nullable C string into an optional string.
+inline std::optional<std::string> optional_string(const char* value) {
+    if (value == nullptr) {
         return std::nullopt;
     }
-    for (size_t pos = 0; pos + keyword.size() <= message.size(); ++pos) {
-        size_t index = 0;
-        for (; index < keyword.size(); ++index) {
-            char current = message[pos + index];
-            if (current >= 'A' && current <= 'Z') {
-                current = static_cast<char>(current - 'A' + 'a');
-            }
-            if (current != keyword[index]) {
-                break;
-            }
-        }
-        if (index != keyword.size()) {
-            continue;
-        }
-        size_t at = pos + keyword.size();
-        while (at < message.size() && (message[at] == ' ' || message[at] == '\t')) {
-            ++at;
-        }
-        if (at >= message.size() || message[at] < '0' || message[at] > '9') {
-            continue;
-        }
-        size_t value = 0;
-        while (at < message.size() && message[at] >= '0' && message[at] <= '9') {
-            size_t digit = static_cast<size_t>(message[at] - '0');
-            if (value > (std::numeric_limits<size_t>::max() - digit) / 10) {
-                return std::nullopt;
-            }
-            value = value * 10 + digit;
-            ++at;
-        }
-        return value;
-    }
-    return std::nullopt;
+    return std::string(value);
 }
 
-/// Reads an unsigned decimal integer from a string view.
-inline bool read_decimal(std::string_view text, size_t& position, size_t& value) {
-    if (position >= text.size() || text[position] < '0' || text[position] > '9') {
-        return false;
-    }
-    value = 0;
-    while (position < text.size() && text[position] >= '0' && text[position] <= '9') {
-        size_t digit = static_cast<size_t>(text[position] - '0');
-        if (value > (std::numeric_limits<size_t>::max() - digit) / 10) {
-            return false;
-        }
-        value = value * 10 + digit;
-        ++position;
-    }
-    return true;
-}
-
-/// Converts a 1-based line and column into a byte offset.
-inline std::optional<size_t> byte_offset_from_line_col(std::string_view input,
-                                                        size_t line,
-                                                        size_t column) {
-    if (line == 0 || column == 0) {
-        return std::nullopt;
-    }
-    size_t index = 0;
-    size_t current_line = 1;
-    while (current_line < line) {
-        if (index >= input.size()) {
-            return std::nullopt;
-        }
-        if (input[index] == '\n') {
-            ++current_line;
-        }
-        ++index;
-    }
-    size_t current_column = 1;
-    while (current_column < column) {
-        if (index >= input.size()) {
-            return std::nullopt;
-        }
-        unsigned char byte = static_cast<unsigned char>(input[index]);
-        size_t width = 1;
-        if ((byte & 0xE0u) == 0xC0u) {
-            width = 2;
-        } else if ((byte & 0xF0u) == 0xE0u) {
-            width = 3;
-        } else if ((byte & 0xF8u) == 0xF0u) {
-            width = 4;
-        }
-        index += width;
-        if (index > input.size()) {
-            return std::nullopt;
-        }
-        ++current_column;
-    }
-    return index;
-}
-
-/// Extracts a byte offset from a parse error with line and column.
-inline std::optional<size_t> parse_parse_offset(std::string_view message,
-                                                std::string_view input) {
-    const std::string_view prefix = "parse error at ";
-    size_t position = message.find(prefix);
-    if (position == std::string_view::npos) {
-        return std::nullopt;
-    }
-    position += prefix.size();
-    size_t line = 0;
-    if (!read_decimal(message, position, line) || position >= message.size() ||
-        message[position] != ':') {
-        return std::nullopt;
-    }
-    ++position;
-    size_t column = 0;
-    if (!read_decimal(message, position, column) || position >= message.size() ||
-        message[position] != ':') {
-        return std::nullopt;
-    }
-    return byte_offset_from_line_col(input, line, column);
-}
-
-/// Extracts a byte offset from the native message and optional input.
-inline std::optional<size_t> parse_offset(std::string_view message, std::string_view input) {
-    if (auto offset = parse_number_after(message, "byte")) {
-        return offset;
-    }
-    if (auto offset = parse_number_after(message, "offset")) {
-        return offset;
-    }
-    return parse_parse_offset(message, input);
+/// Returns the status recorded in the last error snapshot.
+inline mw_status last_error_status() noexcept {
+    const mw_error_info_t* info = mw_last_error_info();
+    return info != nullptr ? info->status : MW_ERR_INVALID_ARGUMENT;
 }
 
 /// Throws Error when the status is not MW_OK.
 inline void check(mw_status status, std::string_view input = {}) {
-    if (status != MW_OK) {
-        const std::string message = last_error_message();
-        throw Error(status, message, parse_offset(message, input));
+    (void)input;
+    if (status == MW_OK) {
+        return;
     }
+    const mw_error_info_t* info = mw_last_error_info();
+    if (info == nullptr) {
+        throw Error(status, last_error_message());
+    }
+    const std::string message =
+        info->message != nullptr ? std::string(info->message) : last_error_message();
+    const std::optional<size_t> offset =
+        info->span_start >= 0 ? std::optional<size_t>(static_cast<size_t>(info->span_start))
+                              : std::nullopt;
+    const std::string code = info->code != nullptr ? std::string(info->code) : std::string();
+    const std::string kind = info->kind != nullptr ? std::string(info->kind) : std::string();
+    const std::string stage = info->stage != nullptr ? std::string(info->stage) : std::string();
+    throw Error(status, message, offset, code, kind, stage, optional_string(info->format),
+                optional_string(info->path), optional_string(info->details_json));
 }
 
 /// Converts a string view to input bytes without copying.
@@ -530,7 +464,7 @@ public:
         raw.max_cache_entries = options.max_cache_entries;
         handle_ = mw_engine_create(&raw);
         if (handle_ == nullptr) {
-            throw Error(MW_ERR_INVALID_ARGUMENT, detail::last_error_message());
+            detail::check(detail::last_error_status());
         }
     }
 
@@ -662,7 +596,8 @@ public:
         mw_status status = mw_engine_layout(handle_, formula.c_str(), &raw, &scene);
         detail::check(status, tex);
         if (scene == nullptr) {
-            throw Error(MW_ERR_INTERNAL, "layout returned a null scene");
+            throw Error(MW_ERR_INTERNAL, "internal error: layout returned a null scene",
+                        std::nullopt, "internal", "internal", "host");
         }
         return Scene(scene);
     }
@@ -673,7 +608,9 @@ public:
         mw_status status = mw_scene_deserialize(handle_, data, size, &scene);
         detail::check(status, detail::text(data, size));
         if (scene == nullptr) {
-            throw Error(MW_ERR_INTERNAL, "deserialize_scene returned a null scene");
+            throw Error(MW_ERR_INTERNAL,
+                        "internal error: deserialize_scene returned a null scene",
+                        std::nullopt, "internal", "internal", "host");
         }
         return Scene(scene);
     }

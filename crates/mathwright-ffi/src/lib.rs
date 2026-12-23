@@ -15,8 +15,8 @@ use std::ptr;
 use std::sync::Mutex;
 
 use mathwright_core::{
-    Capabilities, Engine, InputFormat, LayoutOptions, Limits, MathwrightError, ThreadModel,
-    parse_input_format,
+    Capabilities, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, LayoutOptions,
+    Limits, MathwrightError, ThreadModel, parse_input_format,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -36,6 +36,77 @@ pub const MW_LAYOUT_DISPLAY: u32 = 1;
 
 thread_local! {
     static LAST_ERROR: RefCell<CString> = RefCell::new(CString::new("").unwrap_or_default());
+    static LAST_INFO: RefCell<Box<ErrorStrings>> = RefCell::new(Box::new(ErrorStrings::empty()));
+    static LAST_INFO_STRUCT: RefCell<Option<ErrorInfo>> = const { RefCell::new(None) };
+    static ERROR_TABLE: RefCell<Box<mw_error_info_t>> = RefCell::new(Box::new(empty_error_table()));
+}
+
+#[cfg(feature = "jni")]
+pub(crate) fn last_error_snapshot() -> Option<ErrorInfo> {
+    LAST_INFO_STRUCT.with(|cell| cell.borrow().clone())
+}
+
+struct ErrorStrings {
+    code: CString,
+    kind: CString,
+    stage: CString,
+    message: CString,
+    format: CString,
+    path: CString,
+    details: CString,
+}
+
+impl ErrorStrings {
+    fn empty() -> Self {
+        Self {
+            code: c_string_bytes(""),
+            kind: c_string_bytes(""),
+            stage: c_string_bytes(""),
+            message: c_string_bytes(""),
+            format: c_string_bytes(""),
+            path: c_string_bytes(""),
+            details: c_string_bytes(""),
+        }
+    }
+}
+
+fn c_string_bytes(text: &str) -> CString {
+    let bytes: Vec<u8> = text.bytes().filter(|byte| *byte != 0).collect();
+    CString::new(bytes).unwrap_or_default()
+}
+
+fn empty_error_table() -> mw_error_info_t {
+    mw_error_info_t {
+        struct_size: std::mem::size_of::<mw_error_info_t>(),
+        status: mw_status::MW_OK,
+        code: ptr::null(),
+        kind: ptr::null(),
+        stage: ptr::null(),
+        message: ptr::null(),
+        format: ptr::null(),
+        path: ptr::null(),
+        details_json: ptr::null(),
+        span_start: -1,
+        span_end: -1,
+    }
+}
+
+const fn status_for_kind(kind: ErrorKind) -> mw_status {
+    match kind {
+        ErrorKind::InvalidArgument => mw_status::MW_ERR_INVALID_ARGUMENT,
+        ErrorKind::Parse => mw_status::MW_ERR_PARSE,
+        ErrorKind::Unsupported => mw_status::MW_ERR_UNSUPPORTED,
+        ErrorKind::MissingGlyph => mw_status::MW_ERR_MISSING_GLYPH,
+        ErrorKind::Font => mw_status::MW_ERR_FONT,
+        ErrorKind::ResourceLimit => mw_status::MW_ERR_RESOURCE_LIMIT,
+        ErrorKind::Scene => mw_status::MW_ERR_SCENE,
+        ErrorKind::Render => mw_status::MW_ERR_RENDER,
+        ErrorKind::Internal => mw_status::MW_ERR_INTERNAL,
+        ErrorKind::Ir => mw_status::MW_ERR_IR,
+        ErrorKind::Frontend => mw_status::MW_ERR_FRONTEND,
+        ErrorKind::Cancelled => mw_status::MW_ERR_CANCELLED,
+        ErrorKind::Io => mw_status::MW_ERR_IO,
+    }
 }
 
 fn set_last_error(message: &str) {
@@ -54,49 +125,141 @@ fn set_last_error(message: &str) {
     });
 }
 
+fn set_error_info(info: ErrorInfo) {
+    set_last_error(&info.message);
+    let format_present = info.format.is_some();
+    let path_present = info.path.is_some();
+    let details_present = info.details.is_some();
+    let strings = ErrorStrings {
+        code: c_string_bytes(&info.code),
+        kind: c_string_bytes(info.kind.as_str()),
+        stage: c_string_bytes(info.stage.as_str()),
+        message: c_string_bytes(&info.message),
+        format: c_string_bytes(info.format.as_deref().unwrap_or("")),
+        path: c_string_bytes(info.path.as_deref().unwrap_or("")),
+        details: c_string_bytes(
+            &info
+                .details
+                .as_ref()
+                .map(|value| serde_json::to_string(value).unwrap_or_else(|_| "null".to_string()))
+                .unwrap_or_default(),
+        ),
+    };
+    let table = mw_error_info_t {
+        struct_size: std::mem::size_of::<mw_error_info_t>(),
+        status: status_for_kind(info.kind),
+        code: strings.code.as_ptr(),
+        kind: strings.kind.as_ptr(),
+        stage: strings.stage.as_ptr(),
+        message: strings.message.as_ptr(),
+        format: if format_present {
+            strings.format.as_ptr()
+        } else {
+            ptr::null()
+        },
+        path: if path_present {
+            strings.path.as_ptr()
+        } else {
+            ptr::null()
+        },
+        details_json: if details_present {
+            strings.details.as_ptr()
+        } else {
+            ptr::null()
+        },
+        span_start: info.span_start(),
+        span_end: info.span_end(),
+    };
+    LAST_INFO.with(|cell| {
+        **cell.borrow_mut() = strings;
+    });
+    LAST_INFO_STRUCT.with(|cell| {
+        *cell.borrow_mut() = Some(info);
+    });
+    ERROR_TABLE.with(|cell| {
+        **cell.borrow_mut() = table;
+    });
+}
+
 fn clear_last_error() {
     LAST_ERROR.with(|cell| {
         *cell.borrow_mut() = CString::new("").unwrap_or_default();
     });
-}
-
-fn status_for(error: &MathwrightError) -> mw_status {
-    match error {
-        MathwrightError::Parse { .. } => mw_status::MW_ERR_PARSE,
-        MathwrightError::Unsupported { .. } => mw_status::MW_ERR_UNSUPPORTED,
-        MathwrightError::MissingGlyph { .. } => mw_status::MW_ERR_MISSING_GLYPH,
-        MathwrightError::Font { .. } => mw_status::MW_ERR_FONT,
-        MathwrightError::ResourceLimit { .. } => mw_status::MW_ERR_RESOURCE_LIMIT,
-        MathwrightError::Ir { .. } => mw_status::MW_ERR_IR,
-        MathwrightError::Frontend { .. } => mw_status::MW_ERR_FRONTEND,
-        MathwrightError::Scene { .. } => mw_status::MW_ERR_SCENE,
-        MathwrightError::Render { .. } => mw_status::MW_ERR_RENDER,
-        MathwrightError::Internal { .. } => mw_status::MW_ERR_INTERNAL,
-    }
+    let strings = ErrorStrings::empty();
+    let table = mw_error_info_t {
+        struct_size: std::mem::size_of::<mw_error_info_t>(),
+        status: mw_status::MW_OK,
+        code: strings.code.as_ptr(),
+        kind: strings.kind.as_ptr(),
+        stage: strings.stage.as_ptr(),
+        message: strings.message.as_ptr(),
+        format: ptr::null(),
+        path: ptr::null(),
+        details_json: ptr::null(),
+        span_start: -1,
+        span_end: -1,
+    };
+    LAST_INFO.with(|cell| {
+        **cell.borrow_mut() = strings;
+    });
+    LAST_INFO_STRUCT.with(|cell| {
+        *cell.borrow_mut() = None;
+    });
+    ERROR_TABLE.with(|cell| {
+        **cell.borrow_mut() = table;
+    });
 }
 
 fn fail_with(error: &MathwrightError) -> mw_status {
-    set_last_error(&error.message());
-    status_for(error)
+    fail_with_format(error, None)
+}
+
+fn fail_with_format(error: &MathwrightError, input_format: Option<&str>) -> mw_status {
+    let info = error.info(input_format);
+    let status = status_for_kind(info.kind);
+    set_error_info(info);
+    status
+}
+
+fn fail_info(info: ErrorInfo) -> mw_status {
+    let status = status_for_kind(info.kind);
+    set_error_info(info);
+    status
+}
+
+fn lock_poisoned() -> mw_status {
+    fail_info(ErrorInfo::new(
+        ErrorKind::Internal,
+        DiagnosticStage::Host,
+        "internal error: engine lock poisoned",
+    ))
 }
 
 fn invalid_argument(message: impl AsRef<str>) -> mw_status {
-    set_last_error(&format!("invalid argument: {}", message.as_ref()));
-    mw_status::MW_ERR_INVALID_ARGUMENT
+    fail_info(ErrorInfo::invalid_argument(format!(
+        "invalid argument: {}",
+        message.as_ref()
+    )))
 }
+
+fn panic_error() -> ErrorInfo {
+    ErrorInfo::new(
+        ErrorKind::Internal,
+        DiagnosticStage::Host,
+        "internal error: panic at FFI boundary",
+    )
+}
+
 fn guard_status(action: impl FnOnce() -> mw_status) -> mw_status {
     match std::panic::catch_unwind(AssertUnwindSafe(action)) {
         Ok(status) => status,
-        Err(_) => {
-            set_last_error("internal error: panic at FFI boundary");
-            mw_status::MW_ERR_INTERNAL
-        }
+        Err(_) => fail_info(panic_error()),
     }
 }
 
 fn guard_void(action: impl FnOnce()) {
     if std::panic::catch_unwind(AssertUnwindSafe(action)).is_err() {
-        set_last_error("internal error: panic at FFI boundary");
+        set_error_info(panic_error());
     }
 }
 
@@ -104,7 +267,7 @@ fn guard_ptr<T>(action: impl FnOnce() -> *mut T) -> *mut T {
     match std::panic::catch_unwind(AssertUnwindSafe(action)) {
         Ok(value) => value,
         Err(_) => {
-            set_last_error("internal error: panic at FFI boundary");
+            set_error_info(panic_error());
             ptr::null_mut()
         }
     }
@@ -138,6 +301,38 @@ pub enum mw_status {
     MW_ERR_IR = 10,
     /// Input frontend format or schema error.
     MW_ERR_FRONTEND = 11,
+    /// Background operation cancelled by the host.
+    MW_ERR_CANCELLED = 12,
+    /// Host filesystem or environment error.
+    MW_ERR_IO = 13,
+}
+
+/// Structured error snapshot returned by [`mw_last_error_info`].
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct mw_error_info_t {
+    /// Size of this struct in bytes.
+    pub struct_size: usize,
+    /// Numeric status code.
+    pub status: mw_status,
+    /// Stable specific machine-readable error code.
+    pub code: *const c_char,
+    /// Coarse error category.
+    pub kind: *const c_char,
+    /// Processing stage.
+    pub stage: *const c_char,
+    /// Full human-readable error message.
+    pub message: *const c_char,
+    /// Input format identifier, or NULL.
+    pub format: *const c_char,
+    /// Structured path or JSON pointer, or NULL.
+    pub path: *const c_char,
+    /// Serialized JSON details, or NULL.
+    pub details_json: *const c_char,
+    /// Source span start in bytes, or -1.
+    pub span_start: i64,
+    /// Source span end in bytes, or -1.
+    pub span_end: i64,
 }
 
 /// Engine options struct, append-only with `struct_size`.
@@ -386,7 +581,7 @@ pub unsafe extern "C" fn mw_engine_clear_cache(engine: *mut mw_engine) -> mw_sta
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         guard.clear_cache();
         mw_status::MW_OK
@@ -567,7 +762,7 @@ pub unsafe extern "C" fn mw_engine_get_limits(
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         write_limits(out as *mut u8, struct_size, guard.limits());
         mw_status::MW_OK
@@ -588,7 +783,7 @@ pub unsafe extern "C" fn mw_engine_set_limits(
         let engine_ref = unsafe { &*engine };
         let mut guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let next = match read_limits(limits, guard.limits()) {
             Ok(next) => next,
@@ -629,7 +824,7 @@ pub unsafe extern "C" fn mw_engine_set_preamble(
         let engine_ref = unsafe { &*engine };
         let mut guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let preamble = match guard.compile_preamble(text) {
             Ok(preamble) => preamble,
@@ -666,7 +861,7 @@ pub unsafe extern "C" fn mw_engine_register_font(
         let engine_ref = unsafe { &*engine };
         let mut guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         match guard.register_math_font(name_text, font_data) {
             Ok(id) => {
@@ -694,7 +889,7 @@ pub unsafe extern "C" fn mw_engine_set_default_math_font(
         let engine_ref = unsafe { &*engine };
         let mut guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         match guard.set_default_math_font(id) {
             Ok(()) => mw_status::MW_OK,
@@ -747,10 +942,20 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
 }
 
 fn resource_limit_output(limit: u64, actual: usize) -> mw_status {
-    set_last_error(&format!(
-        "resource limit exceeded: output bytes (limit {limit}, actual {actual})"
-    ));
-    mw_status::MW_ERR_RESOURCE_LIMIT
+    fail_info(ErrorInfo {
+        kind: ErrorKind::ResourceLimit,
+        code: "resource_limit".to_string(),
+        stage: DiagnosticStage::Render,
+        message: format!("resource limit exceeded: output bytes (limit {limit}, actual {actual})"),
+        span: None,
+        format: None,
+        path: None,
+        details: Some(serde_json::json!({
+            "limit_name": "output_bytes",
+            "limit": limit,
+            "actual": actual,
+        })),
+    })
 }
 
 fn write_json<T: serde::Serialize>(
@@ -771,12 +976,11 @@ fn write_json<T: serde::Serialize>(
             }
             mw_status::MW_OK
         }
-        Err(error) => {
-            set_last_error(&format!(
-                "internal error: json serialization failed: {error}"
-            ));
-            mw_status::MW_ERR_INTERNAL
-        }
+        Err(error) => fail_info(ErrorInfo::new(
+            ErrorKind::Internal,
+            DiagnosticStage::Host,
+            format!("internal error: json serialization failed: {error}"),
+        )),
     }
 }
 
@@ -804,7 +1008,7 @@ pub unsafe extern "C" fn mw_engine_capabilities_json(
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let capabilities = host_capabilities(&guard, "c-abi", false);
         write_json(
@@ -840,16 +1044,17 @@ pub unsafe extern "C" fn mw_engine_parse_json(
             Ok(format) => format,
             Err(status) => return status,
         };
+        let format_name = format.as_str();
         let bytes = unsafe { std::slice::from_raw_parts(input, len) };
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let max_output_bytes = guard.limits().max_output_bytes;
         match guard.parse_input(bytes, format, Default::default()) {
             Ok(parsed) => write_json(&parsed, out_json, out_len, max_output_bytes),
-            Err(error) => fail_with(&error),
+            Err(error) => fail_with_format(&error, Some(format_name)),
         }
     })
 }
@@ -881,11 +1086,12 @@ pub unsafe extern "C" fn mw_engine_inspect_json(
             Ok(format) => format,
             Err(status) => return status,
         };
+        let format_name = format.as_str();
         let bytes = unsafe { std::slice::from_raw_parts(input, len) };
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let options = LayoutOptions {
             display: display != 0,
@@ -893,7 +1099,7 @@ pub unsafe extern "C" fn mw_engine_inspect_json(
         let max_output_bytes = guard.limits().max_output_bytes;
         match guard.inspect_input(bytes, format, options) {
             Ok(inspection) => write_json(&inspection, out_json, out_len, max_output_bytes),
-            Err(error) => fail_with(&error),
+            Err(error) => fail_with_format(&error, Some(format_name)),
         }
     })
 }
@@ -925,11 +1131,12 @@ pub unsafe extern "C" fn mw_engine_measure_json(
             Ok(format) => format,
             Err(status) => return status,
         };
+        let format_name = format.as_str();
         let bytes = unsafe { std::slice::from_raw_parts(input, len) };
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let options = LayoutOptions {
             display: display != 0,
@@ -937,7 +1144,7 @@ pub unsafe extern "C" fn mw_engine_measure_json(
         let max_output_bytes = guard.limits().max_output_bytes;
         match guard.measure_input(bytes, format, options) {
             Ok(measurements) => write_json(&measurements, out_json, out_len, max_output_bytes),
-            Err(error) => fail_with(&error),
+            Err(error) => fail_with_format(&error, Some(format_name)),
         }
     })
 }
@@ -972,7 +1179,7 @@ pub unsafe extern "C" fn mw_engine_validate_json(
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let max_output_bytes = guard.limits().max_output_bytes;
         let report = guard.validate_input(bytes, format);
@@ -1004,7 +1211,7 @@ pub unsafe extern "C" fn mw_engine_layout(
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         match guard.layout(tex_text, layout_options) {
             Ok(output) => {
@@ -1018,7 +1225,7 @@ pub unsafe extern "C" fn mw_engine_layout(
                 }
                 mw_status::MW_OK
             }
-            Err(error) => fail_with(&error),
+            Err(error) => fail_with_format(&error, Some("tex")),
         }
     })
 }
@@ -1108,10 +1315,11 @@ pub unsafe extern "C" fn mw_scene_serialize(
                 }
                 mw_status::MW_OK
             }
-            Err(error) => {
-                set_last_error(&format!("scene error: {}", error.message()));
-                mw_status::MW_ERR_SCENE
-            }
+            Err(error) => fail_info(ErrorInfo::new(
+                ErrorKind::Scene,
+                DiagnosticStage::Scene,
+                format!("scene error: {}", error.message()),
+            )),
         }
     })
 }
@@ -1140,7 +1348,7 @@ pub unsafe extern "C" fn mw_scene_deserialize(
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
-            Err(_) => return mw_status::MW_ERR_INTERNAL,
+            Err(_) => return lock_poisoned(),
         };
         let handle = Box::into_raw(Box::new(mw_scene {
             scene,
@@ -1193,12 +1401,11 @@ pub unsafe extern "C" fn mw_scene_to_commands(
                 }
                 mw_status::MW_OK
             }
-            Err(error) => {
-                set_last_error(&format!(
-                    "internal error: command serialization failed: {error}"
-                ));
-                mw_status::MW_ERR_INTERNAL
-            }
+            Err(error) => fail_info(ErrorInfo::new(
+                ErrorKind::Internal,
+                DiagnosticStage::Host,
+                format!("internal error: command serialization failed: {error}"),
+            )),
         }
     })
 }
@@ -1322,6 +1529,14 @@ pub unsafe extern "C" fn mw_buf_free(pointer: *mut u8, len: usize) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_last_error() -> *const c_char {
     LAST_ERROR.with(|cell| cell.borrow().as_ptr())
+}
+
+/// Returns the structured last error snapshot for this thread.
+///
+/// The returned pointer and its strings are valid until the next Mathwright call on the same thread.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_last_error_info() -> *const mw_error_info_t {
+    ERROR_TABLE.with(|cell| cell.borrow().as_ref() as *const mw_error_info_t)
 }
 
 /// Returns the C ABI version.
