@@ -64,6 +64,9 @@ def required_paths(prefix: Path) -> list[Path]:
         paths.append(prefix / "lib/mathwright_ffi.lib")
     elif (prefix / "lib/libmathwright_ffi.dylib").is_file():
         paths.append(prefix / "lib/libmathwright_ffi.dylib")
+    elif (prefix / "lib/libmathwright_ffi.so.1").is_file():
+        paths.append(prefix / "lib/libmathwright_ffi.so.1")
+        paths.append(prefix / "lib/libmathwright_ffi.so")
     else:
         paths.append(prefix / "lib/libmathwright_ffi.so")
     return paths
@@ -94,6 +97,31 @@ def check_macos_linkage(executable: Path) -> None:
         raise SystemExit(f"otool -L failed for {executable}: {completed.stderr.strip()}")
     if "@rpath/libmathwright_ffi.dylib" not in completed.stdout:
         raise SystemExit(f"consumer does not reference @rpath/libmathwright_ffi.dylib:\n{completed.stdout}")
+
+
+def check_linux_linkage(executable: Path, prefix: Path) -> None:
+    if not ((prefix / "lib/libmathwright_ffi.so").exists() or (prefix / "lib/libmathwright_ffi.so.1").exists()):
+        return
+    readelf = shutil.which("readelf")
+    if readelf is None:
+        return
+    completed = subprocess.run([readelf, "-d", str(executable)], capture_output=True, text=True)
+    if completed.returncode != 0:
+        raise SystemExit(f"readelf -d failed for {executable}: {completed.stderr.strip()}")
+    needed = [
+        line.split("[", 1)[1].split("]", 1)[0]
+        for line in completed.stdout.splitlines()
+        if "(NEEDED)" in line and "mathwright" in line
+    ]
+    expected = (
+        "libmathwright_ffi.so.1"
+        if (prefix / "lib/libmathwright_ffi.so.1").is_file()
+        else "libmathwright_ffi.so"
+    )
+    if needed != [expected]:
+        raise SystemExit(f"consumer NEEDED must be [{expected}], got {needed}")
+    if any(value.startswith("/") for value in needed):
+        raise SystemExit(f"consumer embeds an absolute Mathwright library path: {needed}")
 
 
 def environment(prefix: Path, extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -143,6 +171,7 @@ def check_cmake(prefix: Path, tests: Path, work: Path) -> None:
     run(["cmake", "--build", str(build), "--config", "Release"], env)
     executable = find_executable(build, "mathwright_cpp_smoke")
     check_macos_linkage(executable)
+    check_linux_linkage(executable, prefix)
     run([str(executable), str(prefix / "share/mathwright/fonts/latinmodern-math.otf")], env)
 
 
@@ -185,6 +214,11 @@ def main(argv: list[str]) -> int:
         if missing:
             raise SystemExit("archive is missing required files: " + ", ".join(str(path) for path in missing))
         check_macos_install_name(prefix)
+        so_link = prefix / "lib/libmathwright_ffi.so"
+        so_versioned = prefix / "lib/libmathwright_ffi.so.1"
+        if so_versioned.is_file():
+            if not so_link.exists() or so_link.resolve() != so_versioned.resolve():
+                raise SystemExit("Linux package must ship libmathwright_ffi.so symlink to libmathwright_ffi.so.1")
         check_cmake(prefix, tests, work)
         if args.meson:
             check_meson(prefix, tests, work)

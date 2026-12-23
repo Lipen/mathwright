@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = {
     "linux-x64": {
         "library": "libmathwright_ffi.so",
+        "versioned_so": True,
         "archive": "tar.gz",
         "unix": True,
         "libs_private": "-lm -ldl -pthread",
@@ -92,9 +93,21 @@ def write_tar(archive: Path, stage_root: Path, top_name: str) -> None:
         with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gzipped:
             with tarfile.open(fileobj=gzipped, mode="w", format=tarfile.PAX_FORMAT) as tar:
                 for path in sorted(stage_root.rglob("*")):
+                    arcname = f"{top_name}/{path.relative_to(stage_root).as_posix()}"
+                    if path.is_symlink():
+                        info = tarfile.TarInfo(arcname)
+                        info.type = tarfile.SYMTYPE
+                        info.linkname = os.readlink(path)
+                        info.uid = 0
+                        info.gid = 0
+                        info.uname = ""
+                        info.gname = ""
+                        info.mtime = 0
+                        info.mode = 0o777
+                        tar.addfile(info)
+                        continue
                     if not path.is_file():
                         continue
-                    arcname = f"{top_name}/{path.relative_to(stage_root).as_posix()}"
                     info = tar.gettarinfo(str(path), arcname=arcname)
                     info.uid = 0
                     info.gid = 0
@@ -166,6 +179,10 @@ def main(argv: list[str]) -> int:
             import_dest = stage_root / "lib/mathwright_ffi.lib"
             copy_file(library, runtime_dest)
             copy_file(import_library, import_dest)
+        elif platform.get("versioned_so"):
+            versioned_name = "libmathwright_ffi.so.1"
+            copy_file(library, stage_root / "lib" / versioned_name)
+            (stage_root / "lib" / "libmathwright_ffi.so").symlink_to(versioned_name)
         else:
             copy_file(library, stage_root / "lib" / platform["library"])
 

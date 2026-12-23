@@ -53,7 +53,7 @@ jobs:
             runner: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             os: linux
-            rustflags: ""
+            rustflags: "-C link-arg=-Wl,-soname,libmathwright_ffi.so.1"
           - id: windows-x64
             runner: windows-latest
             target: x86_64-pc-windows-msvc
@@ -73,12 +73,12 @@ jobs:
             runner: ubuntu-latest
             target: aarch64-unknown-linux-ohos
             os: ohos
-            rustflags: ""
+            rustflags: "-C link-arg=-Wl,-soname,libmathwright_ffi.so"
           - id: ohos-x64
             runner: ubuntu-latest
             target: x86_64-unknown-linux-ohos
             os: ohos
-            rustflags: ""
+            rustflags: "-C link-arg=-Wl,-soname,libmathwright_ffi.so"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -118,6 +118,8 @@ jobs:
         run: cargo build --locked --release -p mathwright-ffi --target ${{ matrix.target }}
       - name: Build OHOS C ABI library
         if: matrix.os == 'ohos'
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
         run: cargo ohos build --release -p mathwright-ffi --target ${{ matrix.target }}
       - name: Verify OHOS C ABI symbols
         if: matrix.os == 'ohos'
