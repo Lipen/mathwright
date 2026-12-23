@@ -802,6 +802,19 @@ fn leak_bytes(data: Vec<u8>) -> (*mut u8, usize) {
     (ptr, len)
 }
 
+fn clear_byte_outputs(out_data: *mut *mut u8, out_len: *mut usize) {
+    if !out_data.is_null() {
+        unsafe {
+            *out_data = ptr::null_mut();
+        }
+    }
+    if !out_len.is_null() {
+        unsafe {
+            *out_len = 0;
+        }
+    }
+}
+
 fn zero_buffer(out: *mut mw_buffer_t) {
     unsafe {
         *out = mw_buffer_t {
@@ -1472,6 +1485,7 @@ pub unsafe extern "C" fn mw_engine_capabilities_json(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        clear_byte_outputs(out_json, out_len);
         if engine.is_null() || out_json.is_null() || out_len.is_null() {
             return invalid_argument("null pointer passed to mw_engine_capabilities_json");
         }
@@ -1502,6 +1516,7 @@ pub unsafe extern "C" fn mw_engine_parse_json(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        clear_byte_outputs(out_json, out_len);
         if engine.is_null()
             || input.is_null()
             || out_json.is_null()
@@ -1542,6 +1557,7 @@ pub unsafe extern "C" fn mw_engine_inspect_json(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        clear_byte_outputs(out_json, out_len);
         if engine.is_null()
             || input.is_null()
             || out_json.is_null()
@@ -1587,6 +1603,7 @@ pub unsafe extern "C" fn mw_engine_measure_json(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        clear_byte_outputs(out_json, out_len);
         if engine.is_null()
             || input.is_null()
             || out_json.is_null()
@@ -1631,6 +1648,7 @@ pub unsafe extern "C" fn mw_engine_validate_json(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        clear_byte_outputs(out_json, out_len);
         if engine.is_null()
             || input.is_null()
             || out_json.is_null()
@@ -1875,6 +1893,7 @@ pub unsafe extern "C" fn mw_scene_serialize(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        clear_byte_outputs(out, out_len);
         if scene.is_null() || out.is_null() || out_len.is_null() {
             return invalid_argument("null pointer passed to mw_scene_serialize");
         }
@@ -1915,6 +1934,11 @@ pub unsafe extern "C" fn mw_scene_deserialize(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        if !out.is_null() {
+            unsafe {
+                *out = ptr::null_mut();
+            }
+        }
         if engine.is_null() || data.is_null() || out.is_null() || len == 0 {
             return invalid_argument("null pointer or empty input passed to mw_scene_deserialize");
         }
@@ -1956,6 +1980,7 @@ pub unsafe extern "C" fn mw_scene_to_commands(
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
+        clear_byte_outputs(out_json, out_len);
         if scene.is_null() || out_json.is_null() || out_len.is_null() {
             return invalid_argument("null pointer passed to mw_scene_to_commands");
         }

@@ -301,6 +301,9 @@ public final class MathwrightEngine implements AutoCloseable {
 
     private synchronized MathwrightScene layoutInternal(String tex, LayoutOptions options)
             throws MathwrightException {
+        if (tex.indexOf('\0') >= 0) {
+            throw new MathwrightException(ErrorCode.INVALID_ARGUMENT, "input must not contain a NUL byte");
+        }
         ensureOpen();
         long current = handle;
         long sceneHandle = NativeErrors.call(() -> NativeBridge.layout(

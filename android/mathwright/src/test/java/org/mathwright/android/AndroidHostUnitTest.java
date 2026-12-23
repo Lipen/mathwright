@@ -45,8 +45,8 @@ public final class AndroidHostUnitTest {
             String json = engine.capabilities().json();
             assertTrue(json.contains("\"schema_version\":\"capabilities/1\""));
             assertTrue(json.contains("\"host\":\"android-jni\""));
-            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"scene\"]"));
-            assertTrue(json.contains("\"features\":[\"jni\"]"));
+            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"scene\",\"mathml\"]"));
+            assertTrue(json.contains("\"features\":[\"text-fonts\",\"jni\"]"));
             assertTrue(json.contains("\"serialized_access\":true"));
             assertTrue(json.contains("\"deviations\":[]"));
             assertTrue(json.contains("\"limits\""));
@@ -359,17 +359,23 @@ public final class AndroidHostUnitTest {
                     "NUL preamble",
                     () -> engine.setPreamble("x\0y"));
             assertEquals(ErrorCode.INVALID_ARGUMENT, nul.code());
-            String mathmlBefore = engine.layout(
-                    "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+            String mathmlBefore;
+            try (MathwrightScene scene = engine.layoutInput(
                     InputFormat.MATHML,
-                    LayoutOptions.DEFAULT);
+                    "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+                    LayoutOptions.DEFAULT)) {
+                mathmlBefore = new String(scene.serialize(SceneFormat.JSON), StandardCharsets.UTF_8);
+            }
             engine.setPreamble("");
             assertTrue(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":false"));
             engine.setPreamble("\\newcommand{\\Q}{q}");
-            String mathmlAfter = engine.layout(
-                    "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+            String mathmlAfter;
+            try (MathwrightScene scene = engine.layoutInput(
                     InputFormat.MATHML,
-                    LayoutOptions.DEFAULT);
+                    "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+                    LayoutOptions.DEFAULT)) {
+                mathmlAfter = new String(scene.serialize(SceneFormat.JSON), StandardCharsets.UTF_8);
+            }
             assertEquals(mathmlBefore, mathmlAfter);
         }
     }
