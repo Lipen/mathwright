@@ -70,7 +70,7 @@ pub fn map_input_error(
             let kind_name = error
                 .details
                 .as_ref()
-                .and_then(|details| details.get("limit_kind"))
+                .and_then(|details| details.get("limit_name"))
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or("input_bytes");
             let limit = error
@@ -94,8 +94,9 @@ pub fn map_input_error(
             code: error.code,
             message: error.message,
             span: error.span,
-            path: error.path,
-            format,
+            path: error.path.map(String::into_boxed_str),
+            format: format.map(String::into_boxed_str),
+            details: error.details.map(Box::new),
         },
     }
 }

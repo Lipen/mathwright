@@ -828,7 +828,7 @@ pub unsafe extern "C" fn mw_engine_set_preamble(
         };
         let preamble = match guard.compile_preamble(text) {
             Ok(preamble) => preamble,
-            Err(error) => return fail_with(&error),
+            Err(error) => return fail_with_format(&error, Some("tex")),
         };
         guard.set_preamble(preamble);
         mw_status::MW_OK
@@ -1341,8 +1341,11 @@ pub unsafe extern "C" fn mw_scene_deserialize(
         let scene = match mathwright_scene::deserialize(bytes) {
             Ok(scene) => scene,
             Err(error) => {
-                set_last_error(&format!("scene error: {}", error.message()));
-                return mw_status::MW_ERR_SCENE;
+                return fail_info(ErrorInfo::new(
+                    ErrorKind::Scene,
+                    DiagnosticStage::Scene,
+                    format!("scene error: {}", error.message()),
+                ));
             }
         };
         let engine_ref = unsafe { &*engine };

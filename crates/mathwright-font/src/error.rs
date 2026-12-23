@@ -141,9 +141,11 @@ pub enum MathwrightError {
         /// Source span in bytes, when available.
         span: Option<SourceSpan>,
         /// JSON Pointer or element path, when available.
-        path: Option<String>,
+        path: Option<Box<str>>,
         /// Input format identifier, when available.
-        format: Option<String>,
+        format: Option<Box<str>>,
+        /// Structured frontend details such as tokens, constructs or node paths.
+        details: Option<Box<serde_json::Value>>,
     },
     /// Math IR validation or conversion error.
     Ir {
@@ -345,10 +347,11 @@ impl MathwrightError {
                     "required_capability": "math_glyph",
                 }))
             }
+            MathwrightError::Frontend { details, .. } => details.as_deref().cloned(),
             _ => None,
         };
         let path = match self {
-            MathwrightError::Frontend { path, .. } => path.clone(),
+            MathwrightError::Frontend { path, .. } => path.as_deref().map(str::to_string),
             _ => None,
         };
         ErrorInfo {
@@ -371,7 +374,7 @@ impl MathwrightError {
     /// Returns the input format identifier attached to a frontend error.
     pub fn format_identifier(&self) -> Option<String> {
         match self {
-            MathwrightError::Frontend { format, .. } => format.clone(),
+            MathwrightError::Frontend { format, .. } => format.as_deref().map(str::to_string),
             _ => None,
         }
     }

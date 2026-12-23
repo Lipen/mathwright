@@ -151,6 +151,27 @@ fn errors_map_to_canonical_error_info() {
     assert_eq!(diagnostic.details.as_ref().unwrap()["path"], "/math/mfrac");
     assert_eq!(diagnostic.details.as_ref().unwrap()["node"], "mfrac");
 
+    let frontend_error = InputError::new("typst_invalid_option", "bad option")
+        .with_path("/frac")
+        .with_format(InputFormat::TypstMath)
+        .with_details(serde_json::json!({ "token": "size: nope", "construct": "frac" }));
+    let mapped = mathwright_core::map_input_error(frontend_error, b"", None);
+    let info = mapped.info(Some("typst-math"));
+    assert_eq!(info.kind, mathwright_core::ErrorKind::Frontend);
+    assert_eq!(info.code, "typst_invalid_option");
+    assert_eq!(info.details.as_ref().unwrap()["token"], "size: nope");
+    assert_eq!(info.details.as_ref().unwrap()["construct"], "frac");
+    assert_eq!(
+        info.to_diagnostic().details.as_ref().unwrap()["path"],
+        "/frac"
+    );
+
+    let frontend_invalid = InputError::new("invalid_argument", "bad option");
+    let frontend_info = frontend_invalid.info();
+    assert_eq!(frontend_info.kind, mathwright_core::ErrorKind::Frontend);
+    assert_eq!(frontend_info.code, "invalid_argument");
+    assert_eq!(frontend_info.status_code(), 11);
+
     let invalid = mathwright_core::ErrorInfo::invalid_argument("bad option");
     assert_eq!(invalid.status_code(), 1);
     assert_eq!(invalid.kind.as_str(), "invalid_argument");

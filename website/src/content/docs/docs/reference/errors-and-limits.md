@@ -46,6 +46,8 @@ It lives in `mathwright-font` so the font layer, core, adapters and FFI share on
 | `details` | Optional kind-specific JSON object |
 
 `code` equals `kind.as_str()` for every category except `frontend`, where it keeps the specific frontend code such as `typst_invalid_option` or `omml_syntax`.
+The string `code` is not globally unique across categories: a TeX frontend option error can use `code = "invalid_argument"` with `kind = "frontend"` and status 11, while host argument validation uses `kind = "invalid_argument"` and status 1.
+`kind` and the numeric status are authoritative whenever the same string appears in different categories.
 `ErrorInfo::to_diagnostic()` writes `path` into `details.path` without dropping other detail keys.
 
 | Kind | Code | C ABI status | Offsets | Level |

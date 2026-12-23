@@ -78,6 +78,12 @@ int main(int argc, char **argv) {
     const char *invalid_preamble = "\\newcommand{\\a}{x}\\newcommand{\\a}{y}";
     CHECK(mw_engine_set_preamble(engine, invalid_preamble, strlen(invalid_preamble)) != MW_OK,
           "invalid preamble rejected");
+    const mw_error_info_t *preamble_info = mw_last_error_info();
+    CHECK(preamble_info != NULL && preamble_info->status != MW_OK, "preamble info status");
+    CHECK(preamble_info->stage != NULL && strcmp(preamble_info->stage, "input") == 0,
+          "preamble info stage");
+    CHECK(preamble_info->format != NULL && strcmp(preamble_info->format, "tex") == 0,
+          "preamble info format");
     CHECK(mw_engine_layout(engine, "\\R", NULL, &macro_scene) == MW_OK && macro_scene != NULL,
           "failed preamble install preserves previous preamble");
     mw_scene_destroy(macro_scene);

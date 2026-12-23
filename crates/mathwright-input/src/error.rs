@@ -83,7 +83,7 @@ impl InputError {
             ),
         )
         .with_details(serde_json::json!({
-            "limit_kind": kind.as_str(),
+            "limit_name": kind.as_str(),
             "limit": limit,
             "actual": actual,
         }))

@@ -86,8 +86,9 @@ fn map_named_frontend_error(error: InputError, input: &[u8], frontend_id: &str) 
         code: error.code,
         message: error.message,
         span: error.span,
-        path: error.path,
-        format: Some(frontend_id.to_string()),
+        path: error.path.map(String::into_boxed_str),
+        format: Some(frontend_id.to_string().into_boxed_str()),
+        details: error.details.map(Box::new),
     }
 }
 
@@ -138,7 +139,8 @@ impl Engine {
                 message: format!("frontend {id:?} is already registered"),
                 span: None,
                 path: None,
-                format: Some(id.to_string()),
+                format: Some(id.to_string().into_boxed_str()),
+                details: None,
             });
         }
         self.frontends.insert(id.clone(), frontend);
@@ -165,7 +167,8 @@ impl Engine {
                 message: format!("unknown frontend {frontend_id:?}"),
                 span: None,
                 path: None,
-                format: Some(frontend_id.to_string()),
+                format: Some(frontend_id.to_string().into_boxed_str()),
+                details: None,
             });
         };
         let limits = input_limits(&self.limits);
@@ -183,7 +186,8 @@ impl Engine {
                 message: error.message().to_string(),
                 span: None,
                 path: None,
-                format: Some(frontend_id.to_string()),
+                format: Some(frontend_id.to_string().into_boxed_str()),
+                details: None,
             })?;
         validate_ir_limits(&document, &limits)
             .map_err(|error| map_input_error(error, input, None))?;

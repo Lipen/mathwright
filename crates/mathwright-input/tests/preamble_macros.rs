@@ -133,7 +133,7 @@ fn recursive_macros_and_expansion_size_respect_limits() {
         error
             .details
             .as_ref()
-            .and_then(|details| details.get("limit_kind"))
+            .and_then(|details| details.get("limit_name"))
             .and_then(serde_json::Value::as_str),
         Some(InputLimitKind::RecursionDepth.as_str())
     );
