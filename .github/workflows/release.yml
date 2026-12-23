@@ -40,6 +40,202 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           bash tools/publish-crates.sh "$version"
 
+  c-abi-build:
+    name: Build C ABI ${{ matrix.id }}
+    if: github.event_name == 'push'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: linux-x64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            os: linux
+            rustflags: ""
+          - id: windows-x64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            os: windows
+            rustflags: ""
+          - id: macos-x64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+            os: macos
+            rustflags: "-C link-arg=-Wl,-install_name,@rpath/libmathwright_ffi.dylib"
+          - id: macos-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+            os: macos
+            rustflags: "-C link-arg=-Wl,-install_name,@rpath/libmathwright_ffi.dylib"
+          - id: ohos-arm64
+            runner: ubuntu-latest
+            target: aarch64-unknown-linux-ohos
+            os: ohos
+            rustflags: ""
+          - id: ohos-x64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-ohos
+            os: ohos
+            rustflags: ""
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: ./.github/actions/rust-cache
+        with:
+          key: c-abi-${{ matrix.id }}
+          sccache: "false"
+      - name: Cache cargo-ohos
+        if: matrix.os == 'ohos'
+        id: cargo-ohos-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/cargo-ohos
+          key: cargo-ohos-0.3.7-${{ runner.os }}
+      - name: Install cargo-ohos
+        if: matrix.os == 'ohos' && steps.cargo-ohos-cache.outputs.cache-hit != 'true'
+        run: cargo install cargo-ohos --version 0.3.7 --locked
+      - name: Cache OpenHarmony SDK
+        if: matrix.os == 'ohos'
+        id: ohos-sdk-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/cargo-ohos/ohos-sdk
+          key: ohos-sdk-api20-native-toolchains-v1
+      - name: Install OpenHarmony SDK
+        if: matrix.os == 'ohos' && steps.ohos-sdk-cache.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cargo ohos init sdk --api 20 --components native,toolchains
+      - name: Build C ABI library
+        if: matrix.os != 'ohos'
+        shell: bash
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
+        run: cargo build --locked --release -p mathwright-ffi --target ${{ matrix.target }}
+      - name: Build OHOS C ABI library
+        if: matrix.os == 'ohos'
+        run: cargo ohos build --release -p mathwright-ffi --target ${{ matrix.target }}
+      - name: Verify OHOS C ABI symbols
+        if: matrix.os == 'ohos'
+        shell: bash
+        run: |
+          nm -D target/${{ matrix.target }}/release/libmathwright_ffi.so > /tmp/ohos-c-abi-symbols.txt
+          grep -q ' mw_engine_create$' /tmp/ohos-c-abi-symbols.txt
+          grep -q ' mw_engine_layout_input$' /tmp/ohos-c-abi-symbols.txt
+          grep -q ' mw_engine_render_mathml$' /tmp/ohos-c-abi-symbols.txt
+          grep -q ' mw_render_svg$' /tmp/ohos-c-abi-symbols.txt
+      - name: Package C ABI archive
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          PYTHON=python3
+          command -v "$PYTHON" >/dev/null 2>&1 || PYTHON=python
+          "$PYTHON" tools/package_c_abi.py \
+            --platform ${{ matrix.id }} \
+            --lib-dir target/${{ matrix.target }}/release \
+            --out-dir dist/c-abi \
+            --version "$version"
+      - name: Check packaged C++ consumer
+        if: matrix.os == 'linux' || matrix.os == 'windows' || matrix.os == 'macos'
+        shell: bash
+        run: |
+          archive="$(find dist/c-abi -maxdepth 1 -type f -name 'mathwright-*-${{ matrix.id }}.*' ! -name '*.sha256' | head -n 1)"
+          PYTHON=python3
+          command -v "$PYTHON" >/dev/null 2>&1 || PYTHON=python
+          "$PYTHON" tools/check_c_abi_package.py "$archive"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: c-abi-${{ matrix.id }}
+          path: dist/c-abi/mathwright-*-${{ matrix.id }}.*
+          if-no-files-found: error
+
+  c-abi-clean-smoke:
+    name: Clean C ABI consumer (Linux, no Rust)
+    if: github.event_name == 'push'
+    needs: c-abi-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: c-abi-linux-x64
+          path: dist/c-abi
+      - name: Check package in a clean Ubuntu container
+        run: |
+          docker run --rm \
+            -v "$PWD:/work" \
+            -w /work \
+            -e DEBIAN_FRONTEND=noninteractive \
+            ubuntu:24.04 bash -lc '
+              apt-get update
+              apt-get install -y --no-install-recommends python3 cmake g++ make meson ninja-build pkg-config ca-certificates
+              if command -v cargo >/dev/null 2>&1 || command -v rustc >/dev/null 2>&1; then
+                echo "Rust tools must not be available in the clean consumer container" >&2
+                exit 1
+              fi
+              python3 tools/check_c_abi_package.py dist/c-abi/mathwright-*-linux-x64.tar.gz --meson
+            '
+
+  c-abi-release:
+    name: Publish C ABI release assets
+    if: github.event_name == 'push'
+    needs: [c-abi-build, c-abi-clean-smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: c-abi-*
+          path: dist/c-abi
+          merge-multiple: true
+      - name: Build release checksums
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          root = Path("dist/c-abi").resolve()
+          archives = sorted(
+              path
+              for path in root.iterdir()
+              if path.is_file() and (
+                  path.name.startswith("mathwright-")
+                  and (path.name.endswith(".tar.gz") or path.name.endswith(".zip"))
+              )
+          )
+          if not archives:
+              raise SystemExit("no C ABI archives downloaded")
+          lines = []
+          for archive in archives:
+              digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+              checksum_file = root / f"{archive.name}.sha256"
+              if checksum_file.is_file():
+                  expected = checksum_file.read_text(encoding="utf-8").split()[0]
+                  if expected != digest:
+                      raise SystemExit(f"checksum mismatch for {archive.name}")
+              lines.append(f"{digest}  {archive.name}")
+          (root / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          for path in root.glob("*.sha256"):
+              path.unlink()
+          PY
+      - name: Publish GitHub release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "Mathwright $TAG" \
+              --notes "Prebuilt C ABI archives for Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64. Linux arm64/musl, Android/iOS C ABI archives, staticlib, manifest, SBOM and signing are not part of this release."
+          fi
+          gh release upload "$TAG" dist/c-abi/* --clobber
+
   npm-build:
     name: Build npm ${{ matrix.id }}
     if: github.event_name == 'push'

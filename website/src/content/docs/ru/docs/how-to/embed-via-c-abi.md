@@ -17,6 +17,21 @@ cargo build --release -p mathwright-ffi
 Во время сборки `build.rs` записывает `include/mathwright.h`.
 Запустите `git diff --exit-code include/mathwright.h`, чтобы заметить расхождение заголовка с кодом.
 
+## Готовые пакеты
+
+GitHub Releases поставляют архивы shared-библиотек для Linux x64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64.
+Linux arm64/musl, C ABI-архивы Android/iOS, staticlib, manifest, SBOM и signing сознательно исключены из первой волны готовых пакетов.
+Каждый архив содержит `include/mathwright.h`, `include/mathwright.hpp`, shared-библиотеку, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, шрифты Latin Modern Math и Roman, а также лицензии проекта и шрифтов.
+
+```sh
+tar -xzf mathwright-0.4.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.4.0-linux-x64"
+PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" pkg-config --cflags --libs mathwright
+```
+
+`Mathwright::mathwright` из CMake и `dependency('mathwright')` из Meson используют установленный префикс без Rust.
+Архив также содержит `share/mathwright/fonts/latinmodern-math.otf` и `share/mathwright/fonts/lmroman10-regular.otf` для явной регистрации.
+
 ## Минимальная программа на C
 
 ```c

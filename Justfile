@@ -143,6 +143,17 @@ npm-check:
     sh tools/check-bridge-surface.sh
     node tools/check-npm.mjs
 
+# Package the Linux prebuilt C ABI archive.
+[group('c-abi')]
+package-c-abi:
+    cargo build --locked --release -p mathwright-ffi
+    python3 tools/package_c_abi.py --platform linux-x64 --lib-dir target/release --out-dir dist/c-abi
+
+# Check the packaged C ABI consumer through CMake and Meson.
+[group('c-abi')]
+check-c-abi-package:
+    python3 tools/check_c_abi_package.py dist/c-abi/mathwright-*-linux-x64.tar.gz --meson
+
 # Bump workspace versions, internal dependency versions and Cargo.lock.
 [group('publish')]
 [positional-arguments]

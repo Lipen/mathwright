@@ -16,6 +16,21 @@ cargo build --release -p mathwright-ffi
 Artifacts are `libmathwright_ffi.so` and `libmathwright_ffi.a` on Linux and `mathwright_ffi.dll` or `.lib` on Windows. `build.rs` writes `include/mathwright.h` during the build.
 Run `git diff --exit-code include/mathwright.h` to detect header drift.
 
+## Prebuilt packages
+
+GitHub Releases provide shared-library archives for Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
+Linux arm64/musl, Android/iOS C ABI archives, staticlib, manifest, SBOM and signing are intentionally excluded from the first prebuilt wave.
+Each archive contains `include/mathwright.h`, `include/mathwright.hpp`, the shared library, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, Latin Modern Math and Roman fonts, and project and font licenses.
+
+```sh
+tar -xzf mathwright-0.4.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.4.0-linux-x64"
+PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" pkg-config --cflags --libs mathwright
+```
+
+`Mathwright::mathwright` from CMake and `dependency('mathwright')` from Meson use the installed prefix without Rust.
+The archive also contains `share/mathwright/fonts/latinmodern-math.otf` and `share/mathwright/fonts/lmroman10-regular.otf` for explicit registration.
+
 ## Minimal C program
 
 ```c

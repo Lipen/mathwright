@@ -65,6 +65,17 @@ jobs:
             -DMATHWRIGHT_ROOT="$PWD"
           cmake --build build/cpp-smoke
           ./build/cpp-smoke/mathwright_cpp_smoke fonts/latinmodern-math.otf
+      - name: Install Meson for package smoke
+        run: sudo apt-get update && sudo apt-get install -y meson ninja-build pkg-config
+      - name: Build release C ABI library
+        run: cargo build --locked --release -p mathwright-ffi
+      - name: Package and check Linux C ABI consumer
+        run: |
+          python3 tools/package_c_abi.py \
+            --platform linux-x64 \
+            --lib-dir target/release \
+            --out-dir dist/c-abi
+          python3 tools/check_c_abi_package.py dist/c-abi/mathwright-*-linux-x64.tar.gz --meson
 
   jvm:
     strategy:

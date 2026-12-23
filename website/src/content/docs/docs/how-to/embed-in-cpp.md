@@ -4,7 +4,8 @@ description: "Use the header-only C++ wrapper with RAII types and exceptions, th
 ---
 
 The header-only `cpp/include/mathwright.hpp` wraps the [C ABI](../embed-via-c-abi/) with RAII types and exceptions.
-Build `mathwright-ffi` first as described in the [C ABI guide](../embed-via-c-abi/), then link the wrapper into a C++17 project.
+Prebuilt archives already include the headers, shared library, CMake package, `mathwright.pc` and bundled fonts.
+Alternatively build `mathwright-ffi` from source as described in the [C ABI guide](../embed-via-c-abi/).
 
 ## C++ API
 
@@ -51,55 +52,38 @@ add_executable(math_demo main.cpp)
 target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 ```
 
-Build the library and configure the consumer:
+Configure a consumer against a prebuilt archive:
 
 ```sh
-cargo build --release -p mathwright-ffi
-MATHWRIGHT=/path/to/mathwright
+tar -xzf mathwright-0.4.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.4.0-linux-x64"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DMathwright_DIR="$MATHWRIGHT/cpp/cmake" \
-  -DMATHWRIGHT_ROOT="$MATHWRIGHT"
+  -DCMAKE_PREFIX_PATH="$PREFIX"
 cmake --build build
 ```
 
-`Mathwright_DIR` points to the `cpp/cmake/` directory and `MATHWRIGHT_ROOT` points to the repository or install prefix.
-Set `MATHWRIGHT_LIBRARY` to override library discovery for a custom build directory or static archive.
+The installed config finds headers, the shared library and `Mathwright_FONTS_DIR` relative to the prefix.
+For the source tree, build `cargo build --release -p mathwright-ffi` and pass `-DMathwright_DIR="$PWD/cpp/cmake" -DMATHWRIGHT_ROOT="$PWD"`.
+Set `MATHWRIGHT_LIBRARY` to override library discovery for a custom build directory.
 The repository includes a complete smoke project in `cpp/tests/CMakeLists.txt`.
 
 ## Add the library to a Meson project
 
-Meson can use `cpp.find_library` and `declare_dependency` with the same include directory and library.
+Use `pkg-config` from the unpacked archive prefix.
 
 ```meson
 project('math_demo', 'cpp', default_options: ['cpp_std=c++17'])
 
-mathwright_root = '/path/to/mathwright'
-cpp = meson.get_compiler('cpp')
+deps = [dependency('threads'), dependency('mathwright')]
 
-deps = [dependency('threads')]
-if host_machine.system() == 'linux'
-  deps += cpp.find_library('m')
-  deps += cpp.find_library('dl')
-endif
-deps += cpp.find_library('mathwright_ffi', dirs: [
-  mathwright_root / 'target' / 'release',
-  mathwright_root / 'target' / 'debug',
-])
-
-executable('math_demo', 'main.cpp',
-  include_directories: include_directories(
-    mathwright_root / 'include',
-    mathwright_root / 'cpp' / 'include',
-  ),
-  dependencies: deps)
+executable('math_demo', 'main.cpp', dependencies: deps)
 ```
 
-Build the library and configure the consumer:
-
 ```sh
-cargo build --release -p mathwright-ffi
-meson setup build --buildtype=release
+PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" meson setup build --buildtype=release
 meson compile -C build
 ```
 
-The repository includes a complete smoke project in `cpp/tests/meson.build` with a `mathwright_root` option.
+The repository includes a complete smoke project in `cpp/tests/meson.build`.
+Passing `-Dmathwright_root="$PREFIX"` selects explicit include and library discovery instead of `pkg-config`.
+Source-tree CMake remains supported, while prebuilt archives are the recommended Meson path.

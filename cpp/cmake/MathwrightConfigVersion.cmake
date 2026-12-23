@@ -1,10 +1,16 @@
 set(PACKAGE_VERSION "0.0.0")
-if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../../Cargo.toml")
-    file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../../Cargo.toml" _mathwright_version_line REGEX "^version = \"")
-    if(_mathwright_version_line MATCHES "^version = \"([^\"]+)\"")
-        set(PACKAGE_VERSION "${CMAKE_MATCH_1}")
+foreach(_mathwright_version_file
+    "${CMAKE_CURRENT_LIST_DIR}/../../Cargo.toml"
+    "${CMAKE_CURRENT_LIST_DIR}/../../../Cargo.toml"
+)
+    if(EXISTS "${_mathwright_version_file}")
+        file(STRINGS "${_mathwright_version_file}" _mathwright_version_line REGEX "^version = \"")
+        if(_mathwright_version_line MATCHES "^version = \"([^\"]+)\"")
+            set(PACKAGE_VERSION "${CMAKE_MATCH_1}")
+            break()
+        endif()
     endif()
-endif()
+endforeach()
 
 if(PACKAGE_FIND_VERSION)
     if(PACKAGE_VERSION VERSION_LESS PACKAGE_FIND_VERSION)

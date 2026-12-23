@@ -9,6 +9,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added prebuilt shared C ABI archives for Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64, including headers, CMake package, `mathwright.pc`, bundled Latin Modern fonts, licenses and `SHA256SUMS`.
+- Added `tools/package_c_abi.py` and `tools/check_c_abi_package.py` to stage archives and verify CMake and Meson consumers from an unpacked prefix without Rust.
+- Installed CMake config and `pkg-config` metadata now resolve headers, shared libraries, Windows import libraries and bundled fonts from the archive prefix, while the C++ smoke Meson project uses `pkg-config` or an install prefix instead of hardcoded Cargo target directories.
 - Added the C ABI API wave for prebuilt native hosts: `mw_engine_create(opts, out)` returns a status, `mw_engine_layout_input` accepts all input formats, `mw_engine_render_mathml` emits MathML through `mw_buffer_t`, `mw_engine_take_warnings_json` exposes layout warnings, and `mw_engine_register_text_font`, `mw_engine_set_default_text_font`, `mw_engine_default_limits` and `mw_engine_reset_limits` extend engine control.
 - Added `mw_buffer_t` and `mw_image_t` output structures, pixel viewport fields on `mw_render_options_t`, draw-command metadata (`schemaVersion`, `pxPerEm`, `ascent`, `descent`) and bundled Latin Modern Roman 10 text font provenance.
 - Extended `mw_error_info_t` with direct line, column, command, limit, glyph and context fields while preserving `details_json`; removed legacy `mw_last_error`.
