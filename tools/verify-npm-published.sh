@@ -58,7 +58,10 @@ wait_visible() {
   limit="${VERIFY_WAIT_ATTEMPTS:-90}"
   pause="${VERIFY_WAIT_SECONDS:-10}"
   while [ "$try" -le "$limit" ]; do
-    if "$probe" npm "$name" "$version" >/dev/null 2>&1 && curl -fsSIL --max-time 10 "$url" >/dev/null 2>&1; then
+    visible_version="$(npm view "$name@$version" version 2>/dev/null || true)"
+    if "$probe" npm "$name" "$version" >/dev/null 2>&1 \
+      && curl -fsSIL --max-time 10 "$url" >/dev/null 2>&1 \
+      && [ "$visible_version" = "$version" ]; then
       return 0
     fi
     if [ "$try" -eq "$limit" ]; then
