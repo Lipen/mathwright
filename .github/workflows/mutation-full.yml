@@ -30,8 +30,12 @@ jobs:
           path: ~/.cargo/bin/cargo-mutants
           key: cargo-mutants-27.1.0-${{ runner.os }}
       - name: Install cargo-mutants
-        if: steps.cargo-mutants-cache.outputs.cache-hit != 'true'
-        run: cargo install cargo-mutants --version 27.1.0 --locked
+        run: |
+          if command -v cargo-mutants >/dev/null 2>&1 \
+            && cargo mutants --version 2>/dev/null | grep -q '27\.1\.0'; then
+            exit 0
+          fi
+          cargo install cargo-mutants --version 27.1.0 --locked --force
       - name: Run scoped full mutation audit
         run: ./tools/run-mutation.sh full
       - name: Upload mutation report
