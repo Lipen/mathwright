@@ -152,7 +152,7 @@ Rust-фасад предоставляет прямой доступ к движ
 
 ```toml
 [dependencies]
-mathwright = { version = "0.4", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.5", features = ["svg", "pdf", "raster"] }
 ```
 
 ```rust

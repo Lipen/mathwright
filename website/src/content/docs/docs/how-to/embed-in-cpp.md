@@ -55,8 +55,8 @@ target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 Configure a consumer against a prebuilt archive:
 
 ```sh
-tar -xzf mathwright-0.4.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.4.0-linux-x64"
+tar -xzf mathwright-0.5.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.5.0-linux-x64"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$PREFIX"
 cmake --build build

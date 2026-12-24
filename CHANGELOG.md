@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Added prebuilt Linux arm64 C ABI packages and clean-consumer verification on `ubuntu-24.04-arm` alongside Linux x64.
 - Added Android AAR, Apple Swift XCFramework package zip and OpenHarmony HAR assets to GitHub Releases and release workflows.
+- Added social preview metadata and a 1200x630 `og-cover.png` for the landing page, Playground and documentation pages.
+- Added a machine-readable `llms.txt` documentation index and `SoftwareApplication` JSON-LD metadata for the website and documentation.
+
+### Changed
+
+- Refreshed the website landing and documentation visual system with the capability ledger, unified specimen sheet, live formula geometry readout, copyable code tabs, compact mobile header and restrained callouts.
+- Added a `Ctrl/Cmd+Enter` shortcut to the landing live preview.
+- Updated installation and archive examples to the current 0.5 release line and added documentation-version, `llms.txt` link, facade feature-matrix and strict rustdoc gates to local and CI checks.
 
 ## [0.5.0] - 2026-12-24
 

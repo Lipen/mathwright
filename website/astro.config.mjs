@@ -6,6 +6,19 @@ const site = process.env.SITE_URL ?? "https://lipen.github.io";
 const basePath = base.endsWith("/") ? base : `${base}/`;
 const socialImage = new URL(`${basePath}og-cover.png`, site).href;
 const socialImageAlt = "Mathwright: typeset once and render anywhere";
+const structuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Mathwright",
+  description: "Deterministic math typesetting in Rust for TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON.",
+  url: new URL(basePath, site).href,
+  codeRepository: "https://github.com/Lipen/mathwright",
+  programmingLanguage: "Rust",
+  operatingSystem: "Linux, macOS, Windows, Android, iOS, OpenHarmony, WebAssembly",
+  license: "https://opensource.org/license/mit",
+  applicationCategory: "DeveloperApplication",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+});
 
 const legacyRedirects = Object.fromEntries(
   [
@@ -62,6 +75,7 @@ export default defineConfig({
         { tag: "meta", attrs: { property: "og:image:alt", content: socialImageAlt } },
         { tag: "meta", attrs: { name: "twitter:image", content: socialImage } },
         { tag: "meta", attrs: { name: "twitter:image:alt", content: socialImageAlt } },
+        { tag: "script", attrs: { type: "application/ld+json" }, content: structuredData },
       ],
       logo: {
         light: "./src/assets/logo-light.svg",

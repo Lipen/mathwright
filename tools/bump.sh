@@ -23,6 +23,17 @@ VERSION="$version" perl -pi -e 's/in active [0-9]+\.[0-9]+\.[0-9]+ development/i
 VERSION="$version" perl -pi -e 's/текущая версия [0-9]+\.[0-9]+\.[0-9]+\./текущая версия $ENV{VERSION}./' README.ru.md
 VERSION="$version" perl -0pi -e 's/(\[package\]\nname = "mathwright-fuzz"\nversion = ")[^"]+(")/${1}$ENV{VERSION}$2/' fuzz/Cargo.toml
 IFS=. read -r major minor patch <<< "$version"
+major_minor="${major}.${minor}"
+VERSION="$major_minor" perl -pi -e 's/(mathwright = \{ version = ")[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/g' \
+    README.md README.ru.md \
+    website/src/content/docs/docs/how-to/embed-in-rust.md \
+    website/src/content/docs/ru/docs/how-to/embed-in-rust.md
+VERSION="$version" perl -pi -e 's/mathwright-[0-9]+\.[0-9]+\.[0-9]+-linux-(x64|arm64)/mathwright-$ENV{VERSION}-linux-$1/g' \
+    README.md README.ru.md cpp/README.md \
+    website/src/content/docs/docs/how-to/embed-via-c-abi.md \
+    website/src/content/docs/ru/docs/how-to/embed-via-c-abi.md \
+    website/src/content/docs/docs/how-to/embed-in-cpp.md \
+    website/src/content/docs/ru/docs/how-to/embed-in-cpp.md
 version_code=$((10#$major * 1000000000 + 10#$minor * 1000000 + 10#$patch * 1000))
 VERSION="$version" perl -pi -e 's/"versionName": "[^"]+"/"versionName": "$ENV{VERSION}"/' ohos-demo/AppScope/app.json5
 VERSION_CODE="$version_code" perl -pi -e 's/"versionCode": [0-9]+/"versionCode": $ENV{VERSION_CODE}/' ohos-demo/AppScope/app.json5

@@ -19,6 +19,20 @@ const ogImage = new URL(`${baseWithSlash}og-cover.png`, site).href;
 const ogImageAlt = locale === "ru"
   ? "Mathwright: наберите формулу один раз и отрисуйте где угодно"
   : "Mathwright: typeset once and render anywhere";
+const structuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Mathwright",
+  description: "Deterministic math typesetting in Rust for TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON.",
+  url: new URL(baseWithSlash, site).href,
+  codeRepository: "https://github.com/Lipen/mathwright",
+  programmingLanguage: "Rust",
+  operatingSystem: "Linux, macOS, Windows, Android, iOS, OpenHarmony, WebAssembly",
+  license: "https://opensource.org/license/mit",
+  applicationCategory: "DeveloperApplication",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  inLanguage: locale,
+});
 ---
 
 <!doctype html>
@@ -49,6 +63,7 @@ const ogImageAlt = locale === "ru"
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
+    <script type="application/ld+json" set:html={structuredData} />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090b0f" media="(prefers-color-scheme: dark)" />
     <script is:inline>

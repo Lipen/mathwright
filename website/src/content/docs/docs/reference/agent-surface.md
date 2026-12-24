@@ -8,6 +8,7 @@ The `mathwright-agent` crate owns the envelope, artifact and shared render contr
 Inspection filters, pixel measurement scaling and verification live in `mathwright-core` and remain available from the facade without a render backend.
 The CLI, the Rust API and the MCP host share the same inputs, limits, diagnostics and JSON conventions.
 The internal Scene is never part of this public JSON contract.
+A machine-readable documentation index for models is published at [`llms.txt`](/mathwright/llms.txt).
 
 ## Response envelope
 
@@ -25,7 +26,7 @@ Process exit code `0` appears only with `ok: true`; exit code 1 reports engine o
   "diagnostics": [],
   "artifacts": [],
   "engine": {
-    "version": "0.1.0",
+    "version": "0.5.0",
     "build_hash": "local",
     "schemas": {
       "math_ir": "math-ir/1",

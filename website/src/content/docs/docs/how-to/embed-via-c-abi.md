@@ -23,8 +23,8 @@ Each archive contains `include/mathwright.h`, `include/mathwright.hpp`, the shar
 Linux x64 and arm64 ship `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
 
 ```sh
-tar -xzf mathwright-0.4.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.4.0-linux-x64"
+tar -xzf mathwright-0.5.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.5.0-linux-x64"
 PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" pkg-config --cflags --libs mathwright
 ```
 

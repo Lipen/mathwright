@@ -10,7 +10,7 @@ description: "Создайте один Engine на процесс или на �
 
 ```toml
 [dependencies]
-mathwright = { version = "0.3", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.5", features = ["svg", "pdf", "raster"] }
 ```
 
 Используйте шрифт OpenType MATH, например `fonts/latinmodern-math.otf` из этого репозитория или из бандла приложения.

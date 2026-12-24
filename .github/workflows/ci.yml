@@ -35,12 +35,8 @@ jobs:
           cargo fmt --manifest-path verification/kani/Cargo.toml -- --check
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
-      - name: Backend-independent facade and agent check
-        run: |
-          cargo check --locked -p mathwright --no-default-features
-          cargo check --locked -p mathwright-agent --no-default-features
-      - name: Docs
-        run: cargo doc --locked --no-deps
+      - name: Rust API and feature matrix
+        run: bash tools/check_rust_api.sh
       - name: Static guards
         run: |
           python3 tools/check-layout-determinism.py
@@ -139,6 +135,10 @@ jobs:
         run: npm run build
       - name: Check README assets
         run: python3 tools/publish_readmes.py --check
+      - name: Check documentation versions
+        run: python3 tools/check_docs_versions.py
+      - name: Check llms.txt links
+        run: python3 tools/check_llms.py
       - name: Check site links and README URLs
         run: python3 tools/check_site_links.py website/dist
       - name: Check bilingual documentation parity

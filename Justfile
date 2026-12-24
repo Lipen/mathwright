@@ -18,10 +18,8 @@ check:
     cargo fmt --all -- --check
     cargo fmt --manifest-path verification/kani/Cargo.toml -- --check
     cargo clippy --locked --all-targets -- -D warnings
-    cargo check --locked -p mathwright --no-default-features
-    cargo check --locked -p mathwright-agent --no-default-features
+    bash tools/check_rust_api.sh
     cargo test --locked
-    cargo doc --locked --no-deps
     cargo deny check licenses bans sources
     python3 tools/check-layout-determinism.py
     python3 tools/check-unsafe-boundaries.py
@@ -202,6 +200,8 @@ docs-build: web-build
 docs-check: docs-check-assets docs-build
     cd website && npm run check
     python3 tools/publish_readmes.py --check
+    python3 tools/check_docs_versions.py
+    python3 tools/check_llms.py
     python3 tools/check_site_links.py website/dist
     python3 tools/check_i18n.py
 

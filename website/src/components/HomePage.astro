@@ -44,6 +44,7 @@ const copy = ru
       ctaDocs: "Открыть документацию",
       editorLabel: "Живой предпросмотр",
       editorRun: "Запустить",
+      editorRunHint: "Запустить (Ctrl/⌘ + Enter)",
       editorInput: "Исходная формула",
       formatLabel: "Формат ввода",
       statusStatic: "Статичный предпросмотр",
@@ -261,6 +262,7 @@ const copy = ru
       ctaDocs: "Read the docs",
       editorLabel: "Live preview",
       editorRun: "Run live",
+      editorRunHint: "Run live (Ctrl/⌘ + Enter)",
       editorInput: "Formula source",
       formatLabel: "Input format",
       statusStatic: "Static preview",
@@ -531,7 +533,7 @@ const specimenHref = (source: string) =>
             <pre class="mw-editor__highlight" data-hero-highlight aria-hidden="true"></pre>
             <textarea id="hero-source" data-hero-source spellcheck="false" autocomplete="off" rows="2" aria-label={copy.editorInput}>{defaults.tex}</textarea>
           </div>
-          <button class="mw-btn mw-btn--primary mw-editor__run" type="button" data-hero-run>{copy.editorRun}</button>
+          <button class="mw-btn mw-btn--primary mw-editor__run" type="button" data-hero-run aria-keyshortcuts="Control+Enter Meta+Enter" title={copy.editorRunHint}>{copy.editorRun}</button>
         </div>
         <div class="mw-editor__foot">
           <span class="mw-editor__status" data-hero-status data-state="static" aria-live="polite">{copy.statusStatic}</span>
@@ -867,6 +869,12 @@ const specimenHref = (source: string) =>
         schedule();
       });
       input.addEventListener("scroll", syncHighlightScroll);
+      input.addEventListener("keydown", (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+          event.preventDefault();
+          renderNow();
+        }
+      });
     }
 
     if (run) run.addEventListener("click", () => renderNow());
