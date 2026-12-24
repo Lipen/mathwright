@@ -22,7 +22,7 @@ default-members = [
 ]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
@@ -30,18 +30,18 @@ homepage = "https://lipen.github.io/mathwright/"
 repository = "https://github.com/Lipen/mathwright"
 
 [workspace.dependencies]
-mathwright-ir = { path = "crates/mathwright-ir", version = "0.4.0" }
-mathwright-input = { path = "crates/mathwright-input", version = "0.4.0" }
-mathwright-model = { path = "crates/mathwright-model", version = "0.4.0" }
-mathwright-core = { path = "crates/mathwright-core", version = "0.4.0" }
-mathwright-font = { path = "crates/mathwright-font", version = "0.4.0" }
-mathwright-scene = { path = "crates/mathwright-scene", version = "0.4.0" }
-mathwright-render = { path = "crates/mathwright-render", version = "0.4.0" }
-mathwright-svg = { path = "crates/mathwright-svg", version = "0.4.0" }
-mathwright-raster = { path = "crates/mathwright-raster", version = "0.4.0" }
-mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.4.0" }
-mathwright-agent = { path = "crates/mathwright-agent", version = "0.4.0" }
-mathwright-fontgen = { path = "crates/mathwright-fontgen", version = "0.4.0" }
+mathwright-ir = { path = "crates/mathwright-ir", version = "0.5.0" }
+mathwright-input = { path = "crates/mathwright-input", version = "0.5.0" }
+mathwright-model = { path = "crates/mathwright-model", version = "0.5.0" }
+mathwright-core = { path = "crates/mathwright-core", version = "0.5.0" }
+mathwright-font = { path = "crates/mathwright-font", version = "0.5.0" }
+mathwright-scene = { path = "crates/mathwright-scene", version = "0.5.0" }
+mathwright-render = { path = "crates/mathwright-render", version = "0.5.0" }
+mathwright-svg = { path = "crates/mathwright-svg", version = "0.5.0" }
+mathwright-raster = { path = "crates/mathwright-raster", version = "0.5.0" }
+mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.5.0" }
+mathwright-agent = { path = "crates/mathwright-agent", version = "0.5.0" }
+mathwright-fontgen = { path = "crates/mathwright-fontgen", version = "0.5.0" }
 
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
@@ -101,13 +101,13 @@ serde = ["mathwright-scene/serde"]
 [dependencies]
 mathwright-ir = { workspace = true }
 mathwright-model = { workspace = true }
-mathwright-core = { path = "crates/mathwright-core", version = "0.4.0" }
-mathwright-font = { path = "crates/mathwright-font", version = "0.4.0" }
-mathwright-scene = { path = "crates/mathwright-scene", version = "0.4.0" }
-mathwright-render = { path = "crates/mathwright-render", version = "0.4.0", optional = true }
-mathwright-svg = { path = "crates/mathwright-svg", version = "0.4.0", optional = true }
-mathwright-raster = { path = "crates/mathwright-raster", version = "0.4.0", optional = true }
-mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.4.0", optional = true }
+mathwright-core = { path = "crates/mathwright-core", version = "0.5.0" }
+mathwright-font = { path = "crates/mathwright-font", version = "0.5.0" }
+mathwright-scene = { path = "crates/mathwright-scene", version = "0.5.0" }
+mathwright-render = { path = "crates/mathwright-render", version = "0.5.0", optional = true }
+mathwright-svg = { path = "crates/mathwright-svg", version = "0.5.0", optional = true }
+mathwright-raster = { path = "crates/mathwright-raster", version = "0.5.0", optional = true }
+mathwright-pdf = { path = "crates/mathwright-pdf", version = "0.5.0", optional = true }
 
 [lints]
 workspace = true

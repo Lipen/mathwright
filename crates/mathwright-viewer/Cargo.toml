@@ -15,7 +15,7 @@ name = "mathwright-viewer"
 path = "src/main.rs"
 
 [dependencies]
-mathwright = { path = "../..", version = "0.4.0", features = ["svg", "raster", "pdf"] }
+mathwright = { path = "../..", version = "0.5.0", features = ["svg", "raster", "pdf"] }
 mathwright-scene = { workspace = true }
 eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
 

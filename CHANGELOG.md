@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 
 - Added prebuilt shared C ABI archives for Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64, including headers, CMake package, `mathwright.pc`, bundled Latin Modern fonts, licenses, `SHA256SUMS` and platform-correct SONAME/install_name. Linux x64 ships `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
