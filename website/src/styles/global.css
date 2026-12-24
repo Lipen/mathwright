@@ -1057,7 +1057,7 @@ svg {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  border-bottom: 1px solid #22304a;
+  border-bottom: 1px solid #2d2820;
 }
 
 .mw-code__tabs {
@@ -1070,7 +1070,7 @@ svg {
   flex: none;
   padding: 0 14px;
   border: 0;
-  border-left: 1px solid #22304a;
+  border-left: 1px solid #2d2820;
   background: transparent;
   color: var(--code-muted);
   font-family: var(--font-mono);
@@ -1096,7 +1096,7 @@ svg {
   overflow: hidden;
   padding: 12px 15px;
   border: 0;
-  border-right: 1px solid #22304a;
+  border-right: 1px solid #2d2820;
   background: transparent;
   color: var(--code-muted);
   font-family: var(--font-mono);
@@ -1187,7 +1187,7 @@ svg {
 
 .mw-code__note {
   padding: 11px 14px;
-  border-top: 1px solid #22304a;
+  border-top: 1px solid #2d2820;
   color: var(--code-muted);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -2447,7 +2447,7 @@ mobile-starlight-toc details[open] .toggle::after {
   border: 1px solid var(--border-strong);
   border-radius: 28px;
   background: var(--panel-2);
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12), inset 0 0 0 4px var(--panel);
+  box-shadow: 0 16px 32px rgba(17, 16, 13, 0.12), inset 0 0 0 4px var(--panel);
 }
 
 .mw-phone::before {
@@ -2471,8 +2471,8 @@ mobile-starlight-toc details[open] .toggle::after {
   padding: 14px 10px;
   overflow: hidden;
   border-radius: 19px;
-  background: #f8fafc;
-  color: #0f172a;
+  background: #f4efe3;
+  color: #11100d;
 }
 
 .mw-phone__bar {
@@ -2480,7 +2480,7 @@ mobile-starlight-toc details[open] .toggle::after {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  color: #475569;
+  color: #6d6354;
   font-family: var(--font-mono);
   font-size: 8px;
   letter-spacing: 0.04em;
@@ -2488,7 +2488,7 @@ mobile-starlight-toc details[open] .toggle::after {
 }
 
 .mw-phone__bar strong {
-  color: #0f172a;
+  color: #11100d;
   font-weight: 700;
 }
 
@@ -2522,7 +2522,7 @@ mobile-starlight-toc details[open] .toggle::after {
   border: 1px solid #d8e0ea;
   border-radius: 999px;
   background: #ffffff;
-  color: #475569;
+  color: #6d6354;
   font-family: var(--font-mono);
   font-size: 8px;
 }
@@ -2694,7 +2694,7 @@ mobile-starlight-toc details[open] .toggle::after {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   background: var(--panel-2);
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 8px 20px rgba(17, 16, 13, 0.07);
 }
 
 .mw-doc-card__body {
@@ -2757,7 +2757,7 @@ mobile-starlight-toc details[open] .toggle::after {
 .mw-doc-pagination__link:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 10px 24px rgba(17, 16, 13, 0.08);
 }
 
 .mw-doc-pagination__link--next {
