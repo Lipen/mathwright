@@ -338,3 +338,55 @@
     padding-right: 52px;
   }
 }
+
+/* Press-sheet header geometry */
+
+.mw-head {
+  border-bottom: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+}
+
+.mw-brand__mark {
+  color: var(--ink);
+}
+
+.mw-nav a {
+  font-weight: 600;
+}
+
+.mw-nav a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+}
+
+.mw-lang-tabs,
+.mw-lang-tabs a,
+.mw-theme-toggle,
+.mw-gh-link {
+  border-radius: 0;
+}
+
+.mw-lang-tabs {
+  background: transparent;
+  border-color: var(--border-strong);
+}
+
+.mw-theme-toggle {
+  background: transparent;
+  border-color: var(--border-strong);
+}
+
+.mw-gh-link {
+  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.mw-gh-link:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
