@@ -84,7 +84,7 @@ Use `gh workflow run`, `gh run list` and `gh run watch` directly for other refs 
 | `just docs-build` | Build the Astro and Starlight site into `website/dist/` |
 | `just docs-check` | Check assets, types, build output, internal links, anchors, all README publication URLs, schema `$id` targets and bilingual page parity |
 | `just check-agent-examples` | Run documented agent CLI examples and validate published JSON schemas |
-| `just docs` | Serve the Astro documentation site on a free loopback port |
+| `just docs` | Serve the Astro documentation site on a free loopback port, replacing a background dev server |
 | `just docs-serve` | Alias for `just docs` |
 
 ## Formatting

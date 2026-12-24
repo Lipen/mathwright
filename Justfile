@@ -214,7 +214,11 @@ check-agent-examples:
 # Serve the documentation site on a free loopback port.
 [group('docs')]
 docs: web-build
-    cd website && npm run dev
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd website
+    npx astro dev stop >/dev/null 2>&1 || true
+    npm run dev
 
 # Alias for docs.
 [group('docs')]
