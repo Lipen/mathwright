@@ -16,7 +16,7 @@ permissions:
 jobs:
   publish:
     if: github.event_name == 'push'
-    needs: c-abi-build
+    needs: c-abi-release
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -187,7 +187,7 @@ jobs:
   c-abi-release:
     name: Publish C ABI release assets
     if: github.event_name == 'push'
-    needs: [c-abi-build, c-abi-clean-smoke, publish]
+    needs: [c-abi-build, c-abi-clean-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -332,7 +332,7 @@ jobs:
   npm-publish:
     name: Publish npm packages under next
     if: github.event_name == 'push'
-    needs: [publish, npm-build, npm-wasm, c-abi-clean-smoke]
+    needs: [publish, npm-build, npm-wasm, c-abi-release]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release
