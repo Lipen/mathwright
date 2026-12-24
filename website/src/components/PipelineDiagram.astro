@@ -15,11 +15,11 @@ const text = ru
           title: "Текст → дерево",
           summary: "Парсер превращает \\frac{a+b}{c} в дерево «дробь»: сверху a+b, снизу c. Шесть форматов дают одно и то же дерево.",
           tags: ["TeX", "Typst math", "MathML", "OMML", "JSON", "UnicodeMath"],
-          body: "Сначала формула становится смыслом. Mathwright не ищет пиксели и шрифты: он записывает, что это дробь, где числитель, где знаменатель и какие знаки между ними. Поэтому TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON приходят в одну и ту же структуру.",
+          body: "Сначала формула становится смыслом. Mathwright записывает, что это дробь, где числитель, где знаменатель и какие знаки между ними. TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON приходят в одну и ту же типизированную структуру.",
           points: [
             "Синтаксис формата остаётся на входе, а дальше идут только типизированные узлы: дробь, корень, скрипт, сетка, текст.",
             "Если скобка не закрыта или команда неизвестна, парсер сразу говорит, где ошибка, и вёрстка не запускается.",
-            "Здесь ещё нет шрифта, размера и координат — только смысл формулы.",
+            "На этом шаге формула хранит структуру, а шрифт, размер и координаты выбирает вёрстка.",
           ],
           contractTitle: "Что получается",
           contract: [
@@ -35,10 +35,10 @@ const text = ru
           title: "Дерево → Scene",
           summary: "OpenType MATH подбирает высоту оси, зазоры и масштаб. На выходе — Scene из глифов, линеек и контуров в em.",
           tags: ["OpenType MATH", "em", "Glyph ID", "Scene", "y = 0"],
-          body: "Вёрстка смотрит на дерево, режим display и таблицу MATH выбранного шрифта. Она не знает, из какого формата пришла формула, и не думает о пикселях: координаты остаются в em, базовая линия в y = 0, ось y направлена вверх.",
+          body: "Вёрстка читает дерево, режим display и таблицу MATH выбранного шрифта. Она работает с типизированными узлами и шрифтовыми таблицами, а координаты остаются в em, базовая линия в y = 0, ось y направлена вверх.",
           points: [
             "Высота оси, толщина дробной черты, зазор вокруг неё и размер скобок берутся из таблицы MATH.",
-            "В Scene попадают glyph id, линейки и контуры; цвета и DPI ещё нет.",
+            "В Scene попадают glyph id, линейки и контуры, а цвет и DPI задаются опциями рендеринга.",
             "Повторная вёрстка с тем же шрифтом и версией даёт побайтово ту же Scene.",
           ],
           contractTitle: "Что получается",
@@ -53,17 +53,17 @@ const text = ru
           num: "03",
           label: "Нарисовать",
           title: "Scene → что угодно",
-          summary: "Одна Scene превращается в SVG, PDF только из путей, PNG/RGBA и команды Canvas. MathML собирается из дерева для доступности.",
+          summary: "Одна Scene превращается в SVG, векторный PDF, PNG/RGBA и команды Canvas. MathML собирается из дерева для доступности.",
           tags: ["SVG", "PDF", "PNG", "Canvas", "MathML"],
-          body: "Бэкенд получает готовую Scene и только рисует. Он не парсит формулу и не пересчитывает layout, поэтому SVG, PDF, растр и Canvas показывают одну геометрию. MathML не участвует в рисовании: он строится из Math IR, чтобы формулу можно было прочитать и найти.",
+          body: "Бэкенд получает готовую Scene и рисует её геометрию. SVG, PDF, растр и Canvas показывают одни и те же контуры. MathML строится из Math IR, чтобы формулу можно было прочитать и найти.",
           points: [
-            "SVG и PDF состоят только из путей: без встроенных шрифтов, временных меток и скрытого текста.",
+            "SVG и PDF по умолчанию рисуют векторные пути, а опциональный текстовый режим PDF добавляет выделяемый текст.",
             "PNG/RGBA рисует те же контуры через tiny-skia, а Canvas получает команды в пикселях экрана.",
             "Scene можно сохранить в postcard или JSON и отрисовать на другом хосте без повторной вёрстки.",
           ],
           contractTitle: "Что получается",
           contract: [
-            { label: "вектор", value: "SVG и PDF только из путей" },
+            { label: "вектор", value: "SVG и векторный PDF" },
             { label: "растр", value: "PNG/RGBA и Canvas Path2D" },
             { label: "доступность", value: "MathML Core из Math IR" },
             { label: "общее", value: "ошибки, лимиты и capabilities на всех хостах" },
@@ -80,11 +80,11 @@ const text = ru
           title: "Text → tree",
           summary: "The parser turns \\frac{a+b}{c} into a fraction node: a+b on top and c below. Six formats produce the same tree.",
           tags: ["TeX", "Typst math", "MathML", "OMML", "JSON", "UnicodeMath"],
-          body: "First the formula becomes meaning. Mathwright records that this is a fraction, what the numerator and denominator are and which operators sit between them. It does not look for pixels or fonts yet. TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON all arrive at the same typed structure.",
+          body: "First the formula becomes meaning. Mathwright records that this is a fraction, the numerator and denominator, and the operators between them. TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON all arrive at the same typed structure.",
           points: [
             "Format syntax stays at the edge; the rest of the pipeline only sees typed nodes such as fractions, radicals, scripts, grids and text.",
             "An unclosed brace or unknown command fails immediately with the exact source location, before layout starts.",
-            "There is no font, size or coordinate here yet: only the meaning of the formula.",
+            "At this stage the formula carries structure, while layout chooses font, size and coordinates.",
           ],
           contractTitle: "What comes out",
           contract: [
@@ -100,10 +100,10 @@ const text = ru
           title: "Tree → Scene",
           summary: "OpenType MATH chooses axis height, gaps and script scale. The result is a Scene of glyphs, rules and paths in em.",
           tags: ["OpenType MATH", "em", "Glyph ID", "Scene", "y = 0"],
-          body: "Layout reads the tree, display mode and the MATH table of the selected font. It does not care which markup produced the node and it does not think in pixels. Coordinates stay in em with the baseline at y = 0 and the y axis pointing up.",
+          body: "Layout reads the tree, display mode and the MATH table of the selected font. It works with typed nodes and font tables, while coordinates stay in em with the baseline at y = 0 and the y axis pointing up.",
           points: [
             "Axis height, fraction rule thickness, clearances and delimiter sizes come from the font's MATH table.",
-            "The Scene stores glyph ids, rules and paths; color and DPI are not part of it yet.",
+            "The Scene stores glyph ids, rules and paths, while render options supply color and DPI.",
             "Laying out the same tree with the same font and layout version produces the same Scene bytes.",
           ],
           contractTitle: "What comes out",
@@ -118,17 +118,17 @@ const text = ru
           num: "03",
           label: "Render",
           title: "Scene → anything",
-          summary: "One Scene renders to SVG, path-only PDF, PNG/RGBA and Canvas commands. MathML is built from the tree for accessibility.",
+          summary: "One Scene renders to SVG, vector PDF, PNG/RGBA and Canvas commands. MathML is built from the tree for accessibility.",
           tags: ["SVG", "PDF", "PNG", "Canvas", "MathML"],
-          body: "A backend receives a finished Scene and only paints it. It does not parse the formula or run layout again, so SVG, PDF, raster and Canvas all show the same geometry. MathML is not part of painting: it mirrors Math IR so the formula stays readable and searchable.",
+          body: "A backend receives a finished Scene and paints its geometry. SVG, PDF, raster and Canvas all show the same outlines. MathML mirrors Math IR so the formula stays readable and searchable.",
           points: [
-            "SVG and PDF contain paths only: no embedded fonts, timestamps or hidden text objects.",
+            "SVG and PDF draw vector paths by default, while opt-in PDF text mode adds selectable text.",
             "PNG/RGBA paints the same contours through tiny-skia, while Canvas receives device-pixel Path2D commands.",
             "Save the Scene as postcard or JSON and render it on another host without parsing or laying out again.",
           ],
           contractTitle: "What comes out",
           contract: [
-            { label: "vector", value: "SVG and path-only PDF" },
+            { label: "vector", value: "SVG and vector PDF" },
             { label: "raster", value: "PNG/RGBA and Canvas Path2D" },
             { label: "a11y", value: "MathML Core from Math IR" },
             { label: "shared", value: "errors, limits and capabilities on every host" },
@@ -393,28 +393,29 @@ const flowId = "mw-pipeline";
     padding: 24px;
     overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 12px;
     background: var(--panel);
     color: var(--ink);
     font: inherit;
     text-align: left;
-    box-shadow: var(--shadow-sm);
+    box-shadow: none;
     cursor: pointer;
     transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
   }
 
   .mw-flow__step:hover,
   .mw-flow__step:focus-visible {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.07);
   }
 
   .mw-flow__step[aria-selected="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-ink);
-    transform: translateY(-2px);
-    box-shadow: 0 16px 36px color-mix(in srgb, var(--accent) 26%, transparent);
+    border-color: var(--code-bg);
+    background: var(--code-bg);
+    color: var(--code-ink);
+    transform: translateY(-1px);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
   }
 
   .mw-flow__step[aria-selected="true"]::after {
@@ -423,7 +424,7 @@ const flowId = "mw-pipeline";
     bottom: 0;
     left: 0;
     height: 3px;
-    background: color-mix(in srgb, var(--accent-ink) 72%, transparent);
+    background: var(--accent);
     content: "";
     transform-origin: left center;
     animation: mw-flow-progress 7s linear both;
@@ -480,13 +481,11 @@ const flowId = "mw-pipeline";
   }
 
   .mw-flow__step[aria-selected="true"] .mw-flow__num {
-    color: var(--accent-ink);
-    opacity: 0.76;
+    color: var(--code-muted);
   }
 
   .mw-flow__step[aria-selected="true"] .mw-flow__label {
-    color: var(--accent-ink);
-    opacity: 0.84;
+    color: var(--code-muted);
   }
 
   .mw-flow__title {
@@ -499,7 +498,7 @@ const flowId = "mw-pipeline";
   }
 
   .mw-flow__step[aria-selected="true"] .mw-flow__title {
-    color: var(--accent-ink);
+    color: var(--code-ink);
   }
 
   .mw-flow__summary {
@@ -509,7 +508,7 @@ const flowId = "mw-pipeline";
   }
 
   .mw-flow__step[aria-selected="true"] .mw-flow__summary {
-    color: color-mix(in srgb, var(--accent-ink) 88%, transparent);
+    color: color-mix(in srgb, var(--code-ink) 82%, transparent);
   }
 
   .mw-flow__tags {
@@ -533,14 +532,14 @@ const flowId = "mw-pipeline";
   }
 
   .mw-flow__step[aria-selected="true"] .mw-flow__tag {
-    border-color: color-mix(in srgb, var(--accent-ink) 26%, transparent);
-    background: color-mix(in srgb, var(--accent-ink) 14%, transparent);
-    color: var(--accent-ink);
+    border-color: color-mix(in srgb, var(--code-ink) 22%, transparent);
+    background: color-mix(in srgb, var(--code-ink) 10%, transparent);
+    color: var(--code-ink);
   }
 
   .mw-flow__details {
     display: grid;
-    margin-top: 22px;
+    margin-top: 18px;
   }
 
   .mw-flow__detail {
@@ -552,8 +551,8 @@ const flowId = "mw-pipeline";
     min-height: 220px;
     padding: 26px 28px;
     border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--panel-2);
+    border-radius: 12px;
+    background: var(--panel);
     color: var(--ink);
     opacity: 0;
     visibility: hidden;
@@ -580,10 +579,8 @@ const flowId = "mw-pipeline";
     margin-bottom: 20px;
     padding: 16px;
     border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
-    border-radius: 12px;
-    background:
-      radial-gradient(circle at 12% 18%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 44%),
-      var(--panel);
+    border-radius: 10px;
+    background: var(--panel-2);
     overflow: hidden;
   }
 

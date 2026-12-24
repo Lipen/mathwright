@@ -13,15 +13,18 @@ interface CodeItem {
 interface Props {
   id: string;
   label: string;
+  copyLabel?: string;
+  copiedLabel?: string;
   items: CodeItem[];
   note?: string;
 }
 
-const { id, label, items, note } = Astro.props;
+const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = Astro.props;
 ---
 
 <div class="mw-code" id={id} data-code-tabs>
-  <div class="mw-code__tabs" role="tablist" aria-label={label}>
+  <div class="mw-code__bar">
+    <div class="mw-code__tabs" role="tablist" aria-label={label}>
     {items.map((item, index) => (
       <button
         type="button"
@@ -36,7 +39,11 @@ const { id, label, items, note } = Astro.props;
         <span class="mw-code__tab-label">{item.label}</span>
         <span class="mw-code__progress" aria-hidden="true"></span>
       </button>
-    ))}
+      ))}
+    </div>
+    <button type="button" class="mw-code__copy" data-code-copy data-code-copied={copiedLabel} aria-label={copyLabel}>
+      <span data-code-copy-label>{copyLabel}</span>
+    </button>
   </div>
   {items.map((item, index) => (
     <div
@@ -66,6 +73,11 @@ const { id, label, items, note } = Astro.props;
     let focusWithin = false;
     let timer = 0;
     group.style.setProperty("--code-cycle", `${CYCLE_MS}ms`);
+    const copyButton = group.querySelector<HTMLButtonElement>("[data-code-copy]");
+    const copyLabelNode = copyButton?.querySelector<HTMLElement>("[data-code-copy-label]") ?? null;
+    const copyLabel = copyButton?.getAttribute("aria-label") ?? "Copy";
+    const copiedLabel = copyButton?.dataset.codeCopied ?? "Copied";
+    let copyTimer = 0;
 
     const restartProgress = () => {
       const progress = group.querySelector<HTMLElement>(
@@ -142,6 +154,23 @@ const { id, label, items, note } = Astro.props;
         if (event.key === "End") next = tabs.length - 1;
         select(tabs[next].dataset.codeTab ?? "", true);
       });
+    });
+
+    copyButton?.addEventListener("click", async () => {
+      const selectedId = tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.codeTab;
+      const panel = panels.find((item) => item.dataset.codePanel === selectedId);
+      const pre = panel?.querySelector("pre");
+      if (!pre) return;
+      try {
+        await navigator.clipboard.writeText(pre.innerText);
+        if (copyLabelNode) copyLabelNode.textContent = copiedLabel;
+        window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(() => {
+          if (copyLabelNode) copyLabelNode.textContent = copyLabel;
+        }, 1600);
+      } catch {
+        if (copyLabelNode) copyLabelNode.textContent = copyLabel;
+      }
     });
 
     syncPlayback();

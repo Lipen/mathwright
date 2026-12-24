@@ -46,9 +46,9 @@ const copy = ru
       editorRun: "Запустить",
       editorInput: "Исходная формула",
       formatLabel: "Формат ввода",
-      statusStatic: "Статичный предпросмотр. Нажмите «Запустить» или начните вводить формулу.",
+      statusStatic: "Статичный предпросмотр",
       statusLoading: "Загружаем движок…",
-      statusReady: "Готово: вёрстка по OpenType MATH",
+      statusReady: "Готово · OpenType MATH",
       statusError: "Ошибка",
       openPlayground: "Открыть Playground ↗",
       coreTitle: "Одно ядро и строгие границы.",
@@ -78,7 +78,7 @@ const copy = ru
         {
           num: "04",
           title: "Одна Scene, пять выходов",
-          body: "SVG, vector PDF только из путей, PNG/RGBA и Canvas-команды строятся из Scene, а MathML Core экспортируется из Math IR.",
+          body: "SVG, векторный PDF, PNG/RGBA и Canvas-команды строятся из Scene, а MathML Core экспортируется из Math IR.",
           link: `${base}ru/docs/explanation/rendering-targets/`,
           linkLabel: "Цели рендеринга",
         },
@@ -222,6 +222,8 @@ const copy = ru
       quickPlatforms: "Все платформы и хосты",
       quickAgents: "Агентская поверхность и MCP",
       codeLabel: "Примеры команд",
+      copyCode: "Копировать",
+      codeCopied: "Скопировано",
       codeItems: [
         {
           id: "cli",
@@ -261,9 +263,9 @@ const copy = ru
       editorRun: "Run live",
       editorInput: "Formula source",
       formatLabel: "Input format",
-      statusStatic: "Static preview. Click or type to go live.",
+      statusStatic: "Static preview",
       statusLoading: "Loading engine…",
-      statusReady: "Live: OpenType MATH layout",
+      statusReady: "Live · OpenType MATH",
       statusError: "Error",
       openPlayground: "Open full Playground ↗",
       coreTitle: "One core, strict boundaries.",
@@ -293,7 +295,7 @@ const copy = ru
         {
           num: "04",
           title: "One Scene, five outputs",
-          body: "SVG, path-only vector PDF, PNG/RGBA and Canvas commands render from Scene, while MathML Core is exported from Math IR.",
+          body: "SVG, vector PDF, PNG/RGBA and Canvas commands render from Scene, while MathML Core is exported from Math IR.",
           link: `${base}docs/explanation/rendering-targets/`,
           linkLabel: "Choose a rendering target",
         },
@@ -437,6 +439,8 @@ const copy = ru
       quickPlatforms: "All platform guides",
       quickAgents: "Agent surface & MCP",
       codeLabel: "Run examples",
+      copyCode: "Copy",
+      codeCopied: "Copied",
       codeItems: [
         {
           id: "cli",
@@ -514,7 +518,7 @@ const specimenHref = (source: string) =>
         aria-label={copy.editorLabel}
       >
         <div class="mw-editor__bar">
-          <span class="mw-editor__label"><span class="mw-dot" aria-hidden="true"></span>{copy.editorLabel}</span>
+          <span class="mw-editor__label"><span class="mw-dot" aria-hidden="true"></span>{copy.editorLabel}<span class="mw-editor__tag">SVG</span></span>
           <div class="mw-format-switch" role="group" aria-label={copy.formatLabel}>
             <button type="button" data-hero-format="tex" aria-pressed="true">TeX</button>
             <button type="button" data-hero-format="typst-math" aria-pressed="false">Typst</button>
@@ -531,6 +535,7 @@ const specimenHref = (source: string) =>
         </div>
         <div class="mw-editor__foot">
           <span class="mw-editor__status" data-hero-status data-state="static" aria-live="polite">{copy.statusStatic}</span>
+          <span class="mw-editor__metrics" data-hero-metrics aria-hidden="true"></span>
           <a class="mw-editor__link" data-hero-link href={playgroundHref}>{copy.openPlayground}</a>
         </div>
       </aside>
@@ -546,13 +551,8 @@ const specimenHref = (source: string) =>
         </div>
       </div>
       <div class="mw-columns">
-        {copy.core.map((item, index) => (
-          <a
-            class="mw-column"
-            href={item.link}
-            data-reveal
-            style={`--reveal-delay: ${index * 60}ms`}
-          >
+        {copy.core.map((item) => (
+          <a class="mw-column" href={item.link}>
             <span class="mw-column__num">{item.num}</span>
             <h3>{item.title}</h3>
             <p>{item.body}</p>
@@ -588,12 +588,10 @@ const specimenHref = (source: string) =>
         ))}
       </ul>
       <div class="mw-platform-grid">
-        {platformCards.map((entry, index) => (
+        {platformCards.map((entry) => (
           <a
             class="mw-platform"
             data-platform-group={entry.groupId}
-            data-reveal
-            style={`--reveal-delay: ${index * 35}ms`}
             href={entry.item.link}
           >
             <span class="mw-platform__top">
@@ -692,7 +690,7 @@ const specimenHref = (source: string) =>
           </a>
         </div>
       </div>
-      <CodeTabs id="quick-tabs" label={copy.codeLabel} items={copy.codeItems} />
+      <CodeTabs id="quick-tabs" label={copy.codeLabel} copyLabel={copy.copyCode} copiedLabel={copy.codeCopied} items={copy.codeItems} />
     </div>
   </section>
 </main>
@@ -727,6 +725,7 @@ const specimenHref = (source: string) =>
     const base = editor.dataset.base ?? "/";
     const input = editor.querySelector<HTMLTextAreaElement>("[data-hero-source]");
     const status = editor.querySelector<HTMLElement>("[data-hero-status]");
+    const metrics = editor.querySelector<HTMLElement>("[data-hero-metrics]");
     const render = editor.querySelector<HTMLElement>("[data-hero-render]");
     const run = editor.querySelector<HTMLButtonElement>("[data-hero-run]");
     const link = editor.querySelector<HTMLAnchorElement>("[data-hero-link]");
@@ -767,6 +766,18 @@ const specimenHref = (source: string) =>
       if (!status) return;
       status.textContent = text;
       status.dataset.state = state;
+    };
+
+    const updateMetrics = () => {
+      if (!render || !metrics) return;
+      const svg = render.querySelector("svg");
+      if (!svg) return;
+      const width = Number.parseFloat(svg.getAttribute("width") ?? "");
+      const height = Number.parseFloat(svg.getAttribute("height") ?? "");
+      if (!(Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0)) return;
+      const emWidth = (width / HERO_RENDER_PX_PER_EM).toFixed(2);
+      const emHeight = (height / HERO_RENDER_PX_PER_EM).toFixed(2);
+      metrics.textContent = `${emWidth} × ${emHeight} em`;
     };
 
     const updateLink = () => {
@@ -816,6 +827,7 @@ const specimenHref = (source: string) =>
         );
         if (seq !== renderSeq) return;
         render.innerHTML = svg;
+        updateMetrics();
         setStatus(labels.ready, "ready");
       } catch (error: unknown) {
         if (seq !== renderSeq) return;
@@ -859,6 +871,7 @@ const specimenHref = (source: string) =>
 
     if (run) run.addEventListener("click", () => renderNow());
 
+    updateMetrics();
     updateHighlight();
     updateLink();
   }

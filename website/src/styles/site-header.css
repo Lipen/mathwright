@@ -316,6 +316,16 @@
   .mw-head:not(.mw-head--docs) .mw-tools {
     margin-left: auto;
   }
+
+  .mw-head:not(.mw-head--docs) .mw-gh-link {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .mw-head:not(.mw-head--docs) .mw-gh-link span {
+    display: none;
+  }
 }
 
 @media (max-width: 460px) {
