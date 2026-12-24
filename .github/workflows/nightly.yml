@@ -68,6 +68,8 @@ jobs:
       - name: Install Meson for package smoke
         run: sudo apt-get update && sudo apt-get install -y meson ninja-build pkg-config
       - name: Build release C ABI library
+        env:
+          RUSTFLAGS: "-C link-arg=-Wl,-soname,libmathwright_ffi.so.1"
         run: cargo build --locked --release -p mathwright-ffi
       - name: Package and check Linux C ABI consumer
         run: |

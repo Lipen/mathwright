@@ -146,7 +146,7 @@ npm-check:
 # Package the Linux prebuilt C ABI archive.
 [group('c-abi')]
 package-c-abi:
-    cargo build --locked --release -p mathwright-ffi
+    RUSTFLAGS="-C link-arg=-Wl,-soname,libmathwright_ffi.so.1" cargo build --locked --release -p mathwright-ffi
     python3 tools/package_c_abi.py --platform linux-x64 --lib-dir target/release --out-dir dist/c-abi
 
 # Check the packaged C ABI consumer through CMake and Meson.
