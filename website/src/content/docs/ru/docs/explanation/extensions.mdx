@@ -73,14 +73,9 @@ a \coloneqq b + \operatorname{rank}(M)
     <p>Отдельная TeX-преамбула, компилируемая перед формулой. Она поддерживает небольшое подмножество <code>\newcommand</code>, <code>\def</code> и <code>\DeclareMathOperator</code> и детерминированно раскрывается в поддерживаемый TeX-subset с учётом input-лимитов.</p>
   </article>
   <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Native plugin</span>
+    <span class="mw-ext-concept__tag">Статический плагин</span>
     <h3>Доверенный Rust-код</h3>
-    <p>Запланированное статическое расширение для новых layout-примитивов, которые нельзя выразить декларативно. Оно будет компилироваться в хост и не подменит правила OpenType MATH.</p>
-  </article>
-  <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Dynamic ABI</span>
-    <h3>Осознанно позже</h3>
-    <p>Загрузка разделяемых библиотек во время работы — поздний вариант для desktop и серверных хостов. WASM, мобильные sandbox и простые FFI-хосты пока не нуждаются в этой сложности.</p>
+    <p>Статические Rust-расширения покрывают кастомные frontend-ы, бэкенды отрисовки и layout-примитивы, для которых нужен доверенный compile-time код. Они подключаются через узкие трейты и сохраняют детерминированность правил OpenType MATH.</p>
   </article>
 </div>
 
@@ -195,16 +190,6 @@ Mathwright — движок формул, а не компилятор TeX-до�
     <span class="mw-ext-concept__tag">Сейчас</span>
     <h3>Макросы TeX-преамбулы</h3>
     <p><code>Engine::compile_preamble</code> и <code>set_preamble</code> устанавливают ограниченную TeX-преамбулу, а явные методы с преамбулой не меняют состояние движка. Ключ кэша вёрстки включает fingerprint преамбулы, каждый хост предоставляет engine-scoped <code>setPreamble</code>, а CLI загружает файлы через <code>--preamble</code>.</p>
-  </article>
-  <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Дальше</span>
-    <h3>Определения других frontend-ов</h3>
-    <p>Typst math и другие хосты получат свои ограниченные формы объявлений там, где у frontend-а есть нативный синтаксис. Ядро продолжит принимать только разобранную нотацию и никогда не будет читать файлы или исполнять произвольный код.</p>
-  </article>
-  <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Позже</span>
-    <h3>Layout-плагины</h3>
-    <p>Статические Rust-плагины уже покрывают кастомные frontend-ы и бэкенды отрисовки. Пользовательские layout-примитивы и dynamic ABI ждут конкретного потребителя.</p>
   </article>
 </div>
 

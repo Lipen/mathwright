@@ -107,7 +107,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 - `setPreamble(String)` компилирует и атомарно заменяет или очищает активную TeX-преамбулу, а `renderMathml` и `takeWarningsJson` открывают MathML и предупреждения вёрстки.
 - Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, diagnosticCode, nullable offset, непустым stage, необязательными format, path, detailsJson и сообщением; ошибки загрузки бросают `MathwrightLoadException`.
 
-У хоста нет JNI или JNA транспорта, и в этом срезе он не заявляет PDF или PNG.
+Хост использует Foreign Function and Memory API и предоставляет SVG, RGBA, команды Canvas, Scene и MathML.
 Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.
 
 ## Apple Swift API
@@ -129,7 +129,7 @@ Apple-хост живёт в `apple/` и представляет собой Swi
 
 Поддерживаемые слайсы: macOS arm64 и x86_64, iOS устройство arm64 и iOS Simulator arm64 и x86_64.
 CI запускает `swift test` на macOS arm64 и x86_64 и собирает цели пакета под iOS устройство и Simulator.
-Хост статически слинкован через XCFramework, не содержит движка или парсера на Swift и не заявляет PDF или PNG в этом срезе.
+Хост статически слинкован через XCFramework, делегирует работу движка C ABI и предоставляет SVG, RGBA, команды Canvas, Scene и MathML.
 
 ## Android API
 
@@ -149,7 +149,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `RgbaImage` хранит прямой RGBA с положительными размерами, `BitmapHelper.toBitmap` возвращает `ARGB_8888` bitmap, а `FontLoader` читает assets, файлы и пути.
 - Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, diagnosticCode, nullable offset, непустым stage, необязательными format, path, detailsJson и сообщением, а ошибки загрузки бросают `MathwrightLoadException`.
 
-Хост не заявляет вывод PDF или PNG, потому что C ABI не экспортирует эти операции. MathML-вывод доступен через `renderMathml`.
+Хост предоставляет SVG, RGBA, команды Canvas, Scene и MathML.
 Локальные JVM unit-тесты и инструментальные эмуляционные smoke-тесты покрывают API, а CI собирает и проверяет AAR.
 
 ## WebAssembly API

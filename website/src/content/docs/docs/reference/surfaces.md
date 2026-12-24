@@ -107,7 +107,7 @@ The loader resolves `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and
 - `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and `renderMathml` and `takeWarningsJson` expose MathML and layout warnings.
 - Native failures throw checked `MathwrightException` with the shared numeric code, kind, diagnosticCode, nullable offset, non-null stage, optional format, path, detailsJson and message; load failures throw `MathwrightLoadException`.
 
-The host has no JNI or JNA transport and does not claim PDF or PNG output in this slice.
+The host uses the Foreign Function and Memory API and exposes SVG, RGBA, Canvas commands, Scene and MathML output.
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 
 ## Apple Swift API
@@ -129,7 +129,7 @@ The package combines a binary XCFramework target `CMathwrightFFI`, built from `m
 
 The supported slices are macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64.
 CI runs `swift test` on macOS arm64 and x86_64 and builds the iOS device and Simulator package targets.
-The host is statically linked through the XCFramework, has no Swift-side engine or parser, and does not claim PDF or PNG output in this slice.
+The host is statically linked through the XCFramework, delegates engine work to the C ABI, and exposes SVG, RGBA, Canvas commands, Scene and MathML output.
 
 ## Android API
 
@@ -149,7 +149,7 @@ The version is read from the workspace `Cargo.toml`.
 - `RgbaImage` carries straight RGBA with positive dimensions, `BitmapHelper.toBitmap` returns an `ARGB_8888` bitmap, and `FontLoader` reads assets, files and paths.
 - Native failures throw checked `MathwrightException` with the shared numeric code, kind, diagnosticCode, nullable offset, non-null stage, optional format, path, detailsJson and message, while load failures throw `MathwrightLoadException`.
 
-The host does not claim PDF or PNG output because the C ABI does not export those operations. MathML output is available through `renderMathml`.
+The host exposes SVG, RGBA, Canvas commands, Scene and MathML output.
 Local JVM unit tests and instrumented emulator smoke tests cover the API, and CI builds and verifies the AAR.
 
 ## WebAssembly API

@@ -227,8 +227,8 @@ engine.clearCache();
 Это отличается от `mw_engine_options_t.max_cache_entries`, где ноль оставляет размер кэша по умолчанию. `new MathwrightEngine(new EngineOptions(17))` задаёт размер кэша при создании движка.
 
 `capabilities()` возвращает сырой JSON-документ [`capabilities/1`](../../reference/schemas/) от хоста `c-abi`, включая входные форматы, выводы, активные лимиты, модель потоков и явные отклонения.
-C ABI сейчас предоставляет вёрстку TeX и нейтральные к формату JSON-операции; PDF и PNG не входят в этот срез JVM-хоста.
-JNI или JNA транспорт не добавляется; будущий транспорт сможет сохранить тот же публичный Java API.
+C ABI предоставляет format-aware вёрстку, SVG, RGBA, команды Canvas, Scene и MathML.
+JVM-хост связывает эти операции через Foreign Function and Memory API.
 
 ## Тесты и соответствие C ABI
 

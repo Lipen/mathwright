@@ -166,9 +166,9 @@ engine.setLimits(tight);
 engine.clearCache();
 ```
 
-`engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль. `capabilities()` возвращает JSON-документ [`capabilities/1`](../../reference/schemas/) с хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands` и `scene`, активными лимитами, моделью потоков и пустым массивом `deviations`.
+`engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль. `capabilities()` возвращает JSON-документ [`capabilities/1`](../../reference/schemas/) с хостом `android-jni`, выводами `svg`, `rgba`, `canvas-commands`, `scene` и `mathml`, активными лимитами, моделью потоков и пустым массивом `deviations`.
 Все операции C ABI доступны на Android, поэтому явное отклонение не объявляется.
-Отрисовка PDF, PNG и MathML не входит в срез Android-хоста, потому что C ABI не экспортирует эти операции.
+Android-хост предоставляет SVG, RGBA, команды Canvas, Scene и MathML.
 Обёртки синхронизируют вызовы одной ручки движка, независимые движки работают параллельно, а нативный движок реализует `Send + Sync`.
 Хост не делает сетевых запросов, а манифест AAR не запрашивает разрешения.
 

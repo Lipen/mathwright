@@ -166,9 +166,9 @@ engine.setLimits(tight);
 engine.clearCache();
 ```
 
-`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `capabilities()` returns the [`capabilities/1`](../../reference/schemas/) JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, active limits, thread model and an empty `deviations` array.
+`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `capabilities()` returns the [`capabilities/1`](../../reference/schemas/) JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands`, `scene` and `mathml`, active limits, thread model and an empty `deviations` array.
 Every C ABI operation is available on Android, so no explicit deviation is declared.
-PDF, PNG and MathML rendering are not part of the Android host slice because the C ABI does not export those operations.
+The Android host exposes SVG, RGBA, Canvas commands, Scene and MathML output.
 The wrappers synchronize calls on one engine handle, independent engines can run in parallel, and the native engine is `Send + Sync`.
 The host makes no network requests and the AAR manifest requests no permissions.
 

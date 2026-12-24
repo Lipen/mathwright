@@ -73,14 +73,9 @@ The extension model stays understandable when each layer has one job.
     <p>A separate TeX preamble compiled before a formula. It supports a small subset of <code>\newcommand</code>, <code>\def</code> and <code>\DeclareMathOperator</code> and expands deterministically into the supported TeX subset under input limits.</p>
   </article>
   <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Native plugin</span>
+    <span class="mw-ext-concept__tag">Static plugin</span>
     <h3>Trusted Rust code</h3>
-    <p>A planned static extension for new layout primitives that cannot be expressed declaratively. It would be compiled into the host and never replaces the OpenType MATH rules.</p>
-  </article>
-  <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Dynamic ABI</span>
-    <h3>Deliberately later</h3>
-    <p>Loading shared libraries at runtime is a late option for desktop and server hosts. WASM, mobile sandboxes and simple FFI hosts do not need that complexity yet.</p>
+    <p>Static Rust extensions cover custom frontends, render backends and layout primitives that need trusted compile-time code. They integrate through narrow traits and keep the OpenType MATH layout rules deterministic.</p>
   </article>
 </div>
 
@@ -195,16 +190,6 @@ It also keeps the output honest: a command is either supported with a verified s
     <span class="mw-ext-concept__tag">Now</span>
     <h3>TeX preamble macros</h3>
     <p><code>Engine::compile_preamble</code> and <code>set_preamble</code> install a bounded TeX preamble, while explicit preamble methods leave the engine unchanged. Layout cache keys include the preamble fingerprint, every host exposes an engine-scoped <code>setPreamble</code>, and the CLI loads preamble files through <code>--preamble</code>.</p>
-  </article>
-  <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Next</span>
-    <h3>More frontend definitions</h3>
-    <p>Typst math and other hosts will expose their own bounded definitions where the frontend has a native declaration form. The core will continue to accept only parsed notation and never read files or execute arbitrary code.</p>
-  </article>
-  <article class="mw-ext-concept">
-    <span class="mw-ext-concept__tag">Later</span>
-    <h3>Layout plugins</h3>
-    <p>Static Rust plugins already cover custom frontends and render backends. Custom layout primitives and dynamic ABI stay deferred until a concrete consumer needs them.</p>
   </article>
 </div>
 

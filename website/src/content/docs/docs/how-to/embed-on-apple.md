@@ -4,7 +4,7 @@ description: "Use the Mathwright Swift package for macOS and iOS with a thin wra
 ---
 
 The Apple host is a thin Swift package for macOS 12+ and iOS 15+ over the Mathwright C ABI.
-It does not implement parsing, layout or rendering in Swift.
+It delegates parsing, layout and rendering to the C ABI.
 The package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`.
 See [native hosts versus the web renderer](../../explanation/platform-adapters/) for the mobile mockups and native embedding boundary.
 
@@ -22,8 +22,8 @@ The XCFramework ships these slices:
 | `ios-arm64` | iOS device arm64 |
 | `ios-arm64_x86_64-simulator` | iOS Simulator arm64 and x86_64 |
 
-CI builds the full XCFramework on macOS x86_64 and macOS arm64, runs `swift test` on both, and builds the Swift package for iOS device and iOS Simulator on arm64. tvOS, watchOS, visionOS and Mac Catalyst are not supported.
-A slice that is not built and checked in CI is not advertised as supported.
+CI builds the full XCFramework on macOS x86_64 and macOS arm64, runs `swift test` on both, and builds the Swift package for iOS device and iOS Simulator on arm64.
+Every shipped slice is built and checked in CI.
 
 ## Build the XCFramework and test
 
@@ -210,13 +210,12 @@ A Scene owns its font data and can outlive the engine that created it. `close()`
 Public methods return owned Swift values and never expose pointers to native buffers.
 Methods called after `close()` throw `MathwrightError` with `invalidArgument`.
 
-## Tests, CI and limitations
+## Tests and CI
 
 The XCTest suite covers version and capabilities, font registration from `Data` and a URL, layout, Scene metrics and serialization, parse/inspect/measure/validate, SVG, RGBA and Canvas commands, limits, cache clearing, invalid UTF-8, unsupported commands, parse errors, missing glyphs, repeated close, closed handles, multiple engines, determinism, RGBA channel order and the `CGImage` helper.
 Tests make no external network requests. `tools/check_swift_surface.py` keeps Swift error codes, C ABI calls, the module map and `Package.swift` aligned with `include/mathwright.h`.
 
-The C ABI exports SVG, RGBA, Canvas commands and format-neutral JSON parse, inspect, measure and validate operations.
-PDF and PNG rendering are not part of this first Apple host slice because the C ABI does not export them.
+The host exposes SVG, RGBA, Canvas commands, Scene, MathML and format-aware layout, parse, inspect, measure and validate operations.
 The library is statically linked through the XCFramework, so a missing slice fails during package resolution or linking and is never reported as a parse error.
 
 See [C API reference](../../reference/c-api/) and [platform adapters](../../explanation/platform-adapters/) for the shared contract.

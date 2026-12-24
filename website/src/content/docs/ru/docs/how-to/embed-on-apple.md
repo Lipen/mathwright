@@ -4,7 +4,7 @@ description: "Swift-пакет Mathwright для macOS и iOS с тонкой о
 ---
 
 Apple-хост это тонкий Swift-пакет для macOS 12+ и iOS 15+ поверх C ABI Mathwright.
-Он не реализует разбор, вёрстку или рендеринг на Swift.
+Он делегирует разбор, вёрстку и рендеринг C ABI.
 Пакет объединяет бинарную цель XCFramework `CMathwrightFFI` и Swift-цель обёртки `Mathwright`.
 См. [нативные хосты и веб-рендерер](../../explanation/platform-adapters/) для мобильных макетов и границы нативного встраивания.
 
@@ -22,8 +22,8 @@ XCFramework содержит такие слайсы:
 | `ios-arm64` | iOS устройство arm64 |
 | `ios-arm64_x86_64-simulator` | iOS Simulator arm64 и x86_64 |
 
-CI собирает полный XCFramework на macOS x86_64 и macOS arm64, запускает `swift test` на обеих платформах и собирает Swift-пакет под iOS устройство и iOS Simulator на arm64. tvOS, watchOS, visionOS и Mac Catalyst не поддерживаются.
-Слайс, который не собирается и не проверяется в CI, не заявляется как поддерживаемый.
+CI собирает полный XCFramework на macOS x86_64 и macOS arm64, запускает `swift test` на обеих платформах и собирает Swift-пакет под iOS устройство и iOS Simulator на arm64.
+Каждый поставляемый слайс собирается и проверяется в CI.
 
 ## Сборка XCFramework и тесты
 
@@ -210,13 +210,12 @@ Scene владеет данными шрифта и может пережить 
 Публичные методы возвращают принадлежащие Swift значения и никогда не отдают указатели на нативные буферы.
 Методы после `close()` бросают `MathwrightError` с `invalidArgument`.
 
-## Тесты, CI и ограничения
+## Тесты и CI
 
 Набор XCTest покрывает версию и capabilities, регистрацию шрифта из `Data` и по URL, вёрстку, метрики и сериализацию Scene, parse/inspect/measure/validate, SVG, RGBA и команды Canvas, лимиты, очистку кэша, некорректный UTF-8, неподдерживаемые команды, ошибки разбора, отсутствующие глифы, повторное закрытие, закрытые дескрипторы, несколько движков, детерминизм, порядок каналов RGBA и помощник `CGImage`.
 Тесты не делают внешних сетевых запросов. `tools/check_swift_surface.py` держит коды ошибок Swift, вызовы C ABI, module map и `Package.swift` в соответствии с `include/mathwright.h`.
 
-C ABI экспортирует SVG, RGBA, команды Canvas и нейтральные к формату JSON-операции parse, inspect, measure и validate.
-PDF и PNG не входят в этот первый срез Apple-хоста, потому что C ABI их не экспортирует.
+Хост предоставляет SVG, RGBA, команды Canvas, Scene, MathML и format-aware операции layout, parse, inspect, measure и validate.
 Библиотека статически слинкована через XCFramework, поэтому отсутствующий слайс падает при разрешении пакета или линковке и никогда не сообщается как ошибка разбора.
 
 См. [Справочник по C API](../../reference/c-api/) и [Платформенные адаптеры](../../explanation/platform-adapters/) для общего контракта.

@@ -139,7 +139,7 @@ The Swift package combines a binary XCFramework target `CMathwrightFFI` with a S
 Native failures map to `MathwrightError` values with shared numeric `ErrorCode` values, `kind`, `diagnosticCode`, `stage`, optional `format`, `offset`, `path`, `detailsJson`, and the native message.
 `Limits`, `setLimits`, `clearCache` and `capabilities` use the shared C ABI contract, and `parse`, `inspect`, `measure`, `validate` and `sceneToCommands` return typed Swift values.
 The supported CI matrix is macOS x86_64 and arm64 Swift tests plus iOS device and Simulator builds.
-See [Embed on Apple](../../how-to/embed-on-apple/) for API examples, build steps and limitations.
+See [Embed on Apple](../../how-to/embed-on-apple/) for API examples and build steps.
 
 ## Android host
 
@@ -149,8 +149,8 @@ The AAR first wave supports `arm64-v8a` and `x86_64` and contains classes, JNI l
 The build reads the AAR version and ABI version from the workspace `Cargo.toml` and generated C header, and cross-compiles with the pinned Android NDK and the shared `Cargo.lock`.
 Native Android libraries are linked with 16 KB page alignment for Android 15+ devices, and the AAR checker verifies the ELF `PT_LOAD` alignment.
 The API exposes `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` and `BitmapHelper`.
-`RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order, while `renderBitmap` returns the `Bitmap` directly. The format-neutral methods take an `InputFormat` enum. `capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
-PDF, PNG and MathML output are not part of the C ABI and therefore not claimed by the Android host.
+`RgbaImage` carries straight RGBA and `BitmapHelper` converts it to `ARGB_8888` with verified channel order, while `renderBitmap` returns the `Bitmap` directly. The format-neutral methods take an `InputFormat` enum. `capabilities()` reports host `android-jni`, outputs `svg`, `rgba`, `canvas-commands`, `scene` and `mathml`, serialized per-handle access and an empty deviations list because every C ABI operation is exposed.
+The Android host exposes SVG, RGBA, Canvas commands, Scene and MathML output.
 The nightly CI job builds the AAR, runs host JVM unit tests and checks both ABI libraries.
 The weekly and manual Android emulator workflow runs instrumented smoke on `x86_64` using API 30 `default` images in software TCG mode.
 See [Embed on Android](../../how-to/embed-on-android/) for the API and build steps.
@@ -165,7 +165,7 @@ The package has a manually maintained `index.d.ts` with typed result interfaces 
 The loader selects a local build first and then the matching platform package, and it reports an error with the current platform when none is available.
 The adapter is independent from the OpenHarmony N-API crate and must not pull OHOS code.
 The browser package `@mathwright/wasm` is built from `crates/mathwright-wasm` with `--target web` and never falls back to another renderer.
-The Node.js WASM path with `--target nodejs` remains a CI smoke target and is not published as a separate package in the first slice.
+The Node.js WASM path with `--target nodejs` is exercised by CI smoke tests.
 See [Publish npm packages](../../contributing/publish-npm/) for package layout and trusted publishing.
 
 ## Web fallback policy
@@ -176,15 +176,15 @@ A web application may implement an explicit opt-in fallback at the page or frame
 
 ## Extensions and static Rust plugins
 
-Extensions are linked at compile time through narrow Rust traits; there is no runtime loader or dynamic ABI.
+Extensions are linked at compile time through narrow Rust traits.
 
 - **Frontend plugin:** implement `NamedFrontend` from `mathwright-input` with `id()`, optional `capabilities()` and `parse()` returning `MathIrDocument`. Register it with `Engine::register_frontend(Arc::new(frontend))`. `Engine::parse_with_frontend` and `Engine::layout_with_frontend` take the string `FrontendId` without changing the built-in `InputFormat` enum, validate the returned IR, enforce input limits, set `metadata.input_format` and preserve the custom format in `MathwrightError::Frontend`. Registered frontends appear in `capabilities().inputs`.
 - **Render backend plugin:** implement `RenderBackend` from `mathwright-render` with `begin`, `glyph`, `rule`, `path` and `finish`, then call `render_scene` with the Scene, `FontSet` and `RenderOptions`. The driver validates the Scene and glyph ids before dispatching primitives.
 - **Built-in frontends:** continue to implement the `Frontend` trait with a fixed `InputFormat`.
-- **Font providers:** `MathFontProvider` describes metrics, coverage and outlines for custom sources; injection into `Engine` is not exposed yet.
+- **Font providers:** `MathFontProvider` defines metrics, coverage and outlines for custom font sources.
 - **Host bindings:** wrap the facade or C ABI for a language or runtime.
 
-Static plugins are trusted compile-time code. They must be deterministic, respect `InputLimits`, and map custom syntax into existing canonical Math IR or consume existing Scene primitives. Custom IR nodes, layout extension hooks, untrusted WASM plugins and a dynamic native ABI are intentionally absent until a concrete consumer requires them.
+Static plugins are trusted compile-time code. They must be deterministic, respect `InputLimits`, and map custom syntax into existing canonical Math IR or consume existing Scene primitives.
 
 ## Verification
 

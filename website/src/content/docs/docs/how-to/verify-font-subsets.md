@@ -68,4 +68,4 @@ The report lists glyph count, plane-1 style coverage, `MATH` constants and verti
 
 `pyftsubset` keeps unknown tables such as `MATH` when glyph closure retains their glyphs.
 Always rerun `verify-font --corpus` after changing the Unicode ranges or upgrading FontTools.
-Subsets are a host optimization and are not part of the default distribution.
+Subsets are a host optimization that keeps formula delivery compact.

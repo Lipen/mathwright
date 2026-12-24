@@ -21,7 +21,7 @@ The XCFramework contains these slices:
 | `ios-arm64` | iOS device arm64 |
 | `ios-arm64_x86_64-simulator` | iOS Simulator arm64 and x86_64 |
 
-tvOS, watchOS, visionOS and Mac Catalyst are not supported by this package.
+The XCFramework ships the slices listed above, and CI builds and checks each one.
 
 ## Build and test
 
@@ -137,11 +137,9 @@ The XCTest suite in `Tests/MathwrightTests` covers version and capabilities, fon
 CI builds and tests on macOS x86_64 and arm64 and builds the package for iOS device and iOS Simulator. `tools/check_swift_surface.py` keeps the Swift error codes, C ABI calls, module map and package manifest aligned with `include/mathwright.h`.
 Tests make no external network requests.
 
-## Limitations
+## Output and packaging
 
-The C ABI exposes SVG, RGBA, Canvas commands and format-neutral JSON parse, inspect, measure and validate operations.
-PDF and PNG rendering are not part of this first Apple host slice because the C ABI does not export them.
-The library is statically linked through the XCFramework, so a missing slice fails at package resolution or link time instead of surfacing as a parse error.
-There is no SwiftUI application or editor in this package.
+The host exposes SVG, RGBA, Canvas commands, Scene, MathML and format-aware layout, parse, inspect, measure and validate operations.
+The library is statically linked through the XCFramework, so a missing slice fails at package resolution or link time.
 
 See the [Apple host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) for the full API, build and CI reference.

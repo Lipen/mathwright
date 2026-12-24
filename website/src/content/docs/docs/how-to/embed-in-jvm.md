@@ -227,8 +227,8 @@ Every field in `mw_limits_t` is literal, including zero, so a zero field rejects
 This differs from `mw_engine_options_t.max_cache_entries`, where zero keeps the default cache size. `new MathwrightEngine(new EngineOptions(17))` is the creation-time way to set the cache size.
 
 `capabilities()` returns the raw [`capabilities/1`](../../reference/schemas/) JSON document from the `c-abi` host, including input formats, outputs, active limits, thread model and explicit deviations.
-The C ABI currently exposes layout for TeX and format-neutral JSON operations; PDF and PNG rendering are not part of this JVM host slice.
-No JNI or JNA transport is included; a future transport can keep the same public Java API.
+The C ABI exposes format-aware layout, SVG, RGBA, Canvas commands, Scene and MathML operations.
+The JVM host binds these operations through the Foreign Function and Memory API.
 
 ## Tests and C ABI alignment
 

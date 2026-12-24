@@ -16,8 +16,8 @@ Scale and host color live in render options, so a cached Scene can be repainted 
 
 | Target | Best for | Strengths | Tradeoffs |
 |---|---|---|---|
-| SVG | Web, SSR, docs, `<img>` | Tiny vector output, CSS color inheritance, responsive scaling | Path-only output is not selectable text |
-| PDF | Print, papers, attachments | Vector print quality, fixed page sizes, deterministic bytes | Path-only output is not selectable text and has no tagged structure yet |
+| SVG | Web, SSR, docs, `<img>` | Tiny vector output, CSS color inheritance, responsive scaling | Paths only; use MathML Core for selectable semantics |
+| PDF | Print, papers, attachments | Vector print quality, fixed page sizes, deterministic bytes | Paths by default with opt-in text mode |
 | PNG | Thumbnails, OHOS `PixelMap`, chat previews | Universal raster format, exact pixel control | Resolution-bound and larger on disk |
 | Canvas commands | Web and ArkTS interactive canvases | Resolution independent redraw, small transfer | Host owns drawing and hit testing |
 | MathML Core | Accessibility and semantic search | Screen reader support and copyable semantics | Layout depends on browser math support |
@@ -34,7 +34,6 @@ No `<text>` element, embedded font or external reference is emitted, so viewers 
 Glyph outlines are already available from Skrifa for rasterization.
 Reusing outlines for SVG and PDF guarantees that every target draws identical shapes with identical spacing.
 It also avoids font subsetting, CID mapping and document-version-specific font embedding rules in the core backends.
-Text extraction and tagged PDF can be layered on later through MathML or associated files.
 
 ## Rasterization
 
