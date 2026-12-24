@@ -19,7 +19,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Refreshed the website landing and documentation visual system with the capability ledger, unified specimen sheet, live formula geometry readout, copyable code tabs, compact mobile header and restrained callouts.
 - Added a `Ctrl/Cmd+Enter` shortcut to the landing live preview.
 - Updated installation and archive examples to the current 0.5 release line and added documentation-version, `llms.txt` link, facade feature-matrix and strict rustdoc gates to local and CI checks.
-- Added `just docs` as the primary documentation server recipe with `just docs-serve` kept as an alias; it stops an existing background Astro dev server before starting a fresh one.
+- Added `just docs` as the documentation server recipe; it stops an existing background Astro dev server before starting a fresh one.
 
 ## [0.5.0] - 2026-12-24
 

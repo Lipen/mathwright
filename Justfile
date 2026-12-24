@@ -211,7 +211,7 @@ check-agent-examples:
     cargo build --locked -q -p mathwright-cli
     python3 tools/check_agent_examples.py target/debug/mathwright
 
-# Serve the documentation site on a free loopback port.
+# Serve the documentation site on a free loopback port, replacing a background dev server.
 [group('docs')]
 docs: web-build
     #!/usr/bin/env bash
@@ -219,10 +219,6 @@ docs: web-build
     cd website
     npx astro dev stop >/dev/null 2>&1 || true
     npm run dev
-
-# Alias for docs.
-[group('docs')]
-docs-serve: docs
 
 # Run the desktop viewer.
 [group('desktop')]
