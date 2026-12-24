@@ -3,6 +3,9 @@ import starlight from "@astrojs/starlight";
 
 const base = process.env.SITE_BASE ?? "/mathwright/";
 const site = process.env.SITE_URL ?? "https://lipen.github.io";
+const basePath = base.endsWith("/") ? base : `${base}/`;
+const socialImage = new URL(`${basePath}og-cover.png`, site).href;
+const socialImageAlt = "Mathwright: typeset once and render anywhere";
 
 const legacyRedirects = Object.fromEntries(
   [
@@ -51,6 +54,15 @@ export default defineConfig({
       title: "Mathwright",
       description:
         "Deterministic math typesetting in Rust for TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON with OpenType MATH layout, SVG, PDF, PNG, Canvas and accessible MathML.",
+      head: [
+        { tag: "meta", attrs: { property: "og:image", content: socialImage } },
+        { tag: "meta", attrs: { property: "og:image:type", content: "image/png" } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { property: "og:image:alt", content: socialImageAlt } },
+        { tag: "meta", attrs: { name: "twitter:image", content: socialImage } },
+        { tag: "meta", attrs: { name: "twitter:image:alt", content: socialImageAlt } },
+      ],
       logo: {
         light: "./src/assets/logo-light.svg",
         dark: "./src/assets/logo-dark.svg",

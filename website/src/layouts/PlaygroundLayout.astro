@@ -31,6 +31,10 @@ const siteBase = base.endsWith("/") ? base : `${base}/`;
 const enUrl = new URL(`${siteBase}playground/`, site).href;
 const ruUrl = new URL(`${siteBase}ru/playground/`, site).href;
 const canonical = ru ? ruUrl : enUrl;
+const ogImage = new URL(`${siteBase}og-cover.png`, site).href;
+const ogImageAlt = ru
+  ? "Mathwright: наберите формулу один раз и отрисуйте где угодно"
+  : "Mathwright: typeset once and render anywhere";
 ---
 
 <!doctype html>
@@ -50,9 +54,16 @@ const canonical = ru ? ruUrl : enUrl;
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={ru ? "ru_RU" : "en_US"} />
     <meta property="og:locale:alternate" content={ru ? "en_US" : "ru_RU"} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090b0f" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />

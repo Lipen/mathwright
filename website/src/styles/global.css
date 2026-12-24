@@ -165,28 +165,6 @@ svg {
   align-items: center;
 }
 
-.mw-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 18px;
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 550;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-.mw-kicker::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .mw-display {
   margin: 0;
   font-family: var(--font-display);
@@ -1508,14 +1486,6 @@ svg {
 
 .mw-doc-intro p {
   margin: 0;
-}
-
-.mw-doc-intro .mw-kicker {
-  margin-bottom: 7px;
-}
-
-.mw-doc-intro .mw-kicker::before {
-  display: none;
 }
 
 .sl-markdown-content .card-grid {
