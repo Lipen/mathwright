@@ -232,12 +232,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" \
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Mathwright $TAG" \
               --notes "Prebuilt C ABI archives for Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64. Linux arm64/musl, Android/iOS C ABI archives, staticlib, manifest, SBOM and signing are not part of this release."
           fi
-          gh release upload "$TAG" dist/c-abi/* --clobber
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/c-abi/* --clobber
 
   npm-build:
     name: Build npm ${{ matrix.id }}
