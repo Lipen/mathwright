@@ -84,7 +84,8 @@ description: "Justfile репозитория объединяет общие р
 | `just docs-build` | Собрать сайт Astro и Starlight в `website/dist/` |
 | `just docs-check` | Проверить ассеты, типы, результат сборки, внутренние ссылки, якоря, URL всех README, цели `$id` схем и двуязычный паритет |
 | `just check-agent-examples` | Запустить документированные примеры агентского CLI и проверить опубликованные JSON-схемы |
-| `just docs-serve` | Обслужить сайт документации Astro на свободном loopback-порту |
+| `just docs` | Обслужить сайт документации Astro на свободном loopback-порту |
+| `just docs-serve` | Псевдоним `just docs` |
 
 ## Форматирование
 

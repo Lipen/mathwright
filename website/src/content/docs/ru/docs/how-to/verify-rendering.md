@@ -118,7 +118,7 @@ cd website
 npm run check:browser
 ```
 
-Откройте сайт локально через `just docs-serve` или `cd website && npm run dev`.
+Откройте сайт локально через `just docs` или `cd website && npm run dev`.
 Обе команды занимают свободный loopback-порт и подготавливают локальный Playground и ассеты формул перед запуском Astro.
 
 ## Проверить дымовой тест C ABI

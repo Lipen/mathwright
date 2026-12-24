@@ -213,8 +213,12 @@ check-agent-examples:
 
 # Serve the documentation site on a free loopback port.
 [group('docs')]
-docs-serve: web-build
+docs: web-build
     cd website && npm run dev
+
+# Alias for docs.
+[group('docs')]
+docs-serve: docs
 
 # Run the desktop viewer.
 [group('desktop')]
