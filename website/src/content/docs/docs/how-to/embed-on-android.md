@@ -6,7 +6,7 @@ description: "Use the Mathwright Android AAR with Kotlin or Java over the C ABI 
 The Android host is a thin Kotlin/Java wrapper around the Mathwright C ABI.
 It packages `libmathwright_ffi.so` for Android ABIs and exposes the public API from package `org.mathwright.android`.
 The JNI exports live in `crates/mathwright-ffi/src/android_jni.rs` behind the `jni` feature, so the host reuses the existing allowed `unsafe` crate and keeps the C ABI symbols unchanged.
-There is no parser, layout engine or renderer logic in Kotlin or Java.
+The parser, layout engine and renderer live in the Rust core behind the C ABI.
 See [native hosts versus the web renderer](../../explanation/platform-adapters/) for the mobile mockups and native embedding boundary.
 
 ## Requirements and supported ABIs
@@ -16,8 +16,7 @@ See [native hosts versus the web renderer](../../explanation/platform-adapters/)
 - Gradle 9.9.3 and Android Gradle Plugin 9.5.3.
 - Java 17 for the Gradle build, and no runtime Java dependencies beyond the Android platform.
 - Rust targets `aarch64-linux-android` and `x86_64-linux-android`.
-- Supported ABI first wave: `arm64-v8a` for devices and `x86_64` for the emulator.
-- Other ABIs such as `armeabi-v7a` are not claimed until CI verifies them.
+- Supported ABIs: `arm64-v8a` for devices and `x86_64` for the emulator.
 - The AAR version is read from the workspace `Cargo.toml`, so `just bump` updates the Gradle artifact version automatically.
 
 ## Build the AAR without Android Studio
@@ -39,7 +38,7 @@ ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
 The Gradle build compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.
 The archive is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` and measures about 3.2 MiB (3,343,785 bytes for the 0.2.0 build with both ABIs).
 It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
-The archive is distributed as a local or CI artifact and is not published to Maven Central in this slice. `tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests. `tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
+Release AARs are attached to GitHub Releases and can also be built locally. `tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests. `tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
 
 `android-demo/` is a minimal application that consumes the release AAR as an external file dependency and renders one formula from an asset font:
 

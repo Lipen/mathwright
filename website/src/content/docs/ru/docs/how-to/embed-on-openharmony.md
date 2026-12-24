@@ -6,6 +6,7 @@ description: "Крейт mathwright-ohos представляет собой N-A
 Крейт `mathwright-ohos` представляет собой N-API модуль для ArkTS.
 Имя модуля: `mathwright_ohos`, общая библиотека: `libmathwright_ohos.so`.
 Поставляемый HAR содержит библиотеки для `arm64-v8a` и `x86_64`.
+Релизные архивы прикладывают `mathwright-ohos-<version>.har` к GitHub Releases.
 См. [нативные хосты и веб-рендерер](../../explanation/platform-adapters/) для мобильных макетов и границы нативного встраивания.
 
 ## Собрать HAR

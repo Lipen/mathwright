@@ -178,6 +178,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Возможности `svg` и `pdf` включены по умолчанию, а `raster` добавляет PNG и RGBA.
 Установите JavaScript-пакеты через `npm install @mathwright/core` для Node.js или `npm install @mathwright/wasm` для браузеров.
 Готовые архивы shared-библиотек C и C++ публикуются в GitHub Releases для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64.
+В GitHub Releases также входят Android AAR, архив Swift-пакета с Apple XCFramework и OpenHarmony HAR.
 
 ## Входные форматы
 

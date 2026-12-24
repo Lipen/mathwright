@@ -178,6 +178,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 The `svg` and `pdf` features are enabled by default, and `raster` adds PNG and RGBA output.
 Install the JavaScript packages with `npm install @mathwright/core` for Node.js or `npm install @mathwright/wasm` for browsers.
 Prebuilt C and C++ shared-library archives are published on GitHub Releases for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
+GitHub Releases also include the Android AAR, the Apple Swift XCFramework package zip and the OpenHarmony HAR.
 
 ## Input formats
 

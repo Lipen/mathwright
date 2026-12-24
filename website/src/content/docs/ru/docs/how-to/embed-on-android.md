@@ -16,8 +16,7 @@ JNI-экспорты живут в `crates/mathwright-ffi/src/android_jni.rs` з
 - Gradle 9.9.3 и Android Gradle Plugin 9.5.3.
 - Java 17 для сборки Gradle и никаких runtime-зависимостей Java кроме платформы Android.
 - Rust-таргеты `aarch64-linux-android` и `x86_64-linux-android`.
-- Поддерживаемые ABI первой волны: `arm64-v8a` для устройств и `x86_64` для эмулятора.
-- Другие ABI вроде `armeabi-v7a` не заявляются до их проверки в CI.
+- Поддерживаемые ABI: `arm64-v8a` для устройств и `x86_64` для эмулятора.
 - Версия AAR читается из корневого `Cargo.toml`, поэтому `just bump` автоматически обновляет версию Gradle-артефакта.
 
 ## Сборка AAR без Android Studio
@@ -39,7 +38,7 @@ ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
 Gradle-сборка компилирует `mathwright-ffi` с `--locked --release --features jni` через clang-линкеры NDK и тот же `Cargo.lock`, что и остальные FFI-сборки.
 Архив пишется в `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` и занимает около 3.2 MiB (3 343 785 байт для сборки 0.2.0 с обоими ABI).
 Он содержит `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` и `META-INF/mathwright-version.properties`.
-В этом срезе архив распространяется как локальный или CI-артефакт и не публикуется в Maven Central. `tools/check_android_aar.py` проверяет записи архива, список классов, типы машин ELF, символы JNI, версию и отсутствие запросов разрешений. `tools/check_android_surface.py` держит `ErrorCode`, `NativeBridge` и Rust JNI-экспорты согласованными с `include/mathwright.h`.
+Release AAR прикладываются к GitHub Releases и также собираются локально. `tools/check_android_aar.py` проверяет записи архива, список классов, типы машин ELF, символы JNI, версию и отсутствие запросов разрешений. `tools/check_android_surface.py` держит `ErrorCode`, `NativeBridge` и Rust JNI-экспорты согласованными с `include/mathwright.h`.
 
 `android-demo/` это минимальное приложение, которое использует release AAR как внешнюю файловую зависимость и рисует одну формулу из шрифта в assets:
 

@@ -200,10 +200,147 @@ jobs:
               python3 tools/check_c_abi_package.py dist/c-abi/mathwright-*-"$PLATFORM".tar.gz --meson
             '
 
+  android-package:
+    name: Package Android AAR
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - uses: ./.github/actions/rust-cache
+        with:
+          sccache: "false"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android SDK packages
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort | tail -1)"
+          test -x "$sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --install \
+            "platforms;android-36" "build-tools;36.0.0" "platform-tools" \
+            "ndk;27.3.13750724"
+      - name: Check Android host and C ABI surface
+        run: python3 tools/check_android_surface.py
+      - name: Android unit tests and AAR packaging
+        working-directory: android
+        shell: bash
+        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar --no-daemon --console=plain
+      - name: Verify AAR contents and native symbols
+        run: python3 tools/check_android_aar.py
+      - name: Build demo application against the AAR
+        working-directory: android-demo
+        shell: bash
+        run: ./gradlew assembleDebug --no-daemon --console=plain
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mathwright-android-aar
+          path: android/mathwright/build/outputs/aar/*-release.aar
+          if-no-files-found: error
+
+  apple-package:
+    name: Package Apple XCFramework
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Add Apple Rust targets
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+      - uses: ./.github/actions/rust-cache
+        with:
+          key: apple-package
+          sccache: "false"
+      - name: Check Swift host surface
+        run: python3 tools/check_swift_surface.py
+      - name: Build XCFramework
+        run: bash apple/scripts/build-xcframework.sh
+      - name: Swift tests
+        working-directory: apple
+        run: swift test
+      - name: Build iOS device slice
+        working-directory: apple
+        run: xcodebuild -scheme Mathwright -destination 'generic/platform=iOS' -derivedDataPath .build/ios-device CODE_SIGNING_ALLOWED=NO build
+      - name: Build iOS simulator slice
+        working-directory: apple
+        run: xcodebuild -scheme Mathwright -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-simulator CODE_SIGNING_ALLOWED=NO build
+      - name: Package Swift artifact
+        env:
+          MATHWRIGHT_APPLE_SKIP_BUILD: "1"
+        run: bash apple/scripts/package.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mathwright-apple
+          path: dist/mathwright-apple-*.zip
+          if-no-files-found: error
+
+  ohos-package:
+    name: Package OpenHarmony HAR
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-ohos, x86_64-unknown-linux-ohos
+      - uses: ./.github/actions/rust-cache
+        with:
+          sccache: "false"
+      - name: Cache cargo-ohos
+        id: cargo-ohos-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/cargo-ohos
+          key: cargo-ohos-0.3.7-${{ runner.os }}
+      - name: Install cargo-ohos
+        if: steps.cargo-ohos-cache.outputs.cache-hit != 'true'
+        run: cargo install cargo-ohos --version 0.3.7 --locked
+      - name: Cache OpenHarmony SDK
+        id: ohos-sdk-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/cargo-ohos/ohos-sdk
+          key: ohos-sdk-api20-native-toolchains-v1
+      - name: Install OpenHarmony SDK
+        if: steps.ohos-sdk-cache.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cargo ohos init sdk --api 20 --components native,toolchains
+      - name: Cross clippy
+        run: cargo ohos clippy --target aarch64-unknown-linux-ohos -p mathwright-ohos -- -D warnings
+      - name: Cross build arm64
+        run: cargo ohos build --release -p mathwright-ohos --target aarch64-unknown-linux-ohos
+      - name: Cross build x86_64
+        run: cargo ohos build --release -p mathwright-ohos --target x86_64-unknown-linux-ohos
+      - name: Verify module symbol
+        run: |
+          nm -D target/aarch64-unknown-linux-ohos/release/libmathwright_ohos.so > /tmp/ohos-symbols.txt
+          grep -q napi_register_module_v1 /tmp/ohos-symbols.txt
+      - name: Package HAR
+        run: |
+          sdk=$(cargo ohos env --target aarch64-unknown-linux-ohos 2>/dev/null | sed -n '/^{/,$p' | jq -r '.env.CARGO_OHOS_SDK_NATIVE')
+          OHOS_SDK_NATIVE="$sdk" bash ohos-demo/tools/build-ohos.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mathwright-ohos-har
+          path: dist/mathwright-ohos.har
+          if-no-files-found: error
+
   c-abi-release:
-    name: Publish C ABI release assets
+    name: Publish release assets
     if: github.event_name == 'push'
-    needs: [c-abi-build, c-abi-clean-smoke]
+    needs: [c-abi-build, c-abi-clean-smoke, android-package, apple-package, ohos-package]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -212,24 +349,64 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: c-abi-*
-          path: dist/c-abi
+          path: dist/release
           merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: mathwright-android-aar
+          path: dist/mobile/android
+      - uses: actions/download-artifact@v8
+        with:
+          name: mathwright-apple
+          path: dist/mobile/apple
+      - uses: actions/download-artifact@v8
+        with:
+          name: mathwright-ohos-har
+          path: dist/mobile/ohos
+      - name: Stage mobile release assets
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          android_files=(dist/mobile/android/*-release.aar)
+          apple_files=(dist/mobile/apple/mathwright-apple-*.zip)
+          ohos_files=(dist/mobile/ohos/mathwright-ohos.har)
+          if [ ${#android_files[@]} -ne 1 ]; then
+            echo "expected one Android AAR, found ${#android_files[@]}" >&2
+            exit 1
+          fi
+          if [ ${#apple_files[@]} -ne 1 ]; then
+            echo "expected one Apple Swift artifact, found ${#apple_files[@]}" >&2
+            exit 1
+          fi
+          if [ ${#ohos_files[@]} -ne 1 ]; then
+            echo "expected one OpenHarmony HAR, found ${#ohos_files[@]}" >&2
+            exit 1
+          fi
+          cp "${android_files[0]}" dist/release/
+          cp "${apple_files[0]}" dist/release/
+          cp "${ohos_files[0]}" "dist/release/mathwright-ohos-${TAG#v}.har"
       - name: Build release checksums
         run: |
           python3 - <<'PY'
           import hashlib
           from pathlib import Path
-          root = Path("dist/c-abi").resolve()
+          root = Path("dist/release").resolve()
           archives = sorted(
               path
               for path in root.iterdir()
               if path.is_file() and (
                   path.name.startswith("mathwright-")
-                  and (path.name.endswith(".tar.gz") or path.name.endswith(".zip"))
+                  and (
+                      path.name.endswith(".tar.gz")
+                      or path.name.endswith(".zip")
+                      or path.name.endswith(".aar")
+                      or path.name.endswith(".har")
+                  )
               )
           )
           if not archives:
-              raise SystemExit("no C ABI archives downloaded")
+              raise SystemExit("no release archives downloaded")
           lines = []
           for archive in archives:
               digest = hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -251,9 +428,9 @@ jobs:
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Mathwright $TAG" \
-              --notes "Prebuilt C ABI packages for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 with headers, shared libraries, CMake and pkg-config metadata, bundled Latin Modern fonts, licenses and SHA-256 checksums."
+              --notes "Prebuilt C ABI packages for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 plus Android AAR, Apple Swift XCFramework zip and OpenHarmony HAR packages, with headers, shared libraries, CMake and pkg-config metadata, bundled Latin Modern fonts, licenses and SHA-256 checksums."
           fi
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/c-abi/* --clobber
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/release/* --clobber
 
   npm-build:
     name: Build npm ${{ matrix.id }}

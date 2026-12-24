@@ -6,6 +6,7 @@ description: "The mathwright-ohos crate is an N-API module for ArkTS."
 The `mathwright-ohos` crate is an N-API module for ArkTS.
 The module name is `mathwright_ohos` and the shared library is `libmathwright_ohos.so`.
 The shipped HAR contains `arm64-v8a` and `x86_64` libraries.
+Release archives attach `mathwright-ohos-<version>.har` to GitHub Releases.
 See [native hosts versus the web renderer](../../explanation/platform-adapters/) for the mobile mockups and native embedding boundary.
 
 ## Build the HAR

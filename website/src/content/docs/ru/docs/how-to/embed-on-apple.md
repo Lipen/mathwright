@@ -53,8 +53,8 @@ bash apple/scripts/package.sh
 ```
 
 Архив `dist/mathwright-apple-<version>.zip` содержит `Package.swift`, `Sources`, `Tests`, `Artifacts/MathwrightFFI.xcframework`, `fonts/latinmodern-math.otf`, лицензию шрифта, `LICENSE-MIT`, `LICENSE-APACHE`, `README.md` и `VERSION`.
+Релизные архивы прикладывают `mathwright-apple-<version>.zip` к GitHub Releases.
 Версия пакета синхронизируется с `Cargo.toml` рабочего пространства.
-Первый срез это локальный и CI-артефакт, он не публикуется в Swift Package Index, CocoaPods или другой реестр.
 
 ## Подключение пакета в приложении
 

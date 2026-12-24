@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - Added prebuilt Linux arm64 C ABI packages and clean-consumer verification on `ubuntu-24.04-arm` alongside Linux x64.
+- Added Android AAR, Apple Swift XCFramework package zip and OpenHarmony HAR assets to GitHub Releases and release workflows.
 
 ## [0.5.0] - 2026-12-24
 
