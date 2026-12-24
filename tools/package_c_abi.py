@@ -24,6 +24,13 @@ PLATFORMS = {
         "unix": True,
         "libs_private": "-lm -ldl -pthread",
     },
+    "linux-arm64": {
+        "library": "libmathwright_ffi.so",
+        "versioned_so": True,
+        "archive": "tar.gz",
+        "unix": True,
+        "libs_private": "-lm -ldl -pthread",
+    },
     "windows-x64": {
         "library": "mathwright_ffi.dll",
         "import_library": "mathwright_ffi.lib",

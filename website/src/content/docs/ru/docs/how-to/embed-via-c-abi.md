@@ -19,9 +19,9 @@ cargo build --release -p mathwright-ffi
 
 ## Готовые пакеты
 
-GitHub Releases поставляют архивы shared-библиотек для Linux x64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64.
+GitHub Releases поставляют архивы shared-библиотек для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64.
 Каждый архив содержит `include/mathwright.h`, `include/mathwright.hpp`, shared-библиотеку, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, шрифты Latin Modern Math и Roman, а также лицензии проекта и шрифтов.
-Linux x64 поставляет `libmathwright_ffi.so.1` с symlink `libmathwright_ffi.so`, macOS использует `@rpath/libmathwright_ffi.dylib`, а OHOS использует неверсионированную `libmathwright_ffi.so`.
+Linux x64 и arm64 поставляют `libmathwright_ffi.so.1` с symlink `libmathwright_ffi.so`, macOS использует `@rpath/libmathwright_ffi.dylib`, а OHOS использует неверсионированную `libmathwright_ffi.so`.
 
 ```sh
 tar -xzf mathwright-0.4.0-linux-x64.tar.gz

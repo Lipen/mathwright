@@ -12,7 +12,7 @@ Header-only C++17 RAII wrapper for the Mathwright C ABI.
 ## Prebuilt archive
 
 Release archives unpack to a prefix with headers, shared libraries, CMake package, `mathwright.pc` and bundled Latin Modern fonts.
-Linux x64 ships `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
+Linux x64 and arm64 ship `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
 
 ```cmake
 find_package(Mathwright 0.4 CONFIG REQUIRED)
@@ -29,7 +29,7 @@ cmake --build build
 
 `MathwrightConfig.cmake` also exports `Mathwright_FONTS_DIR`.
 Packages ship only shared libraries and Windows import libraries.
-The first release supports Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
+The first release supports Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
 
 ## Build the native library from source
 

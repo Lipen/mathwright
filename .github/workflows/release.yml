@@ -55,6 +55,11 @@ jobs:
             target: x86_64-unknown-linux-gnu
             os: linux
             rustflags: "-C link-arg=-Wl,-soname,libmathwright_ffi.so.1"
+          - id: linux-arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            os: linux
+            rustflags: "-C link-arg=-Wl,-soname,libmathwright_ffi.so.1"
           - id: windows-x64
             runner: windows-latest
             target: x86_64-pc-windows-msvc
@@ -157,23 +162,34 @@ jobs:
           if-no-files-found: error
 
   c-abi-clean-smoke:
-    name: Clean C ABI consumer (Linux, no Rust)
+    name: Clean C ABI consumer (${{ matrix.platform }}, no Rust)
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     needs: c-abi-build
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: c-abi-linux-x64
+          name: c-abi-${{ matrix.platform }}
           path: dist/c-abi
       - name: Check package in a clean Ubuntu container
+        env:
+          PLATFORM: ${{ matrix.platform }}
         run: |
           docker run --rm \
             -v "$PWD:/work" \
             -w /work \
             -e DEBIAN_FRONTEND=noninteractive \
+            -e PLATFORM \
             ubuntu:24.04 bash -lc '
               apt-get update
               apt-get install -y --no-install-recommends python3 cmake g++ make meson ninja-build pkg-config ca-certificates
@@ -181,7 +197,7 @@ jobs:
                 echo "Rust tools must not be available in the clean consumer container" >&2
                 exit 1
               fi
-              python3 tools/check_c_abi_package.py dist/c-abi/mathwright-*-linux-x64.tar.gz --meson
+              python3 tools/check_c_abi_package.py dist/c-abi/mathwright-*-"$PLATFORM".tar.gz --meson
             '
 
   c-abi-release:
@@ -235,7 +251,7 @@ jobs:
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Mathwright $TAG" \
-              --notes "Prebuilt C ABI packages for Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 with headers, shared libraries, CMake and pkg-config metadata, bundled Latin Modern fonts, licenses and SHA-256 checksums."
+              --notes "Prebuilt C ABI packages for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 with headers, shared libraries, CMake and pkg-config metadata, bundled Latin Modern fonts, licenses and SHA-256 checksums."
           fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/c-abi/* --clobber
 

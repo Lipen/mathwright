@@ -18,9 +18,9 @@ Run `git diff --exit-code include/mathwright.h` to detect header drift.
 
 ## Prebuilt packages
 
-GitHub Releases provide shared-library archives for Linux x64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
+GitHub Releases provide shared-library archives for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
 Each archive contains `include/mathwright.h`, `include/mathwright.hpp`, the shared library, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, Latin Modern Math and Roman fonts, and project and font licenses.
-Linux x64 ships `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
+Linux x64 and arm64 ship `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
 
 ```sh
 tar -xzf mathwright-0.4.0-linux-x64.tar.gz
