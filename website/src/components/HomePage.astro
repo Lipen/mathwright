@@ -594,7 +594,8 @@ const displaySource = (formatId: string, source: string) => {
   return source
     .replace(/^<math\b[^>]*>\s*/, "")
     .replace(/\s*<\/math>\s*$/, "")
-    .replace(/^ {2}/gm, "");
+    .replace(/>\s+</g, "><")
+    .trim();
 };
 const specimenTabs = specimenFormats.map((format) => ({
   id: format.id,
