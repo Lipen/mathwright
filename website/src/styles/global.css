@@ -29,6 +29,7 @@
   --radius-sm: 1px;
   --shadow-sm: 0 1px 2px rgba(17, 16, 13, 0.06);
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+  --offset-shadow: 10px 10px 0 color-mix(in srgb, var(--ink) 16%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -59,6 +60,7 @@
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
+  --offset-shadow: 10px 10px 0 rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
 
@@ -87,6 +89,7 @@
     --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
+    --offset-shadow: 10px 10px 0 rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
 }
@@ -643,7 +646,7 @@ svg {
   background: var(--accent);
   color: var(--accent-ink);
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .mw-action:hover .mw-action__icon,
@@ -724,7 +727,7 @@ svg {
 
 .mw-platform-legend__item[data-platform-group="web"],
 .mw-platform[data-platform-group="web"] {
-  --platform-tone: var(--success);
+  --platform-tone: var(--ink);
 }
 
 .mw-platform-legend__item[data-platform-group="tools"],
@@ -1483,7 +1486,7 @@ main {
   border-radius: 0;
   background: #11100d;
   color: #f4efe4;
-  box-shadow: 12px 12px 0 color-mix(in srgb, var(--accent-base) 86%, #000);
+  box-shadow: var(--offset-shadow);
 }
 
 .mw-editor__bar {
@@ -1601,7 +1604,7 @@ main {
   position: absolute;
   left: 0;
   top: -0.12em;
-  color: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: color-mix(in srgb, var(--ink) 18%, transparent);
   font-family: var(--font-display);
   font-size: clamp(2.2rem, 4vw, 3.6rem);
   font-weight: 800;
@@ -2002,7 +2005,7 @@ main {
 .mw-code {
   border-color: #11100d;
   border-radius: 0;
-  box-shadow: 8px 8px 0 var(--accent);
+  box-shadow: var(--offset-shadow);
 }
 
 .mw-code__bar,
@@ -2111,7 +2114,7 @@ main {
   }
 
   .mw-editor {
-    box-shadow: 7px 7px 0 color-mix(in srgb, var(--accent-base) 86%, #000);
+    box-shadow: 7px 7px 0 color-mix(in srgb, var(--ink) 16%, transparent);
   }
 
   .mw-editor__stage {

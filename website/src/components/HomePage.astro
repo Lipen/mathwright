@@ -214,8 +214,8 @@ const copy = ru
         },
       ],
       specimensMore: "Все примеры и поверхности",
-      pipelineTitle: "Одна формула, три ясных шага.",
-      pipelineLead: "Разобрать, собрать, показать: так строка превращается в дерево, затем в Scene и наконец в готовую картинку.",
+      pipelineTitle: "Одна формула, три контрольные точки.",
+      pipelineLead: "Каждая граница оставляет реальный артефакт: типизированное дерево, измеренную Scene и готовые выходы.",
       quickTitle: "Начните там, где удобно.",
       quickBody: "CLI уже включает Latin Modern Math, поэтому всё работает сразу после клонирования репозитория, без настройки шрифтов. Выберите артефакт в таблице платформ выше или начните с примеров ниже.",
       quickDocs: "Первая формула",
@@ -432,8 +432,8 @@ const copy = ru
         },
       ],
       specimensMore: "All examples and surfaces",
-      pipelineTitle: "One formula, three clear steps.",
-      pipelineLead: "Parse, lay out, paint: follow one line of text as it becomes a tree, then a Scene and finally every ready output.",
+      pipelineTitle: "One formula, three checkpoints.",
+      pipelineLead: "Each boundary leaves a real artifact: a typed tree, a measured Scene and ready outputs.",
       quickTitle: "Start where you work.",
       quickBody: "The CLI embeds Latin Modern Math, so a fresh checkout renders without font setup. Pick an artifact in the platform grid above or start with the examples below.",
       quickDocs: "First formula",
@@ -664,7 +664,7 @@ const specimenHref = (source: string) =>
           <p class="mw-section__lead">{copy.pipelineLead}</p>
         </div>
       </div>
-      <PipelineDiagram locale={locale} />
+      <PipelineDiagram locale={locale} previewSvg={specimenSvgs[0]} />
     </div>
   </section>
 

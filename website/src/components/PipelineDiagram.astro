@@ -1,920 +1,439 @@
 ---
+import fs from "node:fs";
+import path from "node:path";
+
 interface Props {
   locale?: "en" | "ru";
+  previewSvg?: string;
 }
 
-const { locale = "en" } = Astro.props;
+const { locale = "en", previewSvg } = Astro.props;
 const ru = locale === "ru";
+const resolvedPreview = previewSvg
+  ?? fs.readFileSync(path.resolve(process.cwd(), "..", "website", "assets", "examples", "quadratic-v2.svg"), "utf8");
+
 const text = ru
   ? {
-      region: "Как формула проходит через Mathwright",
-      steps: [
+      region: "Одна формула на трёх контрольных точках",
+      stages: [
         {
           num: "01",
-          label: "Разобрать",
-          title: "Текст → дерево",
-          summary: "Парсер превращает \\frac{a+b}{c} в дерево «дробь»: сверху a+b, снизу c. Шесть форматов дают одно и то же дерево.",
-          tags: ["TeX", "Typst math", "MathML", "OMML", "JSON", "UnicodeMath"],
-          body: "Сначала формула становится смыслом. Mathwright записывает, что это дробь, где числитель, где знаменатель и какие знаки между ними. TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON приходят в одну и ту же типизированную структуру.",
-          points: [
-            "Синтаксис формата остаётся на входе, а дальше идут только типизированные узлы: дробь, корень, скрипт, сетка, текст.",
-            "Если скобка не закрыта или команда неизвестна, парсер сразу говорит, где ошибка, и вёрстка не запускается.",
-            "На этом шаге формула хранит структуру, а шрифт, размер и координаты выбирает вёрстка.",
-          ],
-          contractTitle: "Что получается",
-          contract: [
-            { label: "вход", value: "\\frac{a+b}{c}" },
-            { label: "дерево", value: "fraction(row(a, +, b), c)" },
-            { label: "ошибка", value: "код и точное место в строке" },
-            { label: "дальше", value: "MathIrDocument" },
-          ],
+          label: "Разбор",
+          title: "Одно типизированное дерево",
+          body: "Шесть входных форматов сходятся в одни и те же узлы Math IR.",
+          sourceLabel: "TeX",
+          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+          irLabel: "Math IR",
+          ir: `row(
+  fraction(row(a, +, b), c),
+  =,
+  radical(row(x², +, y²))
+)`,
+          note: "MathIrDocument · source spans · diagnostics",
         },
         {
           num: "02",
-          label: "Собрать",
-          title: "Дерево → Scene",
-          summary: "OpenType MATH подбирает высоту оси, зазоры и масштаб. На выходе — Scene из глифов, линеек и контуров в em.",
-          tags: ["OpenType MATH", "em", "Glyph ID", "Scene", "y = 0"],
-          body: "Вёрстка читает дерево, режим display и таблицу MATH выбранного шрифта. Она работает с типизированными узлами и шрифтовыми таблицами, а координаты остаются в em, базовая линия в y = 0, ось y направлена вверх.",
-          points: [
-            "Высота оси, толщина дробной черты, зазор вокруг неё и размер скобок берутся из таблицы MATH.",
-            "В Scene попадают glyph id, линейки и контуры, а цвет и DPI задаются опциями рендеринга.",
-            "Повторная вёрстка с тем же шрифтом и версией даёт побайтово ту же Scene.",
+          label: "Вёрстка",
+          title: "OpenType MATH задаёт геометрию",
+          body: "Высота оси, толщина линейки и масштаб скриптов берутся из таблицы MATH шрифта.",
+          proofLabel: "Scene · em",
+          metrics: [
+            { value: "8.10", label: "width" },
+            { value: "1.36", label: "ascent" },
+            { value: "0.55", label: "descent" },
           ],
-          contractTitle: "Что получается",
-          contract: [
-            { label: "единица", value: "em, baseline y = 0, y вверх" },
-            { label: "источник", value: "OpenType MATH table" },
-            { label: "внутри", value: "GlyphItem · RuleItem · PathItem" },
-            { label: "гарантия", value: "одинаковые байты Scene на разных платформах" },
-          ],
+          note: "baseline y = 0 · y вверх · LAYOUT_VERSION",
         },
         {
           num: "03",
-          label: "Нарисовать",
-          title: "Scene → что угодно",
-          summary: "Одна Scene превращается в SVG, векторный PDF, PNG/RGBA и команды Canvas. MathML собирается из дерева для доступности.",
-          tags: ["SVG", "PDF", "PNG", "Canvas", "MathML"],
-          body: "Бэкенд получает готовую Scene и рисует её геометрию. SVG, PDF, растр и Canvas показывают одни и те же контуры. MathML строится из Math IR, чтобы формулу можно было прочитать и найти.",
-          points: [
-            "SVG и PDF по умолчанию рисуют векторные пути, а опциональный текстовый режим PDF добавляет выделяемый текст.",
-            "PNG/RGBA рисует те же контуры через tiny-skia, а Canvas получает команды в пикселях экрана.",
-            "Scene можно сохранить в postcard или JSON и отрисовать на другом хосте без повторной вёрстки.",
+          label: "Рендер",
+          title: "Одна Scene, все цели",
+          body: "Бэкенды рисуют готовую геометрию, а MathML строится из дерева.",
+          routes: [
+            { target: "SVG · PDF · PNG · Canvas", source: "Scene" },
+            { target: "MathML Core", source: "Math IR" },
+            { target: "PDF text layer", source: "Scene.text_runs" },
           ],
-          contractTitle: "Что получается",
-          contract: [
-            { label: "вектор", value: "SVG и векторный PDF" },
-            { label: "растр", value: "PNG/RGBA и Canvas Path2D" },
-            { label: "доступность", value: "MathML Core из Math IR" },
-            { label: "общее", value: "ошибки, лимиты и capabilities на всех хостах" },
-          ],
+          note: "postcard / JSON Scene · общие ошибки и лимиты",
         },
       ],
+      foot: ["6 входов", "1 Math IR", "1 Scene", "5 выходов"],
     }
   : {
-      region: "How a formula flows through Mathwright",
-      steps: [
+      region: "One formula at three checkpoints",
+      stages: [
         {
           num: "01",
           label: "Parse",
-          title: "Text → tree",
-          summary: "The parser turns \\frac{a+b}{c} into a fraction node: a+b on top and c below. Six formats produce the same tree.",
-          tags: ["TeX", "Typst math", "MathML", "OMML", "JSON", "UnicodeMath"],
-          body: "First the formula becomes meaning. Mathwright records that this is a fraction, the numerator and denominator, and the operators between them. TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON all arrive at the same typed structure.",
-          points: [
-            "Format syntax stays at the edge; the rest of the pipeline only sees typed nodes such as fractions, radicals, scripts, grids and text.",
-            "An unclosed brace or unknown command fails immediately with the exact source location, before layout starts.",
-            "At this stage the formula carries structure, while layout chooses font, size and coordinates.",
-          ],
-          contractTitle: "What comes out",
-          contract: [
-            { label: "input", value: "\\frac{a+b}{c}" },
-            { label: "tree", value: "fraction(row(a, +, b), c)" },
-            { label: "failure", value: "stable code and exact source offset" },
-            { label: "next", value: "MathIrDocument" },
-          ],
+          title: "One typed tree",
+          body: "Six input formats converge on the same Math IR nodes.",
+          sourceLabel: "TeX",
+          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+          irLabel: "Math IR",
+          ir: `row(
+  fraction(row(a, +, b), c),
+  =,
+  radical(row(x², +, y²))
+)`,
+          note: "MathIrDocument · source spans · diagnostics",
         },
         {
           num: "02",
           label: "Lay out",
-          title: "Tree → Scene",
-          summary: "OpenType MATH chooses axis height, gaps and script scale. The result is a Scene of glyphs, rules and paths in em.",
-          tags: ["OpenType MATH", "em", "Glyph ID", "Scene", "y = 0"],
-          body: "Layout reads the tree, display mode and the MATH table of the selected font. It works with typed nodes and font tables, while coordinates stay in em with the baseline at y = 0 and the y axis pointing up.",
-          points: [
-            "Axis height, fraction rule thickness, clearances and delimiter sizes come from the font's MATH table.",
-            "The Scene stores glyph ids, rules and paths, while render options supply color and DPI.",
-            "Laying out the same tree with the same font and layout version produces the same Scene bytes.",
+          title: "OpenType MATH sets geometry",
+          body: "Axis height, rule thickness and script scale come from the font's MATH table.",
+          proofLabel: "Scene · em",
+          metrics: [
+            { value: "8.10", label: "width" },
+            { value: "1.36", label: "ascent" },
+            { value: "0.55", label: "descent" },
           ],
-          contractTitle: "What comes out",
-          contract: [
-            { label: "unit", value: "em, baseline y = 0, y up" },
-            { label: "source", value: "OpenType MATH table and font bytes" },
-            { label: "inside", value: "GlyphItem · RuleItem · PathItem" },
-            { label: "guarantee", value: "same Scene bytes across platforms" },
-          ],
+          note: "baseline y = 0 · y up · LAYOUT_VERSION",
         },
         {
           num: "03",
           label: "Render",
-          title: "Scene → anything",
-          summary: "One Scene renders to SVG, vector PDF, PNG/RGBA and Canvas commands. MathML is built from the tree for accessibility.",
-          tags: ["SVG", "PDF", "PNG", "Canvas", "MathML"],
-          body: "A backend receives a finished Scene and paints its geometry. SVG, PDF, raster and Canvas all show the same outlines. MathML mirrors Math IR so the formula stays readable and searchable.",
-          points: [
-            "SVG and PDF draw vector paths by default, while opt-in PDF text mode adds selectable text.",
-            "PNG/RGBA paints the same contours through tiny-skia, while Canvas receives device-pixel Path2D commands.",
-            "Save the Scene as postcard or JSON and render it on another host without parsing or laying out again.",
+          title: "One Scene, every target",
+          body: "Backends paint the finished geometry, while MathML is built from the tree.",
+          routes: [
+            { target: "SVG · PDF · PNG · Canvas", source: "Scene" },
+            { target: "MathML Core", source: "Math IR" },
+            { target: "PDF text layer", source: "Scene.text_runs" },
           ],
-          contractTitle: "What comes out",
-          contract: [
-            { label: "vector", value: "SVG and vector PDF" },
-            { label: "raster", value: "PNG/RGBA and Canvas Path2D" },
-            { label: "a11y", value: "MathML Core from Math IR" },
-            { label: "shared", value: "errors, limits and capabilities on every host" },
-          ],
+          note: "postcard / JSON Scene · shared errors and limits",
         },
       ],
+      foot: ["6 inputs", "1 Math IR", "1 Scene", "5 outputs"],
     };
-const flowId = "mw-pipeline";
 ---
 
-<div class="mw-flow-wrap" role="group" aria-label={text.region} data-pipeline>
-  <div class="mw-flow" role="tablist" aria-label={text.region}>
-    {
-      text.steps.map((step, index) => (
-        <button
-          type="button"
-          class="mw-flow__step"
-          role="tab"
-          id={`${flowId}-step-${index}`}
-          aria-controls={`${flowId}-panel-${index}`}
-          aria-selected={index === 0 ? "true" : "false"}
-          tabindex={index === 0 ? 0 : -1}
-          data-pipeline-step={index}
-        >
-          <span class="mw-flow__step-head">
-            <span class="mw-flow__num">{step.num}</span>
-            <span class="mw-flow__label">{step.label}</span>
-          </span>
-          <span class="mw-flow__title">{step.title}</span>
-          <span class="mw-flow__summary">{step.summary}</span>
-          <span class="mw-flow__tags">
-            {step.tags.map((tag) => <span class="mw-flow__tag">{tag}</span>)}
-          </span>
-        </button>
-      ))
-    }
-  </div>
-  <div class="mw-flow__details">
-    {
-      text.steps.map((step, index) => (
-        <div
-          class:list={["mw-flow__detail", { "is-active": index === 0 }]}
-          role="tabpanel"
-          id={`${flowId}-panel-${index}`}
-          aria-labelledby={`${flowId}-step-${index}`}
-          aria-hidden={index === 0 ? "false" : "true"}
-          data-pipeline-panel={index}
-        >
-          <div class="mw-flow__detail-main">
-            <div class="mw-flow__visual" aria-hidden="true" data-flow-visual={index}>
-              {index === 0 && (
-                <div class="mw-demo mw-demo--parse">
-                  <div class="mw-demo__source">
-                    <span class="mw-demo__caption">TeX</span>
-                    <code>{"\\frac{a+b}{c}"}</code>
-                  </div>
-                  <span class="mw-demo__arrow"></span>
-                  <div class="mw-demo__tree">
-                    <span class="mw-demo__caption">Math IR</span>
-                    <span class="mw-demo__node mw-demo__node--root">fraction</span>
-                    <div class="mw-demo__children">
-                      <span class="mw-demo__node">row(a, +, b)</span>
-                      <span class="mw-demo__node">c</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {index === 1 && (
-                <div class="mw-demo mw-demo--layout">
-                  <div class="mw-demo__mini-tree">
-                    <span class="mw-demo__caption">Math IR</span>
-                    <span class="mw-demo__node mw-demo__node--root">fraction</span>
-                    <span class="mw-demo__node">a + b / c</span>
-                  </div>
-                  <span class="mw-demo__arrow"></span>
-                  <div class="mw-demo__scene">
-                    <span class="mw-demo__caption">Scene · em</span>
-                    <div class="mw-demo__box">
-                      <span class="mw-demo__glyph">a + b</span>
-                      <span class="mw-demo__rule"></span>
-                      <span class="mw-demo__glyph">c</span>
-                      <span class="mw-demo__axis">y = 0</span>
-                    </div>
-                    <div class="mw-demo__chips">
-                      <span>glyph id</span>
-                      <span>MATH</span>
-                      <span>em</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {index === 2 && (
-                <div class="mw-demo mw-demo--render">
-                  <div class="mw-demo__scene-chip">
-                    <span class="mw-demo__caption">Scene</span>
-                    <strong>1 ×</strong>
-                    <span>geometry</span>
-                  </div>
-                  <span class="mw-demo__arrow"></span>
-                  <div class="mw-demo__outputs">
-                    <span class="mw-demo__output">SVG</span>
-                    <span class="mw-demo__output">PDF</span>
-                    <span class="mw-demo__output">PNG</span>
-                    <span class="mw-demo__output">Canvas</span>
-                    <span class="mw-demo__output mw-demo__output--ir">MathML · IR</span>
-                  </div>
-                </div>
-              )}
+<div class="mw-trace" data-pipeline role="group" aria-label={text.region}>
+  <ol class="mw-trace__stages">
+    <li class="mw-trace__stage" data-trace-stage="parse">
+      <div class="mw-trace__head">
+        <span class="mw-trace__num">{text.stages[0].num}</span>
+        <span class="mw-trace__label">{text.stages[0].label}</span>
+      </div>
+      <h3 class="mw-trace__title">{text.stages[0].title}</h3>
+      <p class="mw-trace__body">{text.stages[0].body}</p>
+      <div class="mw-trace__artifact mw-trace__artifact--code">
+        <span class="mw-trace__caption">{text.stages[0].sourceLabel}</span>
+        <code class="mw-trace__source">{text.stages[0].source}</code>
+        <span class="mw-trace__caption">{text.stages[0].irLabel}</span>
+        <pre class="mw-trace__code"><code>{text.stages[0].ir}</code></pre>
+      </div>
+      <p class="mw-trace__note">{text.stages[0].note}</p>
+    </li>
+
+    <li class="mw-trace__stage" data-trace-stage="layout">
+      <div class="mw-trace__head">
+        <span class="mw-trace__num">{text.stages[1].num}</span>
+        <span class="mw-trace__label">{text.stages[1].label}</span>
+      </div>
+      <h3 class="mw-trace__title">{text.stages[1].title}</h3>
+      <p class="mw-trace__body">{text.stages[1].body}</p>
+      <div class="mw-trace__artifact mw-trace__artifact--proof">
+        <span class="mw-trace__caption">{text.stages[1].proofLabel}</span>
+        <div class="mw-trace__formula mw-formula-render" data-trace-preview set:html={resolvedPreview}></div>
+        <dl class="mw-trace__metrics">
+          {text.stages[1].metrics?.map((metric) => (
+            <div class="mw-trace__metric">
+              <dt>{metric.label}</dt>
+              <dd>{metric.value} em</dd>
             </div>
-            <p class="mw-flow__detail-body">{step.body}</p>
-            <ul class="mw-flow__points">
-              {step.points.map((point) => <li>{point}</li>)}
-            </ul>
+          ))}
+        </dl>
+      </div>
+      <p class="mw-trace__note">{text.stages[1].note}</p>
+    </li>
+
+    <li class="mw-trace__stage" data-trace-stage="render">
+      <div class="mw-trace__head">
+        <span class="mw-trace__num">{text.stages[2].num}</span>
+        <span class="mw-trace__label">{text.stages[2].label}</span>
+      </div>
+      <h3 class="mw-trace__title">{text.stages[2].title}</h3>
+      <p class="mw-trace__body">{text.stages[2].body}</p>
+      <dl class="mw-trace__routes">
+        {text.stages[2].routes?.map((route) => (
+          <div class="mw-trace__route">
+            <dt>{route.target}</dt>
+            <dd>{route.source}</dd>
           </div>
-          <div class="mw-flow__contract">
-            <div class="mw-flow__contract-head">{step.contractTitle}</div>
-            <dl class="mw-flow__contract-rows">
-              {step.contract.map((row) => (
-                <div class="mw-flow__contract-row">
-                  <dt>{row.label}</dt>
-                  <dd>{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-      ))
-    }
+        ))}
+      </dl>
+      <p class="mw-trace__note">{text.stages[2].note}</p>
+    </li>
+  </ol>
+  <div class="mw-trace__foot" aria-hidden="true">
+    {text.foot.map((item, index) => (
+      <>
+        {index > 0 && <span class="mw-trace__arrow">→</span>}
+        <span>{item}</span>
+      </>
+    ))}
   </div>
 </div>
 
-<script>
-  const PIPELINE_INTERVAL = 7000;
-
-  document.querySelectorAll<HTMLElement>("[data-pipeline]").forEach((root) => {
-    if (root.dataset.bound === "1") return;
-    root.dataset.bound = "1";
-
-    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-pipeline-step]"));
-    const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-pipeline-panel]"));
-    if (!buttons.length || !panels.length) return;
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let active = 0;
-    let hovering = false;
-    let focusWithin = false;
-    let timer = 0;
-
-    const syncPaused = () => {
-      root.classList.toggle("is-paused", hovering || focusWithin || reducedMotion.matches || document.hidden);
-    };
-
-    const render = (index: number, focus = false) => {
-      active = (index + buttons.length) % buttons.length;
-      buttons.forEach((button, buttonIndex) => {
-        const selected = buttonIndex === active;
-        button.setAttribute("aria-selected", String(selected));
-        button.tabIndex = selected ? 0 : -1;
-        if (selected && focus) button.focus();
-      });
-      panels.forEach((panel, panelIndex) => {
-        const selected = panelIndex === active;
-        panel.classList.toggle("is-active", selected);
-        panel.setAttribute("aria-hidden", String(!selected));
-      });
-    };
-
-    const stop = () => {
-      if (timer) window.clearInterval(timer);
-      timer = 0;
-    };
-
-    const canAutoPlay = () => !hovering && !focusWithin && !reducedMotion.matches && !document.hidden;
-
-    const start = () => {
-      stop();
-      syncPaused();
-      if (!canAutoPlay()) return;
-      timer = window.setInterval(() => {
-        if (!canAutoPlay()) return;
-        render(active + 1);
-      }, PIPELINE_INTERVAL);
-    };
-
-    const syncPlayback = () => {
-      if (canAutoPlay()) start();
-      else {
-        stop();
-        syncPaused();
-      }
-    };
-
-    root.addEventListener("pointerenter", (event) => {
-      if (event.pointerType === "touch") return;
-      hovering = true;
-      syncPlayback();
-    });
-    root.addEventListener("pointerleave", (event) => {
-      if (event.pointerType === "touch") return;
-      hovering = false;
-      syncPlayback();
-    });
-
-    buttons.forEach((button, index) => {
-      button.addEventListener("pointerenter", (event) => {
-        if (event.pointerType === "touch") return;
-        hovering = true;
-        render(index);
-        syncPlayback();
-      });
-      button.addEventListener("click", () => render(index));
-      button.addEventListener("focus", (event) => {
-        if (!(event.currentTarget as HTMLElement).matches(":focus-visible")) return;
-        focusWithin = true;
-        render(index);
-        syncPlayback();
-      });
-      button.addEventListener("keydown", (event) => {
-        if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
-        event.preventDefault();
-        let next = index;
-        if (event.key === "ArrowRight") next = (index + 1) % buttons.length;
-        if (event.key === "ArrowLeft") next = (index - 1 + buttons.length) % buttons.length;
-        if (event.key === "Home") next = 0;
-        if (event.key === "End") next = buttons.length - 1;
-        render(next, true);
-      });
-    });
-
-    root.addEventListener("focusout", (event) => {
-      const next = event.relatedTarget as Node | null;
-      if (next && root.contains(next)) return;
-      focusWithin = false;
-      syncPlayback();
-    });
-
-    reducedMotion.addEventListener?.("change", syncPlayback);
-    document.addEventListener("visibilitychange", syncPlayback);
-    render(0);
-    start();
-  });
-</script>
-
 <style>
-  .mw-flow-wrap {
-    container: mw-flow / inline-size;
+  .mw-trace {
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    background: var(--panel);
   }
 
-  .mw-flow {
+  .mw-trace__stages {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-    align-items: stretch;
-  }
-
-  .mw-flow__step {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    padding: 24px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--panel);
-    color: var(--ink);
-    font: inherit;
-    text-align: left;
-    box-shadow: none;
-    cursor: pointer;
-    transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
-  }
-
-  .mw-flow__step:hover,
-  .mw-flow__step:focus-visible {
-    border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
-    transform: translateY(-1px);
-    box-shadow: 0 8px 22px rgba(17, 16, 13, 0.08);
-  }
-
-  .mw-flow__step[aria-selected="true"] {
-    border-color: var(--code-bg);
-    background: var(--code-bg);
-    color: var(--code-ink);
-    transform: translateY(-1px);
-    box-shadow: 0 18px 40px rgba(17, 16, 13, 0.24);
-  }
-
-  .mw-flow__step[aria-selected="true"]::after {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    background: var(--accent);
-    content: "";
-    transform-origin: left center;
-    animation: mw-flow-progress 7s linear both;
-  }
-
-  .mw-flow-wrap.is-paused .mw-flow__step[aria-selected="true"]::after {
-    animation-play-state: paused;
-  }
-
-  @keyframes mw-flow-progress {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
-  }
-
-  .mw-flow__step + .mw-flow__step::before {
-    position: absolute;
-    top: 50%;
-    left: -16px;
-    width: 9px;
-    height: 9px;
-    border-right: 1.7px solid var(--accent);
-    border-bottom: 1.7px solid var(--accent);
-    content: "";
-    transform: translateY(-50%) rotate(-45deg);
-  }
-
-  .mw-flow__step-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .mw-flow__num {
-    color: var(--accent);
-    font-family: var(--font-display);
-    font-size: 1.1rem;
-    font-weight: 750;
-    letter-spacing: -0.04em;
-    line-height: 1;
-  }
-
-  .mw-flow__label {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .mw-flow__step[aria-selected="true"] .mw-flow__num {
-    color: var(--code-muted);
-  }
-
-  .mw-flow__step[aria-selected="true"] .mw-flow__label {
-    color: var(--code-muted);
-  }
-
-  .mw-flow__title {
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: clamp(1.3rem, 2vw, 1.65rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-  }
-
-  .mw-flow__step[aria-selected="true"] .mw-flow__title {
-    color: var(--code-ink);
-  }
-
-  .mw-flow__summary {
-    color: var(--muted);
-    font-size: 15.5px;
-    line-height: 1.5;
-  }
-
-  .mw-flow__step[aria-selected="true"] .mw-flow__summary {
-    color: color-mix(in srgb, var(--code-ink) 82%, transparent);
-  }
-
-  .mw-flow__tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: auto;
-    padding-top: 6px;
-  }
-
-  .mw-flow__tag {
-    padding: 4px 8px;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--bg-2);
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.3;
-    white-space: nowrap;
-  }
-
-  .mw-flow__step[aria-selected="true"] .mw-flow__tag {
-    border-color: color-mix(in srgb, var(--code-ink) 22%, transparent);
-    background: color-mix(in srgb, var(--code-ink) 10%, transparent);
-    color: var(--code-ink);
-  }
-
-  .mw-flow__details {
-    display: grid;
-    margin-top: 18px;
-  }
-
-  .mw-flow__detail {
-    grid-area: 1 / 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-    gap: 24px 36px;
-    align-items: start;
-    min-height: 220px;
-    padding: 26px 28px;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--panel);
-    color: var(--ink);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(5px);
-    pointer-events: none;
-    transition: opacity 220ms ease, transform 220ms ease, visibility 220ms ease;
-  }
-
-  .mw-flow__detail.is-active {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-
-  .mw-flow__detail-main {
-    min-width: 0;
-  }
-
-  .mw-flow__visual {
-    display: flex;
-    align-items: center;
-    min-height: 148px;
-    margin-bottom: 20px;
-    padding: 16px;
-    border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
-    border-radius: 0;
-    background: var(--panel-2);
-    overflow: hidden;
-  }
-
-  .mw-demo {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1.15fr);
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .mw-demo--render {
-    grid-template-columns: minmax(0, 0.72fr) 34px minmax(0, 1.28fr);
-  }
-
-  .mw-demo__caption {
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    font-weight: 650;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .mw-demo__source,
-  .mw-demo__tree,
-  .mw-demo__mini-tree,
-  .mw-demo__scene,
-  .mw-demo__scene-chip {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    min-width: 0;
-    padding: 11px 12px;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--bg-2);
-  }
-
-  .mw-demo__source code {
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    overflow-wrap: anywhere;
-  }
-
-  .mw-demo__arrow {
-    position: relative;
-    display: block;
-    height: 2px;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent));
-    border-radius: 0;
-  }
-
-  .mw-demo__arrow::before {
-    position: absolute;
-    top: 50%;
-    right: -1px;
-    width: 7px;
-    height: 7px;
-    border-top: 2px solid var(--accent);
-    border-right: 2px solid var(--accent);
-    content: "";
-    transform: translateY(-50%) rotate(45deg);
-  }
-
-  .mw-demo__node {
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    max-width: 100%;
-    padding: 5px 8px;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--panel);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-
-  .mw-demo__node--root {
-    border-color: color-mix(in srgb, var(--accent) 52%, var(--border));
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-weight: 600;
-  }
-
-  .mw-demo__children {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .mw-demo__mini-tree {
-    gap: 6px;
-  }
-
-  .mw-demo__box {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 10px 8px 14px;
-    border: 1px dashed color-mix(in srgb, var(--accent) 30%, var(--border));
-    border-radius: 0;
-    background: var(--panel);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  .mw-demo__rule {
-    width: 72%;
-    height: 2px;
-    background: var(--ink);
-  }
-
-  .mw-demo__axis {
-    position: absolute;
-    right: 6px;
-    bottom: 2px;
-    color: var(--accent);
-    font-size: 9.5px;
-  }
-
-  .mw-demo__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .mw-demo__chips span {
-    padding: 2px 6px;
-    border-radius: 0;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-family: var(--font-mono);
-    font-size: 10px;
-  }
-
-  .mw-demo__scene-chip {
-    align-items: flex-start;
-  }
-
-  .mw-demo__scene-chip strong {
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 1.3rem;
-    line-height: 1;
-  }
-
-  .mw-demo__scene-chip span:last-child {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-  }
-
-  .mw-demo__outputs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 10px;
-    border: 1px dashed color-mix(in srgb, var(--accent) 28%, var(--border));
-    border-radius: 0;
-    background: var(--bg-2);
-  }
-
-  .mw-demo__output {
-    padding: 5px 8px;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-    border-radius: 0;
-    background: var(--panel);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1.3;
-  }
-
-  .mw-demo__output--ir {
-    border-color: var(--border-strong);
-    color: var(--muted);
-  }
-
-  .mw-flow__detail-body {
     margin: 0;
-    color: var(--ink);
-    font-size: clamp(1.05rem, 1.45vw, 1.2rem);
-    font-weight: 520;
-    line-height: 1.5;
-    letter-spacing: -0.012em;
-  }
-
-  .mw-flow__points {
-    display: grid;
-    gap: 10px;
-    margin: 18px 0 0;
     padding: 0;
     list-style: none;
   }
 
-  .mw-flow__points li {
-    position: relative;
-    padding-left: 18px;
+  .mw-trace__stage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 24px 24px 22px;
+    border-left: 1px solid var(--border);
+  }
+
+  .mw-trace__stage:first-child {
+    border-left: 0;
+  }
+
+  .mw-trace__head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .mw-trace__num {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  .mw-trace__label {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .mw-trace__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.08rem, 1.45vw, 1.32rem);
+    font-weight: 680;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+    text-wrap: balance;
+  }
+
+  .mw-trace__body {
+    margin: 0;
     color: var(--muted);
     font-size: 15px;
     line-height: 1.52;
+    text-wrap: pretty;
   }
 
-  .mw-flow__points li::before {
-    position: absolute;
-    top: 0.58em;
-    left: 0;
-    width: 7px;
-    height: 7px;
-    border-radius: 2px;
-    background: var(--accent);
-    content: "";
+  .mw-trace__artifact {
+    flex: 1;
+    min-width: 0;
+    margin-top: 4px;
   }
 
-  .mw-flow__contract {
+  .mw-trace__caption {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .mw-trace__artifact--code {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
-    border-radius: 0;
-    background: var(--panel);
+    padding: 14px;
+    border: 1px solid var(--code-bg);
+    background: var(--code-bg);
+    color: var(--code-ink);
   }
 
-  .mw-flow__contract-head {
+  .mw-trace__artifact--code .mw-trace__caption {
+    color: var(--code-muted);
+  }
+
+  .mw-trace__source {
+    display: block;
+    margin-bottom: 14px;
     color: var(--accent);
     font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .mw-trace__code {
+    margin: 0;
+    color: var(--code-ink);
+    font-family: var(--font-mono);
     font-size: 11.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .mw-trace__artifact--proof {
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    border: 1px solid var(--border);
+    background:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border-strong) 55%, transparent) 1px, transparent 0) 0 0 / 16px 16px,
+      var(--bg-2);
+  }
+
+  .mw-trace__formula {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 112px;
+    padding: 8px 0 14px;
+    color: var(--ink);
+  }
+
+  .mw-trace__formula :global(svg) {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 104px;
+  }
+
+  .mw-trace__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .mw-trace__metric {
+    padding: 9px 10px 0 0;
+    border-left: 1px solid var(--border);
+    text-align: center;
+  }
+
+  .mw-trace__metric:first-child {
+    border-left: 0;
+    text-align: left;
+  }
+
+  .mw-trace__metric:last-child {
+    text-align: right;
+  }
+
+  .mw-trace__metric dt {
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
-  .mw-flow__contract-rows {
-    display: grid;
-    gap: 9px;
+  .mw-trace__metric dd {
+    margin: 2px 0 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mw-trace__routes {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     margin: 0;
+    border-top: 1px solid var(--border);
   }
 
-  .mw-flow__contract-row {
-    display: grid;
-    grid-template-columns: 5.8rem minmax(0, 1fr);
-    gap: 10px;
+  .mw-trace__route {
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
   }
 
-  .mw-flow__contract-row dt {
+  .mw-trace__route dt {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .mw-trace__route dd {
+    margin: 0;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .mw-trace__note {
+    margin: auto 0 0;
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.45;
+  }
+
+  .mw-trace__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 12px 24px;
+    border-top: 1px solid var(--ink);
+    background: var(--bg);
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.45;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
-  .mw-flow__contract-row dd {
-    margin: 0;
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
+  .mw-trace__arrow {
+    color: var(--accent);
   }
 
-  @container mw-flow (max-width: 860px) {
-    .mw-flow {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-    }
-
-    .mw-flow__step + .mw-flow__step::before {
-      top: -17px;
-      left: 50%;
-      transform: translateX(-50%) rotate(45deg);
-    }
-
-    .mw-flow__detail {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
-      min-height: 0;
-    }
-  }
-
-  @media (max-width: 620px) {
-    .mw-demo,
-    .mw-demo--render {
+  @media (max-width: 960px) {
+    .mw-trace__stages {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .mw-demo__arrow {
-      width: 34px;
-      height: 24px;
-      margin: 0 auto;
-      background: transparent;
+    .mw-trace__stage {
+      border-left: 0;
+      border-top: 1px solid var(--border);
     }
 
-    .mw-demo__arrow::before {
-      top: auto;
-      right: 50%;
-      bottom: 0;
-      transform: translateX(50%) rotate(135deg);
-    }
-  }
-
-  @media (max-width: 520px) {
-    .mw-flow__step {
-      padding: 20px 18px;
-    }
-
-    .mw-flow__detail {
-      padding: 20px 18px;
-    }
-
-    .mw-flow__contract-row {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .mw-flow__step,
-    .mw-flow__detail {
-      transition: none;
-    }
-
-    .mw-flow__step[aria-selected="true"]::after {
-      animation: none;
+    .mw-trace__stage:first-child {
+      border-top: 0;
     }
   }
 </style>

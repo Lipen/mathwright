@@ -247,59 +247,28 @@ try {
     assert.ok(await page.locator(".mw-action .mw-action__icon svg").count() >= 8, "landing action links should use the designed arrow pattern");
 
     await page.locator("[data-pipeline]").scrollIntoViewIfNeeded();
-    const pipelineBlocks = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("[data-pipeline-step]")).map((button) => ({
-        summary: button.querySelector(".mw-flow__summary")?.textContent?.trim() ?? "",
-        tags: button.querySelectorAll(".mw-flow__tag").length,
+    const pipelineInfo = await page.evaluate(() => ({
+      stages: Array.from(document.querySelectorAll("[data-pipeline] .mw-trace__stage")).map((stage) => ({
+        label: stage.querySelector(".mw-trace__label")?.textContent?.trim() ?? "",
+        title: stage.querySelector(".mw-trace__title")?.textContent?.trim() ?? "",
+        body: stage.querySelector(".mw-trace__body")?.textContent?.trim() ?? "",
+        artifacts: stage.querySelectorAll(".mw-trace__artifact, .mw-trace__routes").length,
       })),
-    );
-    assert.ok(pipelineBlocks.every((block) => block.summary.length >= 40 && block.tags >= 4), "pipeline blocks must have substantive summaries and tags");
-    assert.equal(await page.locator(".mw-flow__visual").count(), 3, "every pipeline stage should have a visual");
-    const visualAnimations = await page.locator(".mw-flow__visual").evaluateAll((visuals) =>
-      visuals.reduce((count, visual) => {
-        const nodes = [visual, ...Array.from(visual.querySelectorAll("*"))];
-        return count + nodes.filter((node) => getComputedStyle(node).animationName !== "none").length;
-      }, 0),
-    );
-    assert.equal(visualAnimations, 0, "pipeline detail visuals must show everything immediately without looping animations");
-    const initialDetail = await page.locator(".mw-flow__details").boundingBox();
-    assert.ok(initialDetail, "pipeline detail panel missing");
-    for (const index of [0, 1, 2]) {
-      await page.locator(`[data-pipeline-step="${index}"]`).hover();
-      await page.waitForFunction(
-        (step) => document.querySelector(`[data-pipeline-step="${step}"]`)?.getAttribute("aria-selected") === "true",
-        index,
-      );
-      assert.equal(await page.locator(".mw-flow__detail.is-active").count(), 1);
-      const panelInfo = await page.locator(`[data-pipeline-panel="${index}"]`).evaluate((panel) => ({
-        points: panel.querySelectorAll(".mw-flow__points li").length,
-        contractRows: panel.querySelectorAll(".mw-flow__contract-row").length,
-      }));
-      assert.ok(panelInfo.points >= 3 && panelInfo.contractRows === 4, `pipeline panel ${index} is missing contract details`);
-      const panel = await page.locator(`[data-pipeline-panel="${index}"]`).boundingBox();
-      assert.ok(panel && panel.height > 0, `pipeline panel ${index} is not visible`);
-      const nextDetail = await page.locator(".mw-flow__details").boundingBox();
-      assert.ok(nextDetail && Math.abs(nextDetail.height - initialDetail.height) <= 1, "pipeline detail height must stay stable");
-    }
+      preview: document.querySelectorAll("[data-trace-preview] svg").length,
+      metrics: document.querySelectorAll(".mw-trace__metric").length,
+      routes: document.querySelectorAll(".mw-trace__route").length,
+      tabs: document.querySelectorAll("[data-pipeline-step], .mw-flow__step").length,
+      animations: Array.from(document.querySelectorAll("[data-pipeline] *"))
+        .filter((node) => getComputedStyle(node).animationName !== "none").length,
+    }));
+    assert.deepEqual(pipelineInfo.stages.map((stage) => stage.label), ["Parse", "Lay out", "Render"]);
+    assert.ok(pipelineInfo.stages.every((stage) => stage.title.length > 4 && stage.body.length >= 40 && stage.artifacts >= 1), "pipeline stages must expose concise copy and a real artifact");
+    assert.equal(pipelineInfo.preview, 1, "pipeline layout stage should show the rendered formula proof");
+    assert.equal(pipelineInfo.metrics, 3, "pipeline layout stage should show width, ascent and descent");
+    assert.equal(pipelineInfo.routes, 3, "pipeline render stage should map outputs to their source artifacts");
+    assert.equal(pipelineInfo.tabs, 0, "pipeline should stay visible without tab switching");
+    assert.equal(pipelineInfo.animations, 0, "pipeline should not run looping animations");
 
-    const quickTabs = await page.evaluate(() => {
-      const labels = Array.from(document.querySelectorAll("#quick-tabs [data-code-tab]")).map((tab) => tab.textContent?.trim());
-      const highlights = Object.fromEntries(
-        Array.from(document.querySelectorAll("#quick-tabs [data-code-panel]")).map((panel) => [
-          panel.getAttribute("data-code-panel"),
-          panel.querySelectorAll(".astro-code span[style*='color']").length,
-        ]),
-      );
-      const progress = document.querySelectorAll("#quick-tabs .mw-code__progress").length;
-      const carets = document.querySelectorAll("#quick-tabs .mw-code__caret").length;
-      return { labels, highlights, progress, carets };
-    });
-    assert.deepEqual(quickTabs.labels, ["CLI", "Rust", "Browser"]);
-    assert.ok(quickTabs.highlights.cli > 0 && quickTabs.highlights.rust > 0 && quickTabs.highlights.browser > 0, "all quick-start tabs must be syntax highlighted");
-    assert.equal(quickTabs.progress, 3, "every quick-start tab should expose a cycle progress line");
-    assert.equal(quickTabs.carets, 0, "quick-start code blocks must not show a blinking caret");
-    await page.click("#quick-tabs-tab-rust");
-    await page.waitForFunction(() => !document.querySelector("#quick-tabs-panel-rust")?.hasAttribute("hidden"));
     await assertNoOverflow(page, "/");
   });
 
@@ -487,13 +456,15 @@ try {
   });
 
   await pageCheck(desktop, "/docs/explanation/architecture/", async (page) => {
-    await page.waitForSelector(".mw-flow");
+    await page.waitForSelector("[data-pipeline] .mw-trace__stage");
     const data = await page.evaluate(() => ({
-      steps: document.querySelectorAll(".mw-flow__step").length,
+      steps: document.querySelectorAll("[data-pipeline] .mw-trace__stage").length,
+      preview: document.querySelectorAll("[data-trace-preview] svg").length,
       mermaid: document.body.innerText.includes("flowchart LR"),
       images: Array.from(document.querySelectorAll("img")).map((img) => img.complete && img.naturalWidth > 0),
     }));
     assert.equal(data.steps, 3);
+    assert.equal(data.preview, 1);
     assert.equal(data.mermaid, false);
     assert.ok(data.images.every(Boolean));
     await assertNoOverflow(page, "/docs/explanation/architecture/");

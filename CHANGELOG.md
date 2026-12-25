@@ -16,7 +16,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- Rebuilt the landing and documentation around a warm paper-and-ink press-sheet direction: numbered editorial sections, a ruled capability ledger, square platform catalogue with cobalt hover states, a dark specimen proof sheet, squared pipeline panels, copyable code tabs and a compact mobile header.
+- Rebuilt the landing and documentation around a warm paper-and-ink press-sheet direction: numbered editorial sections, a ruled capability ledger, square platform catalogue with cobalt hover states, a dark specimen proof sheet, a three-checkpoint artifact trace, copyable code tabs and a compact mobile header.
 - Added a `Ctrl/Cmd+Enter` shortcut to the landing live preview.
 - Updated installation and archive examples to the current 0.5 release line and added documentation-version, `llms.txt` link, facade feature-matrix and strict rustdoc gates to local and CI checks.
 - Added `just docs` as the documentation server recipe; it stops an existing background Astro dev server before starting a fresh one.
