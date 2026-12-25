@@ -757,7 +757,7 @@ svg {
 
 .mw-platform-legend__item[data-platform-group="web"],
 .mw-platform[data-platform-group="web"] {
-  --platform-tone: var(--ink);
+  --platform-tone: var(--success);
 }
 
 .mw-platform-legend__item[data-platform-group="tools"],
