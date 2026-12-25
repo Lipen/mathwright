@@ -337,6 +337,14 @@
   .mw-head.mw-head--docs .mw-head__inner {
     padding-right: 52px;
   }
+
+  .mw-head:not(.mw-head--docs) .mw-nav {
+    gap: 14px;
+  }
+
+  .mw-head:not(.mw-head--docs) .mw-nav a {
+    font-size: 14px;
+  }
 }
 
 /* Press-sheet header geometry */
