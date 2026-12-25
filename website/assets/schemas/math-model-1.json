@@ -2,14 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lipen.github.io/mathwright/reference/schemas/math-model-1.json",
   "title": "Mathwright virtual model",
-  "description": "Public virtual model, schema math-model/1.",
+  "description": "Public virtual model with ink bounds and scene bindings, schema math-model/1.",
   "type": "object",
-  "required": ["schema_version", "root", "bounds", "baseline", "blocks", "source_spans", "diagnostics", "layout_fingerprint"],
+  "additionalProperties": false,
+  "required": ["schema_version", "root", "bounds", "blocks", "source_spans", "diagnostics", "layout_fingerprint"],
   "properties": {
     "schema_version": { "const": "math-model/1" },
     "root": { "type": "integer", "minimum": 0 },
     "bounds": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["width", "ascent", "descent", "height"],
       "properties": {
         "width": { "type": "number", "minimum": 0 },
@@ -18,8 +20,51 @@
         "height": { "type": "number", "minimum": 0 }
       }
     },
-    "baseline": { "type": "number" },
-    "blocks": { "type": "array", "items": { "type": "object", "required": ["id", "role", "geometry", "baseline", "children"] } },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "ir_node", "role", "geometry", "children", "source_span"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "ir_node": { "type": ["integer", "null"], "minimum": 0 },
+          "role": {
+            "enum": ["row", "atom", "fraction", "script", "radical", "delimiter", "accent", "grid", "text", "space", "container"]
+          },
+          "geometry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["width", "ascent", "descent", "height", "ink_bounds"],
+            "properties": {
+              "width": { "type": "number", "minimum": 0 },
+              "ascent": { "type": "number", "minimum": 0 },
+              "descent": { "type": "number", "minimum": 0 },
+              "height": { "type": "number", "minimum": 0 },
+              "ink_bounds": {
+                "type": ["object", "null"],
+                "required": ["left", "right", "bottom", "top"],
+                "properties": {
+                  "left": { "type": "number" },
+                  "right": { "type": "number" },
+                  "bottom": { "type": "number" },
+                  "top": { "type": "number" }
+                }
+              }
+            }
+          },
+          "children": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+          "source_span": {
+            "type": ["object", "null"],
+            "required": ["start", "end"],
+            "properties": {
+              "start": { "type": "integer", "minimum": 0 },
+              "end": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
     "source_spans": { "type": "array", "items": { "type": "object" } },
     "diagnostics": { "type": "array", "items": { "$ref": "diagnostic-1.json" } },
     "layout_fingerprint": { "type": "string" },

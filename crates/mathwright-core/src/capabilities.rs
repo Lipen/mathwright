@@ -3,13 +3,16 @@
 use serde::{Deserialize, Serialize};
 
 use crate::engine::Engine;
-use crate::limits::Limits;
+use crate::limits::{Limits, LimitsProfile};
 use mathwright_input::{Frontend, InputFormat, NamedFrontend, frontends};
 use mathwright_ir::Diagnostic;
 use mathwright_model::FONT_METRICS_SCHEMA_VERSION;
 
 /// Schema identifier for the capabilities document itself.
-pub const CAPABILITIES_SCHEMA_VERSION: &str = "capabilities/1";
+pub use mathwright_contract::CAPABILITIES_SCHEMA_VERSION;
+
+/// Validation report schema identifier.
+pub use mathwright_contract::VALIDATION_SCHEMA_VERSION;
 
 /// Public schema versions exposed by the engine.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -19,8 +22,10 @@ pub struct SchemaVersions {
     pub math_ir: String,
     /// Public virtual model schema.
     pub model: String,
-    /// Font metrics schema.
+    /// Detailed font metrics report schema.
     pub font_metrics: String,
+    /// Compact font introspection report schema.
+    pub fonts: String,
     /// Versioned TeX frontend identifier.
     pub tex: String,
     /// Versioned AST JSON envelope identifier.
@@ -33,34 +38,87 @@ pub struct SchemaVersions {
     pub typst_math: String,
     /// Versioned OMML input identifier.
     pub omml: String,
-    /// Internal Scene display list version.
-    pub scene_internal: u32,
-    /// Layout algorithm version.
-    pub layout: u32,
     /// Shared diagnostic schema.
     pub diagnostic: String,
     /// Inline measurement schema.
     pub measurements: String,
+    /// Draw commands schema.
+    pub draw_commands: String,
+    /// Editor trace schema.
+    pub trace: String,
+    /// Parsed input response schema.
+    pub parsed_input: String,
+    /// Inspection response schema.
+    pub inspection: String,
+    /// Validation report schema.
+    pub validation: String,
 }
 
 impl SchemaVersions {
     /// Returns the set of schema versions implemented by this build.
     pub fn current() -> Self {
         Self {
-            math_ir: mathwright_ir::MATH_IR_SCHEMA_VERSION.to_string(),
-            model: mathwright_model::MODEL_SCHEMA_VERSION.to_string(),
+            math_ir: mathwright_contract::MATH_IR_SCHEMA_VERSION.to_string(),
+            model: mathwright_contract::MODEL_SCHEMA_VERSION.to_string(),
             font_metrics: FONT_METRICS_SCHEMA_VERSION.to_string(),
-            tex: mathwright_input::TEX_INPUT_VERSION.to_string(),
-            ast_json: mathwright_input::AST_JSON_SCHEMA_VERSION.to_string(),
-            mathml: mathwright_input::MATHML_INPUT_VERSION.to_string(),
-            unicode_math: mathwright_input::UNICODEMATH_INPUT_VERSION.to_string(),
-            typst_math: mathwright_input::TYPST_MATH_INPUT_VERSION.to_string(),
-            omml: mathwright_input::OMML_INPUT_VERSION.to_string(),
-            scene_internal: mathwright_scene::SCENE_FORMAT_VERSION,
-            layout: crate::layout::LAYOUT_VERSION,
-            diagnostic: mathwright_ir::DIAGNOSTIC_SCHEMA_VERSION.to_string(),
-            measurements: crate::inspect::MEASUREMENTS_SCHEMA_VERSION.to_string(),
+            fonts: mathwright_contract::FONTS_SCHEMA_VERSION.to_string(),
+            tex: mathwright_contract::TEX_INPUT_VERSION.to_string(),
+            ast_json: mathwright_contract::AST_JSON_SCHEMA_VERSION.to_string(),
+            mathml: mathwright_contract::MATHML_INPUT_VERSION.to_string(),
+            unicode_math: mathwright_contract::UNICODEMATH_INPUT_VERSION.to_string(),
+            typst_math: mathwright_contract::TYPST_MATH_INPUT_VERSION.to_string(),
+            omml: mathwright_contract::OMML_INPUT_VERSION.to_string(),
+            diagnostic: mathwright_contract::DIAGNOSTIC_SCHEMA_VERSION.to_string(),
+            measurements: mathwright_contract::MEASUREMENTS_SCHEMA_VERSION.to_string(),
+            draw_commands: mathwright_contract::DRAW_COMMANDS_SCHEMA_VERSION.to_string(),
+            trace: mathwright_contract::TRACE_SCHEMA_VERSION.to_string(),
+            parsed_input: mathwright_contract::PARSED_INPUT_SCHEMA_VERSION.to_string(),
+            inspection: mathwright_contract::INSPECTION_SCHEMA_VERSION.to_string(),
+            validation: mathwright_contract::VALIDATION_SCHEMA_VERSION.to_string(),
         }
+    }
+}
+
+/// Internal format versions reported separately for diagnostics.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InternalVersions {
+    /// Internal Scene wire format version.
+    pub scene: u32,
+    /// Internal layout algorithm version.
+    pub layout: u32,
+}
+
+impl InternalVersions {
+    /// Returns current internal versions.
+    pub fn current() -> Self {
+        Self {
+            scene: mathwright_contract::SCENE_FORMAT_VERSION,
+            layout: mathwright_contract::LAYOUT_VERSION,
+        }
+    }
+}
+
+/// One named limits profile exposed in capabilities.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitsProfileInfo {
+    /// Stable profile name.
+    pub name: String,
+    /// Limits snapshot for this profile.
+    pub limits: CapabilityLimits,
+}
+
+impl LimitsProfileInfo {
+    /// Builds all named profiles in stable order.
+    pub fn all() -> Vec<Self> {
+        LimitsProfile::ALL
+            .iter()
+            .map(|profile| Self {
+                name: profile.as_str().to_string(),
+                limits: CapabilityLimits::from(&Limits::for_profile(*profile)),
+            })
+            .collect()
     }
 }
 
@@ -70,6 +128,9 @@ impl SchemaVersions {
 pub struct InputCapability {
     /// Stable format identifier.
     pub format: String,
+    /// Named subset or profile description.
+    #[serde(default)]
+    pub profile: String,
     /// Accepted schema or syntax versions.
     pub versions: Vec<String>,
     /// Supported constructs or elements.
@@ -88,6 +149,7 @@ impl InputCapability {
         let capabilities = frontend.capabilities();
         Self {
             format: capabilities.format.as_str().to_string(),
+            profile: capabilities.profile.to_string(),
             versions: capability_strings(capabilities.versions),
             supported: capability_strings(capabilities.supported),
             unsupported: capability_strings(capabilities.unsupported),
@@ -101,6 +163,7 @@ impl InputCapability {
         let capabilities = frontend.capabilities();
         Self {
             format: frontend.id().to_string(),
+            profile: capabilities.profile.to_string(),
             versions: capability_strings(capabilities.versions),
             supported: capability_strings(capabilities.supported),
             unsupported: capability_strings(capabilities.unsupported),
@@ -114,6 +177,7 @@ impl InputCapability {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CapabilityLimits {
+    // Fields are serialized in the same order as Limits.
     /// Maximum input bytes.
     pub max_input_bytes: u64,
     /// Maximum Scene items.
@@ -209,6 +273,8 @@ pub struct Capabilities {
     pub engine_version: String,
     /// Public schema versions.
     pub schemas: SchemaVersions,
+    /// Internal format versions kept separate from public contracts.
+    pub internal: InternalVersions,
     /// Supported input frontends with declared limits and policies.
     pub inputs: Vec<InputCapability>,
     /// Supported output formats or commands.
@@ -219,6 +285,12 @@ pub struct Capabilities {
     pub features: Vec<String>,
     /// Active resource limits.
     pub limits: CapabilityLimits,
+    /// Named limits profiles available to callers.
+    pub limits_profiles: Vec<LimitsProfileInfo>,
+    /// Published stable error codes.
+    pub error_codes: Vec<String>,
+    /// Published stable warning and loss codes.
+    pub warning_codes: Vec<String>,
     /// Threading model of this host.
     pub thread_model: ThreadModel,
     /// Whether output is deterministic for the same engine inputs.
@@ -239,23 +311,31 @@ impl Capabilities {
             .map(|frontend| InputCapability::from_frontend(*frontend))
             .collect();
         inputs.extend(engine.custom_frontend_capabilities());
+        let mut operations: Vec<String> = mathwright_contract::ENGINE_CORE_OPERATIONS
+            .iter()
+            .map(|operation| (*operation).to_string())
+            .collect();
+        mathwright_contract::sort_operations(&mut operations);
         Self {
             schema_version: CAPABILITIES_SCHEMA_VERSION.to_string(),
             host: host.to_string(),
             engine_version: env!("CARGO_PKG_VERSION").to_string(),
             schemas: SchemaVersions::current(),
+            internal: InternalVersions::current(),
             inputs,
             outputs: vec!["mathml".to_string()],
-            operations: vec![
-                "parse".to_string(),
-                "inspect".to_string(),
-                "measure".to_string(),
-                "validate".to_string(),
-                "layout".to_string(),
-                "capabilities".to_string(),
-            ],
+            operations,
             features: Vec::new(),
             limits: CapabilityLimits::from(engine.limits()),
+            limits_profiles: LimitsProfileInfo::all(),
+            error_codes: mathwright_contract::ERROR_CODE_REGISTRY
+                .iter()
+                .map(|code| (*code).to_string())
+                .collect(),
+            warning_codes: mathwright_contract::WARNING_CODE_REGISTRY
+                .iter()
+                .map(|code| (*code).to_string())
+                .collect(),
             thread_model: ThreadModel {
                 parallel_calls: true,
                 serialized_access: false,
@@ -279,6 +359,15 @@ impl Capabilities {
     pub fn with_operation(mut self, operation: &str) -> Self {
         if !self.operations.iter().any(|item| item == operation) {
             self.operations.push(operation.to_string());
+            mathwright_contract::sort_operations(&mut self.operations);
+        }
+        self
+    }
+
+    /// Adds a canonical group of host operations.
+    pub fn with_operations(mut self, operations: &[&str]) -> Self {
+        for operation in operations {
+            self = self.with_operation(operation);
         }
         self
     }
@@ -318,6 +407,8 @@ impl Capabilities {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ValidationReport {
+    /// Validation report schema version.
+    pub schema_version: String,
     /// Whether the input parsed and produced a valid Math IR document.
     pub valid: bool,
     /// Selected input format when detection succeeded.
@@ -339,6 +430,7 @@ pub fn parse_input_format(format: &str) -> Result<InputFormat, String> {
 pub fn validate_input(engine: &Engine, input: &[u8], format: InputFormat) -> ValidationReport {
     match engine.parse_input(input, format, Default::default()) {
         Ok(parsed) => ValidationReport {
+            schema_version: mathwright_contract::VALIDATION_SCHEMA_VERSION.to_string(),
             valid: true,
             format: Some(parsed.format.as_str().to_string()),
             diagnostics: parsed.diagnostics,
@@ -348,6 +440,7 @@ pub fn validate_input(engine: &Engine, input: &[u8], format: InputFormat) -> Val
                 .format_identifier()
                 .or_else(|| (format != InputFormat::Auto).then(|| format.as_str().to_string()));
             ValidationReport {
+                schema_version: mathwright_contract::VALIDATION_SCHEMA_VERSION.to_string(),
                 valid: false,
                 format: format.clone(),
                 diagnostics: vec![error.to_diagnostic(format.as_deref())],

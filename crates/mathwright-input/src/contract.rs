@@ -23,14 +23,21 @@ pub(crate) fn populate_source_map(
 }
 use serde::{Deserialize, Serialize};
 
+fn default_parsed_input_schema_version() -> String {
+    mathwright_contract::PARSED_INPUT_SCHEMA_VERSION.to_string()
+}
+
 use crate::error::InputError;
 use crate::limits::InputLimits;
 use crate::preamble::Preamble;
 
 /// Stable identifier of an input format.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
 pub enum InputFormat {
     /// Mathwright TeX math subset.
+    #[default]
     #[serde(rename = "tex")]
     Tex,
     /// Programmatic AST JSON envelope.
@@ -184,21 +191,25 @@ impl Loss {
         if let Some(path) = &self.path {
             details["path"] = serde_json::Value::String(path.clone());
         }
-        Diagnostic {
-            code: self.code.clone(),
-            stage: DiagnosticStage::Input,
-            severity: DiagnosticSeverity::Warning,
-            message: self.message.clone(),
-            span: self.span,
-            input_format: Some(format.as_str().to_string()),
-            details: Some(details),
-        }
+        let mut diagnostic = Diagnostic::warning(
+            self.code.clone(),
+            DiagnosticStage::Input,
+            self.message.clone(),
+        );
+        diagnostic.severity = DiagnosticSeverity::Warning;
+        diagnostic.span = self.span;
+        diagnostic.input_format = Some(format.as_str().to_string());
+        diagnostic.details = Some(details);
+        diagnostic
     }
 }
 
 /// Result of one frontend parse.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ParsedInput {
+    /// Parsed input schema version.
+    #[serde(default = "default_parsed_input_schema_version")]
+    pub schema_version: String,
     /// Selected format.
     pub format: InputFormat,
     /// Canonical Math IR document.
@@ -208,6 +219,7 @@ pub struct ParsedInput {
     /// Source-map entries mirrored from the document.
     pub source_map: Vec<SourceMapEntry>,
     /// Explicit loss report.
+    #[serde(default, skip_serializing)]
     pub losses: Vec<Loss>,
 }
 
@@ -228,6 +240,7 @@ impl ParsedInput {
         document.diagnostics = diagnostics.clone();
         let source_map = document.source_map.clone();
         Self {
+            schema_version: mathwright_contract::PARSED_INPUT_SCHEMA_VERSION.to_string(),
             format,
             document,
             diagnostics,
@@ -247,6 +260,8 @@ impl ParsedInput {
 pub struct FrontendCapabilities {
     /// Stable format identifier.
     pub format: InputFormat,
+    /// Named subset or profile description.
+    pub profile: &'static str,
     /// Accepted input schema versions.
     pub versions: &'static [&'static str],
     /// Supported constructs.

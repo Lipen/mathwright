@@ -4,7 +4,7 @@
 
 use mathwright_font::MathwrightError;
 use mathwright_input::{InputFormat, ParseOptions};
-use mathwright_ir::{Diagnostic, DiagnosticSeverity, DiagnosticStage};
+use mathwright_ir::{Diagnostic, DiagnosticStage};
 use mathwright_scene::{SceneFormat, serialize};
 use serde::{Deserialize, Serialize};
 
@@ -85,13 +85,5 @@ pub fn verify_bytes(
 }
 
 fn verify_diagnostic(code: &str, message: &str) -> Diagnostic {
-    Diagnostic {
-        code: code.to_string(),
-        stage: DiagnosticStage::Layout,
-        severity: DiagnosticSeverity::Error,
-        message: message.to_string(),
-        span: None,
-        input_format: None,
-        details: None,
-    }
+    Diagnostic::error(code, DiagnosticStage::Layout, message)
 }

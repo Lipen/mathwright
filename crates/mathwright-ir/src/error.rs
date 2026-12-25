@@ -32,8 +32,6 @@ pub enum ErrorKind {
     Ir,
     /// Input frontend error with a specific machine code.
     Frontend,
-    /// Background operation cancelled by the host.
-    Cancelled,
     /// Host filesystem or environment error.
     Io,
 }
@@ -53,7 +51,6 @@ impl ErrorKind {
             ErrorKind::Internal => "internal",
             ErrorKind::Ir => "ir",
             ErrorKind::Frontend => "frontend",
-            ErrorKind::Cancelled => "cancelled",
             ErrorKind::Io => "io",
         }
     }
@@ -72,8 +69,7 @@ impl ErrorKind {
             ErrorKind::Internal => 9,
             ErrorKind::Ir => 10,
             ErrorKind::Frontend => 11,
-            ErrorKind::Cancelled => 12,
-            ErrorKind::Io => 13,
+            ErrorKind::Io => 12,
         }
     }
 
@@ -91,8 +87,7 @@ impl ErrorKind {
             9 => Some(ErrorKind::Internal),
             10 => Some(ErrorKind::Ir),
             11 => Some(ErrorKind::Frontend),
-            12 => Some(ErrorKind::Cancelled),
-            13 => Some(ErrorKind::Io),
+            12 => Some(ErrorKind::Io),
             _ => None,
         }
     }
@@ -127,6 +122,33 @@ pub struct ErrorInfo {
     /// Kind-specific structured details.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details: Option<Value>,
+    /// Unsupported command name when the error is about a command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// Resource limit name when the error describes a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_name: Option<String>,
+    /// Configured limit value when the error describes a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    /// Observed value when the error describes a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actual: Option<u64>,
+    /// Font identifier when the error describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_font: Option<u32>,
+    /// Unicode code point when the error describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_code_point: Option<u32>,
+    /// Glyph identifier when the error describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_id: Option<u32>,
+    /// Named glyph or resource when the error describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_name: Option<String>,
+    /// Layout or font context when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<String>,
 }
 
 impl ErrorInfo {
@@ -143,6 +165,15 @@ impl ErrorInfo {
             format: None,
             path: None,
             details: None,
+            command: None,
+            limit_name: None,
+            limit: None,
+            actual: None,
+            glyph_font: None,
+            glyph_code_point: None,
+            glyph_id: None,
+            glyph_name: None,
+            context: None,
         }
     }
 
@@ -154,11 +185,6 @@ impl ErrorInfo {
     /// Creates a host-level filesystem or environment error.
     pub fn io(message: impl Into<String>) -> Self {
         Self::new(ErrorKind::Io, DiagnosticStage::Host, message)
-    }
-
-    /// Creates a host-level cancellation error.
-    pub fn cancelled(message: impl Into<String>) -> Self {
-        Self::new(ErrorKind::Cancelled, DiagnosticStage::Host, message)
     }
 
     /// Returns the numeric status code shared with host adapters.
@@ -189,8 +215,19 @@ impl ErrorInfo {
             severity: DiagnosticSeverity::Error,
             message: self.message.clone(),
             span: self.span,
+            line: self.line,
+            column: self.column,
             input_format: self.format.clone(),
             details,
+            command: self.command.clone(),
+            limit_name: self.limit_name.clone(),
+            limit: self.limit,
+            actual: self.actual,
+            glyph_font: self.glyph_font,
+            glyph_code_point: self.glyph_code_point,
+            glyph_id: self.glyph_id,
+            glyph_name: self.glyph_name.clone(),
+            context: self.context.clone(),
         }
     }
 }

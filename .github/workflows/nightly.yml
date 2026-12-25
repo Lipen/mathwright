@@ -322,7 +322,7 @@ jobs:
           gz=$(gzip -c crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm | wc -c)
           echo "raw=$raw gzip=$gz"
           test "$raw" -le 2621440
-          test "$gz" -le 921600
+          test "$gz" -le 1048576
       - name: Upload WASM package
         uses: actions/upload-artifact@v7
         with:

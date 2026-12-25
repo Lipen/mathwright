@@ -18,7 +18,7 @@ use crate::preamble::Preamble;
 /// Stable format identifier for TeX.
 pub const TEX_INPUT_FORMAT: &str = "tex";
 /// Input schema version reported by the TeX frontend.
-pub const TEX_INPUT_VERSION: &str = "tex-math-subset/2";
+pub use mathwright_contract::TEX_INPUT_VERSION;
 
 /// Set of built-in math-mode TeX extensions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -173,6 +173,7 @@ impl Frontend for TexFrontend {
     fn capabilities(&self) -> FrontendCapabilities {
         FrontendCapabilities {
             format: InputFormat::Tex,
+            profile: "default, strict, all",
             versions: &[TEX_INPUT_VERSION],
             supported: SUPPORTED,
             unsupported: UNSUPPORTED,

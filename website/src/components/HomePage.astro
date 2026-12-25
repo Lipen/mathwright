@@ -244,7 +244,7 @@ const copy = ru
           id: "browser",
           label: "Браузер",
           lang: "ts",
-          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst font = engine.registerFont("lm", fontBytes);\nengine.setDefaultMathFont(font);\nconst svg = engine.renderSvg("(a+b)/c", { display: true, format: "typst-math" }, 32);`,
+          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst font = engine.registerFont("lm", fontBytes);\nengine.setDefaultMathFont(font);\nconst { svg } = engine.renderSvg("(a+b)/c", { display: true, format: "typst-math" }, 32);`,
           note: "Тот же WASM-движок работает в Playground.",
         },
       ],
@@ -462,7 +462,7 @@ const copy = ru
           id: "browser",
           label: "Browser",
           lang: "ts",
-          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst font = engine.registerFont("lm", fontBytes);\nengine.setDefaultMathFont(font);\nconst svg = engine.renderSvg("(a+b)/c", { display: true, format: "typst-math" }, 32);`,
+          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst font = engine.registerFont("lm", fontBytes);\nengine.setDefaultMathFont(font);\nconst { svg } = engine.renderSvg("(a+b)/c", { display: true, format: "typst-math" }, 32);`,
           note: "The same WASM engine powers the Playground.",
         },
       ],
@@ -717,7 +717,11 @@ const specimenHref = (source: string) =>
   import { appendHighlighted } from "../scripts/editor-highlight";
 
   interface HeroEngine {
-    renderSvg(source: string, options: { display: boolean; format: string }, pxPerEm: number): string;
+    renderSvg(
+      source: string,
+      options: { display: boolean; format: string },
+      pxPerEm: number,
+    ): { svg: string; warnings: unknown[] };
   }
 
   const HERO_RENDER_PX_PER_EM = 28;
@@ -822,7 +826,7 @@ const specimenHref = (source: string) =>
       try {
         const instance = await getEngine();
         if (seq !== renderSeq) return;
-        const svg = instance.renderSvg(
+        const { svg } = instance.renderSvg(
           source,
           { display: true, format: currentFormat },
           HERO_RENDER_PX_PER_EM,

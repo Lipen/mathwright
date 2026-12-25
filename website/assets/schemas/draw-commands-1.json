@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/draw-commands-1.json",
+  "title": "Mathwright draw commands",
+  "description": "Vector draw commands for Canvas, Path2D and ArkUI hosts, schema draw-commands/1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "units",
+    "paint",
+    "width",
+    "height",
+    "ascent",
+    "descent",
+    "items"
+  ],
+  "properties": {
+    "schema_version": { "const": "draw-commands/1" },
+    "units": { "enum": ["px", "em"] },
+    "paint": { "enum": ["resolved", "theme"] },
+    "px_per_em": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "width": { "type": "number", "minimum": 0 },
+    "height": { "type": "number", "minimum": 0 },
+    "ascent": { "type": "number" },
+    "descent": { "type": "number" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["d"],
+        "properties": {
+          "d": { "type": "string", "minLength": 1 },
+          "fill": { "type": "string" },
+          "stroke": { "type": "string" },
+          "stroke_width": { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

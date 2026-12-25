@@ -78,7 +78,9 @@ fn every_explicit_format_supports_parse_inspect_measure_validate_and_layout() {
             .unwrap_or_else(|error| panic!("{format} measure failed: {error}"));
         assert!(measurements.width.is_finite() && measurements.width >= 0.0);
         assert!(measurements.ascent.is_finite() && measurements.descent.is_finite());
-        assert_eq!(measurements.layout_version, mathwright_core::LAYOUT_VERSION);
+        assert_eq!(measurements.schema_version, "measurements/1");
+        assert_eq!(measurements.baseline, measurements.ascent);
+        assert!(measurements.ink_bounds.is_some());
 
         let report = validate_input(&engine, input.as_bytes(), *format);
         assert!(report.valid, "{format}: {:?}", report.diagnostics);

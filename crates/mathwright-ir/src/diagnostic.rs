@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::node::{NodeId, SourceSpan};
 
 /// Schema identifier for the shared diagnostic payload.
-pub const DIAGNOSTIC_SCHEMA_VERSION: &str = "diagnostic/1";
+pub use mathwright_contract::DIAGNOSTIC_SCHEMA_VERSION;
 
 /// Processing stage that produced a diagnostic.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -77,12 +77,45 @@ pub struct Diagnostic {
     pub severity: DiagnosticSeverity,
     /// Human-readable message.
     pub message: String,
-    /// Source span, when available.
+    /// Source span in UTF-8 bytes, when available.
     pub span: Option<SourceSpan>,
+    /// One-based source line when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+    /// One-based source column in Unicode scalar values when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column: Option<u32>,
     /// Input format identifier, when known.
     pub input_format: Option<String>,
     /// Optional structured details.
     pub details: Option<serde_json::Value>,
+    /// Unsupported command name when the diagnostic is about a command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// Resource limit name when the diagnostic describes a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_name: Option<String>,
+    /// Configured limit value when the diagnostic describes a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    /// Observed value when the diagnostic describes a limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actual: Option<u64>,
+    /// Font identifier when the diagnostic describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_font: Option<u32>,
+    /// Unicode code point when the diagnostic describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_code_point: Option<u32>,
+    /// Glyph identifier when the diagnostic describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_id: Option<u32>,
+    /// Named glyph or resource when the diagnostic describes a missing glyph.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_name: Option<String>,
+    /// Layout or font context when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<String>,
 }
 
 impl Diagnostic {
@@ -98,8 +131,19 @@ impl Diagnostic {
             severity: DiagnosticSeverity::Warning,
             message: message.into(),
             span: None,
+            line: None,
+            column: None,
             input_format: None,
             details: None,
+            command: None,
+            limit_name: None,
+            limit: None,
+            actual: None,
+            glyph_font: None,
+            glyph_code_point: None,
+            glyph_id: None,
+            glyph_name: None,
+            context: None,
         }
     }
 
@@ -115,9 +159,33 @@ impl Diagnostic {
             severity: DiagnosticSeverity::Error,
             message: message.into(),
             span: None,
+            line: None,
+            column: None,
             input_format: None,
             details: None,
+            command: None,
+            limit_name: None,
+            limit: None,
+            actual: None,
+            glyph_font: None,
+            glyph_code_point: None,
+            glyph_id: None,
+            glyph_name: None,
+            context: None,
         }
+    }
+
+    /// Sets the source span and optional line and column.
+    pub fn with_location(
+        mut self,
+        span: SourceSpan,
+        line: Option<u32>,
+        column: Option<u32>,
+    ) -> Self {
+        self.span = Some(span);
+        self.line = line;
+        self.column = column;
+        self
     }
 
     /// Sets the source span.

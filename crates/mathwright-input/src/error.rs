@@ -126,18 +126,43 @@ impl InputError {
             "resource_limit" => ErrorKind::ResourceLimit,
             _ => ErrorKind::Frontend,
         };
-        ErrorInfo {
-            kind,
-            code: self.code.clone(),
-            stage: DiagnosticStage::Input,
-            message: self.message.clone(),
-            span: self.span,
-            line: None,
-            column: None,
-            format: self.format.map(|format| format.as_str().to_string()),
-            path: self.path.clone(),
-            details: self.details.clone(),
+        let detail_str = |key: &str| {
+            self.details
+                .as_ref()
+                .and_then(|details| details.get(key))
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_string)
+        };
+        let detail_u64 = |key: &str| {
+            self.details
+                .as_ref()
+                .and_then(|details| details.get(key))
+                .and_then(serde_json::Value::as_u64)
+        };
+        let mut info = ErrorInfo::new(kind, DiagnosticStage::Input, self.message.clone());
+        info.code = self.code.clone();
+        info.span = self.span;
+        info.format = self.format.map(|format| format.as_str().to_string());
+        info.path = self.path.clone();
+        let mut extra = self.details.clone();
+        if let Some(serde_json::Value::Object(map)) = &mut extra {
+            for key in ["command", "limit_name", "limit", "actual"] {
+                map.remove(key);
+            }
+            if map.is_empty() {
+                extra = None;
+            }
         }
+        info.details = extra;
+        if kind == ErrorKind::Unsupported {
+            info.command = detail_str("command");
+        }
+        if kind == ErrorKind::ResourceLimit {
+            info.limit_name = detail_str("limit_name");
+            info.limit = detail_u64("limit");
+            info.actual = detail_u64("actual");
+        }
+        info
     }
 
     /// Converts this error into the shared diagnostic contract.

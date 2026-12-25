@@ -219,13 +219,8 @@ fn mathml_menclose_and_fraction_oracle_matrix() {
         InputFormat::MathMl,
         "<math><mfrac displaystyle=\"true\"><mi>a</mi><mi>b</mi></mfrac></math>",
     );
-    assert!(matches!(
-        &root_node(&frac).kind,
-        NodeKind::Fraction {
-            forced_display: Some(true),
-            ..
-        }
-    ));
+    assert!(matches!(&root_node(&frac).kind, NodeKind::Fraction { .. }));
+    assert_eq!(root_node(&frac).presentation.display, Some(true));
     let scripted = parse(
         InputFormat::MathMl,
         "<math><mfrac displaystyle=\"true\" scriptlevel=\"1\"><mi>a</mi><mi>b</mi></mfrac></math>",
@@ -241,13 +236,8 @@ fn mathml_menclose_and_fraction_oracle_matrix() {
     };
     assert!(*display);
     assert_eq!(*script_level, 1);
-    assert!(matches!(
-        &body.kind,
-        NodeKind::Fraction {
-            forced_display: Some(true),
-            ..
-        }
-    ));
+    assert!(matches!(&body.kind, NodeKind::Fraction { .. }));
+    assert_eq!(body.presentation.display, Some(true));
 
     let pair = parse(
         InputFormat::MathMl,
@@ -321,17 +311,11 @@ fn mathml_mmultiscripts_and_interior_fence_oracle_matrix() {
 #[test]
 fn typst_cases_and_grid_oracle_matrix() {
     let cases = parse(InputFormat::TypstMath, "cases(reverse: #true, a, b)");
-    let NodeKind::Grid {
-        kind,
-        reverse,
-        rows,
-        ..
-    } = &root_node(&cases).kind
-    else {
+    let NodeKind::Grid { kind, rows, .. } = &root_node(&cases).kind else {
         panic!("expected cases grid");
     };
     assert!(matches!(kind, GridKind::Cases { display: false }));
-    assert!(*reverse);
+    assert_eq!(root_node(&cases).presentation.reverse, Some(true));
     let mut texts = Vec::new();
     collect_texts(root_node(&cases), &mut texts);
     assert_eq!(
@@ -350,10 +334,10 @@ fn typst_cases_and_grid_oracle_matrix() {
                 right: None,
             },
             columns,
-            reverse: false,
             ..
         } if *columns == [Alignment::Left]
     ));
+    assert_eq!(root_node(&custom).presentation.reverse, None);
     for bad in [
         "mat(reverse: #true, 1, 2)",
         "vec(reverse: #true, 1, 2)",
@@ -401,13 +385,10 @@ fn typst_cases_and_grid_oracle_matrix() {
         InputFormat::TypstMath,
         "cancel(a, stroke: #123456) + #text(fill: #654321, b)",
     );
-    assert!(matches!(
-        &children_from(&colored)[0].kind,
-        NodeKind::Strike {
-            stroke_color: Some(color),
-            ..
-        } if *color == IrColor::rgb(0x12, 0x34, 0x56)
-    ));
+    assert_eq!(
+        children_from(&colored)[0].presentation.stroke_color,
+        Some(IrColor::rgb(0x12, 0x34, 0x56))
+    );
     assert!(matches!(
         &children_from(&colored)[2].kind,
         NodeKind::Color { color, .. } if *color == IrColor::rgb(0x65, 0x43, 0x21)

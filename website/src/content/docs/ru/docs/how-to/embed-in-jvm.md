@@ -206,14 +206,14 @@ fun main() {
 Kotlin не требует объявлять checked-исключения для `MathwrightException`.
 Перехватывайте его явно, когда нужны `code()`, `kind()`, `diagnosticCode()`, `offset()`, `stage()`, `format()`, `path()` или `detailsJson()`.
 
-`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `registerFont(name, Path)` читает файлы шрифтов напрямую. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через `mw_engine_layout_input`; нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают вход первым аргументом и значение перечисления `InputFormat` по умолчанию `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` и `toCommands`. `setPreamble(String)` компилирует и атомарно заменяет активную TeX-преамбулу одного движка, а пустая строка очищает её и некорректная преамбула сохраняет прежнее состояние и бросает `MathwrightException` с `ErrorCode.FRONTEND`.
+`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `registerFont(name, Path)` читает файлы шрифтов напрямую. `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через C ABI. Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions` и `InspectOptions` и по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `traceJson`, `hitTest`, `selectionRects`, `renderSvg`, `renderRgba` и `toCommands`. `setPreamble(String)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы. Пустая строка очищает engine-преамбулу, а некорректная преамбула сохраняет прежнее состояние и бросает `MathwrightException` с `ErrorCode.FRONTEND`.
 Scene держит нативную библиотеку открытой до `close()`, даже если движок закрыт раньше.
 
 ## Ошибки, лимиты и capabilities
 
-Нативные ошибки превращаются в проверяемый `MathwrightException`, заполненный из структурированного нативного снимка: числовой статус C ABI, `ErrorCode`, `kind`, `diagnosticCode`, nullable `offset`, непустой `stage`, необязательные `format`, `path`, `detailsJson` и нативное сообщение.
-Числовые коды совпадают с C ABI: неверный аргумент 1, разбор 2, неподдерживаемая конструкция 3, отсутствующий глиф 4, шрифт 5, лимит ресурсов 6, Scene 7, рендеринг 8, внутренняя ошибка 9, IR 10, фронтенд 11, отмена 12 и io 13. `null`-аргументы Java отклоняются до нативного вызова, а некорректные форматы, опции вёрстки и рендеринга валидирует нативный слой и возвращает общие коды.
-Смещения и стадии берутся из нативного снимка, а не из разбора текста сообщения.
+Нативные ошибки превращаются в проверяемый `MathwrightException`, заполненный из структурированного нативного снимка: числовой статус C ABI, `ErrorCode`, `kind`, `diagnosticCode`, непустой `stage`, локальные UTF-16 `offset` и `span`, `byteSpan`, необязательные `format`, `path`, `detailsJson`, строка, колонка, типизированные поля лимита и глифа и нативное сообщение.
+Числовые коды совпадают с C ABI: неверный аргумент 1, разбор 2, неподдерживаемая конструкция 3, отсутствующий глиф 4, шрифт 5, лимит ресурсов 6, Scene 7, рендеринг 8, внутренняя ошибка 9, IR 10, фронтенд 11 и io 12. Общего кода отмены нет. `null`-аргументы Java отклоняются до нативного вызова, а некорректные форматы и неверные опции запроса, вёрстки и рендеринга валидирует нативный слой и возвращает общие коды.
+Локальные UTF-16 смещения и стадии получаются преобразованием нативного снимка, а не разбором текста сообщения.
 
 ```java
 Limits active = engine.limits(); // нативный снимок всех 16 полей
@@ -223,11 +223,12 @@ engine.clearCache();
 ```
 
 `engine.limits()` читает активные лимиты из C ABI, а `engine.setLimits()` заменяет их и очищает кэш вёрстки.
+`defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` и `limitsForProfile(LimitsProfile)` выставляют те же значения по умолчанию и именованные профили, что и остальные хосты.
 Каждое поле `mw_limits_t` буквально, включая ноль, поэтому нулевое поле запрещает соответствующую работу, а не выбирает значение по умолчанию.
-Это отличается от `mw_engine_options_t.max_cache_entries`, где ноль оставляет размер кэша по умолчанию. `new MathwrightEngine(new EngineOptions(17))` задаёт размер кэша при создании движка.
+`Limits.max_cache_entries` управляет размером кэша вёрстки.
 
-`capabilities()` возвращает сырой JSON-документ [`capabilities/1`](../../reference/schemas/) от хоста `c-abi`, включая входные форматы, выводы, активные лимиты, модель потоков и явные отклонения.
-C ABI предоставляет format-aware вёрстку, SVG, RGBA, команды Canvas, Scene и MathML.
+`capabilities()` возвращает сырой JSON-документ [`capabilities/1`](../../reference/schemas/) от хоста `c-abi`, включая входные форматы, выводы, операции, активные лимиты, профили лимитов, модель потоков и явные отклонения.
+C ABI предоставляет format-aware вёрстку, SVG, RGBA, `draw-commands/1`, trace, fonts, MathML и операции Scene.
 JVM-хост связывает эти операции через Foreign Function and Memory API.
 
 ## Тесты и соответствие C ABI

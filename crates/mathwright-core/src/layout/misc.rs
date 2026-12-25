@@ -94,6 +94,7 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         if let Some(background) = background {
             push_owned_item(
                 &mut items,
@@ -113,6 +114,7 @@ impl Layout<'_> {
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             &content,
             content_x,
             0.0,
@@ -150,6 +152,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         })
     }
 
@@ -202,10 +205,12 @@ impl Layout<'_> {
             let mut items = Vec::new();
             let mut text_runs = Vec::new();
             let mut item_bindings = Vec::new();
+            let mut placements = Vec::new();
             append_box(
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 &content,
                 content_x + margin,
                 0.0,
@@ -272,6 +277,7 @@ impl Layout<'_> {
                 items,
                 text_runs,
                 item_bindings,
+                placements,
             });
         }
         let center_x = half;
@@ -357,10 +363,12 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         append_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             &content,
             content_x + offset_x,
             0.0,
@@ -397,6 +405,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         })
     }
 
@@ -462,10 +471,12 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         append_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             &base_box,
             base_x,
             0.0,
@@ -481,6 +492,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 boxed,
                 x,
                 baseline,
@@ -494,6 +506,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 boxed,
                 x,
                 baseline,
@@ -506,6 +519,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 boxed,
                 base_x + base_box.width + gap,
                 baseline,
@@ -519,6 +533,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 boxed,
                 x,
                 baseline,
@@ -532,6 +547,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 boxed,
                 x,
                 baseline,
@@ -544,6 +560,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 boxed,
                 base_x + base_box.width + gap,
                 baseline,
@@ -564,6 +581,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         })
     }
 
@@ -574,7 +592,7 @@ impl Layout<'_> {
         ctx: &BuildCtx,
     ) -> Result<super::Box, MathwrightError> {
         let content = self.build(body, ctx)?;
-        Ok(match mode {
+        let mut boxed = match mode {
             PhantomMode::Horizontal => super::Box::plain(content.width, 0.0, 0.0, Vec::new()),
             PhantomMode::Vertical => {
                 super::Box::plain(0.0, content.ascent, content.descent, Vec::new())
@@ -582,7 +600,9 @@ impl Layout<'_> {
             PhantomMode::Full => {
                 super::Box::plain(content.width, content.ascent, content.descent, Vec::new())
             }
-        })
+        };
+        boxed.placements = content.placements;
+        Ok(boxed)
     }
 
     pub(crate) fn build_smash(

@@ -4,19 +4,135 @@
   "title": "Mathwright host capabilities",
   "description": "Machine-readable capabilities document, schema capabilities/1.",
   "type": "object",
-  "required": ["schema_version", "host", "engine_version", "schemas", "inputs", "outputs", "operations", "features", "limits", "thread_model", "deterministic", "deviations"],
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "host",
+    "engine_version",
+    "schemas",
+    "internal",
+    "inputs",
+    "outputs",
+    "operations",
+    "features",
+    "limits",
+    "limits_profiles",
+    "error_codes",
+    "warning_codes",
+    "thread_model",
+    "deterministic",
+    "deviations"
+  ],
   "properties": {
     "schema_version": { "const": "capabilities/1" },
     "host": { "type": "string" },
     "engine_version": { "type": "string" },
-    "schemas": { "type": "object" },
-    "inputs": { "type": "array" },
+    "schemas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "math_ir",
+        "model",
+        "font_metrics",
+        "fonts",
+        "tex",
+        "ast_json",
+        "mathml",
+        "unicode_math",
+        "typst_math",
+        "omml",
+        "diagnostic",
+        "measurements",
+        "draw_commands",
+        "trace",
+        "parsed_input",
+        "inspection",
+        "validation"
+      ],
+      "properties": {
+        "math_ir": { "type": "string" },
+        "model": { "type": "string" },
+        "font_metrics": { "type": "string" },
+        "fonts": { "type": "string" },
+        "tex": { "type": "string" },
+        "ast_json": { "type": "string" },
+        "mathml": { "type": "string" },
+        "unicode_math": { "type": "string" },
+        "typst_math": { "type": "string" },
+        "omml": { "type": "string" },
+        "diagnostic": { "type": "string" },
+        "measurements": { "type": "string" },
+        "draw_commands": { "type": "string" },
+        "trace": { "type": "string" },
+        "parsed_input": { "type": "string" },
+        "inspection": { "type": "string" },
+        "validation": { "type": "string" }
+      }
+    },
+    "internal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scene", "layout"],
+      "properties": {
+        "scene": { "type": "integer", "minimum": 1 },
+        "layout": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["format", "versions", "supported", "unsupported", "unknown_attribute_policy", "loss_codes"],
+        "properties": {
+          "format": { "type": "string" },
+          "profile": { "type": "string" },
+          "versions": { "type": "array", "items": { "type": "string" } },
+          "supported": { "type": "array", "items": { "type": "string" } },
+          "unsupported": { "type": "array", "items": { "type": "string" } },
+          "unknown_attribute_policy": { "type": "string" },
+          "loss_codes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
     "outputs": { "type": "array", "items": { "type": "string" } },
     "operations": { "type": "array", "items": { "type": "string" } },
     "features": { "type": "array", "items": { "type": "string" } },
     "limits": { "type": "object" },
-    "thread_model": { "type": "object" },
+    "limits_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "limits"],
+        "properties": {
+          "name": { "enum": ["default", "untrusted", "editor"] },
+          "limits": { "type": "object" }
+        }
+      }
+    },
+    "error_codes": { "type": "array", "items": { "type": "string" } },
+    "warning_codes": { "type": "array", "items": { "type": "string" } },
+    "thread_model": {
+      "type": "object",
+      "required": ["parallel_calls", "serialized_access", "notes"],
+      "properties": {
+        "parallel_calls": { "type": "boolean" },
+        "serialized_access": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
     "deterministic": { "type": "boolean" },
-    "deviations": { "type": "array" }
+    "deviations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["platform", "capability", "reason", "impact"],
+        "properties": {
+          "platform": { "type": "string" },
+          "capability": { "type": "string" },
+          "reason": { "type": "string" },
+          "impact": { "type": "string" }
+        }
+      }
+    }
   }
 }

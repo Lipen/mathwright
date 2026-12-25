@@ -95,7 +95,11 @@ const presets = [
   import { appendHighlighted } from "../../scripts/editor-highlight";
 
   interface ExtensionEngine {
-    renderSvg(source: string, options: { display: boolean; format: string }, pxPerEm: number): string;
+    renderSvg(
+      source: string,
+      options: { display: boolean; format: string },
+      pxPerEm: number,
+    ): { svg: string; warnings: unknown[] };
   }
 
   document.querySelectorAll<HTMLElement>("[data-ext-demo]").forEach((root) => {
@@ -177,7 +181,9 @@ const presets = [
       try {
         const instance = await getEngine();
         if (current !== sequence) return;
-        render.innerHTML = instance.renderSvg(source, { display: true, format }, 28);
+        const { svg } = instance.renderSvg(source, { display: true, format }, 28);
+        if (current !== sequence) return;
+        render.innerHTML = svg;
         setStatus(readyLabel, "ready");
       } catch (error: unknown) {
         if (current !== sequence) return;

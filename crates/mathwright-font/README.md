@@ -29,6 +29,8 @@ fonts.set_default_math_font(id)?;
 ```
 
 Register a text font with `register_text_font` to shape `\text{}` runs in prose fonts such as Noto Sans or a CJK face.
-The font set fingerprint covers registered bytes, names and default selections so layout caches invalidate automatically.
+Text fonts have an explicit role and an ordered fallback chain managed with `set_default_text_font`, `add_text_font_fallback`, `set_text_font_fallbacks` and `clear_text_font_fallbacks`.
+Shaping falls back per HarfRust cluster when a font returns `.notdef`, reports uncovered clusters as `text_missing_glyph`, and keeps the implicit math fallback only when no text font is selected.
+The font set fingerprint covers registered bytes, names, defaults and fallback order so layout caches invalidate automatically.
 
 See [math fonts and layout](https://lipen.github.io/mathwright/docs/explanation/math-fonts-and-layout/) and [verify font subsets](https://lipen.github.io/mathwright/docs/how-to/verify-font-subsets/).

@@ -15,7 +15,8 @@ Preamble macros expand deterministically into the supported TeX subset under inp
 Optional macro arguments, delimited `\def` parameters, conditionals, catcodes and arbitrary TeX programming are rejected.
 Custom frontends can implement `NamedFrontend` and register with `Engine::register_frontend`; `Engine::parse_with_frontend` and `Engine::layout_with_frontend` validate their Math IR and enforce input limits.
 The built-in registry binds `≔`, `≕` and `∷` from TeX, UnicodeMath and Typst math to the same mathtools relation symbols.
-Every adapter lowers input to the canonical `MathIrDocument` and reports explicit losses without touching fonts, layout, Scene or platform hosts.
+Every adapter lowers input to the canonical `MathIrDocument` and reports losses as warning diagnostics on the wire without touching fonts, layout, Scene or platform hosts.
+Input identifiers use `<format>/1` names and semantic `NodeKind` data lives alongside `Presentation` hints.
 
 ## Usage
 
@@ -33,12 +34,12 @@ let parsed = parse_with_format(
     &InputLimits::default(),
 )?;
 let document = parsed.document;
-for loss in &parsed.losses {
-    eprintln!("loss: {loss:?}");
+for diagnostic in &parsed.diagnostics {
+    eprintln!("diagnostic: {diagnostic:?}");
 }
 ```
 
-Use `parse_auto` to auto-detect the input format or `frontend` and `frontends` to work with the `Frontend` trait directly.
+Use `parse_auto` to auto-detect the input format in the deterministic order `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath`, or use `frontend` and `frontends` to work with the `Frontend` trait directly.
 Unsupported syntax returns a structured error with a message and byte offset instead of a partial tree.
 
 See the [input formats reference](https://lipen.github.io/mathwright/docs/reference/input-formats/), the [TeX reference](https://lipen.github.io/mathwright/docs/reference/tex-subset/), the [Typst math subset reference](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).

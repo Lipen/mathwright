@@ -10,6 +10,7 @@ description = "Canonical Math IR integration, layout engine and Engine facade fo
 readme = "README.md"
 
 [dependencies]
+mathwright-contract = { workspace = true }
 mathwright-ir = { workspace = true }
 mathwright-input = { workspace = true }
 mathwright-model = { workspace = true }

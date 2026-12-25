@@ -9,9 +9,11 @@ OpenHarmony N-API adapter for Mathwright.
 </picture>
 
 The module name is `mathwright_ohos` and the built shared library is `libmathwright_ohos.so`.
-`MathwrightEngine` exposes font registration, layout, SVG, straight RGBA, PNG data URI, Canvas commands, parsing, inspection, measurement, validation and capabilities to ArkTS.
-Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties, and `parseMathwrightError(error)` reads them with a legacy `MW:` fallback.
-Background RGBA cancellation rejects with status `12` and kind `cancelled`.
+`MathwrightEngine` exposes font registration and fallback chains, limits and profiles, layout with warnings, SVG, straight RGBA, PNG data URI, Canvas draw commands, parsing, inspection with filters, measurement, validation, fonts, trace, hit-testing, selection rectangles and capabilities to ArkTS.
+All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input.
+`LayoutOptions` accepts `display`, `format`, request-scoped `preamble`, a partial `limits` override, `inspect` filtering (`sections`, `depth`, `limit`, `offset`) and render/draw/trace options such as `colorMode`, `background`, `units` and `paint`.
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, typed optional fields (`command`, `limitName`, `limit`, `actual`, glyph fields, `context`), UTF-16 `offset`/`span` in the input string and `byte_span` for wire comparison, and `parseMathwrightError(error)` reads them with a legacy `MW:` fallback.
+Status `12` is `io`; there is no shared `cancelled` status. Background RGBA cancellation is a host-local error with `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` and `hostLocal = true`, and `capabilities().deviations` declares the `ohos`/`async-cancel` deviation.
 The module stays loaded for the whole process because OpenHarmony emulated TLS makes `dlclose` of a Rust library crash, and `dispose()` only clears caches.
 
 ## Build the HAR
@@ -52,10 +54,13 @@ const font = await context.resourceManager.getRawFileContent('fonts/latinmodern-
 const id = engine.registerFont('lm-math', font);
 engine.setDefaultMathFont(id);
 const svg = engine.renderSvg('\\frac{a+b}{c}', { display: true }, vp2px(24));
+console.log(svg.svg, svg.warnings);
 ```
 
-`renderRgba` returns straight RGBA bytes in a `Uint8Array`.
+`renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, and `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }` with straight RGBA bytes in `data`.
 Pass `result.data.buffer` to `image.createPixelMap` with `PixelMapPixelFormat.RGBA_8888` and `AlphaType.UNPREMUL`.
-`setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
+`renderPngDataUri` returns `{ dataUri, warnings }`.
+`setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state; request-scoped `preamble` in options does not mutate it.
+`limits()`, `setLimits(limits)`, `defaultLimits()`, `resetLimits()` and `limitsProfiles()` expose the complete camelCase limits surface; `EngineOptions.cacheEntries` remains a constructor shortcut. Zero in `Limits` is a literal limit.
 
 See [embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/) and [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/).

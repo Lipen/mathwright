@@ -9,18 +9,22 @@ use mathwright_input::{
     validate_ir_limits,
 };
 use mathwright_ir::MathIrDocument;
-use mathwright_model::{CoverageRequest, FontMetricsReport};
+use mathwright_model::{CoverageRequest, FontMetricsReport, FontsReport};
 use mathwright_scene::FontId;
 
 use crate::canonical::{
     input_limits, map_input_error, parse_input_with_preamble, parse_tex_ir_with_preamble,
 };
-use crate::capabilities::{Capabilities, InputCapability, ValidationReport, validate_input};
+use crate::capabilities::{
+    Capabilities, InputCapability, VALIDATION_SCHEMA_VERSION, ValidationReport, validate_input,
+};
 use crate::inspect::{
-    Inspection, Measurements, build_font_metrics_report, collect_coverage_requests,
+    INSPECTION_SCHEMA_VERSION, Inspection, MEASUREMENTS_SCHEMA_VERSION, Measurements,
+    build_font_metrics_report, build_fonts_report, collect_coverage_requests, filter_inspection,
 };
 use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
-use crate::limits::Limits;
+use crate::limits::{Limits, LimitsProfile};
+use crate::request::RequestOptions;
 
 /// Options for a layout call.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -35,6 +39,8 @@ struct CacheEntry {
     source: Arc<[u8]>,
     format: InputFormat,
     display: bool,
+    preamble_fingerprint: u64,
+    limits: Limits,
     tick: u64,
     estimated_bytes: usize,
     output: LayoutOutput,
@@ -83,13 +89,97 @@ fn map_named_frontend_error(error: InputError, input: &[u8], frontend_id: &str) 
     if error.code == "resource_limit" {
         return map_input_error(error, input, None);
     }
+    let text = std::str::from_utf8(input).unwrap_or("");
+    let location = error
+        .span
+        .and_then(|span| mathwright_ir::SourceIndex::new(text).location(span.start));
     MathwrightError::Frontend {
         code: error.code,
-        message: error.message,
+        message: error.message.into(),
         span: error.span,
         path: error.path.map(String::into_boxed_str),
         format: Some(frontend_id.to_string().into_boxed_str()),
         details: error.details.map(Box::new),
+        line: location
+            .and_then(|l| u32::try_from(l.line).ok())
+            .unwrap_or(0),
+        column: location
+            .and_then(|l| u32::try_from(l.column).ok())
+            .unwrap_or(0),
+    }
+}
+
+fn mark_preamble_error(error: MathwrightError) -> MathwrightError {
+    let add_source = |details: Option<Box<serde_json::Value>>| {
+        let mut value = match details {
+            Some(value) => (*value).clone(),
+            None => serde_json::json!({}),
+        };
+        if let serde_json::Value::Object(map) = &mut value {
+            map.insert(
+                "source".to_string(),
+                serde_json::Value::String("preamble".to_string()),
+            );
+        }
+        Some(Box::new(value))
+    };
+    match error {
+        MathwrightError::Frontend {
+            code,
+            message,
+            span,
+            path,
+            format: _,
+            details,
+            line,
+            column,
+        } => MathwrightError::Frontend {
+            code,
+            message,
+            span,
+            path,
+            format: Some("tex".to_string().into_boxed_str()),
+            details: add_source(details),
+            line,
+            column,
+        },
+        MathwrightError::Parse {
+            message,
+            offset,
+            line,
+            col,
+        } => MathwrightError::Frontend {
+            code: "parse".to_string(),
+            message: message.into(),
+            span: Some(mathwright_ir::SourceSpan {
+                start: offset,
+                end: offset,
+            }),
+            path: None,
+            format: Some("tex".to_string().into_boxed_str()),
+            details: add_source(None),
+            line,
+            column: col,
+        },
+        MathwrightError::Unsupported {
+            command,
+            offset,
+            line,
+            column,
+        } => MathwrightError::Frontend {
+            code: "unsupported".to_string(),
+            message: format!("unsupported command: \\{command}").into(),
+            span: Some(mathwright_ir::SourceSpan {
+                start: offset,
+                end: offset,
+            }),
+            path: None,
+            format: Some("tex".to_string().into_boxed_str()),
+            details: add_source(Some(Box::new(serde_json::json!({ "command": command })))),
+            line: line.unwrap_or(0),
+            column: column.unwrap_or(0),
+        },
+        other => other,
     }
 }
 
@@ -109,8 +199,7 @@ impl Engine {
 
     /// Compiles a bounded TeX preamble using the active resource limits.
     pub fn compile_preamble(&self, source: &str) -> Result<Preamble, MathwrightError> {
-        Preamble::parse(source, &input_limits(&self.limits))
-            .map_err(|error| map_input_error(error, source.as_bytes(), Some(InputFormat::Tex)))
+        self.compile_preamble_with_limits(source, &self.limits)
     }
 
     /// Sets the active TeX preamble and clears cached layouts when it changes.
@@ -137,11 +226,13 @@ impl Engine {
         if self.frontends.contains_key(&id) {
             return Err(MathwrightError::Frontend {
                 code: "duplicate_frontend".to_string(),
-                message: format!("frontend {id:?} is already registered"),
+                message: format!("frontend {id:?} is already registered").into(),
                 span: None,
                 path: None,
                 format: Some(id.to_string().into_boxed_str()),
                 details: None,
+                line: 0,
+                column: 0,
             });
         }
         self.frontends.insert(id.clone(), frontend);
@@ -165,11 +256,13 @@ impl Engine {
         let Some(frontend) = self.frontends.get(frontend_id) else {
             return Err(MathwrightError::Frontend {
                 code: "unknown_frontend".to_string(),
-                message: format!("unknown frontend {frontend_id:?}"),
+                message: format!("unknown frontend {frontend_id:?}").into(),
                 span: None,
                 path: None,
                 format: Some(frontend_id.to_string().into_boxed_str()),
                 details: None,
+                line: 0,
+                column: 0,
             });
         };
         let limits = input_limits(&self.limits);
@@ -184,11 +277,13 @@ impl Engine {
             .validate()
             .map_err(|error| MathwrightError::Frontend {
                 code: "ir_invalid".to_string(),
-                message: error.message().to_string(),
+                message: error.message().to_string().into(),
                 span: None,
                 path: None,
                 format: Some(frontend_id.to_string().into_boxed_str()),
                 details: None,
+                line: 0,
+                column: 0,
             })?;
         validate_ir_limits(&document, &limits)
             .map_err(|error| map_input_error(error, input, None))?;
@@ -232,6 +327,50 @@ impl Engine {
     /// Returns the active resource limits.
     pub fn limits(&self) -> &Limits {
         &self.limits
+    }
+
+    /// Replaces active limits with a named profile and clears the cache.
+    pub fn set_limits_profile(&mut self, profile: LimitsProfile) {
+        self.set_limits(Limits::for_profile(profile));
+    }
+
+    /// Resets active limits to the default profile and clears the cache.
+    pub fn reset_limits(&mut self) {
+        self.set_limits(Limits::default());
+    }
+
+    /// Returns the default limits.
+    pub fn default_limits(&self) -> Limits {
+        Limits::default()
+    }
+
+    fn effective_limits(&self, options: &RequestOptions) -> Limits {
+        options
+            .limits
+            .clone()
+            .unwrap_or_else(|| self.limits.clone())
+    }
+
+    fn effective_preamble(
+        &self,
+        options: &RequestOptions,
+        limits: &Limits,
+    ) -> Result<Preamble, MathwrightError> {
+        match &options.preamble {
+            Some(source) => self
+                .compile_preamble_with_limits(source, limits)
+                .map_err(mark_preamble_error),
+            None => Ok(self.preamble.clone()),
+        }
+    }
+
+    fn compile_preamble_with_limits(
+        &self,
+        source: &str,
+        limits: &Limits,
+    ) -> Result<Preamble, MathwrightError> {
+        Preamble::parse(source, &input_limits(limits))
+            .map_err(|error| map_input_error(error, source.as_bytes(), Some(InputFormat::Tex)))
     }
 
     /// Returns the machine-readable engine capabilities document.
@@ -303,6 +442,31 @@ impl Engine {
         self.fonts.set_default_text_font(id)?;
         self.sync_cache_fingerprint();
         Ok(())
+    }
+
+    /// Adds a text font at the end of the fallback chain.
+    pub fn add_text_font_fallback(&mut self, id: FontId) -> Result<(), MathwrightError> {
+        self.fonts.add_text_font_fallback(id)?;
+        self.sync_cache_fingerprint();
+        Ok(())
+    }
+
+    /// Replaces the text fallback chain in explicit order.
+    pub fn set_text_font_fallbacks(&mut self, ids: &[FontId]) -> Result<(), MathwrightError> {
+        self.fonts.set_text_font_fallbacks(ids)?;
+        self.sync_cache_fingerprint();
+        Ok(())
+    }
+
+    /// Clears the explicit text fallback chain.
+    pub fn clear_text_font_fallbacks(&mut self) {
+        self.fonts.clear_text_font_fallbacks();
+        self.sync_cache_fingerprint();
+    }
+
+    /// Returns the compact `fonts/1` introspection report.
+    pub fn fonts_report(&self) -> FontsReport {
+        build_fonts_report(&self.fonts)
     }
 
     /// Borrows the font set for rendering or diagnostics.
@@ -390,6 +554,133 @@ impl Engine {
         self.parse_input(input.as_bytes(), format, options)
     }
 
+    /// Parses bytes with request-scoped format, preamble and limits.
+    pub fn parse_request(
+        &self,
+        input: &[u8],
+        options: &RequestOptions,
+    ) -> Result<ParsedInput, MathwrightError> {
+        let limits = self.effective_limits(options);
+        let preamble = self.effective_preamble(options, &limits)?;
+        parse_input_with_preamble(
+            input,
+            options.format,
+            ParseOptions {
+                display: options.display,
+            },
+            &limits,
+            &preamble,
+        )
+    }
+
+    /// Validates bytes with request-scoped format, preamble and limits.
+    pub fn validate_request(&self, input: &[u8], options: &RequestOptions) -> ValidationReport {
+        match self.parse_request(input, options) {
+            Ok(parsed) => ValidationReport {
+                schema_version: VALIDATION_SCHEMA_VERSION.to_string(),
+                valid: true,
+                format: Some(parsed.format.as_str().to_string()),
+                diagnostics: parsed.diagnostics,
+            },
+            Err(error) => {
+                let format = error.format_identifier().or_else(|| {
+                    (options.format != InputFormat::Auto)
+                        .then(|| options.format.as_str().to_string())
+                });
+                ValidationReport {
+                    schema_version: VALIDATION_SCHEMA_VERSION.to_string(),
+                    valid: false,
+                    format: format.clone(),
+                    diagnostics: vec![error.to_diagnostic(format.as_deref())],
+                }
+            }
+        }
+    }
+
+    /// Lays out bytes with request-scoped format, preamble and limits.
+    pub fn layout_request(
+        &self,
+        input: &[u8],
+        options: &RequestOptions,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        let limits = self.effective_limits(options);
+        let preamble = self.effective_preamble(options, &limits)?;
+        self.layout_with_preamble_and_limits(
+            input,
+            options.format,
+            LayoutOptions {
+                display: options.display,
+            },
+            &preamble,
+            &limits,
+        )
+    }
+
+    /// Inspects bytes with request-scoped format, preamble and limits.
+    pub fn inspect_request(
+        &self,
+        input: &[u8],
+        options: &RequestOptions,
+    ) -> Result<Inspection, MathwrightError> {
+        let limits = self.effective_limits(options);
+        let preamble = self.effective_preamble(options, &limits)?;
+        let parsed = parse_input_with_preamble(
+            input,
+            options.format,
+            ParseOptions {
+                display: options.display,
+            },
+            &limits,
+            &preamble,
+        )?;
+        let mut inspection = self.inspect_ir_with_limits(
+            &parsed.document,
+            LayoutOptions {
+                display: options.display,
+            },
+            &limits,
+        )?;
+        inspection.losses = parsed.losses;
+        Ok(inspection)
+    }
+
+    /// Inspects bytes and applies the filter stored in request options.
+    pub fn inspect_request_json(
+        &self,
+        input: &[u8],
+        options: &RequestOptions,
+    ) -> Result<serde_json::Value, MathwrightError> {
+        let inspection = self.inspect_request(input, options)?;
+        let filter = options.inspect.clone().unwrap_or_default();
+        filter_inspection(&inspection, &filter).map_err(MathwrightError::ir)
+    }
+
+    /// Measures bytes with request-scoped format, preamble and limits.
+    pub fn measure_request(
+        &self,
+        input: &[u8],
+        options: &RequestOptions,
+    ) -> Result<Measurements, MathwrightError> {
+        let limits = self.effective_limits(options);
+        let preamble = self.effective_preamble(options, &limits)?;
+        let parsed = parse_input_with_preamble(
+            input,
+            options.format,
+            ParseOptions {
+                display: options.display,
+            },
+            &limits,
+            &preamble,
+        )?;
+        self.measure_ir_with_limits(
+            &parsed.document,
+            LayoutOptions {
+                display: options.display,
+            },
+            &limits,
+        )
+    }
+
     /// Lays out bytes from any input format and appends frontend warnings.
     pub fn layout_input(
         &self,
@@ -407,10 +698,21 @@ impl Engine {
         options: LayoutOptions,
         preamble: &Preamble,
     ) -> Result<LayoutOutput, MathwrightError> {
-        if input.len() as u64 > self.limits.max_input_bytes {
+        self.layout_with_preamble_and_limits(input, format, options, preamble, &self.limits)
+    }
+
+    fn layout_with_preamble_and_limits(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+        preamble: &Preamble,
+        limits: &Limits,
+    ) -> Result<LayoutOutput, MathwrightError> {
+        if input.len() as u64 > limits.max_input_bytes {
             return Err(MathwrightError::ResourceLimit {
                 kind: mathwright_font::LimitKind::InputBytes,
-                limit: self.limits.max_input_bytes,
+                limit: limits.max_input_bytes,
                 actual: input.len() as u64,
             });
         }
@@ -420,25 +722,33 @@ impl Engine {
         let fingerprint = self.fonts.fingerprint();
         let preamble_fingerprint = preamble.fingerprint();
         if let Ok(mut cache) = self.cache.lock() {
-            if cache.fingerprint != fingerprint
-                || cache.preamble_fingerprint != preamble_fingerprint
-                || cache.layout_version != LAYOUT_VERSION
-            {
+            if cache.fingerprint != fingerprint || cache.layout_version != LAYOUT_VERSION {
                 cache.fingerprint = fingerprint;
-                cache.preamble_fingerprint = preamble_fingerprint;
+                cache.preamble_fingerprint = self.preamble.fingerprint();
                 cache.layout_version = LAYOUT_VERSION;
                 cache.entries.clear();
                 cache.tick = 0;
             }
-            cache.tick += 1;
-            let tick = cache.tick;
-            if let Some(entry) = cache.entries.iter_mut().find(|entry| {
-                entry.format == format
-                    && entry.display == options.display
-                    && entry.source.as_ref() == input
-            }) {
-                entry.tick = tick;
-                return Ok(entry.output.clone());
+            if limits.max_cache_entries > 0 {
+                let next_tick = cache.tick + 1;
+                let hit = cache
+                    .entries
+                    .iter_mut()
+                    .find(|entry| {
+                        entry.format == format
+                            && entry.display == options.display
+                            && entry.preamble_fingerprint == preamble_fingerprint
+                            && entry.limits == *limits
+                            && entry.source.as_ref() == input
+                    })
+                    .map(|entry| {
+                        entry.tick = next_tick;
+                        entry.output.clone()
+                    });
+                if let Some(output) = hit {
+                    cache.tick = next_tick;
+                    return Ok(output);
+                }
             }
         }
         let parsed = parse_input_with_preamble(
@@ -447,10 +757,10 @@ impl Engine {
             ParseOptions {
                 display: options.display,
             },
-            &self.limits,
+            limits,
             preamble,
         )?;
-        let mut output = layout_ir(&parsed.document, &self.fonts, &self.limits, options.display)?;
+        let mut output = layout_ir(&parsed.document, &self.fonts, limits, options.display)?;
         if let Some(group) = output.scene.groups.first_mut()
             && let Ok(text) = std::str::from_utf8(input)
         {
@@ -462,12 +772,12 @@ impl Engine {
         let estimated_bytes = output.scene.items.len() * 64 + input.len();
         if let Ok(mut cache) = self.cache.lock()
             && cache.fingerprint == fingerprint
-            && cache.preamble_fingerprint == preamble_fingerprint
             && cache.layout_version == LAYOUT_VERSION
+            && limits.max_cache_entries > 0
         {
             cache.tick += 1;
             let tick = cache.tick;
-            let max_entries = self.limits.max_cache_entries.max(1) as usize;
+            let max_entries = limits.max_cache_entries as usize;
             if estimated_bytes <= MAX_CACHE_BYTES {
                 while cache.entries.len() >= max_entries
                     || (!cache.entries.is_empty()
@@ -487,6 +797,8 @@ impl Engine {
                     source,
                     format,
                     display: options.display,
+                    preamble_fingerprint,
+                    limits: limits.clone(),
                     tick,
                     estimated_bytes,
                     output: output.clone(),
@@ -629,12 +941,22 @@ impl Engine {
         document: &MathIrDocument,
         options: LayoutOptions,
     ) -> Result<Inspection, MathwrightError> {
-        let output = self.layout_ir(document, options)?;
+        self.inspect_ir_with_limits(document, options, &self.limits)
+    }
+
+    fn inspect_ir_with_limits(
+        &self,
+        document: &MathIrDocument,
+        options: LayoutOptions,
+        limits: &Limits,
+    ) -> Result<Inspection, MathwrightError> {
+        let output = layout_ir(document, &self.fonts, limits, options.display)?;
         let requests = collect_coverage_requests(document);
         let font_metrics = build_font_metrics_report(&self.fonts, &requests);
         let mut diagnostics = document.diagnostics.clone();
         diagnostics.extend(output.diagnostics);
         Ok(Inspection {
+            schema_version: INSPECTION_SCHEMA_VERSION.to_string(),
             document: document.clone(),
             model: output.model,
             font_metrics,
@@ -669,20 +991,30 @@ impl Engine {
         document: &MathIrDocument,
         options: LayoutOptions,
     ) -> Result<Measurements, MathwrightError> {
-        let output = self.layout_ir(document, options)?;
+        self.measure_ir_with_limits(document, options, &self.limits)
+    }
+
+    fn measure_ir_with_limits(
+        &self,
+        document: &MathIrDocument,
+        options: LayoutOptions,
+        limits: &Limits,
+    ) -> Result<Measurements, MathwrightError> {
+        let output = layout_ir(document, &self.fonts, limits, options.display)?;
         let root = output.model.root_block();
         let geometry = root.map(|block| block.geometry);
+        let ascent = geometry.map(|g| g.ascent).unwrap_or(output.scene.ascent);
         Ok(Measurements {
+            schema_version: MEASUREMENTS_SCHEMA_VERSION.to_string(),
             units: "em".to_string(),
             width: geometry.map(|g| g.width).unwrap_or(output.scene.width),
-            ascent: geometry.map(|g| g.ascent).unwrap_or(output.scene.ascent),
+            ascent,
             descent: geometry.map(|g| g.descent).unwrap_or(output.scene.descent),
             height: geometry
                 .map(|g| g.height)
                 .unwrap_or(output.scene.ascent + output.scene.descent),
-            baseline: output.model.baseline,
+            baseline: ascent,
             ink_bounds: geometry.and_then(|g| g.ink_bounds),
-            layout_version: LAYOUT_VERSION,
             layout_fingerprint: output.model.layout_fingerprint,
         })
     }

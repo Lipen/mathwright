@@ -12,7 +12,7 @@ public final class SmokeTests {
     private static int passed;
 
     private interface TestCase {
-        void run(byte[] fontData) throws Exception;
+        void run(byte[] fontData, byte[] textFontData) throws Exception;
     }
 
     private static void check(boolean condition, String message) {
@@ -46,9 +46,9 @@ public final class SmokeTests {
         void run() throws Exception;
     }
 
-    private static void test(String name, TestCase testCase, byte[] fontData) {
+    private static void test(String name, TestCase testCase, byte[] fontData, byte[] textFontData) {
         try {
-            testCase.run(fontData);
+            testCase.run(fontData, textFontData);
             passed++;
             System.out.println("ok " + name);
         } catch (Throwable error) {
@@ -68,10 +68,14 @@ public final class SmokeTests {
                 ? Path.of(args[0])
                 : Path.of("..", "fonts", "latinmodern-math.otf");
         byte[] fontData = Files.readAllBytes(fontPath);
+        Path textFontPath = fontPath.resolveSibling("lmroman10-regular.otf");
+        byte[] textFontData = Files.isRegularFile(textFontPath)
+                ? Files.readAllBytes(textFontPath)
+                : fontData;
 
         test("loader resolution and errors", new TestCase() {
             @Override
-            public void run(byte[] fontData) {
+            public void run(byte[] fontData, byte[] textFontData) {
                 Properties properties = new Properties();
                 properties.setProperty(NativeLibraryLoader.PROPERTY, "/definitely/missing/mathwright.so");
                 try {
@@ -104,11 +108,14 @@ public final class SmokeTests {
                     // Best effort cleanup of the probe extraction.
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         test("version capabilities and engine options", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
+                equal(ErrorCode.IO.code(), 12, "io status code");
+                equal(ErrorCode.fromStatus(12), ErrorCode.IO, "io status mapping");
+                equal(ErrorCode.values().length, 13, "status code count");
                 try (MathwrightEngine engine = new MathwrightEngine()) {
                     equal(engine.abiVersion(), 1, "abi version");
                     check(!engine.version().isEmpty(), "version string");
@@ -116,18 +123,25 @@ public final class SmokeTests {
                     check(capabilities.contains("\"schema_version\":\"capabilities/1\""), "capabilities schema");
                     check(capabilities.contains("\"host\":\"c-abi\""), "capabilities host");
                     check(capabilities.contains("\"limits\""), "capabilities limits");
+                    check(capabilities.contains("\"limits_profiles\""), "capabilities limits profiles");
+                    check(capabilities.contains("\"name\":\"untrusted\""), "capabilities untrusted profile");
                     check(capabilities.contains("\"outputs\""), "capabilities outputs");
                     check(capabilities.contains("\"serialized_access\":true"), "capabilities thread model");
+                    check(capabilities.contains("\"text-font-fallback\""), "capabilities font fallback feature");
+                    check(capabilities.contains("\"trace\""), "capabilities trace feature");
+                    check(capabilities.contains("\"requestPreamble\""), "capabilities request preamble operation");
+                    check(capabilities.contains("\"sceneWarnings\""), "capabilities scene warnings operation");
+                    check(capabilities.contains("\"sceneHitTest\""), "capabilities hit test operation");
                 }
                 try (MathwrightEngine engine = new MathwrightEngine(new EngineOptions(17))) {
                     equal(engine.limits().maxCacheEntries(), 17L, "configured cache limit");
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         test("font layout serialization and scene lifecycle", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 MathwrightEngine engine = new MathwrightEngine();
                 int fontId = engine.registerFont("lm-math", fontData);
                 engine.setDefaultMathFont(fontId);
@@ -136,6 +150,7 @@ public final class SmokeTests {
                 check(metrics.width() > 1.0 && metrics.ascent() > 0.5 && metrics.descent() > 0.2,
                         "scene metrics should be positive");
                 check(scene.itemCount() >= 3, "scene item count");
+                check(scene.warningsJson().startsWith("["), "scene warnings JSON");
                 byte[] json = scene.serialize(SceneFormat.JSON);
                 check(json.length > 0 && new String(json, StandardCharsets.UTF_8).startsWith("{"),
                         "JSON scene serialization");
@@ -160,16 +175,17 @@ public final class SmokeTests {
                     // Expected lifecycle error.
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         test("parse inspect measure and validate", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 try (MathwrightEngine engine = new MathwrightEngine()) {
                     int fontId = engine.registerFont("lm-math", fontData);
                     engine.setDefaultMathFont(fontId);
                     String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
                     check(parsed.contains("\"format\":\"tex\""), "parse JSON format");
+                    check(parsed.contains("\"schema_version\":\"parsed-input/1\""), "parse schema version");
                     check(!engine.parse("\\frac{a+b}{c}").isEmpty(), "default TeX parse");
                     String typst = engine.parse("(a+b)/c", InputFormat.TYPST_MATH);
                     check(typst.contains("\"format\":\"typst-math\""), "typst parse");
@@ -179,8 +195,10 @@ public final class SmokeTests {
                     check(omml.contains("\"format\":\"omml\""), "omml parse");
                     String inspected = engine.inspect("x^2", InputFormat.TEX, true);
                     check(inspected.contains("\"font_metrics\""), "inspect JSON");
+                    check(inspected.contains("\"schema_version\":\"inspection/1\""), "inspect schema");
                     String measured = engine.measure("x^2", InputFormat.TEX, true);
                     check(measured.contains("\"width\""), "measure JSON");
+                    check(measured.contains("\"schema_version\":\"measurements/1\""), "measure schema");
                     String valid = engine.validate("x+1", InputFormat.TEX);
                     check(valid.contains("\"valid\":true"), "validate valid JSON");
                     String invalid = engine.validate("\\frac{", InputFormat.TEX);
@@ -191,31 +209,46 @@ public final class SmokeTests {
                             LayoutOptions.DEFAULT)) {
                         check(mathmlScene.metrics().width() > 0.0, "MathML layout");
                     }
-                    String mathml = engine.renderMathml(InputFormat.TEX, "x^2", false);
-                    check(mathml.contains("<math"), "MathML render");
-                    check(engine.takeWarningsJson().startsWith("["), "warnings JSON");
+                    MathmlResult mathml = engine.renderMathml(InputFormat.TEX, "x^2", false);
+                    check(mathml.markup().contains("<math"), "MathML render");
+                    check(mathml.warningsJson().startsWith("["), "MathML warnings JSON");
                     check(MathwrightEngine.defaultLimits().maxInputBytes() > 4, "default limits");
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         test("render SVG RGBA and Canvas commands", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 try (MathwrightEngine engine = new MathwrightEngine()) {
                     int fontId = engine.registerFont("lm-math", fontData);
                     engine.setDefaultMathFont(fontId);
+                    String defaultSvg = engine.renderSvg("\\frac{a+b}{c}");
+                    check(defaultSvg.contains("currentColor"), "SVG defaults to currentColor");
                     String svg = engine.renderSvg(
                             "\\frac{a+b}{c}",
                             LayoutOptions.DISPLAY,
                             new SvgOptions(32.0, 0x000000FF));
                     check(svg.contains("<svg") && svg.contains("<path") && svg.contains("<rect"), "SVG render");
+                    String resolvedSvg = engine.renderSvg(
+                            "\\frac{a+b}{c}",
+                            LayoutOptions.DISPLAY,
+                            new SvgOptions(32.0, 0x000000FF)
+                                    .withColorMode(ColorMode.RESOLVED)
+                                    .withBackground(0xFFFFFFFF)
+                                    .withPrecisionDigits(2));
+                    check(resolvedSvg.contains("<svg"), "resolved SVG render");
+                    check(!resolvedSvg.contains("currentColor"), "resolved SVG has explicit colors");
                     RgbaImage image = engine.renderRgba(
                             "\\frac{a+b}{c}",
                             LayoutOptions.DISPLAY,
                             new RgbaOptions(32.0, 0x000000FF));
                     check(image.width() > 10 && image.height() > 10, "RGBA dimensions");
                     equal(image.rgba().length, image.width() * image.height() * 4, "RGBA length");
+                    equal(image.rowStride(), image.width() * 4, "RGBA row stride");
+                    equal(image.pixelFormat(), RgbaImage.PIXEL_FORMAT_RGBA8, "RGBA pixel format");
+                    equal(image.colorSpace(), RgbaImage.COLOR_SPACE_SRGB, "RGBA color space");
+                    check(!image.premultiplied(), "RGBA straight by default");
                     boolean painted = false;
                     for (int index = 3; index < image.rgba().length; index += 4) {
                         if ((image.rgba()[index] & 0xFF) > 0) {
@@ -224,18 +257,41 @@ public final class SmokeTests {
                         }
                     }
                     check(painted, "RGBA has painted pixels");
-                    String commands = engine.sceneToCommands(
-                            "\\frac{a+b}{c}",
-                            LayoutOptions.DISPLAY,
-                            new RenderOptions(32.0, 0x000000FF));
-                    check(commands.contains("\"items\""), "Canvas commands JSON");
+                    try (MathwrightScene scene = engine.layout("\\frac{a+b}{c}", LayoutOptions.DISPLAY)) {
+                        RgbaImage sized = scene.renderRgba(
+                                new RgbaOptions(24.0, 0x000000FF)
+                                        .withSize(40, 30)
+                                        .withPremultiplied(true)
+                                        .withBackground(0x00000000));
+                        equal(sized.width(), 40, "explicit raster width");
+                        equal(sized.height(), 30, "explicit raster height");
+                        check(sized.premultiplied(), "premultiplied raster flag");
+                        String commands = scene.toCommands(
+                                new DrawOptions(32.0, 0x000000FF));
+                        check(commands.contains("\"schema_version\":\"draw-commands/1\""), "commands schema");
+                        check(commands.contains("\"units\":\"px\""), "commands px units");
+                        check(commands.contains("\"paint\":\"resolved\""), "commands resolved paint");
+                        check(commands.contains("\"items\""), "Canvas commands JSON");
+                        String emCommands = scene.toCommands(
+                                new DrawOptions(1.0, 0x000000FF)
+                                        .withUnits(DrawUnits.EM)
+                                        .withPaint(DrawPaint.THEME)
+                                        .withPrecisionDigits(2));
+                        check(emCommands.contains("\"units\":\"em\""), "commands em units");
+                        check(emCommands.contains("\"paint\":\"theme\""), "commands theme paint");
+                        check(emCommands.contains("currentColor"), "theme commands use currentColor");
+                        String viewportCommands = scene.toCommands(
+                                DrawOptions.DEFAULT.withViewport(0.0, 0.0, 10.0, 10.0).withCull(true));
+                        check(viewportCommands.contains("\"width\":10"), "viewport width");
+                        check(viewportCommands.contains("\"height\":10"), "viewport height");
+                    }
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         test("limits cache and errors", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 try (MathwrightEngine engine = new MathwrightEngine()) {
                     int fontId = engine.registerFont("lm-math", fontData);
                     engine.setDefaultMathFont(fontId);
@@ -246,20 +302,24 @@ public final class SmokeTests {
                     engine.setLimits(tight);
                     try {
                         equal(engine.limits().maxInputBytes(), 4L, "updated input limit");
-                        expectMathwright(
+                        MathwrightException limitError = expectMathwright(
                                 ErrorCode.RESOURCE_LIMIT,
                                 () -> engine.parse("x+y+z", InputFormat.TEX),
                                 "input limit");
+                        equal(limitError.limitName(), "input_bytes", "limit name");
+                        equal(limitError.limit(), 4L, "limit value");
+                        check(limitError.actual() > 4, "limit actual");
                     } finally {
                         engine.setLimits(original);
                     }
                     Limits outputTight = original.withMaxOutputBytes(8);
                     engine.setLimits(outputTight);
                     try {
-                        expectMathwright(
+                        MathwrightException outputError = expectMathwright(
                                 ErrorCode.RESOURCE_LIMIT,
                                 () -> engine.parse("x", InputFormat.TEX),
                                 "output limit");
+                        equal(outputError.limitName(), "output_bytes", "output limit name");
                     } finally {
                         engine.setLimits(original);
                     }
@@ -280,10 +340,11 @@ public final class SmokeTests {
                     } catch (IllegalArgumentException expected) {
                         check(expected.getMessage().contains("NUL"), "NUL rejection message");
                     }
-                    expectMathwright(
+                    MathwrightException unsupported = expectMathwright(
                             ErrorCode.UNSUPPORTED,
                             () -> engine.layout("\\unknowncommand{x}", LayoutOptions.DEFAULT),
                             "unsupported command");
+                    check(unsupported.stage() != null, "unsupported stage");
                     MathwrightException parseError = expectMathwright(
                             ErrorCode.PARSE,
                             () -> engine.layout("\\frac{a", LayoutOptions.DEFAULT),
@@ -292,6 +353,8 @@ public final class SmokeTests {
                     equal(parseError.format(), "tex", "parse format");
                     equal(parseError.diagnosticCode(), "parse", "parse diagnostic code");
                     check(parseError.offset() != null, "parse offset");
+                    check(parseError.span() != null, "parse span");
+                    check(parseError.byteSpan() != null, "parse byte span");
                     MathwrightException invalidUtf8 = expectMathwright(
                             null,
                             () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}, InputFormat.TEX),
@@ -300,17 +363,187 @@ public final class SmokeTests {
                     String astCjk = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
                             + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"中\","
                             + "\"variant\":\"normal\",\"role\":\"ordinary\"}}}";
-                    expectMathwright(
+                    MathwrightException missingGlyph = expectMathwright(
                             ErrorCode.MISSING_GLYPH,
                             () -> engine.measure(astCjk, InputFormat.AST_JSON, false),
                             "missing glyph");
+                    equal(missingGlyph.glyphCodePoint(), 0x4E2DL, "missing glyph code point");
+                    check(missingGlyph.glyphFont() != Long.MAX_VALUE, "missing glyph font id");
+                    check(missingGlyph.context() != null && !missingGlyph.context().isEmpty(),
+                            "missing glyph context");
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
+
+        test("UTF-16 spans and limits profiles", new TestCase() {
+            @Override
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
+                try (MathwrightEngine engine = new MathwrightEngine()) {
+                    int fontId = engine.registerFont("lm-math", fontData);
+                    engine.setDefaultMathFont(fontId);
+                    String source = "中\n\\frac{a";
+                    MathwrightException spanError = expectMathwright(
+                            ErrorCode.PARSE,
+                            () -> engine.layout(source, LayoutOptions.DEFAULT),
+                            "utf16 span error");
+                    check(spanError.byteSpan() != null, "byte span supplied");
+                    check(spanError.offset() != null && spanError.span() != null, "utf16 span supplied");
+                    long[] expected = SourceSpans.utf16Span(
+                            utf8(source), spanError.byteSpan().start(), spanError.byteSpan().end());
+                    equal(spanError.offset(), expected[0], "utf16 offset");
+                    equal(spanError.span(), expected[1], "utf16 span length");
+                    check(spanError.line() >= 1, "error line");
+                    check(spanError.column() >= 1, "error column");
+
+                    Limits original = engine.limits();
+                    equal(original, MathwrightEngine.defaultLimits(), "default limits roundtrip");
+                    Limits untrusted = MathwrightEngine.limitsForProfile(LimitsProfile.UNTRUSTED);
+                    equal(untrusted.maxInputBytes(), 16L * 1024L, "untrusted input bytes");
+                    equal(untrusted.maxNodes(), 4096L, "untrusted nodes");
+                    Limits editor = MathwrightEngine.limitsForProfile(LimitsProfile.EDITOR);
+                    equal(editor.maxCacheEntries(), 1024L, "editor cache entries");
+                    engine.setLimitsProfile(LimitsProfile.UNTRUSTED);
+                    equal(engine.limits().maxInputBytes(), untrusted.maxInputBytes(), "profile applied");
+                    engine.setLimitsProfile(LimitsProfile.DEFAULT);
+                    equal(engine.limits(), original, "default profile applied");
+                    engine.resetLimits();
+                    equal(engine.limits(), original, "limits reset");
+                }
+            }
+        }, fontData, textFontData);
+
+        test("request options and inspection filter", new TestCase() {
+            @Override
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
+                try (MathwrightEngine engine = new MathwrightEngine()) {
+                    int fontId = engine.registerFont("lm-math", fontData);
+                    engine.setDefaultMathFont(fontId);
+                    RequestOptions macro = RequestOptions.DEFAULT
+                            .withPreamble("\\newcommand{\\R}{\\mathbb{R}}");
+                    check(engine.validate("\\R", macro).contains("\"valid\":true"),
+                            "request preamble macro valid");
+                    check(engine.validate("\\R").contains("\"valid\":false"),
+                            "request preamble does not leak");
+                    MathwrightScene macroScene = engine.layout("\\R", macro);
+                    check(macroScene.metrics().width() > 0.0, "layout with request preamble");
+                    macroScene.close();
+
+                    RequestOptions onlyTex = RequestOptions.DEFAULT;
+                    equal(onlyTex.format(), InputFormat.TEX, "default request format");
+                    String autoAst = engine.parse(
+                            "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
+                                    + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"x\","
+                                    + "\"variant\":\"normal\",\"role\":\"ordinary\"}}}",
+                            RequestOptions.DEFAULT.withFormat(InputFormat.AUTO));
+                    check(autoAst.contains("\"format\":\"ast-json\""), "explicit auto format");
+                    RequestOptions texExplicit = RequestOptions.DEFAULT.withFormat(InputFormat.TEX);
+                    String texParsed = engine.parse("{\"x\":1}", texExplicit);
+                    check(texParsed.contains("\"format\":\"tex\""), "explicit tex format");
+
+                    Limits tight = engine.limits().withMaxInputBytes(4);
+                    RequestOptions limited = RequestOptions.DEFAULT.withLimits(tight);
+                    MathwrightException limitError = expectMathwright(
+                            ErrorCode.RESOURCE_LIMIT,
+                            () -> engine.parse("x+y+z", limited),
+                            "request limits override");
+                    equal(limitError.limit(), 4L, "request limit value");
+                    equal(engine.limits().maxInputBytes(), 4096L, "request limits do not change engine");
+                    check(engine.parse("x+y+z").contains("\"format\":\"tex\""),
+                            "engine limits unchanged after request");
+
+                    String filtered = engine.inspect(
+                            "\\frac{a+b}{c}",
+                            RequestOptions.DEFAULT,
+                            InspectOptions.DEFAULT.withSections("document").withLimit(1).withOffset(0));
+                    check(filtered.contains("\"document\""), "filtered inspect keeps document");
+                    check(!filtered.contains("\"font_metrics\""), "filtered inspect drops font_metrics");
+                    check(filtered.contains("\"pagination\""), "filtered inspect pagination");
+                    String defaultInspect = engine.inspect("\\frac{a+b}{c}");
+                    check(defaultInspect.contains("\"font_metrics\""), "default inspect keeps font_metrics");
+                }
+            }
+        }, fontData, textFontData);
+
+        test("font fallback chain and fonts report", new TestCase() {
+            @Override
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
+                try (MathwrightEngine engine = new MathwrightEngine()) {
+                    int mathId = engine.registerFont("lm-math", fontData);
+                    engine.setDefaultMathFont(mathId);
+                    int textId = engine.registerTextFont("lm-text", textFontData);
+                    int altId = engine.registerTextFont("lm-text-alt", textFontData);
+                    engine.setDefaultTextFont(textId);
+                    String fonts = engine.fonts();
+                    check(fonts.contains("\"schema_version\":\"fonts/1\""), "fonts schema");
+                    check(fonts.contains("\"role\":\"text\""), "fonts text role");
+                    check(fonts.contains("\"default_text_font_id\":" + textId), "fonts default text id");
+                    engine.addTextFontFallback(altId);
+                    String withFallback = engine.fonts();
+                    check(withFallback.contains("\"text_font_fallbacks\":[" + altId + "]"),
+                            "fallback chain in fonts report");
+                    engine.setTextFontFallbacks(altId);
+                    check(engine.fonts().contains("\"text_font_fallbacks\":[" + altId + "]"),
+                            "explicit fallback chain");
+                    expectMathwright(
+                            ErrorCode.INVALID_ARGUMENT,
+                            () -> engine.setTextFontFallbacks(mathId),
+                            "math font rejected as text fallback");
+                    expectMathwright(
+                            ErrorCode.INVALID_ARGUMENT,
+                            () -> engine.setTextFontFallbacks(altId, altId),
+                            "duplicate fallback rejected");
+                    engine.clearTextFontFallbacks();
+                    check(engine.fonts().contains("\"text_font_fallbacks\":[]"),
+                            "cleared fallback chain");
+                    try (MathwrightScene scene = engine.layout("\\text{ab}")) {
+                        check(scene.itemCount() >= 2, "text layout with fallback fonts");
+                    }
+                }
+            }
+        }, fontData, textFontData);
+
+        test("trace hit test selection and scene warnings", new TestCase() {
+            @Override
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
+                try (MathwrightEngine engine = new MathwrightEngine()) {
+                    int fontId = engine.registerFont("lm-math", fontData);
+                    engine.setDefaultMathFont(fontId);
+                    String source = "\\frac{a+b}{c}";
+                    try (MathwrightScene scene = engine.layout(source, LayoutOptions.DISPLAY)) {
+                        SceneMetrics metrics = scene.metrics();
+                        String trace = scene.traceJson();
+                        check(trace.contains("\"schema_version\":\"trace/1\""), "trace schema");
+                        check(trace.contains("\"blocks\""), "trace blocks");
+                        check(trace.contains("\"items\""), "trace items");
+                        check(trace.contains("\"text_runs\""), "trace text runs");
+                        String noItems = scene.traceJson(new TraceFilter(false, true));
+                        check(noItems.contains("\"schema_version\":\"trace/1\""), "filtered trace schema");
+                        check(noItems.contains("\"items\":[]"), "filtered trace drops items");
+
+                        HitTestResult hit = scene.hitTest(metrics.width() / 2.0, metrics.ascent() / 2.0);
+                        check(hit.hit(), "center point should hit");
+                        check(hit.blockId() != HitTestResult.MISS_BLOCK_ID, "hit block id");
+                        check(hit.byteSpan() != null, "hit byte span");
+                        check(hit.offset() != null && hit.span() != null, "hit utf16 span");
+                        HitTestResult miss = scene.hitTest(-100.0, -100.0);
+                        check(!miss.hit(), "outside point should miss");
+                        equal(miss.blockId(), HitTestResult.MISS_BLOCK_ID, "miss block id");
+
+                        String rects = scene.selectionRects(0, source.length());
+                        check(rects.startsWith("[") && rects.contains("\"block_id\""), "selection rects JSON");
+                        equal(scene.selectionRects(0, 0), "[]", "empty selection rects");
+                    }
+                    try (MathwrightScene warningScene = engine.layout("\\text{中}", LayoutOptions.DEFAULT)) {
+                        check(warningScene.warningsJson().contains("missing glyph"),
+                                "scene warnings carry layout warning");
+                    }
+                }
+            }
+        }, fontData, textFontData);
 
         test("multiple engines determinism and RGBA channels", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 String formula = "\\textcolor{red}{x}";
                 String svgA;
                 byte[] rgbaA;
@@ -340,11 +573,11 @@ public final class SmokeTests {
                     check(Arrays.equals(rgbaB, rgbaA), "RGBA determinism across engines");
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         test("load failure property address", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 String key = NativeLibraryLoader.PROPERTY;
                 String previous = System.getProperty(key);
                 try {
@@ -364,11 +597,11 @@ public final class SmokeTests {
                     }
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         test("preamble set replace and clear", new TestCase() {
             @Override
-            public void run(byte[] fontData) throws Exception {
+            public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 try (MathwrightEngine engine = new MathwrightEngine()) {
                     int fontId = engine.registerFont("lm-math", fontData);
                     engine.setDefaultMathFont(fontId);
@@ -401,7 +634,7 @@ public final class SmokeTests {
                     }
                 }
             }
-        }, fontData);
+        }, fontData, textFontData);
 
         System.out.println("jvm-smoke: ok (" + passed + " tests)");
     }

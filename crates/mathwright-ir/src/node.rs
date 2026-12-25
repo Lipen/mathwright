@@ -85,7 +85,7 @@ pub enum MathVariant {
 
 /// Neutral style of a text run inside a formula.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(default, deny_unknown_fields)]
 pub struct TextStyle {
     /// Bold text requested.
     pub bold: bool,
@@ -129,31 +129,20 @@ pub enum DelimiterSize {
     Relative(f64),
 }
 
-/// Delimiter specification in a fenced expression.
+/// Delimiter glyph in a fenced expression.
+///
+/// Geometry and size selection live in [`Presentation::delimiter_size`].
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DelimiterSpec {
     /// Delimiter glyph, or `None` for an invisible delimiter.
     pub glyph: Option<char>,
-    /// Size selection.
-    pub size: DelimiterSize,
 }
 
 impl DelimiterSpec {
-    /// Creates an automatic delimiter.
-    pub fn auto(glyph: Option<char>) -> Self {
-        Self {
-            glyph,
-            size: DelimiterSize::Auto,
-        }
-    }
-
-    /// Creates a fixed-size delimiter.
-    pub fn fixed(glyph: char, scale: f64) -> Self {
-        Self {
-            glyph: Some(glyph),
-            size: DelimiterSize::Fixed(scale),
-        }
+    /// Creates a delimiter with the given glyph.
+    pub fn new(glyph: Option<char>) -> Self {
+        Self { glyph }
     }
 }
 
@@ -361,29 +350,92 @@ impl IrColor {
 }
 
 /// Non-structural presentation hints attached to any node.
+///
+/// Fields are optional and only meaningful for the node kinds documented on each
+/// field. Consumers ignore hints that do not apply to the node they decorate.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Presentation {
-    /// Display style hint.
+    /// Display style hint. For `Fraction` it is the explicit display/text style
+    /// override; for other nodes it is advisory style context.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub display: Option<bool>,
     /// Script level hint.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub script_level: Option<u8>,
     /// Explicit color hint.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<IrColor>,
-    /// Explicit size multiplier hint.
+    /// Explicit size multiplier hint. For `Delimiter` it is the fixed scale
+    /// relative to the base size.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<f64>,
     /// Stretchability hint for delimiters and accents.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub stretch: Option<bool>,
     /// Limits placement hint.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub limits: Option<LimitsPlacement>,
-    /// Fraction rule hint.
+    /// Fraction rule visibility hint. `None` means the default rule.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub bar: Option<bool>,
     /// Alignment hint.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub align: Option<Alignment>,
-    /// Alphabet variant hint.
+    /// Alphabet variant hint for subtree styling. Per-atom alphabet variants
+    /// remain semantic fields on `Identifier`, `Number` and `Operator`;
+    /// `Style`/`SizeMode`/`Color` nodes stay the explicit style primitives.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub variant: Option<MathVariant>,
     /// Cramped style hint.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub cramped: Option<bool>,
+    /// Explicit fraction rule thickness in `em`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thickness: Option<f64>,
+    /// Delimiter size selection for `Fenced` (applies to left, right and middle
+    /// delimiters). `None` means automatic stretching.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delimiter_size: Option<DelimiterSize>,
+    /// Whether a standalone `Delimiter` stretches horizontally.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub horizontal: Option<bool>,
+    /// Accent glyph scale relative to the default accent size.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accent_scale: Option<f64>,
+    /// Text run shaping style for `Text`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_style: Option<TextStyle>,
+    /// Grid row gap in `em`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub row_gap: Option<f64>,
+    /// Grid column gap in `em`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub column_gap: Option<f64>,
+    /// Whether a `Cases` grid draws its brace on the right.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reverse: Option<bool>,
+    /// Relative diagonal length percentage for `Strike`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub length_percent: Option<f64>,
+    /// Extra diagonal length in `em` for `Strike`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub length_em: Option<f64>,
+    /// Whether a `Strike` diagonal is inverted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inverted: Option<bool>,
+    /// Whether a `Strike` draws crossing diagonals.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cross: Option<bool>,
+    /// Explicit `Strike` angle in degrees.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub angle: Option<f64>,
+    /// Explicit `Strike` stroke width in `em`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stroke_width: Option<f64>,
+    /// Explicit `Strike` stroke color.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stroke_color: Option<IrColor>,
 }
 
 /// Semantics of one Math IR node.
@@ -423,21 +475,15 @@ pub enum NodeKind {
         role: MathRole,
     },
     /// Fraction or stacked expression.
+    ///
+    /// Rule visibility, rule thickness, alignment and display style live in
+    /// [`Presentation`]. Binomial-style delimiters are expressed by composing
+    /// this node inside a [`NodeKind::Fenced`] node.
     Fraction {
         /// Numerator.
         numerator: Box<IrNode>,
         /// Denominator.
         denominator: Box<IrNode>,
-        /// Whether a fraction rule is drawn.
-        bar: bool,
-        /// Explicit rule thickness in `em`.
-        thickness: Option<f64>,
-        /// Optional left delimiter around a binomial-style fraction.
-        left: Option<char>,
-        /// Optional right delimiter around a binomial-style fraction.
-        right: Option<char>,
-        /// Forced root display mode for this fraction.
-        forced_display: Option<bool>,
     },
     /// Radical with optional degree.
     Radical {
@@ -485,17 +531,15 @@ pub enum NodeKind {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         middle: Vec<FencedMiddle>,
     },
-    /// Standalone delimiter with fixed scale.
+    /// Standalone delimiter with fixed geometry.
+    ///
+    /// Scale and orientation live in [`Presentation::size`] and
+    /// [`Presentation::horizontal`].
     Delimiter {
         /// Delimiter glyph.
         glyph: char,
-        /// Scale relative to base size.
-        scale: f64,
         /// Spacing role.
         role: MathRole,
-        /// Whether the glyph stretches horizontally.
-        #[serde(default)]
-        horizontal: bool,
     },
     /// Accent, overline or underline over a base.
     Accent {
@@ -503,9 +547,6 @@ pub enum NodeKind {
         base: Box<IrNode>,
         /// Accent kind.
         accent: AccentSpec,
-        /// Optional accent size scale relative to the default accent size.
-        #[serde(default)]
-        scale: Option<f64>,
     },
     /// Overbrace or underbrace with optional annotation.
     Brace {
@@ -517,11 +558,11 @@ pub enum NodeKind {
         over: bool,
     },
     /// Text run shaped inside a formula.
+    ///
+    /// Shaping style lives in [`Presentation::text_style`].
     Text {
         /// Text content.
         text: String,
-        /// Text style.
-        style: TextStyle,
     },
     /// Explicit alphabet style applied to a subtree.
     Style {
@@ -548,6 +589,8 @@ pub enum NodeKind {
         em: f64,
     },
     /// Matrix-like grid.
+    ///
+    /// Spacing gaps and the cases direction hint live in [`Presentation`].
     Grid {
         /// Grid kind.
         kind: GridKind,
@@ -555,18 +598,10 @@ pub enum NodeKind {
         columns: Vec<Alignment>,
         /// Rows of cells.
         rows: Vec<Vec<IrNode>>,
-        /// Augmentation line boundary in columns (append-only, optional).
+        /// Augmentation line boundary in columns, shared by matrix and array
+        /// environments.
         #[serde(default)]
         augment: Option<u32>,
-        /// Row gap in `em` (append-only, optional).
-        #[serde(default)]
-        row_gap: Option<f64>,
-        /// Column gap in `em` (append-only, optional).
-        #[serde(default)]
-        column_gap: Option<f64>,
-        /// Reverse the cases direction so the brace is drawn on the right (append-only, optional).
-        #[serde(default)]
-        reverse: bool,
     },
     /// Annotation above a base.
     Over {
@@ -601,33 +636,14 @@ pub enum NodeKind {
         border: bool,
     },
     /// Diagonal strike through an expression.
+    ///
+    /// Geometry and styling options live in [`Presentation`].
     Strike {
         /// Struck expression.
         body: Box<IrNode>,
-        /// Stroke pattern.
+        /// Semantic stroke pattern.
         #[serde(default, skip_serializing_if = "is_default_strike_kind")]
         kind: StrikeKind,
-        /// Relative length percentage of the diagonal (append-only).
-        #[serde(default)]
-        length_percent: Option<f64>,
-        /// Extra length in `em` added to the diagonal (append-only).
-        #[serde(default)]
-        length_em: Option<f64>,
-        /// Whether the strike line is inverted (append-only).
-        #[serde(default)]
-        inverted: bool,
-        /// Whether two crossing strike lines are drawn (append-only).
-        #[serde(default)]
-        cross: bool,
-        /// Explicit strike angle in degrees (append-only).
-        #[serde(default)]
-        angle: Option<f64>,
-        /// Explicit stroke width in `em` (append-only).
-        #[serde(default)]
-        stroke_width: Option<f64>,
-        /// Explicit stroke color (append-only).
-        #[serde(default)]
-        stroke_color: Option<IrColor>,
     },
     /// Invisible box preserving dimensions.
     Phantom {

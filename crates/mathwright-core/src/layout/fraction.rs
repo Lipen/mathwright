@@ -137,10 +137,12 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         append_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             numerator,
             offset + numerator_x,
             numerator_baseline,
@@ -164,6 +166,7 @@ impl Layout<'_> {
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             denominator,
             offset + denominator_x,
             denominator_baseline,
@@ -200,6 +203,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         }
     }
 }

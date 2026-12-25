@@ -2,8 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lipen.github.io/mathwright/reference/schemas/font-metrics-1.json",
   "title": "Mathwright font metrics report",
-  "description": "Public font metrics and coverage report, schema font-metrics/1.",
+  "description": "Detailed font metrics and coverage report, schema font-metrics/1.",
   "type": "object",
+  "additionalProperties": false,
   "required": ["schema_version", "default_math_font", "default_text_font", "fonts"],
   "properties": {
     "schema_version": { "const": "font-metrics/1" },
@@ -13,16 +14,34 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "fingerprint", "units_per_em", "glyph_count", "code_point_count", "variant_count", "assembly_count", "math_constants", "coverage"],
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "role",
+          "has_math_table",
+          "fingerprint",
+          "units_per_em",
+          "glyph_count",
+          "code_point_count",
+          "variant_count",
+          "assembly_count",
+          "math_constants",
+          "coverage"
+        ],
         "properties": {
           "name": { "type": "string" },
+          "role": { "enum": ["math", "text"] },
+          "has_math_table": { "type": "boolean" },
           "fingerprint": { "type": "string" },
           "units_per_em": { "type": "number", "exclusiveMinimum": 0 },
           "glyph_count": { "type": "integer", "minimum": 0 },
           "code_point_count": { "type": "integer", "minimum": 0 },
-          "variant_count": { "type": "integer", "minimum": 0 },
-          "assembly_count": { "type": "integer", "minimum": 0 },
-          "math_constants": { "type": "object", "additionalProperties": { "type": "number" } },
+          "variant_count": { "type": ["integer", "null"], "minimum": 0 },
+          "assembly_count": { "type": ["integer", "null"], "minimum": 0 },
+          "math_constants": {
+            "type": ["object", "null"],
+            "additionalProperties": { "type": "number" }
+          },
           "coverage": { "type": "array", "items": { "type": "object" } }
         }
       }

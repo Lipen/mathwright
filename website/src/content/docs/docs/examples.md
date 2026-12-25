@@ -27,9 +27,9 @@ The npm publishing flow, trusted publishing and release order are documented in 
 
 ## Math capabilities and explicit limits
 
-Supported inputs are TeX, Typst math subset version 2, UnicodeMath subset, presentation MathML Core subset, OMML subset and AST JSON.
+Supported inputs are TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) and AST JSON (`ast-json/1`).
 Unknown fields and unsupported TeX, Typst or OMML constructs are hard errors with byte offsets and stable codes.
-Lossy MathML hints, UnicodeMath ASCII aliases and OMML visual properties are reported as explicit `Loss` warnings.
+Lossy MathML hints, UnicodeMath ASCII aliases and OMML visual properties are reported as warning `Diagnostic` entries with `details.loss` and optional `details.path`.
 OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML Math namespace and reports unsupported Office constructs explicitly.
 
 | Question | Answer |
@@ -132,7 +132,7 @@ const font = await fetch("fonts/latinmodern-math.otf").then((r) => r.arrayBuffer
 engine.registerFont("lm-math", new Uint8Array(font));
 
 const opts = { display: true, format: "tex" };
-const svg = engine.renderSvg("\\frac{a+b}{c}", opts, 24);
+const svg = engine.renderSvg("\\frac{a+b}{c}", opts, 24).svg;
 const commands = engine.sceneToCommands("\\frac{a+b}{c}", opts, 24);
 const parsed = engine.parse("\\frac{a+b}{c}", "tex", opts);
 const inspection = engine.inspect("\\frac{a+b}{c}", "tex", opts);
@@ -154,16 +154,19 @@ size_t capabilities_len = 0;
 mw_engine_capabilities_json(engine, &capabilities, &capabilities_len);
 mw_buf_free(capabilities, capabilities_len);
 
+mw_request_options_t request;
+mw_request_options_init(&request);
+request.flags = MW_REQUEST_DISPLAY;
 uint8_t *inspection = NULL;
 size_t inspection_len = 0;
 const char *tex = "\\frac{a+b}{c}";
 mw_engine_inspect_json(
-    engine, "tex", (const uint8_t *)tex, strlen(tex), 1,
+    engine, &request, (const uint8_t *)tex, strlen(tex),
     &inspection, &inspection_len);
 mw_buf_free(inspection, inspection_len);
 ```
 
-`mw_engine_parse_json`, `mw_engine_measure_json` and `mw_engine_validate_json` use the same owned-buffer contract.
+`mw_engine_parse_json`, `mw_engine_measure_json` and `mw_engine_validate_json` share `mw_request_options_t`, which also carries a request-scoped preamble and an optional limits override.
 Every FFI entry point catches panics and reports `MW_ERR_INTERNAL`.
 See [Embed via C ABI](../how-to/embed-via-c-abi/), [Embed in C++](../how-to/embed-in-cpp/) and the [C API reference](../reference/c-api/).
 
@@ -178,7 +181,8 @@ const validation = engine.validate("\\frac{", "tex");
 ```
 
 Async RGBA rendering keeps the ArkUI thread free.
-Errors are decoded with `parseMathwrightError` into `{ status, kind, code, stage, message, offset?, span?, format?, path?, details? }`.
+Errors are decoded with `parseMathwrightError` into `{ status, kind, code, stage, message, offset?, span?, byte_span?, format?, path?, details? }` with local UTF-16 spans and typed limit and glyph fields.
+Cancellation of `renderRgbaAsync` is a host-local error with `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` and `hostLocal = true`.
 See [Embed on OpenHarmony](../how-to/embed-on-openharmony/) and [Platform adapters](../explanation/platform-adapters/).
 
 ## Metrics, debugging and agents
@@ -187,7 +191,7 @@ See [Embed on OpenHarmony](../how-to/embed-on-openharmony/) and [Platform adapte
 
 Use `inspect` or `measure` to get geometry without loading a render backend.
 `Inspection` includes Math IR, virtual model blocks, font metrics, coverage and diagnostics.
-`Measurements` includes explicit `units`, width, ascent, descent, height, baseline, ink bounds, layout version and layout fingerprint. `measure --size 24` adds a `pixels` object with `units: "px"` and scaled geometry.
+`Measurements` includes `schema_version`, explicit `units`, width, ascent, descent, height, `baseline`, `ink_bounds` and `layout_fingerprint`. `measure --size 24` adds a `pixels` object with `units: "px"` and scaled geometry.
 
 ### Debugging a failure
 
@@ -197,8 +201,8 @@ A failure returns a structured diagnostic instead of a human-only string.
 |---|---|
 | TeX syntax or unsupported command | `code`, `stage`, `span`, `message` in envelope `diagnostics` |
 | Format schema or unknown field | `code`, `input_format`, `details.path` and `span` in the diagnostic envelope |
-| Limit exceeded | `limit_name`, `limit`, `actual` in diagnostic `details` |
-| Missing glyph | `font`, `glyph`, `context` and `required_capability` in diagnostic `details` |
+| Limit exceeded | typed `limit_name`, `limit` and `actual` fields in the diagnostic |
+| Missing glyph | typed `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context` fields in the diagnostic |
 | Validation only | `ValidationReport` with `valid` and diagnostics |
 
 `capabilities` reports all active limits and schema versions.

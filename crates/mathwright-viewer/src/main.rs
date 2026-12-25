@@ -280,6 +280,10 @@ fn flatten_rgba(image: &RgbaBuf, background: [u8; 3]) -> RgbaBuf {
     RgbaBuf {
         width: image.width,
         height: image.height,
+        row_stride: image.width.saturating_mul(4),
+        pixel_format: image.pixel_format.clone(),
+        color_space: image.color_space.clone(),
+        premultiplied: false,
         data,
     }
 }
@@ -395,6 +399,7 @@ impl ViewerApp {
             px_per_em: self.size * ppp,
             default_color: preview_color,
             viewport: None,
+            color_mode: Default::default(),
         };
         match render_scene(
             &output.scene,
@@ -430,6 +435,7 @@ impl ViewerApp {
             px_per_em: self.size,
             default_color: self.export_color(),
             viewport: None,
+            color_mode: Default::default(),
         };
         let svg = render_scene(
             &output.scene,
@@ -451,6 +457,7 @@ impl ViewerApp {
             px_per_em: self.size,
             default_color: self.export_color(),
             viewport: None,
+            color_mode: Default::default(),
         };
         let image = render_scene(
             &output.scene,
@@ -865,6 +872,10 @@ mod tests {
         let source = RgbaBuf {
             width: 1,
             height: 1,
+            row_stride: 4,
+            pixel_format: "rgba8".to_string(),
+            color_space: "srgb".to_string(),
+            premultiplied: false,
             data: vec![255, 0, 0, 128],
         };
         assert_eq!(

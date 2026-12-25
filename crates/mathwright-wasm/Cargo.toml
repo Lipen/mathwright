@@ -13,6 +13,7 @@ readme = "README.md"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+mathwright-contract = { workspace = true }
 mathwright-core = { workspace = true }
 mathwright-render = { workspace = true, features = ["serde"] }
 mathwright-pdf = { workspace = true }

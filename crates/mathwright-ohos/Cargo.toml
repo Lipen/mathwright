@@ -14,6 +14,7 @@ name = "mathwright_ohos"
 crate-type = ["cdylib"]
 
 [dependencies]
+mathwright-contract = { workspace = true }
 mathwright-core = { workspace = true }
 mathwright-render = { workspace = true }
 mathwright-scene = { workspace = true }

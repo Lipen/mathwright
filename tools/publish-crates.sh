@@ -15,6 +15,7 @@ if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; th
 fi
 
 crates=(
+    mathwright-contract
     mathwright-ir
     mathwright-input
     mathwright-model

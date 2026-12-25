@@ -4,10 +4,10 @@ description: "Mathwright parses a closed subset of Typst math mode directly into
 ---
 
 Mathwright parses a closed subset of Typst math mode directly into canonical Math IR.
-The format identifier is `typst-math` and the supported subset version is `typst-math-subset/3`.
+The format identifier is `typst-math` and the version is `typst-math/1`.
 The parser does not invoke the Typst compiler and accepts one mathematical expression fragment.
-The version 2 subset keeps all version 1 inputs and their semantics and adds accents, corner attachments, stretchable glyphs, middle delimiters, cancel options, styles, colors, cramped sizes and grid options.
-The version 3 subset keeps version 2 semantics and adds registry-bound relation symbols `≔`, `≕` and `∷`.
+The parser supports accents, corner attachments, stretchable glyphs, middle delimiters, cancel options, styles, colors, cramped sizes, grid options and registry-bound relation symbols `≔`, `≕` and `∷`.
+The supported and unsupported constructs are described as a profile in `capabilities.inputs`.
 
 ## Input and display mode
 
@@ -147,7 +147,7 @@ Unknown names and unknown Unicode symbols return explicit errors.
 | `typst_ir_invalid` | Generated Math IR failed validation |
 
 Errors carry the `input` diagnostic stage, the `typst-math` format, byte spans in the original input and structured details.
-The frontend has no loss codes and an empty loss report because unsupported constructs fail instead of degrading silently.
+The frontend has no loss codes and emits no loss warnings because unsupported constructs fail instead of degrading silently.
 
 ## Explicitly unsupported
 
@@ -166,5 +166,6 @@ The frontend has no loss codes and an empty loss report because unsupported cons
 ## Limits and auto-detection
 
 The frontend uses the shared `InputLimits` limits for input bytes, recursion depth, IR nodes, IR depth, source map entries and grid rows and columns.
-The `auto` format detects an outer `$...$` pair or a leading supported Typst function call such as `sqrt(...)` or `root(...)` as `typst-math`.
+The `auto` format probes `ast-json`, `mathml`, `omml`, `tex`, `typst-math` and `unicodemath` in that order.
+It detects an outer `$...$` pair or a leading supported Typst function call such as `sqrt(...)` or `root(...)` as `typst-math`.
 Ambiguous plain expressions still return `auto_format_ambiguous` and should use an explicit format.

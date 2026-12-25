@@ -15,7 +15,7 @@ Extensions are not a list of extra TeX commands bolted onto the parser.
 They are a small contract that separates what a formula means, which syntax spells it and how each frontend exposes it.
 
 <div class="mw-ext-callout">
-  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled by default. The TeX frontend accepts a separate bounded preamble with <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, sequential <code>\def</code> parameters and <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. The Rust <code>Engine</code> exposes <code>compile_preamble</code>, <code>set_preamble</code> and explicit preamble context methods, and every host exposes an engine-scoped <code>setPreamble</code>, while the CLI loads a preamble with <code>--preamble</code>. Static Rust plugins can add custom frontends and render backends through <code>NamedFrontend</code> and <code>RenderBackend</code>. Arbitrary TeX programming, optional default arguments, delimited <code>\def</code> parameters, custom layout nodes and dynamic ABI are not available yet.</p>
+  <p><strong>What works today.</strong> The built-in <code>amsmath</code> and <code>mathtools</code> adapters are enabled in the default <code>tex/1</code> profile. The TeX frontend accepts a separate bounded preamble with <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, sequential <code>\def</code> parameters and <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. The Rust <code>Engine</code> exposes <code>compile_preamble</code>, <code>set_preamble</code> and request-scoped preamble options, every host exposes an engine-scoped <code>setPreamble</code> and request-scoped preamble, and the CLI and MCP accept a preamble per command. Input formats use <code>&lt;format&gt;/1</code> identifiers, TeX profiles <code>default</code>, <code>strict</code> and <code>all</code> appear in <code>capabilities.inputs</code>, and every semantic node preserves its source span in the source map. Static Rust plugins can add custom frontends and render backends through <code>NamedFrontend</code> and <code>RenderBackend</code>. Arbitrary TeX programming, optional default arguments, delimited <code>\def</code> parameters, custom layout nodes and dynamic ABI are not available.</p>
 </div>
 
 Mathwright is not a LaTeX parity project.
@@ -129,8 +129,8 @@ The binomial coefficient has the same mathematical meaning in TeX and Typst math
 
 | Frontend | Input | Frontend binding | Core result |
 |---|---|---|---|
-| TeX | `\binom{a}{b}` | `common-math` built-in binding | `binom` → fenced fraction with `bar = false` |
-| Typst math | `binom(a, b)` | `common-math` built-in binding | The same `Fraction` node and geometry |
+| TeX | `\binom{a}{b}` | `common-math` built-in binding | `binom` lowers to `Fenced(Fraction)` with `Presentation.bar = false` |
+| Typst math | `binom(a, b)` | `common-math` built-in binding | The same `Fenced(Fraction)` composition and geometry |
 
 Both inputs produce byte-identical postcard Scenes and identical MathML Core output in tests.
 Their source spans and errors remain format-specific: TeX reports a `parse` error at the end of a missing argument, while Typst math reports `typst_missing_operand` with the span of the function call.
@@ -148,8 +148,9 @@ Common math notation should work without setup, while advanced or risky extensio
 |---|---|---|
 | `TexExtensions::DEFAULT` | Enables built-in `amsmath` and `mathtools` bindings | Normal TeX parsing in the engine, CLI and hosts |
 | `TexExtensions::STRICT` | Keeps only the base TeX subset | Editors that want a minimal grammar or custom policy |
+| `TexExtensions::ALL` | Enables every built-in binding including opt-in declarations | Profiles that want the full built-in surface |
 | `common-math` built-in adapter | Shares the `binom` lowering between TeX and Typst math | Cross-frontend semantic equivalence |
-| TeX preamble | Bounded `\newcommand`, `\renewcommand`, `\def` and `\DeclareMathOperator` | Reusable document notation passed separately from the formula |
+| TeX preamble | Bounded `\newcommand`, `\renewcommand`, `\def` and `\DeclareMathOperator` through engine or request options | Reusable document notation passed separately from the formula |
 | LaTeX packages | Not loaded by the engine | Host preprocessing or a dedicated document tool |
 
 ```rust
@@ -170,7 +171,7 @@ Mathwright is a formula engine, not a TeX document compiler.
 The extension layer deliberately stops at mathematical capabilities.
 
 - **Not an arbitrary macro engine:** the preamble supports bounded `\newcommand`, `\def` and `\DeclareMathOperator`, while conditionals, catcodes, optional defaults, delimited `\def` parameters and recursive TeX programming are rejected.
-- **Not a package loader:** `.sty` files, external extension formats, file I/O and network access never run inside the core; the host reads an optional preamble file and passes its text to the engine.
+- **Not a package loader:** `.sty` files, external extension formats, file I/O and network access never run inside the core. The host reads an optional preamble file and passes its text to the engine.
 - **Not a document system:** Numbering, `\label`, `\ref`, floats, page layout and TikZ belong to the host or a dedicated typesetting tool.
 - **Not a TeX-only design:** Core extensions use Math IR, layout and semantic metadata rather than TeX command shapes.
 
@@ -188,7 +189,7 @@ It also keeps the output honest: a command is either supported with a verified s
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Now</span>
     <h3>TeX preamble macros</h3>
-    <p><code>Engine::compile_preamble</code> and <code>set_preamble</code> install a bounded TeX preamble, while explicit preamble methods leave the engine unchanged. Layout cache keys include the preamble fingerprint, every host exposes an engine-scoped <code>setPreamble</code>, and the CLI loads preamble files through <code>--preamble</code>.</p>
+    <p><code>Engine::compile_preamble</code> and <code>set_preamble</code> install an engine-scoped bounded TeX preamble, while request options pass a request-scoped preamble without changing engine state or clearing the shared cache. Layout cache keys include the preamble fingerprint, every host exposes both engine-scoped and request-scoped preambles, and the CLI and MCP accept a preamble per command.</p>
   </article>
 </div>
 

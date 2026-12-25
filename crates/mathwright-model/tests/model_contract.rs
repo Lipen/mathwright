@@ -4,8 +4,8 @@
 use mathwright_ir::{MathVariant, SourceSpan};
 use mathwright_model::{
     BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,
-    FontMetricsReport, Geometry, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds, ModelSourceSpan,
-    VirtualModel,
+    FontMetricsReport, FontReportRole, Geometry, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
+    ModelSourceSpan, VirtualModel,
 };
 
 fn sample_model() -> VirtualModel {
@@ -18,7 +18,6 @@ fn sample_model() -> VirtualModel {
             descent: 0.5,
             height: 1.5,
         },
-        baseline: 0.0,
         blocks: vec![
             ModelBlock {
                 id: 0,
@@ -31,7 +30,6 @@ fn sample_model() -> VirtualModel {
                     height: 1.5,
                     ink_bounds: None,
                 },
-                baseline: 0.0,
                 children: vec![1],
                 source_span: Some(SourceSpan::new(0, 6).unwrap()),
             },
@@ -46,7 +44,6 @@ fn sample_model() -> VirtualModel {
                     height: 0.5,
                     ink_bounds: None,
                 },
-                baseline: 0.0,
                 children: Vec::new(),
                 source_span: None,
             },
@@ -72,6 +69,7 @@ fn virtual_model_roundtrips_and_validates() {
     assert_eq!(decoded, model);
     assert_eq!(decoded.root_block().unwrap().role, BlockRole::Fraction);
     assert_eq!(decoded.blocks[0].children, vec![1]);
+    assert!(!json.contains("\"baseline\""));
 }
 
 #[test]
@@ -101,13 +99,15 @@ fn font_metrics_report_validates_and_serializes() {
         default_text_font: None,
         fonts: vec![FontMetricsEntry {
             name: "lm-math".to_string(),
+            role: FontReportRole::Math,
+            has_math_table: true,
             fingerprint: "2a".to_string(),
             units_per_em: 1000.0,
             glyph_count: 100,
             code_point_count: 90,
-            variant_count: 5,
-            assembly_count: 2,
-            math_constants: [("AxisHeight".to_string(), 0.25)].into_iter().collect(),
+            variant_count: Some(5),
+            assembly_count: Some(2),
+            math_constants: Some([("AxisHeight".to_string(), 0.25)].into_iter().collect()),
             coverage: vec![CoverageEntry {
                 ch: 'a',
                 variant: MathVariant::Italic,

@@ -1,21 +1,38 @@
 //! Conversion from the internal TeX AST to canonical Math IR nodes.
 
 use mathwright_ir::{
-    AccentSpec, Alignment, DelimiterSize, DelimiterSpec, FencedMiddle, GridKind, IrColor, IrNode,
-    LimitsPlacement, MathRole, MathVariant, NodeId, NodeKind, PhantomMode as IrPhantomMode,
-    SmashMode as IrSmashMode,
+    AccentSpec, Alignment, DelimiterSpec, FencedMiddle, GridKind, IrColor, IrNode, LimitsPlacement,
+    MathRole, MathVariant, NodeId, NodeKind, PhantomMode as IrPhantomMode,
+    SmashMode as IrSmashMode, SourceSpan,
 };
 
 use crate::tex::ir::{
-    AccentKind, Align, AtomClass, DelimSize, DelimSpec, EnvKind, Expr, FracKind, LimitsMode,
-    MathStyle, PhantomMode, SmashMode,
+    AccentKind, Align, AtomClass, DelimSpec, EnvKind, Expr, FracKind, LimitsMode, MathStyle,
+    PhantomMode, SmashMode,
 };
 
 pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
+    expr_to_node_with_span(expr, next_id, None)
+}
+
+fn expr_to_node_with_span(
+    expr: &Expr,
+    next_id: &mut NodeId,
+    inherited_span: Option<SourceSpan>,
+) -> IrNode {
     if let Expr::Spanned { span, body } = expr {
-        let mut node = expr_to_node(body, next_id);
+        let mut node = expr_to_node_with_span(body, next_id, Some(*span));
         node.span = Some(*span);
         return node;
+    }
+    if let Expr::Frac {
+        num,
+        den,
+        kind,
+        align,
+    } = expr
+    {
+        return fraction_to_node(num, den, kind, *align, next_id, inherited_span);
     }
     let id = *next_id;
     *next_id += 1;
@@ -49,12 +66,7 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
                 .map(|atom| expr_to_node(atom, next_id))
                 .collect(),
         },
-        Expr::Frac {
-            num,
-            den,
-            kind,
-            align: _,
-        } => fraction_to_kind(num, den, kind, next_id),
+        Expr::Frac { .. } => unreachable!("fractions are handled before allocation"),
         Expr::Radical { degree, body } => NodeKind::Radical {
             radicand: Box::new(expr_to_node(body, next_id)),
             degree: degree
@@ -99,31 +111,28 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
             let middle = middle
                 .iter()
                 .map(|part| FencedMiddle {
-                    delimiter: delimiter_spec_to_ir(part.delim.clone()),
+                    delimiter: delimiter_spec_to_ir(&part.delim),
                     body: Box::new(expr_to_node(&part.body, next_id)),
                 })
                 .collect();
             NodeKind::Fenced {
-                left: delimiter_spec_to_ir(left.clone()),
+                left: delimiter_spec_to_ir(left),
                 body: Box::new(body),
-                right: delimiter_spec_to_ir(right.clone()),
+                right: delimiter_spec_to_ir(right),
                 middle,
             }
         }
         Expr::FixedDelim {
             glyph,
-            scale,
+            scale: _,
             class,
         } => NodeKind::Delimiter {
             glyph: *glyph,
-            scale: *scale,
             role: role_from_atom(*class),
-            horizontal: false,
         },
         Expr::Accent { base, kind } => NodeKind::Accent {
             base: Box::new(expr_to_node(base, next_id)),
             accent: accent_to_ir(kind),
-            scale: None,
         },
         Expr::Brace {
             body,
@@ -136,9 +145,8 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
                 .map(|node| Box::new(expr_to_node(node, next_id))),
             over: *over,
         },
-        Expr::Text { value, style } => NodeKind::Text {
+        Expr::Text { value, style: _ } => NodeKind::Text {
             text: value.clone(),
-            style: text_style_to_ir(*style),
         },
         Expr::FontStyle { body, style } => NodeKind::Style {
             body: Box::new(expr_to_node(body, next_id)),
@@ -163,9 +171,6 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
                 .map(|row| row.iter().map(|cell| expr_to_node(cell, next_id)).collect())
                 .collect(),
             augment: None,
-            row_gap: None,
-            column_gap: None,
-            reverse: false,
         },
         Expr::Overset { over, body, class } => NodeKind::Over {
             annotation: Box::new(expr_to_node(over, next_id)),
@@ -192,13 +197,6 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
         Expr::Cancel { body, kind } => NodeKind::Strike {
             body: Box::new(expr_to_node(body, next_id)),
             kind: *kind,
-            length_percent: None,
-            length_em: None,
-            inverted: false,
-            cross: false,
-            angle: None,
-            stroke_width: None,
-            stroke_color: None,
         },
         Expr::Phantom { body, mode } => NodeKind::Phantom {
             body: Box::new(expr_to_node(body, next_id)),
@@ -234,16 +232,24 @@ pub(crate) fn expr_to_node(expr: &Expr, next_id: &mut NodeId) -> IrNode {
         Expr::Spanned { .. } => unreachable!("spanned expressions are handled before allocation"),
     };
     let mut node = IrNode::new(id, kind);
-    if let Expr::Frac {
-        align: Some(align), ..
-    } = expr
-    {
-        node.presentation.align = Some(align_to_ir(*align));
+    match expr {
+        Expr::FixedDelim { scale, .. } => node.presentation.size = Some(*scale),
+        Expr::Text { style, .. } if *style != mathwright_ir::TextStyle::NORMAL => {
+            node.presentation.text_style = Some(text_style_to_ir(*style));
+        }
+        _ => {}
     }
     node
 }
 
-fn fraction_to_kind(num: &Expr, den: &Expr, kind: &FracKind, next_id: &mut NodeId) -> NodeKind {
+fn fraction_to_node(
+    num: &Expr,
+    den: &Expr,
+    kind: &FracKind,
+    align: Option<Align>,
+    next_id: &mut NodeId,
+    inherited_span: Option<SourceSpan>,
+) -> IrNode {
     let (bar, thickness, left, right, forced_display) = match kind {
         FracKind::Normal | FracKind::Above => (true, None, None, None, None),
         FracKind::Display => (true, None, None, None, Some(true)),
@@ -260,15 +266,43 @@ fn fraction_to_kind(num: &Expr, den: &Expr, kind: &FracKind, next_id: &mut NodeI
             forced_display,
         } => (*bar, *rule_thickness, *left, *right, *forced_display),
     };
-    NodeKind::Fraction {
-        numerator: Box::new(expr_to_node(num, next_id)),
-        denominator: Box::new(expr_to_node(den, next_id)),
-        bar,
-        thickness,
-        left,
-        right,
-        forced_display,
+    let outer_id = *next_id;
+    *next_id += 1;
+    let fraction_id = if left.is_some() || right.is_some() {
+        let id = *next_id;
+        *next_id += 1;
+        id
+    } else {
+        outer_id
+    };
+    let mut fraction = IrNode::new(
+        fraction_id,
+        NodeKind::Fraction {
+            numerator: Box::new(expr_to_node(num, next_id)),
+            denominator: Box::new(expr_to_node(den, next_id)),
+        },
+    );
+    fraction.presentation.bar = Some(bar);
+    fraction.presentation.thickness = thickness;
+    fraction.presentation.display = forced_display;
+    if let Some(align) = align {
+        fraction.presentation.align = Some(align_to_ir(align));
     }
+    if fraction_id != outer_id {
+        fraction.span = inherited_span;
+        let mut fenced = IrNode::new(
+            outer_id,
+            NodeKind::Fenced {
+                left: DelimiterSpec::new(left),
+                body: Box::new(fraction),
+                right: DelimiterSpec::new(right),
+                middle: Vec::new(),
+            },
+        );
+        fenced.span = inherited_span;
+        return fenced;
+    }
+    fraction
 }
 
 fn role_from_atom(class: AtomClass) -> MathRole {
@@ -307,14 +341,9 @@ fn color_to_ir(color: IrColor) -> IrColor {
     color
 }
 
-fn delimiter_spec_to_ir(spec: DelimSpec) -> DelimiterSpec {
-    DelimiterSpec {
-        glyph: spec.glyph,
-        size: match spec.size {
-            DelimSize::Auto => DelimiterSize::Auto,
-            DelimSize::Fixed(scale) => DelimiterSize::Fixed(scale),
-        },
-    }
+fn delimiter_spec_to_ir(spec: &DelimSpec) -> DelimiterSpec {
+    let _ = spec.size;
+    DelimiterSpec::new(spec.glyph)
 }
 
 fn accent_to_ir(kind: &AccentKind) -> AccentSpec {

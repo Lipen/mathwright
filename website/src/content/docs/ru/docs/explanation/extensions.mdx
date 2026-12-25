@@ -15,7 +15,7 @@ import ExtensionPlayground from "../../../../../components/docs/ExtensionPlaygro
 Это небольшой контракт, который разделяет смысл формулы, синтаксис её записи и способ упаковать эти знания для хоста.
 
 <div class="mw-ext-callout">
-  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены по умолчанию. TeX-frontend принимает отдельную ограниченную преамбулу с <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, последовательными параметрами <code>\def</code> и <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. Rust <code>Engine</code> предоставляет <code>compile_preamble</code>, <code>set_preamble</code> и явные методы с преамбулой, а каждый хост предоставляет engine-scoped <code>setPreamble</code>, и CLI загружает её через <code>--preamble</code>. Статические Rust-плагины могут добавлять кастомные frontend-ы и бэкенды отрисовки через <code>NamedFrontend</code> и <code>RenderBackend</code>. Произвольное TeX-программирование, optional-аргументы по умолчанию, delimited-параметры <code>\def</code>, пользовательские layout-узлы и dynamic ABI пока недоступны.</p>
+  <p><strong>Что уже работает.</strong> Встроенные адаптеры <code>amsmath</code> и <code>mathtools</code> включены в профиль <code>tex/1</code> по умолчанию. TeX-frontend принимает отдельную ограниченную преамбулу с <code>\newcommand</code>, <code>\renewcommand</code>, <code>\providecommand</code>, последовательными параметрами <code>\def</code> и <code>\DeclareMathOperator</code>/<code>\DeclareMathOperator*</code>. Rust <code>Engine</code> предоставляет <code>compile_preamble</code>, <code>set_preamble</code> и request-scoped опции преамбулы, каждый хост предоставляет engine-scoped <code>setPreamble</code> и преамбулу запроса, а CLI и MCP принимают преамбулу на каждую команду. Входные форматы используют идентификаторы <code>&lt;format&gt;/1</code>, профили TeX <code>default</code>, <code>strict</code> и <code>all</code> видны в <code>capabilities.inputs</code>, а каждый семантический узел сохраняет свой span исходника в source map. Статические Rust-плагины могут добавлять кастомные frontend-ы и бэкенды отрисовки через <code>NamedFrontend</code> и <code>RenderBackend</code>. Произвольное TeX-программирование, optional-аргументы по умолчанию, delimited-параметры <code>\def</code>, пользовательские layout-узлы и dynamic ABI пока недоступны.</p>
 </div>
 
 Mathwright не ставит целью parity с LaTeX.
@@ -129,8 +129,8 @@ Source spans остаются нативными для каждого frontend-
 
 | Frontend | Вход | Frontend binding | Core-результат |
 |---|---|---|---|
-| TeX | `\binom{a}{b}` | встроенный binding `common-math` | `binom` → fraction с фиксированными скобками и `bar = false` |
-| Typst math | `binom(a, b)` | встроенный binding `common-math` | Тот же `Fraction` и та же геометрия |
+| TeX | `\binom{a}{b}` | встроенный binding `common-math` | `binom` опускается в `Fenced(Fraction)` с `Presentation.bar = false` |
+| Typst math | `binom(a, b)` | встроенный binding `common-math` | Та же композиция `Fenced(Fraction)` и та же геометрия |
 
 Оба входа дают побайтово одинаковые postcard Scene и одинаковый MathML Core в тестах.
 Их source spans и ошибки остаются специфичными для формата: TeX сообщает `parse` в конце отсутствующего аргумента, а Typst math — `typst_missing_operand` со span-ом вызова функции.
@@ -148,8 +148,9 @@ Source spans остаются нативными для каждого frontend-
 |---|---|---|
 | `TexExtensions::DEFAULT` | Включает встроенные привязки `amsmath` и `mathtools` | Обычный разбор TeX в движке, CLI и хостах |
 | `TexExtensions::STRICT` | Оставляет только базовое TeX-подмножество | Редакторы с минимальной грамматикой или своей политикой |
+| `TexExtensions::ALL` | Включает все встроенные привязки, включая opt-in declarations | Профили с полной встроенной поверхностью |
 | Встроенный адаптер `common-math` | Разделяет lowering `binom` между TeX и Typst math | Кросс-форматная семантическая эквивалентность |
-| TeX-преамбула | Ограниченные `\newcommand`, `\renewcommand`, `\def` и `\DeclareMathOperator` | Переиспользуемая нотация документа, передаваемая отдельно от формулы |
+| TeX-преамбула | Ограниченные `\newcommand`, `\renewcommand`, `\def` и `\DeclareMathOperator` через движок или опции запроса | Переиспользуемая нотация документа, передаваемая отдельно от формулы |
 | LaTeX-пакеты | Не загружаются движком | Препроцессинг хоста или отдельный документный инструмент |
 
 ```rust
@@ -170,7 +171,7 @@ Mathwright — движок формул, а не компилятор TeX-до�
 Слой расширений сознательно останавливается на математических возможностях.
 
 - **Не произвольный macro engine:** преамбула поддерживает ограниченные `\newcommand`, `\def` и `\DeclareMathOperator`, но отклоняет условия, catcodes, optional defaults, delimited-параметры `\def` и рекурсивное TeX-программирование.
-- **Не загрузчик пакетов:** `.sty`-файлы, внешние форматы расширений, файловый ввод и сеть никогда не исполняются внутри ядра; хост читает необязательный файл преамбулы и передаёт его текст движку.
+- **Не загрузчик пакетов:** `.sty`-файлы, внешние форматы расширений, файловый ввод и сеть никогда не исполняются внутри ядра. Хост читает необязательный файл преамбулы и передаёт его текст движку.
 - **Не документная система:** Нумерация, `\label`, `\ref`, floats, вёрстка страниц и TikZ остаются хосту или отдельному типографскому инструменту.
 - **Не TeX-центричный дизайн:** Core extensions используют Math IR, вёрстку и семантические метаданные, а не форму TeX-команд.
 
@@ -188,7 +189,7 @@ Mathwright — движок формул, а не компилятор TeX-до�
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Сейчас</span>
     <h3>Макросы TeX-преамбулы</h3>
-    <p><code>Engine::compile_preamble</code> и <code>set_preamble</code> устанавливают ограниченную TeX-преамбулу, а явные методы с преамбулой не меняют состояние движка. Ключ кэша вёрстки включает fingerprint преамбулы, каждый хост предоставляет engine-scoped <code>setPreamble</code>, а CLI загружает файлы через <code>--preamble</code>.</p>
+    <p><code>Engine::compile_preamble</code> и <code>set_preamble</code> устанавливают engine-scoped ограниченную TeX-преамбулу, а опции запроса передают request-scoped преамбулу без изменения состояния движка и очистки общего кеша. Ключ кэша вёрстки включает fingerprint преамбулы, каждый хост предоставляет и engine-scoped, и request-scoped преамбулу, а CLI и MCP принимают преамбулу на каждую команду.</p>
   </article>
 </div>
 

@@ -61,10 +61,7 @@ pub fn map_input_error(
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or_default()
                 .to_string();
-            MathwrightError::Unsupported {
-                command,
-                offset: error.offset().unwrap_or(0),
-            }
+            MathwrightError::unsupported(command, error.offset().unwrap_or(0), text)
         }
         "resource_limit" => {
             let kind_name = error
@@ -90,14 +87,25 @@ pub fn map_input_error(
                     .unwrap_or(limit),
             }
         }
-        _ => MathwrightError::Frontend {
-            code: error.code,
-            message: error.message,
-            span: error.span,
-            path: error.path.map(String::into_boxed_str),
-            format: format.map(String::into_boxed_str),
-            details: error.details.map(Box::new),
-        },
+        _ => {
+            let location = error
+                .span
+                .and_then(|span| mathwright_ir::SourceIndex::new(text).location(span.start));
+            MathwrightError::Frontend {
+                code: error.code,
+                message: error.message.into(),
+                span: error.span,
+                path: error.path.map(String::into_boxed_str),
+                format: format.map(String::into_boxed_str),
+                details: error.details.map(Box::new),
+                line: location
+                    .and_then(|l| u32::try_from(l.line).ok())
+                    .unwrap_or(0),
+                column: location
+                    .and_then(|l| u32::try_from(l.column).ok())
+                    .unwrap_or(0),
+            }
+        }
     }
 }
 
@@ -376,15 +384,14 @@ fn lower_node<'a>(
         NodeKind::Fraction {
             numerator,
             denominator,
-            bar,
-            thickness,
-            left,
-            right,
-            forced_display,
         } => {
             let num = lower_node(numerator, limits, depth + 1, state)?;
             let den = lower_node(denominator, limits, depth + 1, state)?;
-            let kind = fraction_kind_from_ir(*bar, *thickness, *left, *right, *forced_display);
+            let kind = fraction_kind_from_ir(
+                node.presentation.bar.unwrap_or(true),
+                node.presentation.thickness,
+                node.presentation.display,
+            );
             Expr::Frac {
                 num: Box::new(num),
                 den: Box::new(den),
@@ -441,43 +448,40 @@ fn lower_node<'a>(
             body,
             right,
             middle,
-        } => Expr::Delim {
-            left: delimiter_spec_from_ir(*left),
-            body: Box::new(lower_node(body, limits, depth + 1, state)?),
-            right: delimiter_spec_from_ir(*right),
-            middle: middle
-                .iter()
-                .map(|part| {
-                    Ok(DelimMiddle {
-                        delim: delimiter_spec_from_ir(part.delimiter),
-                        body: Box::new(lower_node(&part.body, limits, depth + 1, state)?),
+        } => {
+            let delimiter_size = node
+                .presentation
+                .delimiter_size
+                .unwrap_or(DelimiterSize::Auto);
+            Expr::Delim {
+                left: delimiter_spec_from_ir(*left, delimiter_size),
+                body: Box::new(lower_node(body, limits, depth + 1, state)?),
+                right: delimiter_spec_from_ir(*right, delimiter_size),
+                middle: middle
+                    .iter()
+                    .map(|part| {
+                        Ok(DelimMiddle {
+                            delim: delimiter_spec_from_ir(part.delimiter, delimiter_size),
+                            body: Box::new(lower_node(&part.body, limits, depth + 1, state)?),
+                        })
                     })
-                })
-                .collect::<Result<Vec<_>, MathwrightError>>()?,
-        },
-        NodeKind::Delimiter {
-            glyph,
-            scale,
-            role,
-            horizontal,
-        } => Expr::FixedDelim {
+                    .collect::<Result<Vec<_>, MathwrightError>>()?,
+            }
+        }
+        NodeKind::Delimiter { glyph, role } => Expr::FixedDelim {
             glyph: *glyph,
-            scale: *scale,
+            scale: node.presentation.size.unwrap_or(1.0),
             class: atom_from_role(*role),
-            horizontal: *horizontal,
+            horizontal: node.presentation.horizontal.unwrap_or(false),
         },
         NodeKind::Middle { glyph } => Expr::Middle {
             glyph: *glyph,
             class: AtomClass::Inner,
         },
-        NodeKind::Accent {
-            base,
-            accent,
-            scale,
-        } => Expr::Accent {
+        NodeKind::Accent { base, accent } => Expr::Accent {
             base: Box::new(lower_node(base, limits, depth + 1, state)?),
             kind: accent_from_ir(accent),
-            scale: *scale,
+            scale: node.presentation.accent_scale,
         },
         NodeKind::Brace {
             body,
@@ -491,9 +495,9 @@ fn lower_node<'a>(
                 .transpose()?,
             over: *over,
         },
-        NodeKind::Text { text, style } => Expr::Text {
+        NodeKind::Text { text } => Expr::Text {
             value: text.clone(),
-            style: text_style_from_ir(*style),
+            style: text_style_from_ir(node.presentation.text_style.unwrap_or(IrTextStyle::NORMAL)),
         },
         NodeKind::Style { body, variant } => Expr::FontStyle {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
@@ -516,9 +520,6 @@ fn lower_node<'a>(
             columns,
             rows,
             augment,
-            row_gap,
-            column_gap,
-            reverse,
         } => {
             let lowered: Vec<Vec<Expr>> = rows
                 .iter()
@@ -528,10 +529,11 @@ fn lower_node<'a>(
                         .collect::<Result<Vec<_>, _>>()
                 })
                 .collect::<Result<Vec<_>, _>>()?;
+            let reverse = node.presentation.reverse.unwrap_or(false);
             let kind = match *kind {
                 GridKind::Cases { display } => EnvKind::Cases {
                     display,
-                    reversed: *reverse,
+                    reversed: reverse,
                 },
                 other => grid_kind_from_ir(other),
             };
@@ -540,8 +542,8 @@ fn lower_node<'a>(
                 cols: columns.iter().map(|align| align_from_ir(*align)).collect(),
                 rows: lowered,
                 augment: *augment,
-                row_gap: *row_gap,
-                column_gap: *column_gap,
+                row_gap: node.presentation.row_gap,
+                column_gap: node.presentation.column_gap,
             }
         }
         NodeKind::Over {
@@ -573,26 +575,16 @@ fn lower_node<'a>(
             padding: *padding,
             border: *border,
         },
-        NodeKind::Strike {
-            body,
-            kind,
-            length_percent,
-            length_em,
-            inverted,
-            cross,
-            angle,
-            stroke_width,
-            stroke_color,
-        } => Expr::Cancel {
+        NodeKind::Strike { body, kind } => Expr::Cancel {
             body: Box::new(lower_node(body, limits, depth + 1, state)?),
             kind: *kind,
-            length_percent: *length_percent,
-            length_em: *length_em,
-            inverted: *inverted,
-            cross: *cross,
-            angle: *angle,
-            stroke_width: *stroke_width,
-            stroke_color: stroke_color.map(color_from_ir),
+            length_percent: node.presentation.length_percent,
+            length_em: node.presentation.length_em,
+            inverted: node.presentation.inverted.unwrap_or(false),
+            cross: node.presentation.cross.unwrap_or(false),
+            angle: node.presentation.angle,
+            stroke_width: node.presentation.stroke_width,
+            stroke_color: node.presentation.stroke_color.map(color_from_ir),
         },
         NodeKind::Attach {
             base,
@@ -675,7 +667,9 @@ fn lower_node<'a>(
             body: Box::new(expr),
         };
     }
-    if let Some(size) = node.presentation.size {
+    if let Some(size) = node.presentation.size
+        && !matches!(node.kind, NodeKind::Delimiter { .. })
+    {
         expr = Expr::Scale {
             body: Box::new(expr),
             factor: size,
@@ -712,35 +706,22 @@ fn lower_symbol_text(text: &str, variant: MathVariant, role: MathRole) -> Expr {
 fn fraction_kind_from_ir(
     bar: bool,
     thickness: Option<f64>,
-    left: Option<char>,
-    right: Option<char>,
     forced_display: Option<bool>,
 ) -> FracKind {
-    if !bar {
-        if left == Some('(') && right == Some(')') {
-            return match forced_display {
-                Some(true) => FracKind::DisplayBinom,
-                Some(false) => FracKind::TextBinom,
-                None => FracKind::Binom,
-            };
+    if thickness.is_none() {
+        match (bar, forced_display) {
+            (true, None) => return FracKind::Normal,
+            (true, Some(true)) => return FracKind::Display,
+            (true, Some(false)) => return FracKind::Text,
+            (false, None) => return FracKind::Atop,
+            (false, Some(_)) => {}
         }
-        if left.is_none() && right.is_none() && thickness.is_none() {
-            return FracKind::Atop;
-        }
-    }
-    if thickness.is_none() && left.is_none() && right.is_none() {
-        return match forced_display {
-            Some(true) => FracKind::Display,
-            Some(false) => FracKind::Text,
-            None if bar => FracKind::Normal,
-            None => FracKind::Atop,
-        };
     }
     FracKind::Genfrac {
         bar,
         rule_thickness: thickness,
-        left,
-        right,
+        left: None,
+        right: None,
         forced_display,
     }
 }
@@ -788,10 +769,10 @@ fn color_from_ir(color: IrColor) -> Color {
         a: color.a,
     }
 }
-fn delimiter_spec_from_ir(spec: DelimiterSpec) -> DelimSpec {
+fn delimiter_spec_from_ir(spec: DelimiterSpec, size: DelimiterSize) -> DelimSpec {
     DelimSpec {
         glyph: spec.glyph,
-        size: match spec.size {
+        size: match size {
             DelimiterSize::Auto => DelimSize::Auto,
             DelimiterSize::Fixed(scale) => DelimSize::Fixed(scale),
             DelimiterSize::Relative(scale) => DelimSize::Relative(scale),

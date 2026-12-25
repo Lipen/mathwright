@@ -3,11 +3,10 @@ import CoreGraphics
 import Foundation
 
 public extension RgbaImage {
-    /// Creates a straight-alpha sRGB `CGImage` from the owned RGBA bytes.
+    /// Creates an sRGB `CGImage` from the owned RGBA bytes.
     ///
-    /// The helper uses CoreGraphics only and does not require UIKit. The resulting image keeps
-    /// straight alpha (`CGImageAlphaInfo.last`) and the explicit ``RgbaColorSpace/sRGB`` color
-    /// space from this `RgbaImage`.
+    /// The helper uses CoreGraphics only and does not require UIKit. Straight images use
+    /// `CGImageAlphaInfo.last` and premultiplied images use `CGImageAlphaInfo.premultipliedLast`.
     func makeCGImage() throws -> CGImage {
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else {
             throw MathwrightError(code: .render, message: "sRGB color space is unavailable")
@@ -15,7 +14,8 @@ public extension RgbaImage {
         guard let provider = CGDataProvider(data: rgba as CFData) else {
             throw MathwrightError(code: .render, message: "failed to create CGDataProvider")
         }
-        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue)
+        let alphaInfo: CGImageAlphaInfo = premultiplied ? .premultipliedLast : .last
+        let bitmapInfo = CGBitmapInfo(rawValue: alphaInfo.rawValue)
         guard let image = CGImage(
             width: width,
             height: height,

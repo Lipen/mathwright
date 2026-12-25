@@ -22,9 +22,12 @@ mathwright version --json
 mathwright capabilities --json
 ```
 
+`capabilities --json` reports the public schema versions, the `internal` Scene and layout versions, the input format profiles, the three limits profiles and the active limits.
+
 ## Parse and validate first
 
 `parse` returns canonical Math IR with source map and diagnostics. `validate` checks input without layout or rendering.
+Both default to `tex`, and `--format` selects `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or an explicit `auto`.
 
 ```sh
 mathwright parse '\frac{a+b}{c}' --json
@@ -33,7 +36,7 @@ mathwright parse '\frac{' --json
 ```
 
 A failed parse sets `ok: false` and keeps the process stdout as JSON.
-The diagnostic contains `code`, `stage`, `span` and `message`.
+The diagnostic contains `code`, `stage`, `severity`, `span` and `message`, plus typed fields such as `line`, `column` and `command` when relevant.
 OMML input uses one standalone `oMath` or `oMathPara` XML fragment with `--format omml`.
 
 ```sh
@@ -50,10 +53,14 @@ mathwright inspect '\frac{a+b}{c}' --json --section model,diagnostics --depth 2 
 mathwright measure '\frac{a+b}{c}' --json --size 24
 ```
 
+`measure` returns `measurements/1` with `baseline` equal to `ascent`, populated `ink_bounds` and a `layout_fingerprint`.
+The optional pixel payload reports explicit `units: "px"`.
+
 ## Render deterministic artifacts
 
 `render` can write several artifacts from one layout pass and report every hash.
 The envelope carries artifact kind, format, size, SHA-256 and engine version.
+Canvas commands use `draw-commands/1` with snake_case fields, including `stroke_width`, and `canvas-commands` artifacts stay in pixels.
 
 ```sh
 mkdir -p target/agent-demo
@@ -61,8 +68,9 @@ mathwright render '\frac{a+b}{c}' --display --size 32 --json --svg target/agent-
 mathwright hash '\frac{a+b}{c}' --display --size 32 --artifact svg --json
 ```
 
-Use `--pdf`, `--rgba` and `--commands` for vector PDF, raw straight RGBA bytes and Canvas draw commands.
+Use `--pdf`, `--rgba` and `--commands` for vector PDF, raw straight RGBA bytes and `draw-commands/1` JSON.
 The optional `--mathml` flag writes accessibility MathML Core.
+SVG uses `currentColor` unless `--color` supplies an explicit resolved color.
 
 ## Verify the result
 
@@ -75,16 +83,19 @@ mathwright verify --corpus --json
 
 A mismatch exits with code `1` and returns `ok: false` with diagnostics.
 
-## Tighten limits
+## Apply limits and preambles
 
-Pass a limit flag when an agent processes untrusted input.
-Flags only tighten the defaults from `capabilities`.
+Use `--profile untrusted` for input from models or external documents, then tighten individual limits as needed.
+A profile is applied first and individual flags cannot loosen it.
+Request-scoped TeX macros enter with `--preamble <FILE>` for `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
 
 ```sh
-mathwright parse 'x+y+z' --json --max-input-bytes 4
+mathwright parse 'x+y+z' --json --profile untrusted --max-input-bytes 4
 ```
 
-The rejected call returns `resource_limit` with `limit_name`, `limit` and `actual` in diagnostic details.
+The rejected call returns `resource_limit` with typed top-level fields `limit_name`, `limit` and `actual`.
+A failed preamble compile returns exit code 1 with `details.source = "preamble"` and a `details.path` for file preambles.
+For untrusted input, run `validate` with the chosen profile and preamble first, then render or lay out with the same policy.
 
 ## Connect an MCP client
 
@@ -111,6 +122,9 @@ Use this server configuration in an MCP client.
 
 The host exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
 Tool results contain the same envelope and diagnostics as the CLI.
+Formula tools default to `tex` and the `untrusted` limits profile.
+The `profile` argument selects `default`, `untrusted` or `editor`, and `limits` accepts a partial object merged over that profile for one call.
+`inspect` accepts `sections`, `depth`, `limit` and `offset`.
 File arguments resolve only inside `MATHWRIGHT_MCP_ROOT` or the current working directory.
 Formula tools accept `preamble` inline text or `preamble_file` inside the allowed root, and inline `preamble` wins when both are present.
 An invalid preamble returns an error envelope with `details.source = "preamble"` without stopping the MCP server, while the CLI loads the same bounded macros through `--preamble <FILE>` and reports compile errors with exit code 1.
@@ -125,4 +139,4 @@ just check-agent-examples
 
 CI runs the same check in the golden job.
 
-See the [agent surface reference](../../reference/agent-surface/) for every field and [errors and limits](../../reference/errors-and-limits/) for diagnostic codes.
+See the [agent surface reference](../../reference/agent-surface/) for every field and [errors and limits](../../reference/errors-and-limits/) for diagnostic codes and profile values.

@@ -79,7 +79,7 @@ fn omml_capabilities_and_format_aliases() {
     let caps = OmmlFrontend.capabilities();
     assert_eq!(caps.format, InputFormat::Omml);
     assert_eq!(caps.versions, [OMML_INPUT_VERSION]);
-    assert_eq!(OMML_INPUT_VERSION, "omml-subset/1");
+    assert_eq!(OMML_INPUT_VERSION, "omml/1");
     assert!(caps.supported.iter().any(|item| item.contains("m:oMath")));
     assert!(caps.supported.iter().any(|item| item.contains("m:nary")));
     assert!(
@@ -178,15 +178,13 @@ fn omml_fraction_radical_scripts_and_nary_constructs() {
     );
     let parsed = parse(&fraction);
     let NodeKind::Fraction {
-        bar,
         numerator,
         denominator,
-        ..
     } = &root_node(&parsed).kind
     else {
         panic!("expected fraction");
     };
-    assert!(!bar);
+    assert_eq!(root_node(&parsed).presentation.bar, Some(false));
     assert!(matches!(numerator.kind, NodeKind::Row { .. }));
     assert!(matches!(denominator.kind, NodeKind::Row { .. }));
 
@@ -383,7 +381,10 @@ fn omml_delimiters_matrices_and_equation_arrays() {
     };
     assert_eq!(left.glyph, Some('{'));
     assert_eq!(right.glyph, None);
-    assert_eq!(left.size, mathwright_ir::DelimiterSize::Fixed(1.0));
+    assert_eq!(
+        root_node(&parsed).presentation.delimiter_size,
+        Some(mathwright_ir::DelimiterSize::Fixed(1.0))
+    );
     assert!(matches!(body.kind, NodeKind::Row { .. }));
 
     let eq_array = format!(

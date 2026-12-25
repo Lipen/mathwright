@@ -58,7 +58,7 @@ fn typst_registry_and_capabilities_are_exposed() {
     assert!(InputFormat::all().contains(&InputFormat::TypstMath));
     let caps = TypstMathFrontend.capabilities();
     assert_eq!(caps.format, InputFormat::TypstMath);
-    assert_eq!(caps.versions, &["typst-math-subset/3"]);
+    assert_eq!(caps.versions, &["typst-math/1"]);
     assert!(!caps.supported.is_empty());
     assert!(!caps.unsupported.is_empty());
     assert!(caps.loss_codes.is_empty());
@@ -72,13 +72,11 @@ fn typst_parses_fractions_groups_attachments_and_primes() {
     let NodeKind::Fraction {
         numerator,
         denominator,
-        bar,
-        ..
     } = &children[0].kind
     else {
         panic!("expected fraction");
     };
-    assert!(*bar);
+    assert_eq!(children[0].presentation.bar, Some(true));
     assert!(matches!(&numerator.kind, NodeKind::Row { children } if children.len() == 3));
     assert!(matches!(
         &single_row_child(denominator).kind,
@@ -167,15 +165,16 @@ fn typst_parses_functions_and_options() {
 
     let parsed = parse("binom(n, k)");
     let children = root_children(&parsed.document.expression);
-    let NodeKind::Fraction {
-        bar, left, right, ..
+    let NodeKind::Fenced {
+        left, right, body, ..
     } = &children[0].kind
     else {
-        panic!("expected fraction");
+        panic!("expected fenced binom");
     };
-    assert!(!*bar);
-    assert_eq!(*left, Some('('));
-    assert_eq!(*right, Some(')'));
+    assert_eq!(left.glyph, Some('('));
+    assert_eq!(right.glyph, Some(')'));
+    assert!(matches!(&body.kind, NodeKind::Fraction { .. }));
+    assert_eq!(body.presentation.bar, Some(false));
 
     let parsed = parse("mat(1, 2; 3, 4)");
     let children = root_children(&parsed.document.expression);
@@ -267,7 +266,13 @@ fn typst_parses_functions_and_options() {
     };
     assert_eq!(left.glyph, Some('('));
     assert_eq!(right.glyph, Some(')'));
-    assert!(matches!(left.size, DelimiterSize::Auto));
+    assert_eq!(
+        children[0]
+            .presentation
+            .delimiter_size
+            .unwrap_or(DelimiterSize::Auto),
+        DelimiterSize::Auto
+    );
 
     let parsed = parse("lr(|a+b|)");
     let children = root_children(&parsed.document.expression);
@@ -615,8 +620,8 @@ fn typst_parses_extended_accents_shells_and_attach() {
         assert!(
             matches!(
                 &children[0].kind,
-                NodeKind::Accent { accent, scale: None, .. } if *accent == expected
-            ),
+                NodeKind::Accent { accent, .. } if *accent == expected
+            ) && children[0].presentation.accent_scale.is_none(),
             "input {input}"
         );
     }
@@ -627,10 +632,10 @@ fn typst_parses_extended_accents_shells_and_attach() {
         &children[0].kind,
         NodeKind::Accent {
             accent: AccentSpec::Above('\u{0302}'),
-            scale: None,
             ..
         }
     ));
+    assert!(children[0].presentation.accent_scale.is_none());
 
     let parsed = parse("accent(x, arrow)");
     let children = root_children(&parsed.document.expression);
@@ -648,10 +653,15 @@ fn typst_parses_extended_accents_shells_and_attach() {
         &children[0].kind,
         NodeKind::Accent {
             accent: AccentSpec::Above('\u{0303}'),
-            scale: Some(scale),
             ..
-        } if (scale - 1.5).abs() < 1e-12
+        }
     ));
+    assert!(
+        children[0]
+            .presentation
+            .accent_scale
+            .is_some_and(|scale| (scale - 1.5).abs() < 1e-12)
+    );
 
     assert_eq!(
         parse_err("accent(x, hat, dotless: #true)").code,
@@ -700,47 +710,38 @@ fn typst_parses_extended_accents_shells_and_attach() {
 fn typst_parses_cancel_stretch_mid_and_helpers() {
     let parsed = parse("cancel(x, length: #200%, inverted: #true, cross: #true, angle: #45deg)");
     let children = root_children(&parsed.document.expression);
-    let NodeKind::Strike {
-        length_percent,
-        length_em,
-        inverted,
-        cross,
-        angle,
-        stroke_width,
-        stroke_color,
-        ..
-    } = &children[0].kind
-    else {
-        panic!("expected strike");
-    };
-    assert_eq!(*length_percent, Some(200.0));
-    assert_eq!(*length_em, Some(0.0));
-    assert!(*inverted);
-    assert!(*cross);
-    assert_eq!(*angle, Some(45.0));
-    assert!(stroke_width.is_none());
-    assert!(stroke_color.is_none());
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Strike {
+            kind: mathwright_ir::StrikeKind::Single,
+            ..
+        }
+    ));
+    let hints = &children[0].presentation;
+    assert_eq!(hints.length_percent, Some(200.0));
+    assert_eq!(hints.length_em, Some(0.0));
+    assert_eq!(hints.inverted, Some(true));
+    assert_eq!(hints.cross, Some(true));
+    assert_eq!(hints.angle, Some(45.0));
+    assert!(hints.stroke_width.is_none());
+    assert!(hints.stroke_color.is_none());
 
     let parsed = parse("cancel(x, stroke: #0.1em)");
     let children = root_children(&parsed.document.expression);
-    assert!(matches!(
-        &children[0].kind,
-        NodeKind::Strike {
-            stroke_width: Some(width),
-            stroke_color: None,
-            ..
-        } if (*width - 0.1).abs() < 1e-12
-    ));
+    assert!(
+        children[0]
+            .presentation
+            .stroke_width
+            .is_some_and(|width| (width - 0.1).abs() < 1e-12)
+    );
+    assert!(children[0].presentation.stroke_color.is_none());
 
     let parsed = parse("cancel(x, stroke: #red)");
     let children = root_children(&parsed.document.expression);
-    assert!(matches!(
-        &children[0].kind,
-        NodeKind::Strike {
-            stroke_color: Some(color),
-            ..
-        } if *color == mathwright_ir::IrColor::rgb(255, 0, 0)
-    ));
+    assert_eq!(
+        children[0].presentation.stroke_color,
+        Some(mathwright_ir::IrColor::rgb(255, 0, 0))
+    );
 
     assert_eq!(
         parse_err("cancel(x, length: #-10%)").code,
@@ -757,29 +758,25 @@ fn typst_parses_cancel_stretch_mid_and_helpers() {
 
     let parsed = parse("stretch(arrow.r, size: #150%)");
     let children = root_children(&parsed.document.expression);
-    let NodeKind::Delimiter {
-        glyph,
-        scale,
-        horizontal,
-        ..
-    } = &children[0].kind
-    else {
+    let NodeKind::Delimiter { glyph, .. } = &children[0].kind else {
         panic!("expected stretch delimiter");
     };
     assert_eq!(*glyph, '→');
-    assert!((*scale - 1.5).abs() < 1e-12);
-    assert!(*horizontal);
+    assert!(
+        children[0]
+            .presentation
+            .size
+            .is_some_and(|scale| (scale - 1.5).abs() < 1e-12)
+    );
+    assert_eq!(children[0].presentation.horizontal, Some(true));
 
     let parsed = parse("stretch(\"(\", size: #200%)");
     let children = root_children(&parsed.document.expression);
     assert!(matches!(
         &children[0].kind,
-        NodeKind::Delimiter {
-            glyph: '(',
-            horizontal: false,
-            ..
-        }
+        NodeKind::Delimiter { glyph: '(', .. }
     ));
+    assert_eq!(children[0].presentation.horizontal, Some(false));
 
     assert_eq!(parse_err("stretch(a+b)").code, "typst_unsupported");
 
@@ -859,8 +856,12 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
     let NodeKind::Fenced { left, right, .. } = &children[0].kind else {
         panic!("expected fenced");
     };
-    assert_eq!(left.size, DelimiterSize::Relative(1.5));
-    assert_eq!(right.size, DelimiterSize::Relative(1.5));
+    assert_eq!(left.glyph, Some('('));
+    assert_eq!(right.glyph, Some(')'));
+    assert_eq!(
+        children[0].presentation.delimiter_size,
+        Some(DelimiterSize::Relative(1.5))
+    );
 
     let parsed = parse(
         "mat(align: #right, augment: #1, gap: #1em, row-gap: #0.5em, column-gap: #0.75em, 1, 2; 3, 4)",
@@ -868,9 +869,6 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
     let children = root_children(&parsed.document.expression);
     let NodeKind::Grid {
         augment,
-        row_gap,
-        column_gap,
-        reverse,
         rows,
         columns,
         ..
@@ -879,9 +877,9 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
         panic!("expected grid");
     };
     assert_eq!(*augment, Some(1));
-    assert_eq!(*row_gap, Some(0.5));
-    assert_eq!(*column_gap, Some(0.75));
-    assert!(!*reverse);
+    assert_eq!(children[0].presentation.row_gap, Some(0.5));
+    assert_eq!(children[0].presentation.column_gap, Some(0.75));
+    assert_eq!(children[0].presentation.reverse, None);
     assert_eq!(*columns, vec![Alignment::Right; 2]);
     assert_eq!(rows.len(), 2);
 
@@ -891,12 +889,22 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
         &children[0].kind,
         NodeKind::Grid {
             kind: GridKind::Cases { .. },
-            row_gap: Some(row_gap),
-            column_gap: Some(column_gap),
-            reverse: true,
             ..
-        } if (*row_gap - 0.5).abs() < 1e-12 && (*column_gap - 0.5).abs() < 1e-12
+        }
     ));
+    assert!(
+        children[0]
+            .presentation
+            .row_gap
+            .is_some_and(|gap| (gap - 0.5).abs() < 1e-12)
+    );
+    assert!(
+        children[0]
+            .presentation
+            .column_gap
+            .is_some_and(|gap| (gap - 0.5).abs() < 1e-12)
+    );
+    assert_eq!(children[0].presentation.reverse, Some(true));
 
     let parsed = parse("cases(delim: \"[\", a, b)");
     let children = root_children(&parsed.document.expression);
@@ -908,10 +916,10 @@ fn typst_parses_styles_colors_sizes_frac_and_grid_options() {
                 right: None,
             },
             columns,
-            reverse: false,
             ..
         } if *columns == vec![Alignment::Left]
     ));
+    assert_eq!(children[0].presentation.reverse, None);
 
     assert_eq!(
         parse_err("mat(reverse: #true, 1, 2)").code,
@@ -1009,13 +1017,10 @@ fn typst_extended_source_spans_limits_and_ast_json_roundtrip() {
 fn typst_color_contexts_text_spans_and_combining_accents() {
     let colored = parse("cancel(a, stroke: #123456) + #text(fill: #654321, b)");
     let children = root_children(&colored.document.expression);
-    assert!(matches!(
-        &children[0].kind,
-        NodeKind::Strike {
-            stroke_color: Some(color),
-            ..
-        } if *color == mathwright_ir::IrColor::rgb(0x12, 0x34, 0x56)
-    ));
+    assert_eq!(
+        children[0].presentation.stroke_color,
+        Some(mathwright_ir::IrColor::rgb(0x12, 0x34, 0x56))
+    );
     assert!(matches!(
         &children[2].kind,
         NodeKind::Color { color, .. }
@@ -1082,17 +1087,13 @@ fn typst_version_one_inputs_keep_previous_semantics() {
     }
     let cancel = parse("cancel(x)");
     let children = root_children(&cancel.document.expression);
-    assert!(matches!(
-        &children[0].kind,
-        NodeKind::Strike {
-            length_percent: None,
-            length_em: None,
-            inverted: false,
-            cross: false,
-            angle: None,
-            stroke_width: None,
-            stroke_color: None,
-            ..
-        }
-    ));
+    assert!(matches!(&children[0].kind, NodeKind::Strike { .. }));
+    let hints = &children[0].presentation;
+    assert!(hints.length_percent.is_none());
+    assert!(hints.length_em.is_none());
+    assert!(hints.inverted.is_none());
+    assert!(hints.cross.is_none());
+    assert!(hints.angle.is_none());
+    assert!(hints.stroke_width.is_none());
+    assert!(hints.stroke_color.is_none());
 }

@@ -152,7 +152,7 @@ Custom input formats and render backends can be linked as compile-time Rust plug
 
 ```toml
 [dependencies]
-mathwright = { version = "0.5", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.6", features = ["svg", "pdf", "raster"] }
 ```
 
 ```rust
@@ -220,8 +220,11 @@ Line breaking, paragraph layout, equation numbering and document classes stay wi
 
 - SVG and PDF outputs are path-only by default, with no embedded fonts or tagged PDF structure; opt-in `--pdf-text` adds a Type3 text layer with ToUnicode and ActualText for PDF extraction.
 - MathML Core is serialized from Math IR for accessibility and semantic search.
+- Text font fallback chains shape `\text{}` per cluster while math glyphs remain strict.
+- Editor trace, hit-testing and selection rectangles expose scene geometry in `em` for rich-text hosts.
+- Draw commands support `px` and `em` units plus resolved and theme-aware paint for scalable, recolourable UI rendering.
 - Unsupported syntax returns a stable error code and byte offset.
-- Resource limits are explicit on every host.
+- Resource limits are explicit on every host with `default`, `untrusted` and `editor` profiles plus request-scoped overrides.
 - Arbitrary TeX programming, package loading, TikZ and code execution are out of scope; bounded preamble macros are supported separately from formulas.
 
 [Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/)

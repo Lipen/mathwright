@@ -157,9 +157,18 @@ engine.setDefaultMathFont(id);
 
 Конструктор принимает явный объект параметров, потому что необязательные аргументы N-API вызывают проблемы совместимости с ROM. `registerFont` выбирает шрифт по умолчанию, если математический шрифт ещё не зарегистрирован.
 
-`engine.setPreamble(text)` компилирует и атомарно заменяет активную TeX-преамбулу одного движка.
-Пустая строка очищает её, некорректная преамбула сохраняет прежнее состояние, а встроенный NUL становится обычной ошибкой разбора.
+`engine.setPreamble(text)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу одного движка.
+Пустая строка очищает её, некорректная преамбула сохраняет предыдущее состояние, а встроенный NUL становится обычной ошибкой разбора.
 Преамбула влияет только на TeX-вход.
+Опции запроса принимают request-scoped `preamble` без изменения состояния движка и очистки общего кеша.
+Удобные опции по умолчанию используют `format: tex`, а `auto` нужно передавать явно.
+
+`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` и `engine.limitsProfiles()` выставляют контракт лимитов из 16 полей и профили `default`, `untrusted` и `editor`.
+Каждое поле лимитов буквально, включая ноль.
+`engine.fonts()` возвращает отчёт `fonts/1`, а `engine.addTextFontFallback(id)`, `engine.setTextFontFallbacks(ids)` и `engine.clearTextFontFallbacks()` управляют цепочкой текстового fallback для `\text{}`.
+Непокрытый текстовый кластер даёт предупреждение `text_missing_glyph` с `.notdef`, а отсутствующий математический глиф остаётся фатальной ошибкой `MissingGlyph`.
+`engine.trace(tex, opts)`, `engine.hitTest(tex, x, y, opts)` и `engine.selectionRects(tex, start, end, opts)` выставляют `trace/1` и помощники выделения редактора.
+Предупреждения возвращаются рядом с результатами вёрстки и отрисовки, а draw commands используют `draw-commands/1` с `units`, `paint` и `stroke_width`.
 
 ## Показать формулы как PixelMap
 
@@ -221,7 +230,9 @@ const result = await engine.renderRgbaAsync(tex, { display: true }, vp2px(24));
 ```
 
 Работа выполняется в рабочем потоке через `Task` из ohos-rs.
-Если набор шрифтов движка меняется во время выполнения задачи, задача завершается ошибкой `MathwrightError` со `status` 12, `kind` `cancelled` и `code` `cancelled`.
+Если набор шрифтов движка меняется до старта поставленной в очередь задачи, задача отклоняется хостовой ошибкой `MathwrightError`, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` и `hostLocal = true`.
+Такая отмена находится вне общей модели `ErrorKind` и `mw_status`.
+OHOS объявляет deviation `platform = "ohos"`, `capability = "async-cancel"` в capabilities, а общий статус 12 остаётся `io`.
 
 ## Удобный PNG data URI
 
@@ -233,8 +244,9 @@ const uri = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
 
 ## Ошибки
 
-Нативные ошибки это JS `Error` с именем `MathwrightError` и свойствами `status`, `kind`, `code`, `stage`, `message` и необязательными `offset`, `span`, `format`, `path` и `details`.
-Используйте вспомогательную функцию из точки входа HAR для чтения структурированных полей и нормализации устаревших сообщений `MW:`.
+Нативные ошибки это JS `Error` с именем `MathwrightError` и свойствами `status`, `kind`, `code`, `stage`, `message`, локальными UTF-16 `offset` и `span`, `byte_span`, типизированными полями лимита и глифа и необязательными `format`, `path` и `details`.
+Хостовая ошибка отмены добавляет `hostLocal = true` вне общих видов ошибок.
+Используйте `parseMathwrightError` из точки входа HAR для чтения структурированных полей и нормализации устаревших сообщений `MW:`.
 
 ```ts
 import { parseMathwrightError } from 'mathwright-ohos';

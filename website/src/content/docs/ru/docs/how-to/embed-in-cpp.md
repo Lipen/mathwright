@@ -3,13 +3,14 @@ title: "Как встроить Mathwright в C++?"
 description: "Используйте header-only C++-обёртку с RAII-типами и исключениями и подключайте её через CMake или Meson."
 ---
 
-Заголовочный файл `cpp/include/mathwright.hpp` является RAII-обёрткой над [C ABI](../embed-via-c-abi/).
+Заголовочный файл `cpp/include/mathwright.hpp` является RAII-обёрткой над [C ABI 0.6.0](../embed-via-c-abi/).
 Готовые архивы уже содержат заголовки, shared-библиотеку, CMake package, `mathwright.pc` и встроенные шрифты.
 Либо соберите `mathwright-ffi` из исходников по инструкции из [руководства по C ABI](../embed-via-c-abi/).
 
 ## C++ API
 
-Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` со `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()` и необязательным байтовым `offset()` из структурированного снимка C ABI.
+Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` со `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()`, необязательным байтовым `offset()` и типизированными полями лимита и глифа из структурированного снимка C ABI.
+Обёртка инициализирует каждую опционную структуру C через её `mw_*_init`, поэтому вызывающим не нужно нулевое заполнение структуры без `struct_size`.
 
 ```cpp
 #include <mathwright.hpp>
@@ -23,7 +24,7 @@ int main() {
     mathwright::Engine engine;
     engine.set_default_math_font(engine.register_font("lm-math", font));
 
-    mathwright::LayoutOptions display;
+    mathwright::RequestOptions display;
     display.display = true;
     mathwright::Scene scene = engine.layout("\\frac{a+b}{c}", display);
     return scene.render_svg({}).empty() ? 1 : 0;
@@ -31,10 +32,14 @@ int main() {
 ```
 
 `Engine::layout` возвращает `Scene`, который можно переиспользовать для нескольких отрисовок, а `Engine::render_svg`, `Engine::render_rgba` и `Engine::to_commands` дают однострочные обёртки над вёрсткой.
-`Engine::limits()` возвращает типизированный снимок `mathwright::Limits`, а `Engine::set_limits` принимает ту же структуру.
-`Engine::set_preamble(std::string_view)` компилирует и атомарно заменяет активную TeX-преамбулу, а пустой view очищает её.
+`RequestOptions` несёт `format`, `display`, `preamble` и лимиты на вызов, а `InspectOptions` несёт `sections`, `depth`, `limit` и `offset`.
+`Scene::warnings_json()` возвращает предупреждения вёрстки, `Scene::trace_json()` возвращает `trace/1`, а `Scene::to_commands(options)` возвращает `draw-commands/1`.
+`Engine::limits()` возвращает типизированный снимок `mathwright::Limits`, `Engine::set_limits` принимает ту же структуру, а `set_limits_profile` или `limits_for_profile` выбирают `default`, `untrusted` или `editor`.
+`Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` и `fonts_json` управляют текстовым fallback и отчётом о шрифтах.
+`Engine::set_preamble(std::string_view)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустой view очищает её.
+`mathwright::version()` и `mathwright::abi_version()` выставляют версии пакета и ABI для проверки совместимости с 0.6.0.
 
-Smoke-тест в `cpp/tests/main.cpp` проверяет вёрстку, SVG, RGBA, сериализацию, лимиты и обработку ошибок.
+Smoke-тест в `cpp/tests/main.cpp` проверяет версию и capabilities, вёрстку, работу преамбулы, SVG, RGBA, draw commands, trace, профили лимитов, сериализацию и обработку ошибок.
 
 ## Добавьте библиотеку в CMake-проект
 
@@ -55,8 +60,8 @@ target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 Настройте потребитель против готового архива:
 
 ```sh
-tar -xzf mathwright-0.5.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.5.0-linux-x64"
+tar -xzf mathwright-0.6.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.6.0-linux-x64"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$PREFIX"
 cmake --build build

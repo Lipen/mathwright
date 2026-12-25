@@ -15,6 +15,10 @@ fn property(value: &JsValue, key: &str) -> JsValue {
     Reflect::get(value, &JsValue::from_str(key)).unwrap()
 }
 
+fn opts(json: &str) -> JsValue {
+    js_sys::JSON::parse(json).unwrap()
+}
+
 #[wasm_bindgen_test]
 fn layout_svg_commands_and_rgba_smoke() {
     let mut engine = MathwrightEngine::new(None).unwrap();
@@ -26,24 +30,49 @@ fn layout_svg_commands_and_rgba_smoke() {
     let ascent = property(&info, "ascent").as_f64().unwrap();
     assert!(width > 1.0, "width = {width}");
     assert!(ascent > 0.5, "ascent = {ascent}");
+    assert!(js_sys::Array::is_array(&property(&info, "warnings")));
 
-    let svg = engine.render_svg(r"\frac{a+b}{c}", None, 24.0).unwrap();
+    let svg_result = engine
+        .render_svg(r"\frac{a+b}{c}", None, Some(24.0))
+        .unwrap();
+    let svg = property(&svg_result, "svg").as_string().unwrap();
     assert!(svg.contains("<svg"));
     assert!(svg.contains("<path"));
     assert!(svg.contains("<rect"));
+    assert!(svg.contains("currentColor"));
+    assert!(js_sys::Array::is_array(&property(&svg_result, "warnings")));
 
     let commands = engine
-        .scene_to_commands(r"\frac{a+b}{c}", None, 24.0)
+        .scene_to_commands(r"\frac{a+b}{c}", None, Some(24.0))
         .unwrap();
+    assert_eq!(
+        property(&commands, "schema_version").as_string().unwrap(),
+        "draw-commands/1"
+    );
+    assert_eq!(property(&commands, "units").as_string().unwrap(), "px");
+    assert_eq!(
+        property(&commands, "paint").as_string().unwrap(),
+        "resolved"
+    );
     let items = property(&commands, "items");
     assert!(js_sys::Array::from(&items).length() >= 3);
 
-    let rgba = engine.render_rgba(r"\frac{a+b}{c}", None, 24.0).unwrap();
+    let rgba = engine
+        .render_rgba(r"\frac{a+b}{c}", None, Some(24.0))
+        .unwrap();
     let width = property(&rgba, "width").as_f64().unwrap();
     let height = property(&rgba, "height").as_f64().unwrap();
+    assert_eq!(property(&rgba, "row_stride").as_f64().unwrap(), width * 4.0);
+    assert_eq!(
+        property(&rgba, "pixel_format").as_string().unwrap(),
+        "rgba8"
+    );
+    assert_eq!(property(&rgba, "color_space").as_string().unwrap(), "srgb");
+    assert_eq!(property(&rgba, "premultiplied").as_bool(), Some(false));
     let data = property(&rgba, "data");
     let length = property(&data, "byteLength").as_f64().unwrap();
     assert_eq!(length, width * height * 4.0);
+    assert!(js_sys::Array::is_array(&property(&rgba, "warnings")));
 }
 
 #[wasm_bindgen_test]
@@ -53,7 +82,9 @@ fn preamble_set_replace_and_clear_smoke() {
     engine.set_default_math_font(id).unwrap();
 
     engine.set_preamble(r"\newcommand{\R}{\mathbb{R}}").unwrap();
-    let valid = engine.validate(r"\R", Some("tex".to_string())).unwrap();
+    let valid = engine
+        .validate(r"\R", Some("tex".to_string()), None)
+        .unwrap();
     assert!(property(&valid, "valid").as_bool().unwrap());
 
     let error = engine
@@ -63,11 +94,15 @@ fn preamble_set_replace_and_clear_smoke() {
         property(&error, "name").as_string().unwrap(),
         "MathwrightError"
     );
-    let valid = engine.validate(r"\R", Some("tex".to_string())).unwrap();
+    let valid = engine
+        .validate(r"\R", Some("tex".to_string()), None)
+        .unwrap();
     assert!(property(&valid, "valid").as_bool().unwrap());
 
     engine.set_preamble("").unwrap();
-    let invalid = engine.validate(r"\R", Some("tex".to_string())).unwrap();
+    let invalid = engine
+        .validate(r"\R", Some("tex".to_string()), None)
+        .unwrap();
     assert!(!property(&invalid, "valid").as_bool().unwrap());
 }
 
@@ -86,6 +121,36 @@ fn errors_throw_mathwright_error_properties() {
     assert_eq!(property(&error, "kind").as_string().unwrap(), "unsupported");
     assert_eq!(property(&error, "stage").as_string().unwrap(), "input");
     assert_eq!(property(&error, "offset").as_f64().unwrap(), 0.0);
+    assert_eq!(property(&error, "line").as_f64().unwrap(), 1.0);
+    assert_eq!(property(&error, "column").as_f64().unwrap(), 1.0);
+    let byte_span = property(&error, "byte_span");
+    assert_eq!(property(&byte_span, "start").as_f64().unwrap(), 0.0);
+    assert_eq!(
+        property(&error, "command").as_string().unwrap(),
+        "unknowncommand"
+    );
+}
+
+#[wasm_bindgen_test]
+fn utf16_error_offsets_keep_byte_span() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+    let error = engine
+        .layout(r"\text{é}\unknowncommand{x}", None)
+        .unwrap_err();
+    // "é" is two UTF-8 bytes but one UTF-16 code unit.
+    assert_eq!(property(&error, "offset").as_f64().unwrap(), 8.0);
+    let span = property(&error, "span");
+    assert_eq!(property(&span, "start").as_f64().unwrap(), 8.0);
+    let byte_span = property(&error, "byte_span");
+    assert_eq!(property(&byte_span, "start").as_f64().unwrap(), 9.0);
+    assert_eq!(property(&error, "line").as_f64().unwrap(), 1.0);
+    assert_eq!(property(&error, "column").as_f64().unwrap(), 9.0);
+    assert_eq!(
+        property(&error, "command").as_string().unwrap(),
+        "unknowncommand"
+    );
 }
 
 #[wasm_bindgen_test]
@@ -109,9 +174,21 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     assert_eq!(js_sys::Array::from(&inputs).length(), 6);
     let outputs = property(&capabilities, "outputs");
     assert!(js_sys::Array::from(&outputs).length() >= 4);
+    let operations = property(&capabilities, "operations");
+    let operations_text: Vec<String> = js_sys::Array::from(&operations)
+        .iter()
+        .filter_map(|value| value.as_string())
+        .collect();
+    for operation in ["trace", "fonts", "textFontFallbacks", "sceneToCommands"] {
+        assert!(operations_text.iter().any(|item| item == operation));
+    }
 
     let parsed = engine.parse("x^2", Some("tex".to_string()), None).unwrap();
     assert_eq!(property(&parsed, "format").as_string().unwrap(), "tex");
+    assert_eq!(
+        property(&parsed, "schema_version").as_string().unwrap(),
+        "parsed-input/1"
+    );
 
     let inspected = engine
         .inspect(r"\frac{a+b}{c}", Some("tex".to_string()), None)
@@ -120,17 +197,276 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     let blocks = property(&model, "blocks");
     assert!(js_sys::Array::from(&blocks).length() > 0);
 
+    let filtered = engine
+        .inspect(
+            r"\frac{a+b}{c}",
+            None,
+            Some(opts(
+                r#"{"inspect":{"sections":["model"],"limit":1,"offset":0}}"#,
+            )),
+        )
+        .unwrap();
+    assert!(property(&filtered, "model").is_object());
+    assert!(property(&filtered, "document").is_undefined());
+    let pagination = property(&filtered, "pagination");
+    assert_eq!(property(&pagination, "limit").as_f64().unwrap(), 1.0);
+
     let measured = engine
         .measure("x^2", Some("tex".to_string()), None)
         .unwrap();
     assert!(property(&measured, "width").as_f64().unwrap() > 0.0);
+    assert_eq!(
+        property(&measured, "schema_version").as_string().unwrap(),
+        "measurements/1"
+    );
 
-    let valid = engine.validate("x+1", Some("tex".to_string())).unwrap();
+    let valid = engine
+        .validate("x+1", Some("tex".to_string()), None)
+        .unwrap();
     assert!(property(&valid, "valid").as_bool().unwrap());
-    let invalid = engine.validate(r"\frac{", Some("tex".to_string())).unwrap();
+    let invalid = engine
+        .validate(r"\frac{", Some("tex".to_string()), None)
+        .unwrap();
     assert!(!property(&invalid, "valid").as_bool().unwrap());
     let diagnostics = property(&invalid, "diagnostics");
     assert_eq!(js_sys::Array::from(&diagnostics).length(), 1);
+}
+
+#[wasm_bindgen_test]
+fn defaults_to_tex_and_auto_is_explicit() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let parsed = engine.parse("x^2", None, None).unwrap();
+    assert_eq!(property(&parsed, "format").as_string().unwrap(), "tex");
+    assert!(engine.parse("\\frac{", None, None).is_err());
+    let auto_typst = engine
+        .parse("root(3, x)", Some("auto".to_string()), None)
+        .unwrap();
+    assert_eq!(
+        property(&auto_typst, "format").as_string().unwrap(),
+        "typst-math"
+    );
+    let typst = engine
+        .parse("root(3, x)", Some("typst-math".to_string()), None)
+        .unwrap();
+    assert_eq!(
+        property(&typst, "format").as_string().unwrap(),
+        "typst-math"
+    );
+    let auto = engine
+        .parse(
+            r#"<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>"#,
+            Some("auto".to_string()),
+            None,
+        )
+        .unwrap();
+    assert_eq!(property(&auto, "format").as_string().unwrap(), "mathml");
+}
+
+#[wasm_bindgen_test]
+fn limits_profiles_request_override_and_reset() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let defaults = engine.default_limits().unwrap();
+    assert_eq!(
+        property(&defaults, "maxInputBytes").as_f64().unwrap(),
+        4096.0
+    );
+    let profiles = engine.limits_profiles().unwrap();
+    let profiles = js_sys::Array::from(&profiles);
+    assert_eq!(profiles.length(), 3);
+    assert_eq!(
+        property(&profiles.get(1), "name").as_string().unwrap(),
+        "untrusted"
+    );
+
+    engine.set_limits(opts(r#"{"maxCacheEntries":7}"#)).unwrap();
+    let active = engine.limits().unwrap();
+    assert_eq!(property(&active, "maxCacheEntries").as_f64().unwrap(), 7.0);
+    assert_eq!(property(&active, "maxInputBytes").as_f64().unwrap(), 4096.0);
+
+    let request_error = engine
+        .layout("x+1", Some(opts(r#"{"limits":{"maxInputBytes":1}}"#)))
+        .unwrap_err();
+    assert_eq!(property(&request_error, "status").as_f64().unwrap(), 6.0);
+    assert_eq!(
+        property(&request_error, "limitName").as_string().unwrap(),
+        "input_bytes"
+    );
+    assert_eq!(property(&request_error, "limit").as_f64().unwrap(), 1.0);
+    assert_eq!(
+        property(&engine.limits().unwrap(), "maxInputBytes")
+            .as_f64()
+            .unwrap(),
+        4096.0
+    );
+
+    engine.reset_limits();
+    assert_eq!(
+        property(&engine.limits().unwrap(), "maxCacheEntries")
+            .as_f64()
+            .unwrap(),
+        256.0
+    );
+    // Zero is a literal limit.
+    let zero_error = engine
+        .layout("x", Some(opts(r#"{"limits":{"maxOutputBytes":0}}"#)))
+        .unwrap_err();
+    assert_eq!(
+        property(&zero_error, "limitName").as_string().unwrap(),
+        "output_bytes"
+    );
+}
+
+#[wasm_bindgen_test]
+fn request_preamble_does_not_mutate_engine_preamble() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let layout = engine
+        .layout(r"\Q", Some(opts(r#"{"preamble":"\\newcommand{\\Q}{x}"}"#)))
+        .unwrap();
+    assert!(property(&layout, "width").as_f64().unwrap() > 0.0);
+    let without = engine.validate(r"\Q", None, None).unwrap();
+    assert!(!property(&without, "valid").as_bool().unwrap());
+}
+
+#[wasm_bindgen_test]
+fn font_fallback_and_fonts_report() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let math_id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(math_id).unwrap();
+    let text_id = engine.register_text_font("lm-text", LM_MATH).unwrap();
+    let alt_text_id = engine.register_text_font("lm-alt", LM_MATH).unwrap();
+    engine.set_default_text_font(text_id).unwrap();
+
+    let math_role_error = engine.set_default_text_font(math_id).unwrap_err();
+    assert_eq!(
+        property(&math_role_error, "kind").as_string().unwrap(),
+        "invalid_argument"
+    );
+
+    engine.add_text_font_fallback(alt_text_id).unwrap();
+    let report = engine.fonts().unwrap();
+    assert_eq!(
+        property(&report, "schema_version").as_string().unwrap(),
+        "fonts/1"
+    );
+    let fallback = property(&report, "text_font_fallbacks");
+    assert_eq!(js_sys::Array::from(&fallback).length(), 1);
+    assert_eq!(
+        property(&report, "default_text_font_id").as_f64().unwrap(),
+        f64::from(text_id)
+    );
+
+    engine
+        .set_text_font_fallbacks(opts(&format!("[{alt_text_id}]")))
+        .unwrap();
+    engine.clear_text_font_fallbacks();
+    let cleared = property(&engine.fonts().unwrap(), "text_font_fallbacks");
+    assert_eq!(js_sys::Array::from(&cleared).length(), 0);
+}
+
+#[wasm_bindgen_test]
+fn render_options_draw_commands_and_raster_metadata() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let resolved = engine
+        .render_svg(
+            r"\cancel{x}",
+            Some(opts(
+                r##"{"color":"#ff0000","colorMode":"resolved","background":"#ffffff","precisionDigits":2,"includeTitleTex":false,"roleImgAria":false}"##,
+            )),
+            Some(24.0),
+        )
+        .unwrap();
+    let svg = property(&resolved, "svg").as_string().unwrap();
+    assert!(svg.contains("#ff0000"));
+    assert!(svg.contains("#ffffff"));
+    assert!(!svg.contains("<title>"));
+    assert!(!svg.contains("role=\"img\""));
+
+    let theme = engine
+        .scene_to_commands(
+            r"\cancel{x}",
+            Some(opts(
+                r#"{"units":"em","paint":"theme","precisionDigits":4}"#,
+            )),
+            None,
+        )
+        .unwrap();
+    assert_eq!(property(&theme, "units").as_string().unwrap(), "em");
+    assert_eq!(property(&theme, "paint").as_string().unwrap(), "theme");
+    assert!(property(&theme, "px_per_em").is_undefined());
+    let items = js_sys::Array::from(&property(&theme, "items"));
+    let first = items.get(0);
+    let fill = property(&first, "fill").as_string().unwrap_or_default();
+    let stroke = property(&first, "stroke").as_string().unwrap_or_default();
+    assert!(fill == "currentColor" || stroke == "currentColor");
+
+    let rgba_error = engine
+        .render_rgba(
+            "x^2",
+            Some(opts(r#"{"colorMode":"currentColor"}"#)),
+            Some(24.0),
+        )
+        .unwrap_err();
+    assert_eq!(property(&rgba_error, "status").as_f64().unwrap(), 1.0);
+    assert_eq!(
+        property(&rgba_error, "code").as_string().unwrap(),
+        "invalid_argument"
+    );
+
+    let mathml = engine.render_mathml("x^2", None).unwrap();
+    assert!(
+        property(&mathml, "mathml")
+            .as_string()
+            .unwrap()
+            .contains("<math")
+    );
+    assert!(js_sys::Array::is_array(&property(&mathml, "warnings")));
+}
+
+#[wasm_bindgen_test]
+fn trace_hit_test_and_selection_rects() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let trace = engine.trace(r"\frac{a+b}{c}", None).unwrap();
+    assert_eq!(
+        property(&trace, "schema_version").as_string().unwrap(),
+        "trace/1"
+    );
+    assert_eq!(property(&trace, "units").as_string().unwrap(), "em");
+    assert!(js_sys::Array::from(&property(&trace, "blocks")).length() > 0);
+    let items = js_sys::Array::from(&property(&trace, "items"));
+    assert!(items.length() > 0);
+
+    let without_items = engine
+        .trace(r"\frac{a+b}{c}", Some(opts(r#"{"includeItems":false}"#)))
+        .unwrap();
+    assert_eq!(
+        js_sys::Array::from(&property(&without_items, "items")).length(),
+        0
+    );
+
+    let hit = engine.hit_test(r"\frac{a+b}{c}", 0.5, 0.2, None).unwrap();
+    assert!(property(&hit, "hit").as_bool().is_some());
+    assert!(property(&hit, "block_id").as_f64().is_some());
+    assert_eq!(property(&hit, "fallback").as_bool(), Some(false));
+
+    let rects = engine
+        .selection_rects(r"\frac{a+b}{c}", 6, 7, None)
+        .unwrap();
+    assert!(js_sys::Array::is_array(&rects));
 }
 
 #[wasm_bindgen_test]
@@ -139,25 +475,26 @@ fn render_methods_accept_format_option() {
     let id = engine.register_font("lm-math", LM_MATH).unwrap();
     engine.set_default_math_font(id).unwrap();
 
-    let mathml_opts = js_sys::JSON::parse(r#"{"display":true,"format":"mathml"}"#).unwrap();
+    let mathml_opts = opts(r#"{"display":true,"format":"mathml"}"#);
     let svg = engine
         .render_svg(
             "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
             Some(mathml_opts),
-            24.0,
+            Some(24.0),
         )
         .unwrap();
+    let svg = property(&svg, "svg").as_string().unwrap();
     assert!(svg.contains("<svg") && svg.contains("<path"));
 
-    let unicode_opts = js_sys::JSON::parse(r#"{"display":false,"format":"unicodemath"}"#).unwrap();
+    let unicode_opts = opts(r#"{"display":false,"format":"unicodemath"}"#);
     let info = engine.layout("{a+b}/c", Some(unicode_opts)).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
 
-    let typst_opts = js_sys::JSON::parse(r#"{"display":false,"format":"typst-math"}"#).unwrap();
+    let typst_opts = opts(r#"{"display":false,"format":"typst-math"}"#);
     let info = engine.layout("root(3, x)", Some(typst_opts)).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
 
-    let omml_opts = js_sys::JSON::parse(r#"{"display":false,"format":"omml"}"#).unwrap();
+    let omml_opts = opts(r#"{"display":false,"format":"omml"}"#);
     let omml = r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>"#;
     let info = engine.layout(omml, Some(omml_opts)).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);

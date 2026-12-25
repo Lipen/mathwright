@@ -3,8 +3,7 @@ import CMathwrightFFI
 /// Active resource limits mirrored from `mw_limits_t`.
 ///
 /// Every field is a literal limit, including zero. A zero field rejects matching work instead of
-/// selecting a default. This differs from `EngineOptions.maxCacheEntries`, where zero keeps the
-/// engine default.
+/// selecting a default.
 public struct Limits: Equatable, Sendable {
     /// Maximum input source length in bytes.
     public var maxInputBytes: UInt64
@@ -96,7 +95,7 @@ public struct Limits: Equatable, Sendable {
     }
 
     func write(to raw: inout mw_limits_t) {
-        raw.struct_size = MemoryLayout<mw_limits_t>.size
+        mw_limits_init(&raw)
         raw.max_input_bytes = maxInputBytes
         raw.max_scene_items = maxSceneItems
         raw.max_recursion_depth = maxRecursionDepth

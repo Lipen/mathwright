@@ -186,6 +186,14 @@ impl Face {
         self.font.tables().math().ok()
     }
 
+    pub(crate) fn has_math_table(&self) -> bool {
+        self.font.tables().math().is_ok()
+    }
+
+    pub(crate) fn code_point_count(&self) -> usize {
+        self.font.charmap().unicodes().count()
+    }
+
     fn map_unicode(&self, cp: u32) -> Option<u32> {
         self.font
             .charmap()

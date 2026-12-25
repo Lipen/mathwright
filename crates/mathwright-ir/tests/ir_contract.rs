@@ -8,7 +8,7 @@ use mathwright_ir::{
 };
 
 fn sample_document() -> MathIrDocument {
-    let expression = IrNode::new(
+    let mut expression = IrNode::new(
         0,
         NodeKind::Fraction {
             numerator: Box::new(IrNode::new(
@@ -42,13 +42,11 @@ fn sample_document() -> MathIrDocument {
                     ],
                 },
             )),
-            bar: true,
-            thickness: Some(0.06),
-            left: None,
-            right: None,
-            forced_display: Some(true),
         },
     );
+    expression.presentation.bar = Some(true);
+    expression.presentation.thickness = Some(0.06);
+    expression.presentation.display = Some(true);
     let mut document = MathIrDocument::new(expression)
         .with_input_format("tex")
         .with_display(true)
@@ -105,10 +103,14 @@ fn document_rejects_invalid_spans_and_numeric_values() {
     let mut document = sample_document();
     document.expression.kind = NodeKind::Delimiter {
         glyph: '(',
-        scale: -1.0,
         role: MathRole::Fence,
-        horizontal: false,
     };
+    document.expression.presentation.size = Some(-1.0);
+    assert!(document.validate().is_err());
+    document.expression.presentation.size = Some(1.0);
+    document.expression.presentation.horizontal = Some(true);
+    document.validate().unwrap();
+    document.expression.presentation.size = Some(9.0);
     assert!(document.validate().is_err());
 
     let mut document = sample_document();
@@ -140,7 +142,6 @@ fn node_helpers_expose_role_and_limits() {
         NodeKind::Accent {
             base: Box::new(IrNode::new(2, NodeKind::Space { em: 0.25 })),
             accent: AccentSpec::Dots { count: 3 },
-            scale: None,
         },
     );
     assert_eq!(accent.role(), MathRole::Ordinary);
@@ -188,7 +189,7 @@ fn legacy_ir_json_without_new_fields_uses_defaults() {
         }
     ));
     let fenced: IrNode = serde_json::from_str(
-        r#"{"id":0,"kind":{"type":"fenced","left":{"glyph":"(","size":"auto"},"body":{"id":1,"kind":{"type":"space","em":1.0}},"right":{"glyph":")","size":"auto"}}}"#,
+        r#"{"id":0,"kind":{"type":"fenced","left":{"glyph":"("},"body":{"id":1,"kind":{"type":"space","em":1.0}},"right":{"glyph":")"}}}"#,
     )
     .unwrap();
     assert!(matches!(
@@ -217,22 +218,16 @@ fn validates_fenced_sizes_strike_conflicts_and_grid_augment() {
     let mut fenced = MathIrDocument::new(IrNode::new(
         0,
         NodeKind::Fenced {
-            left: mathwright_ir::DelimiterSpec {
-                glyph: Some('('),
-                size: mathwright_ir::DelimiterSize::Fixed(0.0),
-            },
+            left: mathwright_ir::DelimiterSpec::new(Some('(')),
             body: Box::new(IrNode::new(1, NodeKind::Space { em: 1.0 })),
-            right: mathwright_ir::DelimiterSpec {
-                glyph: Some(')'),
-                size: mathwright_ir::DelimiterSize::Auto,
-            },
+            right: mathwright_ir::DelimiterSpec::new(Some(')')),
             middle: Vec::new(),
         },
     ));
+    fenced.expression.presentation.delimiter_size = Some(mathwright_ir::DelimiterSize::Fixed(0.0));
     assert!(fenced.validate().is_err());
-    if let NodeKind::Fenced { left, .. } = &mut fenced.expression.kind {
-        left.size = mathwright_ir::DelimiterSize::Relative(1.5);
-    }
+    fenced.expression.presentation.delimiter_size =
+        Some(mathwright_ir::DelimiterSize::Relative(1.5));
     fenced.validate().unwrap();
 
     let mut strike = MathIrDocument::new(IrNode::new(
@@ -240,19 +235,11 @@ fn validates_fenced_sizes_strike_conflicts_and_grid_augment() {
         NodeKind::Strike {
             body: Box::new(IrNode::new(1, NodeKind::Space { em: 1.0 })),
             kind: mathwright_ir::StrikeKind::Cross,
-            length_percent: None,
-            length_em: None,
-            inverted: false,
-            cross: true,
-            angle: None,
-            stroke_width: None,
-            stroke_color: None,
         },
     ));
+    strike.expression.presentation.cross = Some(true);
     assert!(strike.validate().is_err());
-    if let NodeKind::Strike { cross, .. } = &mut strike.expression.kind {
-        *cross = false;
-    }
+    strike.expression.presentation.cross = None;
     strike.validate().unwrap();
 
     let mut grid = MathIrDocument::new(IrNode::new(
@@ -268,24 +255,39 @@ fn validates_fenced_sizes_strike_conflicts_and_grid_augment() {
                 IrNode::new(2, NodeKind::Space { em: 1.0 }),
             ]],
             augment: Some(3),
-            row_gap: None,
-            column_gap: None,
-            reverse: false,
         },
     ));
     assert!(grid.validate().is_err());
-    if let NodeKind::Grid {
-        augment, reverse, ..
-    } = &mut grid.expression.kind
-    {
+    if let NodeKind::Grid { augment, .. } = &mut grid.expression.kind {
         *augment = Some(2);
-        *reverse = true;
     }
+    grid.expression.presentation.reverse = Some(true);
     assert!(grid.validate().is_err());
-    if let NodeKind::Grid { reverse, .. } = &mut grid.expression.kind {
-        *reverse = false;
-    }
+    grid.expression.presentation.reverse = None;
+    grid.expression.presentation.row_gap = Some(65.0);
+    assert!(grid.validate().is_err());
+    grid.expression.presentation.row_gap = None;
     grid.validate().unwrap();
+}
+
+#[test]
+fn source_map_must_cover_every_spanned_node() {
+    let mut node = IrNode::new(0, NodeKind::Space { em: 1.0 });
+    node.span = Some(SourceSpan::new(0, 1).unwrap());
+    let mut document = MathIrDocument::new(node);
+    let error = document.validate().unwrap_err();
+    assert!(error.message().contains("missing an entry for node 0"));
+
+    document.source_map.push(SourceMapEntry {
+        node_id: 0,
+        span: SourceSpan::new(0, 1).unwrap(),
+        input_format: Some("tex".to_string()),
+    });
+    document.validate().unwrap();
+
+    document.source_map[0].span = SourceSpan::new(0, 2).unwrap();
+    let error = document.validate().unwrap_err();
+    assert!(error.message().contains("does not match node span"));
 }
 
 #[test]
@@ -343,4 +345,17 @@ fn schema_exposes_versioned_envelope() {
             .as_array()
             .is_some_and(|values| values.len() >= 2)
     );
+    let presentation = &schema["$defs"]["presentation"]["properties"];
+    for field in [
+        "thickness",
+        "delimiter_size",
+        "text_style",
+        "row_gap",
+        "column_gap",
+        "reverse",
+        "stroke_width",
+        "stroke_color",
+    ] {
+        assert!(presentation.get(field).is_some(), "missing {field}");
+    }
 }

@@ -1,4 +1,4 @@
-//! Layout engine: turns the [`Expr`] IR into a Scene v3 display list in `em`.
+//! Layout engine: turns the [`Expr`] IR into an internal Scene v1 display list in `em`.
 //!
 //! Metrics come from the runtime [`MathFontProvider`] and all coordinates are in `em` with the y axis pointing up.
 //! Boxes keep explicit ink bounds, script reach and italic correction metadata.
@@ -30,7 +30,7 @@ use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
 
 /// Version of the visual layout rules, bumped on any layout output change.
-pub const LAYOUT_VERSION: u32 = 7;
+pub use mathwright_contract::LAYOUT_VERSION;
 
 /// Output of a layout pass.
 #[derive(Clone, Debug, PartialEq)]
@@ -43,6 +43,7 @@ pub struct LayoutOutput {
     pub warnings: Vec<Diagnostic>,
     /// Structured diagnostics collected during layout.
     pub diagnostics: Vec<Diagnostic>,
+    pub(crate) placements: Vec<BlockPlacement>,
 }
 
 /// Raw scene output used before the virtual model is assembled.
@@ -52,6 +53,24 @@ pub(crate) struct RawLayoutOutput {
     pub warnings: Vec<Diagnostic>,
     pub scene_bindings: Vec<ModelSceneBinding>,
     pub scene_group_bindings: Vec<ModelSceneGroupBinding>,
+    pub placements: Vec<BlockPlacement>,
+}
+
+/// Scene-space placement of one model block relative to the layout root.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct BlockPlacement {
+    /// Owning model block identifier.
+    pub block_id: BlockId,
+    /// Left edge in scene `em` from the root left edge.
+    pub x: f64,
+    /// Block baseline in scene `em` with the root baseline at `y = 0`.
+    pub baseline: f64,
+    /// Box advance width in `em`.
+    pub width: f64,
+    /// Box ascent above the block baseline in `em`.
+    pub ascent: f64,
+    /// Box descent below the block baseline in `em`.
+    pub descent: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,6 +95,7 @@ pub(crate) struct Box {
     pub items: Vec<SceneItem>,
     pub text_runs: Vec<TextRun>,
     pub item_bindings: Vec<Option<ItemBinding>>,
+    pub placements: Vec<BlockPlacement>,
 }
 
 impl Box {
@@ -94,6 +114,7 @@ impl Box {
             items: Vec::new(),
             text_runs: Vec::new(),
             item_bindings: Vec::new(),
+            placements: Vec::new(),
         }
     }
 
@@ -112,6 +133,7 @@ impl Box {
             items,
             text_runs: Vec::new(),
             item_bindings: Vec::new(),
+            placements: Vec::new(),
         }
     }
 }
@@ -135,6 +157,7 @@ pub(crate) fn append_box(
     items: &mut Vec<SceneItem>,
     text_runs: &mut Vec<TextRun>,
     item_bindings: &mut Vec<Option<ItemBinding>>,
+    placements: &mut Vec<BlockPlacement>,
     boxed: &Box,
     dx: f64,
     dy: f64,
@@ -146,6 +169,11 @@ pub(crate) fn append_box(
         text: run.text.clone(),
     }));
     item_bindings.extend(boxed.item_bindings.iter().copied());
+    placements.extend(boxed.placements.iter().map(|placement| BlockPlacement {
+        x: placement.x + dx,
+        baseline: placement.baseline + dy,
+        ..*placement
+    }));
 }
 
 pub(crate) fn push_owned_item(
@@ -165,6 +193,15 @@ pub(crate) fn push_owned_item(
 pub(crate) fn shift_box(boxed: &Box, dx: f64, dy: f64) -> Box {
     let mut copy = boxed.clone();
     copy.items = shifted(boxed, dx, dy);
+    copy.placements = boxed
+        .placements
+        .iter()
+        .map(|placement| BlockPlacement {
+            x: placement.x + dx,
+            baseline: placement.baseline + dy,
+            ..*placement
+        })
+        .collect();
     copy
 }
 
@@ -232,7 +269,6 @@ pub(crate) struct Layout<'a> {
     pub provider: &'a MathFont,
     pub limits: &'a Limits,
     pub math_font: FontId,
-    pub text_font: FontId,
     pub warnings: Vec<Diagnostic>,
     pub has_lap: bool,
 }
@@ -278,7 +314,16 @@ impl<'a> Layout<'a> {
             Expr::BlockTag { block_id, body } => {
                 let mut next = *ctx;
                 next.block_id = Some(*block_id);
-                self.build(body, &next)
+                let mut boxed = self.build(body, &next)?;
+                boxed.placements.push(BlockPlacement {
+                    block_id: *block_id,
+                    x: 0.0,
+                    baseline: 0.0,
+                    width: boxed.width,
+                    ascent: boxed.ascent,
+                    descent: boxed.descent,
+                });
+                Ok(boxed)
             }
             Expr::Symbol { ch, style, .. } => self.build_symbol(*ch, *style, ctx),
             Expr::Row { atoms } => self.build_row(atoms, ctx),
@@ -513,6 +558,7 @@ impl<'a> Layout<'a> {
                 block_id,
                 origin: BindingOrigin::Direct,
             })],
+            placements: Vec::new(),
         }
     }
 
@@ -521,7 +567,7 @@ impl<'a> Layout<'a> {
             return Ok(Box::empty());
         }
         let mut built: Vec<(Box, usize)> = Vec::with_capacity(atoms.len());
-        let mut middle_indices: Vec<(usize, char)> = Vec::new();
+        let mut middle_indices: Vec<(usize, char, BuildCtx, Vec<BlockId>)> = Vec::new();
         for atom in atoms {
             let class = if atom.is_space() {
                 SPACE_CLASS
@@ -529,8 +575,18 @@ impl<'a> Layout<'a> {
                 class_index(atom.class())
             };
             if let Expr::Middle { glyph, .. } = atom.untag() {
+                let mut block_ids = Vec::new();
+                let mut inner = atom;
+                while let Expr::BlockTag { block_id, body } = inner {
+                    block_ids.push(*block_id);
+                    inner = body;
+                }
+                let mut middle_ctx = *ctx;
+                if let Some(block_id) = block_ids.last() {
+                    middle_ctx.block_id = Some(*block_id);
+                }
                 built.push((Box::empty(), class));
-                middle_indices.push((built.len() - 1, *glyph));
+                middle_indices.push((built.len() - 1, *glyph, middle_ctx, block_ids));
                 continue;
             }
             let boxed = self.build(atom, ctx)?;
@@ -540,7 +596,7 @@ impl<'a> Layout<'a> {
             let mut ascent = 0.0_f64;
             let mut descent = 0.0_f64;
             for (index, (boxed, _)) in built.iter().enumerate() {
-                if middle_indices.iter().any(|(middle, _)| *middle == index) {
+                if middle_indices.iter().any(|(middle, ..)| *middle == index) {
                     continue;
                 }
                 ascent = ascent.max(boxed.ascent);
@@ -549,8 +605,19 @@ impl<'a> Layout<'a> {
             let pad = 0.08 * ctx.scale;
             let height = (ascent + descent + 2.0 * pad).max(ctx.scale * 1.08);
             let center = (ascent - descent) / 2.0;
-            for &(index, glyph) in &middle_indices {
-                built[index].0 = self.build_middle(glyph, height, center, ctx)?;
+            for (index, glyph, middle_ctx, block_ids) in &middle_indices {
+                let mut middle = self.build_middle(*glyph, height, center, middle_ctx)?;
+                for block_id in block_ids {
+                    middle.placements.push(BlockPlacement {
+                        block_id: *block_id,
+                        x: 0.0,
+                        baseline: 0.0,
+                        width: middle.width,
+                        ascent: middle.ascent,
+                        descent: middle.descent,
+                    });
+                }
+                built[*index].0 = middle;
             }
         }
         Ok(math_row_box(&built, ctx.scale))
@@ -647,7 +714,25 @@ impl<'a> Layout<'a> {
         if value.is_empty() {
             return Box::empty();
         }
-        let shaped: Vec<ShapedGlyph> = self.fonts.shape_text(value, style);
+        let shaped_result = self.fonts.shape_text_with_fallback(value, style);
+        for warning in &shaped_result.warnings {
+            let mut diagnostic = Diagnostic::warning(
+                "text_missing_glyph",
+                mathwright_ir::DiagnosticStage::Layout,
+                format!(
+                    "missing glyph in \\text{{}}, using .notdef: {}",
+                    warning.cluster
+                ),
+            );
+            diagnostic.glyph_code_point = warning.code_point;
+            diagnostic.context = Some("\\text{}".to_string());
+            diagnostic.details = Some(serde_json::json!({
+                "cluster": warning.cluster,
+                "tried_font_ids": warning.tried_font_ids,
+            }));
+            self.warnings.push(diagnostic);
+        }
+        let shaped: Vec<ShapedGlyph> = shaped_result.glyphs;
         if shaped.is_empty() {
             return Box::empty();
         }
@@ -664,10 +749,7 @@ impl<'a> Layout<'a> {
         for glyph in &shaped {
             let x = (x_font + glyph.x_offset) * scale;
             let y = glyph.y_offset * scale;
-            let metrics = self.fonts.metrics(self.text_font, glyph.glyph);
-            if glyph.glyph == 0 {
-                self.warn("missing glyph in \\text{}, using .notdef");
-            }
+            let metrics = self.fonts.metrics(glyph.font, glyph.glyph);
             if let Some(metrics) = metrics {
                 if let Some(ink) = metrics.ink {
                     let left = x + ink.left * scale;
@@ -687,7 +769,7 @@ impl<'a> Layout<'a> {
                 ink_complete = false;
             }
             items.push(SceneItem::Glyph(GlyphItem {
-                font: self.text_font,
+                font: glyph.font,
                 glyph: glyph.glyph,
                 x,
                 y,
@@ -746,6 +828,7 @@ impl<'a> Layout<'a> {
             items,
             text_runs,
             item_bindings,
+            placements: Vec::new(),
         }
     }
 
@@ -841,13 +924,11 @@ pub(crate) fn layout_scene(
     let math_font = fonts
         .default_math_id()
         .ok_or_else(|| MathwrightError::font("no default math font registered"))?;
-    let text_font = fonts.text_font_id().unwrap_or(math_font);
     let mut layout = Layout {
         fonts,
         provider,
         limits,
         math_font,
-        text_font,
         warnings: Vec::new(),
         has_lap: false,
     };
@@ -883,6 +964,17 @@ pub(crate) fn layout_scene(
     let items = std::mem::take(&mut scene_box.items);
     let text_runs = std::mem::take(&mut scene_box.text_runs);
     let item_bindings = std::mem::take(&mut scene_box.item_bindings);
+    let mut placements = std::mem::take(&mut scene_box.placements);
+    if let Some(root) = placements
+        .iter_mut()
+        .find(|placement| placement.block_id == 0)
+    {
+        root.x = 0.0;
+        root.baseline = 0.0;
+        root.width = width;
+        root.ascent = ascent;
+        root.descent = descent;
+    }
     if item_bindings.len() != items.len() {
         return Err(MathwrightError::scene(format!(
             "internal layout binding length {} does not match item count {}",
@@ -960,6 +1052,7 @@ pub(crate) fn layout_scene(
         warnings: layout.warnings,
         scene_bindings,
         scene_group_bindings,
+        placements,
     })
 }
 
@@ -979,8 +1072,10 @@ pub fn layout_ir(
         limits,
         display,
         &raw.warnings,
+        &raw.scene,
         &raw.scene_bindings,
         &raw.scene_group_bindings,
+        &raw.placements,
     )?;
     let diagnostics = raw.warnings.clone();
     Ok(LayoutOutput {
@@ -988,6 +1083,7 @@ pub fn layout_ir(
         model,
         warnings: raw.warnings,
         diagnostics,
+        placements: raw.placements,
     })
 }
 
@@ -1067,11 +1163,13 @@ pub(crate) fn row_box(boxes: &[Box], gap: f64) -> Box {
     let mut items = Vec::new();
     let mut text_runs = Vec::new();
     let mut item_bindings = Vec::new();
+    let mut placements = Vec::new();
     for boxed in boxes {
         append_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             boxed,
             x,
             0.0,
@@ -1110,6 +1208,7 @@ pub(crate) fn row_box(boxes: &[Box], gap: f64) -> Box {
         items,
         text_runs,
         item_bindings,
+        placements,
     }
 }
 
@@ -1121,6 +1220,7 @@ pub(crate) fn math_row_box(atoms: &[(Box, usize)], size: f64) -> Box {
     let mut items = Vec::new();
     let mut text_runs = Vec::new();
     let mut item_bindings = Vec::new();
+    let mut placements = Vec::new();
     let mut x = 0.0;
     let mut ascent = 0.0_f64;
     let mut descent = 0.0_f64;
@@ -1140,6 +1240,7 @@ pub(crate) fn math_row_box(atoms: &[(Box, usize)], size: f64) -> Box {
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             boxed,
             x,
             0.0,
@@ -1178,6 +1279,7 @@ pub(crate) fn math_row_box(atoms: &[(Box, usize)], size: f64) -> Box {
         items,
         text_runs,
         item_bindings,
+        placements,
     }
 }
 
@@ -1207,10 +1309,12 @@ pub(crate) fn limits_box(
     let mut items = Vec::new();
     let mut text_runs = Vec::new();
     let mut item_bindings = Vec::new();
+    let mut placements = Vec::new();
     append_box(
         &mut items,
         &mut text_runs,
         &mut item_bindings,
+        &mut placements,
         base,
         (width - base.width) / 2.0,
         0.0,
@@ -1223,6 +1327,7 @@ pub(crate) fn limits_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             sup,
             centered_x(width, sup),
             sup_baseline,
@@ -1235,6 +1340,7 @@ pub(crate) fn limits_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             sub,
             centered_x(width, sub),
             sub_baseline,
@@ -1244,6 +1350,7 @@ pub(crate) fn limits_box(
     let mut boxed = Box::plain(width, ascent, descent, items);
     boxed.text_runs = text_runs;
     boxed.item_bindings = item_bindings;
+    boxed.placements = placements;
     boxed
 }
 
@@ -1302,10 +1409,12 @@ fn script_box(
     let mut items = Vec::new();
     let mut text_runs = Vec::new();
     let mut item_bindings = Vec::new();
+    let mut placements = Vec::new();
     append_box(
         &mut items,
         &mut text_runs,
         &mut item_bindings,
+        &mut placements,
         base,
         0.0,
         0.0,
@@ -1315,6 +1424,7 @@ fn script_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             sup,
             script_x,
             sup_shift,
@@ -1325,6 +1435,7 @@ fn script_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             sub,
             script_x,
             -sub_shift,
@@ -1333,6 +1444,7 @@ fn script_box(
     Box {
         text_runs,
         item_bindings,
+        placements,
         width: if script_width > 0.0 {
             base.width.max(script_x + script_width)
         } else {

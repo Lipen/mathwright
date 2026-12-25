@@ -3,6 +3,7 @@
 //! The font layer owns every binary font format detail (read-fonts, skrifa, harfrust) and exposes only glyph ids, `em` metrics and typed [`PathCmd`] outlines to the layout engine.
 
 #![deny(unsafe_code)]
+#![allow(clippy::result_large_err)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 mod error;
@@ -17,7 +18,7 @@ use std::sync::Arc;
 use mathwright_scene::PathCmd;
 
 pub use error::{Diagnostic, ErrorInfo, ErrorKind, GlyphRef, LimitKind, MathwrightError};
-pub use fontset::FontSet;
+pub use fontset::{FontSet, TextShapeResult, TextShapeWarning};
 pub use mathfont::MathFont;
 pub use plane1::{MathStyle, ascii_of_styled, styled_code_point};
 
@@ -102,9 +103,30 @@ pub struct AssemblyPart {
     pub extender: bool,
 }
 
+/// Role of a registered font.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FontRole {
+    /// OpenType math font with a `MATH` table.
+    Math,
+    /// Text font used by `\text{}` shaping.
+    Text,
+}
+
+impl FontRole {
+    /// Stable machine-readable role name.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            FontRole::Math => "math",
+            FontRole::Text => "text",
+        }
+    }
+}
+
 /// One positioned glyph produced by text shaping.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ShapedGlyph {
+    /// Font id selected for this glyph.
+    pub font: mathwright_scene::FontId,
     /// Glyph id in the shaped font.
     pub glyph: u32,
     /// Byte offset into the shaped text.

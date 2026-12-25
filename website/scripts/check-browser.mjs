@@ -437,6 +437,7 @@ try {
   await pageCheck(desktop, "/docs/explanation/extensions/", async (page) => {
     await page.waitForSelector(".mw-ext-flow");
     await page.waitForSelector(".mw-ext-demo .mw-ext-demo__preset");
+    await page.waitForSelector("[data-ext-render] svg", { timeout: 20000 });
     const data = await page.evaluate(() => ({
       concepts: document.querySelectorAll(".mw-ext-concept").length,
       presets: document.querySelectorAll(".mw-ext-demo__preset").length,
@@ -534,6 +535,44 @@ try {
     await page.waitForSelector(".mw-head");
     await page.waitForSelector("#source");
     await page.waitForSelector(".stage svg", { timeout: 20000 });
+    await page.click('#tabs [data-tab="canvas"]');
+    await page.waitForSelector(".stage.canvas-stage canvas", { timeout: 20000 });
+    const canvasInk = await page.evaluate(() => {
+      const canvas = document.querySelector(".stage.canvas-stage canvas");
+      if (!(canvas instanceof HTMLCanvasElement) || canvas.width === 0 || canvas.height === 0) {
+        return 0;
+      }
+      const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      let opaque = 0;
+      for (let index = 3; index < pixels.length; index += 4) {
+        if (pixels[index] > 0) opaque += 1;
+      }
+      return opaque;
+    });
+    assert.ok(canvasInk > 0, "Playground Canvas tab should draw draw-commands paths");
+    await page.click('#tabs [data-tab="mathml"]');
+    await page.waitForFunction(() => {
+      const text = document.querySelector(".stage.code-stage .code-block")?.textContent ?? "";
+      return text.includes("<math");
+    });
+    await page.click('#tabs [data-tab="png"]');
+    await page.waitForFunction(() => {
+      const img = document.querySelector(".stage.png-stage img");
+      return Boolean(img && img.complete && img.naturalWidth > 0);
+    });
+    await page.click('#modes [data-mode="data"]');
+    await page.click('#tabs [data-tab="exports"]');
+    const exportsHandle = await page.waitForFunction(() => {
+      const text = document.querySelector(".stage.code-stage .code-block")?.textContent ?? "";
+      return text.includes('"pixel_format"') ? text : false;
+    });
+    const exportsData = JSON.parse(await exportsHandle.jsonValue());
+    assert.ok(exportsData.svg?.bytes > 100, "Playground exports should hash SVG text");
+    assert.ok(exportsData.mathml?.bytes > 100, "Playground exports should hash MathML text");
+    assert.equal(exportsData.png?.pixel_format, "rgba8", "Playground PNG exports should expose RGBA metadata");
+    assert.ok(exportsData.commands?.items > 0, "Playground exports should count draw commands");
+    await page.click('#modes [data-mode="render"]');
+    await page.waitForSelector(".stage.svg-stage svg", { timeout: 20000 });
     const editorHighlight = await page.evaluate(() => ({
       commands: Array.from(document.querySelectorAll("#source-highlight .tok-command")).map((el) => el.textContent),
       numbers: document.querySelectorAll("#source-highlight .tok-number").length,
@@ -612,6 +651,77 @@ try {
     await page.reload();
     await page.waitForSelector(".mw-head");
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), afterTheme.theme);
+    const wasmContract = await page.evaluate(async () => {
+      const moduleUrl = new URL("pkg/mathwright_wasm.js", window.location.href).href;
+      const wasm = await import(moduleUrl);
+      await wasm.default();
+      const engine = new wasm.MathwrightEngine();
+      const fontResponse = await fetch(new URL("fonts/latinmodern-math.otf", window.location.href));
+      const font = engine.registerFont(
+        "check-font",
+        new Uint8Array(await fontResponse.arrayBuffer()),
+      );
+      engine.setDefaultMathFont(font);
+      const before = engine.limits();
+      let requestLimit = null;
+      try {
+        engine.layout("\\frac{a+b}{c}", { limits: { maxInputBytes: 4 } });
+      } catch (error) {
+        requestLimit = {
+          kind: error.kind,
+          limitName: error.limitName,
+          limit: error.limit,
+          actual: error.actual,
+        };
+      }
+      const afterRequest = engine.limits();
+      const requestOk = engine.layout("\\frac{a+b}{c}");
+      engine.setLimits({ maxInputBytes: 4 });
+      let engineLimit = null;
+      try {
+        engine.layout("\\frac{a+b}{c}");
+      } catch (error) {
+        engineLimit = {
+          kind: error.kind,
+          limitName: error.limitName,
+          limit: error.limit,
+          actual: error.actual,
+        };
+      }
+      engine.resetLimits();
+      const afterReset = engine.limits();
+      const warningsResult = engine.layout("\\text{😀}");
+      const capabilities = engine.capabilities();
+      const profiles = engine.limitsProfiles().map((profile) => profile.name);
+      return {
+        beforeMax: before.maxInputBytes,
+        afterRequestMax: afterRequest.maxInputBytes,
+        afterResetMax: afterReset.maxInputBytes,
+        requestLimit,
+        requestOk: Boolean(requestOk && typeof requestOk.width === "number"),
+        engineLimit,
+        warnings: warningsResult.warnings.map((item) => item.code),
+        profiles,
+        schema: capabilities.schema_version,
+        operations: capabilities.operations,
+      };
+    });
+    assert.ok(wasmContract.beforeMax > 4, "WASM limits should expose positive maxInputBytes");
+    assert.equal(wasmContract.requestLimit?.kind, "resource_limit");
+    assert.equal(wasmContract.requestLimit?.limitName, "input_bytes");
+    assert.equal(wasmContract.requestLimit?.limit, 4);
+    assert.ok(wasmContract.requestLimit?.actual > 4, "limit error should report actual input size");
+    assert.equal(wasmContract.afterRequestMax, wasmContract.beforeMax, "request limits must not mutate the engine");
+    assert.equal(wasmContract.requestOk, true, "layout should succeed after a failed request override");
+    assert.equal(wasmContract.engineLimit?.kind, "resource_limit");
+    assert.equal(wasmContract.engineLimit?.limitName, "input_bytes");
+    assert.equal(wasmContract.engineLimit?.limit, 4);
+    assert.equal(wasmContract.afterResetMax, wasmContract.beforeMax, "resetLimits should restore defaults");
+    assert.ok(wasmContract.warnings.includes("text_missing_glyph"), "layout warnings should reach the browser host");
+    assert.deepEqual(wasmContract.profiles, ["default", "untrusted", "editor"]);
+    assert.equal(wasmContract.schema, "capabilities/1");
+    assert.ok(wasmContract.operations.includes("layout"));
+    assert.ok(wasmContract.operations.includes("trace"));
     await assertNoOverflow(page, "/playground/");
   });
 

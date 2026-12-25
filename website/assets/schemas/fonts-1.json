@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/fonts-1.json",
+  "title": "Mathwright fonts report",
+  "description": "Compact font introspection report with roles and text fallback chain, schema fonts/1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "default_math_font_id",
+    "default_text_font_id",
+    "text_font_fallbacks",
+    "fonts"
+  ],
+  "properties": {
+    "schema_version": { "const": "fonts/1" },
+    "default_math_font_id": { "type": ["integer", "null"], "minimum": 0 },
+    "default_text_font_id": { "type": ["integer", "null"], "minimum": 0 },
+    "text_font_fallbacks": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 }
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "role",
+          "fingerprint",
+          "units_per_em",
+          "glyph_count",
+          "has_math_table",
+          "code_point_count",
+          "in_text_fallback_chain",
+          "fallback_position"
+        ],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "name": { "type": "string" },
+          "role": { "enum": ["math", "text"] },
+          "fingerprint": { "type": "string" },
+          "units_per_em": { "type": "integer", "minimum": 1 },
+          "glyph_count": { "type": "integer", "minimum": 0 },
+          "has_math_table": { "type": "boolean" },
+          "code_point_count": { "type": "integer", "minimum": 0 },
+          "in_text_fallback_chain": { "type": "boolean" },
+          "fallback_position": { "type": ["integer", "null"], "minimum": 0 }
+        }
+      }
+    }
+  }
+}

@@ -1,23 +1,33 @@
 package org.mathwright.android;
 
-import java.util.Objects;
+/** Straight RGBA raster result with pixel metadata. */
+public record RgbaImage(
+        int width,
+        int height,
+        int rowStride,
+        int pixelFormat,
+        int colorSpace,
+        boolean premultiplied,
+        byte[] rgba) {
+    /** Straight RGBA8 pixel format code shared with the C ABI. */
+    public static final int PIXEL_FORMAT_RGBA8 = 1;
+    /** sRGB color space code shared with the C ABI. */
+    public static final int COLOR_SPACE_SRGB = 1;
 
-/** Straight RGBA raster result with positive dimensions and exact byte count. */
-public record RgbaImage(int width, int height, byte[] rgba) {
     public RgbaImage {
-        if (width <= 0 || height <= 0) {
-            throw new IllegalArgumentException("dimensions must be positive");
+        if (width < 0 || height < 0) {
+            throw new IllegalArgumentException("dimensions must be non-negative");
         }
-        Objects.requireNonNull(rgba, "rgba");
-        long expected = (long) width * (long) height * 4L;
-        if (expected > Integer.MAX_VALUE) {
-            throw new IllegalArgumentException(
-                    "image dimensions exceed the Java array size limit: " + width + "x" + height);
+        if (rowStride < width * 4) {
+            throw new IllegalArgumentException("rowStride is smaller than width * 4");
         }
-        if (rgba.length != (int) expected) {
+        if (rgba == null) {
+            throw new NullPointerException("rgba");
+        }
+        long expected = (long) rowStride * height;
+        if (rgba.length != expected) {
             throw new IllegalArgumentException(
-                    "rgba length must be " + expected + " for " + width + "x" + height
-                            + ", got " + rgba.length);
+                    "rgba length must be " + expected + ", got " + rgba.length);
         }
         rgba = rgba.clone();
     }

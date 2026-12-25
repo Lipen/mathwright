@@ -14,8 +14,7 @@ public enum ErrorCode {
     INTERNAL(9, "internal"),
     IR(10, "ir"),
     FRONTEND(11, "frontend"),
-    CANCELLED(12, "cancelled"),
-    IO(13, "io");
+    IO(12, "io");
 
     private final int code;
     private final String kind;

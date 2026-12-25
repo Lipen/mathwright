@@ -15,13 +15,16 @@ use std::ptr;
 use std::sync::Mutex;
 
 use mathwright_core::{
-    Capabilities, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, LayoutOptions,
-    Limits, MathwrightError, ParseOptions, ThreadModel, parse_input_format,
-    to_math_ml_document_with_display,
+    Capabilities, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InspectionFilter,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, SourceSpan, ThreadModel, TraceFilter,
+    hit_test, parse_input_format, selection_rects, to_math_ml_document_with_display,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
-use mathwright_render::{Rect, RenderOptions, scene_to_commands};
+use mathwright_render::{
+    ColorMode, DrawOptions, DrawPaint, DrawUnits, Rect, RenderOptions,
+    scene_to_commands_with_options,
+};
 use mathwright_scene::{Color, Scene, SceneFormat, serialize};
 use mathwright_svg::{SvgBackend, SvgOptions};
 
@@ -38,10 +41,42 @@ pub const MW_LAYOUT_DISPLAY: u32 = 1;
 pub const MW_ENGINE_AUTO_DEFAULT_FONTS: u32 = 1;
 /// Render option enabling the viewport clip rectangle.
 pub const MW_RENDER_VIEWPORT: u32 = 1;
+/// Render option enabling an explicit background color.
+pub const MW_RENDER_BACKGROUND: u32 = 2;
+/// Render option requesting premultiplied raster output.
+pub const MW_RENDER_PREMULTIPLIED: u32 = 4;
+/// SVG option including the TeX title element.
+pub const MW_RENDER_INCLUDE_TITLE: u32 = 8;
+/// SVG option emitting `role="img"` and `aria-label`.
+pub const MW_RENDER_ROLE_IMG_ARIA: u32 = 16;
 /// Straight RGBA8 pixel format.
 pub const MW_PIXEL_FORMAT_RGBA8: u32 = 1;
 /// sRGB color space.
 pub const MW_COLOR_SPACE_SRGB: u32 = 1;
+/// Request option enabling display style.
+pub const MW_REQUEST_DISPLAY: u32 = 1;
+/// Request option enabling a complete limits override.
+pub const MW_REQUEST_LIMITS: u32 = 2;
+/// Draw option enabling a pixel viewport.
+pub const MW_DRAW_VIEWPORT: u32 = 1;
+/// Draw option dropping items outside the viewport.
+pub const MW_DRAW_CULL: u32 = 2;
+/// Inspection filter option setting maximum model depth.
+pub const MW_INSPECT_DEPTH: u32 = 1;
+/// Inspection filter option setting per-list limit.
+pub const MW_INSPECT_LIMIT: u32 = 2;
+/// Resolved color mode.
+pub const MW_COLOR_MODE_RESOLVED: u32 = 0;
+/// Theme-aware `currentColor` mode.
+pub const MW_COLOR_MODE_CURRENT: u32 = 1;
+/// Draw commands in pixels.
+pub const MW_DRAW_UNITS_PX: u32 = 0;
+/// Draw commands in root em units.
+pub const MW_DRAW_UNITS_EM: u32 = 1;
+/// Draw commands with resolved colors.
+pub const MW_DRAW_PAINT_RESOLVED: u32 = 0;
+/// Draw commands using `currentColor` for default paint.
+pub const MW_DRAW_PAINT_THEME: u32 = 1;
 
 thread_local! {
     static LAST_INFO: RefCell<Box<ErrorStrings>> = RefCell::new(Box::new(ErrorStrings::empty()));
@@ -118,78 +153,6 @@ fn empty_error_table() -> mw_error_info_t {
     }
 }
 
-fn parse_error_details(details: Option<&serde_json::Value>) -> ErrorDetails {
-    let mut parsed = ErrorDetails::default();
-    let Some(details) = details else {
-        return parsed;
-    };
-    parsed.command = details
-        .get("command")
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_string);
-    parsed.limit_name = details
-        .get("limit_name")
-        .and_then(serde_json::Value::as_str)
-        .map(str::to_string);
-    parsed.limit = details
-        .get("limit")
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or(0);
-    parsed.actual = details
-        .get("actual")
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or(0);
-    if let Some(glyph) = details.get("glyph") {
-        parsed.glyph_font = details
-            .get("font")
-            .and_then(serde_json::Value::as_u64)
-            .unwrap_or(u64::MAX);
-        if let Some(code_point) = glyph.get("code_point").and_then(serde_json::Value::as_i64) {
-            parsed.glyph_code_point = code_point;
-        }
-        if let Some(glyph_id) = glyph.get("glyph_id").and_then(serde_json::Value::as_u64) {
-            parsed.glyph_id = glyph_id;
-        }
-        parsed.glyph_name = glyph
-            .get("name")
-            .and_then(serde_json::Value::as_str)
-            .map(str::to_string);
-        parsed.context = details
-            .get("context")
-            .and_then(serde_json::Value::as_str)
-            .map(str::to_string);
-    }
-    parsed
-}
-
-struct ErrorDetails {
-    command: Option<String>,
-    limit_name: Option<String>,
-    limit: u64,
-    actual: u64,
-    glyph_font: u64,
-    glyph_code_point: i64,
-    glyph_id: u64,
-    glyph_name: Option<String>,
-    context: Option<String>,
-}
-
-impl Default for ErrorDetails {
-    fn default() -> Self {
-        Self {
-            command: None,
-            limit_name: None,
-            limit: 0,
-            actual: 0,
-            glyph_font: u64::MAX,
-            glyph_code_point: -1,
-            glyph_id: u64::MAX,
-            glyph_name: None,
-            context: None,
-        }
-    }
-}
-
 const fn status_for_kind(kind: ErrorKind) -> mw_status {
     match kind {
         ErrorKind::InvalidArgument => mw_status::MW_ERR_INVALID_ARGUMENT,
@@ -203,20 +166,18 @@ const fn status_for_kind(kind: ErrorKind) -> mw_status {
         ErrorKind::Internal => mw_status::MW_ERR_INTERNAL,
         ErrorKind::Ir => mw_status::MW_ERR_IR,
         ErrorKind::Frontend => mw_status::MW_ERR_FRONTEND,
-        ErrorKind::Cancelled => mw_status::MW_ERR_CANCELLED,
         ErrorKind::Io => mw_status::MW_ERR_IO,
     }
 }
 
 fn set_error_info(info: ErrorInfo) {
-    let details = parse_error_details(info.details.as_ref());
     let format_present = info.format.is_some();
     let path_present = info.path.is_some();
     let details_present = info.details.is_some();
-    let command_present = details.command.is_some();
-    let limit_name_present = details.limit_name.is_some();
-    let glyph_name_present = details.glyph_name.is_some();
-    let context_present = details.context.is_some();
+    let command_present = info.command.is_some();
+    let limit_name_present = info.limit_name.is_some();
+    let glyph_name_present = info.glyph_name.is_some();
+    let context_present = info.context.is_some();
     let strings = ErrorStrings {
         code: c_string_bytes(&info.code),
         kind: c_string_bytes(info.kind.as_str()),
@@ -231,10 +192,10 @@ fn set_error_info(info: ErrorInfo) {
                 .map(|value| serde_json::to_string(value).unwrap_or_else(|_| "null".to_string()))
                 .unwrap_or_default(),
         ),
-        command: c_string_bytes(details.command.as_deref().unwrap_or("")),
-        limit_name: c_string_bytes(details.limit_name.as_deref().unwrap_or("")),
-        glyph_name: c_string_bytes(details.glyph_name.as_deref().unwrap_or("")),
-        context: c_string_bytes(details.context.as_deref().unwrap_or("")),
+        command: c_string_bytes(info.command.as_deref().unwrap_or("")),
+        limit_name: c_string_bytes(info.limit_name.as_deref().unwrap_or("")),
+        glyph_name: c_string_bytes(info.glyph_name.as_deref().unwrap_or("")),
+        context: c_string_bytes(info.context.as_deref().unwrap_or("")),
     };
     let table = mw_error_info_t {
         struct_size: std::mem::size_of::<mw_error_info_t>(),
@@ -272,11 +233,11 @@ fn set_error_info(info: ErrorInfo) {
         } else {
             ptr::null()
         },
-        limit: details.limit,
-        actual: details.actual,
-        glyph_font: details.glyph_font,
-        glyph_code_point: details.glyph_code_point,
-        glyph_id: details.glyph_id,
+        limit: info.limit.unwrap_or(0),
+        actual: info.actual.unwrap_or(0),
+        glyph_font: info.glyph_font.map(u64::from).unwrap_or(u64::MAX),
+        glyph_code_point: info.glyph_code_point.map(i64::from).unwrap_or(-1),
+        glyph_id: info.glyph_id.map(u64::from).unwrap_or(u64::MAX),
         glyph_name: if glyph_name_present {
             strings.glyph_name.as_ptr()
         } else {
@@ -397,9 +358,9 @@ pub enum mw_status {
     MW_OK = 0,
     /// Invalid pointer or option value.
     MW_ERR_INVALID_ARGUMENT = 1,
-    /// TeX syntax error.
+    /// Input syntax or schema error.
     MW_ERR_PARSE = 2,
-    /// Unsupported TeX command or environment.
+    /// Unsupported input command, construct or environment.
     MW_ERR_UNSUPPORTED = 3,
     /// Missing math glyph in the registered font.
     MW_ERR_MISSING_GLYPH = 4,
@@ -417,10 +378,8 @@ pub enum mw_status {
     MW_ERR_IR = 10,
     /// Input frontend format or schema error.
     MW_ERR_FRONTEND = 11,
-    /// Background operation cancelled by the host.
-    MW_ERR_CANCELLED = 12,
     /// Host filesystem or environment error.
-    MW_ERR_IO = 13,
+    MW_ERR_IO = 12,
 }
 
 /// Structured error snapshot returned by [`mw_last_error_info`].
@@ -481,8 +440,6 @@ pub struct mw_engine_options_t {
     pub struct_size: usize,
     /// Expected ABI version, zero accepts the current version.
     pub abi_version: u32,
-    /// Maximum cache entries, zero uses the default.
-    pub max_cache_entries: u32,
     /// Engine flags (`MW_ENGINE_AUTO_DEFAULT_FONTS`).
     pub flags: u32,
 }
@@ -527,14 +484,82 @@ pub struct mw_limits_t {
     pub max_cache_entries: u64,
 }
 
-/// Layout options struct, append-only with `struct_size`.
+/// Request options shared by parse, validate, inspect, measure, layout and MathML operations.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct mw_layout_options_t {
+pub struct mw_request_options_t {
     /// Size of this struct in bytes.
     pub struct_size: usize,
-    /// Layout flags (`MW_LAYOUT_DISPLAY`).
+    /// Explicit input format string; `"tex"` is the default set by `mw_request_options_init`.
+    pub format: *const c_char,
+    /// Optional request-scoped TeX preamble source.
+    pub preamble: *const c_char,
+    /// Length of the request-scoped preamble in bytes.
+    pub preamble_len: usize,
+    /// Request flags (`MW_REQUEST_DISPLAY`, `MW_REQUEST_LIMITS`).
     pub flags: u32,
+    /// Optional request-scoped limits override when `MW_REQUEST_LIMITS` is set.
+    pub limits: mw_limits_t,
+}
+
+/// Inspection filtering and pagination options.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct mw_inspection_filter_t {
+    /// Size of this struct in bytes.
+    pub struct_size: usize,
+    /// Filter flags (`MW_INSPECT_DEPTH`, `MW_INSPECT_LIMIT`).
+    pub flags: u32,
+    /// Maximum virtual-model tree depth when `MW_INSPECT_DEPTH` is set.
+    pub depth: u32,
+    /// Maximum entries per list when `MW_INSPECT_LIMIT` is set.
+    pub limit: u32,
+    /// Number of entries skipped from each list.
+    pub offset: u32,
+    /// Selected sections; empty means all sections.
+    pub sections: *const *const c_char,
+    /// Number of entries in `sections`.
+    pub section_count: usize,
+}
+
+/// Draw command options for `mw_scene_to_commands`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct mw_draw_options_t {
+    /// Size of this struct in bytes.
+    pub struct_size: usize,
+    /// Pixel scale used for viewport conversion and `px` output.
+    pub px_per_em: f64,
+    /// Output units (`MW_DRAW_UNITS_PX` or `MW_DRAW_UNITS_EM`).
+    pub units: u32,
+    /// Paint mode (`MW_DRAW_PAINT_RESOLVED` or `MW_DRAW_PAINT_THEME`).
+    pub paint_mode: u32,
+    /// Default color as `0xRRGGBBAA` in resolved mode.
+    pub rgba_color: u32,
+    /// Draw flags (`MW_DRAW_VIEWPORT`, `MW_DRAW_CULL`).
+    pub flags: u32,
+    /// Maximum digits after the decimal point, capped at six.
+    pub precision_digits: u32,
+    /// Viewport left edge in pixels.
+    pub viewport_x: f64,
+    /// Viewport top edge in pixels, measured from the scene top.
+    pub viewport_y: f64,
+    /// Viewport width in pixels.
+    pub viewport_width: f64,
+    /// Viewport height in pixels.
+    pub viewport_height: f64,
+}
+
+/// Optional filter controlling trace item and text-run detail.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct mw_trace_filter_t {
+    /// Size of this struct in bytes.
+    pub struct_size: usize,
+    /// Include the per-item bounds array when non-zero.
+    pub include_items: u32,
+    /// Include text runs when non-zero.
+    pub include_text_runs: u32,
 }
 
 /// Render options struct, append-only with `struct_size`.
@@ -547,8 +572,18 @@ pub struct mw_render_options_t {
     pub px_per_em: f64,
     /// Default color as `0xRRGGBBAA`.
     pub rgba_color: u32,
-    /// Render flags (`MW_RENDER_VIEWPORT`).
+    /// Render flags.
     pub flags: u32,
+    /// Color mode (`MW_COLOR_MODE_RESOLVED` or `MW_COLOR_MODE_CURRENT`).
+    pub color_mode: u32,
+    /// Background color as `0xRRGGBBAA` when `MW_RENDER_BACKGROUND` is set.
+    pub background_rgba: u32,
+    /// SVG precision digits.
+    pub precision_digits: u32,
+    /// Optional explicit raster width in pixels, or zero for natural width.
+    pub width_px: u32,
+    /// Optional explicit raster height in pixels, or zero for natural height.
+    pub height_px: u32,
     /// Viewport left edge in pixels.
     pub viewport_x: f64,
     /// Viewport top edge in pixels, measured from the scene top.
@@ -599,7 +634,6 @@ pub struct mw_image_t {
 pub struct mw_engine {
     inner: Mutex<Engine>,
     auto_default_fonts: bool,
-    warnings: Mutex<Vec<mathwright_core::Diagnostic>>,
 }
 
 /// Opaque layout scene handle.
@@ -607,6 +641,8 @@ pub struct mw_scene {
     scene: Scene,
     fonts: FontSet,
     limits: Limits,
+    warnings: Vec<Diagnostic>,
+    layout: Option<mathwright_core::LayoutOutput>,
 }
 
 fn read_usize(base: *const u8) -> usize {
@@ -622,7 +658,6 @@ fn read_f64(base: *const u8, offset: usize) -> f64 {
 }
 
 struct ParsedEngineOptions {
-    limits: Limits,
     auto_default_fonts: bool,
 }
 
@@ -633,13 +668,9 @@ fn ends_within(struct_size: usize, offset: usize, size: usize) -> bool {
 fn parse_engine_options(
     opts: *const mw_engine_options_t,
 ) -> Result<ParsedEngineOptions, mw_status> {
-    let mut limits = Limits::default();
     let mut auto_default_fonts = false;
     if opts.is_null() {
-        return Ok(ParsedEngineOptions {
-            limits,
-            auto_default_fonts,
-        });
+        return Ok(ParsedEngineOptions { auto_default_fonts });
     }
     let base = opts as *const u8;
     let struct_size = read_usize(base);
@@ -657,61 +688,217 @@ fn parse_engine_options(
             )));
         }
     }
-    let cache_offset = std::mem::offset_of!(mw_engine_options_t, max_cache_entries);
-    if ends_within(struct_size, cache_offset, std::mem::size_of::<u32>()) {
-        let cache = read_u32(base, cache_offset);
-        if cache > 0 {
-            limits.max_cache_entries = u64::from(cache);
-        }
-    }
     let flags_offset = std::mem::offset_of!(mw_engine_options_t, flags);
     if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
         let flags = read_u32(base, flags_offset);
         auto_default_fonts = flags & MW_ENGINE_AUTO_DEFAULT_FONTS != 0;
     }
-    Ok(ParsedEngineOptions {
-        limits,
-        auto_default_fonts,
-    })
+    Ok(ParsedEngineOptions { auto_default_fonts })
 }
 
-fn parse_layout_options(opts: *const mw_layout_options_t) -> Result<LayoutOptions, mw_status> {
+fn parse_c_string(pointer: *const c_char, what: &str) -> Result<String, mw_status> {
+    if pointer.is_null() {
+        return Err(invalid_argument(format!("{what} must not be null")));
+    }
+    unsafe { CStr::from_ptr(pointer) }
+        .to_str()
+        .map(str::to_string)
+        .map_err(|_| invalid_argument(format!("{what} is not valid UTF-8")))
+}
+
+fn parse_request_options(
+    opts: *const mw_request_options_t,
+    engine_limits: &Limits,
+) -> Result<RequestOptions, mw_status> {
     if opts.is_null() {
-        return Ok(LayoutOptions { display: false });
+        return Err(invalid_argument(
+            "mw_request_options_t pointer must not be null; call mw_request_options_init",
+        ));
     }
     let base = opts as *const u8;
     let struct_size = read_usize(base);
     if struct_size < std::mem::size_of::<usize>() {
         return Err(invalid_argument(
-            "mw_layout_options_t.struct_size is too small",
+            "mw_request_options_t.struct_size is too small",
         ));
     }
-    let flags_offset = std::mem::offset_of!(mw_layout_options_t, flags);
+    let format_offset = std::mem::offset_of!(mw_request_options_t, format);
+    if !ends_within(
+        struct_size,
+        format_offset,
+        std::mem::size_of::<*const c_char>(),
+    ) {
+        return Err(invalid_argument("mw_request_options_t.format is missing"));
+    }
+    let format_ptr =
+        unsafe { ptr::read_unaligned(base.add(format_offset) as *const *const c_char) };
+    let format_text = parse_c_string(format_ptr, "request format")?;
+    let format = parse_input_format(&format_text).map_err(invalid_argument)?;
+    let flags_offset = std::mem::offset_of!(mw_request_options_t, flags);
     let flags = if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
         read_u32(base, flags_offset)
     } else {
         0
     };
-    Ok(LayoutOptions {
-        display: flags & MW_LAYOUT_DISPLAY != 0,
+    let mut preamble = None;
+    let preamble_offset = std::mem::offset_of!(mw_request_options_t, preamble);
+    let length_offset = std::mem::offset_of!(mw_request_options_t, preamble_len);
+    if ends_within(
+        struct_size,
+        preamble_offset,
+        std::mem::size_of::<*const c_char>(),
+    ) && ends_within(struct_size, length_offset, std::mem::size_of::<usize>())
+    {
+        let pointer =
+            unsafe { ptr::read_unaligned(base.add(preamble_offset) as *const *const c_char) };
+        let len = unsafe { read_usize(base.add(length_offset)) };
+        if pointer.is_null() {
+            if len > 0 {
+                return Err(invalid_argument(
+                    "null request preamble pointer with non-zero length",
+                ));
+            }
+        } else {
+            let bytes = unsafe { std::slice::from_raw_parts(pointer.cast::<u8>(), len) };
+            let text = std::str::from_utf8(bytes)
+                .map_err(|_| invalid_argument("request preamble is not valid UTF-8"))?;
+            preamble = Some(text.to_string());
+        }
+    }
+    let limits = if flags & MW_REQUEST_LIMITS != 0 {
+        let limits_offset = std::mem::offset_of!(mw_request_options_t, limits);
+        if !ends_within(
+            struct_size,
+            limits_offset,
+            std::mem::size_of::<mw_limits_t>(),
+        ) {
+            return Err(invalid_argument("mw_request_options_t.limits is missing"));
+        }
+        let limits_ptr = unsafe { base.add(limits_offset) as *const mw_limits_t };
+        Some(read_limits(limits_ptr, engine_limits)?)
+    } else {
+        None
+    };
+    Ok(RequestOptions {
+        format,
+        display: flags & MW_REQUEST_DISPLAY != 0,
+        preamble,
+        limits,
+        inspect: None,
+    })
+}
+
+fn parse_inspection_filter(
+    filter: *const mw_inspection_filter_t,
+) -> Result<InspectionFilter, mw_status> {
+    if filter.is_null() {
+        return Ok(InspectionFilter::default());
+    }
+    let base = filter as *const u8;
+    let struct_size = read_usize(base);
+    if struct_size < std::mem::size_of::<usize>() {
+        return Err(invalid_argument(
+            "mw_inspection_filter_t.struct_size is too small",
+        ));
+    }
+    let flags_offset = std::mem::offset_of!(mw_inspection_filter_t, flags);
+    let flags = if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, flags_offset)
+    } else {
+        0
+    };
+    let depth_offset = std::mem::offset_of!(mw_inspection_filter_t, depth);
+    let depth = if flags & MW_INSPECT_DEPTH != 0 {
+        if !ends_within(struct_size, depth_offset, std::mem::size_of::<u32>()) {
+            return Err(invalid_argument("mw_inspection_filter_t.depth is missing"));
+        }
+        Some(read_u32(base, depth_offset) as usize)
+    } else {
+        None
+    };
+    let limit_offset = std::mem::offset_of!(mw_inspection_filter_t, limit);
+    let limit = if flags & MW_INSPECT_LIMIT != 0 {
+        if !ends_within(struct_size, limit_offset, std::mem::size_of::<u32>()) {
+            return Err(invalid_argument("mw_inspection_filter_t.limit is missing"));
+        }
+        Some(read_u32(base, limit_offset) as usize)
+    } else {
+        None
+    };
+    let offset_offset = std::mem::offset_of!(mw_inspection_filter_t, offset);
+    let offset = if ends_within(struct_size, offset_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, offset_offset) as usize
+    } else {
+        0
+    };
+    let mut sections = Vec::new();
+    let sections_offset = std::mem::offset_of!(mw_inspection_filter_t, sections);
+    let count_offset = std::mem::offset_of!(mw_inspection_filter_t, section_count);
+    if ends_within(
+        struct_size,
+        sections_offset,
+        std::mem::size_of::<*const *const c_char>(),
+    ) && ends_within(struct_size, count_offset, std::mem::size_of::<usize>())
+    {
+        let pointer = unsafe {
+            ptr::read_unaligned(base.add(sections_offset) as *const *const *const c_char)
+        };
+        let count = unsafe { read_usize(base.add(count_offset)) };
+        if count > 0 {
+            if pointer.is_null() {
+                return Err(invalid_argument(
+                    "mw_inspection_filter_t.sections is null with non-zero count",
+                ));
+            }
+            let entries = unsafe { std::slice::from_raw_parts(pointer, count) };
+            for entry in entries {
+                sections.push(parse_c_string(*entry, "inspection section")?);
+            }
+        }
+    }
+    Ok(InspectionFilter {
+        sections,
+        depth,
+        limit,
+        offset,
     })
 }
 
 struct ParsedRenderOptions {
     px_per_em: f64,
     color: Color,
+    color_mode: ColorMode,
+    background: Option<Color>,
+    precision_digits: u8,
+    width_px: Option<u32>,
+    height_px: Option<u32>,
+    premultiplied: bool,
+    include_title_tex: bool,
+    role_img_aria: bool,
     viewport_px: Option<(f64, f64, f64, f64)>,
+}
+
+fn default_parsed_render_options() -> ParsedRenderOptions {
+    ParsedRenderOptions {
+        px_per_em: 1.0,
+        color: Color::BLACK,
+        color_mode: ColorMode::CurrentColor,
+        background: None,
+        precision_digits: 3,
+        width_px: None,
+        height_px: None,
+        premultiplied: false,
+        include_title_tex: true,
+        role_img_aria: true,
+        viewport_px: None,
+    }
 }
 
 fn parse_render_options(
     opts: *const mw_render_options_t,
 ) -> Result<ParsedRenderOptions, mw_status> {
     if opts.is_null() {
-        return Ok(ParsedRenderOptions {
-            px_per_em: 1.0,
-            color: Color::BLACK,
-            viewport_px: None,
-        });
+        return Ok(default_parsed_render_options());
     }
     let base = opts as *const u8;
     let struct_size = read_usize(base);
@@ -720,30 +907,69 @@ fn parse_render_options(
             "mw_render_options_t.struct_size is too small",
         ));
     }
+    let mut parsed = default_parsed_render_options();
     let px_offset = std::mem::offset_of!(mw_render_options_t, px_per_em);
-    let px_per_em = if ends_within(struct_size, px_offset, std::mem::size_of::<f64>()) {
-        read_f64(base, px_offset)
-    } else {
-        1.0
-    };
+    if ends_within(struct_size, px_offset, std::mem::size_of::<f64>()) {
+        parsed.px_per_em = read_f64(base, px_offset);
+    }
+    if !(parsed.px_per_em.is_finite() && parsed.px_per_em > 0.0) {
+        return Err(invalid_argument(format!(
+            "px_per_em must be finite and positive, got {}",
+            parsed.px_per_em
+        )));
+    }
     let rgba_offset = std::mem::offset_of!(mw_render_options_t, rgba_color);
-    let rgba = if ends_within(struct_size, rgba_offset, std::mem::size_of::<u32>()) {
-        read_u32(base, rgba_offset)
-    } else {
-        Color::BLACK.to_u32()
-    };
+    if ends_within(struct_size, rgba_offset, std::mem::size_of::<u32>()) {
+        parsed.color = Color::from_u32(read_u32(base, rgba_offset));
+    }
     let flags_offset = std::mem::offset_of!(mw_render_options_t, flags);
     let flags = if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
         read_u32(base, flags_offset)
     } else {
-        0
+        MW_RENDER_INCLUDE_TITLE | MW_RENDER_ROLE_IMG_ARIA
     };
-    if !(px_per_em.is_finite() && px_per_em > 0.0) {
-        return Err(invalid_argument(format!(
-            "px_per_em must be finite and positive, got {px_per_em}"
-        )));
+    parsed.include_title_tex = flags & MW_RENDER_INCLUDE_TITLE != 0;
+    parsed.role_img_aria = flags & MW_RENDER_ROLE_IMG_ARIA != 0;
+    parsed.premultiplied = flags & MW_RENDER_PREMULTIPLIED != 0;
+    let mode_offset = std::mem::offset_of!(mw_render_options_t, color_mode);
+    if ends_within(struct_size, mode_offset, std::mem::size_of::<u32>()) {
+        parsed.color_mode = match read_u32(base, mode_offset) {
+            MW_COLOR_MODE_RESOLVED => ColorMode::Resolved,
+            MW_COLOR_MODE_CURRENT => ColorMode::CurrentColor,
+            other => {
+                return Err(invalid_argument(format!(
+                    "unknown render color_mode {other}"
+                )));
+            }
+        };
     }
-    let mut viewport_px = None;
+    let background_offset = std::mem::offset_of!(mw_render_options_t, background_rgba);
+    if flags & MW_RENDER_BACKGROUND != 0 {
+        if !ends_within(struct_size, background_offset, std::mem::size_of::<u32>()) {
+            return Err(invalid_argument(
+                "mw_render_options_t.background_rgba is missing",
+            ));
+        }
+        parsed.background = Some(Color::from_u32(read_u32(base, background_offset)));
+    }
+    let precision_offset = std::mem::offset_of!(mw_render_options_t, precision_digits);
+    if ends_within(struct_size, precision_offset, std::mem::size_of::<u32>()) {
+        parsed.precision_digits = read_u32(base, precision_offset).min(6) as u8;
+    }
+    let width_offset = std::mem::offset_of!(mw_render_options_t, width_px);
+    if ends_within(struct_size, width_offset, std::mem::size_of::<u32>()) {
+        let width = read_u32(base, width_offset);
+        if width > 0 {
+            parsed.width_px = Some(width);
+        }
+    }
+    let height_offset = std::mem::offset_of!(mw_render_options_t, height_px);
+    if ends_within(struct_size, height_offset, std::mem::size_of::<u32>()) {
+        let height = read_u32(base, height_offset);
+        if height > 0 {
+            parsed.height_px = Some(height);
+        }
+    }
     if flags & MW_RENDER_VIEWPORT != 0 {
         let x_offset = std::mem::offset_of!(mw_render_options_t, viewport_x);
         let y_offset = std::mem::offset_of!(mw_render_options_t, viewport_y);
@@ -770,26 +996,148 @@ fn parse_render_options(
                 "viewport must be finite with positive width and height",
             ));
         }
-        viewport_px = Some((x, y, width, height));
+        parsed.viewport_px = Some((x, y, width, height));
     }
-    Ok(ParsedRenderOptions {
-        px_per_em,
-        color: Color::from_u32(rgba),
-        viewport_px,
+    Ok(parsed)
+}
+
+fn viewport_em(
+    viewport_px: Option<(f64, f64, f64, f64)>,
+    px_per_em: f64,
+    scene: &Scene,
+) -> Option<Rect> {
+    viewport_px.map(|(x, y, width, height)| Rect {
+        x: x / px_per_em,
+        y: scene.ascent - (y + height) / px_per_em,
+        width: width / px_per_em,
+        height: height / px_per_em,
     })
 }
 
 fn render_options_for_scene(parsed: &ParsedRenderOptions, scene: &Scene) -> RenderOptions {
-    let viewport = parsed.viewport_px.map(|(x, y, width, height)| Rect {
-        x: x / parsed.px_per_em,
-        y: scene.ascent - (y + height) / parsed.px_per_em,
-        width: width / parsed.px_per_em,
-        height: height / parsed.px_per_em,
-    });
     RenderOptions {
         px_per_em: parsed.px_per_em,
         default_color: parsed.color,
-        viewport,
+        viewport: viewport_em(parsed.viewport_px, parsed.px_per_em, scene),
+        color_mode: parsed.color_mode,
+    }
+}
+
+struct ParsedDrawOptions {
+    px_per_em: f64,
+    units: DrawUnits,
+    paint: DrawPaint,
+    color: Color,
+    precision_digits: u8,
+    cull: bool,
+    viewport_px: Option<(f64, f64, f64, f64)>,
+}
+
+fn default_parsed_draw_options() -> ParsedDrawOptions {
+    ParsedDrawOptions {
+        px_per_em: 1.0,
+        units: DrawUnits::Px,
+        paint: DrawPaint::Resolved,
+        color: Color::BLACK,
+        precision_digits: 6,
+        cull: false,
+        viewport_px: None,
+    }
+}
+
+fn parse_draw_options(opts: *const mw_draw_options_t) -> Result<ParsedDrawOptions, mw_status> {
+    if opts.is_null() {
+        return Ok(default_parsed_draw_options());
+    }
+    let base = opts as *const u8;
+    let struct_size = read_usize(base);
+    if struct_size < std::mem::size_of::<usize>() {
+        return Err(invalid_argument(
+            "mw_draw_options_t.struct_size is too small",
+        ));
+    }
+    let mut parsed = default_parsed_draw_options();
+    let px_offset = std::mem::offset_of!(mw_draw_options_t, px_per_em);
+    if ends_within(struct_size, px_offset, std::mem::size_of::<f64>()) {
+        parsed.px_per_em = read_f64(base, px_offset);
+    }
+    if !(parsed.px_per_em.is_finite() && parsed.px_per_em > 0.0) {
+        return Err(invalid_argument(format!(
+            "px_per_em must be finite and positive, got {}",
+            parsed.px_per_em
+        )));
+    }
+    let units_offset = std::mem::offset_of!(mw_draw_options_t, units);
+    if ends_within(struct_size, units_offset, std::mem::size_of::<u32>()) {
+        parsed.units = match read_u32(base, units_offset) {
+            MW_DRAW_UNITS_PX => DrawUnits::Px,
+            MW_DRAW_UNITS_EM => DrawUnits::Em,
+            other => return Err(invalid_argument(format!("unknown draw units {other}"))),
+        };
+    }
+    let paint_offset = std::mem::offset_of!(mw_draw_options_t, paint_mode);
+    if ends_within(struct_size, paint_offset, std::mem::size_of::<u32>()) {
+        parsed.paint = match read_u32(base, paint_offset) {
+            MW_DRAW_PAINT_RESOLVED => DrawPaint::Resolved,
+            MW_DRAW_PAINT_THEME => DrawPaint::Theme,
+            other => return Err(invalid_argument(format!("unknown draw paint_mode {other}"))),
+        };
+    }
+    let rgba_offset = std::mem::offset_of!(mw_draw_options_t, rgba_color);
+    if ends_within(struct_size, rgba_offset, std::mem::size_of::<u32>()) {
+        parsed.color = Color::from_u32(read_u32(base, rgba_offset));
+    }
+    let flags_offset = std::mem::offset_of!(mw_draw_options_t, flags);
+    let flags = if ends_within(struct_size, flags_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, flags_offset)
+    } else {
+        0
+    };
+    parsed.cull = flags & MW_DRAW_CULL != 0;
+    let precision_offset = std::mem::offset_of!(mw_draw_options_t, precision_digits);
+    if ends_within(struct_size, precision_offset, std::mem::size_of::<u32>()) {
+        parsed.precision_digits = read_u32(base, precision_offset).min(6) as u8;
+    }
+    if flags & MW_DRAW_VIEWPORT != 0 {
+        let x_offset = std::mem::offset_of!(mw_draw_options_t, viewport_x);
+        let y_offset = std::mem::offset_of!(mw_draw_options_t, viewport_y);
+        let width_offset = std::mem::offset_of!(mw_draw_options_t, viewport_width);
+        let height_offset = std::mem::offset_of!(mw_draw_options_t, viewport_height);
+        if !ends_within(struct_size, x_offset, std::mem::size_of::<f64>())
+            || !ends_within(struct_size, y_offset, std::mem::size_of::<f64>())
+            || !ends_within(struct_size, width_offset, std::mem::size_of::<f64>())
+            || !ends_within(struct_size, height_offset, std::mem::size_of::<f64>())
+        {
+            return Err(invalid_argument(
+                "mw_draw_options_t viewport fields are incomplete",
+            ));
+        }
+        let x = read_f64(base, x_offset);
+        let y = read_f64(base, y_offset);
+        let width = read_f64(base, width_offset);
+        let height = read_f64(base, height_offset);
+        if !(x.is_finite() && y.is_finite() && width.is_finite() && height.is_finite())
+            || width <= 0.0
+            || height <= 0.0
+        {
+            return Err(invalid_argument(
+                "viewport must be finite with positive width and height",
+            ));
+        }
+        parsed.viewport_px = Some((x, y, width, height));
+    }
+    Ok(parsed)
+}
+
+fn draw_options_for_scene(parsed: &ParsedDrawOptions, scene: &Scene) -> DrawOptions {
+    DrawOptions {
+        px_per_em: parsed.px_per_em,
+        default_color: parsed.color,
+        units: parsed.units,
+        paint: parsed.paint,
+        viewport: viewport_em(parsed.viewport_px, parsed.px_per_em, scene),
+        cull: parsed.cull,
+        precision_digits: parsed.precision_digits,
     }
 }
 
@@ -873,6 +1221,7 @@ fn write_image(
     };
     let width = image.width;
     let height = image.height;
+    let premultiplied = u32::from(image.premultiplied);
     let (data, len) = leak_bytes(image.data);
     unsafe {
         *out = mw_image_t {
@@ -884,10 +1233,167 @@ fn write_image(
             row_stride,
             pixel_format: MW_PIXEL_FORMAT_RGBA8,
             color_space: MW_COLOR_SPACE_SRGB,
-            premultiplied: 0,
+            premultiplied,
         };
     }
     mw_status::MW_OK
+}
+
+fn full_limits(limits: &Limits) -> mw_limits_t {
+    mw_limits_t {
+        struct_size: std::mem::size_of::<mw_limits_t>(),
+        max_input_bytes: limits.max_input_bytes,
+        max_scene_items: limits.max_scene_items,
+        max_recursion_depth: limits.max_recursion_depth,
+        max_depth: limits.max_depth,
+        max_nodes: limits.max_nodes,
+        max_source_map_entries: limits.max_source_map_entries,
+        max_fonts: limits.max_fonts,
+        max_font_bytes: limits.max_font_bytes,
+        max_grid_rows: limits.max_grid_rows,
+        max_grid_columns: limits.max_grid_columns,
+        max_output_bytes: limits.max_output_bytes,
+        max_assembly_extenders: limits.max_assembly_extenders,
+        max_dimension_px: limits.max_dimension_px,
+        max_pixels: limits.max_pixels,
+        max_font_size_px: limits.max_font_size_px,
+        max_cache_entries: limits.max_cache_entries,
+    }
+}
+
+/// Initializes `mw_limits_t` with the compiled defaults.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_limits_init(out: *mut mw_limits_t) {
+    guard_void(|| {
+        if !out.is_null() {
+            unsafe {
+                *out = full_limits(&Limits::default());
+            }
+        }
+    });
+}
+
+/// Initializes `mw_engine_options_t` with documented defaults.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_options_init(out: *mut mw_engine_options_t) {
+    guard_void(|| {
+        if !out.is_null() {
+            unsafe {
+                *out = mw_engine_options_t {
+                    struct_size: std::mem::size_of::<mw_engine_options_t>(),
+                    abi_version: MW_ABI_VERSION,
+                    flags: 0,
+                };
+            }
+        }
+    });
+}
+
+/// Initializes `mw_request_options_t` with TeX input and default flags.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_request_options_init(out: *mut mw_request_options_t) {
+    guard_void(|| {
+        if !out.is_null() {
+            static TEX: &[u8] = b"tex\0";
+            unsafe {
+                *out = mw_request_options_t {
+                    struct_size: std::mem::size_of::<mw_request_options_t>(),
+                    format: TEX.as_ptr() as *const c_char,
+                    preamble: ptr::null(),
+                    preamble_len: 0,
+                    flags: 0,
+                    limits: full_limits(&Limits::default()),
+                };
+            }
+        }
+    });
+}
+
+/// Initializes `mw_inspection_filter_t` to include all sections.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_inspection_filter_init(out: *mut mw_inspection_filter_t) {
+    guard_void(|| {
+        if !out.is_null() {
+            unsafe {
+                *out = mw_inspection_filter_t {
+                    struct_size: std::mem::size_of::<mw_inspection_filter_t>(),
+                    flags: 0,
+                    depth: 0,
+                    limit: 0,
+                    offset: 0,
+                    sections: ptr::null(),
+                    section_count: 0,
+                };
+            }
+        }
+    });
+}
+
+/// Initializes `mw_render_options_t` with SVG-friendly `currentColor` defaults.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_render_options_init(out: *mut mw_render_options_t) {
+    guard_void(|| {
+        if !out.is_null() {
+            let defaults = default_parsed_render_options();
+            unsafe {
+                *out = mw_render_options_t {
+                    struct_size: std::mem::size_of::<mw_render_options_t>(),
+                    px_per_em: defaults.px_per_em,
+                    rgba_color: defaults.color.to_u32(),
+                    flags: MW_RENDER_INCLUDE_TITLE | MW_RENDER_ROLE_IMG_ARIA,
+                    color_mode: MW_COLOR_MODE_CURRENT,
+                    background_rgba: 0,
+                    precision_digits: u32::from(defaults.precision_digits),
+                    width_px: 0,
+                    height_px: 0,
+                    viewport_x: 0.0,
+                    viewport_y: 0.0,
+                    viewport_width: 0.0,
+                    viewport_height: 0.0,
+                };
+            }
+        }
+    });
+}
+
+/// Initializes `mw_draw_options_t` with pixel, resolved-color defaults.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_draw_options_init(out: *mut mw_draw_options_t) {
+    guard_void(|| {
+        if !out.is_null() {
+            unsafe {
+                *out = mw_draw_options_t {
+                    struct_size: std::mem::size_of::<mw_draw_options_t>(),
+                    px_per_em: 1.0,
+                    units: MW_DRAW_UNITS_PX,
+                    paint_mode: MW_DRAW_PAINT_RESOLVED,
+                    rgba_color: Color::BLACK.to_u32(),
+                    flags: 0,
+                    precision_digits: 6,
+                    viewport_x: 0.0,
+                    viewport_y: 0.0,
+                    viewport_width: 0.0,
+                    viewport_height: 0.0,
+                };
+            }
+        }
+    });
+}
+
+/// Initializes `mw_trace_filter_t` to include items and text runs.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_trace_filter_init(out: *mut mw_trace_filter_t) {
+    guard_void(|| {
+        if !out.is_null() {
+            unsafe {
+                *out = mw_trace_filter_t {
+                    struct_size: std::mem::size_of::<mw_trace_filter_t>(),
+                    include_items: 1,
+                    include_text_runs: 1,
+                };
+            }
+        }
+    });
 }
 
 /// Creates a new engine and writes its handle to `out`.
@@ -908,12 +1414,10 @@ pub unsafe extern "C" fn mw_engine_create(
             Ok(options) => options,
             Err(status) => return status,
         };
-        let mut engine = Engine::new();
-        engine.set_limits(options.limits);
+        let engine = Engine::new();
         let handle = Box::into_raw(Box::new(mw_engine {
             inner: Mutex::new(engine),
             auto_default_fonts: options.auto_default_fonts,
-            warnings: Mutex::new(Vec::new()),
         }));
         unsafe {
             *out = handle;
@@ -1194,6 +1698,65 @@ pub unsafe extern "C" fn mw_engine_reset_limits(engine: *mut mw_engine) -> mw_st
     })
 }
 
+fn parse_limits_profile(profile: *const c_char) -> Result<LimitsProfile, mw_status> {
+    let text = parse_c_string(profile, "limits profile")?;
+    LimitsProfile::parse(&text).ok_or_else(|| {
+        invalid_argument(format!(
+            "unknown limits profile {text:?}, expected default, untrusted or editor"
+        ))
+    })
+}
+
+/// Applies a named limits profile and clears the layout cache.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_set_limits_profile(
+    engine: *mut mw_engine,
+    profile: *const c_char,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_set_limits_profile");
+        }
+        let profile = match parse_limits_profile(profile) {
+            Ok(profile) => profile,
+            Err(status) => return status,
+        };
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        guard.set_limits_profile(profile);
+        mw_status::MW_OK
+    })
+}
+
+/// Writes limits for a named profile.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_limits_for_profile(
+    profile: *const c_char,
+    out: *mut mw_limits_t,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_limits_for_profile");
+        }
+        let profile = match parse_limits_profile(profile) {
+            Ok(profile) => profile,
+            Err(status) => return status,
+        };
+        let base = out as *const u8;
+        let struct_size = read_usize(base);
+        if struct_size < std::mem::size_of::<usize>() {
+            return invalid_argument("mw_limits_t.struct_size is too small");
+        }
+        write_limits(out as *mut u8, struct_size, &Limits::for_profile(profile));
+        mw_status::MW_OK
+    })
+}
+
 /// Replaces or clears the active TeX preamble.
 ///
 /// Passing a null pointer with a zero length clears the preamble.
@@ -1373,40 +1936,121 @@ pub unsafe extern "C" fn mw_engine_set_default_text_font(
     })
 }
 
-fn parse_format_argument(format: *const c_char) -> Result<InputFormat, mw_status> {
-    if format.is_null() {
-        return Ok(InputFormat::Auto);
-    }
-    let text = unsafe { CStr::from_ptr(format) }
-        .to_str()
-        .map_err(|_| invalid_argument("input format is not valid UTF-8"))?;
-    parse_input_format(text).map_err(invalid_argument)
+/// Adds a text font at the end of the fallback chain.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_add_text_font_fallback(
+    engine: *mut mw_engine,
+    id: u32,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_add_text_font_fallback");
+        }
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        match guard.add_text_font_fallback(id) {
+            Ok(()) => mw_status::MW_OK,
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
+/// Replaces the text fallback chain with an explicit ordered list.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_set_text_font_fallbacks(
+    engine: *mut mw_engine,
+    ids: *const u32,
+    count: usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_set_text_font_fallbacks");
+        }
+        if count > 0 && ids.is_null() {
+            return invalid_argument("null ids pointer with non-zero count");
+        }
+        let ids = if count == 0 {
+            &[][..]
+        } else {
+            unsafe { std::slice::from_raw_parts(ids, count) }
+        };
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        match guard.set_text_font_fallbacks(ids) {
+            Ok(()) => mw_status::MW_OK,
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
+/// Clears the explicit text fallback chain.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_clear_text_font_fallbacks(engine: *mut mw_engine) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if engine.is_null() {
+            return invalid_argument("null engine passed to mw_engine_clear_text_font_fallbacks");
+        }
+        let engine_ref = unsafe { &*engine };
+        let mut guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        guard.clear_text_font_fallbacks();
+        mw_status::MW_OK
+    })
+}
+
+/// Writes the compact `fonts/1` report as JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_fonts_json(
+    engine: *mut mw_engine,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        clear_byte_outputs(out_json, out_len);
+        if engine.is_null() || out_json.is_null() || out_len.is_null() {
+            return invalid_argument("null pointer passed to mw_engine_fonts_json");
+        }
+        let engine_ref = unsafe { &*engine };
+        let guard = match engine_ref.inner.lock() {
+            Ok(guard) => guard,
+            Err(_) => return lock_poisoned(),
+        };
+        let report = guard.fonts_report();
+        if let Err(error) = report.validate() {
+            return fail_info(ErrorInfo::new(
+                ErrorKind::Ir,
+                DiagnosticStage::Font,
+                error.message().to_string(),
+            ));
+        }
+        write_json(&report, out_json, out_len, guard.limits().max_output_bytes)
+    })
 }
 
 fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities {
     let mut capabilities = guard.host_capabilities(host);
     capabilities.outputs.clear();
-    for output in ["svg", "rgba", "canvas-commands", "scene", "mathml"] {
+    for output in ["svg", "rgba", "canvas-commands", "mathml"] {
         capabilities = capabilities.with_output(output);
     }
-    for operation in [
-        "version",
-        "registerFont",
-        "setDefaultMathFont",
-        "registerTextFont",
-        "setDefaultTextFont",
-        "layoutInput",
-        "render",
-        "renderMathMl",
-        "warnings",
-        "sceneSerialize",
-        "sceneDeserialize",
-        "clearCache",
-        "limits",
-    ] {
-        capabilities = capabilities.with_operation(operation);
-    }
-    capabilities = capabilities.with_feature("text-fonts");
+    capabilities = capabilities.with_operations(mathwright_contract::C_ABI_OPERATIONS);
+    capabilities = capabilities
+        .with_feature("text-fonts")
+        .with_feature("text-font-fallback")
+        .with_feature("scene-serialization")
+        .with_feature("trace");
     capabilities.thread_model = ThreadModel {
         parallel_calls: true,
         serialized_access: true,
@@ -1423,22 +2067,15 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
 }
 
 fn resource_limit_output(limit: u64, actual: usize) -> mw_status {
-    fail_info(ErrorInfo {
-        kind: ErrorKind::ResourceLimit,
-        code: "resource_limit".to_string(),
-        stage: DiagnosticStage::Render,
-        message: format!("resource limit exceeded: output bytes (limit {limit}, actual {actual})"),
-        span: None,
-        line: None,
-        column: None,
-        format: None,
-        path: None,
-        details: Some(serde_json::json!({
-            "limit_name": "output_bytes",
-            "limit": limit,
-            "actual": actual,
-        })),
-    })
+    let mut info = ErrorInfo::new(
+        ErrorKind::ResourceLimit,
+        DiagnosticStage::Render,
+        format!("resource limit exceeded: output bytes (limit {limit}, actual {actual})"),
+    );
+    info.limit_name = Some("output_bytes".to_string());
+    info.limit = Some(limit);
+    info.actual = Some(actual as u64);
+    fail_info(info)
 }
 
 fn write_json<T: serde::Serialize>(
@@ -1504,43 +2141,75 @@ pub unsafe extern "C" fn mw_engine_capabilities_json(
     })
 }
 
-/// Parses bytes in any input format and writes the parsed JSON envelope.
+fn effective_limits(guard: &Engine, request: &RequestOptions) -> Limits {
+    request
+        .limits
+        .clone()
+        .unwrap_or_else(|| guard.limits().clone())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_request_json<F>(
+    engine: *mut mw_engine,
+    opts: *const mw_request_options_t,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+    operation: &str,
+    action: F,
+) -> mw_status
+where
+    F: FnOnce(&Engine, &[u8], &RequestOptions) -> Result<serde_json::Value, MathwrightError>,
+{
+    clear_last_error();
+    clear_byte_outputs(out_json, out_len);
+    if engine.is_null() || input.is_null() || out_json.is_null() || out_len.is_null() || len == 0 {
+        return invalid_argument(format!("null pointer or empty input passed to {operation}"));
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(input, len) };
+    let engine_ref = unsafe { &*engine };
+    let guard = match engine_ref.inner.lock() {
+        Ok(guard) => guard,
+        Err(_) => return lock_poisoned(),
+    };
+    let request = match parse_request_options(opts, guard.limits()) {
+        Ok(request) => request,
+        Err(status) => return status,
+    };
+    let limit = effective_limits(&guard, &request).max_output_bytes;
+    match action(&guard, bytes, &request) {
+        Ok(value) => write_json(&value, out_json, out_len, limit),
+        Err(error) => fail_with_format(&error, Some(request.format.as_str())),
+    }
+}
+
+/// Parses bytes in any input format and writes the parsed JSON result.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_engine_parse_json(
     engine: *mut mw_engine,
-    format: *const c_char,
+    opts: *const mw_request_options_t,
     input: *const u8,
     len: usize,
     out_json: *mut *mut u8,
     out_len: *mut usize,
 ) -> mw_status {
     guard_status(|| {
-        clear_last_error();
-        clear_byte_outputs(out_json, out_len);
-        if engine.is_null()
-            || input.is_null()
-            || out_json.is_null()
-            || out_len.is_null()
-            || len == 0
-        {
-            return invalid_argument("null pointer or empty input passed to mw_engine_parse_json");
-        }
-        let format = match parse_format_argument(format) {
-            Ok(format) => format,
-            Err(status) => return status,
-        };
-        let format_name = format.as_str();
-        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
-        let engine_ref = unsafe { &*engine };
-        let guard = match engine_ref.inner.lock() {
-            Ok(guard) => guard,
-            Err(_) => return lock_poisoned(),
-        };
-        let max_output_bytes = guard.limits().max_output_bytes;
-        match guard.parse_input(bytes, format, Default::default()) {
-            Ok(parsed) => write_json(&parsed, out_json, out_len, max_output_bytes),
-            Err(error) => fail_with_format(&error, Some(format_name)),
-        }
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_parse_json",
+            |guard, bytes, request| {
+                let parsed = guard.parse_request(bytes, request)?;
+                serde_json::to_value(parsed).map_err(|error| {
+                    MathwrightError::internal(format!("json serialization failed: {error}"))
+                })
+            },
+        )
     })
 }
 
@@ -1548,45 +2217,61 @@ pub unsafe extern "C" fn mw_engine_parse_json(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_engine_inspect_json(
     engine: *mut mw_engine,
-    format: *const c_char,
+    opts: *const mw_request_options_t,
     input: *const u8,
     len: usize,
-    display: c_int,
     out_json: *mut *mut u8,
     out_len: *mut usize,
 ) -> mw_status {
     guard_status(|| {
-        clear_last_error();
-        clear_byte_outputs(out_json, out_len);
-        if engine.is_null()
-            || input.is_null()
-            || out_json.is_null()
-            || out_len.is_null()
-            || len == 0
-        {
-            return invalid_argument(
-                "null pointer or empty input passed to mw_engine_inspect_json",
-            );
-        }
-        let format = match parse_format_argument(format) {
-            Ok(format) => format,
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_inspect_json",
+            |guard, bytes, request| {
+                let inspection = guard.inspect_request(bytes, request)?;
+                serde_json::to_value(inspection).map_err(|error| {
+                    MathwrightError::internal(format!("json serialization failed: {error}"))
+                })
+            },
+        )
+    })
+}
+
+/// Inspects input bytes with an inspection filter and writes filtered JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_inspect_json_filtered(
+    engine: *mut mw_engine,
+    opts: *const mw_request_options_t,
+    filter: *const mw_inspection_filter_t,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        let filter = match parse_inspection_filter(filter) {
+            Ok(filter) => filter,
             Err(status) => return status,
         };
-        let format_name = format.as_str();
-        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
-        let engine_ref = unsafe { &*engine };
-        let guard = match engine_ref.inner.lock() {
-            Ok(guard) => guard,
-            Err(_) => return lock_poisoned(),
-        };
-        let options = LayoutOptions {
-            display: display != 0,
-        };
-        let max_output_bytes = guard.limits().max_output_bytes;
-        match guard.inspect_input(bytes, format, options) {
-            Ok(inspection) => write_json(&inspection, out_json, out_len, max_output_bytes),
-            Err(error) => fail_with_format(&error, Some(format_name)),
-        }
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_inspect_json_filtered",
+            |guard, bytes, request| {
+                let mut request = request.clone();
+                request.inspect = Some(filter.clone());
+                guard.inspect_request_json(bytes, &request)
+            },
+        )
     })
 }
 
@@ -1594,45 +2279,28 @@ pub unsafe extern "C" fn mw_engine_inspect_json(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_engine_measure_json(
     engine: *mut mw_engine,
-    format: *const c_char,
+    opts: *const mw_request_options_t,
     input: *const u8,
     len: usize,
-    display: c_int,
     out_json: *mut *mut u8,
     out_len: *mut usize,
 ) -> mw_status {
     guard_status(|| {
-        clear_last_error();
-        clear_byte_outputs(out_json, out_len);
-        if engine.is_null()
-            || input.is_null()
-            || out_json.is_null()
-            || out_len.is_null()
-            || len == 0
-        {
-            return invalid_argument(
-                "null pointer or empty input passed to mw_engine_measure_json",
-            );
-        }
-        let format = match parse_format_argument(format) {
-            Ok(format) => format,
-            Err(status) => return status,
-        };
-        let format_name = format.as_str();
-        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
-        let engine_ref = unsafe { &*engine };
-        let guard = match engine_ref.inner.lock() {
-            Ok(guard) => guard,
-            Err(_) => return lock_poisoned(),
-        };
-        let options = LayoutOptions {
-            display: display != 0,
-        };
-        let max_output_bytes = guard.limits().max_output_bytes;
-        match guard.measure_input(bytes, format, options) {
-            Ok(measurements) => write_json(&measurements, out_json, out_len, max_output_bytes),
-            Err(error) => fail_with_format(&error, Some(format_name)),
-        }
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_measure_json",
+            |guard, bytes, request| {
+                let measurements = guard.measure_request(bytes, request)?;
+                serde_json::to_value(measurements).map_err(|error| {
+                    MathwrightError::internal(format!("json serialization failed: {error}"))
+                })
+            },
+        )
     })
 }
 
@@ -1640,38 +2308,28 @@ pub unsafe extern "C" fn mw_engine_measure_json(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_engine_validate_json(
     engine: *mut mw_engine,
-    format: *const c_char,
+    opts: *const mw_request_options_t,
     input: *const u8,
     len: usize,
     out_json: *mut *mut u8,
     out_len: *mut usize,
 ) -> mw_status {
     guard_status(|| {
-        clear_last_error();
-        clear_byte_outputs(out_json, out_len);
-        if engine.is_null()
-            || input.is_null()
-            || out_json.is_null()
-            || out_len.is_null()
-            || len == 0
-        {
-            return invalid_argument(
-                "null pointer or empty input passed to mw_engine_validate_json",
-            );
-        }
-        let format = match parse_format_argument(format) {
-            Ok(format) => format,
-            Err(status) => return status,
-        };
-        let bytes = unsafe { std::slice::from_raw_parts(input, len) };
-        let engine_ref = unsafe { &*engine };
-        let guard = match engine_ref.inner.lock() {
-            Ok(guard) => guard,
-            Err(_) => return lock_poisoned(),
-        };
-        let max_output_bytes = guard.limits().max_output_bytes;
-        let report = guard.validate_input(bytes, format);
-        write_json(&report, out_json, out_len, max_output_bytes)
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_validate_json",
+            |guard, bytes, request| {
+                let report = guard.validate_request(bytes, request);
+                serde_json::to_value(report).map_err(|error| {
+                    MathwrightError::internal(format!("json serialization failed: {error}"))
+                })
+            },
+        )
     })
 }
 
@@ -1679,10 +2337,9 @@ pub unsafe extern "C" fn mw_engine_validate_json(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_engine_layout_input(
     engine: *mut mw_engine,
-    format: *const c_char,
+    opts: *const mw_request_options_t,
     input: *const u8,
     len: usize,
-    opts: *const mw_layout_options_t,
     out: *mut *mut mw_scene,
 ) -> mw_status {
     guard_status(|| {
@@ -1698,53 +2355,47 @@ pub unsafe extern "C" fn mw_engine_layout_input(
                 "null engine/input or empty input passed to mw_engine_layout_input",
             );
         }
-        let format = match parse_format_argument(format) {
-            Ok(format) => format,
-            Err(status) => return status,
-        };
-        let format_name = format.as_str();
-        let layout_options = match parse_layout_options(opts) {
-            Ok(options) => options,
-            Err(status) => return status,
-        };
         let bytes = unsafe { std::slice::from_raw_parts(input, len) };
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
             Err(_) => return lock_poisoned(),
         };
-        if let Ok(mut warnings) = engine_ref.warnings.lock() {
-            warnings.clear();
-        }
-        match guard.layout_input(bytes, format, layout_options) {
+        let request = match parse_request_options(opts, guard.limits()) {
+            Ok(request) => request,
+            Err(status) => return status,
+        };
+        let limits = effective_limits(&guard, &request);
+        match guard.layout_request(bytes, &request) {
             Ok(output) => {
-                if let Ok(mut warnings) = engine_ref.warnings.lock() {
-                    *warnings = output.warnings.clone();
-                }
                 let scene = Box::into_raw(Box::new(mw_scene {
-                    scene: output.scene,
+                    scene: output.scene.clone(),
                     fonts: guard.fonts().clone(),
-                    limits: guard.limits().clone(),
+                    limits,
+                    warnings: output.warnings.clone(),
+                    layout: Some(output),
                 }));
                 unsafe {
                     *out = scene;
                 }
                 mw_status::MW_OK
             }
-            Err(error) => fail_with_format(&error, Some(format_name)),
+            Err(error) => fail_with_format(&error, Some(request.format.as_str())),
         }
     })
 }
 
 /// Renders MathML Core markup for input in any supported format.
+///
+/// Returns parsed warnings as JSON in `out_warnings` when that pointer is non-null.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_engine_render_mathml(
     engine: *mut mw_engine,
-    format: *const c_char,
+    opts: *const mw_request_options_t,
     input: *const u8,
     len: usize,
-    opts: *const mw_layout_options_t,
     out: *mut mw_buffer_t,
+    out_warnings: *mut mw_buffer_t,
 ) -> mw_status {
     guard_status(|| {
         clear_last_error();
@@ -1752,79 +2403,52 @@ pub unsafe extern "C" fn mw_engine_render_mathml(
             return invalid_argument("null out pointer passed to mw_engine_render_mathml");
         }
         zero_buffer(out);
+        if !out_warnings.is_null() {
+            zero_buffer(out_warnings);
+        }
         if engine.is_null() || input.is_null() || len == 0 {
             return invalid_argument(
                 "null engine/input or empty input passed to mw_engine_render_mathml",
             );
         }
-        let format = match parse_format_argument(format) {
-            Ok(format) => format,
-            Err(status) => return status,
-        };
-        let format_name = format.as_str();
-        let options = match parse_layout_options(opts) {
-            Ok(options) => options,
-            Err(status) => return status,
-        };
         let bytes = unsafe { std::slice::from_raw_parts(input, len) };
         let engine_ref = unsafe { &*engine };
         let guard = match engine_ref.inner.lock() {
             Ok(guard) => guard,
             Err(_) => return lock_poisoned(),
         };
-        if let Ok(mut warnings) = engine_ref.warnings.lock() {
-            warnings.clear();
-        }
-        match guard.parse_input(
-            bytes,
-            format,
-            ParseOptions {
-                display: options.display,
-            },
-        ) {
+        let request = match parse_request_options(opts, guard.limits()) {
+            Ok(request) => request,
+            Err(status) => return status,
+        };
+        let limit = effective_limits(&guard, &request).max_output_bytes;
+        match guard.parse_request(bytes, &request) {
             Ok(parsed) => {
-                if let Ok(mut warnings) = engine_ref.warnings.lock() {
-                    *warnings = parsed.diagnostics.clone();
+                let markup = to_math_ml_document_with_display(&parsed.document, request.display);
+                let status = write_buffer_bytes(markup.into_bytes(), out, limit);
+                if status != mw_status::MW_OK {
+                    return status;
                 }
-                let markup = to_math_ml_document_with_display(&parsed.document, options.display);
-                write_buffer_bytes(markup.into_bytes(), out, guard.limits().max_output_bytes)
+                if !out_warnings.is_null() {
+                    match serde_json::to_vec(&parsed.diagnostics) {
+                        Ok(bytes) => {
+                            let status = write_buffer_bytes(bytes, out_warnings, limit);
+                            if status != mw_status::MW_OK {
+                                return status;
+                            }
+                        }
+                        Err(error) => {
+                            return fail_info(ErrorInfo::new(
+                                ErrorKind::Internal,
+                                DiagnosticStage::Host,
+                                format!("internal error: warning serialization failed: {error}"),
+                            ));
+                        }
+                    }
+                }
+                mw_status::MW_OK
             }
-            Err(error) => fail_with_format(&error, Some(format_name)),
-        }
-    })
-}
-
-/// Returns and clears warnings collected by the most recent layout or MathML parse.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_engine_take_warnings_json(
-    engine: *mut mw_engine,
-    out: *mut mw_buffer_t,
-) -> mw_status {
-    guard_status(|| {
-        clear_last_error();
-        if out.is_null() {
-            return invalid_argument("null out pointer passed to mw_engine_take_warnings_json");
-        }
-        zero_buffer(out);
-        if engine.is_null() {
-            return invalid_argument("null engine passed to mw_engine_take_warnings_json");
-        }
-        let engine_ref = unsafe { &*engine };
-        let guard = match engine_ref.inner.lock() {
-            Ok(guard) => guard,
-            Err(_) => return lock_poisoned(),
-        };
-        let warnings = match engine_ref.warnings.lock() {
-            Ok(mut warnings) => std::mem::take(&mut *warnings),
-            Err(_) => return lock_poisoned(),
-        };
-        match serde_json::to_vec(&warnings) {
-            Ok(bytes) => write_buffer_bytes(bytes, out, guard.limits().max_output_bytes),
-            Err(error) => fail_info(ErrorInfo::new(
-                ErrorKind::Internal,
-                DiagnosticStage::Host,
-                format!("internal error: warning serialization failed: {error}"),
-            )),
+            Err(error) => fail_with_format(&error, Some(request.format.as_str())),
         }
     })
 }
@@ -1962,6 +2586,8 @@ pub unsafe extern "C" fn mw_scene_deserialize(
             scene,
             fonts: guard.fonts().clone(),
             limits: guard.limits().clone(),
+            warnings: Vec::new(),
+            layout: None,
         }));
         unsafe {
             *out = handle;
@@ -1970,11 +2596,204 @@ pub unsafe extern "C" fn mw_scene_deserialize(
     })
 }
 
+/// Writes warnings attached to a laid-out scene as JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_scene_warnings_json(
+    scene: *const mw_scene,
+    out: *mut mw_buffer_t,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_scene_warnings_json");
+        }
+        zero_buffer(out);
+        if scene.is_null() {
+            return invalid_argument("null scene passed to mw_scene_warnings_json");
+        }
+        let scene_ref = unsafe { &*scene };
+        match serde_json::to_vec(&scene_ref.warnings) {
+            Ok(bytes) => write_buffer_bytes(bytes, out, scene_ref.limits.max_output_bytes),
+            Err(error) => fail_info(ErrorInfo::new(
+                ErrorKind::Internal,
+                DiagnosticStage::Host,
+                format!("internal error: warning serialization failed: {error}"),
+            )),
+        }
+    })
+}
+
+fn parse_trace_filter(filter: *const mw_trace_filter_t) -> Result<TraceFilter, mw_status> {
+    if filter.is_null() {
+        return Ok(TraceFilter::default());
+    }
+    let base = filter as *const u8;
+    let struct_size = read_usize(base);
+    if struct_size < std::mem::size_of::<usize>() {
+        return Err(invalid_argument(
+            "mw_trace_filter_t.struct_size is too small",
+        ));
+    }
+    let include_offset = std::mem::offset_of!(mw_trace_filter_t, include_items);
+    let include_items = if ends_within(struct_size, include_offset, std::mem::size_of::<u32>()) {
+        read_u32(base, include_offset) != 0
+    } else {
+        true
+    };
+    Ok(TraceFilter { include_items })
+}
+
+fn scene_trace(
+    scene_ref: &mw_scene,
+    filter: &TraceFilter,
+) -> Result<mathwright_core::Trace, MathwrightError> {
+    let Some(layout) = scene_ref.layout.as_ref() else {
+        return Err(MathwrightError::invalid_argument(
+            "scene has no layout trace data; lay out input instead of deserializing a scene",
+        ));
+    };
+    layout.trace(&scene_ref.fonts, filter)
+}
+
+/// Writes the compact `trace/1` editor trace for a laid-out scene as JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_scene_trace_json(
+    scene: *const mw_scene,
+    filter: *const mw_trace_filter_t,
+    out: *mut mw_buffer_t,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if out.is_null() {
+            return invalid_argument("null out pointer passed to mw_scene_trace_json");
+        }
+        zero_buffer(out);
+        if scene.is_null() {
+            return invalid_argument("null scene passed to mw_scene_trace_json");
+        }
+        let filter = match parse_trace_filter(filter) {
+            Ok(filter) => filter,
+            Err(status) => return status,
+        };
+        let scene_ref = unsafe { &*scene };
+        match scene_trace(scene_ref, &filter) {
+            Ok(trace) => match trace.to_json() {
+                Ok(json) => {
+                    write_buffer_bytes(json.into_bytes(), out, scene_ref.limits.max_output_bytes)
+                }
+                Err(error) => fail_with(&error),
+            },
+            Err(error) => fail_with(&error),
+        }
+    })
+}
+
+/// Hit-tests a scene-space `em` point with y pointing up.
+///
+/// Writes `UINT32_MAX` to `out_block` and `-1` to the span outputs on a miss.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_scene_hit_test(
+    scene: *const mw_scene,
+    x: f64,
+    y: f64,
+    out_block: *mut u32,
+    out_span_start: *mut i64,
+    out_span_end: *mut i64,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        if scene.is_null()
+            || out_block.is_null()
+            || out_span_start.is_null()
+            || out_span_end.is_null()
+        {
+            return invalid_argument("null pointer passed to mw_scene_hit_test");
+        }
+        if !(x.is_finite() && y.is_finite()) {
+            return invalid_argument("hit-test coordinates must be finite");
+        }
+        let scene_ref = unsafe { &*scene };
+        let trace = match scene_trace(scene_ref, &TraceFilter::default()) {
+            Ok(trace) => trace,
+            Err(error) => return fail_with(&error),
+        };
+        let result = hit_test(&trace, x, y);
+        unsafe {
+            if result.hit {
+                *out_block = result.block_id;
+                if let Some(span) = result.source_span {
+                    *out_span_start = i64::try_from(span.start).unwrap_or(i64::MAX);
+                    *out_span_end = i64::try_from(span.end).unwrap_or(i64::MAX);
+                } else {
+                    *out_span_start = -1;
+                    *out_span_end = -1;
+                }
+            } else {
+                *out_block = u32::MAX;
+                *out_span_start = -1;
+                *out_span_end = -1;
+            }
+        }
+        mw_status::MW_OK
+    })
+}
+
+/// Writes highlight rectangles for a UTF-8 source byte span as a JSON array.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_scene_selection_rects(
+    scene: *const mw_scene,
+    span_start: usize,
+    span_end: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        clear_last_error();
+        clear_byte_outputs(out_json, out_len);
+        if scene.is_null() || out_json.is_null() || out_len.is_null() {
+            return invalid_argument("null pointer passed to mw_scene_selection_rects");
+        }
+        if span_start > span_end {
+            return invalid_argument("selection span start must not exceed end");
+        }
+        let scene_ref = unsafe { &*scene };
+        let trace = match scene_trace(scene_ref, &TraceFilter::default()) {
+            Ok(trace) => trace,
+            Err(error) => return fail_with(&error),
+        };
+        let rects = selection_rects(
+            &trace,
+            SourceSpan {
+                start: span_start,
+                end: span_end,
+            },
+        );
+        match serde_json::to_vec(&rects) {
+            Ok(bytes) => {
+                if bytes.len() as u64 > scene_ref.limits.max_output_bytes {
+                    return resource_limit_output(scene_ref.limits.max_output_bytes, bytes.len());
+                }
+                let (ptr, len) = leak_bytes(bytes);
+                unsafe {
+                    *out_json = ptr;
+                    *out_len = len;
+                }
+                mw_status::MW_OK
+            }
+            Err(error) => fail_info(ErrorInfo::new(
+                ErrorKind::Internal,
+                DiagnosticStage::Host,
+                format!("internal error: selection serialization failed: {error}"),
+            )),
+        }
+    })
+}
+
 /// Converts a scene to JSON draw commands for canvas and Path2D hosts.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn mw_scene_to_commands(
     scene: *const mw_scene,
-    opts: *const mw_render_options_t,
+    opts: *const mw_draw_options_t,
     out_json: *mut *mut u8,
     out_len: *mut usize,
 ) -> mw_status {
@@ -1984,16 +2803,17 @@ pub unsafe extern "C" fn mw_scene_to_commands(
         if scene.is_null() || out_json.is_null() || out_len.is_null() {
             return invalid_argument("null pointer passed to mw_scene_to_commands");
         }
-        let parsed = match parse_render_options(opts) {
+        let parsed = match parse_draw_options(opts) {
             Ok(parsed) => parsed,
             Err(status) => return status,
         };
         let scene_ref = unsafe { &*scene };
-        let render_opts = render_options_for_scene(&parsed, &scene_ref.scene);
-        let commands = match scene_to_commands(&scene_ref.scene, &scene_ref.fonts, &render_opts) {
-            Ok(commands) => commands,
-            Err(error) => return fail_with(&error),
-        };
+        let draw_opts = draw_options_for_scene(&parsed, &scene_ref.scene);
+        let commands =
+            match scene_to_commands_with_options(&scene_ref.scene, &scene_ref.fonts, &draw_opts) {
+                Ok(commands) => commands,
+                Err(error) => return fail_with(&error),
+            };
         match serde_json::to_vec(&commands) {
             Ok(bytes) => {
                 if bytes.len() as u64 > scene_ref.limits.max_output_bytes {
@@ -2038,7 +2858,11 @@ pub unsafe extern "C" fn mw_render_svg(
         let scene_ref = unsafe { &*scene };
         let render_opts = render_options_for_scene(&parsed, &scene_ref.scene);
         let svg_options = SvgOptions {
-            inherit_color: false,
+            precision_digits: parsed.precision_digits,
+            include_title_tex: parsed.include_title_tex,
+            role_img_aria: parsed.role_img_aria,
+            background: parsed.background,
+            color_mode: parsed.color_mode,
             ..SvgOptions::default()
         };
         match mathwright_render::render_scene(
@@ -2075,7 +2899,13 @@ pub unsafe extern "C" fn mw_render_rgba(
         };
         let scene_ref = unsafe { &*scene };
         let render_opts = render_options_for_scene(&parsed, &scene_ref.scene);
-        let raster_options = raster_options_from_limits(&scene_ref.limits);
+        let raster_options = RasterOptions {
+            width_px: parsed.width_px,
+            height_px: parsed.height_px,
+            premultiplied: parsed.premultiplied,
+            background: parsed.background,
+            ..raster_options_from_limits(&scene_ref.limits)
+        };
         match mathwright_render::render_scene(
             &scene_ref.scene,
             &scene_ref.fonts,

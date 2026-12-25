@@ -136,9 +136,10 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
-`setPreamble(String)` compiles and atomically replaces the active TeX preamble, while an empty string clears it and embedded NUL bytes fail with `ErrorCode.INVALID_ARGUMENT`.
-A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`, while `InputFormat.AUTO` selects auto-detection.
-The public types also include `EngineOptions`, `Limits`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
+`setPreamble(String)` compiles and atomically replaces the engine-scoped TeX preamble, while request options carry request-scoped preambles. An empty string clears it and embedded NUL bytes fail with `ErrorCode.INVALID_ARGUMENT`.
+A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `traceJson`, `hitTest`, `selectionRects`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `RequestOptions` and `InspectOptions`, default to `InputFormat.TEX`, and `InputFormat.AUTO` selects auto-detection.
+`addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage text fallback and the `fonts/1` report.
+The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
 
 ## Fonts and Bitmap conversion
 
@@ -153,10 +154,11 @@ An instrumented test checks the red and blue channel order with constant-color p
 
 ## Errors, limits, capabilities and threads
 
-Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, `diagnosticCode`, nullable `offset`, non-null `stage`, optional `format`, `path`, `detailsJson` and native message.
+Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, `diagnosticCode`, non-null `stage`, local UTF-16 `offset` and `span`, `byteSpan`, optional `format`, `path`, `detailsJson`, line, column, typed limit and glyph fields and native message.
+The numeric codes run from invalid argument 1 through frontend 11 and io 12, with no shared cancelled code.
 JNI passes structured error fields without message parsing.
 JNI entry points catch Rust panics and translate them to `ErrorCode.INTERNAL`, and zero or closed handles are rejected with clear invalid argument messages.
-Library load failures and ABI mismatches throw `MathwrightLoadException` with the expected library name and supported ABIs.
+Library load failures, version mismatches and ABI mismatches throw `MathwrightLoadException` with the expected library name and supported ABIs.
 
 ```java
 Limits active = engine.limits();
@@ -165,9 +167,9 @@ engine.setLimits(tight);
 engine.clearCache();
 ```
 
-`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `capabilities()` returns the [`capabilities/1`](../../reference/schemas/) JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands`, `scene` and `mathml`, active limits, thread model and an empty `deviations` array.
-Every C ABI operation is available on Android, so no explicit deviation is declared.
-The Android host exposes SVG, RGBA, Canvas commands, Scene and MathML output.
+`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` and `limitsForProfile(LimitsProfile)` expose defaults and named profiles. `capabilities()` returns the [`capabilities/1`](../../reference/schemas/) JSON document with host `android-jni`, outputs, operations, active limits, limits profiles, thread model and explicit deviations.
+Every C ABI operation available to the host is exposed on Android, so no extra deviation is declared.
+The Android host exposes SVG, RGBA, `draw-commands/1`, trace, fonts, Scene and MathML output.
 The wrappers synchronize calls on one engine handle, independent engines can run in parallel, and the native engine is `Send + Sync`.
 The host makes no network requests and the AAR manifest requests no permissions.
 

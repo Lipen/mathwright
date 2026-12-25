@@ -10,7 +10,7 @@ The `svg` and `pdf` features are enabled by default, and `raster` adds PNG/RGBA 
 
 ```toml
 [dependencies]
-mathwright = { version = "0.5", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.6", features = ["svg", "pdf", "raster"] }
 ```
 
 Use an OpenType MATH font such as `fonts/latinmodern-math.otf` from this repository or your application bundle.
@@ -30,14 +30,15 @@ let font = engine.register_math_font("lm-math", bytes)?;
 engine.set_default_math_font(font)?;
 ```
 
-`Engine::layout` returns `LayoutOutput { scene, warnings }`.
+`Engine::layout` returns `LayoutOutput { scene, model, diagnostics, ... }` with warnings on the result.
 Registering a font updates the cache fingerprint and clears stale cache entries.
 A broken file returns `MathwrightError::Font` and leaves the engine unchanged.
+`Engine::fonts_report()` returns the compact `fonts/1` report with roles, fingerprints, coverage and fallback positions.
 
-## Add a text font for `\text{}`
+## Add text fonts for `\text{}`
 
-The default `\text{}` shaping uses the math font itself.
-Register a text font when you need full prose coverage such as Cyrillic or CJK.
+Register a text font when you need prose coverage such as Cyrillic, Greek or CJK inside `\text{}`.
+Text fonts have role `text` and do not need a `MATH` table.
 
 ```rust
 let text_bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/NotoSans-Regular.ttf").unwrap());
@@ -45,8 +46,17 @@ let text_font = engine.register_text_font("noto-sans", text_bytes)?;
 engine.set_default_text_font(text_font)?;
 ```
 
-Missing glyphs in `\text{}` become `.notdef` plus a warning.
-Math glyphs never use system fallback.
+Add ordered fallback fonts for other scripts.
+
+```rust
+engine.add_text_font_fallback(cyrillic_font)?;
+engine.set_text_font_fallbacks(&[greek_font, symbol_font])?;
+```
+
+Fallback works per HarfRust cluster across the ordered chain.
+A cluster not covered by any text font uses `.notdef` and emits a `text_missing_glyph` warning with the cluster and tried font ids.
+Math glyphs never use this chain and still return fatal `MissingGlyph`.
+When no text font is selected, `\text{}` falls back to the default math font.
 
 ## Lay out formulas
 
@@ -57,8 +67,24 @@ for warning in &output.warnings {
 }
 ```
 
-The cache key is the TeX text, display flag, font fingerprint and layout version.
+For per-request format, preamble and limits use shared request options.
+
+```rust
+use mathwright::{InputFormat, RequestOptions};
+
+let request = RequestOptions {
+    format: InputFormat::Tex,
+    display: true,
+    preamble: Some("\\newcommand{\\R}{\\mathbb{R}}".to_string()),
+    limits: None,
+    inspect: None,
+};
+let output = engine.layout_request(r"\R".as_bytes(), &request)?;
+```
+
+The cache key includes input bytes, format, display flag, preamble fingerprint, effective limits, layout version and font fingerprint.
 Scale and color are not part of the key because Scene coordinates are in `em`.
+Request-scoped preambles do not change engine state or clear the shared cache.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/limit-v2.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1" loading="lazy" />
@@ -76,16 +102,22 @@ let opts = RenderOptions {
 let svg = render_scene(&output.scene, engine.fonts(), SvgBackend::new(SvgOptions::default()), &opts)?;
 ```
 
-The raster backend uses the same call shape.
+`SvgOptions::default()` uses `currentColor`, while a resolved color mode bakes explicit colors.
+The raster backend uses the same call shape and requires resolved colors.
 
 ```rust
-use mathwright::{RasterBackend, RasterOptions, encode_png, render_scene};
+use mathwright::{ColorMode, RasterBackend, RasterOptions, encode_png, render_scene};
 
-let image = render_scene(&output.scene, engine.fonts(), RasterBackend::new(RasterOptions::default()), &opts)?;
+let image = render_scene(
+    &output.scene,
+    engine.fonts(),
+    RasterBackend::new(RasterOptions::default()),
+    &RenderOptions { color_mode: ColorMode::Resolved, ..opts },
+)?;
 let png = encode_png(&image)?;
 ```
 
-For a vector PDF document use the `pdf` feature and `render_pdf`.
+For a vector PDF document use the `pdf` feature and `render_pdf`, which also requires resolved colors.
 
 ```rust
 use mathwright::{PdfOptions, render_pdf};
@@ -98,16 +130,17 @@ let pdf = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
 
 ## Use the output without a reference backend
 
-A [Scene](../../reference/scene-format/) is a plain list of glyphs, rules and paths in `em`.
-The Scene is an internal engine seam without public compatibility guarantees.
-For application code use `Engine::inspect`, `Engine::measure` and standard SVG, PDF, PNG or MathML outputs.
+A [Scene](../../reference/scene-format/) is an internal list of glyphs, rules and paths in `em` at internal version `1`.
+Scene is an internal engine seam without public payload compatibility guarantees.
+For application code use `Engine::inspect`, `Engine::measure`, `trace/1`, `measurements/1` and standard SVG, PDF, PNG, MathML or `draw-commands/1` outputs.
 Backend authors can still use the `mathwright-scene` crate directly with `serialize` and `SceneFormat`.
-Use `mathwright_render::scene_to_commands` for pixel-space path strings when building a custom canvas backend.
+Use `mathwright_render::scene_to_commands_with_options` for `draw-commands/1` with pixel or `em` units, resolved or theme paint and optional culling.
 
-## Connect Scene items to source
+## Connect Scene items to source and trace
 
-`LayoutOutput.model` contains `scene_bindings` and `scene_group_bindings` so an editor can map a selected Scene item to a `ModelBlock` and its source span.
-The Scene itself stays unchanged and keeps glyph ids, rules and paths.
+`LayoutOutput.model` contains `scene_bindings` and `scene_group_bindings`, and `output.trace(...)` builds the public `trace/1` editor geometry.
+Trace blocks carry scene-space `x`, `baseline`, width, ascent, descent, source spans and item ranges.
+`hit_test` and `selection_rects` are pure functions over the trace.
 
 ```rust
 use mathwright::SourceIndex;
@@ -122,31 +155,37 @@ for binding in &output.model.scene_bindings {
 }
 ```
 
-`SourceIndex` counts 1-based lines and Unicode scalar-value columns; hosts using UTF-16 offsets must convert them before calling `location`.
+`SourceIndex` counts 1-based lines and Unicode scalar-value columns, and wire spans stay UTF-8 bytes.
+Hosts using UTF-16 offsets convert them at their boundary.
 
 ## Tune limits and caches
 
 ```rust
-use mathwright::Limits;
+use mathwright::{Limits, LimitsProfile};
 
+engine.set_limits_profile(LimitsProfile::Untrusted);
 engine.set_limits(Limits {
     max_input_bytes: 16_384,
     max_cache_entries: 512,
-    ..Limits::default()
+    ..Limits::for_profile(LimitsProfile::Untrusted)
 });
 ```
 
-`set_limits` clears the layout cache, and so does `clear_cache`.
-The engine also enforces a fixed internal byte budget alongside `max_cache_entries`.
-Font registration and default font changes bump the fingerprint and invalidate cache entries automatically.
+`set_limits`, `set_limits_profile` and `clear_cache` clear the layout cache.
+Every field of `Limits` is literal, including zero.
+The named profiles `default`, `untrusted` and `editor` back the same profiles exposed in capabilities, CLI and MCP.
+Font registration, fallback chain changes and default font changes bump the fingerprint and invalidate cache entries automatically.
 
 ## Handle errors
 
 Match on `MathwrightError` to separate caller mistakes from environment problems.
-- `Parse` carries `message`, `offset`, `line` and `col`.
+- `InvalidArgument` carries a message.
+- `Parse` carries `message`, byte `offset`, `line` and `col`.
 - `Unsupported` carries the command name and byte offset.
 - `MissingGlyph` carries the font id, `GlyphRef` and layout context.
-- `ResourceLimit` carries the `LimitKind` and the configured limit value.
-- `Font`, `Scene`, `Render` and `Internal` carry a message.
+- `ResourceLimit` carries `LimitKind`, the configured limit and the observed actual value.
+- `Frontend` carries a specific code, message, byte span, path, format and optional line and column.
+- `Font`, `Ir`, `Scene`, `Render` and `Internal` carry a message.
 
+Convert errors with `error.info(Some(format))` for the typed `ErrorInfo` contract or `to_diagnostic()` for `diagnostic/1`.
 Format errors with `error.message()` for stable English prefixes.

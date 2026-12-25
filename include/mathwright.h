@@ -28,6 +28,26 @@
 #define MW_RENDER_VIEWPORT 1
 
 /**
+ * Render option enabling an explicit background color.
+ */
+#define MW_RENDER_BACKGROUND 2
+
+/**
+ * Render option requesting premultiplied raster output.
+ */
+#define MW_RENDER_PREMULTIPLIED 4
+
+/**
+ * SVG option including the TeX title element.
+ */
+#define MW_RENDER_INCLUDE_TITLE 8
+
+/**
+ * SVG option emitting `role="img"` and `aria-label`.
+ */
+#define MW_RENDER_ROLE_IMG_ARIA 16
+
+/**
  * Straight RGBA8 pixel format.
  */
 #define MW_PIXEL_FORMAT_RGBA8 1
@@ -36,6 +56,66 @@
  * sRGB color space.
  */
 #define MW_COLOR_SPACE_SRGB 1
+
+/**
+ * Request option enabling display style.
+ */
+#define MW_REQUEST_DISPLAY 1
+
+/**
+ * Request option enabling a complete limits override.
+ */
+#define MW_REQUEST_LIMITS 2
+
+/**
+ * Draw option enabling a pixel viewport.
+ */
+#define MW_DRAW_VIEWPORT 1
+
+/**
+ * Draw option dropping items outside the viewport.
+ */
+#define MW_DRAW_CULL 2
+
+/**
+ * Inspection filter option setting maximum model depth.
+ */
+#define MW_INSPECT_DEPTH 1
+
+/**
+ * Inspection filter option setting per-list limit.
+ */
+#define MW_INSPECT_LIMIT 2
+
+/**
+ * Resolved color mode.
+ */
+#define MW_COLOR_MODE_RESOLVED 0
+
+/**
+ * Theme-aware `currentColor` mode.
+ */
+#define MW_COLOR_MODE_CURRENT 1
+
+/**
+ * Draw commands in pixels.
+ */
+#define MW_DRAW_UNITS_PX 0
+
+/**
+ * Draw commands in root em units.
+ */
+#define MW_DRAW_UNITS_EM 1
+
+/**
+ * Draw commands with resolved colors.
+ */
+#define MW_DRAW_PAINT_RESOLVED 0
+
+/**
+ * Draw commands using `currentColor` for default paint.
+ */
+#define MW_DRAW_PAINT_THEME 1
 
 /**
  * Operation status codes.
@@ -50,11 +130,11 @@ typedef enum mw_status {
    */
   MW_ERR_INVALID_ARGUMENT = 1,
   /**
-   * TeX syntax error.
+   * Input syntax or schema error.
    */
   MW_ERR_PARSE = 2,
   /**
-   * Unsupported TeX command or environment.
+   * Unsupported input command, construct or environment.
    */
   MW_ERR_UNSUPPORTED = 3,
   /**
@@ -90,13 +170,9 @@ typedef enum mw_status {
    */
   MW_ERR_FRONTEND = 11,
   /**
-   * Background operation cancelled by the host.
-   */
-  MW_ERR_CANCELLED = 12,
-  /**
    * Host filesystem or environment error.
    */
-  MW_ERR_IO = 13,
+  MW_ERR_IO = 12,
 } mw_status;
 
 /**
@@ -108,28 +184,6 @@ typedef struct mw_engine_t mw_engine_t;
  * Opaque layout scene handle.
  */
 typedef struct mw_scene_t mw_scene_t;
-
-/**
- * Engine options struct, append-only with `struct_size`.
- */
-typedef struct mw_engine_options_t {
-  /**
-   * Size of this struct in bytes.
-   */
-  size_t struct_size;
-  /**
-   * Expected ABI version, zero accepts the current version.
-   */
-  uint32_t abi_version;
-  /**
-   * Maximum cache entries, zero uses the default.
-   */
-  uint32_t max_cache_entries;
-  /**
-   * Engine flags (`MW_ENGINE_AUTO_DEFAULT_FONTS`).
-   */
-  uint32_t flags;
-} mw_engine_options_t;
 
 /**
  * Resource limits snapshot, append-only with `struct_size`.
@@ -206,36 +260,86 @@ typedef struct mw_limits_t {
 } mw_limits_t;
 
 /**
- * Layout options struct, append-only with `struct_size`.
+ * Engine options struct, append-only with `struct_size`.
  */
-typedef struct mw_layout_options_t {
+typedef struct mw_engine_options_t {
   /**
    * Size of this struct in bytes.
    */
   size_t struct_size;
   /**
-   * Layout flags (`MW_LAYOUT_DISPLAY`).
+   * Expected ABI version, zero accepts the current version.
+   */
+  uint32_t abi_version;
+  /**
+   * Engine flags (`MW_ENGINE_AUTO_DEFAULT_FONTS`).
    */
   uint32_t flags;
-} mw_layout_options_t;
+} mw_engine_options_t;
 
 /**
- * Owned byte buffer returned by C ABI calls.
+ * Request options shared by parse, validate, inspect, measure, layout and MathML operations.
  */
-typedef struct mw_buffer_t {
+typedef struct mw_request_options_t {
   /**
    * Size of this struct in bytes.
    */
   size_t struct_size;
   /**
-   * Owned bytes freed with `mw_buf_free(data, len)`.
+   * Explicit input format string; `"tex"` is the default set by `mw_request_options_init`.
    */
-  uint8_t *data;
+  const char *format;
   /**
-   * Number of bytes in `data`.
+   * Optional request-scoped TeX preamble source.
    */
-  size_t len;
-} mw_buffer_t;
+  const char *preamble;
+  /**
+   * Length of the request-scoped preamble in bytes.
+   */
+  size_t preamble_len;
+  /**
+   * Request flags (`MW_REQUEST_DISPLAY`, `MW_REQUEST_LIMITS`).
+   */
+  uint32_t flags;
+  /**
+   * Optional request-scoped limits override when `MW_REQUEST_LIMITS` is set.
+   */
+  struct mw_limits_t limits;
+} mw_request_options_t;
+
+/**
+ * Inspection filtering and pagination options.
+ */
+typedef struct mw_inspection_filter_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Filter flags (`MW_INSPECT_DEPTH`, `MW_INSPECT_LIMIT`).
+   */
+  uint32_t flags;
+  /**
+   * Maximum virtual-model tree depth when `MW_INSPECT_DEPTH` is set.
+   */
+  uint32_t depth;
+  /**
+   * Maximum entries per list when `MW_INSPECT_LIMIT` is set.
+   */
+  uint32_t limit;
+  /**
+   * Number of entries skipped from each list.
+   */
+  uint32_t offset;
+  /**
+   * Selected sections; empty means all sections.
+   */
+  const char *const *sections;
+  /**
+   * Number of entries in `sections`.
+   */
+  size_t section_count;
+} mw_inspection_filter_t;
 
 /**
  * Render options struct, append-only with `struct_size`.
@@ -254,9 +358,29 @@ typedef struct mw_render_options_t {
    */
   uint32_t rgba_color;
   /**
-   * Render flags (`MW_RENDER_VIEWPORT`).
+   * Render flags.
    */
   uint32_t flags;
+  /**
+   * Color mode (`MW_COLOR_MODE_RESOLVED` or `MW_COLOR_MODE_CURRENT`).
+   */
+  uint32_t color_mode;
+  /**
+   * Background color as `0xRRGGBBAA` when `MW_RENDER_BACKGROUND` is set.
+   */
+  uint32_t background_rgba;
+  /**
+   * SVG precision digits.
+   */
+  uint32_t precision_digits;
+  /**
+   * Optional explicit raster width in pixels, or zero for natural width.
+   */
+  uint32_t width_px;
+  /**
+   * Optional explicit raster height in pixels, or zero for natural height.
+   */
+  uint32_t height_px;
   /**
    * Viewport left edge in pixels.
    */
@@ -274,6 +398,92 @@ typedef struct mw_render_options_t {
    */
   double viewport_height;
 } mw_render_options_t;
+
+/**
+ * Draw command options for `mw_scene_to_commands`.
+ */
+typedef struct mw_draw_options_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Pixel scale used for viewport conversion and `px` output.
+   */
+  double px_per_em;
+  /**
+   * Output units (`MW_DRAW_UNITS_PX` or `MW_DRAW_UNITS_EM`).
+   */
+  uint32_t units;
+  /**
+   * Paint mode (`MW_DRAW_PAINT_RESOLVED` or `MW_DRAW_PAINT_THEME`).
+   */
+  uint32_t paint_mode;
+  /**
+   * Default color as `0xRRGGBBAA` in resolved mode.
+   */
+  uint32_t rgba_color;
+  /**
+   * Draw flags (`MW_DRAW_VIEWPORT`, `MW_DRAW_CULL`).
+   */
+  uint32_t flags;
+  /**
+   * Maximum digits after the decimal point, capped at six.
+   */
+  uint32_t precision_digits;
+  /**
+   * Viewport left edge in pixels.
+   */
+  double viewport_x;
+  /**
+   * Viewport top edge in pixels, measured from the scene top.
+   */
+  double viewport_y;
+  /**
+   * Viewport width in pixels.
+   */
+  double viewport_width;
+  /**
+   * Viewport height in pixels.
+   */
+  double viewport_height;
+} mw_draw_options_t;
+
+/**
+ * Optional filter controlling trace item and text-run detail.
+ */
+typedef struct mw_trace_filter_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Include the per-item bounds array when non-zero.
+   */
+  uint32_t include_items;
+  /**
+   * Include text runs when non-zero.
+   */
+  uint32_t include_text_runs;
+} mw_trace_filter_t;
+
+/**
+ * Owned byte buffer returned by C ABI calls.
+ */
+typedef struct mw_buffer_t {
+  /**
+   * Size of this struct in bytes.
+   */
+  size_t struct_size;
+  /**
+   * Owned bytes freed with `mw_buf_free(data, len)`.
+   */
+  uint8_t *data;
+  /**
+   * Number of bytes in `data`.
+   */
+  size_t len;
+} mw_buffer_t;
 
 /**
  * Owned straight RGBA8 image returned by C ABI calls.
@@ -416,6 +626,41 @@ extern "C" {
 #endif // __cplusplus
 
 /**
+ * Initializes `mw_limits_t` with the compiled defaults.
+ */
+void mw_limits_init(struct mw_limits_t *out);
+
+/**
+ * Initializes `mw_engine_options_t` with documented defaults.
+ */
+void mw_engine_options_init(struct mw_engine_options_t *out);
+
+/**
+ * Initializes `mw_request_options_t` with TeX input and default flags.
+ */
+void mw_request_options_init(struct mw_request_options_t *out);
+
+/**
+ * Initializes `mw_inspection_filter_t` to include all sections.
+ */
+void mw_inspection_filter_init(struct mw_inspection_filter_t *out);
+
+/**
+ * Initializes `mw_render_options_t` with SVG-friendly `currentColor` defaults.
+ */
+void mw_render_options_init(struct mw_render_options_t *out);
+
+/**
+ * Initializes `mw_draw_options_t` with pixel, resolved-color defaults.
+ */
+void mw_draw_options_init(struct mw_draw_options_t *out);
+
+/**
+ * Initializes `mw_trace_filter_t` to include items and text runs.
+ */
+void mw_trace_filter_init(struct mw_trace_filter_t *out);
+
+/**
  * Creates a new engine and writes its handle to `out`.
  */
 enum mw_status mw_engine_create(const struct mw_engine_options_t *opts, struct mw_engine_t **out);
@@ -449,6 +694,16 @@ enum mw_status mw_engine_default_limits(struct mw_limits_t *out);
  * Resets an engine to the compiled default resource limits.
  */
 enum mw_status mw_engine_reset_limits(struct mw_engine_t *engine);
+
+/**
+ * Applies a named limits profile and clears the layout cache.
+ */
+enum mw_status mw_engine_set_limits_profile(struct mw_engine_t *engine, const char *profile);
+
+/**
+ * Writes limits for a named profile.
+ */
+enum mw_status mw_limits_for_profile(const char *profile, struct mw_limits_t *out);
 
 /**
  * Replaces or clears the active TeX preamble.
@@ -487,6 +742,30 @@ enum mw_status mw_engine_register_text_font(struct mw_engine_t *engine,
 enum mw_status mw_engine_set_default_text_font(struct mw_engine_t *engine, uint32_t id);
 
 /**
+ * Adds a text font at the end of the fallback chain.
+ */
+enum mw_status mw_engine_add_text_font_fallback(struct mw_engine_t *engine, uint32_t id);
+
+/**
+ * Replaces the text fallback chain with an explicit ordered list.
+ */
+enum mw_status mw_engine_set_text_font_fallbacks(struct mw_engine_t *engine,
+                                                 const uint32_t *ids,
+                                                 size_t count);
+
+/**
+ * Clears the explicit text fallback chain.
+ */
+enum mw_status mw_engine_clear_text_font_fallbacks(struct mw_engine_t *engine);
+
+/**
+ * Writes the compact `fonts/1` report as JSON.
+ */
+enum mw_status mw_engine_fonts_json(struct mw_engine_t *engine,
+                                    uint8_t **out_json,
+                                    size_t *out_len);
+
+/**
  * Writes host capabilities as JSON.
  */
 enum mw_status mw_engine_capabilities_json(struct mw_engine_t *engine,
@@ -494,10 +773,10 @@ enum mw_status mw_engine_capabilities_json(struct mw_engine_t *engine,
                                            size_t *out_len);
 
 /**
- * Parses bytes in any input format and writes the parsed JSON envelope.
+ * Parses bytes in any input format and writes the parsed JSON result.
  */
 enum mw_status mw_engine_parse_json(struct mw_engine_t *engine,
-                                    const char *format,
+                                    const struct mw_request_options_t *opts,
                                     const uint8_t *input,
                                     size_t len,
                                     uint8_t **out_json,
@@ -507,21 +786,30 @@ enum mw_status mw_engine_parse_json(struct mw_engine_t *engine,
  * Inspects input bytes in any format and writes JSON without rendering.
  */
 enum mw_status mw_engine_inspect_json(struct mw_engine_t *engine,
-                                      const char *format,
+                                      const struct mw_request_options_t *opts,
                                       const uint8_t *input,
                                       size_t len,
-                                      int display,
                                       uint8_t **out_json,
                                       size_t *out_len);
+
+/**
+ * Inspects input bytes with an inspection filter and writes filtered JSON.
+ */
+enum mw_status mw_engine_inspect_json_filtered(struct mw_engine_t *engine,
+                                               const struct mw_request_options_t *opts,
+                                               const struct mw_inspection_filter_t *filter,
+                                               const uint8_t *input,
+                                               size_t len,
+                                               uint8_t **out_json,
+                                               size_t *out_len);
 
 /**
  * Measures input bytes in any format and writes JSON without rendering.
  */
 enum mw_status mw_engine_measure_json(struct mw_engine_t *engine,
-                                      const char *format,
+                                      const struct mw_request_options_t *opts,
                                       const uint8_t *input,
                                       size_t len,
-                                      int display,
                                       uint8_t **out_json,
                                       size_t *out_len);
 
@@ -529,7 +817,7 @@ enum mw_status mw_engine_measure_json(struct mw_engine_t *engine,
  * Validates input bytes in any format and writes a validation report as JSON.
  */
 enum mw_status mw_engine_validate_json(struct mw_engine_t *engine,
-                                       const char *format,
+                                       const struct mw_request_options_t *opts,
                                        const uint8_t *input,
                                        size_t len,
                                        uint8_t **out_json,
@@ -539,26 +827,22 @@ enum mw_status mw_engine_validate_json(struct mw_engine_t *engine,
  * Lays out bytes in any input format into a scene handle.
  */
 enum mw_status mw_engine_layout_input(struct mw_engine_t *engine,
-                                      const char *format,
+                                      const struct mw_request_options_t *opts,
                                       const uint8_t *input,
                                       size_t len,
-                                      const struct mw_layout_options_t *opts,
                                       struct mw_scene_t **out);
 
 /**
  * Renders MathML Core markup for input in any supported format.
+ *
+ * Returns parsed warnings as JSON in `out_warnings` when that pointer is non-null.
  */
 enum mw_status mw_engine_render_mathml(struct mw_engine_t *engine,
-                                       const char *format,
+                                       const struct mw_request_options_t *opts,
                                        const uint8_t *input,
                                        size_t len,
-                                       const struct mw_layout_options_t *opts,
-                                       struct mw_buffer_t *out);
-
-/**
- * Returns and clears warnings collected by the most recent layout or MathML parse.
- */
-enum mw_status mw_engine_take_warnings_json(struct mw_engine_t *engine, struct mw_buffer_t *out);
+                                       struct mw_buffer_t *out,
+                                       struct mw_buffer_t *out_warnings);
 
 /**
  * Destroys a scene handle.
@@ -595,10 +879,43 @@ enum mw_status mw_scene_deserialize(struct mw_engine_t *engine,
                                     struct mw_scene_t **out);
 
 /**
+ * Writes warnings attached to a laid-out scene as JSON.
+ */
+enum mw_status mw_scene_warnings_json(const struct mw_scene_t *scene, struct mw_buffer_t *out);
+
+/**
+ * Writes the compact `trace/1` editor trace for a laid-out scene as JSON.
+ */
+enum mw_status mw_scene_trace_json(const struct mw_scene_t *scene,
+                                   const struct mw_trace_filter_t *filter,
+                                   struct mw_buffer_t *out);
+
+/**
+ * Hit-tests a scene-space `em` point with y pointing up.
+ *
+ * Writes `UINT32_MAX` to `out_block` and `-1` to the span outputs on a miss.
+ */
+enum mw_status mw_scene_hit_test(const struct mw_scene_t *scene,
+                                 double x,
+                                 double y,
+                                 uint32_t *out_block,
+                                 int64_t *out_span_start,
+                                 int64_t *out_span_end);
+
+/**
+ * Writes highlight rectangles for a UTF-8 source byte span as a JSON array.
+ */
+enum mw_status mw_scene_selection_rects(const struct mw_scene_t *scene,
+                                        size_t span_start,
+                                        size_t span_end,
+                                        uint8_t **out_json,
+                                        size_t *out_len);
+
+/**
  * Converts a scene to JSON draw commands for canvas and Path2D hosts.
  */
 enum mw_status mw_scene_to_commands(const struct mw_scene_t *scene,
-                                    const struct mw_render_options_t *opts,
+                                    const struct mw_draw_options_t *opts,
                                     uint8_t **out_json,
                                     size_t *out_len);
 

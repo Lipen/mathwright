@@ -9,15 +9,16 @@ use std::sync::Arc;
 
 use clap::{Args, Parser, Subcommand};
 use mathwright::{
-    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, GlyphChoice, InputFormat,
-    InspectionFilter, LayoutOptions, Limits, MathConstant, MathFontProvider, MathStyle,
-    MathwrightError, ParseOptions, RenderOptions, SvgBackend, SvgOptions, filter_inspection,
-    render_scene, scale_measurements, verify_bytes,
+    Diagnostic, DiagnosticStage, Engine, GlyphChoice, InputFormat, InspectionFilter, Limits,
+    MathConstant, MathFontProvider, MathStyle, MathwrightError, RenderOptions, SvgBackend,
+    SvgOptions, VerifyReport, filter_inspection, render_scene, scale_measurements,
 };
 use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
     ResponseEnvelope, capabilities_for_host, error_diagnostics, render_artifacts,
 };
+use mathwright_core::{LimitsProfile, RequestOptions};
+use mathwright_render::ColorMode;
 use mathwright_scene::{Color, Scene, SceneFormat, serialize, serialize_json_pretty};
 use rayon::prelude::*;
 use serde::Serialize;
@@ -30,7 +31,7 @@ const BUNDLED_LM_MATH: &[u8] = include_bytes!("../fonts/latinmodern-math.otf");
     name = "mathwright",
     version,
     about = "Mathwright math rendering CLI",
-    after_help = "Machine-readable JSON mode uses --json with the agent-response/1 envelope.\nExit codes: 0 success, 1 input or operation failure, 2 usage, I/O or environment failure.\nResource limit flags only tighten the defaults shown by `mathwright capabilities`."
+    after_help = "Machine-readable JSON mode uses --json with the agent-response/1 envelope.\nExit codes: 0 success, 1 input or operation failure, 2 usage, I/O or environment failure.\nResource limits apply --profile first (default, untrusted or editor), then tighten individual fields; explicit limits cannot exceed the selected profile."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -67,9 +68,12 @@ enum Command {
     Report(ReportArgs),
 }
 
-/// Resource limit overrides that may only tighten the compiled defaults.
+/// Resource limit profile and overrides that may only tighten the selected profile.
 #[derive(Args, Debug, Clone, Default)]
 struct LimitArgs {
+    /// Limits profile: default, untrusted or editor (applied before individual flags).
+    #[arg(long, value_name = "PROFILE")]
+    profile: Option<String>,
     /// Maximum input bytes.
     #[arg(long)]
     max_input_bytes: Option<u64>,
@@ -121,120 +125,126 @@ struct LimitArgs {
 }
 
 impl LimitArgs {
-    fn apply(&self, limits: &mut Limits) -> Result<(), String> {
-        let defaults = Limits::default();
-        let at_most = |name: &str,
-                       value: Option<u64>,
-                       default: u64,
-                       target: &mut u64|
-         -> Result<(), String> {
-            if let Some(value) = value {
-                if value == 0 {
-                    return Err(format!("{name} must be positive"));
-                }
-                if value > default {
-                    return Err(format!(
-                        "{name} cannot exceed the default {default}, got {value}"
-                    ));
-                }
-                *target = value;
-            }
-            Ok(())
+    fn resolve(&self) -> Result<Limits, String> {
+        let mut limits = match &self.profile {
+            Some(name) => parse_profile_arg(name).map(Limits::for_profile)?,
+            None => Limits::default(),
         };
+        self.apply(&mut limits)?;
+        Ok(limits)
+    }
+
+    fn apply(&self, limits: &mut Limits) -> Result<(), String> {
+        let base = limits.clone();
+        let at_most =
+            |name: &str, value: Option<u64>, limit: u64, target: &mut u64| -> Result<(), String> {
+                if let Some(value) = value {
+                    if value == 0 {
+                        return Err(format!("{name} must be positive"));
+                    }
+                    if value > limit {
+                        return Err(format!(
+                            "{name} cannot exceed the selected profile limit {limit}, got {value}"
+                        ));
+                    }
+                    *target = value;
+                }
+                Ok(())
+            };
         at_most(
             "--max-input-bytes",
             self.max_input_bytes,
-            defaults.max_input_bytes,
+            base.max_input_bytes,
             &mut limits.max_input_bytes,
         )?;
         at_most(
             "--max-scene-items",
             self.max_scene_items,
-            defaults.max_scene_items,
+            base.max_scene_items,
             &mut limits.max_scene_items,
         )?;
         at_most(
             "--max-recursion-depth",
             self.max_recursion_depth,
-            defaults.max_recursion_depth,
+            base.max_recursion_depth,
             &mut limits.max_recursion_depth,
         )?;
         at_most(
             "--max-depth",
             self.max_depth,
-            defaults.max_depth,
+            base.max_depth,
             &mut limits.max_depth,
         )?;
         at_most(
             "--max-nodes",
             self.max_nodes,
-            defaults.max_nodes,
+            base.max_nodes,
             &mut limits.max_nodes,
         )?;
         at_most(
             "--max-source-map-entries",
             self.max_source_map_entries,
-            defaults.max_source_map_entries,
+            base.max_source_map_entries,
             &mut limits.max_source_map_entries,
         )?;
         at_most(
             "--max-fonts",
             self.max_fonts,
-            defaults.max_fonts,
+            base.max_fonts,
             &mut limits.max_fonts,
         )?;
         at_most(
             "--max-font-bytes",
             self.max_font_bytes,
-            defaults.max_font_bytes,
+            base.max_font_bytes,
             &mut limits.max_font_bytes,
         )?;
         at_most(
             "--max-grid-rows",
             self.max_grid_rows,
-            defaults.max_grid_rows,
+            base.max_grid_rows,
             &mut limits.max_grid_rows,
         )?;
         at_most(
             "--max-grid-columns",
             self.max_grid_columns,
-            defaults.max_grid_columns,
+            base.max_grid_columns,
             &mut limits.max_grid_columns,
         )?;
         at_most(
             "--max-output-bytes",
             self.max_output_bytes,
-            defaults.max_output_bytes,
+            base.max_output_bytes,
             &mut limits.max_output_bytes,
         )?;
         at_most(
             "--max-assembly-extenders",
             self.max_assembly_extenders,
-            defaults.max_assembly_extenders,
+            base.max_assembly_extenders,
             &mut limits.max_assembly_extenders,
         )?;
         at_most(
             "--max-dimension-px",
             self.max_dimension_px,
-            defaults.max_dimension_px,
+            base.max_dimension_px,
             &mut limits.max_dimension_px,
         )?;
         at_most(
             "--max-pixels",
             self.max_pixels,
-            defaults.max_pixels,
+            base.max_pixels,
             &mut limits.max_pixels,
         )?;
         at_most(
             "--max-font-size-px",
             self.max_font_size_px,
-            defaults.max_font_size_px,
+            base.max_font_size_px,
             &mut limits.max_font_size_px,
         )?;
         at_most(
             "--max-cache-entries",
             self.max_cache_entries,
-            defaults.max_cache_entries,
+            base.max_cache_entries,
             &mut limits.max_cache_entries,
         )?;
         Ok(())
@@ -259,7 +269,7 @@ struct CapabilitiesArgs {
 
 #[derive(Args, Debug, Clone, Default)]
 struct PreambleArgs {
-    /// Path to a TeX preamble file with macro definitions and operators.
+    /// Request-scoped TeX preamble file with macro definitions and operators.
     #[arg(long = "preamble", value_name = "FILE")]
     preamble: Option<PathBuf>,
 }
@@ -321,7 +331,7 @@ struct InspectArgs {
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
-    /// Sections to retain: document, model, font_metrics, diagnostics or losses.
+    /// Sections to retain: document, model, font_metrics or diagnostics.
     #[arg(long = "section", value_delimiter = ',')]
     sections: Vec<String>,
     /// Maximum virtual-model tree depth.
@@ -445,7 +455,7 @@ struct RenderArgs {
     /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
     #[arg(long, default_value = "tex")]
     format: String,
-    /// Print IR, diagnostics, losses and metrics as JSON without rendering.
+    /// Print IR, diagnostics and metrics as JSON without rendering.
     #[arg(long)]
     inspect: bool,
     /// Path to an OpenType math font.
@@ -564,8 +574,6 @@ enum SetupError {
     Engine {
         error: Box<MathwrightError>,
         format: Option<&'static str>,
-        source: Option<&'static str>,
-        file: Option<String>,
     },
 }
 
@@ -581,17 +589,6 @@ impl SetupError {
         Self::Engine {
             error: Box::new(error),
             format,
-            source: None,
-            file: None,
-        }
-    }
-
-    fn preamble(error: MathwrightError, path: &Path) -> Self {
-        Self::Engine {
-            error: Box::new(error),
-            format: Some("tex"),
-            source: Some("preamble"),
-            file: Some(path.display().to_string()),
         }
     }
 
@@ -601,6 +598,129 @@ impl SetupError {
             SetupError::Engine { error, .. } => error.to_string(),
         }
     }
+}
+
+struct LoadedPreamble {
+    text: String,
+    path: PathBuf,
+}
+
+fn load_preamble(args: &PreambleArgs) -> Result<Option<LoadedPreamble>, SetupError> {
+    let Some(path) = &args.preamble else {
+        return Ok(None);
+    };
+    let text = std::fs::read_to_string(path).map_err(|error| {
+        SetupError::host(
+            "io",
+            format!("cannot read preamble {}: {error}", path.display()),
+        )
+    })?;
+    Ok(Some(LoadedPreamble {
+        text,
+        path: path.clone(),
+    }))
+}
+
+fn request_options(
+    format: InputFormat,
+    display: bool,
+    preamble: Option<&LoadedPreamble>,
+    inspect: Option<InspectionFilter>,
+) -> RequestOptions {
+    RequestOptions {
+        format,
+        display,
+        preamble: preamble.map(|preamble| preamble.text.clone()),
+        limits: None,
+        inspect,
+    }
+}
+
+fn mark_preamble_path(diagnostics: &mut [Diagnostic], preamble: Option<&LoadedPreamble>) {
+    let Some(preamble) = preamble else {
+        return;
+    };
+    for diagnostic in diagnostics {
+        let is_preamble = diagnostic
+            .details
+            .as_ref()
+            .and_then(|details| details.get("source"))
+            .and_then(serde_json::Value::as_str)
+            == Some("preamble");
+        if !is_preamble {
+            continue;
+        }
+        let mut details = match diagnostic.details.take() {
+            Some(serde_json::Value::Object(map)) => map,
+            Some(other) => {
+                let mut map = serde_json::Map::new();
+                map.insert("value".to_string(), other);
+                map
+            }
+            None => serde_json::Map::new(),
+        };
+        details.insert(
+            "path".to_string(),
+            serde_json::Value::String(preamble.path.display().to_string()),
+        );
+        diagnostic.details = Some(serde_json::Value::Object(details));
+    }
+}
+
+fn verify_request(
+    engine: &Engine,
+    input: &[u8],
+    request: &RequestOptions,
+    expect_error: bool,
+    format_label: &str,
+) -> VerifyReport {
+    let attempt = engine.layout_request(input, request).and_then(|first| {
+        first.scene.validate().map_err(MathwrightError::from)?;
+        let second = engine.layout_request(input, request)?;
+        let first_bytes =
+            serialize(&first.scene, SceneFormat::Postcard).map_err(MathwrightError::from)?;
+        let second_bytes =
+            serialize(&second.scene, SceneFormat::Postcard).map_err(MathwrightError::from)?;
+        Ok((first, first_bytes == second_bytes))
+    });
+    match attempt {
+        Ok((first, deterministic)) => {
+            let matched = !expect_error;
+            let mut diagnostics = first.diagnostics;
+            if expect_error {
+                diagnostics.push(diagnostic_error(
+                    "verify_unexpected_success",
+                    DiagnosticStage::Layout,
+                    "input was expected to fail but succeeded",
+                ));
+            }
+            if !deterministic {
+                diagnostics.push(diagnostic_error(
+                    "verify_non_deterministic",
+                    DiagnosticStage::Layout,
+                    "repeated layout produced different Scene bytes",
+                ));
+            }
+            VerifyReport {
+                valid: true,
+                matched,
+                deterministic: Some(deterministic),
+                diagnostics,
+            }
+        }
+        Err(error) => VerifyReport {
+            valid: false,
+            matched: expect_error,
+            deterministic: None,
+            diagnostics: vec![error.to_diagnostic(Some(format_label))],
+        },
+    }
+}
+
+fn parse_profile_arg(value: &str) -> Result<LimitsProfile, String> {
+    LimitsProfile::parse(value).ok_or_else(|| {
+        format!("unknown limits profile {value:?}, expected default, untrusted or editor")
+    })
 }
 
 fn load_font(font: &Option<PathBuf>) -> Result<Arc<[u8]>, SetupError> {
@@ -644,58 +764,20 @@ fn build_engine_with_limits(
     font: &Option<PathBuf>,
     limits: &LimitArgs,
 ) -> Result<Engine, SetupError> {
-    let mut engine = build_engine(font)?;
-    let mut active = engine.limits().clone();
-    limits
-        .apply(&mut active)
+    let active = limits
+        .resolve()
         .map_err(|message| SetupError::host("invalid_argument", message))?;
+    let mut engine = build_engine(font)?;
     engine.set_limits(active);
     Ok(engine)
 }
 
 fn empty_engine_with_limits(limits: &LimitArgs) -> Result<Engine, SetupError> {
-    let mut engine = Engine::new();
-    let mut active = engine.limits().clone();
-    limits
-        .apply(&mut active)
+    let active = limits
+        .resolve()
         .map_err(|message| SetupError::host("invalid_argument", message))?;
+    let mut engine = Engine::new();
     engine.set_limits(active);
-    Ok(engine)
-}
-
-fn apply_preamble(engine: &mut Engine, args: &PreambleArgs) -> Result<(), SetupError> {
-    let Some(path) = &args.preamble else {
-        return Ok(());
-    };
-    let text = std::fs::read_to_string(path).map_err(|error| {
-        SetupError::host(
-            "io",
-            format!("cannot read preamble {}: {error}", path.display()),
-        )
-    })?;
-    let preamble = engine
-        .compile_preamble(&text)
-        .map_err(|error| SetupError::preamble(error, path))?;
-    engine.set_preamble(preamble);
-    Ok(())
-}
-
-fn build_engine_with_preamble(
-    font: &Option<PathBuf>,
-    limits: &LimitArgs,
-    preamble: &PreambleArgs,
-) -> Result<Engine, SetupError> {
-    let mut engine = build_engine_with_limits(font, limits)?;
-    apply_preamble(&mut engine, preamble)?;
-    Ok(engine)
-}
-
-fn empty_engine_with_preamble(
-    limits: &LimitArgs,
-    preamble: &PreambleArgs,
-) -> Result<Engine, SetupError> {
-    let mut engine = empty_engine_with_limits(limits)?;
-    apply_preamble(&mut engine, preamble)?;
     Ok(engine)
 }
 
@@ -789,48 +871,21 @@ fn fail_agent(error: &MathwrightError, format: Option<&str>, json: bool) -> Exit
     emit_failure_diagnostics(error_diagnostics(error, format), json, 1)
 }
 
-fn fail_agent_with_details(
+fn fail_agent_with_preamble(
     error: &MathwrightError,
     format: Option<&str>,
     json: bool,
-    source: Option<&str>,
-    file: Option<&str>,
+    preamble: Option<&LoadedPreamble>,
 ) -> ExitCode {
     let mut diagnostics = error_diagnostics(error, format);
-    if let (Some(diagnostic), Some(source)) = (diagnostics.first_mut(), source) {
-        let mut details = match diagnostic.details.take() {
-            Some(serde_json::Value::Object(map)) => map,
-            Some(other) => {
-                let mut map = serde_json::Map::new();
-                map.insert("value".to_string(), other);
-                map
-            }
-            None => serde_json::Map::new(),
-        };
-        details.insert(
-            "source".to_string(),
-            serde_json::Value::String(source.to_string()),
-        );
-        if let Some(file) = file {
-            details.insert(
-                "path".to_string(),
-                serde_json::Value::String(file.to_string()),
-            );
-        }
-        diagnostic.details = Some(serde_json::Value::Object(details));
-    }
+    mark_preamble_path(&mut diagnostics, preamble);
     emit_failure_diagnostics(diagnostics, json, 1)
 }
 
 fn setup_failure(error: SetupError, json: bool) -> ExitCode {
     match error {
         SetupError::Host { code, message } => host_failure(json, code, message),
-        SetupError::Engine {
-            error,
-            format,
-            source,
-            file,
-        } => fail_agent_with_details(&error, format, json, source, file.as_deref()),
+        SetupError::Engine { error, format } => fail_agent(&error, format, json),
     }
 }
 
@@ -848,15 +903,7 @@ fn emit_success<T: Serialize>(
 }
 
 fn diagnostic_error(code: &str, stage: DiagnosticStage, message: impl Into<String>) -> Diagnostic {
-    Diagnostic {
-        code: code.to_string(),
-        stage,
-        severity: DiagnosticSeverity::Error,
-        message: message.into(),
-        span: None,
-        input_format: None,
-        details: None,
-    }
+    Diagnostic::error(code, stage, message)
 }
 
 fn print_error_diagnostic(error: &MathwrightError, format: Option<&str>) {
@@ -896,6 +943,7 @@ fn render_options(color: Option<Color>, size: f64) -> Result<RenderOptions, Stri
         px_per_em: size,
         default_color: color.unwrap_or(Color::BLACK),
         viewport: None,
+        color_mode: ColorMode::Resolved,
     })
 }
 
@@ -903,10 +951,9 @@ fn render_svg(
     scene: &Scene,
     engine: &Engine,
     opts: &RenderOptions,
-    inherit: bool,
 ) -> Result<String, MathwrightError> {
     let options = SvgOptions {
-        inherit_color: inherit,
+        color_mode: ColorMode::CurrentColor,
         ..SvgOptions::default()
     };
     mathwright::render_scene(scene, engine.fonts(), SvgBackend::new(options), opts)
@@ -927,14 +974,20 @@ fn run_version(args: VersionArgs) -> ExitCode {
     println!("schema.math_ir: {}", info.schemas.math_ir);
     println!("schema.model: {}", info.schemas.model);
     println!("schema.font_metrics: {}", info.schemas.font_metrics);
+    println!("schema.fonts: {}", info.schemas.fonts);
     println!("schema.tex: {}", info.schemas.tex);
     println!("schema.ast_json: {}", info.schemas.ast_json);
     println!("schema.mathml: {}", info.schemas.mathml);
     println!("schema.unicode_math: {}", info.schemas.unicode_math);
     println!("schema.typst_math: {}", info.schemas.typst_math);
     println!("schema.omml: {}", info.schemas.omml);
-    println!("schema.scene_internal: {}", info.schemas.scene_internal);
-    println!("schema.layout: {}", info.schemas.layout);
+    println!("schema.diagnostic: {}", info.schemas.diagnostic);
+    println!("schema.measurements: {}", info.schemas.measurements);
+    println!("schema.draw_commands: {}", info.schemas.draw_commands);
+    println!("schema.trace: {}", info.schemas.trace);
+    println!("schema.parsed_input: {}", info.schemas.parsed_input);
+    println!("schema.inspection: {}", info.schemas.inspection);
+    println!("schema.validation: {}", info.schemas.validation);
     println!("schema.response: {AGENT_RESPONSE_SCHEMA_VERSION}");
     ExitCode::SUCCESS
 }
@@ -957,8 +1010,12 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
 }
 
 fn run_parse(args: ParseArgs) -> ExitCode {
-    let engine = match empty_engine_with_preamble(&args.limits, &args.preamble) {
+    let engine = match empty_engine_with_limits(&args.limits) {
         Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
@@ -969,13 +1026,8 @@ fn run_parse(args: ParseArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    match engine.parse_input(
-        &bytes,
-        format,
-        ParseOptions {
-            display: args.display,
-        },
-    ) {
+    let request = request_options(format, args.display, preamble.as_ref(), None);
+    match engine.parse_request(&bytes, &request) {
         Ok(parsed) => {
             let diagnostics = parsed.diagnostics.clone();
             let result = match to_json_value(&parsed) {
@@ -984,13 +1036,19 @@ fn run_parse(args: ParseArgs) -> ExitCode {
             };
             emit_success(result, diagnostics, Vec::new(), args.json)
         }
-        Err(error) => fail_agent(&error, Some(format.as_str()), args.json),
+        Err(error) => {
+            fail_agent_with_preamble(&error, Some(format.as_str()), args.json, preamble.as_ref())
+        }
     }
 }
 
 fn run_validate(args: ValidateArgs) -> ExitCode {
-    let engine = match empty_engine_with_preamble(&args.limits, &args.preamble) {
+    let engine = match empty_engine_with_limits(&args.limits) {
         Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
@@ -1001,7 +1059,9 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let report = engine.validate_input(&bytes, format);
+    let request = request_options(format, false, preamble.as_ref(), None);
+    let mut report = engine.validate_request(&bytes, &request);
+    mark_preamble_path(&mut report.diagnostics, preamble.as_ref());
     let diagnostics = report.diagnostics.clone();
     let result = match to_json_value(&report) {
         Ok(value) => value,
@@ -1030,8 +1090,12 @@ fn run_validate(args: ValidateArgs) -> ExitCode {
 }
 
 fn run_inspect(args: InspectArgs) -> ExitCode {
-    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
         Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
@@ -1042,21 +1106,28 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let inspection = match engine.inspect_input(
-        &bytes,
-        format,
-        LayoutOptions {
-            display: args.display,
-        },
-    ) {
-        Ok(inspection) => inspection,
-        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
-    };
     let filter = InspectionFilter {
         sections: args.sections.clone(),
         depth: args.depth,
         limit: args.limit,
         offset: args.offset,
+    };
+    let request = request_options(
+        format,
+        args.display,
+        preamble.as_ref(),
+        Some(filter.clone()),
+    );
+    let inspection = match engine.inspect_request(&bytes, &request) {
+        Ok(inspection) => inspection,
+        Err(error) => {
+            return fail_agent_with_preamble(
+                &error,
+                Some(format.as_str()),
+                args.json,
+                preamble.as_ref(),
+            );
+        }
     };
     let result = match filter_inspection(&inspection, &filter) {
         Ok(value) => value,
@@ -1067,8 +1138,12 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
 }
 
 fn run_measure(args: MeasureArgs) -> ExitCode {
-    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
         Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
@@ -1079,15 +1154,17 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let measurements = match engine.measure_input(
-        &bytes,
-        format,
-        LayoutOptions {
-            display: args.display,
-        },
-    ) {
+    let request = request_options(format, args.display, preamble.as_ref(), None);
+    let measurements = match engine.measure_request(&bytes, &request) {
         Ok(measurements) => measurements,
-        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+        Err(error) => {
+            return fail_agent_with_preamble(
+                &error,
+                Some(format.as_str()),
+                args.json,
+                preamble.as_ref(),
+            );
+        }
     };
     let mut result = match to_json_value(&measurements) {
         Ok(value) => value,
@@ -1110,8 +1187,12 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
 }
 
 fn run_hash(args: HashArgs) -> ExitCode {
-    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
         Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
     };
     let bytes = match read_input_bytes(&args.input, &args.input_file) {
@@ -1136,10 +1217,19 @@ fn run_hash(args: HashArgs) -> ExitCode {
         px_per_em: args.size,
         color,
         pdf_text: false,
+        preamble: preamble.as_ref().map(|preamble| preamble.text.clone()),
+        limits: None,
     };
     let output = match render_artifacts(&engine, &bytes, &options, &[kind]) {
         Ok(output) => output,
-        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+        Err(error) => {
+            return fail_agent_with_preamble(
+                &error,
+                Some(format.as_str()),
+                args.json,
+                preamble.as_ref(),
+            );
+        }
     };
     let Some(rendered) = output.artifacts.first() else {
         return host_failure(args.json, "internal", "hash produced no artifact");
@@ -1159,8 +1249,12 @@ fn run_hash(args: HashArgs) -> ExitCode {
 }
 
 fn run_verify(args: VerifyArgs) -> ExitCode {
-    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
         Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
     };
     if let Some(file) = &args.file {
@@ -1178,7 +1272,15 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
             Ok(format) => format,
             Err(error) => return setup_failure(error, args.json),
         };
-        let report = verify_bytes(&engine, &bytes, format, args.display, args.expect_error);
+        let request = request_options(format, args.display, preamble.as_ref(), None);
+        let mut report = verify_request(
+            &engine,
+            &bytes,
+            &request,
+            args.expect_error,
+            format.as_str(),
+        );
+        mark_preamble_path(&mut report.diagnostics, preamble.as_ref());
         let result = serde_json::json!({
             "file": file.display().to_string(),
             "format": format.as_str(),
@@ -1220,11 +1322,9 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
             Ok(formula) => formula,
             Err(message) => return host_failure(args.json, "io", message),
         };
-        let options = LayoutOptions {
-            display: formula.display,
-        };
-        let first = engine.layout(&formula.tex, options);
-        let second = engine.layout(&formula.tex, options);
+        let request = request_options(InputFormat::Tex, formula.display, preamble.as_ref(), None);
+        let first = engine.layout_request(formula.tex.as_bytes(), &request);
+        let second = engine.layout_request(formula.tex.as_bytes(), &request);
         match (first, second) {
             (Ok(first), Ok(second)) => {
                 if let Err(error) = first.scene.validate() {
@@ -1285,12 +1385,8 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
             Ok(formula) => formula,
             Err(message) => return host_failure(args.json, "io", message),
         };
-        match engine.layout(
-            &formula.tex,
-            LayoutOptions {
-                display: formula.display,
-            },
-        ) {
+        let request = request_options(InputFormat::Tex, formula.display, preamble.as_ref(), None);
+        match engine.layout_request(formula.tex.as_bytes(), &request) {
             Err(_) => {}
             Ok(_) => {
                 failed += 1;
@@ -1302,6 +1398,7 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
             }
         }
     }
+    mark_preamble_path(&mut diagnostics, preamble.as_ref());
     let ok = failed == 0 && deterministic;
     let result = serde_json::json!({
         "corpus": dir.display().to_string(),
@@ -1324,8 +1421,12 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
 }
 
 fn run_render(args: RenderArgs) -> ExitCode {
-    let engine = match build_engine_with_preamble(&args.font, &args.limits, &args.preamble) {
+    let engine = match build_engine_with_limits(&args.font, &args.limits) {
         Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
     };
     let color = match parse_color_arg(&args.color) {
@@ -1336,28 +1437,18 @@ fn run_render(args: RenderArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
+    let request = request_options(format, args.display, preamble.as_ref(), None);
     if args.inspect {
-        let parsed = match engine.parse_input_text(
-            &args.input,
-            format,
-            ParseOptions {
-                display: args.display,
-            },
-        ) {
-            Ok(parsed) => parsed,
-            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
-        };
-        let inspection = match engine.inspect_ir(
-            &parsed.document,
-            LayoutOptions {
-                display: args.display,
-            },
-        ) {
-            Ok(mut inspection) => {
-                inspection.losses = parsed.losses.clone();
-                inspection
+        let inspection = match engine.inspect_request(args.input.as_bytes(), &request) {
+            Ok(inspection) => inspection,
+            Err(error) => {
+                return fail_agent_with_preamble(
+                    &error,
+                    Some(format.as_str()),
+                    args.json,
+                    preamble.as_ref(),
+                );
             }
-            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
         };
         let diagnostics = inspection.diagnostics.clone();
         let result = match to_json_value(&inspection) {
@@ -1401,10 +1492,19 @@ fn run_render(args: RenderArgs) -> ExitCode {
         px_per_em: args.size,
         color,
         pdf_text: args.pdf_text,
+        preamble: preamble.as_ref().map(|preamble| preamble.text.clone()),
+        limits: None,
     };
     let output = match render_artifacts(&engine, args.input.as_bytes(), &options, &requested) {
         Ok(output) => output,
-        Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+        Err(error) => {
+            return fail_agent_with_preamble(
+                &error,
+                Some(format.as_str()),
+                args.json,
+                preamble.as_ref(),
+            );
+        }
     };
     let path_for = |kind: &str| -> Option<&PathBuf> {
         match kind {
@@ -1433,28 +1533,17 @@ fn run_render(args: RenderArgs) -> ExitCode {
         artifact_metadata.push(artifact);
     }
     if let Some(path) = &args.scene {
-        let parsed = match engine.parse_input_text(
-            &args.input,
-            format,
-            ParseOptions {
-                display: args.display,
-            },
-        ) {
-            Ok(parsed) => parsed,
-            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
-        };
-        let mut scene_output = match engine.layout_ir(
-            &parsed.document,
-            LayoutOptions {
-                display: args.display,
-            },
-        ) {
+        let scene_output = match engine.layout_request(args.input.as_bytes(), &request) {
             Ok(output) => output,
-            Err(error) => return fail_agent(&error, Some(format.as_str()), args.json),
+            Err(error) => {
+                return fail_agent_with_preamble(
+                    &error,
+                    Some(format.as_str()),
+                    args.json,
+                    preamble.as_ref(),
+                );
+            }
         };
-        if let Some(group) = scene_output.scene.groups.first_mut() {
-            group.tex = Some(Arc::from(args.input.as_str()));
-        }
         let json = path
             .extension()
             .and_then(|value| value.to_str())
@@ -1488,7 +1577,6 @@ fn run_render(args: RenderArgs) -> ExitCode {
             "ascent": output.ascent,
             "descent": output.descent,
             "items": output.items,
-            "losses": output.losses,
         });
         let envelope = ResponseEnvelope::success(result, output.diagnostics, artifact_metadata);
         print_json_stdout(&envelope)
@@ -1583,12 +1671,8 @@ fn run_golden_hash(engine: &Engine, files: &[PathBuf]) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        let output = match engine.layout(
-            &formula.tex,
-            LayoutOptions {
-                display: formula.display,
-            },
-        ) {
+        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let output = match engine.layout_request(formula.tex.as_bytes(), &request) {
             Ok(output) => output,
             Err(error) => {
                 eprintln!("mathwright: {}: {error}", path.display());
@@ -1684,12 +1768,8 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        let output = match engine.layout(
-            &formula.tex,
-            LayoutOptions {
-                display: formula.display,
-            },
-        ) {
+        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let output = match engine.layout_request(formula.tex.as_bytes(), &request) {
             Ok(output) => output,
             Err(error) => {
                 eprintln!("mathwright: {}: {error}", path.display());
@@ -1704,7 +1784,7 @@ fn run_golden(args: GoldenArgs) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        let svg = match render_svg(&output.scene, &engine, &render_opts, true) {
+        let svg = match render_svg(&output.scene, &engine, &render_opts) {
             Ok(svg) => svg,
             Err(error) => {
                 print_error_diagnostic(&error, None);
@@ -1756,10 +1836,8 @@ fn compare_corpus(
     let mut mismatching = Vec::new();
     for path in &files {
         let formula = load_formula(path)?;
-        let options = LayoutOptions {
-            display: formula.display,
-        };
-        let reference_scene = match reference.layout(&formula.tex, options) {
+        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let reference_scene = match reference.layout_request(formula.tex.as_bytes(), &request) {
             Ok(output) => serialize(&output.scene, SceneFormat::Postcard)
                 .map_err(|error| error.to_string())?,
             Err(error) => {
@@ -1767,7 +1845,7 @@ fn compare_corpus(
                 continue;
             }
         };
-        match candidate.layout(&formula.tex, options) {
+        match candidate.layout_request(formula.tex.as_bytes(), &request) {
             Ok(output) => {
                 let candidate_scene = serialize(&output.scene, SceneFormat::Postcard)
                     .map_err(|error| error.to_string())?;
@@ -1977,12 +2055,8 @@ fn run_corpus(args: CorpusArgs) -> ExitCode {
     };
     let run_one = |path: &Path, expect_error: bool| -> Result<(usize, usize, usize), String> {
         let formula = load_formula(path)?;
-        let result = engine.layout(
-            &formula.tex,
-            LayoutOptions {
-                display: formula.display,
-            },
-        );
+        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let result = engine.layout_request(formula.tex.as_bytes(), &request);
         match (expect_error, result) {
             (false, Ok(output)) => {
                 if let Err(error) = output.scene.validate() {
@@ -2122,7 +2196,7 @@ fn run_report(args: ReportArgs) -> ExitCode {
         }
     };
     let render_svg_opts = SvgOptions {
-        inherit_color: true,
+        color_mode: ColorMode::CurrentColor,
         ..SvgOptions::default()
     };
     let mut cards = String::new();
@@ -2136,12 +2210,8 @@ fn run_report(args: ReportArgs) -> ExitCode {
                 return ExitCode::from(2);
             }
         };
-        let layout = engine.layout(
-            &formula.tex,
-            LayoutOptions {
-                display: formula.display,
-            },
-        );
+        let request = request_options(InputFormat::Tex, formula.display, None, None);
+        let layout = engine.layout_request(formula.tex.as_bytes(), &request);
         match layout {
             Ok(output) => {
                 let svg = match render_scene(

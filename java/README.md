@@ -102,12 +102,15 @@ fun main() {
 ```
 
 Java 24 and newer may require `--enable-native-access=ALL-UNNAMED` to suppress restricted native-access warnings.
-`parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`.
+`parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`; `InputFormat.AUTO` is opt-in.
+`RequestOptions` adds request-scoped preamble, display and limits overrides without changing engine state, and `InspectOptions` filters inspection sections, depth and pagination.
 `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
-`registerTextFont(name, bytes|Path)` registers a text font, `layoutInput(InputFormat, input, options)` lays out any input format, `renderMathml` returns MathML Core, and `takeWarningsJson` returns warnings from the last layout call.
-`defaultLimits()` and `resetLimits()` expose compiled defaults and reset an engine without recreating it.
+`registerTextFont(name, bytes|Path)` registers a text font; `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage and report the text fallback chain and `fonts/1` overview.
+`layoutInput(InputFormat, input, options)` and `layout(input, RequestOptions)` lay out any input format, `renderMathml` returns a `MathmlResult` with markup and warnings, and `MathwrightScene` exposes `warningsJson()`, `traceJson()`, `hitTest()` and `selectionRects()`.
+`RenderOptions`, `SvgOptions` (currentColor by default) and `RgbaOptions` (explicit raster size and premultiplied alpha) cover rendering; `DrawOptions` covers `draw-commands/1` in `px`/`em` and `resolved`/`theme` modes.
+`limits()`, `setLimits()`, `defaultLimits()`, `resetLimits()`, `setLimitsProfile()` and `limitsForProfile()` expose limits and the `default`, `untrusted` and `editor` profiles.
 `registerFont(name, Path)` reads font files directly, while `registerFont(name, byte[])` keeps the in-memory path.
-Native failures throw `MathwrightException` with `code()`, `status()`, `kind()`, `diagnosticCode()`, `offset()`, `stage()`, `format()`, `path()`, `detailsJson()` and the native message read from the structured C ABI snapshot.
+Native failures throw `MathwrightException` with `code()`, `status()`, `kind()`, `diagnosticCode()`, local UTF-16 `offset()`/`span()`, `byteSpan()`, `stage()`, `format()`, `path()`, `detailsJson()`, line/column and typed diagnostic fields read from the structured C ABI snapshot.
 The public API follows the C ABI error codes, limits and capabilities and does not claim PDF or PNG output in this first slice.
 
 See the [JVM host guide](https://lipen.github.io/mathwright/docs/how-to/embed-in-jvm/) for API details, limits and loading rules.

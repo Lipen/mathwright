@@ -2,7 +2,7 @@
 
 use mathwright_font::{GlyphRef, MathwrightError};
 
-use super::{Box, BuildCtx, Layout, limits_box, shifted};
+use super::{BlockPlacement, Box, BuildCtx, Layout, limits_box, shifted};
 use crate::ir::{Align, Expr};
 
 impl Layout<'_> {
@@ -20,6 +20,14 @@ impl Layout<'_> {
             Align::Right => -content.width,
         };
         let items = shifted(&content, shift, 0.0);
+        let placements = content
+            .placements
+            .iter()
+            .map(|placement| BlockPlacement {
+                x: placement.x + shift,
+                ..*placement
+            })
+            .collect();
         Ok(Box {
             width: 0.0,
             advance: Some(0.0),
@@ -34,6 +42,7 @@ impl Layout<'_> {
             items,
             text_runs: content.text_runs.clone(),
             item_bindings: content.item_bindings.clone(),
+            placements,
         })
     }
 

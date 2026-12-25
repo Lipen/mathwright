@@ -34,6 +34,7 @@ let svg = render_scene(
 )?;
 ```
 
-`SvgOptions` controls coordinate precision, the `<title>` source TeX, ARIA attributes, background color, `currentColor` inheritance and output mode.
+`SvgOptions` controls coordinate precision, the `<title>` source TeX, ARIA attributes, background color, `ColorMode` and output mode.
+`ColorMode::CurrentColor` is the default and emits `currentColor` for items without an explicit color, while `ColorMode::Resolved` uses `RenderOptions.default_color`.
 
 See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/).

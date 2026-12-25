@@ -73,20 +73,13 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
         NodeKind::Fraction {
             numerator,
             denominator,
-            bar,
-            thickness,
-            left,
-            right,
-            forced_display,
         } => serde_json::json!({
             "type": "fraction",
             "numerator": normalize_node(numerator),
             "denominator": normalize_node(denominator),
-            "bar": bar,
-            "thickness": thickness,
-            "left": left,
-            "right": right,
-            "forced_display": forced_display,
+            "bar": node.presentation.bar,
+            "thickness": node.presentation.thickness,
+            "display": node.presentation.display,
         }),
         NodeKind::Radical { radicand, degree } => serde_json::json!({
             "type": "radical",
@@ -147,31 +140,22 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
                 }))
                 .collect::<Vec<_>>(),
         }),
-        NodeKind::Delimiter {
-            glyph,
-            scale,
-            role,
-            horizontal,
-        } => serde_json::json!({
+        NodeKind::Delimiter { glyph, role } => serde_json::json!({
             "type": "delimiter",
             "glyph": glyph,
-            "scale": scale,
             "role": role,
-            "horizontal": horizontal,
+            "size": node.presentation.size,
+            "horizontal": node.presentation.horizontal,
         }),
         NodeKind::Middle { glyph } => serde_json::json!({
             "type": "middle",
             "glyph": glyph,
         }),
-        NodeKind::Accent {
-            base,
-            accent,
-            scale,
-        } => serde_json::json!({
+        NodeKind::Accent { base, accent } => serde_json::json!({
             "type": "accent",
             "base": normalize_node(base),
             "accent": accent,
-            "scale": scale,
+            "scale": node.presentation.accent_scale,
         }),
         NodeKind::Attach {
             base,
@@ -201,10 +185,10 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             "annotation": annotation.as_deref().map(normalize_node),
             "over": over,
         }),
-        NodeKind::Text { text, style } => serde_json::json!({
+        NodeKind::Text { text } => serde_json::json!({
             "type": "text",
             "text": text,
-            "style": style,
+            "style": node.presentation.text_style.unwrap_or_default(),
         }),
         NodeKind::SizeMode {
             body,
@@ -224,17 +208,14 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             columns,
             rows,
             augment,
-            row_gap,
-            column_gap,
-            reverse,
         } => serde_json::json!({
             "type": "grid",
             "kind": kind,
             "columns": columns,
             "augment": augment,
-            "row_gap": row_gap,
-            "column_gap": column_gap,
-            "reverse": reverse,
+            "row_gap": node.presentation.row_gap,
+            "column_gap": node.presentation.column_gap,
+            "reverse": node.presentation.reverse,
             "rows": rows
                 .iter()
                 .map(|row| row.iter().map(normalize_node).collect::<Vec<_>>())
@@ -272,27 +253,17 @@ fn normalize_node(node: &IrNode) -> serde_json::Value {
             "padding": padding,
             "border": border,
         }),
-        NodeKind::Strike {
-            body,
-            kind,
-            length_percent,
-            length_em,
-            inverted,
-            cross,
-            angle,
-            stroke_width,
-            stroke_color,
-        } => serde_json::json!({
+        NodeKind::Strike { body, kind } => serde_json::json!({
             "type": "strike",
             "body": normalize_node(body),
             "kind": kind,
-            "length_percent": length_percent,
-            "length_em": length_em,
-            "inverted": inverted,
-            "cross": cross,
-            "angle": angle,
-            "stroke_width": stroke_width,
-            "stroke_color": stroke_color,
+            "length_percent": node.presentation.length_percent,
+            "length_em": node.presentation.length_em,
+            "inverted": node.presentation.inverted.unwrap_or(false),
+            "cross": node.presentation.cross.unwrap_or(false),
+            "angle": node.presentation.angle,
+            "stroke_width": node.presentation.stroke_width,
+            "stroke_color": node.presentation.stroke_color,
         }),
         NodeKind::Phantom { body, mode } => serde_json::json!({
             "type": "phantom",
@@ -550,7 +521,7 @@ fn leaf(id: u32) -> IrNode {
 fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
     use mathwright_ir::{
         AccentSpec, Alignment, DelimiterSpec, GridKind, LimitsPlacement, MathRole, MathVariant,
-        PhantomMode, SmashMode, TextStyle,
+        PhantomMode, SmashMode,
     };
     vec![
         (
@@ -588,11 +559,6 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             NodeKind::Fraction {
                 numerator: Box::new(leaf(1)),
                 denominator: Box::new(leaf(2)),
-                bar: true,
-                thickness: None,
-                left: Some('('),
-                right: Some(')'),
-                forced_display: Some(true),
             },
         ),
         (
@@ -629,20 +595,20 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
         (
             "fenced",
             NodeKind::Fenced {
-                left: DelimiterSpec::auto(Some('(')),
+                left: DelimiterSpec::new(Some('(')),
                 body: Box::new(leaf(1)),
-                right: DelimiterSpec::auto(Some(')')),
+                right: DelimiterSpec::new(Some(')')),
                 middle: Vec::new(),
             },
         ),
         (
             "fenced-with-middle",
             NodeKind::Fenced {
-                left: DelimiterSpec::auto(Some('(')),
+                left: DelimiterSpec::new(Some('(')),
                 body: Box::new(leaf(1)),
-                right: DelimiterSpec::auto(Some(')')),
+                right: DelimiterSpec::new(Some(')')),
                 middle: vec![mathwright_ir::FencedMiddle {
-                    delimiter: DelimiterSpec::auto(Some('|')),
+                    delimiter: DelimiterSpec::new(Some('|')),
                     body: Box::new(leaf(2)),
                 }],
             },
@@ -651,9 +617,7 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             "delimiter",
             NodeKind::Delimiter {
                 glyph: '(',
-                scale: 1.0,
                 role: MathRole::Opening,
-                horizontal: false,
             },
         ),
         (
@@ -661,7 +625,6 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             NodeKind::Accent {
                 base: Box::new(leaf(1)),
                 accent: AccentSpec::Dots { count: 2 },
-                scale: None,
             },
         ),
         (
@@ -676,7 +639,6 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             "text",
             NodeKind::Text {
                 text: "hello".to_string(),
-                style: TextStyle::NORMAL,
             },
         ),
         (
@@ -706,9 +668,6 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
                 columns: vec![Alignment::Left, Alignment::Center],
                 rows: vec![vec![leaf(1), leaf(2)]],
                 augment: None,
-                row_gap: None,
-                column_gap: None,
-                reverse: false,
             },
         ),
         (
@@ -750,13 +709,6 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             NodeKind::Strike {
                 body: Box::new(leaf(1)),
                 kind: mathwright_ir::StrikeKind::Single,
-                length_percent: None,
-                length_em: None,
-                inverted: false,
-                cross: false,
-                angle: None,
-                stroke_width: None,
-                stroke_color: None,
             },
         ),
         (
@@ -764,13 +716,6 @@ fn all_node_kinds() -> Vec<(&'static str, NodeKind)> {
             NodeKind::Strike {
                 body: Box::new(leaf(1)),
                 kind: mathwright_ir::StrikeKind::Cross,
-                length_percent: None,
-                length_em: None,
-                inverted: false,
-                cross: false,
-                angle: None,
-                stroke_width: None,
-                stroke_color: None,
             },
         ),
         (

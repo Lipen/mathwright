@@ -4,23 +4,63 @@
   "title": "Mathwright measurements",
   "description": "Em-based inline layout measurements, schema measurements/1.",
   "type": "object",
-  "required": ["units", "width", "ascent", "descent", "height", "baseline", "layout_version", "layout_fingerprint"],
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "units",
+    "width",
+    "ascent",
+    "descent",
+    "height",
+    "baseline",
+    "ink_bounds",
+    "layout_fingerprint"
+  ],
   "properties": {
+    "schema_version": { "const": "measurements/1" },
     "units": { "const": "em" },
     "width": { "type": "number", "minimum": 0 },
     "ascent": { "type": "number", "minimum": 0 },
     "descent": { "type": "number", "minimum": 0 },
     "height": { "type": "number", "minimum": 0 },
-    "baseline": { "type": "number" },
-    "ink_bounds": { "type": ["object", "null"] },
-    "layout_version": { "type": "integer", "minimum": 0 },
+    "baseline": { "type": "number", "minimum": 0 },
+    "ink_bounds": {
+      "type": ["object", "null"],
+      "required": ["left", "right", "bottom", "top"],
+      "properties": {
+        "left": { "type": "number" },
+        "right": { "type": "number" },
+        "bottom": { "type": "number" },
+        "top": { "type": "number" }
+      }
+    },
     "layout_fingerprint": { "type": "string" },
     "pixels": {
       "type": "object",
-      "required": ["units", "px_per_em", "width", "ascent", "descent", "height", "baseline"],
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "units",
+        "px_per_em",
+        "width",
+        "ascent",
+        "descent",
+        "height",
+        "baseline",
+        "ink_bounds",
+        "layout_fingerprint"
+      ],
       "properties": {
+        "schema_version": { "const": "measurements/1" },
         "units": { "const": "px" },
-        "px_per_em": { "type": "number", "exclusiveMinimum": 0 }
+        "px_per_em": { "type": "number", "exclusiveMinimum": 0 },
+        "width": { "type": "number", "minimum": 0 },
+        "ascent": { "type": "number", "minimum": 0 },
+        "descent": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "baseline": { "type": "number", "minimum": 0 },
+        "ink_bounds": { "type": ["object", "null"] },
+        "layout_fingerprint": { "type": "string" }
       }
     }
   }

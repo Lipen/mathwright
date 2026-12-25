@@ -30,8 +30,7 @@ const ERROR_KINDS = {
   9: 'internal',
   10: 'ir',
   11: 'frontend',
-  12: 'cancelled',
-  13: 'io',
+  12: 'io',
 };
 
 function errorStage(status) {
@@ -39,7 +38,6 @@ function errorStage(status) {
     case 1:
     case 9:
     case 12:
-    case 13:
       return 'host';
     case 2:
     case 3:
@@ -68,10 +66,31 @@ function parseMathwrightError(error) {
       stage: typeof error.stage === 'string' ? error.stage : errorStage(error.status),
       message: typeof error.message === 'string' ? error.message : '',
     };
+    if (typeof error.name === 'string') result.name = error.name;
+    if (error.line !== undefined) result.line = typeof error.line === 'number' ? error.line : null;
+    if (error.column !== undefined) {
+      result.column = typeof error.column === 'number' ? error.column : null;
+    }
     if (typeof error.offset === 'number') result.offset = error.offset;
     if (error.span && typeof error.span.start === 'number' && typeof error.span.end === 'number') {
       result.span = { start: error.span.start, end: error.span.end };
     }
+    if (
+      error.byte_span &&
+      typeof error.byte_span.start === 'number' &&
+      typeof error.byte_span.end === 'number'
+    ) {
+      result.byte_span = { start: error.byte_span.start, end: error.byte_span.end };
+    }
+    if (typeof error.command === 'string') result.command = error.command;
+    if (typeof error.limitName === 'string') result.limitName = error.limitName;
+    if (typeof error.limit === 'number') result.limit = error.limit;
+    if (typeof error.actual === 'number') result.actual = error.actual;
+    if (typeof error.glyphFont === 'number') result.glyphFont = error.glyphFont;
+    if (typeof error.glyphCodePoint === 'number') result.glyphCodePoint = error.glyphCodePoint;
+    if (typeof error.glyphId === 'number') result.glyphId = error.glyphId;
+    if (typeof error.glyphName === 'string') result.glyphName = error.glyphName;
+    if (typeof error.context === 'string') result.context = error.context;
     if (typeof error.format === 'string') result.format = error.format;
     if (typeof error.path === 'string') result.path = error.path;
     if (error.details !== undefined) result.details = error.details;

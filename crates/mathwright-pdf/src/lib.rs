@@ -71,6 +71,7 @@ pub fn render_pdf(
         px_per_em: options.pt_per_em,
         default_color: options.default_color,
         viewport: None,
+        color_mode: mathwright_render::ColorMode::Resolved,
     };
     render_scene(
         scene,
@@ -131,6 +132,7 @@ pub struct PdfBackend {
     fonts: Option<FontSet>,
     type3: Option<Type3State>,
     text_error: Option<String>,
+    option_error: Option<MathwrightError>,
 }
 
 impl PdfBackend {
@@ -153,6 +155,7 @@ impl PdfBackend {
             fonts: Some(fonts),
             type3: None,
             text_error: None,
+            option_error: None,
         }
     }
 
@@ -447,6 +450,18 @@ impl RenderBackend for PdfBackend {
     type Output = Vec<u8>;
 
     fn begin(&mut self, scene: &Scene, opts: &RenderOptions) {
+        if opts.color_mode != mathwright_render::ColorMode::Resolved {
+            self.option_error = Some(MathwrightError::invalid_argument(
+                "PDF backend requires resolved colors; currentColor is not supported",
+            ));
+            return;
+        }
+        if opts.viewport.is_some() {
+            self.option_error = Some(MathwrightError::invalid_argument(
+                "PDF backend does not support viewport clipping",
+            ));
+            return;
+        }
         self.title = self.resolve_title(scene);
         let scale = opts.px_per_em;
         let padding = self.options.padding_pt;
@@ -482,7 +497,7 @@ impl RenderBackend for PdfBackend {
     }
 
     fn glyph(&mut self, item: &GlyphItem, outline: &[PathCmd]) {
-        if self.options.text == PdfTextMode::Text {
+        if self.option_error.is_some() || self.options.text == PdfTextMode::Text {
             return;
         }
         if outline.is_empty() {
@@ -498,20 +513,23 @@ impl RenderBackend for PdfBackend {
     }
 
     fn rule(&mut self, item: &RuleItem) {
-        if self.options.text == PdfTextMode::Text {
+        if self.option_error.is_some() || self.options.text == PdfTextMode::Text {
             return;
         }
         self.emit_rule_item(item);
     }
 
     fn path(&mut self, item: &PathItem) {
-        if self.options.text == PdfTextMode::Text {
+        if self.option_error.is_some() || self.options.text == PdfTextMode::Text {
             return;
         }
         self.emit_path_item(item);
     }
 
     fn finish(self) -> Result<Self::Output, MathwrightError> {
+        if let Some(error) = self.option_error {
+            return Err(error);
+        }
         if let Some(error) = self.text_error {
             return Err(MathwrightError::render(error));
         }
@@ -1123,6 +1141,7 @@ mod tests {
             px_per_em: options.pt_per_em,
             default_color: options.default_color,
             viewport: None,
+            color_mode: mathwright_render::ColorMode::Resolved,
         };
         render_scene(scene, &fonts, PdfBackend::new(options), &render_opts).unwrap()
     }
@@ -1150,6 +1169,71 @@ mod tests {
             ..PdfOptions::default()
         };
         assert!(render_pdf(&scene, &fonts, &bad).is_err());
+    }
+
+    #[test]
+    fn rejects_current_color_and_viewport() {
+        let scene = scene(vec![]);
+        let fonts = FontSet::new();
+        let error = render_scene(
+            &scene,
+            &fonts,
+            PdfBackend::new(PdfOptions::default()),
+            &RenderOptions {
+                px_per_em: 10.0,
+                default_color: Color::BLACK,
+                viewport: None,
+                color_mode: mathwright_render::ColorMode::CurrentColor,
+            },
+        )
+        .unwrap_err();
+        assert!(
+            matches!(&error, MathwrightError::InvalidArgument { .. }),
+            "{error}"
+        );
+        let error = render_scene(
+            &scene,
+            &fonts,
+            PdfBackend::new(PdfOptions::default()),
+            &RenderOptions {
+                px_per_em: 10.0,
+                default_color: Color::BLACK,
+                viewport: Some(mathwright_render::Rect {
+                    x: 0.0,
+                    y: 0.0,
+                    width: 1.0,
+                    height: 1.0,
+                }),
+                color_mode: mathwright_render::ColorMode::Resolved,
+            },
+        )
+        .unwrap_err();
+        assert!(
+            matches!(&error, MathwrightError::InvalidArgument { .. }),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn render_pdf_uses_resolved_default_color_deterministically() {
+        let scene = scene(vec![SceneItem::Rule(RuleItem {
+            x: 0.0,
+            y_top: 0.5,
+            width: 1.0,
+            thickness: 0.1,
+            color: None,
+        })]);
+        let fonts = FontSet::new();
+        let options = PdfOptions {
+            default_color: Color::rgb(128, 0, 0),
+            ..PdfOptions::default()
+        };
+        let first = render_pdf(&scene, &fonts, &options).unwrap();
+        let second = render_pdf(&scene, &fonts, &options).unwrap();
+        assert_eq!(first, second);
+        let text = pdf_text(&first);
+        assert!(text.contains("0.502 0 0 rg"), "{text}");
+        assert!(!text.contains("currentColor"));
     }
 
     #[test]

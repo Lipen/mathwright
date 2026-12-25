@@ -107,9 +107,11 @@ def main() -> int:
         ["parse", "x+y+z", "--json", "--max-input-bytes", "4"],
         expected_code=1,
     )
-    details = limited["diagnostics"][0]["details"]
-    if details.get("actual") != 5 or details.get("limit") != 4:
-        fail("resource limit diagnostic did not include limit and actual")
+    diagnostic = limited["diagnostics"][0]
+    if diagnostic.get("actual") != 5 or diagnostic.get("limit") != 4:
+        fail("resource limit diagnostic did not include typed limit and actual")
+    if diagnostic.get("limit_name") != "input_bytes":
+        fail("resource limit diagnostic omitted typed limit_name")
 
     run(
         binary,

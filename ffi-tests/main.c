@@ -44,25 +44,35 @@ static uint8_t *read_file(const char *path, size_t *out_len) {
     return data;
 }
 
-static mw_layout_options_t layout_options(uint32_t flags) {
-    mw_layout_options_t options = {0};
-    options.struct_size = sizeof(options);
+static mw_request_options_t request_options(const char *format, uint32_t flags) {
+    mw_request_options_t options;
+    mw_request_options_init(&options);
+    options.format = format;
     options.flags = flags;
     return options;
+}
+
+static mw_status layout_input(
+    mw_engine_t *engine,
+    const char *format,
+    const uint8_t *input,
+    size_t len,
+    const mw_request_options_t *options,
+    mw_scene_t **out) {
+    mw_request_options_t defaults;
+    if (!options) {
+        defaults = request_options(format, 0);
+        options = &defaults;
+    }
+    return mw_engine_layout_input(engine, options, input, len, out);
 }
 
 static mw_status layout_tex(
     mw_engine_t *engine,
     const char *tex,
-    const mw_layout_options_t *options,
+    const mw_request_options_t *options,
     mw_scene_t **out) {
-    return mw_engine_layout_input(
-        engine,
-        "tex",
-        (const uint8_t *)tex,
-        strlen(tex),
-        options,
-        out);
+    return layout_input(engine, "tex", (const uint8_t *)tex, strlen(tex), options, out);
 }
 
 static int buffer_contains(const mw_buffer_t *buffer, const char *needle) {
@@ -85,10 +95,9 @@ int main(int argc, char **argv) {
     uint8_t *text_data = read_file(text_font_path, &text_len);
     CHECK(text_data != NULL, "text font readable");
 
-    mw_engine_options_t engine_options = {0};
-    engine_options.struct_size = sizeof(engine_options);
+    mw_engine_options_t engine_options;
+    mw_engine_options_init(&engine_options);
     engine_options.abi_version = MW_ABI_VERSION;
-    engine_options.max_cache_entries = 32;
     engine_options.flags = MW_ENGINE_AUTO_DEFAULT_FONTS;
     mw_engine_t *engine = NULL;
     mw_status status = mw_engine_create(&engine_options, &engine);
@@ -103,7 +112,16 @@ int main(int argc, char **argv) {
     CHECK(mw_engine_set_default_math_font(engine, font_id) == MW_OK, "math default accepted");
     CHECK(mw_engine_set_default_text_font(engine, text_font_id) == MW_OK, "text default accepted");
 
-    mw_layout_options_t display = layout_options(MW_LAYOUT_DISPLAY);
+    mw_limits_t initial_limits;
+    mw_limits_init(&initial_limits);
+    initial_limits.max_cache_entries = 32;
+    CHECK(mw_engine_set_limits(engine, &initial_limits) == MW_OK, "initial cache limit accepted");
+    mw_limits_t configured_limits;
+    mw_limits_init(&configured_limits);
+    CHECK(mw_engine_get_limits(engine, &configured_limits) == MW_OK, "get configured limits");
+    CHECK(configured_limits.max_cache_entries == 32, "cache limit from limits struct");
+
+    mw_request_options_t display = request_options("tex", MW_REQUEST_DISPLAY);
     mw_scene_t *scene = NULL;
     const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";
     CHECK(mw_engine_set_preamble(engine, preamble, strlen(preamble)) == MW_OK,
@@ -136,17 +154,18 @@ int main(int argc, char **argv) {
     status = layout_tex(engine, "\\text{hello} $x^2$", NULL, &macro_scene);
     CHECK(status == MW_OK && macro_scene != NULL, "text plus math layout");
     mw_scene_destroy(macro_scene);
-    status = mw_engine_layout_input(engine, "tex", (const uint8_t *)"", 0, NULL, &macro_scene);
+    status = layout_tex(engine, "", NULL, &macro_scene);
     CHECK(status == MW_ERR_INVALID_ARGUMENT, "empty input rejected");
     CHECK(macro_scene == NULL, "empty input leaves scene null");
 
     const char *mathml_input = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
-    status = mw_engine_layout_input(
+    mw_request_options_t mathml_request = request_options("mathml", 0);
+    status = layout_input(
         engine,
         "mathml",
         (const uint8_t *)mathml_input,
         strlen(mathml_input),
-        NULL,
+        &mathml_request,
         &macro_scene);
     CHECK(status == MW_OK && macro_scene != NULL, "mathml layout input");
     mw_scene_destroy(macro_scene);
@@ -160,16 +179,19 @@ int main(int argc, char **argv) {
     CHECK(mw_scene_item_count(scene, &item_count) == MW_OK, "item count ok");
     CHECK(item_count >= 3, "item count plausible");
 
-    mw_render_options_t render_options = {0};
-    render_options.struct_size = sizeof(render_options);
-    render_options.px_per_em = 32.0;
-    render_options.rgba_color = 0x000000FFu;
-
+    mw_render_options_t svg_options;
+    mw_render_options_init(&svg_options);
+    svg_options.px_per_em = 32.0;
     mw_buffer_t svg = {0};
-    status = mw_render_svg(scene, &render_options, &svg);
+    status = mw_render_svg(scene, &svg_options, &svg);
     CHECK(status == MW_OK && svg.data != NULL && svg.len > 0, "svg render ok");
     CHECK(buffer_contains(&svg, "<svg") && buffer_contains(&svg, "<path"), "svg root and path");
+    CHECK(buffer_contains(&svg, "currentColor"), "svg default currentColor");
     mw_buf_free(svg.data, svg.len);
+
+    mw_render_options_t render_options = svg_options;
+    render_options.color_mode = MW_COLOR_MODE_RESOLVED;
+    render_options.rgba_color = 0x000000FFu;
 
     mw_image_t image = {0};
     status = mw_render_rgba(scene, &render_options, &image);
@@ -200,37 +222,71 @@ int main(int argc, char **argv) {
     CHECK(clipped.width <= 16 && clipped.height <= 16, "viewport dimensions");
     mw_buf_free(clipped.data, clipped.len);
 
+    mw_draw_options_t draw_options;
+    mw_draw_options_init(&draw_options);
+    draw_options.px_per_em = 32.0;
+    draw_options.rgba_color = 0x000000FFu;
     size_t commands_len = 0;
     uint8_t *commands_json = NULL;
-    status = mw_scene_to_commands(scene, &render_options, &commands_json, &commands_len);
+    status = mw_scene_to_commands(scene, &draw_options, &commands_json, &commands_len);
     CHECK(status == MW_OK && commands_json != NULL, "draw commands");
-    CHECK(memmem(commands_json, commands_len, "\"schemaVersion\":\"draw-commands/1\"",
-                 strlen("\"schemaVersion\":\"draw-commands/1\"")) != NULL,
+    CHECK(memmem(commands_json, commands_len, "\"schema_version\":\"draw-commands/1\"",
+                 strlen("\"schema_version\":\"draw-commands/1\"")) != NULL,
           "commands schema version");
-    CHECK(memmem(commands_json, commands_len, "\"pxPerEm\":32", strlen("\"pxPerEm\":32")) != NULL,
-          "commands pxPerEm");
+    CHECK(memmem(commands_json, commands_len, "\"units\":\"px\"", strlen("\"units\":\"px\"")) != NULL,
+          "commands units");
+    CHECK(memmem(commands_json, commands_len, "\"paint\":\"resolved\"",
+                 strlen("\"paint\":\"resolved\"")) != NULL,
+          "commands paint");
+    CHECK(memmem(commands_json, commands_len, "\"px_per_em\":32", strlen("\"px_per_em\":32")) != NULL,
+          "commands px_per_em");
     CHECK(memmem(commands_json, commands_len, "\"ascent\"", strlen("\"ascent\"")) != NULL,
           "commands ascent");
     mw_buf_free(commands_json, commands_len);
 
     mw_buffer_t mathml = {0};
+    mw_buffer_t mathml_warnings = {0};
     const char *tex_formula = "\\frac{a+b}{c}";
     status = mw_engine_render_mathml(
         engine,
-        "tex",
+        &display,
         (const uint8_t *)tex_formula,
         strlen(tex_formula),
-        &display,
-        &mathml);
+        &mathml,
+        &mathml_warnings);
     CHECK(status == MW_OK && mathml.data != NULL && mathml.len > 0, "mathml render");
     CHECK(buffer_contains(&mathml, "<math"), "mathml root");
+    CHECK(mathml_warnings.data != NULL && mathml_warnings.len >= 2 && mathml_warnings.data[0] == '[',
+          "mathml warnings json");
     mw_buf_free(mathml.data, mathml.len);
+    mw_buf_free(mathml_warnings.data, mathml_warnings.len);
 
     mw_buffer_t warnings = {0};
-    status = mw_engine_take_warnings_json(engine, &warnings);
-    CHECK(status == MW_OK && warnings.data != NULL, "warnings json");
-    CHECK(warnings.len >= 2 && warnings.data[0] == '[', "warnings json array");
+    status = mw_scene_warnings_json(scene, &warnings);
+    CHECK(status == MW_OK && warnings.data != NULL, "scene warnings json");
+    CHECK(warnings.len >= 2 && warnings.data[0] == '[', "scene warnings json array");
     mw_buf_free(warnings.data, warnings.len);
+
+    mw_trace_filter_t trace_filter;
+    mw_trace_filter_init(&trace_filter);
+    mw_buffer_t trace = {0};
+    status = mw_scene_trace_json(scene, &trace_filter, &trace);
+    CHECK(status == MW_OK && trace.data != NULL && trace.len > 0, "trace json");
+    CHECK(buffer_contains(&trace, "\"schema_version\":\"trace/1\""), "trace schema");
+    CHECK(buffer_contains(&trace, "\"units\":\"em\""), "trace units");
+    mw_buf_free(trace.data, trace.len);
+
+    uint32_t hit_block = 0;
+    int64_t hit_start = -2;
+    int64_t hit_end = -2;
+    status = mw_scene_hit_test(scene, 0.1, 0.2, &hit_block, &hit_start, &hit_end);
+    CHECK(status == MW_OK && hit_block != UINT32_MAX, "scene hit test");
+    uint8_t *rects_json = NULL;
+    size_t rects_len = 0;
+    status = mw_scene_selection_rects(scene, 0, 1, &rects_json, &rects_len);
+    CHECK(status == MW_OK && rects_json != NULL && rects_len >= 2 && rects_json[0] == '[',
+          "selection rects json");
+    mw_buf_free(rects_json, rects_len);
 
     uint8_t *json = NULL;
     size_t json_len = 0;
@@ -262,7 +318,6 @@ int main(int argc, char **argv) {
     CHECK(info->stage != NULL && strcmp(info->stage, "input") == 0, "unsupported stage");
     CHECK(info->format != NULL && strcmp(info->format, "tex") == 0, "unsupported format");
     CHECK(info->command != NULL && strcmp(info->command, "unknowncommand") == 0, "unsupported command");
-    CHECK(info->details_json != NULL, "unsupported details json");
     status = layout_tex(engine, "\\frac{a", NULL, &bad_scene);
     CHECK(status == MW_ERR_PARSE, "parse error status");
     info = mw_last_error_info();
@@ -270,15 +325,21 @@ int main(int argc, char **argv) {
     CHECK(info->kind != NULL && strcmp(info->kind, "parse") == 0, "parse kind");
     CHECK(info->line == 1 && info->column >= 1, "parse line and column");
     CHECK(info->span_start >= 0, "parse span");
-    status = mw_engine_layout_input(engine, "tex", NULL, 1, NULL, &bad_scene);
+    status = layout_input(engine, "tex", NULL, 1, NULL, &bad_scene);
     CHECK(status == MW_ERR_INVALID_ARGUMENT, "null input argument status");
     status = layout_tex(engine, "x", NULL, NULL);
     CHECK(status == MW_ERR_INVALID_ARGUMENT, "null out status");
 
+    mw_request_options_t ast_request = request_options("ast-json", 0);
     uint8_t *frontend_json = NULL;
     size_t frontend_len = 0;
-    status = mw_engine_parse_json(engine, "ast-json", (const uint8_t *)"{}", 2,
-                                  &frontend_json, &frontend_len);
+    status = mw_engine_parse_json(
+        engine,
+        &ast_request,
+        (const uint8_t *)"{}",
+        2,
+        &frontend_json,
+        &frontend_len);
     CHECK(status == MW_ERR_FRONTEND, "frontend status");
     info = mw_last_error_info();
     CHECK(info != NULL && info->status == MW_ERR_FRONTEND, "frontend info status");
@@ -287,8 +348,8 @@ int main(int argc, char **argv) {
     CHECK(info->path != NULL && strcmp(info->path, "/input_schema") == 0, "frontend path");
     CHECK(info->span_start == -1 && info->span_end == -1, "frontend absent span");
 
-    mw_engine_options_t bad_options = {0};
-    bad_options.struct_size = sizeof(bad_options);
+    mw_engine_options_t bad_options;
+    mw_engine_options_init(&bad_options);
     bad_options.abi_version = 99;
     mw_engine_t *bad_engine = (mw_engine_t *)1;
     CHECK(mw_engine_create(&bad_options, &bad_engine) == MW_ERR_INVALID_ARGUMENT, "bad abi rejected");
@@ -305,30 +366,46 @@ int main(int argc, char **argv) {
           "capabilities host");
     CHECK(memmem(capabilities, capabilities_len, "\"mathml\"", strlen("\"mathml\"")) != NULL,
           "capabilities mathml");
-    CHECK(memmem(capabilities, capabilities_len, "\"layoutInput\"", strlen("\"layoutInput\"")) != NULL,
-          "capabilities layout input");
+    CHECK(memmem(capabilities, capabilities_len, "\"layout\"", strlen("\"layout\"")) != NULL,
+          "capabilities layout");
+    CHECK(memmem(capabilities, capabilities_len, "\"limits_profiles\"",
+                 strlen("\"limits_profiles\"")) != NULL,
+          "capabilities limits profiles");
     mw_buf_free(capabilities, capabilities_len);
 
     const char *omml_formula =
         "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>";
+    mw_request_options_t omml_request = request_options("omml", 0);
     uint8_t *omml_json = NULL;
     size_t omml_len = 0;
-    status = mw_engine_parse_json(engine, "omml", (const uint8_t *)omml_formula,
-                                  strlen(omml_formula), &omml_json, &omml_len);
+    status = mw_engine_parse_json(
+        engine,
+        &omml_request,
+        (const uint8_t *)omml_formula,
+        strlen(omml_formula),
+        &omml_json,
+        &omml_len);
     CHECK(status == MW_OK && omml_json != NULL, "omml parse json");
     mw_buf_free(omml_json, omml_len);
 
-    mw_limits_t limits = {0};
-    limits.struct_size = sizeof(limits);
+    mw_limits_t limits;
+    mw_limits_init(&limits);
     CHECK(mw_engine_get_limits(engine, &limits) == MW_OK, "get limits");
-    CHECK(limits.max_cache_entries == 32, "cache limit from engine options");
-    mw_limits_t defaults = {0};
-    defaults.struct_size = sizeof(defaults);
+    CHECK(limits.max_cache_entries == 32, "cache limit from configured limits");
+    mw_limits_t defaults;
+    mw_limits_init(&defaults);
     CHECK(mw_engine_default_limits(&defaults) == MW_OK, "default limits");
     CHECK(defaults.max_input_bytes > 4, "default input limit");
+    CHECK(mw_engine_set_limits_profile(engine, "untrusted") == MW_OK, "set untrusted profile");
+    mw_limits_t untrusted;
+    mw_limits_init(&untrusted);
+    CHECK(mw_engine_get_limits(engine, &untrusted) == MW_OK, "get untrusted limits");
+    CHECK(untrusted.max_output_bytes == 1024 * 1024, "untrusted profile output limit");
+    CHECK(mw_engine_set_limits_profile(engine, "unknown") == MW_ERR_INVALID_ARGUMENT,
+          "unknown profile rejected");
     CHECK(mw_engine_reset_limits(engine) == MW_OK, "reset limits");
-    mw_limits_t after_reset = {0};
-    after_reset.struct_size = sizeof(after_reset);
+    mw_limits_t after_reset;
+    mw_limits_init(&after_reset);
     CHECK(mw_engine_get_limits(engine, &after_reset) == MW_OK, "get limits after reset");
     CHECK(after_reset.max_cache_entries == defaults.max_cache_entries, "reset restored defaults");
     CHECK(mw_engine_clear_cache(engine) == MW_OK, "clear cache");
@@ -337,14 +414,23 @@ int main(int argc, char **argv) {
     tight.max_input_bytes = 4;
     CHECK(mw_engine_set_limits(engine, &tight) == MW_OK, "set input limit");
     const char *too_long = "x+y+z";
+    mw_request_options_t parse_request = request_options("tex", 0);
     uint8_t *limit_json = NULL;
     size_t limit_len = 0;
-    status = mw_engine_parse_json(engine, "tex", (const uint8_t *)too_long,
-                                  strlen(too_long), &limit_json, &limit_len);
+    status = mw_engine_parse_json(
+        engine,
+        &parse_request,
+        (const uint8_t *)too_long,
+        strlen(too_long),
+        &limit_json,
+        &limit_len);
     CHECK(status == MW_ERR_RESOURCE_LIMIT, "input limit status");
     CHECK(limit_json == NULL, "limit failure leaves output null");
     info = mw_last_error_info();
     CHECK(info != NULL && info->limit_name != NULL && info->limit == 4, "limit direct fields");
+    CHECK(info->limit_name != NULL && strcmp(info->limit_name, "input_bytes") == 0,
+          "limit name");
+    CHECK(info->actual >= strlen(too_long), "limit actual");
     CHECK(mw_engine_set_limits(engine, &defaults) == MW_OK, "restore limits");
 
     mw_limits_t raster_tight = defaults;

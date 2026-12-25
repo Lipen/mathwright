@@ -14,8 +14,8 @@ use crate::contract::{
 use crate::error::InputError;
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
-/// Version of the supported MathML subset.
-pub const MATHML_INPUT_VERSION: &str = "mathml-core-subset/1";
+/// Version of the supported MathML Core subset.
+pub use mathwright_contract::MATHML_INPUT_VERSION;
 
 const SUPPORTED: &[&str] = &[
     "math, mrow, mi, mn, mo, mtext, mspace",
@@ -96,6 +96,7 @@ impl Frontend for MathMlFrontend {
     fn capabilities(&self) -> FrontendCapabilities {
         FrontendCapabilities {
             format: InputFormat::MathMl,
+            profile: "MathML Core subset",
             versions: &[MATHML_INPUT_VERSION],
             supported: SUPPORTED,
             unsupported: UNSUPPORTED,
@@ -879,9 +880,7 @@ impl Converter {
             let mut node = self.node(
                 NodeKind::Delimiter {
                     glyph: symbol,
-                    scale: 1.0,
                     role: role_for_char(symbol),
-                    horizontal: false,
                 },
                 element.span,
             );
@@ -932,7 +931,10 @@ impl Converter {
             )
             .transpose()?
             .unwrap_or(TextStyle::NORMAL);
-        let mut node = self.node(NodeKind::Text { text, style }, element.span);
+        let mut node = self.node(NodeKind::Text { text }, element.span);
+        if style != TextStyle::NORMAL {
+            node.presentation.text_style = Some(style);
+        }
         if let Some(color) = element.attr("mathcolor") {
             apply_color(
                 &mut node,
@@ -1064,14 +1066,12 @@ impl Converter {
             NodeKind::Fraction {
                 numerator: Box::new(numerator),
                 denominator: Box::new(denominator),
-                bar,
-                thickness,
-                left: None,
-                right: None,
-                forced_display: display,
             },
             element.span,
         );
+        node.presentation.bar = Some(bar);
+        node.presentation.thickness = thickness;
+        node.presentation.display = display;
         if let Some(align) = align {
             node.presentation.align = Some(align);
         }
@@ -1307,7 +1307,6 @@ impl Converter {
                 NodeKind::Accent {
                     base: Box::new(base),
                     accent: accent_from_node(&over, true).unwrap_or(AccentSpec::ArrowAbove),
-                    scale: None,
                 },
                 element.span,
             ));
@@ -1318,7 +1317,6 @@ impl Converter {
                 NodeKind::Accent {
                     base: Box::new(base),
                     accent: accent_from_node(&under, false).unwrap_or(AccentSpec::Underline),
-                    scale: None,
                 },
                 element.span,
             ));
@@ -1516,9 +1514,6 @@ impl Converter {
                 columns,
                 rows,
                 augment: None,
-                row_gap: None,
-                column_gap: None,
-                reverse: false,
             },
             element.span,
         );
@@ -1730,13 +1725,6 @@ impl Converter {
                 NodeKind::Strike {
                     body: Box::new(body),
                     kind,
-                    length_percent: None,
-                    length_em: None,
-                    inverted: false,
-                    cross: false,
-                    angle: None,
-                    stroke_width: None,
-                    stroke_color: None,
                 },
                 element.span,
             )
@@ -1779,9 +1767,6 @@ impl Converter {
                         columns: Vec::new(),
                         rows,
                         augment: None,
-                        row_gap: None,
-                        column_gap: None,
-                        reverse: false,
                     },
                     element.span,
                 )));
@@ -1825,9 +1810,6 @@ impl Converter {
                         columns,
                         rows,
                         augment: None,
-                        row_gap: None,
-                        column_gap: None,
-                        reverse: false,
                     },
                     element.span,
                 )));
@@ -1838,24 +1820,17 @@ impl Converter {
             && inner.name == "mfrac"
         {
             let body = self.convert_element(inner, &format!("{path}/mfrac(1)"))?;
-            if let NodeKind::Fraction {
-                numerator,
-                denominator,
-                bar: false,
-                thickness: None,
-                forced_display: None,
-                ..
-            } = body.kind
+            if matches!(&body.kind, NodeKind::Fraction { .. })
+                && body.presentation.bar == Some(false)
+                && body.presentation.thickness.is_none()
+                && body.presentation.display.is_none()
             {
                 return Ok(Some(self.node(
-                    NodeKind::Fraction {
-                        numerator,
-                        denominator,
-                        bar: false,
-                        thickness: None,
-                        left,
-                        right,
-                        forced_display: None,
+                    NodeKind::Fenced {
+                        left: DelimiterSpec::new(left),
+                        body: Box::new(body),
+                        right: DelimiterSpec::new(right),
+                        middle: Vec::new(),
                     },
                     element.span,
                 )));
@@ -1887,15 +1862,15 @@ impl Converter {
         for (delimiter, children) in iter {
             let segment = self.node(NodeKind::Row { children }, element.span);
             middle.push(mathwright_ir::FencedMiddle {
-                delimiter: DelimiterSpec::auto(delimiter),
+                delimiter: DelimiterSpec::new(delimiter),
                 body: Box::new(segment),
             });
         }
         Ok(Some(self.node(
             NodeKind::Fenced {
-                left: DelimiterSpec::auto(left),
+                left: DelimiterSpec::new(left),
                 body: Box::new(body),
-                right: DelimiterSpec::auto(right),
+                right: DelimiterSpec::new(right),
                 middle,
             },
             element.span,

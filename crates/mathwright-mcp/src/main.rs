@@ -15,9 +15,8 @@ use mathwright_agent::{
     capabilities_for_host, error_diagnostics, render_artifacts,
 };
 use mathwright_core::{
-    Diagnostic, DiagnosticSeverity, DiagnosticStage, Engine, InputFormat, InspectionFilter,
-    LayoutOptions, Limits, MathwrightError, ParseOptions, filter_inspection, scale_measurements,
-    verify_bytes,
+    Diagnostic, DiagnosticStage, Engine, InputFormat, InspectionFilter, Limits, LimitsProfile,
+    MathwrightError, RequestOptions, VerifyReport, filter_inspection, scale_measurements,
 };
 use mathwright_scene::{Color, SceneFormat, serialize};
 use serde_json::{Map, Value, json};
@@ -123,10 +122,11 @@ fn tool_definitions() -> Value {
         "properties": {
             "input": { "type": "string", "description": "Formula or document source text" },
             "input_file": { "type": "string", "description": "Input file path inside the allowed root" },
-            "format": { "type": "string", "description": "tex, ast-json, mathml, unicodemath, typst-math, omml or auto" },
+            "format": { "type": "string", "description": "Input format; tex is the default, or ast-json, mathml, unicodemath, typst-math, omml or explicit auto" },
             "display": { "type": "boolean", "description": "Use display style at the root" },
             "font": { "type": "string", "description": "Optional OpenType math font path inside the allowed root" },
-            "limits": { "type": "object", "description": "Tightened resource limits keyed by limit field name" }
+            "profile": { "type": "string", "enum": ["default", "untrusted", "editor"], "default": "untrusted", "description": "Named resource-limit profile; formula tools default to untrusted" },
+            "limits": { "type": "object", "description": "Partial resource limits merged over the selected profile for this call" }
         }
     });
     let mut tools = json!([
@@ -255,6 +255,15 @@ fn tool_definitions() -> Value {
                 .and_then(Value::as_object_mut)
             {
                 properties.insert(
+                    "profile".to_string(),
+                    json!({
+                        "type": "string",
+                        "enum": ["default", "untrusted", "editor"],
+                        "default": "untrusted",
+                        "description": "Named resource-limit profile; formula tools default to untrusted"
+                    }),
+                );
+                properties.insert(
                     "preamble".to_string(),
                     json!({
                         "type": "string",
@@ -280,7 +289,7 @@ fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnve
             Ok(value) => ResponseEnvelope::success(value, Vec::new(), Vec::new()),
             Err(error) => invalid_envelope(format!("version serialization failed: {error}")),
         },
-        "capabilities" => match make_engine(args, root, false, false) {
+        "capabilities" => match make_capabilities_engine(args, root) {
             Ok(engine) => {
                 let capabilities = capabilities_for_host(&engine, "mcp", true);
                 match serde_json::to_value(capabilities) {
@@ -334,15 +343,7 @@ type HostResult<T> = Result<T, HostError>;
 
 fn host_envelope(code: &str, message: impl Into<String>) -> ResponseEnvelope<Value> {
     ResponseEnvelope::failure(
-        vec![Diagnostic {
-            code: code.to_string(),
-            stage: DiagnosticStage::Host,
-            severity: DiagnosticSeverity::Error,
-            message: message.into(),
-            span: None,
-            input_format: None,
-            details: None,
-        }],
+        vec![Diagnostic::error(code, DiagnosticStage::Host, message)],
         Vec::new(),
     )
 }
@@ -355,13 +356,20 @@ fn invalid_envelope(message: impl Into<String>) -> ResponseEnvelope<Value> {
     host_envelope("invalid_argument", message)
 }
 
-fn error_envelope(error: &MathwrightError, format: Option<&str>) -> ResponseEnvelope<Value> {
-    ResponseEnvelope::failure(error_diagnostics(error, format), Vec::new())
-}
-
-fn preamble_error_envelope(error: &MathwrightError, file: Option<&str>) -> ResponseEnvelope<Value> {
-    let mut diagnostics = error_diagnostics(error, Some(InputFormat::Tex.as_str()));
-    if let Some(diagnostic) = diagnostics.first_mut() {
+fn mark_preamble_path(diagnostics: &mut [Diagnostic], preamble: Option<&PreambleSource>) {
+    let Some(file) = preamble.and_then(|preamble| preamble.file.as_deref()) else {
+        return;
+    };
+    for diagnostic in diagnostics {
+        let is_preamble = diagnostic
+            .details
+            .as_ref()
+            .and_then(|details| details.get("source"))
+            .and_then(Value::as_str)
+            == Some("preamble");
+        if !is_preamble {
+            continue;
+        }
         let mut details = match diagnostic.details.take() {
             Some(Value::Object(map)) => map,
             Some(other) => {
@@ -371,13 +379,23 @@ fn preamble_error_envelope(error: &MathwrightError, file: Option<&str>) -> Respo
             }
             None => Map::new(),
         };
-        details.insert("source".to_string(), Value::String("preamble".to_string()));
-        if let Some(file) = file {
-            details.insert("path".to_string(), Value::String(file.to_string()));
-        }
+        details.insert("path".to_string(), Value::String(file.to_string()));
         diagnostic.details = Some(Value::Object(details));
     }
+}
+
+fn error_envelope_with_preamble(
+    error: &MathwrightError,
+    format: Option<&str>,
+    preamble: Option<&PreambleSource>,
+) -> ResponseEnvelope<Value> {
+    let mut diagnostics = error_diagnostics(error, format);
+    mark_preamble_path(&mut diagnostics, preamble);
     ResponseEnvelope::failure(diagnostics, Vec::new())
+}
+
+fn error_envelope(error: &MathwrightError, format: Option<&str>) -> ResponseEnvelope<Value> {
+    error_envelope_with_preamble(error, format, None)
 }
 
 fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, String> {
@@ -423,17 +441,22 @@ fn optional_f64(args: &Map<String, Value>, key: &str) -> Result<Option<f64>, Str
     }
 }
 
-fn apply_limits(args: &Map<String, Value>, limits: &mut Limits) -> Result<(), String> {
+fn profile_limits(args: &Map<String, Value>) -> Result<(Limits, Option<Limits>), String> {
+    let profile_name = optional_str(args, "profile")?.unwrap_or("untrusted");
+    let profile = LimitsProfile::parse(profile_name).ok_or_else(|| {
+        format!("unknown limits profile {profile_name:?}, expected default, untrusted or editor")
+    })?;
+    let base = Limits::for_profile(profile);
     let Some(raw) = args.get("limits") else {
-        return Ok(());
+        return Ok((base, None));
     };
     if raw.is_null() {
-        return Ok(());
+        return Ok((base, None));
     }
     let Some(object) = raw.as_object() else {
         return Err("limits must be an object".to_string());
     };
-    let defaults = Limits::default();
+    let mut merged = base.clone();
     for (key, value) in object {
         let number = value
             .as_u64()
@@ -443,13 +466,13 @@ fn apply_limits(args: &Map<String, Value>, limits: &mut Limits) -> Result<(), St
         }
         macro_rules! tighten {
             ($field:ident) => {{
-                let default = defaults.$field;
-                if number > default {
+                let limit = base.$field;
+                if number > limit {
                     return Err(format!(
-                        "limits.{key} cannot exceed the default {default}, got {number}"
+                        "limits.{key} cannot exceed the selected profile limit {limit}, got {number}"
                     ));
                 }
-                limits.$field = number;
+                merged.$field = number;
             }};
         }
         match key.as_str() {
@@ -472,7 +495,79 @@ fn apply_limits(args: &Map<String, Value>, limits: &mut Limits) -> Result<(), St
             other => return Err(format!("unknown limit {other:?}")),
         }
     }
-    Ok(())
+    Ok((base, Some(merged)))
+}
+
+fn request_options(
+    format: InputFormat,
+    display: bool,
+    preamble: Option<&PreambleSource>,
+    limits: Option<Limits>,
+    inspect: Option<InspectionFilter>,
+) -> RequestOptions {
+    RequestOptions {
+        format,
+        display,
+        preamble: preamble.map(|preamble| preamble.text.clone()),
+        limits,
+        inspect,
+    }
+}
+
+fn tex_error(code: &str, stage: DiagnosticStage, message: impl Into<String>) -> Diagnostic {
+    let mut diagnostic = Diagnostic::error(code, stage, message);
+    diagnostic.input_format = Some("tex".to_string());
+    diagnostic
+}
+
+fn verify_request(
+    engine: &Engine,
+    input: &[u8],
+    request: &RequestOptions,
+    expect_error: bool,
+    format_label: &str,
+) -> VerifyReport {
+    let attempt = engine.layout_request(input, request).and_then(|first| {
+        first.scene.validate().map_err(MathwrightError::from)?;
+        let second = engine.layout_request(input, request)?;
+        let first_bytes =
+            serialize(&first.scene, SceneFormat::Postcard).map_err(MathwrightError::from)?;
+        let second_bytes =
+            serialize(&second.scene, SceneFormat::Postcard).map_err(MathwrightError::from)?;
+        Ok((first, first_bytes == second_bytes))
+    });
+    match attempt {
+        Ok((first, deterministic)) => {
+            let matched = !expect_error;
+            let mut diagnostics = first.diagnostics;
+            if expect_error {
+                diagnostics.push(tex_error(
+                    "verify_unexpected_success",
+                    DiagnosticStage::Layout,
+                    "input was expected to fail but succeeded",
+                ));
+            }
+            if !deterministic {
+                diagnostics.push(tex_error(
+                    "verify_non_deterministic",
+                    DiagnosticStage::Layout,
+                    "repeated layout produced different Scene bytes",
+                ));
+            }
+            VerifyReport {
+                valid: true,
+                matched,
+                deterministic: Some(deterministic),
+                diagnostics,
+            }
+        }
+        Err(error) => VerifyReport {
+            valid: false,
+            matched: expect_error,
+            deterministic: None,
+            diagnostics: vec![error.to_diagnostic(Some(format_label))],
+        },
+    }
 }
 
 fn normalize_lexical(path: &Path) -> PathBuf {
@@ -588,25 +683,20 @@ fn read_preamble(args: &Map<String, Value>, root: &Path) -> HostResult<Option<Pr
     Ok(None)
 }
 
+struct ToolEngine {
+    engine: Engine,
+    request_limits: Option<Limits>,
+}
+
 fn make_engine(
     args: &Map<String, Value>,
     root: &Path,
     with_font: bool,
-    with_preamble: bool,
-) -> Result<Engine, Box<ResponseEnvelope<Value>>> {
+) -> Result<ToolEngine, Box<ResponseEnvelope<Value>>> {
+    let (base, request_limits) =
+        profile_limits(args).map_err(|message| Box::new(invalid_envelope(message)))?;
     let mut engine = Engine::new();
-    let mut limits = engine.limits().clone();
-    apply_limits(args, &mut limits).map_err(|message| Box::new(invalid_envelope(message)))?;
-    engine.set_limits(limits);
-    if with_preamble
-        && let Some(source) =
-            read_preamble(args, root).map_err(|error| Box::new(host_error_envelope(error)))?
-    {
-        let preamble = engine
-            .compile_preamble(&source.text)
-            .map_err(|error| Box::new(preamble_error_envelope(&error, source.file.as_deref())))?;
-        engine.set_preamble(preamble);
-    }
+    engine.set_limits(base);
     if with_font {
         let data = load_font(args, root).map_err(|error| Box::new(host_error_envelope(error)))?;
         let id = engine
@@ -616,7 +706,21 @@ fn make_engine(
             .set_default_math_font(id)
             .map_err(|error| Box::new(error_envelope(&error, None)))?;
     }
-    Ok(engine)
+    Ok(ToolEngine {
+        engine,
+        request_limits,
+    })
+}
+
+fn make_capabilities_engine(
+    args: &Map<String, Value>,
+    root: &Path,
+) -> Result<Engine, Box<ResponseEnvelope<Value>>> {
+    let mut context = make_engine(args, root, false)?;
+    if let Some(limits) = context.request_limits.take() {
+        context.engine.set_limits(limits);
+    }
+    Ok(context.engine)
 }
 
 fn parse_format(args: &Map<String, Value>) -> Result<InputFormat, String> {
@@ -660,8 +764,8 @@ fn parse_color(args: &Map<String, Value>) -> Result<Option<Color>, String> {
 }
 
 fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, false, true) {
-        Ok(engine) => engine,
+    let context = match make_engine(args, root, false) {
+        Ok(context) => context,
         Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
@@ -676,7 +780,18 @@ fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value>
         Ok(display) => display,
         Err(message) => return invalid_envelope(message),
     };
-    match engine.parse_input(&bytes, format, ParseOptions { display }) {
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
+    };
+    let request = request_options(
+        format,
+        display,
+        preamble.as_ref(),
+        context.request_limits.clone(),
+        None,
+    );
+    match context.engine.parse_request(&bytes, &request) {
         Ok(parsed) => {
             let diagnostics = parsed.diagnostics.clone();
             match to_value(&parsed) {
@@ -684,13 +799,15 @@ fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value>
                 Err(message) => invalid_envelope(message),
             }
         }
-        Err(error) => error_envelope(&error, Some(format.as_str())),
+        Err(error) => {
+            error_envelope_with_preamble(&error, Some(format.as_str()), preamble.as_ref())
+        }
     }
 }
 
 fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, false, true) {
-        Ok(engine) => engine,
+    let context = match make_engine(args, root, false) {
+        Ok(context) => context,
         Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
@@ -701,7 +818,23 @@ fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Val
         Ok(format) => format,
         Err(message) => return invalid_envelope(message),
     };
-    let report = engine.validate_input(&bytes, format);
+    let display = match optional_bool(args, "display", false) {
+        Ok(display) => display,
+        Err(message) => return invalid_envelope(message),
+    };
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
+    };
+    let request = request_options(
+        format,
+        display,
+        preamble.as_ref(),
+        context.request_limits.clone(),
+        None,
+    );
+    let mut report = context.engine.validate_request(&bytes, &request);
+    mark_preamble_path(&mut report.diagnostics, preamble.as_ref());
     let diagnostics = report.diagnostics.clone();
     let value = match to_value(&report) {
         Ok(value) => value,
@@ -714,34 +847,14 @@ fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Val
     }
 }
 
-fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true, true) {
-        Ok(engine) => engine,
-        Err(envelope) => return *envelope,
-    };
-    let bytes = match read_input(args, root) {
-        Ok(bytes) => bytes,
-        Err(error) => return host_error_envelope(error),
-    };
-    let format = match parse_format(args) {
-        Ok(format) => format,
-        Err(message) => return invalid_envelope(message),
-    };
-    let display = match optional_bool(args, "display", false) {
-        Ok(display) => display,
-        Err(message) => return invalid_envelope(message),
-    };
-    let inspection = match engine.inspect_input(&bytes, format, LayoutOptions { display }) {
-        Ok(inspection) => inspection,
-        Err(error) => return error_envelope(&error, Some(format.as_str())),
-    };
+fn parse_inspection_filter(args: &Map<String, Value>) -> Result<InspectionFilter, String> {
     let sections = match args.get("sections") {
         None | Some(Value::Null) => Vec::new(),
         Some(Value::Array(items)) => {
             let mut sections = Vec::new();
             for item in items {
                 let Some(section) = item.as_str() else {
-                    return invalid_envelope("sections must contain strings");
+                    return Err("sections must contain strings".to_string());
                 };
                 sections.push(section.to_string());
             }
@@ -752,36 +865,22 @@ fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
             .filter(|part| !part.is_empty())
             .map(str::to_string)
             .collect(),
-        Some(_) => return invalid_envelope("sections must be an array or comma-separated string"),
+        Some(_) => return Err("sections must be an array or comma-separated string".to_string()),
     };
-    let depth = match optional_u64(args, "depth") {
-        Ok(value) => value.map(|value| value as usize),
-        Err(message) => return invalid_envelope(message),
-    };
-    let limit = match optional_u64(args, "limit") {
-        Ok(value) => value.map(|value| value as usize),
-        Err(message) => return invalid_envelope(message),
-    };
-    let offset = match optional_u64(args, "offset") {
-        Ok(value) => value.unwrap_or(0) as usize,
-        Err(message) => return invalid_envelope(message),
-    };
-    let filter = InspectionFilter {
+    let depth = optional_u64(args, "depth")?.map(|value| value as usize);
+    let limit = optional_u64(args, "limit")?.map(|value| value as usize);
+    let offset = optional_u64(args, "offset")?.unwrap_or(0) as usize;
+    Ok(InspectionFilter {
         sections,
         depth,
         limit,
         offset,
-    };
-    let value = match filter_inspection(&inspection, &filter) {
-        Ok(value) => value,
-        Err(message) => return invalid_envelope(message),
-    };
-    ResponseEnvelope::success(value, inspection.diagnostics.clone(), Vec::new())
+    })
 }
 
-fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true, true) {
-        Ok(engine) => engine,
+fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let context = match make_engine(args, root, true) {
+        Ok(context) => context,
         Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
@@ -796,9 +895,67 @@ fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
         Ok(display) => display,
         Err(message) => return invalid_envelope(message),
     };
-    let measurements = match engine.measure_input(&bytes, format, LayoutOptions { display }) {
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
+    };
+    let filter = match parse_inspection_filter(args) {
+        Ok(filter) => filter,
+        Err(message) => return invalid_envelope(message),
+    };
+    let request = request_options(
+        format,
+        display,
+        preamble.as_ref(),
+        context.request_limits.clone(),
+        Some(filter.clone()),
+    );
+    let inspection = match context.engine.inspect_request(&bytes, &request) {
+        Ok(inspection) => inspection,
+        Err(error) => {
+            return error_envelope_with_preamble(&error, Some(format.as_str()), preamble.as_ref());
+        }
+    };
+    let value = match filter_inspection(&inspection, &filter) {
+        Ok(value) => value,
+        Err(message) => return invalid_envelope(message),
+    };
+    ResponseEnvelope::success(value, inspection.diagnostics.clone(), Vec::new())
+}
+
+fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
+    let context = match make_engine(args, root, true) {
+        Ok(context) => context,
+        Err(envelope) => return *envelope,
+    };
+    let bytes = match read_input(args, root) {
+        Ok(bytes) => bytes,
+        Err(error) => return host_error_envelope(error),
+    };
+    let format = match parse_format(args) {
+        Ok(format) => format,
+        Err(message) => return invalid_envelope(message),
+    };
+    let display = match optional_bool(args, "display", false) {
+        Ok(display) => display,
+        Err(message) => return invalid_envelope(message),
+    };
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
+    };
+    let request = request_options(
+        format,
+        display,
+        preamble.as_ref(),
+        context.request_limits.clone(),
+        None,
+    );
+    let measurements = match context.engine.measure_request(&bytes, &request) {
         Ok(measurements) => measurements,
-        Err(error) => return error_envelope(&error, Some(format.as_str())),
+        Err(error) => {
+            return error_envelope_with_preamble(&error, Some(format.as_str()), preamble.as_ref());
+        }
     };
     let mut value = match to_value(&measurements) {
         Ok(value) => value,
@@ -825,6 +982,8 @@ fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
 
 fn render_options(
     args: &Map<String, Value>,
+    preamble: Option<&PreambleSource>,
+    limits: Option<Limits>,
 ) -> Result<(AgentRenderOptions, Vec<ArtifactKind>), String> {
     let format = parse_format(args)?;
     let display = optional_bool(args, "display", false)?;
@@ -853,6 +1012,8 @@ fn render_options(
             px_per_em,
             color,
             pdf_text: false,
+            preamble: preamble.map(|preamble| preamble.text.clone()),
+            limits,
         },
         kinds,
     ))
@@ -894,21 +1055,32 @@ fn write_render_artifacts(
 }
 
 fn tool_render(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true, true) {
-        Ok(engine) => engine,
+    let context = match make_engine(args, root, true) {
+        Ok(context) => context,
         Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
         Err(error) => return host_error_envelope(error),
     };
-    let (options, kinds) = match render_options(args) {
-        Ok(value) => value,
-        Err(message) => return invalid_envelope(message),
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
     };
-    let mut output = match render_artifacts(&engine, &bytes, &options, &kinds) {
+    let (options, kinds) =
+        match render_options(args, preamble.as_ref(), context.request_limits.clone()) {
+            Ok(value) => value,
+            Err(message) => return invalid_envelope(message),
+        };
+    let mut output = match render_artifacts(&context.engine, &bytes, &options, &kinds) {
         Ok(output) => output,
-        Err(error) => return error_envelope(&error, Some(options.format.as_str())),
+        Err(error) => {
+            return error_envelope_with_preamble(
+                &error,
+                Some(options.format.as_str()),
+                preamble.as_ref(),
+            );
+        }
     };
     if let Err(error) = write_render_artifacts(args, root, &mut output.artifacts) {
         return host_error_envelope(error);
@@ -925,30 +1097,40 @@ fn tool_render(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
         "ascent": output.ascent,
         "descent": output.descent,
         "items": output.items,
-        "losses": output.losses,
     });
     ResponseEnvelope::success(result, output.diagnostics, artifacts)
 }
 
 fn tool_hash(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true, true) {
-        Ok(engine) => engine,
+    let context = match make_engine(args, root, true) {
+        Ok(context) => context,
         Err(envelope) => return *envelope,
     };
     let bytes = match read_input(args, root) {
         Ok(bytes) => bytes,
         Err(error) => return host_error_envelope(error),
     };
-    let (options, kinds) = match render_options(args) {
-        Ok(value) => value,
-        Err(message) => return invalid_envelope(message),
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
     };
+    let (options, kinds) =
+        match render_options(args, preamble.as_ref(), context.request_limits.clone()) {
+            Ok(value) => value,
+            Err(message) => return invalid_envelope(message),
+        };
     if kinds.len() != 1 {
         return invalid_envelope("hash requires a single artifact kind");
     }
-    let output = match render_artifacts(&engine, &bytes, &options, &kinds) {
+    let output = match render_artifacts(&context.engine, &bytes, &options, &kinds) {
         Ok(output) => output,
-        Err(error) => return error_envelope(&error, Some(options.format.as_str())),
+        Err(error) => {
+            return error_envelope_with_preamble(
+                &error,
+                Some(options.format.as_str()),
+                preamble.as_ref(),
+            );
+        }
     };
     let Some(rendered) = output.artifacts.first() else {
         return invalid_envelope("hash produced no artifact");
@@ -961,8 +1143,8 @@ fn tool_hash(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> 
 }
 
 fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value> {
-    let engine = match make_engine(args, root, true, true) {
-        Ok(engine) => engine,
+    let context = match make_engine(args, root, true) {
+        Ok(context) => context,
         Err(envelope) => return *envelope,
     };
     let format = match parse_format(args) {
@@ -981,6 +1163,17 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
         Ok(value) => value,
         Err(message) => return invalid_envelope(message),
     };
+    let preamble = match read_preamble(args, root) {
+        Ok(preamble) => preamble,
+        Err(error) => return host_error_envelope(error),
+    };
+    let request = request_options(
+        format,
+        display,
+        preamble.as_ref(),
+        context.request_limits.clone(),
+        None,
+    );
     if let Some(file) = file {
         let path = match allowed_path(root, file, false) {
             Ok(path) => path,
@@ -992,7 +1185,14 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
                 return host_envelope("io", format!("cannot read {}: {error}", path.display()));
             }
         };
-        let report = verify_bytes(&engine, &bytes, format, display, expect_error);
+        let mut report = verify_request(
+            &context.engine,
+            &bytes,
+            &request,
+            expect_error,
+            format.as_str(),
+        );
+        mark_preamble_path(&mut report.diagnostics, preamble.as_ref());
         let result = json!({
             "file": path.display().to_string(),
             "format": format.as_str(),
@@ -1009,7 +1209,14 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
         };
     }
     if let Some(text) = args.get("input").and_then(Value::as_str) {
-        let report = verify_bytes(&engine, text.as_bytes(), format, display, expect_error);
+        let mut report = verify_request(
+            &context.engine,
+            text.as_bytes(),
+            &request,
+            expect_error,
+            format.as_str(),
+        );
+        mark_preamble_path(&mut report.diagnostics, preamble.as_ref());
         let result = json!({
             "format": format.as_str(),
             "expect_error": expect_error,
@@ -1033,12 +1240,22 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
             Ok(path) => path,
             Err(error) => return host_error_envelope(error),
         };
-        return verify_corpus(&engine, &dir);
+        return verify_corpus(
+            &context.engine,
+            &dir,
+            preamble.as_ref(),
+            context.request_limits.clone(),
+        );
     }
     invalid_envelope("verify requires input, file or dir")
 }
 
-fn verify_corpus(engine: &Engine, dir: &Path) -> ResponseEnvelope<Value> {
+fn verify_corpus(
+    engine: &Engine,
+    dir: &Path,
+    preamble: Option<&PreambleSource>,
+    limits: Option<Limits>,
+) -> ResponseEnvelope<Value> {
     let mut formulas = 0usize;
     let mut failed = 0usize;
     let mut deterministic = true;
@@ -1066,15 +1283,11 @@ fn verify_corpus(engine: &Engine, dir: &Path) -> ResponseEnvelope<Value> {
         formulas += 1;
         let Ok(raw) = std::fs::read_to_string(path) else {
             failed += 1;
-            diagnostics.push(Diagnostic {
-                code: "verify_read".to_string(),
-                stage: DiagnosticStage::Host,
-                severity: DiagnosticSeverity::Error,
-                message: format!("cannot read {}", path.display()),
-                span: None,
-                input_format: Some("tex".to_string()),
-                details: None,
-            });
+            diagnostics.push(tex_error(
+                "verify_read",
+                DiagnosticStage::Host,
+                format!("cannot read {}", path.display()),
+            ));
             continue;
         };
         let (display, tex) = if let Some(rest) = raw.strip_prefix("% inline\n") {
@@ -1084,22 +1297,18 @@ fn verify_corpus(engine: &Engine, dir: &Path) -> ResponseEnvelope<Value> {
         } else {
             (true, raw.as_str())
         };
-        let options = LayoutOptions { display };
-        let first = engine.layout(tex.trim(), options);
-        let second = engine.layout(tex.trim(), options);
+        let request = request_options(InputFormat::Tex, display, preamble, limits.clone(), None);
+        let first = engine.layout_request(tex.trim().as_bytes(), &request);
+        let second = engine.layout_request(tex.trim().as_bytes(), &request);
         match (first, second) {
             (Ok(first), Ok(second)) => {
                 if first.scene.validate().is_err() {
                     failed += 1;
-                    diagnostics.push(Diagnostic {
-                        code: "verify_invalid_scene".to_string(),
-                        stage: DiagnosticStage::Scene,
-                        severity: DiagnosticSeverity::Error,
-                        message: format!("{}: invalid Scene", path.display()),
-                        span: None,
-                        input_format: Some("tex".to_string()),
-                        details: None,
-                    });
+                    diagnostics.push(tex_error(
+                        "verify_invalid_scene",
+                        DiagnosticStage::Scene,
+                        format!("{}: invalid Scene", path.display()),
+                    ));
                     continue;
                 }
                 match (
@@ -1108,27 +1317,19 @@ fn verify_corpus(engine: &Engine, dir: &Path) -> ResponseEnvelope<Value> {
                 ) {
                     (Ok(first_bytes), Ok(second_bytes)) if first_bytes != second_bytes => {
                         deterministic = false;
-                        diagnostics.push(Diagnostic {
-                            code: "verify_non_deterministic".to_string(),
-                            stage: DiagnosticStage::Layout,
-                            severity: DiagnosticSeverity::Error,
-                            message: format!("{}: repeated layout differs", path.display()),
-                            span: None,
-                            input_format: Some("tex".to_string()),
-                            details: None,
-                        });
+                        diagnostics.push(tex_error(
+                            "verify_non_deterministic",
+                            DiagnosticStage::Layout,
+                            format!("{}: repeated layout differs", path.display()),
+                        ));
                     }
                     (Err(_), _) | (_, Err(_)) => {
                         failed += 1;
-                        diagnostics.push(Diagnostic {
-                            code: "verify_serialize".to_string(),
-                            stage: DiagnosticStage::Scene,
-                            severity: DiagnosticSeverity::Error,
-                            message: format!("{}: Scene serialization failed", path.display()),
-                            span: None,
-                            input_format: Some("tex".to_string()),
-                            details: None,
-                        });
+                        diagnostics.push(tex_error(
+                            "verify_serialize",
+                            DiagnosticStage::Scene,
+                            format!("{}: Scene serialization failed", path.display()),
+                        ));
                     }
                     _ => {}
                 }
@@ -1151,19 +1352,20 @@ fn verify_corpus(engine: &Engine, dir: &Path) -> ResponseEnvelope<Value> {
         } else {
             (true, raw.as_str())
         };
-        if engine.layout(tex.trim(), LayoutOptions { display }).is_ok() {
+        let request = request_options(InputFormat::Tex, display, preamble, limits.clone(), None);
+        if engine
+            .layout_request(tex.trim().as_bytes(), &request)
+            .is_ok()
+        {
             failed += 1;
-            diagnostics.push(Diagnostic {
-                code: "verify_unexpected_success".to_string(),
-                stage: DiagnosticStage::Layout,
-                severity: DiagnosticSeverity::Error,
-                message: format!("{}: expected an error", path.display()),
-                span: None,
-                input_format: Some("tex".to_string()),
-                details: None,
-            });
+            diagnostics.push(tex_error(
+                "verify_unexpected_success",
+                DiagnosticStage::Layout,
+                format!("{}: expected an error", path.display()),
+            ));
         }
     }
+    mark_preamble_path(&mut diagnostics, preamble);
     let ok = failed == 0 && deterministic;
     let result = json!({
         "corpus": dir.display().to_string(),

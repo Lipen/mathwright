@@ -8,9 +8,29 @@ use sha2::{Digest, Sha256};
 use crate::mathfont::Face;
 use crate::plane1::MathStyle;
 use crate::{
-    FontData, GlyphChoice, MathConstant, MathFont, MathFontProvider, MathwrightError,
+    FontData, FontRole, GlyphChoice, MathConstant, MathFont, MathFontProvider, MathwrightError,
     ResolvedGlyph, ShapedGlyph, TextStyle,
 };
+
+/// Warning emitted when no font in the text chain covers a shaped cluster.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TextShapeWarning {
+    /// Uncovered cluster text.
+    pub cluster: String,
+    /// First Unicode code point of the cluster.
+    pub code_point: Option<u32>,
+    /// Font ids tried for this cluster in chain order.
+    pub tried_font_ids: Vec<FontId>,
+}
+
+/// Result of shaped text with per-cluster font fallback.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextShapeResult {
+    /// Positioned glyphs with their selected font ids.
+    pub glyphs: Vec<ShapedGlyph>,
+    /// Clusters that no chain font covered.
+    pub warnings: Vec<TextShapeWarning>,
+}
 
 #[derive(Clone)]
 pub(crate) struct TextFont {
@@ -62,6 +82,7 @@ pub struct FontSet {
     entries: Vec<FontEntry>,
     default_math: Option<FontId>,
     default_text: Option<FontId>,
+    text_fallbacks: Vec<FontId>,
     fingerprint: u64,
     version: u32,
 }
@@ -79,6 +100,7 @@ impl FontSet {
             entries: Vec::new(),
             default_math: None,
             default_text: None,
+            text_fallbacks: Vec::new(),
             fingerprint: 0,
             version: 0,
         }
@@ -131,16 +153,103 @@ impl FontSet {
         }
     }
 
-    /// Selects the text font used for `\text{}`. When unset, `\text{}` falls back to the default math font.
+    /// Selects the primary text font used for `\text{}`.
     pub fn set_default_text_font(&mut self, id: FontId) -> Result<(), MathwrightError> {
-        match self.entries.get(id as usize) {
-            Some(_) => {
-                self.default_text = Some(id);
-                self.refresh();
-                Ok(())
-            }
-            None => Err(MathwrightError::font(format!("unknown font id {id}"))),
+        self.require_text_font(id)?;
+        self.default_text = Some(id);
+        self.text_fallbacks.retain(|fallback| *fallback != id);
+        self.refresh();
+        Ok(())
+    }
+
+    /// Adds a text font at the end of the fallback chain when it is not already present.
+    pub fn add_text_font_fallback(&mut self, id: FontId) -> Result<(), MathwrightError> {
+        self.require_text_font(id)?;
+        if self.default_text == Some(id) || self.text_fallbacks.contains(&id) {
+            return Ok(());
         }
+        self.text_fallbacks.push(id);
+        self.refresh();
+        Ok(())
+    }
+
+    /// Replaces the text fallback chain in explicit order.
+    pub fn set_text_font_fallbacks(&mut self, ids: &[FontId]) -> Result<(), MathwrightError> {
+        let mut seen = std::collections::BTreeSet::new();
+        for &id in ids {
+            self.require_text_font(id)?;
+            if self.default_text == Some(id) {
+                return Err(MathwrightError::invalid_argument(format!(
+                    "default text font #{id} cannot also appear in the fallback chain"
+                )));
+            }
+            if !seen.insert(id) {
+                return Err(MathwrightError::invalid_argument(format!(
+                    "duplicate text fallback font #{id}"
+                )));
+            }
+        }
+        self.text_fallbacks = ids.to_vec();
+        self.refresh();
+        Ok(())
+    }
+
+    /// Clears the explicit text fallback chain.
+    pub fn clear_text_font_fallbacks(&mut self) {
+        if self.text_fallbacks.is_empty() {
+            return;
+        }
+        self.text_fallbacks.clear();
+        self.refresh();
+    }
+
+    fn require_text_font(&self, id: FontId) -> Result<(), MathwrightError> {
+        match self.entries.get(id as usize) {
+            Some(FontEntry::Text(_)) => Ok(()),
+            Some(FontEntry::Math { .. }) => Err(MathwrightError::invalid_argument(format!(
+                "font #{id} is not a text font"
+            ))),
+            None => Err(MathwrightError::invalid_argument(format!(
+                "unknown font id {id}"
+            ))),
+        }
+    }
+
+    /// Returns the role of a registered font.
+    pub fn font_role(&self, id: FontId) -> Option<FontRole> {
+        match self.entries.get(id as usize)? {
+            FontEntry::Math { .. } => Some(FontRole::Math),
+            FontEntry::Text(_) => Some(FontRole::Text),
+        }
+    }
+
+    /// Returns whether a registered font contains an OpenType `MATH` table.
+    pub fn has_math_table(&self, id: FontId) -> Option<bool> {
+        Some(self.entries.get(id as usize)?.face().has_math_table())
+    }
+
+    /// Returns the explicit text fallback chain in order.
+    pub fn text_font_fallbacks(&self) -> &[FontId] {
+        &self.text_fallbacks
+    }
+
+    /// Returns the effective shaping chain, including the primary text font or implicit math fallback.
+    pub fn text_font_chain(&self) -> Vec<FontId> {
+        let mut chain = Vec::new();
+        if let Some(id) = self.default_text {
+            chain.push(id);
+        }
+        for &id in &self.text_fallbacks {
+            if !chain.contains(&id) {
+                chain.push(id);
+            }
+        }
+        if chain.is_empty()
+            && let Some(id) = self.default_math
+        {
+            chain.push(id);
+        }
+        chain
     }
 
     /// Returns the id of the default math font, if any.
@@ -264,12 +373,12 @@ impl FontSet {
         Some(self.entries.get(id as usize)?.face().num_glyphs)
     }
 
-    /// Returns the number of Unicode code points mapped by a registered math font.
+    /// Returns the number of Unicode code points mapped by a registered font.
     pub fn code_point_count(&self, id: FontId) -> usize {
-        match self.entries.get(id as usize) {
-            Some(FontEntry::Math { font, .. }) => font.charmap_len(),
-            _ => 0,
-        }
+        self.entries
+            .get(id as usize)
+            .map(|entry| entry.face().code_point_count())
+            .unwrap_or(0)
     }
 
     /// Returns variant and assembly counts for a registered math font.
@@ -301,11 +410,110 @@ impl FontSet {
         }
     }
 
+    fn shape_in_font(
+        &self,
+        id: FontId,
+        text: &str,
+        style: &TextStyle,
+        offset: usize,
+    ) -> Vec<ShapedGlyph> {
+        let Some(entry) = self.entries.get(id as usize) else {
+            return Vec::new();
+        };
+        entry
+            .face()
+            .shape_text(text, style)
+            .into_iter()
+            .map(|mut glyph| {
+                glyph.font = id;
+                glyph.cluster = glyph
+                    .cluster
+                    .saturating_add(u32::try_from(offset).unwrap_or(u32::MAX));
+                glyph
+            })
+            .collect()
+    }
+
+    /// Shapes text with per-cluster fallback across the configured text font chain.
+    pub fn shape_text_with_fallback(&self, text: &str, style: &TextStyle) -> TextShapeResult {
+        let chain = self.text_font_chain();
+        if text.is_empty() || chain.is_empty() {
+            return TextShapeResult {
+                glyphs: Vec::new(),
+                warnings: Vec::new(),
+            };
+        }
+        let primary = self.shape_in_font(chain[0], text, style, 0);
+        if primary.is_empty() {
+            return TextShapeResult {
+                glyphs: Vec::new(),
+                warnings: Vec::new(),
+            };
+        }
+        let mut glyphs = Vec::with_capacity(primary.len());
+        let mut warnings = Vec::new();
+        let mut index = 0;
+        while index < primary.len() {
+            let start = primary[index].cluster as usize;
+            let mut end_index = index + 1;
+            while end_index < primary.len() && primary[end_index].cluster as usize == start {
+                end_index += 1;
+            }
+            let end = primary
+                .get(end_index)
+                .map(|glyph| glyph.cluster as usize)
+                .unwrap_or(text.len())
+                .min(text.len());
+            let cluster_slice = primary[index..end_index].to_vec();
+            let primary_covered = cluster_slice.iter().all(|glyph| glyph.glyph != 0);
+            if primary_covered {
+                glyphs.extend(cluster_slice);
+                index = end_index;
+                continue;
+            }
+            let valid_range = start < end
+                && start <= text.len()
+                && end <= text.len()
+                && text.is_char_boundary(start)
+                && text.is_char_boundary(end);
+            if !valid_range {
+                glyphs.extend(cluster_slice);
+                index = end_index;
+                continue;
+            }
+            let cluster = &text[start..end];
+            let mut chosen = None;
+            for &fallback in &chain[1..] {
+                let shaped = self.shape_in_font(fallback, cluster, style, start);
+                if !shaped.is_empty() && shaped.iter().all(|glyph| glyph.glyph != 0) {
+                    chosen = Some(shaped);
+                    break;
+                }
+            }
+            if let Some(shaped) = chosen {
+                glyphs.extend(shaped);
+            } else {
+                glyphs.extend(cluster_slice);
+                warnings.push(TextShapeWarning {
+                    cluster: cluster.to_string(),
+                    code_point: cluster.chars().next().map(u32::from),
+                    tried_font_ids: chain.clone(),
+                });
+            }
+            index = end_index;
+        }
+        TextShapeResult { glyphs, warnings }
+    }
+
     fn refresh(&mut self) {
         self.version = self.version.wrapping_add(1);
         let mut hasher = Sha256::new();
         hasher.update(self.default_math.unwrap_or(u32::MAX).to_le_bytes());
         hasher.update(self.default_text.unwrap_or(u32::MAX).to_le_bytes());
+        hasher.update((self.text_fallbacks.len() as u64).to_le_bytes());
+        for fallback in &self.text_fallbacks {
+            hasher.update(fallback.to_le_bytes());
+        }
         for entry in &self.entries {
             let face = entry.face();
             hasher.update((face.name.len() as u64).to_le_bytes());
@@ -316,18 +524,6 @@ impl FontSet {
         self.fingerprint = u64::from_le_bytes([
             digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
         ]);
-    }
-
-    fn text_face(&self) -> Option<&Face> {
-        if let Some(id) = self.default_text
-            && let Some(entry) = self.entries.get(id as usize)
-        {
-            return Some(entry.face());
-        }
-        self.entries.iter().find_map(|entry| match entry {
-            FontEntry::Math { .. } => Some(entry.face()),
-            FontEntry::Text(_) => None,
-        })
     }
 }
 
@@ -383,9 +579,7 @@ impl MathFontProvider for FontSet {
     }
 
     fn shape_text(&self, text: &str, style: &TextStyle) -> Vec<ShapedGlyph> {
-        self.text_face()
-            .map(|face| face.shape_text(text, style))
-            .unwrap_or_default()
+        self.shape_text_with_fallback(text, style).glyphs
     }
 
     fn outline(&self, glyph: u32) -> Option<Arc<[PathCmd]>> {

@@ -6,7 +6,7 @@ description: "Mathwright separates typography from pixels."
 import PipelineDiagram from "../../../../components/PipelineDiagram.astro";
 
 Mathwright separates typography from pixels.
-TeX, AST JSON, MathML, UnicodeMath, Typst math or OMML becomes [canonical Math IR](../../reference/input-formats/), layout builds a virtual model and internal [Scene](../../reference/scene-format/) from that IR, and backends turn the Scene into SVG, PDF, raster pixels or Canvas commands.
+TeX, AST JSON, MathML, UnicodeMath, Typst math or OMML becomes [canonical Math IR](../../reference/input-formats/), layout builds a virtual model, editor trace and internal Scene from that IR, and backends turn the Scene into SVG, PDF, raster pixels or `draw-commands/1`.
 
 <div class="mw-doc-diagram">
   <PipelineDiagram locale="en" />
@@ -14,52 +14,72 @@ TeX, AST JSON, MathML, UnicodeMath, Typst math or OMML becomes [canonical Math I
 
 ## Why a Scene in `em`?
 
-SVG and raster output both need glyph ids, rule rectangles and path geometry.
+SVG, raster and draw commands all need glyph ids, rule rectangles and path geometry.
 Scaling at render time keeps the layout cache independent of pixel size.
-Color is stored only when an item overrides it, so recoloring a whole formula requires only a render option.
-A Scene is deterministic because layout is a pure function of the canonical Math IR, display mode, font fingerprint and `LAYOUT_VERSION`.
+Color is stored only when an item overrides it, so recoloring a whole formula requires only a render color mode.
+Scene is an internal backend seam at version `1`, while `trace/1` is the public editor geometry contract and `measurements/1` is the public inline measurement contract.
+`LAYOUT_VERSION` is an internal algorithm version reported only in `capabilities.internal`.
+A layout is deterministic because it is a pure function of the canonical Math IR, display mode, effective limits, preamble fingerprint and font fingerprint.
 
 ## Font layer
 
 `mathwright-font` wraps `read-fonts` and `skrifa` for table access, cmap lookup, glyph outlines and OpenType `MATH` constants.
 The `harfrust` crate shapes text runs for `\text{}` and styles.
 The provider exposes cmap, metrics and instructions to layout without leaking font crate types into core.
-
+Fonts have explicit `math` and `text` roles.
+`\text{}` uses the primary text font and then an ordered text fallback chain per HarfRust cluster, while math glyphs remain strict and never use the text chain.
 Styled letters map to Unicode plane-1 mathematical alphanumerics before glyph lookup.
 When a font lacks a styled target, the vocabulary layer falls back to plain letters rather than substituting another font.
 
 ## Parser and limits
 
 `mathwright-input` hosts six independent frontends that target the same canonical [`MathIrDocument`](../../reference/schemas/).
+Each input format has a `<format>/1` identifier, and subsets and profiles such as TeX `default`, `strict` and `all` are described in `capabilities.inputs`.
 The TeX frontend is a hand-written recursive descent tokenizer with byte offsets on every diagnostic.
-AST JSON validates a versioned envelope around canonical nodes and reports JSON Pointer paths for unknown fields.
+AST JSON validates a strict versioned envelope around canonical nodes and reports JSON Pointer paths for unknown fields.
 MathML Core parses presentation elements into neutral nodes, and UnicodeMath parses its documented subset with explicit ambiguity errors and loss warnings.
 Typst math parses a closed Typst math mode subset with explicit errors and no lossy approximation.
 OMML parses standalone Office Math XML fragments with namespace normalization, DTD rejection and explicit losses for Office visual properties.
+`auto` probes formats in the fixed order `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath` and is selected only explicitly.
+
+`NodeKind` describes mathematical meaning, `Presentation` describes shared display hints and layout primitives own geometry.
+`Fraction` stores only numerator and denominator, rule visibility and thickness live in `Presentation`, and binomial notation lowers to `Fenced(Fraction)` with `bar = false`.
+`Grid` keeps semantic rows, columns and augmentation, while gaps and direction hints live in `Presentation`.
+`Strike` geometry, `Fenced` stretch and `Text` shaping style also live in `Presentation`.
+`Style`, `SizeMode` and `Color` remain explicit nodes for inherited style.
+Every semantic node with a source position carries a span and a matching source map entry, and each frontend tests source-map completeness.
 Frontends depend only on `mathwright-ir` and serialization libraries, never on fonts, layout, Scene or platforms.
+Losses are warning diagnostics with `details.loss` and `details.path`, not a separate wire format.
 Limits are checked during input parsing and layout to bound input bytes, nesting depth, node count, source map size and Scene item count.
 
 ## Layout
 
-Layout traverses the expression tree and consults `MATH` constants for axis height, rule thickness, script scale and spacing.
+Layout traverses the semantic tree and consults `MATH` constants for axis height, rule thickness, script scale and spacing.
 Script nesting selects `ScriptPercentScaleDown` and `ScriptScriptPercentScaleDown` from the font.
 Stretchy delimiters choose a discrete size variant when one is large enough, otherwise they assemble parts.
 Radicals use the `MATH` radical rule thickness and vertical gap.
 Environment cells are laid out independently and combined into columns, then placed according to alignment and stretchy delimiters.
+Layout produces a virtual model with real `ink_bounds`, a Scene and a trace-ready placement for every block.
+Public `measurements/1` reports `baseline` equal to `ascent` and a `layout_fingerprint`, while public `trace/1` reports scene-space block coordinates, item bounds, source spans and text runs.
 
 ## Backends
 
 The SVG backend emits only `<path>`, `<rect>` and `<svg>` elements and never uses `<text>`.
+It defaults to `currentColor` on every host and accepts a resolved color mode.
 Glyph outlines are converted to cubic or quadratic path strings with a cached `em` outline.
-The raster backend rasterizes the same paths with tiny-skia and anti-aliases shapes before blending.
+The raster backend rasterizes the same paths with tiny-skia, requires resolved colors and returns explicit pixel format, color space and premultiplied metadata.
 The pixel golden test fixes anti-aliasing and scanline behavior so refactors remain visually stable.
-The PDF backend writes the same outline, rule and stroked path geometry into a path-only PDF content stream with a hand-built xref table.
-Its output embeds no fonts, so formula geometry is independent of viewer font availability.
+The PDF backend writes the same outline, rule and stroked path geometry into a path-only or text-layer PDF content stream with a hand-built xref table.
+Its output embeds no fonts, requires resolved colors and keeps formula geometry independent of viewer font availability.
+`mathwright-render` turns the same Scene into `draw-commands/1` with pixel or root-`em` units, resolved or theme paint, six-digit precision, viewport translation and optional culling.
 
 ## Adapters
 
-The C ABI, WASM, Node.js N-API and OHOS adapters are thin wrappers over the Rust engine.
-They share error codes, limits, Scene semantics and a versioned [`capabilities/1`](../../reference/schemas/) document while adapting ownership and memory rules to each host.
+The C ABI, WASM, Node.js N-API, OHOS, JVM, Android and Apple adapters are thin wrappers over the Rust engine.
+They share `tex` defaults, error codes, limits and profiles, Scene semantics, warnings per result, font fallback, trace and a versioned [`capabilities/1`](../../reference/schemas/) document while adapting ownership and memory rules to each host.
+Public `capabilities.schemas` lists only public contracts, and internal Scene and layout versions live in `capabilities.internal`.
+Wire offsets and C ABI offsets use UTF-8 bytes plus 1-based line and column, while JS, OHOS, JVM and Android exceptions expose local UTF-16 offsets with `byte_span`.
+OHOS `renderRgbaAsync` cancellation is a declared host-local deviation outside the shared error kinds.
 The OHOS adapter adds ArkTS types, rawfile loading and PNG data URI helpers.
 The Node.js adapter ships a native N-API addon with package metadata and TypeScript declarations, and Node WASM reuses the browser package.
 The web playground and desktop viewer exercise the same Scene and backend APIs for manual and automated verification.

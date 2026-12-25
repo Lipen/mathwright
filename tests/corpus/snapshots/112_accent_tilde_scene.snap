@@ -3,7 +3,7 @@ source: crates/mathwright-cli/src/main.rs
 expression: scene_json
 ---
 {
-  "version": 3,
+  "version": 1,
   "width": 0.5235000000000001,
   "ascent": 0.714,
   "descent": 0.205,

@@ -27,9 +27,9 @@ description: "Готовые примеры для входных формато
 
 ## Возможности математики и явные ограничения
 
-Поддерживаются подмножества TeX, Typst math версии 2, UnicodeMath и presentation MathML Core, подмножество OMML, а также AST JSON.
+Поддерживаются TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) и AST JSON (`ast-json/1`).
 Неизвестные поля и неподдерживаемые конструкции TeX, Typst или OMML считаются жёсткими ошибками с байтовыми смещениями и стабильными кодами.
-Потери в подсказках MathML, ASCII-алиасах UnicodeMath и визуальных свойствах OMML сообщаются как явные предупреждения `Loss`.
+Потери в подсказках MathML, ASCII-алиасах UnicodeMath и визуальных свойствах OMML сообщаются как предупреждающие записи `Diagnostic` с `details.loss` и необязательным `details.path`.
 OMML принимает один отдельный XML-фрагмент `oMath` или `oMathPara` из пространства имён OOXML Math и явно сообщает о неподдерживаемых конструкциях Office.
 
 | Вопрос | Ответ |
@@ -38,7 +38,7 @@ OMML принимает один отдельный XML-фрагмент `oMath`
 | Какие конструкции TeX не поддерживаются? | [Явно неподдерживаемые конструкции](../reference/tex-subset/#explicitly-unsupported) |
 | Какие конструкции Typst math поддерживаются? | [Поддерживаемое подмножество Typst math](../reference/typst-math-subset/) |
 | Какие входные форматы существуют? | [Справочник по входным форматам](../reference/input-formats/) |
-| Какие классы потерь существуют? | [Матрица потерь](../reference/input-formats/#loss-matrix) |
+| Какие классы потерь существуют? | [Матрица потерь](../reference/input-formats/#матрица-потерь) |
 | Какие ограничения действуют? | [Ошибки и лимиты](../reference/errors-and-limits/) |
 | Какие коды ошибок стабильны? | [Контракт ошибок](../reference/errors-and-limits/) |
 
@@ -132,7 +132,7 @@ const font = await fetch("fonts/latinmodern-math.otf").then((r) => r.arrayBuffer
 engine.registerFont("lm-math", new Uint8Array(font));
 
 const opts = { display: true, format: "tex" };
-const svg = engine.renderSvg("\\frac{a+b}{c}", opts, 24);
+const svg = engine.renderSvg("\\frac{a+b}{c}", opts, 24).svg;
 const commands = engine.sceneToCommands("\\frac{a+b}{c}", opts, 24);
 const parsed = engine.parse("\\frac{a+b}{c}", "tex", opts);
 const inspection = engine.inspect("\\frac{a+b}{c}", "tex", opts);
@@ -154,16 +154,19 @@ size_t capabilities_len = 0;
 mw_engine_capabilities_json(engine, &capabilities, &capabilities_len);
 mw_buf_free(capabilities, capabilities_len);
 
+mw_request_options_t request;
+mw_request_options_init(&request);
+request.flags = MW_REQUEST_DISPLAY;
 uint8_t *inspection = NULL;
 size_t inspection_len = 0;
 const char *tex = "\\frac{a+b}{c}";
 mw_engine_inspect_json(
-    engine, "tex", (const uint8_t *)tex, strlen(tex), 1,
+    engine, &request, (const uint8_t *)tex, strlen(tex),
     &inspection, &inspection_len);
 mw_buf_free(inspection, inspection_len);
 ```
 
-`mw_engine_parse_json`, `mw_engine_measure_json` и `mw_engine_validate_json` используют тот же контракт владеемых буферов.
+`mw_engine_parse_json`, `mw_engine_measure_json` и `mw_engine_validate_json` разделяют `mw_request_options_t`, который также несёт request-scoped преамбулу и необязательное переопределение лимитов.
 Каждая точка входа FFI перехватывает панику и сообщает `MW_ERR_INTERNAL`.
 Подробности в разделах [Встроить через C ABI](../how-to/embed-via-c-abi/), [Встроить в C++](../how-to/embed-in-cpp/) и [Справочник C API](../reference/c-api/).
 
@@ -178,7 +181,8 @@ const validation = engine.validate("\\frac{", "tex");
 ```
 
 Асинхронный рендеринг RGBA не блокирует поток ArkUI.
-Ошибки декодируются через `parseMathwrightError` в `{ status, kind, code, stage, message, offset?, span?, format?, path?, details? }`.
+Ошибки декодируются через `parseMathwrightError` в `{ status, kind, code, stage, message, offset?, span?, byte_span?, format?, path?, details? }` с локальными UTF-16 spans и типизированными полями лимита и глифа.
+Отмена `renderRgbaAsync` является хостовой ошибкой с `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` и `hostLocal = true`.
 См. [Встроить в OpenHarmony](../how-to/embed-on-openharmony/) и [Платформенные адаптеры](../explanation/platform-adapters/).
 
 ## Метрики, отладка и агенты
@@ -187,7 +191,7 @@ const validation = engine.validate("\\frac{", "tex");
 
 Чтобы получить геометрию без загрузки бэкенда рендеринга, используйте `inspect` или `measure`.
 `Inspection` включает Math IR, блоки виртуальной модели, метрики шрифта, покрытие и диагностику.
-`Measurements` содержит явные `units`, ширину, подъём (ascent), спуск (descent), высоту, базовую линию, границы чернил, версию вёрстки и отпечаток вёрстки. `measure --size 24` добавляет объект `pixels` с `units: "px"` и масштабированной геометрией.
+`Measurements` содержит `schema_version`, явные `units`, ширину, подъём (ascent), спуск (descent), высоту, `baseline`, `ink_bounds` и `layout_fingerprint`. `measure --size 24` добавляет объект `pixels` с `units: "px"` и масштабированной геометрией.
 
 ### Отладка ошибки
 
@@ -197,8 +201,8 @@ const validation = engine.validate("\\frac{", "tex");
 |---|---|
 | Синтаксис TeX или неподдерживаемая команда | `code`, `stage`, `span`, `message` в `diagnostics` конверта |
 | Схема формата или неизвестное поле | `code`, `input_format`, `details.path` и `span` в диагностике конверта |
-| Превышение лимита | `limit_name`, `limit`, `actual` в `details` диагностики |
-| Отсутствующий глиф | `font`, `glyph`, `context` и `required_capability` в `details` диагностики |
+| Превышение лимита | типизированные поля `limit_name`, `limit` и `actual` в диагностике |
+| Отсутствующий глиф | типизированные поля `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` и `context` в диагностике |
 | Только валидация | `ValidationReport` с `valid` и диагностикой |
 
 `capabilities` сообщает все активные лимиты и версии схем.

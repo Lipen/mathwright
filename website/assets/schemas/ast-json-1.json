@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/ast-json-1.json",
+  "title": "Mathwright AST JSON input",
+  "description": "Strict programmatic Math IR input envelope, schema ast-json/1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["input_schema", "expression"],
+  "properties": {
+    "input_schema": { "const": "ast-json/1" },
+    "display": { "type": ["boolean", "null"] },
+    "expression": { "$ref": "#/$defs/node" },
+    "source_map": { "type": "array", "items": { "type": "object" } },
+    "diagnostics": { "type": "array", "items": { "$ref": "diagnostic-1.json" } },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input_format": { "type": ["string", "null"] },
+        "display": { "type": "boolean" }
+      }
+    },
+    "extensions": { "type": "object" }
+  },
+  "$defs": {
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "presentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "display": { "type": ["boolean", "null"] },
+        "script_level": { "type": ["integer", "null"], "minimum": 0, "maximum": 2 },
+        "color": { "type": ["object", "null"] },
+        "size": { "type": ["number", "null"] },
+        "stretch": { "type": ["boolean", "null"] },
+        "limits": { "enum": ["auto", "forced", "suppressed", null] },
+        "bar": { "type": ["boolean", "null"] },
+        "align": { "enum": ["left", "center", "right", null] },
+        "variant": { "type": ["string", "null"] },
+        "cramped": { "type": ["boolean", "null"] },
+        "thickness": { "type": ["number", "null"] },
+        "delimiter_size": { "type": ["object", "string", "null"] },
+        "horizontal": { "type": ["boolean", "null"] },
+        "accent_scale": { "type": ["number", "null"] },
+        "text_style": { "type": ["object", "null"] },
+        "row_gap": { "type": ["number", "null"] },
+        "column_gap": { "type": ["number", "null"] },
+        "reverse": { "type": ["boolean", "null"] },
+        "length_percent": { "type": ["number", "null"] },
+        "length_em": { "type": ["number", "null"] },
+        "inverted": { "type": ["boolean", "null"] },
+        "cross": { "type": ["boolean", "null"] },
+        "angle": { "type": ["number", "null"] },
+        "stroke_width": { "type": ["number", "null"] },
+        "stroke_color": { "type": ["object", "null"] }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0 },
+        "kind": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": true,
+          "properties": {
+            "type": {
+              "enum": [
+                "row",
+                "identifier",
+                "number",
+                "operator",
+                "fraction",
+                "radical",
+                "scripts",
+                "large_operator",
+                "operator_name",
+                "fenced",
+                "delimiter",
+                "accent",
+                "brace",
+                "text",
+                "style",
+                "size_mode",
+                "space",
+                "grid",
+                "over",
+                "under",
+                "frame",
+                "strike",
+                "phantom",
+                "smash",
+                "lap",
+                "stretchy_arrow",
+                "color",
+                "attach",
+                "middle",
+                "role_override",
+                "group"
+              ]
+            }
+          }
+        },
+        "presentation": { "$ref": "#/$defs/presentation" },
+        "span": { "anyOf": [{ "$ref": "#/$defs/span" }, { "type": "null" }] },
+        "extensions": { "type": "object" }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "mathwright-ohos",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Mathwright native math rendering engine for OpenHarmony",
   "main": "index.ets",
   "types": "libs/index.d.ts",

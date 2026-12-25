@@ -1,6 +1,6 @@
 # mathwright-scene
 
-Scene v3, the device-independent math layout contract for Mathwright.
+Internal Scene v1, the device-independent math layout display list for Mathwright.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/formula-dark.svg">

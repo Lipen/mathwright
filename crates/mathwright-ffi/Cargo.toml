@@ -18,6 +18,7 @@ name = "mathwright_ffi"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
+mathwright-contract = { workspace = true }
 jni = { workspace = true, optional = true }
 mathwright-core = { workspace = true }
 mathwright-font = { workspace = true }

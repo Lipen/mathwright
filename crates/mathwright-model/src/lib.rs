@@ -12,10 +12,13 @@ use mathwright_ir::{Diagnostic, IrError, MathVariant, NodeId, SourceSpan};
 use serde::{Deserialize, Serialize};
 
 /// Current schema version of the virtual model.
-pub const MODEL_SCHEMA_VERSION: &str = "math-model/1";
+pub use mathwright_contract::MODEL_SCHEMA_VERSION;
 
 /// Current schema version of the font metrics report.
-pub const FONT_METRICS_SCHEMA_VERSION: &str = "font-metrics/1";
+pub use mathwright_contract::FONT_METRICS_SCHEMA_VERSION;
+
+/// Current schema version of the compact font introspection report.
+pub use mathwright_contract::FONTS_SCHEMA_VERSION;
 
 /// Stable identifier of a block inside one virtual model.
 pub type BlockId = u32;
@@ -112,8 +115,6 @@ pub struct ModelBlock {
     pub role: BlockRole,
     /// Block geometry in `em`.
     pub geometry: Geometry,
-    /// Baseline offset relative to the block origin.
-    pub baseline: f64,
     /// Direct children identifiers.
     pub children: Vec<BlockId>,
     /// Source span associated with this block.
@@ -172,8 +173,6 @@ pub struct VirtualModel {
     pub root: BlockId,
     /// Overall bounds.
     pub bounds: ModelBounds,
-    /// Baseline offset.
-    pub baseline: f64,
     /// Flat block arena with tree links.
     pub blocks: Vec<ModelBlock>,
     /// Source-map entries for blocks.
@@ -297,9 +296,6 @@ impl VirtualModel {
             previous_group = Some(binding.group_index);
         }
         validate_bounds(self.bounds)?;
-        if !(self.baseline.is_finite()) {
-            return Err(IrError::new("model baseline is not finite"));
-        }
         Ok(())
     }
 
@@ -326,7 +322,6 @@ fn validate_geometry(block: &ModelBlock) -> Result<(), IrError> {
         ("ascent", geometry.ascent),
         ("descent", geometry.descent),
         ("height", geometry.height),
-        ("baseline", block.baseline),
     ] {
         if !value.is_finite() {
             return Err(IrError::new(format!(
@@ -390,11 +385,35 @@ pub struct CoverageEntry {
     pub glyph: Option<u32>,
 }
 
+/// Role of a registered font in reports.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FontReportRole {
+    /// OpenType math font with a `MATH` table.
+    Math,
+    /// Text font used by `\text{}` shaping.
+    Text,
+}
+
+impl FontReportRole {
+    /// Stable machine-readable role name.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            FontReportRole::Math => "math",
+            FontReportRole::Text => "text",
+        }
+    }
+}
+
 /// Public metrics report for one registered font.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FontMetricsEntry {
     /// Registered font name.
     pub name: String,
+    /// Font role.
+    pub role: FontReportRole,
+    /// Whether the font contains an OpenType `MATH` table.
+    pub has_math_table: bool,
     /// Deterministic font fingerprint as lowercase hex.
     pub fingerprint: String,
     /// Units per em.
@@ -403,13 +422,13 @@ pub struct FontMetricsEntry {
     pub glyph_count: u32,
     /// Number of Unicode code points in the font cmap.
     pub code_point_count: usize,
-    /// Number of `MATH` glyph size variants known to the font.
-    pub variant_count: u64,
-    /// Number of `MATH` glyph assemblies known to the font.
-    pub assembly_count: u64,
-    /// Public `MATH` constants keyed by stable constant name, in `em` or percent.
-    pub math_constants: BTreeMap<String, f64>,
-    /// Coverage results for requested symbols.
+    /// Number of `MATH` glyph size variants for math fonts.
+    pub variant_count: Option<u64>,
+    /// Number of `MATH` glyph assemblies for math fonts.
+    pub assembly_count: Option<u64>,
+    /// Public `MATH` constants for math fonts, keyed by stable constant name.
+    pub math_constants: Option<BTreeMap<String, f64>>,
+    /// Coverage results for requested symbols, empty for text fonts.
     pub coverage: Vec<CoverageEntry>,
 }
 
@@ -450,10 +469,120 @@ impl FontMetricsReport {
                     font.name
                 )));
             }
-            if font.math_constants.values().any(|value| !value.is_finite()) {
+            if let Some(constants) = &font.math_constants
+                && constants.values().any(|value| !value.is_finite())
+            {
                 return Err(IrError::new(format!(
                     "font {} has non-finite math constants",
                     font.name
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Serializes the report as pretty JSON after validation.
+    pub fn to_json_pretty(&self) -> Result<String, IrError> {
+        self.validate()?;
+        serde_json::to_string_pretty(self)
+            .map_err(|error| IrError::new(format!("json encode: {error}")))
+    }
+}
+
+/// Compact font introspection entry in `fonts/1`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FontDescription {
+    /// Font identifier in registration order.
+    pub id: u32,
+    /// Registered font name.
+    pub name: String,
+    /// Font role.
+    pub role: FontReportRole,
+    /// Deterministic font fingerprint as lowercase hex.
+    pub fingerprint: String,
+    /// Units per em.
+    pub units_per_em: u64,
+    /// Font glyph count.
+    pub glyph_count: u32,
+    /// Whether the font contains an OpenType `MATH` table.
+    pub has_math_table: bool,
+    /// Number of Unicode code points in the font cmap.
+    pub code_point_count: u64,
+    /// Whether this text font participates in the effective text shaping chain.
+    pub in_text_fallback_chain: bool,
+    /// Zero-based position in the effective text chain when participating.
+    pub fallback_position: Option<u32>,
+}
+
+/// Compact font introspection report for the engine font set.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FontsReport {
+    /// Schema version.
+    pub schema_version: String,
+    /// Default math font id.
+    pub default_math_font_id: Option<u32>,
+    /// Default text font id.
+    pub default_text_font_id: Option<u32>,
+    /// Explicit text fallback ids in chain order.
+    pub text_font_fallbacks: Vec<u32>,
+    /// Registered fonts in registration order.
+    pub fonts: Vec<FontDescription>,
+}
+
+impl FontsReport {
+    /// Returns one font entry by id.
+    pub fn font(&self, id: u32) -> Option<&FontDescription> {
+        self.fonts.iter().find(|font| font.id == id)
+    }
+
+    /// Validates schema version and fallback references.
+    pub fn validate(&self) -> Result<(), IrError> {
+        if self.schema_version != mathwright_contract::FONTS_SCHEMA_VERSION {
+            return Err(IrError::new(format!(
+                "unsupported fonts schema version: {}",
+                self.schema_version
+            )));
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for font in &self.fonts {
+            if !ids.insert(font.id) {
+                return Err(IrError::new(format!("duplicate font id {}", font.id)));
+            }
+            if font.name.is_empty() {
+                return Err(IrError::new("font description has an empty name"));
+            }
+            if font.units_per_em == 0 {
+                return Err(IrError::new(format!(
+                    "font {} has zero units per em",
+                    font.name
+                )));
+            }
+            if font.fallback_position.is_some() && !font.in_text_fallback_chain {
+                return Err(IrError::new(format!(
+                    "font {} has a fallback position without chain membership",
+                    font.name
+                )));
+            }
+            if let Some(position) = font.fallback_position
+                && (font.role != FontReportRole::Text
+                    || position > self.text_font_fallbacks.len() as u32)
+            {
+                return Err(IrError::new(format!(
+                    "font {} has an invalid fallback position",
+                    font.name
+                )));
+            }
+        }
+        for fallback in &self.text_font_fallbacks {
+            let Some(font) = self.font(*fallback) else {
+                return Err(IrError::new(format!(
+                    "text fallback references unknown font id {fallback}"
+                )));
+            };
+            if font.role != FontReportRole::Text {
+                return Err(IrError::new(format!(
+                    "text fallback #{fallback} is not a text font"
                 )));
             }
         }

@@ -16,7 +16,7 @@ use crate::error::InputError;
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported OMML subset.
-pub const OMML_INPUT_VERSION: &str = "omml-subset/1";
+pub use mathwright_contract::OMML_INPUT_VERSION;
 
 /// OOXML Math namespace URI.
 pub const OMML_NAMESPACE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/math";
@@ -156,6 +156,7 @@ impl Frontend for OmmlFrontend {
     fn capabilities(&self) -> FrontendCapabilities {
         FrontendCapabilities {
             format: InputFormat::Omml,
+            profile: "standalone OMML subset",
             versions: &[OMML_INPUT_VERSION],
             supported: SUPPORTED,
             unsupported: UNSUPPORTED,
@@ -1508,7 +1509,11 @@ impl<'a> Converter<'a> {
                     path,
                 );
             }
-            return Ok(vec![self.node(NodeKind::Text { text, style }, span)]);
+            let mut node = self.node(NodeKind::Text { text }, span);
+            if style != TextStyle::NORMAL {
+                node.presentation.text_style = Some(style);
+            }
+            return Ok(vec![node]);
         }
         self.tokenize_run_text(&text, &props, span, path)
     }
@@ -1821,18 +1826,15 @@ impl<'a> Converter<'a> {
         let denominator =
             self.convert_argument(args[1].1, &format!("{path}/den({})", args[1].0), depth + 1)?;
         let span = element.span;
-        Ok(self.node(
+        let mut node = self.node(
             NodeKind::Fraction {
                 numerator: Box::new(numerator),
                 denominator: Box::new(denominator),
-                bar,
-                thickness: None,
-                left: None,
-                right: None,
-                forced_display: None,
             },
             span,
-        ))
+        );
+        node.presentation.bar = Some(bar);
+        Ok(node)
     }
 
     fn convert_radical(
@@ -2183,7 +2185,6 @@ impl<'a> Converter<'a> {
             NodeKind::Accent {
                 base: Box::new(base),
                 accent: accent_spec_from_char(chr),
-                scale: None,
             },
             span,
         ))
@@ -2232,7 +2233,6 @@ impl<'a> Converter<'a> {
             NodeKind::Accent {
                 base: Box::new(base),
                 accent,
-                scale: None,
             },
             span,
         ))
@@ -2323,7 +2323,6 @@ impl<'a> Converter<'a> {
                     NodeKind::Accent {
                         base: Box::new(body),
                         accent,
-                        scale: None,
                     },
                     span,
                 ))
@@ -2562,11 +2561,7 @@ impl<'a> Converter<'a> {
             let arg_path = format!("{path}/e({idx})");
             self.ensure_omml(arg, &arg_path)?;
         }
-        let size = if grow == Some(false) {
-            DelimiterSize::Fixed(1.0)
-        } else {
-            DelimiterSize::Auto
-        };
+        let delimiter_size = (grow == Some(false)).then_some(DelimiterSize::Fixed(1.0));
         let span = element.span;
         if args.len() == 1 {
             let body_path = format!("{path}/e({})", args[0].0);
@@ -2600,9 +2595,6 @@ impl<'a> Converter<'a> {
                             columns,
                             rows,
                             augment: None,
-                            row_gap: None,
-                            column_gap: None,
-                            reverse: false,
                         },
                         span,
                     ));
@@ -2614,21 +2606,17 @@ impl<'a> Converter<'a> {
                 ));
             }
             let body = self.node(NodeKind::Row { children }, body_span);
-            return Ok(self.node(
+            let mut fenced = self.node(
                 NodeKind::Fenced {
-                    left: DelimiterSpec {
-                        glyph: beg_chr,
-                        size,
-                    },
+                    left: DelimiterSpec::new(beg_chr),
                     body: Box::new(body),
-                    right: DelimiterSpec {
-                        glyph: end_chr,
-                        size,
-                    },
+                    right: DelimiterSpec::new(end_chr),
                     middle: Vec::new(),
                 },
                 span,
-            ));
+            );
+            fenced.presentation.delimiter_size = delimiter_size;
+            return Ok(fenced);
         }
         let mut body_children = Vec::new();
         for (position, (idx, arg)) in args.iter().enumerate() {
@@ -2654,21 +2642,17 @@ impl<'a> Converter<'a> {
             },
             span,
         );
-        Ok(self.node(
+        let mut fenced = self.node(
             NodeKind::Fenced {
-                left: DelimiterSpec {
-                    glyph: beg_chr,
-                    size,
-                },
+                left: DelimiterSpec::new(beg_chr),
                 body: Box::new(body),
-                right: DelimiterSpec {
-                    glyph: end_chr,
-                    size,
-                },
+                right: DelimiterSpec::new(end_chr),
                 middle: Vec::new(),
             },
             span,
-        ))
+        );
+        fenced.presentation.delimiter_size = delimiter_size;
+        Ok(fenced)
     }
 
     fn convert_matrix(
@@ -2764,9 +2748,6 @@ impl<'a> Converter<'a> {
                 columns,
                 rows,
                 augment: None,
-                row_gap: None,
-                column_gap: None,
-                reverse: false,
             },
             span,
         ))
@@ -2933,9 +2914,6 @@ impl<'a> Converter<'a> {
                 columns: Vec::new(),
                 rows,
                 augment: None,
-                row_gap: None,
-                column_gap: None,
-                reverse: false,
             },
             span,
         ))

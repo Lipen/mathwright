@@ -4,6 +4,7 @@
 set -euo pipefail
 
 all_crates=(
+    mathwright-contract
     mathwright-ir
     mathwright-input
     mathwright-model

@@ -15,6 +15,7 @@ name = "mathwright_node"
 crate-type = ["cdylib"]
 
 [dependencies]
+mathwright-contract = { workspace = true }
 mathwright-core = { workspace = true }
 mathwright-ir = { workspace = true }
 mathwright-model = { workspace = true }

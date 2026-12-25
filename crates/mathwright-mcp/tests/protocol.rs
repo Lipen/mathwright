@@ -150,6 +150,9 @@ fn mcp_initializes_lists_tools_and_returns_shared_envelopes() {
         .unwrap();
     assert!(inspect["result"].get("model").is_some());
     assert!(inspect["result"].get("document").is_none());
+    assert_eq!(inspect["result"]["pagination"]["limit"], 1);
+    assert_eq!(inspect["result"]["pagination"]["truncated"], true);
+    assert!(inspect["result"]["pagination"]["truncated"].is_boolean());
     assert!(
         inspect["result"]["model"]["blocks"]
             .as_array()
@@ -166,6 +169,130 @@ fn mcp_initializes_lists_tools_and_returns_shared_envelopes() {
     assert_eq!(hash["result"]["kind"], "svg");
     assert_eq!(hash["artifacts"][0]["sha256"], hash["result"]["sha256"]);
     assert_eq!(hash["result"]["sha256"].as_str().unwrap().len(), 64);
+}
+
+#[test]
+fn mcp_tools_default_to_tex_with_untrusted_profile_and_per_call_limits() {
+    let messages = vec![
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+        tool_call(2, "parse", json!({ "input": "x^2" })),
+        tool_call(
+            3,
+            "parse",
+            json!({ "input": "\\frac{a}{b}", "format": "auto" }),
+        ),
+        tool_call(4, "validate", json!({ "input": "\\notacommand" })),
+        tool_call(5, "validate", json!({ "input": "x+1" })),
+        tool_call(
+            6,
+            "validate",
+            json!({ "input": "abcdef", "limits": { "max_input_bytes": 4 } }),
+        ),
+        tool_call(
+            7,
+            "parse",
+            json!({ "input": "x+y+z", "limits": { "max_input_bytes": 4 } }),
+        ),
+        tool_call(8, "parse", json!({ "input": "x+y+z" })),
+        tool_call(9, "capabilities", json!({})),
+        tool_call(10, "capabilities", json!({ "profile": "editor" })),
+        tool_call(
+            11,
+            "parse",
+            json!({ "input": "x", "profile": "untrusted", "limits": { "max_input_bytes": 20000 } }),
+        ),
+        tool_call(12, "parse", json!({ "input": "x", "profile": "bogus" })),
+    ];
+    let responses = run_protocol(&messages);
+    assert_eq!(responses.len(), 12);
+
+    let tools = responses[0]["result"]["tools"].as_array().unwrap();
+    let parse_schema = tools
+        .iter()
+        .find(|tool| tool["name"] == "parse")
+        .unwrap()
+        .pointer("/inputSchema/properties")
+        .unwrap();
+    assert_eq!(parse_schema["profile"]["default"], "untrusted");
+    assert!(
+        parse_schema["format"]["description"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("tex is the default")
+    );
+
+    let envelope = |index: usize| -> Value {
+        let text = responses[index]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap();
+        serde_json::from_str(text).unwrap()
+    };
+
+    let default_parse = envelope(1);
+    assert_eq!(default_parse["ok"], true);
+    assert_eq!(default_parse["result"]["format"], "tex");
+    assert_eq!(default_parse["result"]["schema_version"], "parsed-input/1");
+
+    let auto_parse = envelope(2);
+    assert_eq!(auto_parse["ok"], true);
+    assert_eq!(auto_parse["result"]["format"], "tex");
+
+    let invalid = envelope(3);
+    let diagnostic = &invalid["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "unsupported");
+    assert_eq!(diagnostic["stage"], "input");
+    assert!(diagnostic["span"]["start"].is_number());
+    assert!(
+        diagnostic["command"]
+            .as_str()
+            .is_some_and(|command| command.contains("notacommand"))
+    );
+    let repaired = envelope(4);
+    assert_eq!(repaired["ok"], true);
+    assert_eq!(repaired["result"]["schema_version"], "validation/1");
+    assert_eq!(repaired["result"]["valid"], true);
+
+    let limited_validation = envelope(5);
+    assert_eq!(responses[5]["result"]["isError"], true);
+    let diagnostic = &limited_validation["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "resource_limit");
+    assert_eq!(diagnostic["stage"], "input");
+    assert_eq!(diagnostic["limit_name"], "input_bytes");
+    assert_eq!(diagnostic["limit"], 4);
+    assert_eq!(diagnostic["actual"], 6);
+
+    let limited_parse = envelope(6);
+    assert_eq!(responses[6]["result"]["isError"], true);
+    assert_eq!(limited_parse["diagnostics"][0]["code"], "resource_limit");
+    assert_eq!(limited_parse["diagnostics"][0]["limit"], 4);
+    assert_eq!(limited_parse["diagnostics"][0]["actual"], 5);
+    let unoverridden = envelope(7);
+    assert_eq!(unoverridden["ok"], true);
+
+    let capabilities = envelope(8);
+    assert_eq!(capabilities["result"]["limits"]["max_input_bytes"], 16384);
+    let profiles: Vec<&str> = capabilities["result"]["limits_profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|profile| profile["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(profiles, ["default", "untrusted", "editor"]);
+
+    let editor = envelope(9);
+    assert_eq!(editor["result"]["limits"]["max_input_bytes"], 65536);
+
+    let exceeds_untrusted = envelope(10);
+    assert_eq!(responses[10]["result"]["isError"], true);
+    assert_eq!(
+        exceeds_untrusted["diagnostics"][0]["code"],
+        "invalid_argument"
+    );
+    assert_eq!(exceeds_untrusted["diagnostics"][0]["stage"], "host");
+
+    let bogus = envelope(11);
+    assert_eq!(responses[11]["result"]["isError"], true);
+    assert_eq!(bogus["diagnostics"][0]["code"], "invalid_argument");
 }
 
 #[test]

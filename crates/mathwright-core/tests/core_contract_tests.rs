@@ -85,17 +85,32 @@ fn inspect_and_measure_work_without_renderer() {
     inspection.font_metrics.validate().unwrap();
     let font = inspection.font_metrics.font("lm-math").unwrap();
     assert!(font.units_per_em > 0.0);
-    assert!(font.math_constants.contains_key("AxisHeight"));
-    assert!(font.variant_count > 0);
+    assert_eq!(font.role, mathwright_core::FontReportRole::Math);
+    assert!(
+        font.math_constants
+            .as_ref()
+            .unwrap()
+            .contains_key("AxisHeight")
+    );
+    assert!(font.variant_count.unwrap() > 0);
     assert!(
         font.coverage
             .iter()
             .any(|entry| entry.ch == 'x' && entry.covered)
     );
+    let fonts_report = engine.fonts_report();
+    fonts_report.validate().unwrap();
+    let math_font = fonts_report.font(0).unwrap();
+    assert_eq!(math_font.role, mathwright_core::FontReportRole::Math);
+    assert!(!math_font.in_text_fallback_chain);
+    assert_eq!(math_font.fallback_position, None);
+
     let measurements = engine.measure(r"x_i^2", LayoutOptions::default()).unwrap();
     assert!(measurements.width > 0.0);
     assert!(measurements.ascent > 0.0);
-    assert_eq!(measurements.layout_version, mathwright_core::LAYOUT_VERSION);
+    assert_eq!(measurements.schema_version, "measurements/1");
+    assert_eq!(measurements.baseline, measurements.ascent);
+    assert!(measurements.ink_bounds.is_some());
     assert!(measurements.to_json_pretty().unwrap().contains("\"width\""));
 }
 
@@ -133,7 +148,9 @@ fn errors_map_to_canonical_error_info() {
     let info = error.info(Some("tex"));
     assert_eq!(info.kind, mathwright_core::ErrorKind::Unsupported);
     assert_eq!(info.code, "unsupported");
-    assert_eq!(info.details.as_ref().unwrap()["command"], "unknowncommand");
+    assert_eq!(info.command.as_deref(), Some("unknowncommand"));
+    assert_eq!(info.line, Some(1));
+    assert_eq!(info.column, Some(1));
     assert_eq!(info.span_start(), 0);
 
     let input_error = InputError::new("mathml_invalid_content", "bad content")
@@ -177,10 +194,13 @@ fn errors_map_to_canonical_error_info() {
     assert_eq!(invalid.kind.as_str(), "invalid_argument");
     assert_eq!(invalid.stage, DiagnosticStage::Host);
     let io = mathwright_core::ErrorInfo::io("cannot read file");
-    assert_eq!(io.status_code(), 13);
+    assert_eq!(io.status_code(), 12);
     assert_eq!(io.kind.as_str(), "io");
-    let cancelled = mathwright_core::ErrorInfo::cancelled("cancelled");
-    assert_eq!(cancelled.status_code(), 12);
+    assert_eq!(
+        mathwright_core::ErrorKind::from_status_code(12),
+        Some(mathwright_core::ErrorKind::Io)
+    );
+    assert!(mathwright_core::ErrorKind::from_status_code(13).is_none());
 }
 
 #[test]

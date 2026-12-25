@@ -4,7 +4,7 @@ description: "The mathwright-wasm crate builds a browser package with wasm-bindg
 ---
 
 The `mathwright-wasm` crate builds a browser package with wasm-bindgen and publishes it as `@mathwright/wasm`.
-It exposes path draw commands for Canvas, self-contained SVG and straight RGBA pixels.
+It exposes path draw commands for Canvas, self-contained SVG, straight RGBA pixels, PDF bytes, MathML, fonts reporting, limits and `trace/1`.
 
 <figure class="mw-shot">
   <img src="/mathwright/assets/docs/playground.png" alt="Mathwright web Playground rendering a formula with the browser WASM package" />
@@ -28,8 +28,8 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
-The CI size gate requires raw size at most 2.5 MiB and gzip size at most 900 KiB.
-The measured size after wasm-opt is under 2.2 MiB raw and under 850 KiB gzip.
+The CI size gate requires raw size at most 2.5 MiB and gzip size at most 1 MiB.
+The measured size after wasm-opt is under 2.5 MiB raw and under 1 MiB gzip.
 
 Serve `mathwright_wasm.js` and `mathwright_wasm_bg.wasm` from the same directory or let your bundler emit the `.wasm` asset.
 
@@ -50,13 +50,13 @@ const font = fs.readFileSync("fonts/latinmodern-math.otf");
 const fontId = engine.registerFont("lm-math", font);
 engine.setDefaultMathFont(fontId);
 
-console.log(engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32));
+console.log(engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32).svg);
 ```
 
 `@mathwright/core` selects a prebuilt platform package for Linux x64, Linux arm64, macOS x64, macOS arm64 or Windows x64.
 The unscoped `mathwright` package re-exports the same API.
 
-## Initialize and register a font
+## Initialize and register fonts
 
 ```js
 import init, { MathwrightEngine } from "@mathwright/wasm";
@@ -70,31 +70,44 @@ engine.setDefaultMathFont(id);
 
 The package contains `mathwright_wasm.js`, `mathwright_wasm_bg.wasm`, both declaration files and a README.
 The staged package manifest has name `@mathwright/wasm` and version equal to the workspace version.
+The WASM build contains no font data, and the host must fetch or bundle an OpenType MATH font and pass its bytes.
+`registerFont` automatically selects the font as default when no default exists.
+`registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
+`addTextFontFallback(id)`, `setTextFontFallbacks(ids)` and `clearTextFontFallbacks()` manage the ordered text fallback chain, and `fonts()` returns the compact `fonts/1` report.
+A missing text cluster produces a `text_missing_glyph` warning with `.notdef`, while a missing math glyph remains a fatal `MissingGlyph` error.
 
-The WASM build contains no font data.
-The host must fetch or bundle an OpenType MATH font and pass its bytes. `registerFont` automatically selects the font as default when no default exists. `registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
+## Limits and profiles
+
+`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` and `engine.limitsProfiles()` expose the 16-field resource limits and the `default`, `untrusted` and `editor` profiles.
+Every limits field is literal including zero.
+Request options accept a partial `limits` override for one call without modifying engine limits.
+For untrusted input, validate first with the chosen profile and then render with the same policy.
 
 ## Set a TeX preamble
 
-`engine.setPreamble(text)` compiles and atomically replaces the active bounded TeX preamble on one engine.
+`engine.setPreamble(text)` compiles and atomically replaces the engine-scoped bounded TeX preamble on one engine.
 An empty string clears it, an invalid preamble keeps the previous state, and a failed compile throws `MathwrightError` with the parse offset inside the preamble text.
 The preamble affects only TeX input, and installing the same preamble again preserves the layout cache.
+Request options accept a `preamble` field for one call without changing engine state or clearing the shared cache.
 
 ```js
 engine.setPreamble("\\newcommand{\\R}{\\mathbb{R}}");
-const svg = engine.renderSvg("\\R", { display: true }, 32);
+const { svg } = engine.renderSvg("\\R", { display: true }, 32);
 engine.setPreamble("");
 ```
 
 ## Render SVG
 
 ```js
-const svg = engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32);
-document.getElementById("preview").innerHTML = svg;
+const result = engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32);
+document.getElementById("preview").innerHTML = result.svg;
 ```
 
-The returned string is a complete `<svg>` element with `<title>` and `role="img"`.
+`renderSvg` returns `{ svg, warnings }`.
+The SVG string is a complete `<svg>` element with `<title>` and `role="img"`.
 It works inside `<img>`, Shadow DOM and sanitizer policies that allow only paths and rectangles.
+SVG defaults to `currentColor` when no color is supplied.
+Pass `colorMode: "resolved"` with a `color` hex string to bake explicit colors.
 
 ## Draw on Canvas with Path2D
 
@@ -109,15 +122,17 @@ for (const item of commands.items) {
   }
   if (item.stroke) {
     ctx.strokeStyle = item.stroke;
-    ctx.lineWidth = item.strokeWidth ?? 1;
+    ctx.lineWidth = item.stroke_width ?? 1;
     ctx.stroke(path);
   }
 }
 ```
 
-Commands use device pixel coordinates with y growing down from the top left.
+`sceneToCommands` returns canonical `draw-commands/1` with snake_case fields `schema_version`, `units`, `paint`, `px_per_em`, `width`, `height`, `ascent`, `descent` and `items` containing `d`, `fill`, `stroke` and `stroke_width`.
+By default it emits pixel coordinates with y growing down from the top left and resolved colors.
+Pass `units: "em"` and `paint: "theme"` to reuse one layout across scales and themes, with default ink as `currentColor`.
+Pass `cull: true` with a viewport to drop items outside the visible region.
 Every `d` string contains only `M`, `L`, `Q`, `C` and `Z`.
-Pass an optional `color` hex string in `opts` to override the default color for items without an explicit color. `sceneToCommands`, `renderRgba` and `renderPdf` honor this option, while SVG keeps `currentColor` inheritance.
 
 ## Render RGBA pixels
 
@@ -128,7 +143,10 @@ const imageData = new ImageData(pixels, image.width, image.height);
 canvas.getContext("2d").putImageData(imageData, 0, 0);
 ```
 
-The buffer is an `ArrayBuffer` of straight RGBA bytes.
+`renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }`.
+The data buffer is an `ArrayBuffer` of straight sRGB RGBA8 bytes by default.
+Rasterization requires resolved colors and rejects `currentColor`.
+Pass `premultiplied: true` for premultiplied alpha or explicit `widthPx` and `heightPx` for fixed raster dimensions.
 PNG encoding is intentionally left to the browser through `canvas.toBlob`.
 
 ## Render vector PDF
@@ -139,17 +157,17 @@ const blob = new Blob([pdf], { type: "application/pdf" });
 const url = URL.createObjectURL(blob);
 ```
 
-`renderPdf` returns a `Uint8Array` containing a complete path-only PDF document.
+`renderPdf` returns a `Uint8Array` containing a complete vector PDF document with resolved colors.
 The third argument is points per `em`.
 
 ## Render MathML for accessibility
 
 ```js
-const mathml = engine.renderMathMl("\\frac{a}{b}", { display: true });
-document.getElementById("semantic").innerHTML = mathml;
+const result = engine.renderMathMl("\\frac{a}{b}", { display: true });
+document.getElementById("semantic").innerHTML = result.mathml;
 ```
 
-The returned string is a MathML Core `<math>` element derived from [canonical Math IR](../../reference/input-formats/).
+`renderMathMl` returns `{ mathml, warnings }` with a MathML Core `<math>` element derived from [canonical Math IR](../../reference/input-formats/).
 
 ## Measure for inline layout
 
@@ -160,30 +178,32 @@ const heightPx = (metrics.ascent + metrics.descent) * pxPerEm;
 const baselineFromTop = metrics.ascent * pxPerEm;
 ```
 
-The returned metrics are `{ width, ascent, descent }` in `em`.
+`layout` returns `{ width, ascent, descent, warnings }` in `em`.
 Multiply by `pxPerEm` to size an inline canvas or image.
+`measure` returns `measurements/1` with `baseline`, `ink_bounds` and `layout_fingerprint`.
+`trace`, `hitTest` and `selectionRects` expose `trace/1` and editor selection helpers.
 
 ## Errors
 
-Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties.
+Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, local UTF-16 `offset` and `span`, `byte_span` and typed limit and glyph fields plus optional `format`, `path` and `details` properties.
 
 ```js
 try {
   engine.renderSvg("\\unknowncommand{x}", {}, 24);
 } catch (error) {
-  console.error(error.name, error.status, error.kind, error.code, error.stage, error.offset, error.message);
+  console.error(error.name, error.status, error.kind, error.code, error.stage, error.offset, error.byte_span, error.message);
 }
 ```
 
-`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir`, `frontend`, `cancelled` and `io`.
-Numeric `status` values run from 1 to 13 with the same mapping as the C ABI.
-The module also exports `version()` returning the package version string.
+`kind` values are `invalid_argument`, `parse`, `unsupported`, `missing_glyph`, `font`, `resource_limit`, `scene`, `render`, `internal`, `ir`, `frontend` and `io`.
+Numeric `status` values run from 1 to 12 with the same mapping as the C ABI, and status 12 is `io`.
+The module also exports `version()` and `abiVersion()`.
 
 ## Select input format
 
-Render methods accept an optional `format` field in the options object.
+Render and request methods accept an optional `format` field in the options object.
 The default format is `tex`.
-The other values are `typst-math`, `unicodemath`, `mathml`, `omml`, `ast-json` and `auto`.
+The other values are `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` and explicit `auto`.
 
 ```js
 const mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
@@ -196,11 +216,13 @@ const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
 
 ## Inspect, measure and validate without rendering
 
-The `MathwrightEngine` class exposes `capabilities()`, `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` and `validate(input, format?)`.
-These methods return typed objects without rendering and use the same limits and error codes as every other host. `validate` returns `{ valid, format, diagnostics }` instead of throwing for invalid input.
+The `MathwrightEngine` class exposes `capabilities()`, `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` and `validate(input, format?, opts?)`.
+These methods return typed objects with `schema_version` without rendering and use the same limits and error codes as every other host.
+`inspect` accepts `sections`, `depth`, `limit` and `offset` through `opts` or the nested `inspect` field.
+`validate` returns `{ valid, format, diagnostics }` with schema version instead of throwing for invalid input.
 `new MathwrightEngine({ cacheEntries })` configures the layout cache, and `clearCache()` resets it.
-The generated declaration file includes interfaces for capabilities, diagnostics, losses, Math IR, measurements, validation and draw commands.
-Node.js uses the same typed result objects and accepts `format` and `color` in its render options.
+The generated declaration file includes interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts, trace and draw commands.
+Node.js uses the same typed result objects and accepts `format`, `color` and the shared request options.
 A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 
 ## Try the playground

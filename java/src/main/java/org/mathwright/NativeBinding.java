@@ -13,6 +13,7 @@ import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** FFM downcall bindings and native library lifetime for one engine/scene graph. */
@@ -20,39 +21,22 @@ final class NativeBinding {
     private static final long MAX_C_STRING_BYTES = 64L * 1024 * 1024;
     private static final ValueLayout.OfLong SIZE_T = ValueLayout.JAVA_LONG;
 
+    private static final int REQUEST_DISPLAY = 1;
+    private static final int REQUEST_LIMITS = 2;
+    private static final int INSPECT_DEPTH = 1;
+    private static final int INSPECT_LIMIT = 2;
+    private static final int DRAW_VIEWPORT = 1;
+    private static final int DRAW_CULL = 2;
+    private static final int RENDER_VIEWPORT = 1;
+    private static final int RENDER_BACKGROUND = 2;
+    private static final int RENDER_PREMULTIPLIED = 4;
+    private static final int RENDER_INCLUDE_TITLE = 8;
+    private static final int RENDER_ROLE_IMG_ARIA = 16;
+
     private static final StructLayout ENGINE_OPTIONS_LAYOUT = MemoryLayout.structLayout(
             SIZE_T.withName("struct_size"),
             ValueLayout.JAVA_INT.withName("abi_version"),
-            ValueLayout.JAVA_INT.withName("max_cache_entries"),
-            ValueLayout.JAVA_INT.withName("flags"),
-            MemoryLayout.paddingLayout(4));
-    private static final StructLayout LAYOUT_OPTIONS_LAYOUT = MemoryLayout.structLayout(
-            SIZE_T.withName("struct_size"),
-            ValueLayout.JAVA_INT.withName("flags"),
-            MemoryLayout.paddingLayout(4));
-    private static final StructLayout RENDER_OPTIONS_LAYOUT = MemoryLayout.structLayout(
-            SIZE_T.withName("struct_size"),
-            ValueLayout.JAVA_DOUBLE.withName("px_per_em"),
-            ValueLayout.JAVA_INT.withName("rgba_color"),
-            ValueLayout.JAVA_INT.withName("flags"),
-            ValueLayout.JAVA_DOUBLE.withName("viewport_x"),
-            ValueLayout.JAVA_DOUBLE.withName("viewport_y"),
-            ValueLayout.JAVA_DOUBLE.withName("viewport_width"),
-            ValueLayout.JAVA_DOUBLE.withName("viewport_height"));
-    private static final StructLayout BUFFER_LAYOUT = MemoryLayout.structLayout(
-            SIZE_T.withName("struct_size"),
-            ValueLayout.ADDRESS.withName("data"),
-            SIZE_T.withName("len"));
-    private static final StructLayout IMAGE_LAYOUT = MemoryLayout.structLayout(
-            SIZE_T.withName("struct_size"),
-            ValueLayout.ADDRESS.withName("data"),
-            SIZE_T.withName("len"),
-            ValueLayout.JAVA_INT.withName("width"),
-            ValueLayout.JAVA_INT.withName("height"),
-            ValueLayout.JAVA_INT.withName("row_stride"),
-            ValueLayout.JAVA_INT.withName("pixel_format"),
-            ValueLayout.JAVA_INT.withName("color_space"),
-            ValueLayout.JAVA_INT.withName("premultiplied"));
+            ValueLayout.JAVA_INT.withName("flags"));
     private static final StructLayout LIMITS_LAYOUT = MemoryLayout.structLayout(
             SIZE_T.withName("struct_size"),
             ValueLayout.JAVA_LONG.withName("max_input_bytes"),
@@ -71,6 +55,68 @@ final class NativeBinding {
             ValueLayout.JAVA_LONG.withName("max_pixels"),
             ValueLayout.JAVA_LONG.withName("max_font_size_px"),
             ValueLayout.JAVA_LONG.withName("max_cache_entries"));
+    private static final StructLayout REQUEST_OPTIONS_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.ADDRESS.withName("format"),
+            ValueLayout.ADDRESS.withName("preamble"),
+            SIZE_T.withName("preamble_len"),
+            ValueLayout.JAVA_INT.withName("flags"),
+            MemoryLayout.paddingLayout(4),
+            LIMITS_LAYOUT.withName("limits"));
+    private static final StructLayout INSPECTION_FILTER_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.JAVA_INT.withName("flags"),
+            ValueLayout.JAVA_INT.withName("depth"),
+            ValueLayout.JAVA_INT.withName("limit"),
+            ValueLayout.JAVA_INT.withName("offset"),
+            ValueLayout.ADDRESS.withName("sections"),
+            SIZE_T.withName("section_count"));
+    private static final StructLayout RENDER_OPTIONS_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.JAVA_DOUBLE.withName("px_per_em"),
+            ValueLayout.JAVA_INT.withName("rgba_color"),
+            ValueLayout.JAVA_INT.withName("flags"),
+            ValueLayout.JAVA_INT.withName("color_mode"),
+            ValueLayout.JAVA_INT.withName("background_rgba"),
+            ValueLayout.JAVA_INT.withName("precision_digits"),
+            ValueLayout.JAVA_INT.withName("width_px"),
+            ValueLayout.JAVA_INT.withName("height_px"),
+            MemoryLayout.paddingLayout(4),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_x"),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_y"),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_width"),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_height"));
+    private static final StructLayout DRAW_OPTIONS_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.JAVA_DOUBLE.withName("px_per_em"),
+            ValueLayout.JAVA_INT.withName("units"),
+            ValueLayout.JAVA_INT.withName("paint_mode"),
+            ValueLayout.JAVA_INT.withName("rgba_color"),
+            ValueLayout.JAVA_INT.withName("flags"),
+            ValueLayout.JAVA_INT.withName("precision_digits"),
+            MemoryLayout.paddingLayout(4),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_x"),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_y"),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_width"),
+            ValueLayout.JAVA_DOUBLE.withName("viewport_height"));
+    private static final StructLayout TRACE_FILTER_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.JAVA_INT.withName("include_items"),
+            ValueLayout.JAVA_INT.withName("include_text_runs"));
+    private static final StructLayout BUFFER_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.ADDRESS.withName("data"),
+            SIZE_T.withName("len"));
+    private static final StructLayout IMAGE_LAYOUT = MemoryLayout.structLayout(
+            SIZE_T.withName("struct_size"),
+            ValueLayout.ADDRESS.withName("data"),
+            SIZE_T.withName("len"),
+            ValueLayout.JAVA_INT.withName("width"),
+            ValueLayout.JAVA_INT.withName("height"),
+            ValueLayout.JAVA_INT.withName("row_stride"),
+            ValueLayout.JAVA_INT.withName("pixel_format"),
+            ValueLayout.JAVA_INT.withName("color_space"),
+            ValueLayout.JAVA_INT.withName("premultiplied"));
     private static final StructLayout ERROR_INFO_LAYOUT = MemoryLayout.structLayout(
             SIZE_T.withName("struct_size"),
             ValueLayout.JAVA_INT.withName("status"),
@@ -96,6 +142,19 @@ final class NativeBinding {
             ValueLayout.ADDRESS.withName("glyph_name"),
             ValueLayout.ADDRESS.withName("context"));
 
+    static {
+        if (LIMITS_LAYOUT.byteSize() != 136
+                || REQUEST_OPTIONS_LAYOUT.byteSize() != 176
+                || INSPECTION_FILTER_LAYOUT.byteSize() != 40
+                || RENDER_OPTIONS_LAYOUT.byteSize() != 80
+                || DRAW_OPTIONS_LAYOUT.byteSize() != 72
+                || TRACE_FILTER_LAYOUT.byteSize() != 16
+                || IMAGE_LAYOUT.byteSize() != 48
+                || ERROR_INFO_LAYOUT.byteSize() != 168) {
+            throw new ExceptionInInitializerError("Mathwright C ABI struct layout mismatch");
+        }
+    }
+
     /** Structured native error snapshot copied out of thread-local storage. */
     record ErrorSnapshot(
             int status,
@@ -106,7 +165,8 @@ final class NativeBinding {
             String format,
             String path,
             String detailsJson,
-            Long offset,
+            long spanStart,
+            long spanEnd,
             int line,
             int column,
             String command,
@@ -123,6 +183,13 @@ final class NativeBinding {
     private final Arena arena;
     private final AtomicInteger references = new AtomicInteger(1);
 
+    private final MethodHandle mwLimitsInit;
+    private final MethodHandle mwEngineOptionsInit;
+    private final MethodHandle mwRequestOptionsInit;
+    private final MethodHandle mwInspectionFilterInit;
+    private final MethodHandle mwRenderOptionsInit;
+    private final MethodHandle mwDrawOptionsInit;
+    private final MethodHandle mwTraceFilterInit;
     private final MethodHandle mwAbiVersion;
     private final MethodHandle mwVersionString;
     private final MethodHandle mwLastErrorInfo;
@@ -133,24 +200,34 @@ final class NativeBinding {
     private final MethodHandle mwEngineSetLimits;
     private final MethodHandle mwEngineDefaultLimits;
     private final MethodHandle mwEngineResetLimits;
+    private final MethodHandle mwEngineSetLimitsProfile;
+    private final MethodHandle mwLimitsForProfile;
     private final MethodHandle mwEngineSetPreamble;
     private final MethodHandle mwEngineRegisterFont;
     private final MethodHandle mwEngineRegisterTextFont;
     private final MethodHandle mwEngineSetDefaultMathFont;
     private final MethodHandle mwEngineSetDefaultTextFont;
+    private final MethodHandle mwEngineAddTextFontFallback;
+    private final MethodHandle mwEngineSetTextFontFallbacks;
+    private final MethodHandle mwEngineClearTextFontFallbacks;
+    private final MethodHandle mwEngineFontsJson;
     private final MethodHandle mwEngineCapabilitiesJson;
     private final MethodHandle mwEngineParseJson;
     private final MethodHandle mwEngineInspectJson;
+    private final MethodHandle mwEngineInspectJsonFiltered;
     private final MethodHandle mwEngineMeasureJson;
     private final MethodHandle mwEngineValidateJson;
     private final MethodHandle mwEngineLayoutInput;
     private final MethodHandle mwEngineRenderMathml;
-    private final MethodHandle mwEngineTakeWarningsJson;
     private final MethodHandle mwSceneDestroy;
     private final MethodHandle mwSceneMetrics;
     private final MethodHandle mwSceneItemCount;
     private final MethodHandle mwSceneSerialize;
     private final MethodHandle mwSceneDeserialize;
+    private final MethodHandle mwSceneWarningsJson;
+    private final MethodHandle mwSceneTraceJson;
+    private final MethodHandle mwSceneHitTest;
+    private final MethodHandle mwSceneSelectionRects;
     private final MethodHandle mwSceneToCommands;
     private final MethodHandle mwRenderSvg;
     private final MethodHandle mwRenderRgba;
@@ -168,155 +245,126 @@ final class NativeBinding {
         ValueLayout f64 = ValueLayout.JAVA_DOUBLE;
         ValueLayout.OfLong sizeT = SIZE_T;
 
+        this.mwLimitsInit = downcall(linker, lookup, "mw_limits_init", FunctionDescriptor.ofVoid(address));
+        this.mwEngineOptionsInit = downcall(
+                linker, lookup, "mw_engine_options_init", FunctionDescriptor.ofVoid(address));
+        this.mwRequestOptionsInit = downcall(
+                linker, lookup, "mw_request_options_init", FunctionDescriptor.ofVoid(address));
+        this.mwInspectionFilterInit = downcall(
+                linker, lookup, "mw_inspection_filter_init", FunctionDescriptor.ofVoid(address));
+        this.mwRenderOptionsInit = downcall(
+                linker, lookup, "mw_render_options_init", FunctionDescriptor.ofVoid(address));
+        this.mwDrawOptionsInit = downcall(
+                linker, lookup, "mw_draw_options_init", FunctionDescriptor.ofVoid(address));
+        this.mwTraceFilterInit = downcall(
+                linker, lookup, "mw_trace_filter_init", FunctionDescriptor.ofVoid(address));
         this.mwAbiVersion = downcall(linker, lookup, "mw_abi_version", FunctionDescriptor.of(i32));
-        this.mwVersionString = downcall(linker, lookup, "mw_version_string", FunctionDescriptor.of(address));
+        this.mwVersionString = downcall(
+                linker, lookup, "mw_version_string", FunctionDescriptor.of(address));
         this.mwLastErrorInfo = downcall(
                 linker, lookup, "mw_last_error_info", FunctionDescriptor.of(address));
         this.mwEngineCreate = downcall(
-                linker,
-                lookup,
-                "mw_engine_create",
-                FunctionDescriptor.of(i32, address, address));
+                linker, lookup, "mw_engine_create", FunctionDescriptor.of(i32, address, address));
         this.mwEngineDestroy = downcall(
-                linker,
-                lookup,
-                "mw_engine_destroy",
-                FunctionDescriptor.ofVoid(address));
+                linker, lookup, "mw_engine_destroy", FunctionDescriptor.ofVoid(address));
         this.mwEngineClearCache = downcall(
-                linker,
-                lookup,
-                "mw_engine_clear_cache",
-                FunctionDescriptor.of(i32, address));
+                linker, lookup, "mw_engine_clear_cache", FunctionDescriptor.of(i32, address));
         this.mwEngineGetLimits = downcall(
-                linker,
-                lookup,
-                "mw_engine_get_limits",
-                FunctionDescriptor.of(i32, address, address));
+                linker, lookup, "mw_engine_get_limits", FunctionDescriptor.of(i32, address, address));
         this.mwEngineSetLimits = downcall(
-                linker,
-                lookup,
-                "mw_engine_set_limits",
-                FunctionDescriptor.of(i32, address, address));
+                linker, lookup, "mw_engine_set_limits", FunctionDescriptor.of(i32, address, address));
         this.mwEngineDefaultLimits = downcall(
-                linker,
-                lookup,
-                "mw_engine_default_limits",
-                FunctionDescriptor.of(i32, address));
+                linker, lookup, "mw_engine_default_limits", FunctionDescriptor.of(i32, address));
         this.mwEngineResetLimits = downcall(
-                linker,
-                lookup,
-                "mw_engine_reset_limits",
-                FunctionDescriptor.of(i32, address));
+                linker, lookup, "mw_engine_reset_limits", FunctionDescriptor.of(i32, address));
+        this.mwEngineSetLimitsProfile = downcall(
+                linker, lookup, "mw_engine_set_limits_profile",
+                FunctionDescriptor.of(i32, address, address));
+        this.mwLimitsForProfile = downcall(
+                linker, lookup, "mw_limits_for_profile", FunctionDescriptor.of(i32, address, address));
         this.mwEngineSetPreamble = downcall(
-                linker,
-                lookup,
-                "mw_engine_set_preamble",
+                linker, lookup, "mw_engine_set_preamble",
                 FunctionDescriptor.of(i32, address, address, sizeT));
         this.mwEngineRegisterFont = downcall(
-                linker,
-                lookup,
-                "mw_engine_register_font",
+                linker, lookup, "mw_engine_register_font",
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address));
         this.mwEngineRegisterTextFont = downcall(
-                linker,
-                lookup,
-                "mw_engine_register_text_font",
+                linker, lookup, "mw_engine_register_text_font",
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address));
         this.mwEngineSetDefaultMathFont = downcall(
-                linker,
-                lookup,
-                "mw_engine_set_default_math_font",
+                linker, lookup, "mw_engine_set_default_math_font",
                 FunctionDescriptor.of(i32, address, i32));
         this.mwEngineSetDefaultTextFont = downcall(
-                linker,
-                lookup,
-                "mw_engine_set_default_text_font",
+                linker, lookup, "mw_engine_set_default_text_font",
                 FunctionDescriptor.of(i32, address, i32));
+        this.mwEngineAddTextFontFallback = downcall(
+                linker, lookup, "mw_engine_add_text_font_fallback",
+                FunctionDescriptor.of(i32, address, i32));
+        this.mwEngineSetTextFontFallbacks = downcall(
+                linker, lookup, "mw_engine_set_text_font_fallbacks",
+                FunctionDescriptor.of(i32, address, address, sizeT));
+        this.mwEngineClearTextFontFallbacks = downcall(
+                linker, lookup, "mw_engine_clear_text_font_fallbacks",
+                FunctionDescriptor.of(i32, address));
+        this.mwEngineFontsJson = downcall(
+                linker, lookup, "mw_engine_fonts_json",
+                FunctionDescriptor.of(i32, address, address, address));
         this.mwEngineCapabilitiesJson = downcall(
-                linker,
-                lookup,
-                "mw_engine_capabilities_json",
+                linker, lookup, "mw_engine_capabilities_json",
                 FunctionDescriptor.of(i32, address, address, address));
         this.mwEngineParseJson = downcall(
-                linker,
-                lookup,
-                "mw_engine_parse_json",
+                linker, lookup, "mw_engine_parse_json",
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
         this.mwEngineInspectJson = downcall(
-                linker,
-                lookup,
-                "mw_engine_inspect_json",
-                FunctionDescriptor.of(i32, address, address, address, sizeT, i32, address, address));
+                linker, lookup, "mw_engine_inspect_json",
+                FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
+        this.mwEngineInspectJsonFiltered = downcall(
+                linker, lookup, "mw_engine_inspect_json_filtered",
+                FunctionDescriptor.of(
+                        i32, address, address, address, address, sizeT, address, address));
         this.mwEngineMeasureJson = downcall(
-                linker,
-                lookup,
-                "mw_engine_measure_json",
-                FunctionDescriptor.of(i32, address, address, address, sizeT, i32, address, address));
+                linker, lookup, "mw_engine_measure_json",
+                FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
         this.mwEngineValidateJson = downcall(
-                linker,
-                lookup,
-                "mw_engine_validate_json",
+                linker, lookup, "mw_engine_validate_json",
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
         this.mwEngineLayoutInput = downcall(
-                linker,
-                lookup,
-                "mw_engine_layout_input",
-                FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
+                linker, lookup, "mw_engine_layout_input",
+                FunctionDescriptor.of(i32, address, address, address, sizeT, address));
         this.mwEngineRenderMathml = downcall(
-                linker,
-                lookup,
-                "mw_engine_render_mathml",
+                linker, lookup, "mw_engine_render_mathml",
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
-        this.mwEngineTakeWarningsJson = downcall(
-                linker,
-                lookup,
-                "mw_engine_take_warnings_json",
-                FunctionDescriptor.of(i32, address, address));
         this.mwSceneDestroy = downcall(
-                linker,
-                lookup,
-                "mw_scene_destroy",
-                FunctionDescriptor.ofVoid(address));
+                linker, lookup, "mw_scene_destroy", FunctionDescriptor.ofVoid(address));
         this.mwSceneMetrics = downcall(
-                linker,
-                lookup,
-                "mw_scene_metrics",
+                linker, lookup, "mw_scene_metrics",
                 FunctionDescriptor.of(i32, address, address, address, address));
         this.mwSceneItemCount = downcall(
-                linker,
-                lookup,
-                "mw_scene_item_count",
-                FunctionDescriptor.of(i32, address, address));
+                linker, lookup, "mw_scene_item_count", FunctionDescriptor.of(i32, address, address));
         this.mwSceneSerialize = downcall(
-                linker,
-                lookup,
-                "mw_scene_serialize",
-                FunctionDescriptor.of(i32, address, i32, address, address));
+                linker, lookup, "mw_scene_serialize", FunctionDescriptor.of(i32, address, i32, address, address));
         this.mwSceneDeserialize = downcall(
-                linker,
-                lookup,
-                "mw_scene_deserialize",
-                FunctionDescriptor.of(i32, address, address, sizeT, address));
+                linker, lookup, "mw_scene_deserialize", FunctionDescriptor.of(i32, address, address, sizeT, address));
+        this.mwSceneWarningsJson = downcall(
+                linker, lookup, "mw_scene_warnings_json", FunctionDescriptor.of(i32, address, address));
+        this.mwSceneTraceJson = downcall(
+                linker, lookup, "mw_scene_trace_json",
+                FunctionDescriptor.of(i32, address, address, address));
+        this.mwSceneHitTest = downcall(
+                linker, lookup, "mw_scene_hit_test",
+                FunctionDescriptor.of(i32, address, f64, f64, address, address, address));
+        this.mwSceneSelectionRects = downcall(
+                linker, lookup, "mw_scene_selection_rects",
+                FunctionDescriptor.of(i32, address, sizeT, sizeT, address, address));
         this.mwSceneToCommands = downcall(
-                linker,
-                lookup,
-                "mw_scene_to_commands",
+                linker, lookup, "mw_scene_to_commands",
                 FunctionDescriptor.of(i32, address, address, address, address));
         this.mwRenderSvg = downcall(
-                linker,
-                lookup,
-                "mw_render_svg",
-                FunctionDescriptor.of(i32, address, address, address));
+                linker, lookup, "mw_render_svg", FunctionDescriptor.of(i32, address, address, address));
         this.mwRenderRgba = downcall(
-                linker,
-                lookup,
-                "mw_render_rgba",
-                FunctionDescriptor.of(i32, address, address, address));
+                linker, lookup, "mw_render_rgba", FunctionDescriptor.of(i32, address, address, address));
         this.mwBufFree = downcall(
-                linker,
-                lookup,
-                "mw_buf_free",
-                FunctionDescriptor.ofVoid(address, sizeT));
+                linker, lookup, "mw_buf_free", FunctionDescriptor.ofVoid(address, sizeT));
     }
 
     static NativeBinding load() {
@@ -402,15 +450,8 @@ final class NativeBinding {
             return null;
         }
         MemorySegment info = pointer.reinterpret(ERROR_INFO_LAYOUT.byteSize());
-        int status = info.get(
-                ValueLayout.JAVA_INT,
-                ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("status")));
-        long spanStart = info.get(
-                ValueLayout.JAVA_LONG,
-                ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("span_start")));
-        Long offset = spanStart >= 0 ? Long.valueOf(spanStart) : null;
         return new ErrorSnapshot(
-                status,
+                info.get(ValueLayout.JAVA_INT, fieldOffset(ERROR_INFO_LAYOUT, "status")),
                 readOptionalErrorString(info, "code"),
                 readOptionalErrorString(info, "kind"),
                 readOptionalErrorString(info, "stage"),
@@ -418,48 +459,38 @@ final class NativeBinding {
                 readOptionalErrorString(info, "format"),
                 readOptionalErrorString(info, "path"),
                 readOptionalErrorString(info, "details_json"),
-                offset,
-                info.get(
-                        ValueLayout.JAVA_INT,
-                        ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("line"))),
-                info.get(
-                        ValueLayout.JAVA_INT,
-                        ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("column"))),
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "span_start")),
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "span_end")),
+                info.get(ValueLayout.JAVA_INT, fieldOffset(ERROR_INFO_LAYOUT, "line")),
+                info.get(ValueLayout.JAVA_INT, fieldOffset(ERROR_INFO_LAYOUT, "column")),
                 readOptionalErrorString(info, "command"),
                 readOptionalErrorString(info, "limit_name"),
-                info.get(
-                        ValueLayout.JAVA_LONG,
-                        ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("limit"))),
-                info.get(
-                        ValueLayout.JAVA_LONG,
-                        ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("actual"))),
-                info.get(
-                        ValueLayout.JAVA_LONG,
-                        ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("glyph_font"))),
-                info.get(
-                        ValueLayout.JAVA_LONG,
-                        ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("glyph_code_point"))),
-                info.get(
-                        ValueLayout.JAVA_LONG,
-                        ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement("glyph_id"))),
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "limit")),
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "actual")),
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "glyph_font")),
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "glyph_code_point")),
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "glyph_id")),
                 readOptionalErrorString(info, "glyph_name"),
                 readOptionalErrorString(info, "context"));
     }
 
     private String readOptionalErrorString(MemorySegment info, String field) {
-        MemorySegment pointer = info.get(
-                ValueLayout.ADDRESS,
-                ERROR_INFO_LAYOUT.byteOffset(PathElement.groupElement(field)));
+        MemorySegment pointer = info.get(ValueLayout.ADDRESS, fieldOffset(ERROR_INFO_LAYOUT, field));
         return isNull(pointer) ? null : readCString(pointer);
     }
 
-    int createEngine(int maxCacheEntries, boolean autoDefaultFonts, MemorySegment outEngine) {
+    private static long fieldOffset(StructLayout layout, String field) {
+        return layout.byteOffset(PathElement.groupElement(field));
+    }
+
+    int createEngine(boolean autoDefaultFonts, MemorySegment outEngine) {
         try (Arena local = Arena.ofConfined()) {
             MemorySegment options = local.allocate(ENGINE_OPTIONS_LAYOUT);
-            options.set(SIZE_T, 0, ENGINE_OPTIONS_LAYOUT.byteSize());
-            options.set(ValueLayout.JAVA_INT, 8, 1);
-            options.set(ValueLayout.JAVA_INT, 12, maxCacheEntries);
-            options.set(ValueLayout.JAVA_INT, 16, autoDefaultFonts ? 1 : 0);
+            callVoid(mwEngineOptionsInit, options);
+            options.set(
+                    ValueLayout.JAVA_INT,
+                    fieldOffset(ENGINE_OPTIONS_LAYOUT, "flags"),
+                    autoDefaultFonts ? 1 : 0);
             return callInt(mwEngineCreate, options, outEngine);
         }
     }
@@ -486,6 +517,20 @@ final class NativeBinding {
 
     int resetLimits(MemorySegment engine) {
         return callInt(mwEngineResetLimits, engine);
+    }
+
+    int setLimitsProfile(MemorySegment engine, String profile) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment segment = allocateCString(local, profile);
+            return callInt(mwEngineSetLimitsProfile, engine, segment);
+        }
+    }
+
+    int limitsForProfile(String profile, MemorySegment out) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment segment = allocateCString(local, profile);
+            return callInt(mwLimitsForProfile, segment, out);
+        }
     }
 
     int setPreamble(MemorySegment engine, String preamble) {
@@ -526,40 +571,77 @@ final class NativeBinding {
         return callInt(mwEngineSetDefaultTextFont, engine, id);
     }
 
+    int addTextFontFallback(MemorySegment engine, int id) {
+        return callInt(mwEngineAddTextFontFallback, engine, id);
+    }
+
+    int setTextFontFallbacks(MemorySegment engine, int[] ids) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment segment = MemorySegment.NULL;
+            if (ids.length > 0) {
+                segment = local.allocate(ValueLayout.JAVA_INT, ids.length);
+                MemorySegment.copy(ids, 0, segment, ValueLayout.JAVA_INT, 0, ids.length);
+            }
+            return callInt(mwEngineSetTextFontFallbacks, engine, segment, (long) ids.length);
+        }
+    }
+
+    int clearTextFontFallbacks(MemorySegment engine) {
+        return callInt(mwEngineClearTextFontFallbacks, engine);
+    }
+
+    int fontsJson(MemorySegment engine, MemorySegment outPtr, MemorySegment outLen) {
+        return callInt(mwEngineFontsJson, engine, outPtr, outLen);
+    }
+
     int capabilitiesJson(MemorySegment engine, MemorySegment outPtr, MemorySegment outLen) {
         return callInt(mwEngineCapabilitiesJson, engine, outPtr, outLen);
     }
 
     int parseJson(
             MemorySegment engine,
-            String format,
+            RequestOptions options,
             byte[] input,
             MemorySegment outPtr,
             MemorySegment outLen) {
         try (Arena local = Arena.ofConfined()) {
-            MemorySegment formatSegment = format == null ? MemorySegment.NULL : allocateCString(local, format);
+            MemorySegment opts = allocateRequestOptions(local, options);
             MemorySegment inputSegment = allocateBytes(local, input);
-            return callInt(mwEngineParseJson, engine, formatSegment, inputSegment, (long) input.length, outPtr, outLen);
+            return callInt(mwEngineParseJson, engine, opts, inputSegment, (long) input.length, outPtr, outLen);
         }
     }
 
     int inspectJson(
             MemorySegment engine,
-            String format,
+            RequestOptions options,
             byte[] input,
-            boolean display,
             MemorySegment outPtr,
             MemorySegment outLen) {
         try (Arena local = Arena.ofConfined()) {
-            MemorySegment formatSegment = format == null ? MemorySegment.NULL : allocateCString(local, format);
+            MemorySegment opts = allocateRequestOptions(local, options);
+            MemorySegment inputSegment = allocateBytes(local, input);
+            return callInt(mwEngineInspectJson, engine, opts, inputSegment, (long) input.length, outPtr, outLen);
+        }
+    }
+
+    int inspectJsonFiltered(
+            MemorySegment engine,
+            RequestOptions options,
+            InspectOptions filterOptions,
+            byte[] input,
+            MemorySegment outPtr,
+            MemorySegment outLen) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment opts = allocateRequestOptions(local, options);
+            MemorySegment filter = allocateInspectionFilter(local, filterOptions);
             MemorySegment inputSegment = allocateBytes(local, input);
             return callInt(
-                    mwEngineInspectJson,
+                    mwEngineInspectJsonFiltered,
                     engine,
-                    formatSegment,
+                    opts,
+                    filter,
                     inputSegment,
                     (long) input.length,
-                    display ? 1 : 0,
                     outPtr,
                     outLen);
         }
@@ -567,91 +649,66 @@ final class NativeBinding {
 
     int measureJson(
             MemorySegment engine,
-            String format,
+            RequestOptions options,
             byte[] input,
-            boolean display,
             MemorySegment outPtr,
             MemorySegment outLen) {
         try (Arena local = Arena.ofConfined()) {
-            MemorySegment formatSegment = format == null ? MemorySegment.NULL : allocateCString(local, format);
+            MemorySegment opts = allocateRequestOptions(local, options);
             MemorySegment inputSegment = allocateBytes(local, input);
-            return callInt(
-                    mwEngineMeasureJson,
-                    engine,
-                    formatSegment,
-                    inputSegment,
-                    (long) input.length,
-                    display ? 1 : 0,
-                    outPtr,
-                    outLen);
+            return callInt(mwEngineMeasureJson, engine, opts, inputSegment, (long) input.length, outPtr, outLen);
         }
     }
 
     int validateJson(
             MemorySegment engine,
-            String format,
+            RequestOptions options,
             byte[] input,
             MemorySegment outPtr,
             MemorySegment outLen) {
         try (Arena local = Arena.ofConfined()) {
-            MemorySegment formatSegment = format == null ? MemorySegment.NULL : allocateCString(local, format);
+            MemorySegment opts = allocateRequestOptions(local, options);
             MemorySegment inputSegment = allocateBytes(local, input);
-            return callInt(mwEngineValidateJson, engine, formatSegment, inputSegment, (long) input.length, outPtr, outLen);
+            return callInt(mwEngineValidateJson, engine, opts, inputSegment, (long) input.length, outPtr, outLen);
         }
-    }
-
-    int layout(MemorySegment engine, String tex, boolean display, MemorySegment outScene) {
-        return layoutInput(engine, "tex", tex.getBytes(StandardCharsets.UTF_8), display, outScene);
     }
 
     int layoutInput(
             MemorySegment engine,
-            String format,
+            RequestOptions options,
             byte[] input,
-            boolean display,
             MemorySegment outScene) {
         try (Arena local = Arena.ofConfined()) {
-            MemorySegment formatSegment = format == null ? MemorySegment.NULL : allocateCString(local, format);
+            MemorySegment opts = allocateRequestOptions(local, options);
             MemorySegment inputSegment = allocateBytes(local, input);
-            MemorySegment options = local.allocate(LAYOUT_OPTIONS_LAYOUT);
-            options.set(SIZE_T, 0, LAYOUT_OPTIONS_LAYOUT.byteSize());
-            options.set(ValueLayout.JAVA_INT, 8, display ? 1 : 0);
             return callInt(
                     mwEngineLayoutInput,
                     engine,
-                    formatSegment,
+                    opts,
                     inputSegment,
                     (long) input.length,
-                    options,
                     outScene);
         }
     }
 
     int renderMathml(
             MemorySegment engine,
-            String format,
+            RequestOptions options,
             byte[] input,
-            boolean display,
-            MemorySegment outBuffer) {
+            MemorySegment outBuffer,
+            MemorySegment outWarnings) {
         try (Arena local = Arena.ofConfined()) {
-            MemorySegment formatSegment = format == null ? MemorySegment.NULL : allocateCString(local, format);
+            MemorySegment opts = allocateRequestOptions(local, options);
             MemorySegment inputSegment = allocateBytes(local, input);
-            MemorySegment options = local.allocate(LAYOUT_OPTIONS_LAYOUT);
-            options.set(SIZE_T, 0, LAYOUT_OPTIONS_LAYOUT.byteSize());
-            options.set(ValueLayout.JAVA_INT, 8, display ? 1 : 0);
             return callInt(
                     mwEngineRenderMathml,
                     engine,
-                    formatSegment,
+                    opts,
                     inputSegment,
                     (long) input.length,
-                    options,
-                    outBuffer);
+                    outBuffer,
+                    outWarnings);
         }
-    }
-
-    int takeWarningsJson(MemorySegment engine, MemorySegment outBuffer) {
-        return callInt(mwEngineTakeWarningsJson, engine, outBuffer);
     }
 
     void destroyScene(MemorySegment scene) {
@@ -685,13 +742,52 @@ final class NativeBinding {
         }
     }
 
+    int sceneWarningsJson(MemorySegment scene, MemorySegment outBuffer) {
+        return callInt(mwSceneWarningsJson, scene, outBuffer);
+    }
+
+    int sceneTraceJson(MemorySegment scene, TraceFilter filter, MemorySegment outBuffer) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment segment = local.allocate(TRACE_FILTER_LAYOUT);
+            callVoid(mwTraceFilterInit, segment);
+            segment.set(
+                    ValueLayout.JAVA_INT,
+                    fieldOffset(TRACE_FILTER_LAYOUT, "include_items"),
+                    filter.includeItems() ? 1 : 0);
+            segment.set(
+                    ValueLayout.JAVA_INT,
+                    fieldOffset(TRACE_FILTER_LAYOUT, "include_text_runs"),
+                    filter.includeTextRuns() ? 1 : 0);
+            return callInt(mwSceneTraceJson, scene, segment, outBuffer);
+        }
+    }
+
+    int sceneHitTest(
+            MemorySegment scene,
+            double x,
+            double y,
+            MemorySegment outBlock,
+            MemorySegment outSpanStart,
+            MemorySegment outSpanEnd) {
+        return callInt(mwSceneHitTest, scene, x, y, outBlock, outSpanStart, outSpanEnd);
+    }
+
+    int sceneSelectionRects(
+            MemorySegment scene,
+            long spanStart,
+            long spanEnd,
+            MemorySegment outPtr,
+            MemorySegment outLen) {
+        return callInt(mwSceneSelectionRects, scene, spanStart, spanEnd, outPtr, outLen);
+    }
+
     int sceneToCommands(
             MemorySegment scene,
-            RenderOptions options,
+            DrawOptions options,
             MemorySegment outPtr,
             MemorySegment outLen) {
         try (Arena local = Arena.ofConfined()) {
-            MemorySegment opts = allocateRenderOptions(local, options);
+            MemorySegment opts = allocateDrawOptions(local, options);
             return callInt(mwSceneToCommands, scene, opts, outPtr, outLen);
         }
     }
@@ -733,7 +829,14 @@ final class NativeBinding {
         return bytes;
     }
 
-    record ImageData(int width, int height, byte[] pixels) {}
+    record ImageData(
+            int width,
+            int height,
+            int rowStride,
+            int pixelFormat,
+            int colorSpace,
+            boolean premultiplied,
+            byte[] pixels) {}
 
     ImageData takeImage(MemorySegment image) {
         MemorySegment pointer = image.get(
@@ -747,9 +850,21 @@ final class NativeBinding {
         int height = image.get(
                 ValueLayout.JAVA_INT,
                 IMAGE_LAYOUT.byteOffset(PathElement.groupElement("height")));
+        int rowStride = image.get(
+                ValueLayout.JAVA_INT,
+                IMAGE_LAYOUT.byteOffset(PathElement.groupElement("row_stride")));
+        int pixelFormat = image.get(
+                ValueLayout.JAVA_INT,
+                IMAGE_LAYOUT.byteOffset(PathElement.groupElement("pixel_format")));
+        int colorSpace = image.get(
+                ValueLayout.JAVA_INT,
+                IMAGE_LAYOUT.byteOffset(PathElement.groupElement("color_space")));
+        boolean premultiplied = image.get(
+                ValueLayout.JAVA_INT,
+                IMAGE_LAYOUT.byteOffset(PathElement.groupElement("premultiplied"))) != 0;
         byte[] pixels = takeBytes(pointer, length);
         freeBuffer(pointer, length);
-        return new ImageData(width, height, pixels);
+        return new ImageData(width, height, rowStride, pixelFormat, colorSpace, premultiplied, pixels);
     }
 
     void freeBuffer(MemorySegment pointer, long length) {
@@ -789,34 +904,14 @@ final class NativeBinding {
 
     MemorySegment allocateLimitsBuffer(Arena arena) {
         MemorySegment segment = arena.allocate(LIMITS_LAYOUT);
-        segment.set(SIZE_T, 0, LIMITS_LAYOUT.byteSize());
+        callVoid(mwLimitsInit, segment);
         return segment;
     }
 
     MemorySegment allocateLimits(Arena arena, Limits limits) {
         MemorySegment segment = arena.allocate(LIMITS_LAYOUT);
         segment.set(SIZE_T, 0, LIMITS_LAYOUT.byteSize());
-        long[] values = new long[] {
-                limits.maxInputBytes(),
-                limits.maxSceneItems(),
-                limits.maxRecursionDepth(),
-                limits.maxDepth(),
-                limits.maxNodes(),
-                limits.maxSourceMapEntries(),
-                limits.maxFonts(),
-                limits.maxFontBytes(),
-                limits.maxGridRows(),
-                limits.maxGridColumns(),
-                limits.maxOutputBytes(),
-                limits.maxAssemblyExtenders(),
-                limits.maxDimensionPx(),
-                limits.maxPixels(),
-                limits.maxFontSizePx(),
-                limits.maxCacheEntries(),
-        };
-        for (int index = 0; index < values.length; index++) {
-            segment.set(ValueLayout.JAVA_LONG, 8L + index * 8L, values[index]);
-        }
+        writeLimitValues(segment, limits);
         return segment;
     }
 
@@ -840,23 +935,227 @@ final class NativeBinding {
                 segment.get(ValueLayout.JAVA_LONG, 128));
     }
 
-    static boolean isNull(MemorySegment pointer) {
-        return pointer == null || pointer.address() == 0L;
+    private static void writeLimitValues(MemorySegment segment, Limits limits) {
+        long[] values = new long[] {
+                limits.maxInputBytes(),
+                limits.maxSceneItems(),
+                limits.maxRecursionDepth(),
+                limits.maxDepth(),
+                limits.maxNodes(),
+                limits.maxSourceMapEntries(),
+                limits.maxFonts(),
+                limits.maxFontBytes(),
+                limits.maxGridRows(),
+                limits.maxGridColumns(),
+                limits.maxOutputBytes(),
+                limits.maxAssemblyExtenders(),
+                limits.maxDimensionPx(),
+                limits.maxPixels(),
+                limits.maxFontSizePx(),
+                limits.maxCacheEntries(),
+        };
+        for (int index = 0; index < values.length; index++) {
+            segment.set(ValueLayout.JAVA_LONG, 8L + index * 8L, values[index]);
+        }
     }
 
-    private static MemorySegment allocateRenderOptions(Arena arena, RenderOptions options) {
-        MemorySegment segment = arena.allocate(RENDER_OPTIONS_LAYOUT);
-        segment.set(SIZE_T, 0, RENDER_OPTIONS_LAYOUT.byteSize());
-        segment.set(ValueLayout.JAVA_DOUBLE, 8, options.pxPerEm());
-        segment.set(ValueLayout.JAVA_INT, 16, options.rgbaColor());
-        segment.set(ValueLayout.JAVA_INT, 20, options.hasViewport() ? 1 : 0);
-        if (options.hasViewport()) {
-            segment.set(ValueLayout.JAVA_DOUBLE, 24, options.viewportX());
-            segment.set(ValueLayout.JAVA_DOUBLE, 32, options.viewportY());
-            segment.set(ValueLayout.JAVA_DOUBLE, 40, options.viewportWidth());
-            segment.set(ValueLayout.JAVA_DOUBLE, 48, options.viewportHeight());
+    private MemorySegment allocateRequestOptions(Arena arena, RequestOptions options) {
+        MemorySegment segment = arena.allocate(REQUEST_OPTIONS_LAYOUT);
+        callVoid(mwRequestOptionsInit, segment);
+        MemorySegment format = allocateCString(arena, options.format().wireName());
+        segment.set(ValueLayout.ADDRESS, fieldOffset(REQUEST_OPTIONS_LAYOUT, "format"), format);
+        int flags = 0;
+        if (options.display()) {
+            flags |= REQUEST_DISPLAY;
+        }
+        if (options.preamble() != null) {
+            byte[] preambleBytes = options.preamble().getBytes(StandardCharsets.UTF_8);
+            MemorySegment preamble = allocateBytes(arena, preambleBytes);
+            segment.set(ValueLayout.ADDRESS, fieldOffset(REQUEST_OPTIONS_LAYOUT, "preamble"), preamble);
+            segment.set(
+                    SIZE_T,
+                    fieldOffset(REQUEST_OPTIONS_LAYOUT, "preamble_len"),
+                    (long) preambleBytes.length);
+        }
+        if (options.limits() != null) {
+            flags |= REQUEST_LIMITS;
+            long limitsBase = fieldOffset(REQUEST_OPTIONS_LAYOUT, "limits");
+            MemorySegment limits = segment.asSlice(limitsBase, LIMITS_LAYOUT.byteSize());
+            writeLimitValues(limits, options.limits());
+        }
+        segment.set(ValueLayout.JAVA_INT, fieldOffset(REQUEST_OPTIONS_LAYOUT, "flags"), flags);
+        return segment;
+    }
+
+    private MemorySegment allocateInspectionFilter(Arena arena, InspectOptions options) {
+        MemorySegment segment = arena.allocate(INSPECTION_FILTER_LAYOUT);
+        callVoid(mwInspectionFilterInit, segment);
+        int flags = 0;
+        if (options.depth() != null) {
+            flags |= INSPECT_DEPTH;
+            segment.set(
+                    ValueLayout.JAVA_INT,
+                    fieldOffset(INSPECTION_FILTER_LAYOUT, "depth"),
+                    options.depth());
+        }
+        if (options.limit() != null) {
+            flags |= INSPECT_LIMIT;
+            segment.set(
+                    ValueLayout.JAVA_INT,
+                    fieldOffset(INSPECTION_FILTER_LAYOUT, "limit"),
+                    options.limit());
+        }
+        segment.set(ValueLayout.JAVA_INT, fieldOffset(INSPECTION_FILTER_LAYOUT, "flags"), flags);
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(INSPECTION_FILTER_LAYOUT, "offset"),
+                options.offset());
+        List<String> sections = options.sections();
+        if (!sections.isEmpty()) {
+            MemorySegment pointers = arena.allocate(ValueLayout.ADDRESS, sections.size());
+            for (int index = 0; index < sections.size(); index++) {
+                pointers.setAtIndex(
+                        ValueLayout.ADDRESS, index, allocateCString(arena, sections.get(index)));
+            }
+            segment.set(
+                    ValueLayout.ADDRESS,
+                    fieldOffset(INSPECTION_FILTER_LAYOUT, "sections"),
+                    pointers);
+            segment.set(
+                    SIZE_T,
+                    fieldOffset(INSPECTION_FILTER_LAYOUT, "section_count"),
+                    (long) sections.size());
         }
         return segment;
+    }
+
+    private MemorySegment allocateDrawOptions(Arena arena, DrawOptions options) {
+        MemorySegment segment = arena.allocate(DRAW_OPTIONS_LAYOUT);
+        callVoid(mwDrawOptionsInit, segment);
+        segment.set(
+                ValueLayout.JAVA_DOUBLE,
+                fieldOffset(DRAW_OPTIONS_LAYOUT, "px_per_em"),
+                options.pxPerEm());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(DRAW_OPTIONS_LAYOUT, "units"),
+                options.units().code());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(DRAW_OPTIONS_LAYOUT, "paint_mode"),
+                options.paint().code());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(DRAW_OPTIONS_LAYOUT, "rgba_color"),
+                options.rgbaColor());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(DRAW_OPTIONS_LAYOUT, "precision_digits"),
+                options.precisionDigits());
+        int flags = 0;
+        if (options.viewport() != null) {
+            flags |= DRAW_VIEWPORT;
+        }
+        if (options.cull()) {
+            flags |= DRAW_CULL;
+        }
+        segment.set(ValueLayout.JAVA_INT, fieldOffset(DRAW_OPTIONS_LAYOUT, "flags"), flags);
+        if (options.viewport() != null) {
+            Viewport viewport = options.viewport();
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(DRAW_OPTIONS_LAYOUT, "viewport_x"),
+                    viewport.x());
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(DRAW_OPTIONS_LAYOUT, "viewport_y"),
+                    viewport.y());
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(DRAW_OPTIONS_LAYOUT, "viewport_width"),
+                    viewport.width());
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(DRAW_OPTIONS_LAYOUT, "viewport_height"),
+                    viewport.height());
+        }
+        return segment;
+    }
+
+    private MemorySegment allocateRenderOptions(Arena arena, RenderOptions options) {
+        MemorySegment segment = arena.allocate(RENDER_OPTIONS_LAYOUT);
+        callVoid(mwRenderOptionsInit, segment);
+        segment.set(
+                ValueLayout.JAVA_DOUBLE,
+                fieldOffset(RENDER_OPTIONS_LAYOUT, "px_per_em"),
+                options.pxPerEm());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(RENDER_OPTIONS_LAYOUT, "rgba_color"),
+                options.rgbaColor());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(RENDER_OPTIONS_LAYOUT, "color_mode"),
+                options.colorMode().code());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(RENDER_OPTIONS_LAYOUT, "precision_digits"),
+                options.precisionDigits());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(RENDER_OPTIONS_LAYOUT, "width_px"),
+                options.widthPx());
+        segment.set(
+                ValueLayout.JAVA_INT,
+                fieldOffset(RENDER_OPTIONS_LAYOUT, "height_px"),
+                options.heightPx());
+        int flags = 0;
+        if (options.viewport() != null) {
+            flags |= RENDER_VIEWPORT;
+        }
+        if (options.background() != null) {
+            flags |= RENDER_BACKGROUND;
+        }
+        if (options.premultiplied()) {
+            flags |= RENDER_PREMULTIPLIED;
+        }
+        if (options.includeTitleTex()) {
+            flags |= RENDER_INCLUDE_TITLE;
+        }
+        if (options.roleImgAria()) {
+            flags |= RENDER_ROLE_IMG_ARIA;
+        }
+        segment.set(ValueLayout.JAVA_INT, fieldOffset(RENDER_OPTIONS_LAYOUT, "flags"), flags);
+        if (options.background() != null) {
+            segment.set(
+                    ValueLayout.JAVA_INT,
+                    fieldOffset(RENDER_OPTIONS_LAYOUT, "background_rgba"),
+                    options.background());
+        }
+        if (options.viewport() != null) {
+            Viewport viewport = options.viewport();
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(RENDER_OPTIONS_LAYOUT, "viewport_x"),
+                    viewport.x());
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(RENDER_OPTIONS_LAYOUT, "viewport_y"),
+                    viewport.y());
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(RENDER_OPTIONS_LAYOUT, "viewport_width"),
+                    viewport.width());
+            segment.set(
+                    ValueLayout.JAVA_DOUBLE,
+                    fieldOffset(RENDER_OPTIONS_LAYOUT, "viewport_height"),
+                    viewport.height());
+        }
+        return segment;
+    }
+
+    static boolean isNull(MemorySegment pointer) {
+        return pointer == null || pointer.address() == 0L;
     }
 
     private static MemorySegment allocateCString(SegmentAllocator allocator, String value) {

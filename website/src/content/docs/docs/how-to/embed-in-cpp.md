@@ -3,13 +3,14 @@ title: "How to embed Mathwright in C++"
 description: "Use the header-only C++ wrapper with RAII types and exceptions, then link it through CMake or Meson."
 ---
 
-The header-only `cpp/include/mathwright.hpp` wraps the [C ABI](../embed-via-c-abi/) with RAII types and exceptions.
+The header-only `cpp/include/mathwright.hpp` wraps the [0.6.0 C ABI](../embed-via-c-abi/) with RAII types and exceptions.
 Prebuilt archives already include the headers, shared library, CMake package, `mathwright.pc` and bundled fonts.
 Alternatively build `mathwright-ffi` from source as described in the [C ABI guide](../embed-via-c-abi/).
 
 ## C++ API
 
-The `mathwright::Engine` and `mathwright::Scene` classes own native handles, and failures throw `mathwright::Error` with `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()` and optional byte `offset()` read from the structured C ABI snapshot.
+The `mathwright::Engine` and `mathwright::Scene` classes own native handles, and failures throw `mathwright::Error` with `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()`, optional byte `offset()` and typed limit and glyph fields read from the structured C ABI snapshot.
+The wrapper initializes every C option struct with its `mw_*_init` function, so callers never zero-fill an option struct without `struct_size`.
 
 ```cpp
 #include <mathwright.hpp>
@@ -23,7 +24,7 @@ int main() {
     mathwright::Engine engine;
     engine.set_default_math_font(engine.register_font("lm-math", font));
 
-    mathwright::LayoutOptions display;
+    mathwright::RequestOptions display;
     display.display = true;
     mathwright::Scene scene = engine.layout("\\frac{a+b}{c}", display);
     return scene.render_svg({}).empty() ? 1 : 0;
@@ -31,10 +32,14 @@ int main() {
 ```
 
 `Engine::layout` returns a `Scene` that can be reused for several renders, while `Engine::render_svg`, `Engine::render_rgba` and `Engine::to_commands` provide one-call convenience over layout.
-`Engine::limits()` returns a typed `mathwright::Limits` snapshot and `Engine::set_limits` accepts the same struct.
-`Engine::set_preamble(std::string_view)` compiles and atomically replaces the active TeX preamble, while an empty view clears it.
+`RequestOptions` carries `format`, `display`, `preamble` and per-call `limits`, and `InspectOptions` carries `sections`, `depth`, `limit` and `offset`.
+`Scene::warnings_json()` returns layout warnings, `Scene::trace_json()` returns `trace/1`, and `Scene::to_commands(options)` returns `draw-commands/1`.
+`Engine::limits()` returns a typed `mathwright::Limits` snapshot, `Engine::set_limits` accepts the same struct, and `set_limits_profile` or `limits_for_profile` select `default`, `untrusted` or `editor`.
+`Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_json` manage text fallback and font reporting.
+`Engine::set_preamble(std::string_view)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty view clears it.
+`mathwright::version()` and `mathwright::abi_version()` expose the package and ABI versions for the 0.6.0 compatibility check.
 
-The smoke test in `cpp/tests/main.cpp` covers layout, SVG, RGBA, serialization, limits and error handling.
+The smoke test in `cpp/tests/main.cpp` covers version and capabilities, layout, preamble handling, SVG, RGBA, draw commands, trace, limits profiles, serialization and error handling.
 
 ## Add the library to a CMake project
 
@@ -55,8 +60,8 @@ target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 Configure a consumer against a prebuilt archive:
 
 ```sh
-tar -xzf mathwright-0.5.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.5.0-linux-x64"
+tar -xzf mathwright-0.6.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.6.0-linux-x64"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$PREFIX"
 cmake --build build

@@ -167,13 +167,14 @@ The `CGImage` uses straight alpha and can also be wrapped in `UIImage` on iOS or
 
 ## Fonts, layout and render helpers
 
-`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id. `setPreamble(_:)` compiles and atomically replaces the active TeX preamble, while an empty string clears it and embedded NUL bytes throw `MathwrightError` with `.invalidArgument`.
+`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id. `setPreamble(_:)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty string clears it and embedded NUL bytes throw `MathwrightError` with `.invalidArgument`. `RequestOptions` carries a request-scoped preamble and partial limits override.
+`registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` and `clearTextFontFallbacks` manage the text fallback chain, and `fonts()` returns the compact `fonts/1` report.
 Mathwright never falls back to a system font for math glyphs.
-A missing glyph fails with `ErrorCode.missingGlyph`.
+A missing math glyph fails with `ErrorCode.missingGlyph`, while an uncovered `\text{}` cluster produces a `text_missing_glyph` warning and `.notdef`.
 
-`layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`. `deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
-Convenience methods `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX and render it in one call.
-The format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `tex`, `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or a nil format for auto-detection. `inspect` and `measure` accept a `display` flag.
+`layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `warningsJson()`, `warnings()`, `traceJson(filter:)`, `trace(filter:)`, `hitTest(x:y:)`, `selectionRects`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`. `deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
+Convenience methods `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX and render it in one call, and `renderMathml` returns MathML with warnings.
+The format-neutral `parse`, `validate`, `inspect` and `measure` methods default to `tex` and accept `RequestOptions` or `InspectOptions`.
 
 ## RGBA and CGImage helper
 
@@ -185,11 +186,11 @@ The test suite renders `\textcolor{red}{x}` and checks that red pixels stay red,
 
 ## Errors, limits and capabilities
 
-Native failures map to `MathwrightError` values read from the structured native error snapshot: `code`, `kind`, `diagnosticCode`, `stage`, optional `format`, `offset`, `path`, `detailsJson`, and the native message.
-The numeric `ErrorCode` values match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11, cancelled 12 and io 13.
+Native failures map to `MathwrightError` values read from the structured native error snapshot: `code`, `kind`, `diagnosticCode`, `stage`, optional `format`, local `offset` and `span`, `byteSpan`, `path`, `detailsJson`, line, column, typed limit and glyph fields and the native message.
+The numeric `ErrorCode` values match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11 and io 12. There is no shared cancelled code.
 Empty byte inputs, empty font names, non-positive or non-finite `pxPerEm` values and invalid RGBA dimensions are rejected with `invalidArgument` before the native call.
 Native validation remains authoritative for syntax, input formats, font tables and resource limits.
-Offsets and stages come from the native snapshot, not from parsing the message text.
+Local `offset` and `span` use UTF-16 for `String` input and UTF-8 bytes for `Data` input, while `byteSpan` always uses UTF-8 wire bytes.
 
 ```swift
 let active = try engine.limits()
@@ -199,11 +200,11 @@ try engine.setLimits(tight)
 try engine.clearCache()
 ```
 
-`limits()` reads all 16 fields through `mw_engine_get_limits`, and `setLimits(_:)` replaces them through `mw_engine_set_limits` and clears the layout cache.
+`limits()` reads all 16 fields through `mw_engine_get_limits`, `setLimits(_:)` replaces them and clears the layout cache, and `defaultLimits()`, `resetLimits()`, `setLimitsProfile(_:)` and `limitsForProfile(_:)` expose defaults and named profiles.
 Every `Limits` field is a literal limit including zero, so a zero field rejects matching work instead of selecting a default.
-This differs from `EngineOptions.maxCacheEntries`, where zero keeps the default cache size. `capabilities()` decodes the [`capabilities/1`](../../reference/schemas/) document into `Capabilities` with inputs, outputs, active limits, thread model and explicit deviations.
+`capabilities()` decodes the [`capabilities/1`](../../reference/schemas/) document into `Capabilities` with inputs, outputs, operations, active limits, limits profiles, thread model and explicit deviations.
 `parse`, `validate`, `inspect` and `measure` decode native JSON into `ParseResult`, `ValidationReport`, `Inspection` and `Measurements`, while schema-driven payloads use `JSONValue`.
-`sceneToCommands` returns decoded `DrawCommands` with `strokeWidth` fields.
+`sceneToCommands` returns decoded `DrawCommands` with snake_case `stroke_width` fields.
 
 `MathwrightEngine` and `MathwrightScene` synchronize handle access with a lock, matching the C ABI thread model.
 A Scene owns its font data and can outlive the engine that created it. `close()` releases the native handle, repeated `close()` calls are safe, and `deinit` also closes the handle.

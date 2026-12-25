@@ -8,6 +8,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Arrays;
 import org.junit.Test;
 
@@ -17,10 +18,19 @@ public final class AndroidHostUnitTest {
         void run() throws Exception;
     }
 
-    private static byte[] font() throws Exception {
+    private static String fontPath() {
         String path = System.getProperty("mathwright.test.font");
         assertNotNull("mathwright.test.font must be set", path);
-        return FontLoader.readPath(path);
+        return path;
+    }
+
+    private static byte[] font() throws Exception {
+        return FontLoader.readPath(fontPath());
+    }
+
+    private static byte[] textFont() throws Exception {
+        Path textPath = Path.of(fontPath()).resolveSibling("lmroman10-regular.otf");
+        return FontLoader.readPath(textPath.toString());
     }
 
     private static MathwrightException expectError(String message, Body body) throws Exception {
@@ -39,17 +49,29 @@ public final class AndroidHostUnitTest {
 
     @Test
     public void versionCapabilitiesAndOptions() throws Exception {
+        assertEquals(12, ErrorCode.IO.code());
+        assertEquals(ErrorCode.IO, ErrorCode.fromStatus(12));
+        assertEquals(13, ErrorCode.values().length);
         try (MathwrightEngine engine = new MathwrightEngine()) {
             assertEquals(1, engine.abiVersion());
             assertFalse(engine.version().isEmpty());
             String json = engine.capabilities().json();
             assertTrue(json.contains("\"schema_version\":\"capabilities/1\""));
             assertTrue(json.contains("\"host\":\"android-jni\""));
-            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"scene\",\"mathml\"]"));
-            assertTrue(json.contains("\"features\":[\"text-fonts\",\"jni\"]"));
+            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\"]"));
+            assertTrue(json.contains("\"text-fonts\""));
+            assertTrue(json.contains("\"text-font-fallback\""));
+            assertTrue(json.contains("\"scene-serialization\""));
+            assertTrue(json.contains("\"trace\""));
+            assertTrue(json.contains("\"jni\""));
             assertTrue(json.contains("\"serialized_access\":true"));
             assertTrue(json.contains("\"deviations\":[]"));
             assertTrue(json.contains("\"limits\""));
+            assertTrue(json.contains("\"limits_profiles\""));
+            assertTrue(json.contains("\"name\":\"untrusted\""));
+            assertTrue(json.contains("\"requestPreamble\""));
+            assertTrue(json.contains("\"sceneWarnings\""));
+            assertTrue(json.contains("\"sceneHitTest\""));
         }
         try (MathwrightEngine engine = new MathwrightEngine(new EngineOptions(17))) {
             assertEquals(17L, engine.limits().maxCacheEntries());
@@ -69,6 +91,7 @@ public final class AndroidHostUnitTest {
         assertTrue(metrics.ascent() > 0.5);
         assertTrue(metrics.descent() > 0.2);
         assertTrue(scene.itemCount() >= 3);
+        assertTrue(scene.warningsJson().startsWith("["));
 
         byte[] json = scene.serialize(SceneFormat.JSON);
         assertTrue(new String(json, StandardCharsets.UTF_8).startsWith("{"));
@@ -99,13 +122,20 @@ public final class AndroidHostUnitTest {
             configureFont(engine);
             String parsed = engine.parse("\\frac{a+b}{c}", InputFormat.TEX);
             assertTrue(parsed.contains("\"format\":\"tex\""));
+            assertTrue(parsed.contains("\"schema_version\":\"parsed-input/1\""));
             assertFalse(engine.parse("\\frac{a+b}{c}").isEmpty());
             String typst = engine.parse("(a+b)/c", InputFormat.TYPST_MATH);
             assertTrue(typst.contains("\"format\":\"typst-math\""));
-            assertTrue(engine.inspect("x^2", InputFormat.TEX, true).contains("\"font_metrics\""));
+            String inspected = engine.inspect("x^2", InputFormat.TEX, true);
+            assertTrue(inspected.contains("\"font_metrics\""));
+            assertTrue(inspected.contains("\"schema_version\":\"inspection/1\""));
             assertTrue(engine.measure("x^2", InputFormat.TEX, true).contains("\"width\""));
             assertTrue(engine.validate("x+1", InputFormat.TEX).contains("\"valid\":true"));
             assertTrue(engine.validate("\\frac{", InputFormat.TEX).contains("\"valid\":false"));
+
+            MathmlResult mathml = engine.renderMathml(InputFormat.TEX, "x^2", false);
+            assertTrue(mathml.markup().contains("<math"));
+            assertTrue(mathml.warningsJson().startsWith("["));
 
             MathwrightException invalidUtf8 = expectError(
                     "invalid UTF-8",
@@ -131,6 +161,8 @@ public final class AndroidHostUnitTest {
             assertEquals("tex", parseError.format());
             assertEquals("parse", parseError.diagnosticCode());
             assertNotNull(parseError.offset());
+            assertNotNull(parseError.span());
+            assertNotNull(parseError.byteSpan());
 
             String astCjk = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
                     + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"中\","
@@ -139,6 +171,8 @@ public final class AndroidHostUnitTest {
                     "missing glyph",
                     () -> engine.measure(astCjk, InputFormat.AST_JSON, false));
             assertEquals(ErrorCode.MISSING_GLYPH, missingGlyph.code());
+            assertEquals(0x4E2DL, missingGlyph.glyphCodePoint());
+            assertNotNull(missingGlyph.context());
 
             MathwrightException badFont = expectError(
                     "malformed font",
@@ -154,22 +188,31 @@ public final class AndroidHostUnitTest {
     public void renderSvgRgbaCommandsAndRgbaValidation() throws Exception {
         try (MathwrightEngine engine = new MathwrightEngine()) {
             configureFont(engine);
-            RenderOptions options = new RenderOptions(32.0, 0x000000FF);
-            String svg = engine.renderSvg(
-                    "\\frac{a+b}{c}",
-                    LayoutOptions.DISPLAY,
-                    options);
+            String defaultSvg = engine.renderSvg("\\frac{a+b}{c}");
+            assertTrue(defaultSvg.contains("currentColor"));
+            SvgOptions svgOptions = new SvgOptions(32.0, 0x000000FF);
+            String svg = engine.renderSvg("\\frac{a+b}{c}", LayoutOptions.DISPLAY, svgOptions);
             assertTrue(svg.contains("<svg"));
             assertTrue(svg.contains("<path"));
             assertTrue(svg.contains("<rect"));
-
-            RgbaImage image = engine.renderRgba(
+            String resolvedSvg = engine.renderSvg(
                     "\\frac{a+b}{c}",
                     LayoutOptions.DISPLAY,
-                    options);
+                    svgOptions.withColorMode(ColorMode.RESOLVED)
+                            .withBackground(0xFFFFFFFF)
+                            .withPrecisionDigits(2));
+            assertFalse(resolvedSvg.contains("currentColor"));
+            assertTrue(resolvedSvg.contains("<svg"));
+
+            RgbaOptions rgbaOptions = new RgbaOptions(32.0, 0x000000FF);
+            RgbaImage image = engine.renderRgba("\\frac{a+b}{c}", LayoutOptions.DISPLAY, rgbaOptions);
             assertTrue(image.width() > 10);
             assertTrue(image.height() > 10);
             assertEquals(image.width() * image.height() * 4, image.rgba().length);
+            assertEquals(image.width() * 4, image.rowStride());
+            assertEquals(RgbaImage.PIXEL_FORMAT_RGBA8, image.pixelFormat());
+            assertEquals(RgbaImage.COLOR_SPACE_SRGB, image.colorSpace());
+            assertFalse(image.premultiplied());
             boolean painted = false;
             for (int index = 3; index < image.rgba().length; index += 4) {
                 if ((image.rgba()[index] & 0xFF) > 0) {
@@ -179,21 +222,39 @@ public final class AndroidHostUnitTest {
             }
             assertTrue(painted);
 
-            String commands = engine.sceneToCommands(
-                    "\\frac{a+b}{c}",
-                    LayoutOptions.DISPLAY,
-                    options);
-            assertTrue(commands.contains("\"items\""));
+            try (MathwrightScene scene = engine.layout("\\frac{a+b}{c}", LayoutOptions.DISPLAY)) {
+                RgbaImage sized = scene.renderRgba(rgbaOptions
+                        .withSize(40, 30)
+                        .withPremultiplied(true)
+                        .withBackground(0x00000000));
+                assertEquals(40, sized.width());
+                assertEquals(30, sized.height());
+                assertTrue(sized.premultiplied());
+
+                String commands = scene.toCommands(new DrawOptions(32.0, 0x000000FF));
+                assertTrue(commands.contains("\"schema_version\":\"draw-commands/1\""));
+                assertTrue(commands.contains("\"units\":\"px\""));
+                assertTrue(commands.contains("\"paint\":\"resolved\""));
+                assertTrue(commands.contains("\"items\""));
+                String emCommands = scene.toCommands(new DrawOptions(1.0, 0x000000FF)
+                        .withUnits(DrawUnits.EM)
+                        .withPaint(DrawPaint.THEME)
+                        .withPrecisionDigits(2));
+                assertTrue(emCommands.contains("\"units\":\"em\""));
+                assertTrue(emCommands.contains("\"paint\":\"theme\""));
+                assertTrue(emCommands.contains("currentColor"));
+                String viewportCommands = scene.toCommands(
+                        DrawOptions.DEFAULT.withViewport(0.0, 0.0, 10.0, 10.0).withCull(true));
+                assertTrue(viewportCommands.contains("\"width\":10"));
+                assertTrue(viewportCommands.contains("\"height\":10"));
+            }
 
             byte[] copy = image.rgba();
             copy[0] ^= 0x7F;
             assertFalse(Arrays.equals(copy, image.rgba()));
-            assertThrows(IllegalArgumentException.class, () -> new RgbaImage(0, 1, new byte[0]));
-            assertThrows(IllegalArgumentException.class, () -> new RgbaImage(1, 0, new byte[0]));
-            assertThrows(IllegalArgumentException.class, () -> new RgbaImage(2, 1, new byte[4]));
-            assertThrows(
-                    IllegalArgumentException.class,
-                    () -> new RgbaImage(Integer.MAX_VALUE, Integer.MAX_VALUE, new byte[0]));
+            assertThrows(IllegalArgumentException.class, () -> new RgbaImage(2, 1, 4, 1, 1, false, new byte[4]));
+            assertThrows(IllegalArgumentException.class, () -> new RgbaImage(2, 1, 8, 1, 1, false, new byte[12]));
+            assertThrows(IllegalArgumentException.class, () -> new RgbaImage(1, 1, 2, 1, 1, false, new byte[4]));
         }
     }
 
@@ -217,6 +278,9 @@ public final class AndroidHostUnitTest {
                         "input limit",
                         () -> engine.parse("x+y+z", InputFormat.TEX));
                 assertEquals(ErrorCode.RESOURCE_LIMIT, limit.code());
+                assertEquals("input_bytes", limit.limitName());
+                assertEquals(4L, limit.limit());
+                assertTrue(limit.actual() > 4);
             } finally {
                 engine.setLimits(original);
             }
@@ -227,6 +291,7 @@ public final class AndroidHostUnitTest {
                         "output limit",
                         () -> engine.parse("x", InputFormat.TEX));
                 assertEquals(ErrorCode.RESOURCE_LIMIT, outputLimit.code());
+                assertEquals("output_bytes", outputLimit.limitName());
             } finally {
                 engine.setLimits(original);
             }
@@ -235,7 +300,7 @@ public final class AndroidHostUnitTest {
             try (MathwrightScene limited = engine.layout("\\frac{a+b}{c}", LayoutOptions.DISPLAY)) {
                 MathwrightException rasterLimit = expectError(
                         "raster limit",
-                        () -> limited.renderRgba(new RenderOptions(24.0, 0x000000FF)));
+                        () -> limited.renderRgba(new RgbaOptions(24.0, 0x000000FF)));
                 assertEquals(ErrorCode.RESOURCE_LIMIT, rasterLimit.code());
             } finally {
                 engine.setLimits(original);
@@ -276,21 +341,34 @@ public final class AndroidHostUnitTest {
                 NativeFailure.class,
                 () -> NativeBridge.sceneMetrics(0));
         assertTrue(sceneHandle.getMessage().contains("scene handle is null or closed"));
-        NativeFailure options = assertThrows(
+        NativeFailure profileHandle = assertThrows(
                 NativeFailure.class,
-                () -> NativeBridge.createEngine(-1, false));
-        assertTrue(options.getMessage().contains("maxCacheEntries must be non-negative"));
+                () -> NativeBridge.setLimitsProfile(0, "default"));
+        assertTrue(profileHandle.getMessage().contains("engine handle is null or closed"));
 
-        MathwrightException parsed = new NativeFailure(
+        NativeFailure parsedFailure = new NativeFailure(
                 4,
                 "missing_glyph",
                 "missing_glyph",
                 "font",
                 "missing glyph: U+4E2D",
-                -1,
+                3,
+                4,
+                1,
+                1,
                 "tex",
                 null,
-                "{\"context\":\"script\"}").toException();
+                "{\"context\":\"script\"}",
+                null,
+                null,
+                0,
+                0,
+                -1,
+                0x4E2D,
+                -1,
+                "uni4E2D",
+                "math symbol");
+        MathwrightException parsed = parsedFailure.toException("中x".getBytes(StandardCharsets.UTF_8));
         assertEquals(ErrorCode.MISSING_GLYPH, parsed.code());
         assertEquals(4, parsed.status());
         assertEquals("missing_glyph", parsed.kind());
@@ -298,18 +376,166 @@ public final class AndroidHostUnitTest {
         assertEquals("font", parsed.stage());
         assertEquals("tex", parsed.format());
         assertEquals("{\"context\":\"script\"}", parsed.detailsJson());
-        MathwrightException offset = new NativeFailure(
-                2,
-                "parse",
-                "parse",
-                "input",
-                "parse error",
-                7,
-                "tex",
-                null,
-                null).toException();
+        assertEquals(Long.valueOf(1L), parsed.offset());
+        assertEquals(Long.valueOf(1L), parsed.span());
+        assertEquals(new ByteSpan(3, 4), parsed.byteSpan());
+        assertEquals(0x4E2DL, parsed.glyphCodePoint());
+        assertEquals("uni4E2D", parsed.glyphName());
+        assertEquals("math symbol", parsed.context());
+        assertEquals(Long.MAX_VALUE, parsed.glyphFont());
+        assertEquals(Long.MAX_VALUE, parsed.glyphId());
+
+        NativeFailure offsetFailure = new NativeFailure(
+                2, "parse", "parse", "input", "parse error",
+                0, 3, 1, 1, "tex", null, null, null, null,
+                0, 0, -1, -1, -1, null, null);
+        MathwrightException offset = offsetFailure.toException("中".getBytes(StandardCharsets.UTF_8));
         assertEquals(ErrorCode.PARSE, offset.code());
-        assertEquals(Long.valueOf(7), offset.offset());
+        assertEquals(Long.valueOf(0L), offset.offset());
+        assertEquals(Long.valueOf(1L), offset.span());
+        assertEquals(new ByteSpan(0, 3), offset.byteSpan());
+    }
+
+    @Test
+    public void limitsProfilesRequestOptionsAndInspectFilters() throws Exception {
+        try (MathwrightEngine engine = new MathwrightEngine()) {
+            configureFont(engine);
+            Limits original = engine.limits();
+            assertEquals(original, MathwrightEngine.defaultLimits());
+            Limits untrusted = MathwrightEngine.limitsForProfile(LimitsProfile.UNTRUSTED);
+            assertEquals(16L * 1024L, untrusted.maxInputBytes());
+            assertEquals(4096L, untrusted.maxNodes());
+            Limits editor = MathwrightEngine.limitsForProfile(LimitsProfile.EDITOR);
+            assertEquals(1024L, editor.maxCacheEntries());
+            engine.setLimitsProfile(LimitsProfile.UNTRUSTED);
+            assertEquals(untrusted.maxInputBytes(), engine.limits().maxInputBytes());
+            engine.setLimitsProfile(LimitsProfile.DEFAULT);
+            assertEquals(original, engine.limits());
+            engine.resetLimits();
+            assertEquals(original, engine.limits());
+
+            RequestOptions macro = RequestOptions.DEFAULT
+                    .withPreamble("\\newcommand{\\R}{\\mathbb{R}}");
+            assertTrue(engine.validate("\\R", macro).contains("\"valid\":true"));
+            assertTrue(engine.validate("\\R").contains("\"valid\":false"));
+            try (MathwrightScene macroScene = engine.layout("\\R", macro)) {
+                assertTrue(macroScene.metrics().width() > 0.0);
+            }
+
+            String ast = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
+                    + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"x\","
+                    + "\"variant\":\"normal\",\"role\":\"ordinary\"}}}";
+            assertTrue(engine.parse(ast, RequestOptions.DEFAULT.withFormat(InputFormat.AUTO))
+                    .contains("\"format\":\"ast-json\""));
+            assertTrue(engine.parse("{\"x\":1}", RequestOptions.DEFAULT.withFormat(InputFormat.TEX))
+                    .contains("\"format\":\"tex\""));
+
+            RequestOptions limited = RequestOptions.DEFAULT
+                    .withLimits(original.withMaxInputBytes(4));
+            MathwrightException limitError = expectError(
+                    "request limit override",
+                    () -> engine.parse("x+y+z", limited));
+            assertEquals(ErrorCode.RESOURCE_LIMIT, limitError.code());
+            assertEquals(4L, limitError.limit());
+            assertEquals(4096L, engine.limits().maxInputBytes());
+
+            String filtered = engine.inspect(
+                    "\\frac{a+b}{c}",
+                    RequestOptions.DEFAULT,
+                    InspectOptions.DEFAULT.withSections("document").withLimit(1).withOffset(0));
+            assertTrue(filtered.contains("\"document\""));
+            assertFalse(filtered.contains("\"font_metrics\""));
+            assertTrue(filtered.contains("\"pagination\""));
+            assertTrue(engine.inspect("\\frac{a+b}{c}").contains("\"font_metrics\""));
+        }
+    }
+
+    @Test
+    public void fontFallbackChainAndFontsReport() throws Exception {
+        try (MathwrightEngine engine = new MathwrightEngine()) {
+            int mathId = engine.registerFont("lm-math", font());
+            engine.setDefaultMathFont(mathId);
+            int textId = engine.registerTextFont("lm-text", textFont());
+            int altId = engine.registerTextFont("lm-text-alt", textFont());
+            engine.setDefaultTextFont(textId);
+            String fonts = engine.fonts();
+            assertTrue(fonts.contains("\"schema_version\":\"fonts/1\""));
+            assertTrue(fonts.contains("\"role\":\"text\""));
+            assertTrue(fonts.contains("\"default_text_font_id\":" + textId));
+            engine.addTextFontFallback(altId);
+            assertTrue(engine.fonts().contains("\"text_font_fallbacks\":[" + altId + "]"));
+            engine.setTextFontFallbacks(altId);
+            assertTrue(engine.fonts().contains("\"text_font_fallbacks\":[" + altId + "]"));
+            assertEquals(ErrorCode.INVALID_ARGUMENT, expectError(
+                    "math font fallback rejected",
+                    () -> engine.setTextFontFallbacks(mathId)).code());
+            assertEquals(ErrorCode.INVALID_ARGUMENT, expectError(
+                    "duplicate fallback rejected",
+                    () -> engine.setTextFontFallbacks(altId, altId)).code());
+            engine.clearTextFontFallbacks();
+            assertTrue(engine.fonts().contains("\"text_font_fallbacks\":[]"));
+            try (MathwrightScene scene = engine.layout("\\text{ab}")) {
+                assertTrue(scene.itemCount() >= 2);
+            }
+        }
+    }
+
+    @Test
+    public void traceHitTestSelectionAndSceneWarnings() throws Exception {
+        try (MathwrightEngine engine = new MathwrightEngine()) {
+            configureFont(engine);
+            String source = "\\frac{a+b}{c}";
+            try (MathwrightScene scene = engine.layout(source, LayoutOptions.DISPLAY)) {
+                SceneMetrics metrics = scene.metrics();
+                String trace = scene.traceJson();
+                assertTrue(trace.contains("\"schema_version\":\"trace/1\""));
+                assertTrue(trace.contains("\"blocks\""));
+                assertTrue(trace.contains("\"items\""));
+                assertTrue(trace.contains("\"text_runs\""));
+                String noItems = scene.traceJson(new TraceFilter(false, true));
+                assertTrue(noItems.contains("\"items\":[]"));
+
+                HitTestResult hit = scene.hitTest(metrics.width() / 2.0, metrics.ascent() / 2.0);
+                assertTrue(hit.hit());
+                assertTrue(hit.blockId() != HitTestResult.MISS_BLOCK_ID);
+                assertNotNull(hit.byteSpan());
+                assertNotNull(hit.offset());
+                assertNotNull(hit.span());
+                HitTestResult miss = scene.hitTest(-100.0, -100.0);
+                assertFalse(miss.hit());
+                assertEquals(HitTestResult.MISS_BLOCK_ID, miss.blockId());
+
+                String rects = scene.selectionRects(0, source.length());
+                assertTrue(rects.startsWith("[") && rects.contains("\"block_id\""));
+                assertEquals("[]", scene.selectionRects(0, 0));
+            }
+            try (MathwrightScene warningScene = engine.layout("\\text{中}", LayoutOptions.DEFAULT)) {
+                assertTrue(warningScene.warningsJson().contains("missing glyph"));
+            }
+        }
+    }
+
+    @Test
+    public void utf16ErrorSpans() throws Exception {
+        try (MathwrightEngine engine = new MathwrightEngine()) {
+            configureFont(engine);
+            String source = "中\n\\frac{a";
+            MathwrightException error = expectError(
+                    "utf16 span",
+                    () -> engine.layout(source, LayoutOptions.DEFAULT));
+            assertEquals(ErrorCode.PARSE, error.code());
+            assertNotNull(error.byteSpan());
+            assertNotNull(error.offset());
+            assertNotNull(error.span());
+            long[] expected = SourceSpans.utf16Span(
+                    source.getBytes(StandardCharsets.UTF_8),
+                    error.byteSpan().start(),
+                    error.byteSpan().end());
+            assertEquals(Long.valueOf(expected[0]), error.offset());
+            assertEquals(Long.valueOf(expected[1]), error.span());
+            assertTrue(error.line() >= 1);
+            assertTrue(error.column() >= 1);
+        }
     }
 
     @Test
@@ -322,11 +548,11 @@ public final class AndroidHostUnitTest {
             svgA = first.renderSvg(
                     formula,
                     LayoutOptions.DEFAULT,
-                    new RenderOptions(32.0, 0x000000FF));
+                    new SvgOptions(32.0, 0x000000FF));
             rgbaA = first.renderRgba(
                     formula,
                     LayoutOptions.DEFAULT,
-                    new RenderOptions(32.0, 0x000000FF)).rgba();
+                    new RgbaOptions(32.0, 0x000000FF)).rgba();
             assertTrue(findRedPixel(rgbaA));
         }
         try (MathwrightEngine second = new MathwrightEngine()) {
@@ -334,11 +560,11 @@ public final class AndroidHostUnitTest {
             String svgB = second.renderSvg(
                     formula,
                     LayoutOptions.DEFAULT,
-                    new RenderOptions(32.0, 0x000000FF));
+                    new SvgOptions(32.0, 0x000000FF));
             byte[] rgbaB = second.renderRgba(
                     formula,
                     LayoutOptions.DEFAULT,
-                    new RenderOptions(32.0, 0x000000FF)).rgba();
+                    new RgbaOptions(32.0, 0x000000FF)).rgba();
             assertEquals(svgA, svgB);
             assertArrayEquals(rgbaA, rgbaB);
         }

@@ -120,6 +120,7 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         let mut ink_left: Option<f64> = None;
         let mut ink_right: Option<f64> = None;
         let mut ink_complete = true;
@@ -145,6 +146,7 @@ impl Layout<'_> {
                     &mut items,
                     &mut text_runs,
                     &mut item_bindings,
+                    &mut placements,
                     cell,
                     cell_x,
                     row_baseline,
@@ -198,6 +200,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         }
     }
 }

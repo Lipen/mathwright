@@ -21,6 +21,7 @@ impl NamedFrontend for BracketFrontend {
 
     fn capabilities(&self) -> NamedFrontendCapabilities {
         NamedFrontendCapabilities {
+            profile: "bracketed TeX test subset",
             versions: &["bracket-tex/1"],
             supported: &["bracketed TeX"],
             unsupported: &["nesting"],

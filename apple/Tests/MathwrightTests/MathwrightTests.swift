@@ -101,8 +101,7 @@ final class MathwrightTests: XCTestCase {
             (.internalError, 9, "internal"),
             (.ir, 10, "ir"),
             (.frontend, 11, "frontend"),
-            (.cancelled, 12, "cancelled"),
-            (.io, 13, "io"),
+            (.io, 12, "io"),
         ]
         for (code, raw, kind) in expected {
             XCTAssertEqual(code.rawValue, raw)
@@ -114,6 +113,7 @@ final class MathwrightTests: XCTestCase {
     }
 
     func testVersionCapabilitiesAndEngineOptions() throws {
+        let font = try loadFont()
         let engine = try MathwrightEngine()
         defer { engine.close() }
         let abi = try engine.abiVersion()
@@ -125,14 +125,30 @@ final class MathwrightTests: XCTestCase {
         let capabilities = try engine.capabilities()
         XCTAssertEqual(capabilities.schemaVersion, "capabilities/1")
         XCTAssertEqual(capabilities.host, "c-abi")
+        XCTAssertEqual(capabilities.engineVersion, version)
+        XCTAssertEqual(capabilities.schemas.fonts, "fonts/1")
+        XCTAssertEqual(capabilities.schemas.drawCommands, "draw-commands/1")
+        XCTAssertEqual(capabilities.schemas.trace, "trace/1")
+        XCTAssertEqual(capabilities.schemas.parsedInput, "parsed-input/1")
+        XCTAssertEqual(capabilities.internalVersions.scene, 1)
         XCTAssertFalse(capabilities.outputs.isEmpty)
+        XCTAssertTrue(capabilities.operations.contains("requestPreamble"))
+        XCTAssertTrue(capabilities.operations.contains("textFontFallbacks"))
+        XCTAssertTrue(capabilities.operations.contains("trace"))
+        XCTAssertTrue(capabilities.features.contains("text-font-fallback"))
+        XCTAssertTrue(capabilities.errorCodes.contains("io"))
+        XCTAssertFalse(capabilities.errorCodes.contains("cancelled"))
+        XCTAssertTrue(capabilities.warningCodes.contains("text_missing_glyph"))
         XCTAssertTrue(capabilities.threadModel.serializedAccess)
         XCTAssertEqual(capabilities.limits.maxInputBytes, 4096)
+        XCTAssertEqual(capabilities.limitsProfiles.map(\.name), ["default", "untrusted", "editor"])
 
-        let configured = try MathwrightEngine(options: EngineOptions(maxCacheEntries: 17))
+        let configured = try MathwrightEngine(options: EngineOptions(autoDefaultFonts: true))
         defer { configured.close() }
-        let limits = try configured.limits()
-        XCTAssertEqual(limits.maxCacheEntries, 17)
+        let autoId = try configured.registerFont(name: "lm-auto", data: font)
+        let report = try configured.fonts()
+        XCTAssertEqual(report.schemaVersion, "fonts/1")
+        XCTAssertEqual(report.defaultMathFontID, autoId)
     }
 
     func testFontLayoutSerializationAndSceneLifecycle() throws {
@@ -140,13 +156,32 @@ final class MathwrightTests: XCTestCase {
         let engine = try MathwrightEngine()
         let fontId = try engine.registerFont(name: "lm-math", data: font)
         try engine.setDefaultMathFont(fontId)
-        let scene = try engine.layout("\\frac{a+b}{c}", options: .displayStyle)
+        let tex = "\\frac{a+b}{c}"
+        let scene = try engine.layout(tex, options: .displayStyle)
         let metrics = try scene.metrics()
         XCTAssertGreaterThan(metrics.width, 1.0)
         XCTAssertGreaterThan(metrics.ascent, 0.5)
         XCTAssertGreaterThan(metrics.descent, 0.2)
         let itemCount = try scene.itemCount()
         XCTAssertGreaterThanOrEqual(itemCount, 3)
+        XCTAssertTrue(try scene.warningsJson().hasPrefix("["))
+        XCTAssertTrue(try scene.warnings().isEmpty)
+
+        let trace = try scene.trace()
+        XCTAssertEqual(trace.schemaVersion, "trace/1")
+        XCTAssertEqual(trace.units, "em")
+        XCTAssertFalse(trace.blocks.isEmpty)
+        XCTAssertEqual(trace.blocks[0].role, "row")
+        let itemsTrace = try scene.trace(filter: TraceFilter(includeItems: true))
+        XCTAssertFalse(itemsTrace.items.isEmpty)
+        let filteredTrace = try scene.trace(filter: TraceFilter(includeItems: false))
+        XCTAssertTrue(filteredTrace.items.isEmpty)
+        let hit = try scene.hitTest(x: metrics.width / 2.0, y: 0.1)
+        XCTAssertTrue(hit.hit)
+        XCTAssertNotNil(hit.block)
+        let rects = try scene.selectionRects(spanStart: 0, spanEnd: tex.utf8.count)
+        XCTAssertFalse(rects.isEmpty)
+
         let json = try scene.serialize(format: .json)
         XCTAssertTrue(String(decoding: json, as: UTF8.self).hasPrefix("{"))
         let postcard = try scene.serialize(format: .postcard)
@@ -155,6 +190,7 @@ final class MathwrightTests: XCTestCase {
         let decoded = try engine.deserializeScene(postcard)
         let decodedMetrics = try decoded.metrics()
         XCTAssertEqual(decodedMetrics.width, metrics.width, accuracy: 1e-9)
+        expectError(.invalidArgument) { _ = try decoded.trace() }
 
         engine.close()
         engine.close()
@@ -181,33 +217,73 @@ final class MathwrightTests: XCTestCase {
         XCTAssertTrue(svg.contains("<svg"))
     }
 
+    func testFontFallbackAndFontsReport() throws {
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        defer { engine.close() }
+        let textId = try engine.registerTextFont(name: "lm-text", data: font)
+        let fallbackId = try engine.registerTextFont(name: "lm-text-alt", data: font)
+        try engine.setDefaultTextFont(textId)
+        try engine.addTextFontFallback(fallbackId)
+        let report = try engine.fonts()
+        XCTAssertEqual(report.schemaVersion, "fonts/1")
+        XCTAssertEqual(report.defaultTextFontID, textId)
+        XCTAssertEqual(report.textFontFallbacks, [fallbackId])
+        XCTAssertTrue(report.fonts.contains { $0.id == textId && $0.role == .text })
+        XCTAssertTrue(
+            report.fonts.contains {
+                $0.id == fallbackId && $0.role == .text && $0.inTextFallbackChain
+            }
+        )
+        XCTAssertTrue(try engine.fontsJson().contains("\"schema_version\":\"fonts/1\""))
+        try engine.setTextFontFallbacks([fallbackId])
+        XCTAssertEqual(try engine.fonts().textFontFallbacks, [fallbackId])
+        try engine.clearTextFontFallbacks()
+        XCTAssertTrue(try engine.fonts().textFontFallbacks.isEmpty)
+    }
+
     func testParseInspectMeasureAndValidate() throws {
         let font = try loadFont()
         let engine = try makeEngine(font: font)
         defer { engine.close() }
         let parsed = try engine.parse("\\frac{a+b}{c}", format: "tex")
+        XCTAssertEqual(parsed.schemaVersion, "parsed-input/1")
         XCTAssertEqual(parsed.format, "tex")
         XCTAssertEqual(parsed.document.schemaVersion, "math-ir/1")
         let auto = try engine.parse(Data("\\frac{a+b}{c}".utf8))
         XCTAssertEqual(auto.format, "tex")
+        let autoMathml = try engine.parse(Data("<math><mi>x</mi></math>".utf8), format: "auto")
+        XCTAssertEqual(autoMathml.format, "mathml")
         let typst = try engine.parse("(a+b)/c", format: "typst-math")
         XCTAssertEqual(typst.format, "typst-math")
         let inspected = try engine.inspect("x^2", format: "tex", display: true)
+        XCTAssertEqual(inspected.schemaVersion, "inspection/1")
         guard case .object = inspected.fontMetrics else {
             XCTFail("font metrics should decode as a JSON object")
             return
         }
+        let filteredJson = try engine.inspectJson(
+            "x^2",
+            options: RequestOptions(),
+            filter: InspectOptions(sections: ["document"], limit: 1)
+        )
+        XCTAssertTrue(filteredJson.contains("\"document\""))
+        XCTAssertFalse(filteredJson.contains("\"font_metrics\""))
+        XCTAssertTrue(filteredJson.contains("\"pagination\""))
         let measured = try engine.measure("x^2", format: "tex", display: true)
+        XCTAssertEqual(measured.schemaVersion, "measurements/1")
         XCTAssertEqual(measured.units, "em")
         XCTAssertGreaterThan(measured.width, 0.0)
+        XCTAssertEqual(measured.baseline, measured.ascent, accuracy: 1e-12)
         let valid = try engine.validate("x+1", format: "tex")
+        XCTAssertEqual(valid.schemaVersion, "validation/1")
         XCTAssertTrue(valid.valid)
         let invalid = try engine.validate("\\frac{", format: "tex")
         XCTAssertFalse(invalid.valid)
         XCTAssertEqual(invalid.diagnostics.count, 1)
     }
 
-    func testPreambleSetReplaceAndClear() throws {
+    func testPreambleSetReplaceAndRequestScope() throws {
         let font = try loadFont()
         let engine = try makeEngine(font: font)
         defer { engine.close() }
@@ -233,6 +309,23 @@ final class MathwrightTests: XCTestCase {
             format: "mathml"
         )
         XCTAssertEqual(mathmlBefore.valid, mathmlAfter.valid)
+
+        let request = RequestOptions(preamble: "\\newcommand{\\T}{t}")
+        XCTAssertTrue(try engine.validate("\\T", options: request).valid)
+        XCTAssertTrue(try engine.layout("\\T", options: request).metrics().width > 0.1)
+        let noLeak = try engine.validate("\\T", format: "tex")
+        XCTAssertFalse(noLeak.valid)
+
+        let original = try engine.limits()
+        var tight = original
+        tight.maxInputBytes = 4
+        let limited = RequestOptions(limits: tight)
+        let report = try engine.validate("x+y+z", options: limited)
+        XCTAssertFalse(report.valid)
+        XCTAssertEqual(report.diagnostics.first?.limitName, "input_bytes")
+        XCTAssertEqual(report.diagnostics.first?.limit, 4)
+        XCTAssertEqual(try engine.limits().maxInputBytes, original.maxInputBytes)
+        expectError(.resourceLimit) { _ = try engine.layout("x+y+z", options: limited) }
     }
 
     func testRenderSvgRgbaAndCanvasCommands() throws {
@@ -247,6 +340,21 @@ final class MathwrightTests: XCTestCase {
         XCTAssertTrue(svg.contains("<svg"))
         XCTAssertTrue(svg.contains("<path"))
         XCTAssertTrue(svg.contains("<rect"))
+        XCTAssertTrue(svg.contains("currentColor"))
+        let resolvedSvg = try engine.renderSvg(
+            "\\frac{a+b}{c}",
+            layout: .displayStyle,
+            options: SvgOptions(
+                pxPerEm: 32.0,
+                rgbaColor: 0x112233FF,
+                colorMode: .resolved,
+                backgroundRgba: 0xFFFFFFFF,
+                precisionDigits: 2
+            )
+        )
+        XCTAssertFalse(resolvedSvg.contains("currentColor"))
+        XCTAssertTrue(resolvedSvg.lowercased().contains("#112233"))
+        XCTAssertTrue(resolvedSvg.contains("fill=\"#ffffff\""))
         let image = try engine.renderRgba(
             "\\frac{a+b}{c}",
             layout: .displayStyle,
@@ -258,6 +366,7 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(image.bytesPerRow, image.width * 4)
         XCTAssertEqual(image.pixelFormat, .straightRGBA8)
         XCTAssertEqual(image.colorSpace, .sRGB)
+        XCTAssertFalse(image.premultiplied)
         let bytes = [UInt8](image.rgba)
         var painted = false
         var index = 3
@@ -269,13 +378,58 @@ final class MathwrightTests: XCTestCase {
             index += 4
         }
         XCTAssertTrue(painted)
+        let sized = try engine.renderRgba(
+            "\\frac{a+b}{c}",
+            layout: .displayStyle,
+            options: RgbaOptions(pxPerEm: 32.0, widthPx: 120, heightPx: 80, premultiplied: true)
+        )
+        XCTAssertEqual(sized.width, 120)
+        XCTAssertEqual(sized.height, 80)
+        XCTAssertEqual(sized.bytesPerRow, 480)
+        XCTAssertTrue(sized.premultiplied)
+        XCTAssertEqual(sized.pixelFormat, .premultipliedRGBA8)
         let commands = try engine.sceneToCommands(
             "\\frac{a+b}{c}",
             layout: .displayStyle,
-            options: RenderOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
+            options: DrawOptions(pxPerEm: 32.0, rgbaColor: 0x000000FF)
         )
+        XCTAssertEqual(commands.schemaVersion, "draw-commands/1")
+        XCTAssertEqual(commands.units, "px")
+        XCTAssertEqual(commands.paint, "resolved")
         XCTAssertGreaterThanOrEqual(commands.items.count, 3)
         XCTAssertGreaterThan(commands.width, 1.0)
+        let theme = try engine.sceneToCommands(
+            "\\frac{a+b}{c}",
+            options: DrawOptions(units: .em, paint: .theme)
+        )
+        XCTAssertEqual(theme.units, "em")
+        XCTAssertEqual(theme.paint, "theme")
+        XCTAssertNil(theme.pxPerEm)
+        XCTAssertTrue(
+            theme.items.contains { ($0.fill ?? "") == "currentColor" || ($0.stroke ?? "") == "currentColor" }
+        )
+    }
+
+    func testRenderMathmlAndWarnings() throws {
+        let font = try loadFont()
+        let engine = try makeEngine(font: font)
+        defer { engine.close() }
+        let plain = try engine.renderMathml("x^2")
+        XCTAssertTrue(plain.markup.contains("<math"))
+        XCTAssertTrue(plain.warnings.isEmpty)
+        let display = try engine.renderMathml(
+            "x^2",
+            options: RequestOptions(format: "tex", display: true)
+        )
+        XCTAssertTrue(display.markup.contains("<math"))
+        let fromMathml = try engine.renderMathml(
+            "<math><mi>y</mi></math>",
+            options: RequestOptions(format: "mathml")
+        )
+        XCTAssertTrue(fromMathml.markup.contains("<math"))
+        expectError(.parse) {
+            _ = try engine.renderMathml("\\frac{", options: RequestOptions(format: "tex"))
+        }
     }
 
     func testLimitsCacheAndErrors() throws {
@@ -283,6 +437,7 @@ final class MathwrightTests: XCTestCase {
         let engine = try makeEngine(font: font)
         let original = try engine.limits()
         XCTAssertEqual(original.maxInputBytes, 4096)
+        XCTAssertEqual(try MathwrightEngine.defaultLimits().maxInputBytes, original.maxInputBytes)
         try engine.clearCache()
         var tight = original
         tight.maxInputBytes = 4
@@ -291,6 +446,15 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(updated.maxInputBytes, 4)
         expectError(.resourceLimit) { _ = try engine.parse("x+y+z", format: "tex") }
         try engine.setLimits(original)
+
+        let untrusted = try MathwrightEngine.limits(for: .untrusted)
+        XCTAssertLessThan(untrusted.maxPixels, original.maxPixels)
+        let editor = try MathwrightEngine.limits(for: .editor)
+        XCTAssertGreaterThan(editor.maxCacheEntries, original.maxCacheEntries)
+        try engine.setLimitsProfile(.editor)
+        XCTAssertEqual(try engine.limits().maxCacheEntries, editor.maxCacheEntries)
+        try engine.resetLimits()
+        XCTAssertEqual(try engine.limits().maxInputBytes, original.maxInputBytes)
 
         var outputTight = original
         outputTight.maxOutputBytes = 8
@@ -317,6 +481,16 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(unsupported.code, .unsupported)
         XCTAssertEqual(unsupported.kind, "unsupported")
         XCTAssertEqual(unsupported.stage, "input")
+        XCTAssertEqual(unsupported.offset, 0)
+        XCTAssertEqual(unsupported.byteSpan?.start, 0)
+        XCTAssertEqual(unsupported.span?.start, 0)
+        XCTAssertEqual(unsupported.command, "unknowncommand")
+
+        let greek = expectFailure { _ = try engine.layout("\\text{α}\\unknowncommand{x}") }
+        XCTAssertEqual(greek.code, .unsupported)
+        XCTAssertEqual(greek.byteSpan?.start, 9)
+        XCTAssertEqual(greek.span?.start, 8)
+        XCTAssertEqual(greek.offset, 8)
 
         let parseError = expectFailure { _ = try engine.layout("\\frac{a") }
         XCTAssertEqual(parseError.code, .parse)
@@ -325,6 +499,9 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(parseError.stage, "input")
         XCTAssertEqual(parseError.format, "tex")
         XCTAssertNotNil(parseError.offset)
+        XCTAssertNotNil(parseError.byteSpan)
+        XCTAssertEqual(parseError.offset, parseError.span?.start)
+        XCTAssertEqual(parseError.byteSpan?.start, parseError.offset)
         XCTAssertTrue(parseError.message.contains("parse error"))
 
         let utf8Error = expectFailure {
@@ -384,6 +561,7 @@ final class MathwrightTests: XCTestCase {
         expectError(.invalidArgument) { _ = try engine.parse(Data(), format: "tex") }
         expectError(.invalidArgument) { _ = try engine.validate("", format: "tex") }
         expectError(.invalidArgument) { _ = try engine.inspect(Data(), format: "tex") }
+        expectError(.invalidArgument) { _ = try engine.inspectJson(Data()) }
         expectError(.invalidArgument) { _ = try engine.measure(Data(), format: "tex") }
         expectError(.invalidArgument) { _ = try engine.registerFont(name: "lm", data: Data()) }
         expectError(.invalidArgument) { _ = try engine.registerFont(name: "", data: font) }
@@ -401,7 +579,7 @@ final class MathwrightTests: XCTestCase {
             _ = try engine.renderRgba("x", options: RgbaOptions(pxPerEm: .nan))
         }
         expectError(.invalidArgument) {
-            _ = try engine.sceneToCommands("x", options: RenderOptions(pxPerEm: 0))
+            _ = try engine.sceneToCommands("x", options: DrawOptions(pxPerEm: 0))
         }
         expectError(.invalidArgument) {
             _ = try RgbaImage(width: 0, height: 1, rgba: Data())
@@ -414,6 +592,10 @@ final class MathwrightTests: XCTestCase {
         expectError(.invalidArgument) { _ = try scene.metrics() }
         expectError(.invalidArgument) { _ = try scene.itemCount() }
         expectError(.invalidArgument) { _ = try scene.serialize() }
+        expectError(.invalidArgument) { _ = try scene.warnings() }
+        expectError(.invalidArgument) { _ = try scene.trace() }
+        expectError(.invalidArgument) { _ = try scene.hitTest(x: 0, y: 0) }
+        expectError(.invalidArgument) { _ = try scene.selectionRects(spanStart: 0, spanEnd: 1) }
         expectError(.invalidArgument) { _ = try scene.renderSvg() }
         expectError(.invalidArgument) { _ = try scene.renderRgba() }
         expectError(.invalidArgument) { _ = try scene.sceneToCommands() }
@@ -421,7 +603,9 @@ final class MathwrightTests: XCTestCase {
         expectError(.invalidArgument) { _ = try engine.capabilities() }
         expectError(.invalidArgument) { try engine.setDefaultMathFont(0) }
         expectError(.invalidArgument) { try engine.setLimits(original) }
+        expectError(.invalidArgument) { try engine.setLimitsProfile(.editor) }
         expectError(.invalidArgument) { _ = try engine.limits() }
+        expectError(.invalidArgument) { _ = try engine.fonts() }
     }
 
     func testCGImageHelper() throws {
@@ -450,6 +634,14 @@ final class MathwrightTests: XCTestCase {
         } else {
             XCTFail("CGImage should have a data provider")
         }
+        let premultiplied = try RgbaImage(
+            width: 1,
+            height: 1,
+            rgba: Data([10, 20, 30, 40]),
+            premultiplied: true
+        )
+        let premultipliedImage = try premultiplied.makeCGImage()
+        XCTAssertEqual(premultipliedImage.alphaInfo, .premultipliedLast)
         #else
         throw XCTSkip("CoreGraphics is unavailable on this platform")
         #endif

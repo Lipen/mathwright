@@ -9,7 +9,8 @@ Agent-first response envelopes, artifacts, hashing and shared operations for Mat
 </picture>
 
 `ResponseEnvelope` implements the stable `agent-response/1` JSON contract with `ok`, diagnostics, artifact metadata and engine identity.
-Artifact metadata records kind, format, byte size and exact SHA-256, so callers can verify outputs deterministically. `render_artifacts` parses and lays out once and renders every requested artifact from that same Scene.
+Artifact metadata records kind, format, byte size and exact SHA-256, so callers can verify outputs deterministically. `render_artifacts` shares one layout pass and renders every requested artifact from that same Scene.
+`AgentRenderOptions` defaults to `tex` and accepts request-scoped preamble and limits overrides. Without an explicit color, SVG uses `currentColor` and Canvas commands use `paint: "theme"` with `draw-commands/1`; an explicit color resolves both.
 The crate builds without any render backend, and the `svg`, `pdf`, `raster` and `render` features enable only the needed backends.
 
 ## Usage

@@ -3,15 +3,17 @@
 use std::collections::BTreeMap;
 
 use mathwright_font::{Diagnostic, FontSet, MathwrightError};
-use mathwright_ir::{IrNode, MathIrDocument, NodeId, NodeKind, SourceSpan};
+use mathwright_ir::{IrNode, MathIrDocument, NodeId, NodeKind, SourceMapEntry, SourceSpan};
 use mathwright_model::{
-    BlockId, BlockRole, Geometry, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds, ModelSceneBinding,
-    ModelSceneGroupBinding, ModelSourceSpan, VirtualModel,
+    BlockId, BlockRole, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
+    ModelSceneBinding, ModelSceneGroupBinding, ModelSourceSpan, VirtualModel,
 };
+use mathwright_scene::Scene;
 
-use super::{LAYOUT_VERSION, layout_scene};
+use super::{BlockPlacement, LAYOUT_VERSION, layout_scene};
 use crate::canonical::lower_ir_to_expr;
 use crate::limits::Limits;
+use crate::trace::{scene_item_ink_bounds, union_ink};
 
 pub(crate) fn block_ids_by_node(root: &IrNode) -> BTreeMap<NodeId, BlockId> {
     let mut map = BTreeMap::new();
@@ -40,14 +42,17 @@ struct PendingBlock {
 }
 
 /// Builds a validated virtual model for a canonical IR document.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn build_virtual_model(
     document: &MathIrDocument,
     fonts: &FontSet,
     limits: &Limits,
     display: bool,
     diagnostics: &[Diagnostic],
+    scene: &Scene,
     scene_bindings: &[ModelSceneBinding],
     scene_group_bindings: &[ModelSceneGroupBinding],
+    placements: &[BlockPlacement],
 ) -> Result<VirtualModel, MathwrightError> {
     let pending = build_pending(&document.expression, fonts, limits, display)?;
     let bounds = ModelBounds {
@@ -59,11 +64,11 @@ pub(crate) fn build_virtual_model(
     let mut blocks = Vec::new();
     let mut source_spans = Vec::new();
     let root = flatten(pending, &mut blocks, &mut source_spans);
+    apply_scene_ink_bounds(&mut blocks, root, scene, fonts, scene_bindings, placements)?;
     let model = VirtualModel {
         schema_version: MODEL_SCHEMA_VERSION.to_string(),
         root,
         bounds,
-        baseline: 0.0,
         blocks,
         source_spans,
         diagnostics: diagnostics.to_vec(),
@@ -75,13 +80,88 @@ pub(crate) fn build_virtual_model(
     Ok(model)
 }
 
+fn apply_scene_ink_bounds(
+    blocks: &mut [ModelBlock],
+    root: BlockId,
+    scene: &Scene,
+    fonts: &FontSet,
+    scene_bindings: &[ModelSceneBinding],
+    placements: &[BlockPlacement],
+) -> Result<(), MathwrightError> {
+    let index_by_id: BTreeMap<BlockId, usize> = blocks
+        .iter()
+        .enumerate()
+        .map(|(index, block)| (block.id, index))
+        .collect();
+    let mut parent: BTreeMap<BlockId, BlockId> = BTreeMap::new();
+    for block in blocks.iter() {
+        for child in &block.children {
+            parent.insert(*child, block.id);
+        }
+    }
+    let mut owners = vec![root; scene.items.len()];
+    for binding in scene_bindings {
+        if binding.item_range.start > binding.item_range.end
+            || binding.item_range.end > scene.items.len()
+        {
+            return Err(MathwrightError::scene(
+                "scene binding range is out of bounds",
+            ));
+        }
+        if !index_by_id.contains_key(&binding.block_id) {
+            return Err(MathwrightError::scene(format!(
+                "scene binding references missing block {}",
+                binding.block_id
+            )));
+        }
+        for slot in &mut owners[binding.item_range.clone()] {
+            *slot = binding.block_id;
+        }
+    }
+    let mut scene_inks: Vec<Option<InkBounds>> = vec![None; blocks.len()];
+    for (item, owner) in scene.items.iter().zip(&owners) {
+        let Some(ink) = scene_item_ink_bounds(item, fonts) else {
+            continue;
+        };
+        let mut current = Some(*owner);
+        while let Some(block_id) = current {
+            if let Some(&index) = index_by_id.get(&block_id) {
+                scene_inks[index] = Some(union_ink(scene_inks[index], ink));
+            }
+            current = parent.get(&block_id).copied();
+        }
+    }
+    let placement_by_id: BTreeMap<BlockId, BlockPlacement> = placements
+        .iter()
+        .map(|placement| (placement.block_id, *placement))
+        .collect();
+    for (index, block) in blocks.iter_mut().enumerate() {
+        let Some(scene_ink) = scene_inks[index] else {
+            block.geometry.ink_bounds = None;
+            continue;
+        };
+        let (origin_x, origin_y) = placement_by_id
+            .get(&block.id)
+            .map(|placement| (placement.x, placement.baseline))
+            .unwrap_or((0.0, 0.0));
+        block.geometry.ink_bounds = Some(InkBounds {
+            left: scene_ink.left - origin_x,
+            right: scene_ink.right - origin_x,
+            bottom: scene_ink.bottom - origin_y,
+            top: scene_ink.top - origin_y,
+        });
+    }
+    Ok(())
+}
+
 fn build_pending(
     node: &IrNode,
     fonts: &FontSet,
     limits: &Limits,
     display: bool,
 ) -> Result<PendingBlock, MathwrightError> {
-    let single = MathIrDocument::new(node.clone());
+    let mut single = MathIrDocument::new(node.clone());
+    collect_subtree_source_map(node, &mut single.source_map);
     let expr = lower_ir_to_expr(&single, limits)?;
     let raw = layout_scene(&expr, fonts, limits, display)?;
     let geometry = Geometry {
@@ -106,6 +186,21 @@ fn build_pending(
     })
 }
 
+fn collect_subtree_source_map(node: &IrNode, entries: &mut Vec<SourceMapEntry>) {
+    if let Some(span) = node.span {
+        entries.push(SourceMapEntry {
+            node_id: node.id,
+            span,
+            input_format: None,
+        });
+    }
+    let mut children = Vec::new();
+    node.visit_children(&mut |child| children.push(child));
+    for child in children {
+        collect_subtree_source_map(child, entries);
+    }
+}
+
 fn flatten(
     pending: PendingBlock,
     blocks: &mut Vec<ModelBlock>,
@@ -118,7 +213,6 @@ fn flatten(
         ir_node: Some(pending.ir_node),
         role: pending.role,
         geometry: pending.geometry,
-        baseline: 0.0,
         children: Vec::new(),
         source_span: span,
     });

@@ -1,11 +1,13 @@
 package org.mathwright;
 
-/** Exception carrying a Mathwright status code, structured fields and native diagnostic message. */
+/** Exception carrying a Mathwright status code, typed diagnostic fields and local UTF-16 spans. */
 public final class MathwrightException extends Exception {
     private final ErrorCode code;
     private final String kind;
     private final String diagnosticCode;
     private final Long offset;
+    private final Long span;
+    private final ByteSpan byteSpan;
     private final String stage;
     private final String format;
     private final String path;
@@ -24,31 +26,19 @@ public final class MathwrightException extends Exception {
 
     /** Creates an exception from an error code and message with host defaults. */
     public MathwrightException(ErrorCode code, String message) {
-        this(code, message, code.kind(), code.kind(), null, "host", null, null, null);
-    }
-
-    /** Creates an exception with all structured Mathwright fields. */
-    public MathwrightException(
-            ErrorCode code,
-            String message,
-            String kind,
-            String diagnosticCode,
-            Long offset,
-            String stage,
-            String format,
-            String path,
-            String detailsJson) {
-        this(code, message, kind, diagnosticCode, offset, stage, format, path, detailsJson,
+        this(code, message, code.kind(), code.kind(), null, null, null, "host", null, null, null,
                 0, 0, null, null, 0L, 0L, Long.MAX_VALUE, -1L, Long.MAX_VALUE, null, null);
     }
 
-    /** Creates an exception with direct diagnostic details. */
+    /** Creates an exception with typed diagnostic fields and local UTF-16 spans. */
     public MathwrightException(
             ErrorCode code,
             String message,
             String kind,
             String diagnosticCode,
             Long offset,
+            Long span,
+            ByteSpan byteSpan,
             String stage,
             String format,
             String path,
@@ -69,6 +59,8 @@ public final class MathwrightException extends Exception {
         this.kind = kind == null ? code.kind() : kind;
         this.diagnosticCode = diagnosticCode == null ? this.kind : diagnosticCode;
         this.offset = offset;
+        this.span = span;
+        this.byteSpan = byteSpan;
         this.stage = stage == null ? "host" : stage;
         this.format = format;
         this.path = path;
@@ -106,9 +98,19 @@ public final class MathwrightException extends Exception {
         return diagnosticCode;
     }
 
-    /** Returns the byte offset when the native layer supplied one. */
+    /** Returns the local UTF-16 code-unit offset when the native layer supplied a span. */
     public Long offset() {
         return offset;
+    }
+
+    /** Returns the local UTF-16 code-unit span length when the native layer supplied a span. */
+    public Long span() {
+        return span;
+    }
+
+    /** Returns the UTF-8 byte span when the native layer supplied one. */
+    public ByteSpan byteSpan() {
+        return byteSpan;
     }
 
     /** Returns the processing stage. */

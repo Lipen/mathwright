@@ -1,6 +1,10 @@
 import Foundation
 
 /// Error carrying a shared Mathwright numeric code and native diagnostic message.
+///
+/// Source locations are available in two coordinate systems. ``span`` and ``offset`` use local
+/// units: UTF-16 code units when the input came from a Swift `String`, or UTF-8 bytes when the
+/// input came from `Data`. ``byteSpan`` always mirrors the UTF-8 byte span reported by the C ABI.
 public struct MathwrightError: Error, Equatable, Sendable, LocalizedError, CustomStringConvertible {
     /// Stable Mathwright error code.
     public let code: ErrorCode
@@ -12,8 +16,12 @@ public struct MathwrightError: Error, Equatable, Sendable, LocalizedError, Custo
     public let stage: String
     /// Input format when it is known.
     public let format: String?
-    /// Byte offset into the input when the native layer supplied one.
+    /// Local start offset derived from ``span``.
     public let offset: Int?
+    /// Local source span: UTF-16 code units for String input, bytes for Data input.
+    public let span: SourceSpan?
+    /// Wire source span in UTF-8 bytes as reported by the C ABI.
+    public let byteSpan: SourceSpan?
     /// Structured path when it is known.
     public let path: String?
     /// Serialized JSON details when they are known.
@@ -64,7 +72,9 @@ public struct MathwrightError: Error, Equatable, Sendable, LocalizedError, Custo
         glyphCodePoint: Int64? = nil,
         glyphId: UInt64? = nil,
         glyphName: String? = nil,
-        context: String? = nil
+        context: String? = nil,
+        span: SourceSpan? = nil,
+        byteSpan: SourceSpan? = nil
     ) {
         let resolvedMessage = message.flatMap { $0.isEmpty ? nil : $0 } ?? code.kind
         self.code = code
@@ -72,7 +82,9 @@ public struct MathwrightError: Error, Equatable, Sendable, LocalizedError, Custo
         self.diagnosticCode = diagnosticCode ?? self.kind
         self.stage = stage ?? "host"
         self.format = format
-        self.offset = offset
+        self.span = span
+        self.byteSpan = byteSpan
+        self.offset = offset ?? span?.start ?? byteSpan?.start
         self.path = path
         self.detailsJson = detailsJson
         self.line = line

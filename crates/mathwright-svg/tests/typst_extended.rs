@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use mathwright_core::{Engine, InputFormat, LayoutOptions};
 use mathwright_font::FontData;
-use mathwright_render::{RenderOptions, render_scene};
+use mathwright_render::{ColorMode, RenderOptions, render_scene};
 use mathwright_scene::Color;
 use mathwright_svg::{SvgBackend, SvgOptions};
 
@@ -44,6 +44,7 @@ fn typst_extended_formula_matches_svg_golden() {
         px_per_em: 24.0,
         default_color: Color::BLACK,
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     let svg = render_scene(
         &output.scene,

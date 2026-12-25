@@ -8,6 +8,9 @@ use mathwright::{
     Color, Engine, FontData, LayoutOptions, PdfOptions, RasterBackend, RasterOptions,
     RenderOptions, SvgBackend, SvgOptions, render_pdf, render_scene, scene_to_commands,
 };
+use mathwright_render::{
+    ColorMode, DrawOptions, DrawPaint, DrawUnits, scene_to_commands_with_options,
+};
 
 fn engine_with_lm() -> Engine {
     let path: PathBuf = [
@@ -42,6 +45,7 @@ fn one_scene_drives_svg_pdf_rgba_and_canvas_with_consistent_geometry() {
         px_per_em,
         default_color: Color::BLACK,
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     let svg = render_scene(
         scene,
@@ -53,6 +57,7 @@ fn one_scene_drives_svg_pdf_rgba_and_canvas_with_consistent_geometry() {
     assert!(svg.starts_with("<svg"));
     assert!(svg.contains("width="));
     assert!(svg.contains("<path"));
+    assert!(svg.contains("currentColor"));
 
     let pdf = render_pdf(
         scene,
@@ -92,6 +97,10 @@ fn one_scene_drives_svg_pdf_rgba_and_canvas_with_consistent_geometry() {
     );
 
     let commands = scene_to_commands(scene, fonts, &render_options).unwrap();
+    assert_eq!(commands.schema_version, "draw-commands/1");
+    assert_eq!(commands.units, DrawUnits::Px);
+    assert_eq!(commands.paint, DrawPaint::Resolved);
+    assert_eq!(commands.px_per_em, Some(px_per_em));
     assert!((commands.width - image.width as f64).abs() <= 2.0);
     assert!((commands.height - image.height as f64).abs() <= 2.0);
     assert!(!commands.items.is_empty());
@@ -105,5 +114,27 @@ fn one_scene_drives_svg_pdf_rgba_and_canvas_with_consistent_geometry() {
                 .stroke
                 .as_deref()
                 .is_some_and(|stroke| stroke.starts_with('#'))
+    }));
+
+    let theme = scene_to_commands_with_options(
+        scene,
+        fonts,
+        &DrawOptions {
+            px_per_em,
+            default_color: Color::BLACK,
+            units: DrawUnits::Em,
+            paint: DrawPaint::Theme,
+            ..DrawOptions::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(theme.schema_version, "draw-commands/1");
+    assert_eq!(theme.units, DrawUnits::Em);
+    assert_eq!(theme.paint, DrawPaint::Theme);
+    assert!(theme.px_per_em.is_none());
+    assert!(!theme.items.is_empty());
+    assert!(theme.items.iter().all(|item| {
+        item.fill.as_deref() == Some("currentColor")
+            || item.stroke.as_deref() == Some("currentColor")
     }));
 }

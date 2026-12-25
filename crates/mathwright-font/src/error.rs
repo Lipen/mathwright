@@ -6,8 +6,25 @@
 use std::fmt;
 
 pub use mathwright_ir::{Diagnostic, ErrorInfo, ErrorKind};
-use mathwright_ir::{DiagnosticStage, SourceSpan};
+use mathwright_ir::{DiagnosticStage, SourceIndex, SourceSpan};
 use mathwright_scene::{FontId, SceneError};
+
+fn source_location(source: &str, offset: usize) -> (u32, u32) {
+    let clamped = offset.min(source.len());
+    let mut safe = clamped;
+    while safe > 0 && !source.is_char_boundary(safe) {
+        safe -= 1;
+    }
+    SourceIndex::new(source)
+        .location(safe)
+        .map(|location| {
+            (
+                u32::try_from(location.line).unwrap_or(u32::MAX),
+                u32::try_from(location.column).unwrap_or(u32::MAX),
+            )
+        })
+        .unwrap_or((1, 1))
+}
 
 /// Reference to a glyph that could not be resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,6 +108,11 @@ impl LimitKind {
 /// Unified error type for Mathwright.
 #[derive(Clone, Debug, PartialEq)]
 pub enum MathwrightError {
+    /// Invalid host or API argument.
+    InvalidArgument {
+        /// Description of the invalid argument.
+        message: String,
+    },
     /// TeX syntax error at a byte offset.
     Parse {
         /// Human-readable message with a stable prefix.
@@ -108,6 +130,10 @@ pub enum MathwrightError {
         command: String,
         /// Byte offset of the backslash.
         offset: usize,
+        /// One-based source line when available.
+        line: Option<u32>,
+        /// One-based source column in Unicode scalar values when available.
+        column: Option<u32>,
     },
     /// A math-mode glyph is missing from the registered font.
     MissingGlyph {
@@ -137,7 +163,7 @@ pub enum MathwrightError {
         /// Stable machine-readable error code.
         code: String,
         /// Human-readable message.
-        message: String,
+        message: Box<str>,
         /// Source span in bytes, when available.
         span: Option<SourceSpan>,
         /// JSON Pointer or element path, when available.
@@ -146,6 +172,10 @@ pub enum MathwrightError {
         format: Option<Box<str>>,
         /// Structured frontend details such as tokens, constructs or node paths.
         details: Option<Box<serde_json::Value>>,
+        /// One-based source line, or zero when unavailable.
+        line: u32,
+        /// One-based source column in Unicode scalar values, or zero when unavailable.
+        column: u32,
     },
     /// Math IR validation or conversion error.
     Ir {
@@ -170,6 +200,13 @@ pub enum MathwrightError {
 }
 
 impl MathwrightError {
+    /// Creates an [`MathwrightError::InvalidArgument`] error.
+    pub fn invalid_argument(message: impl Into<String>) -> Self {
+        MathwrightError::InvalidArgument {
+            message: message.into(),
+        }
+    }
+
     /// Creates a [`MathwrightError::Font`] error.
     pub fn font(message: impl Into<String>) -> Self {
         MathwrightError::Font {
@@ -208,19 +245,7 @@ impl MathwrightError {
     /// Creates a [`MathwrightError::Parse`] error, computing line and column from the input.
     pub fn parse(message: impl Into<String>, offset: usize, source: &str) -> Self {
         let clamped = offset.min(source.len());
-        let mut line = 1u32;
-        let mut col = 1u32;
-        for (index, ch) in source.char_indices() {
-            if index >= clamped {
-                break;
-            }
-            if ch == '\n' {
-                line += 1;
-                col = 1;
-            } else {
-                col += 1;
-            }
-        }
+        let (line, col) = source_location(source, clamped);
         MathwrightError::Parse {
             message: message.into(),
             offset: clamped,
@@ -229,9 +254,22 @@ impl MathwrightError {
         }
     }
 
+    /// Creates an unsupported-command error with source location fields.
+    pub fn unsupported(command: impl Into<String>, offset: usize, source: &str) -> Self {
+        let clamped = offset.min(source.len());
+        let (line, column) = source_location(source, clamped);
+        MathwrightError::Unsupported {
+            command: command.into(),
+            offset: clamped,
+            line: Some(line),
+            column: Some(column),
+        }
+    }
+
     /// Returns the coarse shared error category.
     pub fn kind(&self) -> ErrorKind {
         match self {
+            MathwrightError::InvalidArgument { .. } => ErrorKind::InvalidArgument,
             MathwrightError::Parse { .. } => ErrorKind::Parse,
             MathwrightError::Unsupported { .. } => ErrorKind::Unsupported,
             MathwrightError::MissingGlyph { .. } => ErrorKind::MissingGlyph,
@@ -248,7 +286,7 @@ impl MathwrightError {
     /// Returns the stable machine-readable error code.
     pub fn code(&self) -> &str {
         match self {
-            MathwrightError::Frontend { code, .. } => code,
+            MathwrightError::Frontend { code, .. } => code.as_str(),
             _ => self.kind().as_str(),
         }
     }
@@ -261,6 +299,7 @@ impl MathwrightError {
     /// Returns the processing stage that produced this error.
     pub fn stage(&self) -> DiagnosticStage {
         match self {
+            MathwrightError::InvalidArgument { .. } => DiagnosticStage::Host,
             MathwrightError::Parse { .. }
             | MathwrightError::Unsupported { .. }
             | MathwrightError::Frontend { .. } => DiagnosticStage::Input,
@@ -293,12 +332,14 @@ impl MathwrightError {
     /// Returns the source span when the error has a precise input position.
     pub fn span(&self) -> Option<SourceSpan> {
         match self {
-            MathwrightError::Parse { offset, .. } | MathwrightError::Unsupported { offset, .. } => {
-                Some(SourceSpan {
-                    start: *offset,
-                    end: *offset,
-                })
-            }
+            MathwrightError::Parse { offset, .. } => Some(SourceSpan {
+                start: *offset,
+                end: *offset,
+            }),
+            MathwrightError::Unsupported { offset, .. } => Some(SourceSpan {
+                start: *offset,
+                end: *offset,
+            }),
             MathwrightError::Frontend { span, .. } => *span,
             _ => None,
         }
@@ -315,38 +356,9 @@ impl MathwrightError {
             .format_identifier()
             .or_else(|| input_format.map(str::to_string));
         let details = match self {
-            MathwrightError::Unsupported { command, .. } => {
-                Some(serde_json::json!({ "command": command }))
-            }
-            MathwrightError::ResourceLimit {
-                kind,
-                limit,
-                actual,
-            } => Some(serde_json::json!({
-                "limit_name": kind.as_str(),
-                "limit": limit,
-                "actual": actual,
+            MathwrightError::MissingGlyph { .. } => Some(serde_json::json!({
+                "required_capability": "math_glyph",
             })),
-            MathwrightError::MissingGlyph {
-                font,
-                what,
-                context,
-            } => {
-                let glyph = match what {
-                    GlyphRef::Char(ch) => serde_json::json!({
-                        "char": ch.to_string(),
-                        "code_point": *ch as u32,
-                    }),
-                    GlyphRef::Glyph(id) => serde_json::json!({ "glyph_id": id }),
-                    GlyphRef::Name(name) => serde_json::json!({ "name": name }),
-                };
-                Some(serde_json::json!({
-                    "font": font,
-                    "glyph": glyph,
-                    "context": context,
-                    "required_capability": "math_glyph",
-                }))
-            }
             MathwrightError::Frontend { details, .. } => details.as_deref().cloned(),
             _ => None,
         };
@@ -356,20 +368,50 @@ impl MathwrightError {
         };
         let (line, column) = match self {
             MathwrightError::Parse { line, col, .. } => (Some(*line), Some(*col)),
+            MathwrightError::Unsupported { line, column, .. } => (*line, *column),
+            MathwrightError::Frontend { line, column, .. } => (
+                (*line > 0).then_some(*line),
+                (*column > 0).then_some(*column),
+            ),
             _ => (None, None),
         };
-        ErrorInfo {
-            kind: self.kind(),
-            code: self.code().to_string(),
-            stage: self.stage(),
-            message: self.message(),
-            span: self.span(),
-            line,
-            column,
-            format,
-            path,
-            details,
+        let mut info = ErrorInfo::new(self.kind(), self.stage(), self.message());
+        info.code = self.code().to_string();
+        info.span = self.span();
+        info.line = line;
+        info.column = column;
+        info.format = format;
+        info.path = path;
+        info.details = details;
+        match self {
+            MathwrightError::Unsupported { command, .. } => {
+                info.command = Some(command.clone());
+            }
+            MathwrightError::ResourceLimit {
+                kind,
+                limit,
+                actual,
+            } => {
+                info.limit_name = Some(kind.as_str().to_string());
+                info.limit = Some(*limit);
+                info.actual = Some(*actual);
+            }
+            MathwrightError::MissingGlyph {
+                font,
+                what,
+                context,
+            } => {
+                info.glyph_font = Some(*font);
+                info.context = Some(context.clone());
+                match what {
+                    GlyphRef::Char(ch) => info.glyph_code_point = Some(*ch as u32),
+                    GlyphRef::Glyph(id) => info.glyph_id = Some(*id),
+                    GlyphRef::Name(name) => info.glyph_name = Some(name.clone()),
+                }
+            }
+            _ => {}
         }
+        info
     }
 
     /// Converts this error into the common structured diagnostic contract.
@@ -388,6 +430,7 @@ impl MathwrightError {
     /// Returns the stable English message with its prefix.
     pub fn message(&self) -> String {
         match self {
+            MathwrightError::InvalidArgument { message } => message.clone(),
             MathwrightError::Parse {
                 message, line, col, ..
             } => format!("parse error at {line}:{col}: {message}"),
@@ -406,7 +449,7 @@ impl MathwrightError {
                 "resource limit exceeded: {} (limit {limit}, actual {actual})",
                 kind.as_str()
             ),
-            MathwrightError::Frontend { message, .. } => message.clone(),
+            MathwrightError::Frontend { message, .. } => message.to_string(),
             MathwrightError::Ir { message } => format!("ir error: {message}"),
             MathwrightError::Scene { message } => format!("scene error: {message}"),
             MathwrightError::Render { message } => format!("render error: {message}"),

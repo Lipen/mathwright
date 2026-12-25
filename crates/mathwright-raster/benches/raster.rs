@@ -8,7 +8,7 @@ use criterion::{Criterion, criterion_group, criterion_main};
 use mathwright_core::{Engine, LayoutOptions};
 use mathwright_font::FontData;
 use mathwright_raster::{RasterBackend, RasterOptions};
-use mathwright_render::{RenderOptions, render_scene};
+use mathwright_render::{ColorMode, RenderOptions, render_scene};
 use mathwright_scene::Color;
 
 fn prepared() -> (Engine, mathwright_scene::Scene, RenderOptions) {
@@ -35,6 +35,7 @@ fn prepared() -> (Engine, mathwright_scene::Scene, RenderOptions) {
         px_per_em: 40.0,
         default_color: Color::BLACK,
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     (engine, output.scene, opts)
 }

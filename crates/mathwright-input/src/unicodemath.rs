@@ -13,7 +13,7 @@ use crate::extension::{ExtensionRegistry, builtin_registry};
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported UnicodeMath subset.
-pub const UNICODEMATH_INPUT_VERSION: &str = "unicodemath-subset/2";
+pub use mathwright_contract::UNICODEMATH_INPUT_VERSION;
 
 const SUPPORTED: &[&str] = &[
     "identifiers, Greek letters, numbers and operators",
@@ -104,6 +104,7 @@ impl Frontend for UnicodeMathFrontend {
     fn capabilities(&self) -> FrontendCapabilities {
         FrontendCapabilities {
             format: InputFormat::UnicodeMath,
+            profile: "UnicodeMath and ASCII-compatible notation subset",
             versions: &[UNICODEMATH_INPUT_VERSION],
             supported: SUPPORTED,
             unsupported: UNSUPPORTED,
@@ -250,18 +251,15 @@ impl<'a> Parser<'a> {
             let end = self.at;
             let numerator = self.wrap_row(numerator, start, end);
             let denominator = self.wrap_row(denominator, start, end);
-            return Ok(self.node(
+            let mut node = self.node(
                 NodeKind::Fraction {
                     numerator: Box::new(numerator),
                     denominator: Box::new(denominator),
-                    bar: true,
-                    thickness: None,
-                    left: None,
-                    right: None,
-                    forced_display: None,
                 },
                 SourceSpan { start, end },
-            ));
+            );
+            node.presentation.bar = Some(true);
+            return Ok(node);
         }
         Ok(numerator)
     }
@@ -584,9 +582,9 @@ impl<'a> Parser<'a> {
         let body = self.row(children, start, end);
         Ok(self.node(
             NodeKind::Fenced {
-                left: DelimiterSpec::auto(Some(open)),
+                left: DelimiterSpec::new(Some(open)),
                 body: Box::new(body),
-                right: DelimiterSpec::auto(Some(close)),
+                right: DelimiterSpec::new(Some(close)),
                 middle: Vec::new(),
             },
             SourceSpan { start, end },
@@ -720,9 +718,6 @@ impl<'a> Parser<'a> {
                 columns: Vec::new(),
                 rows,
                 augment: None,
-                row_gap: None,
-                column_gap: None,
-                reverse: false,
             },
             SourceSpan { start, end },
         ))

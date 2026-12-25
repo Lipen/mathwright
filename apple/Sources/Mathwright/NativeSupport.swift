@@ -7,10 +7,48 @@ enum NativeSupport {
         Int32(truncatingIfNeeded: status.rawValue) == 0
     }
 
+    /// Converts a UTF-8 byte offset in a Swift String to a UTF-16 code unit offset.
+    static func utf16Offset(forUTF8ByteOffset byteOffset: Int, in source: String) -> Int {
+        let bytes = Array(source.utf8)
+        let clamped = max(0, min(byteOffset, bytes.count))
+        var offset = 0
+        var index = 0
+        while index < clamped {
+            let lead = bytes[index]
+            let width: Int
+            if lead < 0x80 {
+                width = 1
+            } else if (lead & 0xE0) == 0xC0 {
+                width = 2
+            } else if (lead & 0xF0) == 0xE0 {
+                width = 3
+            } else if (lead & 0xF8) == 0xF0 {
+                width = 4
+            } else {
+                width = 1
+            }
+            if index + width > clamped {
+                break
+            }
+            offset += width == 4 ? 2 : 1
+            index += width
+        }
+        return offset
+    }
+
+    static func localSpan(byteSpan: SourceSpan?, source: String?) -> SourceSpan? {
+        guard let byteSpan else { return nil }
+        guard let source else { return byteSpan }
+        let start = utf16Offset(forUTF8ByteOffset: byteSpan.start, in: source)
+        let end = utf16Offset(forUTF8ByteOffset: byteSpan.end, in: source)
+        return SourceSpan(start: start, end: max(start, end))
+    }
+
     static func makeError(
         status: mw_status,
         format: String? = nil,
-        input: Data? = nil
+        input: Data? = nil,
+        source: String? = nil
     ) -> MathwrightError {
         _ = input
         let fallbackCode = ErrorCode(status: status)
@@ -21,41 +59,50 @@ enum NativeSupport {
                 format: format
             )
         }
+        let fields = info.pointee
         func copy(_ pointer: UnsafePointer<CChar>?) -> String? {
             guard let pointer else { return nil }
             return String(cString: pointer)
         }
-        let code = ErrorCode(status: info.pointee.status)
-        let message = copy(info.pointee.message) ?? "Mathwright operation failed"
-        let offset: Int? = info.pointee.span_start >= 0 ? Int(info.pointee.span_start) : nil
-        let line: Int? = info.pointee.line > 0 ? Int(info.pointee.line) : nil
-        let column: Int? = info.pointee.column > 0 ? Int(info.pointee.column) : nil
-        let limit: UInt64? = info.pointee.limit_name != nil ? info.pointee.limit : nil
-        let actual: UInt64? = info.pointee.limit_name != nil ? info.pointee.actual : nil
-        let glyphFont: UInt64? = info.pointee.glyph_font == UInt64.max ? nil : info.pointee.glyph_font
-        let glyphCodePoint: Int64? = info.pointee.glyph_code_point < 0 ? nil : info.pointee.glyph_code_point
-        let glyphId: UInt64? = info.pointee.glyph_id == UInt64.max ? nil : info.pointee.glyph_id
+        let code = ErrorCode(status: fields.status)
+        let message = copy(fields.message) ?? "Mathwright operation failed"
+        let byteSpan: SourceSpan? = fields.span_start >= 0
+            ? SourceSpan(
+                start: Int(fields.span_start),
+                end: fields.span_end >= 0 ? Int(fields.span_end) : Int(fields.span_start)
+            )
+            : nil
+        let span = localSpan(byteSpan: byteSpan, source: source)
+        let line: Int? = fields.line > 0 ? Int(fields.line) : nil
+        let column: Int? = fields.column > 0 ? Int(fields.column) : nil
+        let limit: UInt64? = fields.limit_name != nil ? fields.limit : nil
+        let actual: UInt64? = fields.limit_name != nil ? fields.actual : nil
+        let glyphFont: UInt64? = fields.glyph_font == UInt64.max ? nil : fields.glyph_font
+        let glyphCodePoint: Int64? = fields.glyph_code_point < 0 ? nil : fields.glyph_code_point
+        let glyphId: UInt64? = fields.glyph_id == UInt64.max ? nil : fields.glyph_id
         return MathwrightError(
             code: code,
             message: message,
-            offset: offset,
-            stage: copy(info.pointee.stage),
-            format: copy(info.pointee.format) ?? format,
-            kind: copy(info.pointee.kind),
-            diagnosticCode: copy(info.pointee.code),
-            path: copy(info.pointee.path),
-            detailsJson: copy(info.pointee.details_json),
+            offset: span?.start ?? byteSpan?.start,
+            stage: copy(fields.stage),
+            format: copy(fields.format) ?? format,
+            kind: copy(fields.kind),
+            diagnosticCode: copy(fields.code),
+            path: copy(fields.path),
+            detailsJson: copy(fields.details_json),
             line: line,
             column: column,
-            command: copy(info.pointee.command),
-            limitName: copy(info.pointee.limit_name),
+            command: copy(fields.command),
+            limitName: copy(fields.limit_name),
             limit: limit,
             actual: actual,
             glyphFont: glyphFont,
             glyphCodePoint: glyphCodePoint,
             glyphId: glyphId,
-            glyphName: copy(info.pointee.glyph_name),
-            context: copy(info.pointee.context)
+            glyphName: copy(fields.glyph_name),
+            context: copy(fields.context),
+            span: span,
+            byteSpan: byteSpan
         )
     }
 
@@ -63,6 +110,14 @@ enum NativeSupport {
         let data = Data(bytes: pointer, count: length)
         mw_buf_free(pointer, length)
         return data
+    }
+
+    static func takeBufferString(_ buffer: inout mw_buffer_t) -> String {
+        guard let pointer = buffer.data else { return "" }
+        let bytes = copyAndFreeBytes(pointer, length: buffer.len)
+        buffer.data = nil
+        buffer.len = 0
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     static func validateCString(_ string: String, label: String = "string") throws {
@@ -81,18 +136,6 @@ enum NativeSupport {
     ) throws -> T {
         try validateCString(string, label: label)
         return try string.withCString { try body($0) }
-    }
-
-    static func withOptionalCString<T>(
-        _ string: String?,
-        label: String = "string",
-        _ body: (UnsafePointer<CChar>?) throws -> T
-    ) throws -> T {
-        if let string {
-            try validateCString(string, label: label)
-            return try string.withCString { try body($0) }
-        }
-        return try body(nil)
     }
 
     static func withInputBytes<T>(
@@ -116,6 +159,7 @@ enum NativeSupport {
     static func jsonString(
         format: String? = nil,
         input: Data? = nil,
+        source: String? = nil,
         _ call: (
             UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>,
             UnsafeMutablePointer<Int>
@@ -124,8 +168,8 @@ enum NativeSupport {
         var pointer: UnsafeMutablePointer<UInt8>?
         var length = 0
         let status = call(&pointer, &length)
-        if !NativeSupport.isOK(status) {
-            throw makeError(status: status, format: format, input: input)
+        if !isOK(status) {
+            throw makeError(status: status, format: format, input: input, source: source)
         }
         guard let pointer else {
             throw MathwrightError(
@@ -142,21 +186,23 @@ enum NativeSupport {
         _ type: T.Type,
         format: String? = nil,
         input: Data? = nil,
+        source: String? = nil,
         _ call: (
             UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>,
             UnsafeMutablePointer<Int>
         ) -> mw_status
     ) throws -> T {
-        let text = try jsonString(format: format, input: input, call)
-        guard let data = text.data(using: .utf8) else {
-            throw MathwrightError(
-                code: .internalError,
-                message: "native JSON response is not valid UTF-8",
-                format: format
-            )
-        }
+        let text = try jsonString(format: format, input: input, source: source, call)
+        return try decodeJSON(type, text: text, format: format)
+    }
+
+    static func decodeJSON<T: Decodable>(
+        _ type: T.Type,
+        text: String,
+        format: String? = nil
+    ) throws -> T {
         do {
-            return try JSONDecoder().decode(type, from: data)
+            return try JSONDecoder().decode(type, from: Data(text.utf8))
         } catch {
             throw MathwrightError(
                 code: .internalError,
@@ -166,10 +212,93 @@ enum NativeSupport {
         }
     }
 
-    static func layoutOptions(_ options: LayoutOptions) -> mw_layout_options_t {
-        var raw = mw_layout_options_t()
-        raw.struct_size = MemoryLayout<mw_layout_options_t>.size
-        raw.flags = options.display ? UInt32(MW_LAYOUT_DISPLAY) : 0
+    static func decodeWarnings(_ json: String, format: String? = nil) throws -> [Diagnostic] {
+        if json.isEmpty {
+            return []
+        }
+        return try decodeJSON([Diagnostic].self, text: json, format: format)
+    }
+
+    static func withRequestOptions<T>(
+        _ options: RequestOptions,
+        _ body: (UnsafePointer<mw_request_options_t>) throws -> T
+    ) throws -> T {
+        try validateCString(options.format, label: "request format")
+        var raw = mw_request_options_t()
+        mw_request_options_init(&raw)
+        raw.flags = options.display ? UInt32(MW_REQUEST_DISPLAY) : 0
+        if let limits = options.limits {
+            raw.flags = raw.flags | UInt32(MW_REQUEST_LIMITS)
+            limits.write(to: &raw.limits)
+        }
+        return try options.format.withCString { formatPointer in
+            raw.format = formatPointer
+            if let preamble = options.preamble {
+                return try preamble.withCString { preamblePointer in
+                    raw.preamble = preamblePointer
+                    raw.preamble_len = preamble.utf8.count
+                    return try body(&raw)
+                }
+            }
+            return try body(&raw)
+        }
+    }
+
+    static func withInspectionFilter<T>(
+        _ options: InspectOptions?,
+        _ body: (UnsafePointer<mw_inspection_filter_t>?) throws -> T
+    ) throws -> T {
+        guard let options else {
+            return try body(nil)
+        }
+        var raw = mw_inspection_filter_t()
+        mw_inspection_filter_init(&raw)
+        if let depth = options.depth {
+            raw.flags = raw.flags | UInt32(MW_INSPECT_DEPTH)
+            raw.depth = depth
+        }
+        if let limit = options.limit {
+            raw.flags = raw.flags | UInt32(MW_INSPECT_LIMIT)
+            raw.limit = limit
+        }
+        raw.offset = options.offset
+        var copies: [UnsafeMutablePointer<CChar>] = []
+        defer {
+            for copy in copies {
+                free(UnsafeMutableRawPointer(copy))
+            }
+        }
+        var pointers: [UnsafePointer<CChar>?] = []
+        pointers.reserveCapacity(options.sections.count)
+        for section in options.sections {
+            try validateCString(section, label: "inspection section")
+            guard let copy = section.withCString({ strdup($0) }) else {
+                throw MathwrightError(
+                    code: .invalidArgument,
+                    message: "failed to allocate inspection section"
+                )
+            }
+            copies.append(copy)
+            pointers.append(UnsafePointer<CChar>(copy))
+        }
+        if pointers.isEmpty {
+            return try body(&raw)
+        }
+        return try pointers.withUnsafeBufferPointer { buffer in
+            raw.sections = buffer.baseAddress
+            raw.section_count = buffer.count
+            return try body(&raw)
+        }
+    }
+
+    static func engineOptions(_ options: EngineOptions) -> mw_engine_options_t {
+        var raw = mw_engine_options_t()
+        mw_engine_options_init(&raw)
+        if options.autoDefaultFonts {
+            raw.flags = raw.flags | UInt32(MW_ENGINE_AUTO_DEFAULT_FONTS)
+        } else {
+            raw.flags = raw.flags & ~UInt32(MW_ENGINE_AUTO_DEFAULT_FONTS)
+        }
         return raw
     }
 
@@ -195,16 +324,86 @@ enum NativeSupport {
     static func renderOptions(_ options: RenderOptions) throws -> mw_render_options_t {
         try validateRenderOptions(options)
         var raw = mw_render_options_t()
-        raw.struct_size = MemoryLayout<mw_render_options_t>.size
+        mw_render_options_init(&raw)
         raw.px_per_em = options.pxPerEm
         raw.rgba_color = options.rgbaColor
+        let managed = UInt32(MW_RENDER_INCLUDE_TITLE | MW_RENDER_ROLE_IMG_ARIA | MW_RENDER_BACKGROUND | MW_RENDER_PREMULTIPLIED | MW_RENDER_VIEWPORT)
+        raw.flags = raw.flags & ~managed
+        if options.includeTitle {
+            raw.flags = raw.flags | UInt32(MW_RENDER_INCLUDE_TITLE)
+        }
+        if options.roleImgAria {
+            raw.flags = raw.flags | UInt32(MW_RENDER_ROLE_IMG_ARIA)
+        }
+        if options.premultiplied {
+            raw.flags = raw.flags | UInt32(MW_RENDER_PREMULTIPLIED)
+        }
+        raw.color_mode = options.colorMode.rawValue
+        if let background = options.backgroundRgba {
+            raw.flags = raw.flags | UInt32(MW_RENDER_BACKGROUND)
+            raw.background_rgba = background
+        }
+        raw.precision_digits = options.precisionDigits
+        raw.width_px = options.widthPx ?? 0
+        raw.height_px = options.heightPx ?? 0
         if let viewport = options.viewport {
-            raw.flags = UInt32(MW_RENDER_VIEWPORT)
+            raw.flags = raw.flags | UInt32(MW_RENDER_VIEWPORT)
             raw.viewport_x = viewport.x
             raw.viewport_y = viewport.y
             raw.viewport_width = viewport.width
             raw.viewport_height = viewport.height
         }
+        return raw
+    }
+
+    static func validateDrawOptions(_ options: DrawOptions) throws {
+        guard options.pxPerEm.isFinite, options.pxPerEm > 0 else {
+            throw MathwrightError(
+                code: .invalidArgument,
+                message: "pxPerEm must be finite and positive, got \(options.pxPerEm)"
+            )
+        }
+        if let viewport = options.viewport {
+            guard viewport.x.isFinite, viewport.y.isFinite,
+                  viewport.width.isFinite, viewport.height.isFinite,
+                  viewport.width > 0, viewport.height > 0 else {
+                throw MathwrightError(
+                    code: .invalidArgument,
+                    message: "viewport must be finite with positive size"
+                )
+            }
+        }
+    }
+
+    static func drawOptions(_ options: DrawOptions) throws -> mw_draw_options_t {
+        try validateDrawOptions(options)
+        var raw = mw_draw_options_t()
+        mw_draw_options_init(&raw)
+        raw.px_per_em = options.pxPerEm
+        raw.units = options.units.rawValue
+        raw.paint_mode = options.paint.rawValue
+        raw.rgba_color = options.rgbaColor
+        let managed = UInt32(MW_DRAW_VIEWPORT | MW_DRAW_CULL)
+        raw.flags = raw.flags & ~managed
+        if options.cull {
+            raw.flags = raw.flags | UInt32(MW_DRAW_CULL)
+        }
+        raw.precision_digits = options.precisionDigits
+        if let viewport = options.viewport {
+            raw.flags = raw.flags | UInt32(MW_DRAW_VIEWPORT)
+            raw.viewport_x = viewport.x
+            raw.viewport_y = viewport.y
+            raw.viewport_width = viewport.width
+            raw.viewport_height = viewport.height
+        }
+        return raw
+    }
+
+    static func traceFilter(_ filter: TraceFilter) -> mw_trace_filter_t {
+        var raw = mw_trace_filter_t()
+        mw_trace_filter_init(&raw)
+        raw.include_items = filter.includeItems ? 1 : 0
+        raw.include_text_runs = filter.includeTextRuns ? 1 : 0
         return raw
     }
 
@@ -216,9 +415,7 @@ enum NativeSupport {
         if !isOK(status) {
             throw makeError(status: status)
         }
-        guard let data = buffer.data else { return "" }
-        let bytes = copyAndFreeBytes(data, length: buffer.len)
-        return String(decoding: bytes, as: UTF8.self)
+        return takeBufferString(&buffer)
     }
 
     static func renderRgba(scene: OpaquePointer, options: RenderOptions) throws -> RgbaImage {
@@ -230,41 +427,79 @@ enum NativeSupport {
             throw makeError(status: status)
         }
         guard let data = image.data else {
-            throw MathwrightError(code: .internalError, message: "native RGBA render returned a null buffer")
+            throw MathwrightError(
+                code: .internalError,
+                message: "native RGBA render returned a null buffer"
+            )
         }
         let bytes = copyAndFreeBytes(data, length: image.len)
-        return try RgbaImage(width: Int(image.width), height: Int(image.height), rgba: bytes)
+        return try RgbaImage(
+            width: Int(image.width),
+            height: Int(image.height),
+            rgba: bytes,
+            premultiplied: image.premultiplied != 0
+        )
+    }
+
+    static func layoutScene(
+        handle: OpaquePointer,
+        data: Data,
+        options: RequestOptions,
+        source: String?
+    ) throws -> OpaquePointer {
+        try withRequestOptions(options) { requestPointer in
+            try withInputBytes(data) { base, count in
+                var scene: OpaquePointer?
+                let status = mw_engine_layout_input(handle, requestPointer, base, count, &scene)
+                if !isOK(status) {
+                    throw makeError(status: status, format: options.format, input: data, source: source)
+                }
+                guard let scene else {
+                    throw MathwrightError(
+                        code: .internalError,
+                        message: "native layout returned a null scene"
+                    )
+                }
+                return scene
+            }
+        }
     }
 
     static func renderMathml(
         handle: OpaquePointer,
         data: Data,
-        format: String?,
-        options: LayoutOptions
-    ) throws -> String {
-        var raw = layoutOptions(options)
-        var buffer = mw_buffer_t()
-        buffer.struct_size = MemoryLayout<mw_buffer_t>.size
-        let status = try withOptionalCString(format) { formatPointer in
+        options: RequestOptions,
+        source: String?
+    ) throws -> (markup: String, warningsJson: String) {
+        try withRequestOptions(options) { requestPointer in
             try withInputBytes(data) { base, count in
-                mw_engine_render_mathml(handle, formatPointer, base, count, &raw, &buffer)
+                var markup = mw_buffer_t()
+                markup.struct_size = MemoryLayout<mw_buffer_t>.size
+                var warnings = mw_buffer_t()
+                warnings.struct_size = MemoryLayout<mw_buffer_t>.size
+                let status = mw_engine_render_mathml(
+                    handle,
+                    requestPointer,
+                    base,
+                    count,
+                    &markup,
+                    &warnings
+                )
+                if !isOK(status) {
+                    throw makeError(status: status, format: options.format, input: data, source: source)
+                }
+                return (
+                    markup: takeBufferString(&markup),
+                    warningsJson: takeBufferString(&warnings)
+                )
             }
         }
-        if !isOK(status) {
-            throw makeError(status: status, format: format, input: data)
-        }
-        guard let pointer = buffer.data else { return "" }
-        return String(decoding: copyAndFreeBytes(pointer, length: buffer.len), as: UTF8.self)
     }
 
-    static func takeWarningsJson(handle: OpaquePointer) throws -> String {
-        var buffer = mw_buffer_t()
-        buffer.struct_size = MemoryLayout<mw_buffer_t>.size
-        let status = mw_engine_take_warnings_json(handle, &buffer)
-        if !isOK(status) {
-            throw makeError(status: status)
+    static func renderSceneCommands(scene: OpaquePointer, options: DrawOptions) throws -> DrawCommands {
+        var raw = try drawOptions(options)
+        return try decodeJSON(DrawCommands.self) { outPtr, outLen in
+            mw_scene_to_commands(scene, &raw, outPtr, outLen)
         }
-        guard let pointer = buffer.data else { return "[]" }
-        return String(decoding: copyAndFreeBytes(pointer, length: buffer.len), as: UTF8.self)
     }
 }

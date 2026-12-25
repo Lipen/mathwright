@@ -64,6 +64,8 @@ fn render_artifacts_are_metadata_complete_and_deterministic() {
         px_per_em: 24.0,
         color: None,
         pdf_text: false,
+        preamble: None,
+        limits: None,
     };
     let mut kinds = Vec::new();
     #[cfg(feature = "svg")]
@@ -104,6 +106,88 @@ fn render_artifacts_are_metadata_complete_and_deterministic() {
     if let Some(png) = png {
         assert!(png.artifact.width.is_some());
         assert!(png.artifact.height.is_some());
+    }
+}
+
+#[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
+#[test]
+fn render_artifacts_apply_request_options_and_color_modes() {
+    use mathwright_agent::render_artifacts;
+    use mathwright_scene::Color;
+
+    let engine = engine();
+    let defaults = AgentRenderOptions {
+        format: InputFormat::Tex,
+        display: false,
+        px_per_em: 24.0,
+        color: None,
+        pdf_text: false,
+        preamble: Some("\\newcommand{\\R}{\\mathbb{R}}".to_string()),
+        limits: None,
+    };
+    let kinds = [ArtifactKind::CanvasCommands];
+    let output = render_artifacts(&engine, b"\\R", &defaults, &kinds).unwrap();
+    let commands: Value = serde_json::from_slice(&output.artifacts[0].bytes).unwrap();
+    assert_eq!(commands["schema_version"], "draw-commands/1");
+    assert_eq!(commands["units"], "px");
+    assert_eq!(commands["paint"], "theme");
+    assert!(commands["px_per_em"].as_f64().is_some());
+    assert!(commands.get("pxPerEm").is_none());
+
+    let plain = AgentRenderOptions {
+        preamble: None,
+        ..defaults.clone()
+    };
+    assert_eq!(plain.format, InputFormat::Tex);
+    assert!(
+        render_artifacts(&engine, b"\\R", &plain, &kinds).is_err(),
+        "request-scoped preamble must not persist on the engine"
+    );
+
+    let limited = AgentRenderOptions {
+        limits: Some(Limits {
+            max_input_bytes: 2,
+            ..Limits::default()
+        }),
+        ..defaults.clone()
+    };
+    let error = render_artifacts(&engine, b"\\R", &limited, &kinds).unwrap_err();
+    assert!(matches!(error, MathwrightError::ResourceLimit { .. }));
+    assert_eq!(
+        engine.limits().max_input_bytes,
+        Limits::default().max_input_bytes
+    );
+
+    let colored = AgentRenderOptions {
+        color: Some(Color::rgb(255, 0, 0)),
+        ..plain.clone()
+    };
+    let mut colored_kinds = vec![ArtifactKind::CanvasCommands];
+    #[cfg(feature = "svg")]
+    colored_kinds.push(ArtifactKind::Svg);
+    let colored = render_artifacts(&engine, b"x", &colored, &colored_kinds).unwrap();
+    let commands_artifact = colored
+        .artifacts
+        .iter()
+        .find(|artifact| artifact.artifact.kind == "canvas-commands")
+        .unwrap();
+    let commands: Value = serde_json::from_slice(&commands_artifact.bytes).unwrap();
+    assert_eq!(commands["paint"], "resolved");
+    assert!(
+        commands["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["fill"] == "#ff0000" || item["stroke"] == "#ff0000")
+    );
+    #[cfg(feature = "svg")]
+    {
+        let svg = colored
+            .artifacts
+            .iter()
+            .find(|artifact| artifact.artifact.kind == "svg")
+            .unwrap();
+        assert!(std::str::from_utf8(&svg.bytes).unwrap().contains("#ff0000"));
     }
 }
 
@@ -166,9 +250,8 @@ fn limit_diagnostics_include_limit_and_actual_values() {
     let error = engine.parse("x+y+z", LayoutOptions::default()).unwrap_err();
     let diagnostic = error.to_diagnostic(Some("tex"));
     assert_eq!(diagnostic.code, "resource_limit");
-    let details = diagnostic.details.unwrap();
-    assert_eq!(details["limit_name"], "input_bytes");
-    assert_eq!(details["limit"], 4);
-    assert_eq!(details["actual"], 5);
+    assert_eq!(diagnostic.limit_name.as_deref(), Some("input_bytes"));
+    assert_eq!(diagnostic.limit, Some(4));
+    assert_eq!(diagnostic.actual, Some(5));
     assert!(matches!(error, MathwrightError::ResourceLimit { .. }));
 }

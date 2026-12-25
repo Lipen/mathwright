@@ -10,6 +10,7 @@ description = "Canonical Math IR, diagnostics and serialization schema for Mathw
 readme = "README.md"
 
 [dependencies]
+mathwright-contract = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

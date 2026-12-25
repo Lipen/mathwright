@@ -7,7 +7,7 @@ use std::time::Duration;
 use criterion::{Criterion, criterion_group, criterion_main};
 use mathwright_core::{Engine, LayoutOptions};
 use mathwright_font::FontData;
-use mathwright_render::{RenderOptions, render_scene};
+use mathwright_render::{ColorMode, RenderOptions, render_scene};
 use mathwright_scene::Color;
 use mathwright_svg::{SvgBackend, SvgOptions};
 
@@ -44,6 +44,7 @@ fn bench_svg(c: &mut Criterion) {
         px_per_em: 24.0,
         default_color: Color::BLACK,
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     group.bench_function("quadratic", |b| {
         b.iter(|| {

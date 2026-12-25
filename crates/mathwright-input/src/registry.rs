@@ -119,6 +119,9 @@ pub fn parse_auto(
 }
 
 /// Auto-detects an input format using an explicit registry snapshot.
+///
+/// Probes run in the fixed contract order: `ast-json`, `mathml`, `omml`,
+/// `tex`, `typst-math`, `unicodemath`.
 pub fn parse_auto_with_preamble(
     input: &[u8],
     options: &ParseOptions,
@@ -134,11 +137,21 @@ pub fn parse_auto_with_preamble(
     })?;
     let trimmed = text.trim_start();
     let format = detect_format(trimmed).ok_or_else(|| {
+        let attempts: Vec<serde_json::Value> = AUTO_ORDER
+            .iter()
+            .map(|format| {
+                serde_json::json!({
+                    "format": format.as_str(),
+                    "probe": auto_probe_description(*format),
+                })
+            })
+            .collect();
         InputError::new(
             "auto_format_ambiguous",
             "auto-detection could not determine an input format, select one explicitly",
         )
         .with_format(InputFormat::Auto)
+        .with_details(serde_json::json!({ "attempts": attempts }))
     })?;
     let frontend = frontend(format).ok_or_else(|| {
         InputError::new(
@@ -160,32 +173,84 @@ pub fn parse_auto_with_preamble(
     Ok(parsed)
 }
 
+/// Deterministic auto-detection order.
+const AUTO_ORDER: [InputFormat; 6] = [
+    InputFormat::AstJson,
+    InputFormat::MathMl,
+    InputFormat::Omml,
+    InputFormat::Tex,
+    InputFormat::TypstMath,
+    InputFormat::UnicodeMath,
+];
+
+fn auto_probe_description(format: InputFormat) -> &'static str {
+    match format {
+        InputFormat::AstJson => "trimmed input starts with '{'",
+        InputFormat::MathMl => "XML root element is <math>",
+        InputFormat::Omml => "XML root element is OMML oMath/oMathPara in the OMML namespace",
+        InputFormat::Tex => "input contains a backslash command",
+        InputFormat::TypstMath => "input is '$...$' or starts with a supported Typst call",
+        InputFormat::UnicodeMath => {
+            "input contains UnicodeMath markers or Greek/superscript characters"
+        }
+        InputFormat::Auto => "auto",
+    }
+}
+
 fn detect_format(trimmed: &str) -> Option<InputFormat> {
     if trimmed.is_empty() {
         return None;
     }
-    if looks_like_omml(trimmed) {
-        return Some(InputFormat::Omml);
+    AUTO_ORDER
+        .into_iter()
+        .find(|format| auto_probe(*format, trimmed))
+}
+
+fn auto_probe(format: InputFormat, trimmed: &str) -> bool {
+    match format {
+        InputFormat::AstJson => trimmed.starts_with('{'),
+        InputFormat::MathMl => xml_root_name(trimmed) == Some("math"),
+        InputFormat::Omml => looks_like_omml(trimmed),
+        InputFormat::Tex => trimmed.contains('\\'),
+        InputFormat::TypstMath => {
+            (trimmed.starts_with('$') && trimmed.ends_with('$') && trimmed.len() >= 2)
+                || starts_with_typst_call(trimmed)
+        }
+        InputFormat::UnicodeMath => trimmed.chars().any(is_unicodemath_marker),
+        InputFormat::Auto => false,
     }
-    if trimmed.starts_with("<?xml") || trimmed.starts_with("<math") {
-        return Some(InputFormat::MathMl);
+}
+
+fn xml_root_name(text: &str) -> Option<&str> {
+    let bytes = text.as_bytes();
+    let mut at = 0usize;
+    loop {
+        while at < bytes.len() && bytes[at].is_ascii_whitespace() {
+            at += 1;
+        }
+        if text[at..].starts_with("<?") {
+            let end = text[at..].find("?>")?;
+            at += end + 2;
+            continue;
+        }
+        if text[at..].starts_with("<!--") {
+            let end = text[at..].find("-->")?;
+            at += end + 3;
+            continue;
+        }
+        break;
     }
-    if trimmed.starts_with('{') {
-        return Some(InputFormat::AstJson);
+    if !text[at..].starts_with('<') {
+        return None;
     }
-    if trimmed.starts_with('$') && trimmed.ends_with('$') && trimmed.len() >= 2 {
-        return Some(InputFormat::TypstMath);
+    at += 1;
+    let name_start = at;
+    while at < bytes.len()
+        && (bytes[at].is_ascii_alphanumeric() || matches!(bytes[at], b':' | b'_' | b'-' | b'.'))
+    {
+        at += 1;
     }
-    if starts_with_typst_call(trimmed) {
-        return Some(InputFormat::TypstMath);
-    }
-    if trimmed.contains('\\') {
-        return Some(InputFormat::Tex);
-    }
-    if trimmed.chars().any(is_unicodemath_marker) {
-        return Some(InputFormat::UnicodeMath);
-    }
-    None
+    (at > name_start).then_some(&text[name_start..at])
 }
 
 fn starts_with_typst_call(text: &str) -> bool {

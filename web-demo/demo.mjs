@@ -197,6 +197,7 @@ const RU_TEXT = {
   "draw commands": "команд отрисовки",
   "losses": "потерь",
   "diagnostics": "диагностик",
+  "warnings": "предупреждений",
   "error · showing last valid result": "ошибка · показан последний корректный результат",
   "error · no valid result yet": "ошибка · корректного результата ещё нет",
   "Fraction and radical": "Дробь и корень",
@@ -665,7 +666,7 @@ async function renderSamplePreviews() {
       continue;
     }
     try {
-      const svg = currentEngine.renderSvg(sample.input, { display: true, format: sample.format }, 22);
+      const { svg } = currentEngine.renderSvg(sample.input, { display: true, format: sample.format }, 22);
       previewCache.set(key, svg);
       if (slot.isConnected) {
         slot.innerHTML = svg;
@@ -748,6 +749,33 @@ function options() {
 function pxPerEm() {
   const value = Number(sizeInput.value);
   return Number.isFinite(value) && value > 0 ? value : 32;
+}
+
+function mergeWarnings(...groups) {
+  const seen = new Set();
+  const merged = [];
+  for (const group of groups) {
+    if (!Array.isArray(group)) {
+      continue;
+    }
+    for (const warning of group) {
+      if (!warning) {
+        continue;
+      }
+      const key = JSON.stringify([
+        warning.code,
+        warning.message,
+        warning.span?.start,
+        warning.span?.end,
+      ]);
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      merged.push(warning);
+    }
+  }
+  return merged;
 }
 
 function clearError() {
@@ -1214,7 +1242,7 @@ function paintCanvas(canvas, commands, scale) {
     }
     if (item.stroke) {
       ctx.strokeStyle = item.stroke;
-      ctx.lineWidth = item.strokeWidth ?? 1;
+      ctx.lineWidth = item.stroke_width ?? 1;
       ctx.stroke(path);
     }
   }
@@ -1557,10 +1585,10 @@ async function ensurePdfFor(result) {
 async function computeExports(result) {
   const encoder = new TextEncoder();
   const exportsData = {};
-  exportsData.svg = await artifactMeta(encoder.encode(result.svg));
+  exportsData.svg = await artifactMeta(encoder.encode(result.svg.svg));
   const pdf = await ensurePdfFor(result);
   exportsData.pdf = await artifactMeta(new Uint8Array(pdf));
-  exportsData.mathml = await artifactMeta(encoder.encode(result.mathml));
+  exportsData.mathml = await artifactMeta(encoder.encode(result.mathml.mathml));
   exportsData.commands = {
     items: result.commands.items.length,
     ...(await artifactMeta(encoder.encode(JSON.stringify(result.commands)))),
@@ -1569,6 +1597,10 @@ async function computeExports(result) {
     exportsData.png = {
       width: result.rgba.width,
       height: result.rgba.height,
+      row_stride: result.rgba.row_stride,
+      pixel_format: result.rgba.pixel_format,
+      color_space: result.rgba.color_space,
+      premultiplied: result.rgba.premultiplied,
       bytes: result.rgba.data.byteLength ?? result.rgba.data.length ?? 0,
     };
   }
@@ -1676,12 +1708,15 @@ function updateMetrics() {
   if (display.validate?.diagnostics?.length) {
     addMetric(tr("diagnostics"), String(display.validate.diagnostics.length));
   }
+  if (display.warnings?.length) {
+    addMetric(tr("warnings"), String(display.warnings.length));
+  }
   metricsBox.replaceChildren(...items);
 }
 
 function updateActions() {
   const result = currentResult();
-  const valid = Boolean(result && !result.error && result.svg);
+  const valid = Boolean(result && !result.error && result.svg?.svg);
   downloadSvgButton.disabled = !valid;
   downloadPngButton.disabled = !valid;
   downloadPdfButton.disabled = !valid;
@@ -1707,7 +1742,7 @@ async function updateStage() {
     } else if (tab === "fonts") {
       renderFontsStage(result.inspect);
     } else if (tab === "exports") {
-      if (result.error || !result.svg || !result.commands) {
+      if (result.error || !result.svg?.svg || !result.commands) {
         renderJsonStage(null, tr("No exports available for an invalid input"), label);
       } else if (!result.exports) {
         renderMessageStage(tr("Computing exports and hashes…"));
@@ -1733,7 +1768,7 @@ async function updateStage() {
     return;
   }
   if (tab === "svg") {
-    renderSvgStage(result.svg);
+    renderSvgStage(result.svg.svg);
   } else if (tab === "canvas") {
     await renderCanvasStage(result, sequence);
   } else if (tab === "png") {
@@ -1752,7 +1787,7 @@ async function updateStage() {
       }
     }
   } else if (tab === "mathml") {
-    renderCodeStage(result.mathml, "MathML Core");
+    renderCodeStage(result.mathml.mathml, "MathML Core");
   }
 }
 
@@ -1787,6 +1822,7 @@ async function render() {
         parse,
         inspect,
         measure,
+        warnings: mergeWarnings(info?.warnings, svg?.warnings, mathml?.warnings),
         rgba: null,
         pdf: null,
         pngRasters: null,
@@ -1830,22 +1866,52 @@ async function render() {
   }
 }
 
+function rgbaBytes(image) {
+  const { data } = image;
+  if (data instanceof ArrayBuffer) {
+    return new Uint8Array(data);
+  }
+  if (ArrayBuffer.isView(data)) {
+    return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  }
+  return new Uint8Array(data);
+}
+
+function toImageData(image) {
+  const { width, height } = image;
+  const rowStride = image.row_stride ?? width * 4;
+  const bytes = rgbaBytes(image);
+  if (rowStride === width * 4 && bytes.byteLength >= width * height * 4) {
+    return new ImageData(
+      new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, width * height * 4),
+      width,
+      height,
+    );
+  }
+  const rowBytes = width * 4;
+  const pixels = new Uint8ClampedArray(rowBytes * height);
+  for (let y = 0; y < height; y += 1) {
+    const start = y * rowStride;
+    pixels.set(bytes.subarray(start, start + rowBytes), y * rowBytes);
+  }
+  return new ImageData(pixels, width, height);
+}
+
 function toCanvas(image, background = null) {
+  const imageData = toImageData(image);
   const source = document.createElement("canvas");
-  source.width = image.width;
-  source.height = image.height;
-  source
-    .getContext("2d")
-    .putImageData(new ImageData(new Uint8ClampedArray(image.data), image.width, image.height), 0, 0);
+  source.width = imageData.width;
+  source.height = imageData.height;
+  source.getContext("2d").putImageData(imageData, 0, 0);
   if (!background) {
     return source;
   }
   const canvas = document.createElement("canvas");
-  canvas.width = image.width;
-  canvas.height = image.height;
+  canvas.width = imageData.width;
+  canvas.height = imageData.height;
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = background;
-  ctx.fillRect(0, 0, image.width, image.height);
+  ctx.fillRect(0, 0, imageData.width, imageData.height);
   ctx.drawImage(source, 0, 0);
   return canvas;
 }
@@ -1890,10 +1956,10 @@ tabs.forEach((button) => {
 
 downloadSvgButton.addEventListener("click", () => {
   const result = currentResult();
-  if (!result || result.error || !result.svg) {
+  if (!result || result.error || !result.svg?.svg) {
     return;
   }
-  download("formula.svg", new Blob([result.svg], { type: "image/svg+xml" }));
+  download("formula.svg", new Blob([result.svg.svg], { type: "image/svg+xml" }));
 });
 downloadPngButton.addEventListener("click", async () => {
   const result = currentResult();

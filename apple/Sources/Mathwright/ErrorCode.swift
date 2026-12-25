@@ -1,14 +1,17 @@
 import CMathwrightFFI
 
 /// Stable numeric status codes shared with the Mathwright C ABI.
+///
+/// Cancellation is a host policy and is not part of the shared error model. `io` occupies
+/// status code 12.
 public enum ErrorCode: Int32, Equatable, Sendable, CaseIterable {
     /// Success. Never thrown as an error.
     case ok = 0
     /// Invalid pointer, empty input or malformed option.
     case invalidArgument = 1
-    /// TeX syntax error.
+    /// Input syntax or schema error.
     case parse = 2
-    /// Unsupported TeX command, environment or input frontend.
+    /// Unsupported input command, construct or environment.
     case unsupported = 3
     /// Missing math glyph in the registered font.
     case missingGlyph = 4
@@ -26,10 +29,8 @@ public enum ErrorCode: Int32, Equatable, Sendable, CaseIterable {
     case ir = 10
     /// Input frontend format or schema error.
     case frontend = 11
-    /// Background operation cancelled by the host.
-    case cancelled = 12
     /// Host filesystem or environment error.
-    case io = 13
+    case io = 12
 
     /// Numeric C ABI status code.
     public var code: Int32 { rawValue }
@@ -49,7 +50,6 @@ public enum ErrorCode: Int32, Equatable, Sendable, CaseIterable {
         case .internalError: return "internal"
         case .ir: return "ir"
         case .frontend: return "frontend"
-        case .cancelled: return "cancelled"
         case .io: return "io"
         }
     }

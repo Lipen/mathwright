@@ -1,0 +1,15 @@
+[package]
+name = "mathwright-contract"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Single source of version and operation constants for the Mathwright contract"
+homepage.workspace = true
+repository.workspace = true
+readme = "README.md"
+
+[dependencies]
+
+[lints]
+workspace = true

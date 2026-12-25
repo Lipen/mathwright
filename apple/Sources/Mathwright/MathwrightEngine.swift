@@ -13,11 +13,7 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     /// Creates an engine with explicit construction options.
     public init(options: EngineOptions = EngineOptions()) throws {
-        var raw = mw_engine_options_t()
-        raw.struct_size = MemoryLayout<mw_engine_options_t>.size
-        raw.abi_version = UInt32(MW_ABI_VERSION)
-        raw.max_cache_entries = options.maxCacheEntries
-        raw.flags = options.autoDefaultFonts ? UInt32(MW_ENGINE_AUTO_DEFAULT_FONTS) : 0
+        var raw = NativeSupport.engineOptions(options)
         var created: OpaquePointer?
         let status = mw_engine_create(&raw, &created)
         if !NativeSupport.isOK(status) {
@@ -147,6 +143,56 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
+    /// Adds a text font at the end of the fallback chain.
+    public func addTextFontFallback(_ id: UInt32) throws {
+        try withOpenHandle { handle in
+            let status = mw_engine_add_text_font_fallback(handle, id)
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+        }
+    }
+
+    /// Replaces the text fallback chain with an explicit ordered list.
+    public func setTextFontFallbacks(_ ids: [UInt32]) throws {
+        try withOpenHandle { handle in
+            let status = ids.withUnsafeBufferPointer { buffer in
+                mw_engine_set_text_font_fallbacks(handle, buffer.baseAddress, buffer.count)
+            }
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+        }
+    }
+
+    /// Clears the explicit text fallback chain.
+    public func clearTextFontFallbacks() throws {
+        try withOpenHandle { handle in
+            let status = mw_engine_clear_text_font_fallbacks(handle)
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+        }
+    }
+
+    /// Returns the compact `fonts/1` report as JSON.
+    public func fontsJson() throws -> String {
+        try withOpenHandle { handle in
+            try NativeSupport.jsonString { outPtr, outLen in
+                mw_engine_fonts_json(handle, outPtr, outLen)
+            }
+        }
+    }
+
+    /// Returns the decoded `fonts/1` font introspection report.
+    public func fonts() throws -> FontsReport {
+        try withOpenHandle { handle in
+            try NativeSupport.decodeJSON(FontsReport.self) { outPtr, outLen in
+                mw_engine_fonts_json(handle, outPtr, outLen)
+            }
+        }
+    }
+
     /// Replaces or clears the active TeX preamble.
     public func setPreamble(_ preamble: String) throws {
         try withOpenHandle { handle in
@@ -162,17 +208,36 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     /// Parses UTF-8 input in an explicit format and returns the decoded parse result.
     public func parse(_ input: String, format: String = "tex") throws -> ParseResult {
-        try parse(Data(input.utf8), format: format)
+        try parse(input, options: RequestOptions(format: format))
     }
 
-    /// Parses bytes in an explicit format, or auto-detects when `format` is nil.
-    public func parse(_ data: Data, format: String? = nil) throws -> ParseResult {
+    /// Parses UTF-8 input with request-scoped options.
+    public func parse(_ input: String, options: RequestOptions) throws -> ParseResult {
+        try parse(Data(input.utf8), options: options, source: input)
+    }
+
+    /// Parses bytes in an explicit format.
+    public func parse(_ data: Data, format: String = "tex") throws -> ParseResult {
+        try parse(data, options: RequestOptions(format: format), source: nil)
+    }
+
+    /// Parses bytes with request-scoped options.
+    public func parse(_ data: Data, options: RequestOptions) throws -> ParseResult {
+        try parse(data, options: options, source: nil)
+    }
+
+    private func parse(_ data: Data, options: RequestOptions, source: String?) throws -> ParseResult {
         try NativeSupport.validateInput(data)
         return try withOpenHandle { handle in
-            try NativeSupport.withOptionalCString(format) { formatPointer in
+            try NativeSupport.withRequestOptions(options) { requestPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.decodeJSON(ParseResult.self, format: format, input: data) { outPtr, outLen in
-                        mw_engine_parse_json(handle, formatPointer, base, count, outPtr, outLen)
+                    try NativeSupport.decodeJSON(
+                        ParseResult.self,
+                        format: options.format,
+                        input: data,
+                        source: source
+                    ) { outPtr, outLen in
+                        mw_engine_parse_json(handle, requestPointer, base, count, outPtr, outLen)
                     }
                 }
             }
@@ -181,17 +246,36 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     /// Validates UTF-8 input in an explicit format and returns the decoded validation report.
     public func validate(_ input: String, format: String = "tex") throws -> ValidationReport {
-        try validate(Data(input.utf8), format: format)
+        try validate(input, options: RequestOptions(format: format))
     }
 
-    /// Validates bytes in an explicit format, or auto-detects when `format` is nil.
-    public func validate(_ data: Data, format: String? = nil) throws -> ValidationReport {
+    /// Validates UTF-8 input with request-scoped options.
+    public func validate(_ input: String, options: RequestOptions) throws -> ValidationReport {
+        try validate(Data(input.utf8), options: options, source: input)
+    }
+
+    /// Validates bytes in an explicit format.
+    public func validate(_ data: Data, format: String = "tex") throws -> ValidationReport {
+        try validate(data, options: RequestOptions(format: format), source: nil)
+    }
+
+    /// Validates bytes with request-scoped options.
+    public func validate(_ data: Data, options: RequestOptions) throws -> ValidationReport {
+        try validate(data, options: options, source: nil)
+    }
+
+    private func validate(_ data: Data, options: RequestOptions, source: String?) throws -> ValidationReport {
         try NativeSupport.validateInput(data)
         return try withOpenHandle { handle in
-            try NativeSupport.withOptionalCString(format) { formatPointer in
+            try NativeSupport.withRequestOptions(options) { requestPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.decodeJSON(ValidationReport.self, format: format, input: data) { outPtr, outLen in
-                        mw_engine_validate_json(handle, formatPointer, base, count, outPtr, outLen)
+                    try NativeSupport.decodeJSON(
+                        ValidationReport.self,
+                        format: options.format,
+                        input: data,
+                        source: source
+                    ) { outPtr, outLen in
+                        mw_engine_validate_json(handle, requestPointer, base, count, outPtr, outLen)
                     }
                 }
             }
@@ -200,26 +284,96 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     /// Inspects UTF-8 input without rendering and returns the decoded inspection result.
     public func inspect(_ input: String, format: String = "tex", display: Bool = false) throws -> Inspection {
-        try inspect(Data(input.utf8), format: format, display: display)
+        try inspect(Data(input.utf8), options: RequestOptions(format: format, display: display), source: input)
+    }
+
+    /// Inspects UTF-8 input with request-scoped options.
+    public func inspect(_ input: String, options: RequestOptions) throws -> Inspection {
+        try inspect(Data(input.utf8), options: options, source: input)
     }
 
     /// Inspects bytes without rendering and returns the decoded inspection result.
-    public func inspect(_ data: Data, format: String? = nil, display: Bool = false) throws -> Inspection {
+    public func inspect(_ data: Data, format: String = "tex", display: Bool = false) throws -> Inspection {
+        try inspect(data, options: RequestOptions(format: format, display: display), source: nil)
+    }
+
+    /// Inspects bytes with request-scoped options.
+    public func inspect(_ data: Data, options: RequestOptions) throws -> Inspection {
+        try inspect(data, options: options, source: nil)
+    }
+
+    private func inspect(_ data: Data, options: RequestOptions, source: String?) throws -> Inspection {
         try NativeSupport.validateInput(data)
-        let displayFlag: Int32 = display ? 1 : 0
         return try withOpenHandle { handle in
-            try NativeSupport.withOptionalCString(format) { formatPointer in
+            try NativeSupport.withRequestOptions(options) { requestPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.decodeJSON(Inspection.self, format: format, input: data) { outPtr, outLen in
-                        mw_engine_inspect_json(
-                            handle,
-                            formatPointer,
-                            base,
-                            count,
-                            displayFlag,
-                            outPtr,
-                            outLen
-                        )
+                    try NativeSupport.decodeJSON(
+                        Inspection.self,
+                        format: options.format,
+                        input: data,
+                        source: source
+                    ) { outPtr, outLen in
+                        mw_engine_inspect_json(handle, requestPointer, base, count, outPtr, outLen)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Inspects UTF-8 input and returns raw JSON, optionally with section, depth and pagination filters.
+    public func inspectJson(
+        _ input: String,
+        options: RequestOptions = RequestOptions(),
+        filter: InspectOptions? = nil
+    ) throws -> String {
+        try inspectJson(Data(input.utf8), options: options, filter: filter, source: input)
+    }
+
+    /// Inspects bytes and returns raw JSON, optionally with section, depth and pagination filters.
+    public func inspectJson(
+        _ data: Data,
+        options: RequestOptions = RequestOptions(),
+        filter: InspectOptions? = nil
+    ) throws -> String {
+        try inspectJson(data, options: options, filter: filter, source: nil)
+    }
+
+    private func inspectJson(
+        _ data: Data,
+        options: RequestOptions,
+        filter: InspectOptions?,
+        source: String?
+    ) throws -> String {
+        try NativeSupport.validateInput(data)
+        return try withOpenHandle { handle in
+            try NativeSupport.withRequestOptions(options) { requestPointer in
+                try NativeSupport.withInputBytes(data) { base, count in
+                    try NativeSupport.withInspectionFilter(filter) { filterPointer in
+                        try NativeSupport.jsonString(
+                            format: options.format,
+                            input: data,
+                            source: source
+                        ) { outPtr, outLen in
+                            if let filterPointer {
+                                return mw_engine_inspect_json_filtered(
+                                    handle,
+                                    requestPointer,
+                                    filterPointer,
+                                    base,
+                                    count,
+                                    outPtr,
+                                    outLen
+                                )
+                            }
+                            return mw_engine_inspect_json(
+                                handle,
+                                requestPointer,
+                                base,
+                                count,
+                                outPtr,
+                                outLen
+                            )
+                        }
                     }
                 }
             }
@@ -228,26 +382,36 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     /// Measures UTF-8 input without rendering and returns decoded em measurements.
     public func measure(_ input: String, format: String = "tex", display: Bool = false) throws -> Measurements {
-        try measure(Data(input.utf8), format: format, display: display)
+        try measure(input, options: RequestOptions(format: format, display: display))
+    }
+
+    /// Measures UTF-8 input with request-scoped options.
+    public func measure(_ input: String, options: RequestOptions) throws -> Measurements {
+        try measure(Data(input.utf8), options: options, source: input)
     }
 
     /// Measures bytes without rendering and returns decoded em measurements.
-    public func measure(_ data: Data, format: String? = nil, display: Bool = false) throws -> Measurements {
+    public func measure(_ data: Data, format: String = "tex", display: Bool = false) throws -> Measurements {
+        try measure(data, options: RequestOptions(format: format, display: display), source: nil)
+    }
+
+    /// Measures bytes with request-scoped options.
+    public func measure(_ data: Data, options: RequestOptions) throws -> Measurements {
+        try measure(data, options: options, source: nil)
+    }
+
+    private func measure(_ data: Data, options: RequestOptions, source: String?) throws -> Measurements {
         try NativeSupport.validateInput(data)
-        let displayFlag: Int32 = display ? 1 : 0
         return try withOpenHandle { handle in
-            try NativeSupport.withOptionalCString(format) { formatPointer in
+            try NativeSupport.withRequestOptions(options) { requestPointer in
                 try NativeSupport.withInputBytes(data) { base, count in
-                    try NativeSupport.decodeJSON(Measurements.self, format: format, input: data) { outPtr, outLen in
-                        mw_engine_measure_json(
-                            handle,
-                            formatPointer,
-                            base,
-                            count,
-                            displayFlag,
-                            outPtr,
-                            outLen
-                        )
+                    try NativeSupport.decodeJSON(
+                        Measurements.self,
+                        format: options.format,
+                        input: data,
+                        source: source
+                    ) { outPtr, outLen in
+                        mw_engine_measure_json(handle, requestPointer, base, count, outPtr, outLen)
                     }
                 }
             }
@@ -256,57 +420,89 @@ public final class MathwrightEngine: @unchecked Sendable {
 
     /// Lays out a TeX formula into an owned Scene.
     public func layout(_ tex: String, options: LayoutOptions = LayoutOptions()) throws -> MathwrightScene {
-        try NativeSupport.validateCString(tex, label: "tex")
-        return try layoutInput(Data(tex.utf8), format: "tex", options: options)
+        try layout(tex, options: RequestOptions(layout: options))
+    }
+
+    /// Lays out UTF-8 input with request-scoped format, preamble and limits.
+    public func layout(_ input: String, options: RequestOptions) throws -> MathwrightScene {
+        try NativeSupport.validateCString(input, label: "input")
+        return try layout(Data(input.utf8), options: options, source: input)
     }
 
     /// Lays out input bytes in an explicit format into an owned Scene.
     public func layoutInput(
         _ data: Data,
-        format: String,
+        format: String = "tex",
         options: LayoutOptions = LayoutOptions()
+    ) throws -> MathwrightScene {
+        try layout(data, options: RequestOptions(format: format, display: options.display), source: nil)
+    }
+
+    /// Lays out input bytes with request-scoped options into an owned Scene.
+    public func layoutInput(_ data: Data, options: RequestOptions) throws -> MathwrightScene {
+        try layout(data, options: options, source: nil)
+    }
+
+    private func layout(
+        _ data: Data,
+        options: RequestOptions,
+        source: String?
     ) throws -> MathwrightScene {
         try NativeSupport.validateInput(data)
         let sceneHandle = try withOpenHandle { handle in
-            try MathwrightEngine.layoutScene(
-                handle: handle,
-                data: data,
-                format: format,
-                options: options
-            )
+            try NativeSupport.layoutScene(handle: handle, data: data, options: options, source: source)
         }
         return MathwrightScene(handle: sceneHandle)
     }
 
-    /// Renders input bytes in an explicit format to MathML Core markup.
+    /// Renders input bytes in an explicit format to MathML Core markup and diagnostics.
     public func renderMathml(
         _ data: Data,
-        format: String? = nil,
+        format: String = "tex",
         options: LayoutOptions = LayoutOptions()
-    ) throws -> String {
-        try NativeSupport.validateInput(data)
-        return try withOpenHandle { handle in
-            try NativeSupport.renderMathml(handle: handle, data: data, format: format, options: options)
-        }
+    ) throws -> MathmlResult {
+        try renderMathml(data, options: RequestOptions(format: format, display: options.display), source: nil)
     }
 
-    /// Renders UTF-8 input in an explicit format to MathML Core markup.
+    /// Renders input bytes with request-scoped options to MathML Core markup and diagnostics.
+    public func renderMathml(_ data: Data, options: RequestOptions) throws -> MathmlResult {
+        try renderMathml(data, options: options, source: nil)
+    }
+
+    /// Renders UTF-8 input in an explicit format to MathML Core markup and diagnostics.
     public func renderMathml(
         _ input: String,
-        format: String? = nil,
+        format: String = "tex",
         options: LayoutOptions = LayoutOptions()
-    ) throws -> String {
-        try renderMathml(Data(input.utf8), format: format, options: options)
+    ) throws -> MathmlResult {
+        try renderMathml(input, options: RequestOptions(format: format, display: options.display))
     }
 
-    /// Returns and clears warnings collected by the last layout or MathML call.
-    public func takeWarningsJson() throws -> String {
-        try withOpenHandle { handle in
-            try NativeSupport.takeWarningsJson(handle: handle)
+    /// Renders UTF-8 input with request-scoped options to MathML Core markup and diagnostics.
+    public func renderMathml(_ input: String, options: RequestOptions) throws -> MathmlResult {
+        try NativeSupport.validateCString(input, label: "input")
+        return try renderMathml(Data(input.utf8), options: options, source: input)
+    }
+
+    private func renderMathml(
+        _ data: Data,
+        options: RequestOptions,
+        source: String?
+    ) throws -> MathmlResult {
+        try NativeSupport.validateInput(data)
+        return try withOpenHandle { handle in
+            let output = try NativeSupport.renderMathml(
+                handle: handle,
+                data: data,
+                options: options,
+                source: source
+            )
+            let warnings = try NativeSupport.decodeWarnings(output.warningsJson, format: options.format)
+            return MathmlResult(markup: output.markup, warnings: warnings)
         }
     }
 
-    /// Deserializes a postcard or JSON Scene using the engine fonts.
+    /// Deserializes an experimental postcard or JSON Scene using the engine fonts.
     public func deserializeScene(_ data: Data) throws -> MathwrightScene {
         try NativeSupport.validateInput(data)
         let sceneHandle = try withOpenHandle { handle in
@@ -335,59 +531,88 @@ public final class MathwrightEngine: @unchecked Sendable {
         options: SvgOptions = SvgOptions()
     ) throws -> String {
         try NativeSupport.validateCString(tex, label: "tex")
-        try NativeSupport.validateRenderOptions(options.toRenderOptions())
+        return try renderSvg(tex, request: RequestOptions(layout: layout), options: options)
+    }
+
+    /// Lays out and renders input with request-scoped options to SVG.
+    public func renderSvg(
+        _ input: String,
+        request: RequestOptions,
+        options: SvgOptions = SvgOptions()
+    ) throws -> String {
+        try NativeSupport.validateCString(input, label: "input")
+        let renderOptions = options.toRenderOptions()
+        try NativeSupport.validateRenderOptions(renderOptions)
         return try withOpenHandle { handle in
-            let scene = try MathwrightEngine.layoutScene(
+            let scene = try NativeSupport.layoutScene(
                 handle: handle,
-                data: Data(tex.utf8),
-                format: "tex",
-                options: layout
+                data: Data(input.utf8),
+                options: request,
+                source: input
             )
             defer { mw_scene_destroy(scene) }
-            return try MathwrightEngine.renderSceneSvg(scene: scene, options: options.toRenderOptions())
+            return try NativeSupport.renderSvg(scene: scene, options: renderOptions)
         }
     }
 
-    /// Lays out and renders TeX to straight RGBA pixels.
+    /// Lays out and renders TeX to RGBA pixels.
     public func renderRgba(
         _ tex: String,
         layout: LayoutOptions = LayoutOptions(),
         options: RgbaOptions = RgbaOptions()
     ) throws -> RgbaImage {
         try NativeSupport.validateCString(tex, label: "tex")
-        try NativeSupport.validateRenderOptions(options.toRenderOptions())
+        return try renderRgba(tex, request: RequestOptions(layout: layout), options: options)
+    }
+
+    /// Lays out and renders input with request-scoped options to RGBA pixels.
+    public func renderRgba(
+        _ input: String,
+        request: RequestOptions,
+        options: RgbaOptions = RgbaOptions()
+    ) throws -> RgbaImage {
+        try NativeSupport.validateCString(input, label: "input")
+        let renderOptions = options.toRenderOptions()
+        try NativeSupport.validateRenderOptions(renderOptions)
         return try withOpenHandle { handle in
-            let scene = try MathwrightEngine.layoutScene(
+            let scene = try NativeSupport.layoutScene(
                 handle: handle,
-                data: Data(tex.utf8),
-                format: "tex",
-                options: layout
+                data: Data(input.utf8),
+                options: request,
+                source: input
             )
             defer { mw_scene_destroy(scene) }
-            return try MathwrightEngine.renderSceneRgba(scene: scene, options: options.toRenderOptions())
+            return try NativeSupport.renderRgba(scene: scene, options: renderOptions)
         }
     }
 
-    /// Lays out and converts input to decoded Canvas commands.
+    /// Lays out and converts TeX to decoded Canvas commands.
     public func sceneToCommands(
         _ tex: String,
         layout: LayoutOptions = LayoutOptions(),
-        options: RenderOptions = RenderOptions()
+        options: DrawOptions = DrawOptions()
     ) throws -> DrawCommands {
         try NativeSupport.validateCString(tex, label: "tex")
-        try NativeSupport.validateRenderOptions(options)
+        return try sceneToCommands(tex, request: RequestOptions(layout: layout), options: options)
+    }
+
+    /// Lays out and converts input with request-scoped options to decoded Canvas commands.
+    public func sceneToCommands(
+        _ input: String,
+        request: RequestOptions,
+        options: DrawOptions = DrawOptions()
+    ) throws -> DrawCommands {
+        try NativeSupport.validateCString(input, label: "input")
+        try NativeSupport.validateDrawOptions(options)
         return try withOpenHandle { handle in
-            let scene = try MathwrightEngine.layoutScene(
+            let scene = try NativeSupport.layoutScene(
                 handle: handle,
-                data: Data(tex.utf8),
-                format: "tex",
-                options: layout
+                data: Data(input.utf8),
+                options: request,
+                source: input
             )
             defer { mw_scene_destroy(scene) }
-            return try MathwrightEngine.renderSceneCommands(
-                scene: scene,
-                options: options
-            )
+            return try NativeSupport.renderSceneCommands(scene: scene, options: options)
         }
     }
 
@@ -395,7 +620,7 @@ public final class MathwrightEngine: @unchecked Sendable {
     public func limits() throws -> Limits {
         try withOpenHandle { handle in
             var raw = mw_limits_t()
-            raw.struct_size = MemoryLayout<mw_limits_t>.size
+            mw_limits_init(&raw)
             let status = mw_engine_get_limits(handle, &raw)
             if !NativeSupport.isOK(status) {
                 throw NativeSupport.makeError(status: status)
@@ -419,8 +644,21 @@ public final class MathwrightEngine: @unchecked Sendable {
     /// Returns the compiled default resource limits.
     public static func defaultLimits() throws -> Limits {
         var raw = mw_limits_t()
-        raw.struct_size = MemoryLayout<mw_limits_t>.size
+        mw_limits_init(&raw)
         let status = mw_engine_default_limits(&raw)
+        if !NativeSupport.isOK(status) {
+            throw NativeSupport.makeError(status: status)
+        }
+        return Limits(raw: raw)
+    }
+
+    /// Returns limits for a named profile.
+    public static func limits(for profile: LimitsProfile) throws -> Limits {
+        var raw = mw_limits_t()
+        mw_limits_init(&raw)
+        let status = try NativeSupport.withCString(profile.rawValue, label: "limits profile") { pointer in
+            mw_limits_for_profile(pointer, &raw)
+        }
         if !NativeSupport.isOK(status) {
             throw NativeSupport.makeError(status: status)
         }
@@ -431,6 +669,18 @@ public final class MathwrightEngine: @unchecked Sendable {
     public func resetLimits() throws {
         try withOpenHandle { handle in
             let status = mw_engine_reset_limits(handle)
+            if !NativeSupport.isOK(status) {
+                throw NativeSupport.makeError(status: status)
+            }
+        }
+    }
+
+    /// Applies a named limits profile and clears the layout cache.
+    public func setLimitsProfile(_ profile: LimitsProfile) throws {
+        try withOpenHandle { handle in
+            let status = try NativeSupport.withCString(profile.rawValue, label: "limits profile") { pointer in
+                mw_engine_set_limits_profile(handle, pointer)
+            }
             if !NativeSupport.isOK(status) {
                 throw NativeSupport.makeError(status: status)
             }
@@ -469,45 +719,5 @@ public final class MathwrightEngine: @unchecked Sendable {
             throw MathwrightError(code: .invalidArgument, message: "MathwrightEngine is closed")
         }
         return try body(handle)
-    }
-
-    static func layoutScene(
-        handle: OpaquePointer,
-        data: Data,
-        format: String,
-        options: LayoutOptions
-    ) throws -> OpaquePointer {
-        var layoutOptions = NativeSupport.layoutOptions(options)
-        var scene: OpaquePointer?
-        let status = try NativeSupport.withOptionalCString(format) { formatPointer in
-            try NativeSupport.withInputBytes(data) { base, count in
-                mw_engine_layout_input(handle, formatPointer, base, count, &layoutOptions, &scene)
-            }
-        }
-        if !NativeSupport.isOK(status) {
-            throw NativeSupport.makeError(status: status, format: format, input: data)
-        }
-        guard let scene else {
-            throw MathwrightError(
-                code: .internalError,
-                message: "native layout returned a null scene"
-            )
-        }
-        return scene
-    }
-
-    static func renderSceneSvg(scene: OpaquePointer, options: RenderOptions) throws -> String {
-        try NativeSupport.renderSvg(scene: scene, options: options)
-    }
-
-    static func renderSceneRgba(scene: OpaquePointer, options: RenderOptions) throws -> RgbaImage {
-        try NativeSupport.renderRgba(scene: scene, options: options)
-    }
-
-    static func renderSceneCommands(scene: OpaquePointer, options: RenderOptions) throws -> DrawCommands {
-        var renderOptions = try NativeSupport.renderOptions(options)
-        return try NativeSupport.decodeJSON(DrawCommands.self) { outPtr, outLen in
-            mw_scene_to_commands(scene, &renderOptions, outPtr, outLen)
-        }
     }
 }

@@ -7,7 +7,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 use mathwright_font::MathwrightError;
-use mathwright_render::{RenderBackend, RenderOptions};
+use mathwright_render::{ColorMode, RenderBackend, RenderOptions};
 use mathwright_scene::{Color, GlyphItem, PathCmd, PathItem, RuleItem, Scene};
 
 /// SVG output mode.
@@ -29,8 +29,8 @@ pub struct SvgOptions {
     pub role_img_aria: bool,
     /// Optional background rectangle color.
     pub background: Option<Color>,
-    /// Use `currentColor` for items with no explicit color instead of `RenderOptions::default_color`.
-    pub inherit_color: bool,
+    /// Color resolution mode; SVG defaults to theme-aware `currentColor`.
+    pub color_mode: ColorMode,
     /// Output mode.
     pub mode: SvgMode,
 }
@@ -42,7 +42,7 @@ impl Default for SvgOptions {
             include_title_tex: true,
             role_img_aria: true,
             background: None,
-            inherit_color: true,
+            color_mode: ColorMode::CurrentColor,
             mode: SvgMode::PathOnly,
         }
     }
@@ -97,13 +97,10 @@ impl SvgBackend {
     fn fill_color(&self, explicit: Option<Color>) -> String {
         match explicit {
             Some(color) => color.to_css_hex(),
-            None => {
-                if self.options.inherit_color {
-                    "currentColor".to_string()
-                } else {
-                    self.inherited_opts.default_color.to_css_hex()
-                }
-            }
+            None => match self.options.color_mode {
+                ColorMode::CurrentColor => "currentColor".to_string(),
+                ColorMode::Resolved => self.inherited_opts.default_color.to_css_hex(),
+            },
         }
     }
 
@@ -310,14 +307,22 @@ mod tests {
         }
     }
 
-    fn render(scene: &Scene, options: SvgOptions) -> String {
+    fn render_with(scene: &Scene, options: SvgOptions, opts: RenderOptions) -> String {
         let fonts = mathwright_font::FontSet::new();
-        let opts = RenderOptions {
-            px_per_em: 10.0,
-            default_color: Color::rgb(0x11, 0x22, 0x33),
-            viewport: None,
-        };
         render_scene(scene, &fonts, SvgBackend::new(options), &opts).unwrap()
+    }
+
+    fn render(scene: &Scene, options: SvgOptions) -> String {
+        render_with(
+            scene,
+            options,
+            RenderOptions {
+                px_per_em: 10.0,
+                default_color: Color::rgb(0x11, 0x22, 0x33),
+                viewport: None,
+                color_mode: ColorMode::Resolved,
+            },
+        )
     }
 
     #[test]
@@ -383,25 +388,48 @@ mod tests {
     }
 
     #[test]
-    fn stroked_path_without_color_inherits_or_uses_default() {
-        let scene = base_scene(vec![SceneItem::Path(PathItem {
-            cmds: vec![PathCmd::M(0.0, 0.0), PathCmd::L(1.0, 1.0)],
-            fill: None,
-            stroke: Some(Stroke {
-                width: 0.1,
+    fn default_uses_current_color_and_resolved_uses_default_color() {
+        let scene = base_scene(vec![
+            SceneItem::Rule(RuleItem {
+                x: 0.0,
+                y_top: 0.5,
+                width: 1.0,
+                thickness: 0.1,
                 color: None,
             }),
-        })]);
+            SceneItem::Path(PathItem {
+                cmds: vec![PathCmd::M(0.0, 0.0), PathCmd::L(1.0, 1.0)],
+                fill: None,
+                stroke: Some(Stroke {
+                    width: 0.1,
+                    color: None,
+                }),
+            }),
+            SceneItem::Path(PathItem {
+                cmds: vec![PathCmd::M(0.0, 0.0), PathCmd::L(1.0, 0.0)],
+                fill: None,
+                stroke: Some(Stroke {
+                    width: 0.1,
+                    color: Some(Color::rgb(0x00, 0xFF, 0x00)),
+                }),
+            }),
+        ]);
         let inherited = render(&scene, SvgOptions::default());
-        assert!(inherited.contains("stroke=\"currentColor\""));
-        let explicit = render(
+        assert!(inherited.contains("fill=\"currentColor\""));
+        assert_eq!(inherited.matches("stroke=\"currentColor\"").count(), 1);
+        assert!(inherited.contains("stroke=\"#00ff00\""));
+
+        let resolved = render(
             &scene,
             SvgOptions {
-                inherit_color: false,
+                color_mode: ColorMode::Resolved,
                 ..SvgOptions::default()
             },
         );
-        assert!(explicit.contains("stroke=\"#112233\""));
+        assert!(resolved.contains("fill=\"#112233\""));
+        assert_eq!(resolved.matches("stroke=\"#112233\"").count(), 1);
+        assert!(resolved.contains("stroke=\"#00ff00\""));
+        assert!(!resolved.contains("currentColor"));
     }
 
     #[test]
@@ -418,7 +446,7 @@ mod tests {
             include_title_tex: false,
             role_img_aria: false,
             background: Some(Color::rgb(0xFF, 0xFF, 0xFF)),
-            inherit_color: false,
+            color_mode: ColorMode::Resolved,
             mode: SvgMode::PathOnly,
         };
         let svg = render(&scene, options);
@@ -430,6 +458,81 @@ mod tests {
         );
         assert!(svg.contains("x=\"1.23\""));
         assert!(svg.contains("fill=\"#008000\""));
+    }
+
+    #[test]
+    fn viewport_sets_output_size_translates_geometry_and_clips_to_viewbox() {
+        let scene = base_scene(vec![
+            SceneItem::Rule(RuleItem {
+                x: 0.5,
+                y_top: 0.5,
+                width: 1.0,
+                thickness: 0.1,
+                color: None,
+            }),
+            SceneItem::Rule(RuleItem {
+                x: 1.5,
+                y_top: 0.2,
+                width: 0.5,
+                thickness: 0.1,
+                color: None,
+            }),
+        ]);
+        let svg = render_with(
+            &scene,
+            SvgOptions {
+                background: Some(Color::rgb(0xFF, 0xFF, 0xFF)),
+                ..SvgOptions::default()
+            },
+            RenderOptions {
+                px_per_em: 10.0,
+                default_color: Color::rgb(0x11, 0x22, 0x33),
+                viewport: Some(Rect {
+                    x: 0.25,
+                    y: 0.0,
+                    width: 1.0,
+                    height: 1.0,
+                }),
+                color_mode: ColorMode::Resolved,
+            },
+        );
+        assert!(svg.contains("width=\"10\" height=\"10\" viewBox=\"0 0 10 10\""));
+        assert!(
+            svg.contains("<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"#ffffff\"/>")
+        );
+        assert!(
+            svg.contains(
+                "<rect x=\"2.5\" y=\"5\" width=\"10\" height=\"1\" fill=\"currentColor\"/>"
+            )
+        );
+        // Geometry outside the viewport stays in the document and is clipped by the root viewBox.
+        assert!(
+            svg.contains(
+                "<rect x=\"12.5\" y=\"8\" width=\"5\" height=\"1\" fill=\"currentColor\"/>"
+            )
+        );
+
+        let negative = render_with(
+            &scene,
+            SvgOptions::default(),
+            RenderOptions {
+                px_per_em: 10.0,
+                default_color: Color::rgb(0x11, 0x22, 0x33),
+                viewport: Some(Rect {
+                    x: -0.25,
+                    y: -0.5,
+                    width: 1.0,
+                    height: 1.0,
+                }),
+                color_mode: ColorMode::Resolved,
+            },
+        );
+        assert!(negative.contains("width=\"10\" height=\"10\" viewBox=\"0 0 10 10\""));
+        assert!(
+            negative.contains(
+                "<rect x=\"7.5\" y=\"0\" width=\"10\" height=\"1\" fill=\"currentColor\"/>"
+            )
+        );
     }
 
     #[test]
@@ -469,6 +572,7 @@ mod tests {
                 width: 10.0,
                 height: 10.0,
             }),
+            color_mode: ColorMode::Resolved,
         };
         let svg = render_scene(
             &scene,

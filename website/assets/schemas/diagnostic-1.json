@@ -2,8 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lipen.github.io/mathwright/reference/schemas/diagnostic-1.json",
   "title": "Mathwright diagnostic",
-  "description": "Structured diagnostic shared by all Mathwright layers.",
+  "description": "Structured error, warning and loss diagnostic shared by all Mathwright layers, schema diagnostic/1.",
   "type": "object",
+  "additionalProperties": false,
   "required": ["code", "stage", "severity", "message", "span", "input_format", "details"],
   "properties": {
     "code": { "type": "string" },
@@ -12,12 +13,25 @@
     "message": { "type": "string" },
     "span": {
       "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["start", "end"],
       "properties": {
         "start": { "type": "integer", "minimum": 0 },
         "end": { "type": "integer", "minimum": 0 }
       }
     },
+    "line": { "type": ["integer", "null"], "minimum": 1 },
+    "column": { "type": ["integer", "null"], "minimum": 1 },
     "input_format": { "type": ["string", "null"] },
-    "details": { "type": ["object", "null"] }
+    "details": { "type": ["object", "null"] },
+    "command": { "type": ["string", "null"] },
+    "limit_name": { "type": ["string", "null"] },
+    "limit": { "type": ["integer", "null"], "minimum": 0 },
+    "actual": { "type": ["integer", "null"], "minimum": 0 },
+    "glyph_font": { "type": ["integer", "null"], "minimum": 0 },
+    "glyph_code_point": { "type": ["integer", "null"], "minimum": 0 },
+    "glyph_id": { "type": ["integer", "null"], "minimum": 0 },
+    "glyph_name": { "type": ["string", "null"] },
+    "context": { "type": ["string", "null"] }
   }
 }

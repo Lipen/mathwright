@@ -36,11 +36,13 @@ try {
 } catch (error) {
   invalidPreamble =
     error.name === 'MathwrightError' &&
-    typeof error.status === 'number' &&
+    error.status === 11 &&
     error.kind === 'frontend' &&
     error.code === 'invalid_argument' &&
     error.stage === 'input' &&
-    typeof error.offset === 'number';
+    typeof error.offset === 'number' &&
+    error.line === 1 &&
+    typeof error.byte_span?.start === 'number';
 }
 check(invalidPreamble, 'invalid preamble rejected');
 check(engine.validate('\\R', 'tex').valid === true, 'failed preamble keeps previous state');
@@ -54,65 +56,248 @@ const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'node-napi', 'capabilities host');
 check(capabilities.inputs.length === 6, 'capabilities inputs');
-check(capabilities.deviations.length === 0, 'capabilities deviations');
+check(
+  capabilities.deviations.length === 1 &&
+    capabilities.deviations[0].platform === 'node-napi' &&
+    capabilities.deviations[0].capability === 'dispose',
+  'capabilities deviations',
+);
+check(capabilities.features.includes('text-font-fallback'), 'capabilities fallback feature');
+check(capabilities.features.includes('trace'), 'capabilities trace feature');
+check(capabilities.operations.includes('fonts'), 'capabilities fonts operation');
+check(capabilities.limits_profiles?.length === 3, 'capabilities limits profiles');
 
-const parsed = engine.parse('\\frac{a+b}{c}', 'tex', { display: true });
-check(parsed.format === 'tex', 'parse format');
-check(parsed.document.expression.kind, 'parse document');
-const typstParsed = engine.parse('root(3, x)', 'typst-math', { display: true });
-check(typstParsed.format === 'typst-math', 'typst parse format');
+// Defaults: TeX unless auto or another format is explicit.
+const parsedDefault = engine.parse('x^2');
+check(parsedDefault.format === 'tex', 'parse defaults to tex');
+check(parsedDefault.schema_version === 'parsed-input/1', 'parse schema version');
+let defaultTexError = null;
+try {
+  engine.parse('\\frac{');
+} catch (error) {
+  defaultTexError = error;
+}
+check(defaultTexError && defaultTexError.name === 'MathwrightError' && defaultTexError.kind === 'parse', 'default tex parses as TeX');
+check(engine.parse('root(3, x)').format === 'tex', 'default tex keeps literal root input');
+check(engine.parse('root(3, x)', 'auto').format === 'typst-math', 'explicit auto detects typst-math');
+check(engine.parse('{a+b}/c', 'unicodemath').format === 'unicodemath', 'explicit format chosen');
+check(engine.parse('root(3, x)', 'typst-math', { display: true }).format === 'typst-math', 'typst parse format');
 const ommlParsed = engine.parse(
   '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>',
   'omml',
   { display: true },
 );
 check(ommlParsed.format === 'omml', 'omml parse format');
+check(engine.parse('<math><mi>x</mi></math>', 'auto').format === 'mathml', 'explicit auto format');
 
 const inspected = engine.inspect('\\frac{a+b}{c}', 'tex', { display: true });
+check(inspected.schema_version === 'inspection/1', 'inspection schema version');
 check(inspected.model.blocks.length > 0, 'inspect blocks');
 check(inspected.font_metrics.fonts.length === 1, 'inspect font metrics');
+check(!('losses' in inspected), 'inspection has no wire losses');
+
+const filtered = engine.inspect('\\frac{a+b}{c}', null, {
+  inspect: { sections: ['model'], limit: 1, offset: 0 },
+});
+check(filtered.model && filtered.pagination, 'inspect filter sections and pagination');
+check(filtered.document === undefined, 'inspect filter omits unselected sections');
 
 const measured = engine.measure('x^2', 'tex', null);
+check(measured.schema_version === 'measurements/1', 'measure schema version');
 check(measured.width > 0 && measured.ascent > 0, 'measure metrics');
+check(measured.baseline === measured.ascent, 'measure baseline equals ascent');
+check(!('layout_version' in measured), 'measure lacks layout_version');
 
 const valid = engine.validate('x+1', 'tex');
-check(valid.valid === true, 'validate valid');
+check(valid.valid === true && valid.schema_version === 'validation/1', 'validate valid');
 const invalid = engine.validate('\\frac{', 'tex');
 check(invalid.valid === false, 'validate invalid');
 check(invalid.diagnostics.length === 1, 'validate diagnostics');
+check(invalid.diagnostics[0].code && invalid.diagnostics[0].stage, 'diagnostic typed fields');
 
 const metrics = engine.layout('\\frac{a+b}{c}', { display: true });
 check(metrics.width > 1 && metrics.ascent > 0.5 && metrics.descent > 0.2, 'layout metrics');
+check(Array.isArray(metrics.warnings), 'layout warnings field');
 
-const svg = engine.renderSvg('x^2', null, 24);
-check(svg.includes('<svg') && svg.includes('<path'), 'svg render');
+const svgResult = engine.renderSvg('x^2', null, 24);
+check(svgResult.svg.includes('<svg') && svgResult.svg.includes('<path'), 'svg render');
+check(svgResult.svg.includes('currentColor'), 'svg defaults to currentColor');
+check(Array.isArray(svgResult.warnings), 'svg warnings');
+const resolvedSvg = engine.renderSvg(
+  '\\cancel{x}',
+  { color: '#ff0000', colorMode: 'resolved', background: '#ffffff', precisionDigits: 2, includeTitleTex: false, roleImgAria: false },
+  24,
+);
+check(resolvedSvg.svg.includes('#ff0000') && resolvedSvg.svg.includes('#ffffff'), 'svg resolved color and background');
+check(!resolvedSvg.svg.includes('<title>') && !resolvedSvg.svg.includes('role="img"'), 'svg title and aria options');
 
-const mathml = engine.renderMathMl('x^2', null);
-check(mathml.includes('<math'), 'mathml render');
+const mathmlResult = engine.renderMathMl('x^2', null);
+check(mathmlResult.mathml.includes('<math'), 'mathml render');
+check(Array.isArray(mathmlResult.warnings), 'mathml warnings');
 
 const commands = engine.sceneToCommands('x^2', null, 24);
+check(commands.schema_version === 'draw-commands/1', 'draw commands schema');
+check(commands.units === 'px' && commands.paint === 'resolved', 'draw commands defaults');
 check(commands.width > 0 && commands.items.length > 0, 'canvas commands');
+check(commands.items.every((item) => !('strokeWidth' in item)), 'snake_case draw fields');
 
 const strokeCommands = engine.sceneToCommands('\\cancel{x}', { color: '#00ff00' }, 24);
 const stroke = strokeCommands.items.find((item) => item.stroke);
 check(stroke && stroke.stroke === '#00ff00', 'canvas color option');
-check(typeof stroke.strokeWidth === 'number' && !('stroke_width' in stroke), 'camelCase strokeWidth');
+check(typeof stroke.stroke_width === 'number' && !('strokeWidth' in stroke), 'snake_case stroke_width');
+
+const themeCommands = engine.sceneToCommands('\\cancel{x}', { units: 'em', paint: 'theme', precisionDigits: 4 });
+check(themeCommands.units === 'em' && themeCommands.paint === 'theme', 'draw em/theme');
+check(!('px_per_em' in themeCommands), 'draw em omits px_per_em');
+check(
+  themeCommands.items.some((item) => item.fill === 'currentColor' || item.stroke === 'currentColor'),
+  'draw theme currentColor',
+);
+const viewportCommands = engine.sceneToCommands('x^2', { viewport: { x: 0, y: -0.2, width: 1, height: 1.5 }, cull: true }, 24);
+check(viewportCommands.width > 0 && viewportCommands.height > 0, 'draw viewport');
 
 const mathmlSvg = engine.renderSvg(
   '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
   { display: true, format: 'mathml' },
   24,
 );
-check(mathmlSvg.includes('<svg') && mathmlSvg.includes('<path'), 'mathml format render');
+check(mathmlSvg.svg.includes('<svg') && mathmlSvg.svg.includes('<path'), 'mathml format render');
 
 const declared = engine.renderMathMl('x^2', { format: 'tex', display: true });
-check(declared.includes('<math'), 'mathml format option');
+check(declared.mathml.includes('<math'), 'mathml format option');
 
 const rgba = engine.renderRgba('x^2', null, 24);
 check(rgba.width > 0 && rgba.height > 0, 'rgba dimensions');
+check(rgba.row_stride === rgba.width * 4, 'rgba row stride');
+check(rgba.pixel_format === 'rgba8' && rgba.color_space === 'srgb', 'rgba metadata');
+check(rgba.premultiplied === false, 'rgba straight alpha');
 check(rgba.data.length === rgba.width * rgba.height * 4, 'rgba data length');
+check(Array.isArray(rgba.warnings), 'rgba warnings');
+let currentColorRejected = false;
+try {
+  engine.renderRgba('x^2', { colorMode: 'currentColor' }, 24);
+} catch (error) {
+  currentColorRejected = error.name === 'MathwrightError' && error.status === 1 && error.code === 'invalid_argument';
+}
+check(currentColorRejected, 'raster rejects currentColor');
+
+const premultiplied = engine.renderRgba('x^2', { premultiplied: true, background: '#ffffff', widthPx: 32, heightPx: 16 }, 24);
+check(premultiplied.premultiplied === true && premultiplied.width === 32 && premultiplied.height === 16, 'raster explicit size and alpha');
 
 const pdf = engine.renderPdf('x^2', null, 24);
 check(pdf.subarray(0, 5).toString() === '%PDF-', 'pdf render');
+
+// Limits: read, partial set, profiles, request override, reset and literal zero.
+const defaults = engine.defaultLimits();
+check(defaults.maxInputBytes === 4096 && defaults.maxCacheEntries === 256, 'default limits');
+const profiles = engine.limitsProfiles();
+check(profiles.length === 3 && profiles[1].name === 'untrusted', 'limits profiles');
+check(profiles[1].limits.maxInputBytes === 16384, 'untrusted profile values');
+engine.setLimits({ maxCacheEntries: 7 });
+check(engine.limits().maxCacheEntries === 7 && engine.limits().maxInputBytes === 4096, 'set limits partial merge');
+let requestLimit = null;
+try {
+  engine.layout('x+1', { limits: { maxInputBytes: 1 } });
+} catch (error) {
+  requestLimit = error;
+}
+check(
+  requestLimit &&
+    requestLimit.name === 'MathwrightError' &&
+    requestLimit.status === 6 &&
+    requestLimit.kind === 'resource_limit' &&
+    requestLimit.limitName === 'input_bytes' &&
+    requestLimit.limit === 1 &&
+    requestLimit.actual === 3,
+  'request limit error typed fields',
+);
+check(engine.limits().maxInputBytes === 4096, 'request limits do not mutate engine');
+engine.resetLimits();
+check(engine.limits().maxCacheEntries === 256, 'reset limits');
+let zeroOutputError = null;
+try {
+  engine.layout('x', { limits: { maxOutputBytes: 0 } });
+} catch (error) {
+  zeroOutputError = error;
+}
+check(
+  zeroOutputError &&
+    zeroOutputError.status === 6 &&
+    zeroOutputError.limitName === 'output_bytes' &&
+    zeroOutputError.limit === 0,
+  'zero limit is literal',
+);
+
+// Request-scoped preamble does not mutate engine preamble.
+const requestPreamble = engine.layout('\\Q', { preamble: '\\newcommand{\\Q}{x}' });
+check(requestPreamble.width > 0, 'request preamble works');
+check(engine.validate('\\Q', 'tex').valid === false, 'request preamble does not leak');
+let badPreamble = null;
+try {
+  engine.layout('x', { preamble: '\\newcommand{\\a}{x}\\newcommand{\\a}{y}' });
+} catch (error) {
+  badPreamble = error;
+}
+check(
+  badPreamble &&
+    badPreamble.name === 'MathwrightError' &&
+    badPreamble.format === 'tex' &&
+    badPreamble.details?.source === 'preamble' &&
+    typeof badPreamble.offset === 'number',
+  'request preamble error typed',
+);
+
+// UTF-16 offsets with byte_span.
+let unicodeError = null;
+try {
+  engine.layout('\\text{é}\\unknowncommand{x}');
+} catch (error) {
+  unicodeError = error;
+}
+check(
+  unicodeError &&
+    unicodeError.name === 'MathwrightError' &&
+    unicodeError.offset === 8 &&
+    unicodeError.span?.start === 8 &&
+    unicodeError.byte_span?.start === 9 &&
+    unicodeError.line === 1 &&
+    unicodeError.column === 9 &&
+    unicodeError.command === 'unknowncommand',
+  'utf16 offsets and byte_span',
+);
+
+// Text font fallback chain and fonts/1 report.
+const textId = engine.registerTextFont('lm-text', font);
+const altTextId = engine.registerTextFont('lm-alt', font);
+engine.setDefaultTextFont(textId);
+let mathRoleError = null;
+try {
+  engine.setDefaultTextFont(fontId);
+} catch (error) {
+  mathRoleError = error;
+}
+check(mathRoleError && mathRoleError.kind === 'invalid_argument', 'math font rejected as default text font');
+engine.addTextFontFallback(altTextId);
+const fontsReport = engine.fonts();
+check(fontsReport.schema_version === 'fonts/1', 'fonts report schema');
+check(fontsReport.default_text_font_id === textId, 'fonts default text id');
+check(fontsReport.text_font_fallbacks.length === 1, 'fonts fallback chain');
+check(fontsReport.text_font_fallbacks[0] === altTextId, 'fonts fallback id');
+engine.setTextFontFallbacks([altTextId]);
+check(engine.fonts().text_font_fallbacks[0] === altTextId, 'set fallback chain');
+engine.clearTextFontFallbacks();
+check(engine.fonts().text_font_fallbacks.length === 0, 'clear fallback chain');
+
+// Trace, hit-testing and selection rectangles.
+const trace = engine.trace('\\frac{a+b}{c}');
+check(trace.schema_version === 'trace/1' && trace.units === 'em', 'trace schema');
+check(trace.blocks.length > 0 && trace.items.length > 0, 'trace blocks and items');
+const minimalTrace = engine.trace('\\frac{a+b}{c}', { includeItems: false });
+check(minimalTrace.items.length === 0, 'trace includeItems false');
+const hit = engine.hitTest('\\frac{a+b}{c}', 0.5, 0.2);
+check(typeof hit.hit === 'boolean' && typeof hit.block_id === 'number', 'hit test result');
+check(hit.fallback === false, 'hit test inside formula');
+const rects = engine.selectionRects('\\frac{a+b}{c}', 6, 7);
+check(Array.isArray(rects) && rects.length > 0, 'selection rects');
 
 console.log('node-smoke: ok');

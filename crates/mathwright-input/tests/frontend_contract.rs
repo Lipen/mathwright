@@ -121,6 +121,238 @@ fn auto_detection_reports_selected_format_and_rejects_ambiguity() {
     let error = parse_auto(b"x+1", &ParseOptions::default(), &InputLimits::default()).unwrap_err();
     assert_eq!(error.code, "auto_format_ambiguous");
     assert_eq!(error.format, Some(InputFormat::Auto));
+    let attempts = error.details.as_ref().unwrap()["attempts"]
+        .as_array()
+        .unwrap();
+    let formats: Vec<&str> = attempts
+        .iter()
+        .map(|attempt| attempt["format"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        formats,
+        [
+            "ast-json",
+            "mathml",
+            "omml",
+            "tex",
+            "typst-math",
+            "unicodemath"
+        ]
+    );
+
+    let precedence = parse_auto(
+        b"$ \\frac{a}{b} $",
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    );
+    match precedence {
+        Ok(parsed) => assert_eq!(parsed.format, InputFormat::Tex),
+        Err(error) => assert_eq!(error.format, Some(InputFormat::Tex)),
+    }
+}
+
+#[test]
+fn tex_binomials_are_composed_as_fenced_barless_fractions() {
+    let parsed = parse(InputFormat::Tex, r"\binom{n}{k}").unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected row");
+    };
+    let NodeKind::Fenced {
+        left, right, body, ..
+    } = &children[0].kind
+    else {
+        panic!("expected fenced binom");
+    };
+    assert_eq!(left.glyph, Some('('));
+    assert_eq!(right.glyph, Some(')'));
+    assert!(matches!(&body.kind, NodeKind::Fraction { .. }));
+    assert_eq!(body.presentation.bar, Some(false));
+    assert_eq!(body.presentation.display, None);
+
+    let parsed = parse(InputFormat::Tex, r"\dbinom{n}{k}").unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected row");
+    };
+    let NodeKind::Fenced { body, .. } = &children[0].kind else {
+        panic!("expected fenced display binom");
+    };
+    assert_eq!(body.presentation.bar, Some(false));
+    assert_eq!(body.presentation.display, Some(true));
+}
+
+#[test]
+fn ast_json_presentation_hints_roundtrip_and_reject_moved_node_fields() {
+    use mathwright_ir::{
+        Alignment, DelimiterSize, DelimiterSpec, GridKind, IrColor, IrNode, MathRole, MathVariant,
+        NodeKind, Presentation, TextStyle,
+    };
+
+    let mut next_leaf_id = 100u32;
+    let mut leaf = || {
+        let id = next_leaf_id;
+        next_leaf_id += 1;
+        IrNode::new(
+            id,
+            NodeKind::Row {
+                children: Vec::new(),
+            },
+        )
+    };
+    let mut fraction = IrNode::new(
+        2,
+        NodeKind::Fraction {
+            numerator: Box::new(IrNode::new(
+                3,
+                NodeKind::Identifier {
+                    text: "n".to_string(),
+                    variant: MathVariant::Italic,
+                    role: MathRole::Ordinary,
+                },
+            )),
+            denominator: Box::new(IrNode::new(
+                4,
+                NodeKind::Number {
+                    text: "2".to_string(),
+                    variant: MathVariant::Normal,
+                    role: MathRole::Ordinary,
+                },
+            )),
+        },
+    );
+    fraction.presentation = Presentation {
+        bar: Some(false),
+        thickness: Some(0.08),
+        display: Some(true),
+        align: Some(Alignment::Right),
+        ..Presentation::default()
+    };
+    let mut fenced = IrNode::new(
+        5,
+        NodeKind::Fenced {
+            left: DelimiterSpec::new(Some('(')),
+            body: Box::new(fraction),
+            right: DelimiterSpec::new(Some(')')),
+            middle: Vec::new(),
+        },
+    );
+    fenced.presentation.delimiter_size = Some(DelimiterSize::Relative(1.5));
+    let mut grid = IrNode::new(
+        6,
+        NodeKind::Grid {
+            kind: GridKind::Cases { display: false },
+            columns: Vec::new(),
+            rows: vec![vec![leaf()]],
+            augment: None,
+        },
+    );
+    grid.presentation.row_gap = Some(0.5);
+    grid.presentation.column_gap = Some(0.75);
+    grid.presentation.reverse = Some(true);
+    let mut strike = IrNode::new(
+        7,
+        NodeKind::Strike {
+            body: Box::new(leaf()),
+            kind: mathwright_ir::StrikeKind::Single,
+        },
+    );
+    strike.presentation.length_percent = Some(120.0);
+    strike.presentation.length_em = Some(0.1);
+    strike.presentation.inverted = Some(true);
+    strike.presentation.cross = Some(true);
+    strike.presentation.angle = Some(30.0);
+    strike.presentation.stroke_width = Some(0.05);
+    strike.presentation.stroke_color = Some(IrColor::rgb(1, 2, 3));
+    let mut text = IrNode::new(
+        8,
+        NodeKind::Text {
+            text: "hi".to_string(),
+        },
+    );
+    text.presentation.text_style = Some(TextStyle {
+        bold: true,
+        italic: true,
+        mono: false,
+    });
+    let mut accent = IrNode::new(
+        9,
+        NodeKind::Accent {
+            base: Box::new(leaf()),
+            accent: mathwright_ir::AccentSpec::Overline,
+        },
+    );
+    accent.presentation.accent_scale = Some(1.25);
+    let mut delimiter = IrNode::new(
+        10,
+        NodeKind::Delimiter {
+            glyph: '(',
+            role: MathRole::Fence,
+        },
+    );
+    delimiter.presentation.size = Some(1.5);
+    delimiter.presentation.horizontal = Some(true);
+
+    let expression = IrNode::new(
+        0,
+        NodeKind::Row {
+            children: vec![fenced, grid, strike, text, accent, delimiter],
+        },
+    );
+    let envelope = serde_json::json!({
+        "input_schema": AST_JSON_SCHEMA_VERSION,
+        "expression": expression,
+    });
+    let parsed = parse(InputFormat::AstJson, &envelope.to_string()).unwrap();
+    assert_eq!(parsed.document.expression, expression);
+
+    for (kind, field, payload) in [
+        (
+            "fraction",
+            "bar",
+            r#""numerator":{"id":1,"kind":{"type":"row","children":[]}},"denominator":{"id":2,"kind":{"type":"row","children":[]}},"bar":true"#,
+        ),
+        (
+            "fraction",
+            "forced_display",
+            r#""numerator":{"id":1,"kind":{"type":"row","children":[]}},"denominator":{"id":2,"kind":{"type":"row","children":[]}},"forced_display":true"#,
+        ),
+        (
+            "grid",
+            "reverse",
+            r#""kind":{"matrix":{"left":null,"right":null}},"columns":[],"rows":[],"reverse":true"#,
+        ),
+        (
+            "strike",
+            "stroke_color",
+            r#""body":{"id":1,"kind":{"type":"row","children":[]}},"stroke_color":{"r":1,"g":2,"b":3,"a":255}"#,
+        ),
+        (
+            "delimiter",
+            "scale",
+            r#""glyph":"(","scale":1.0,"role":"fence""#,
+        ),
+        (
+            "text",
+            "style",
+            r#""text":"x","style":{"bold":false,"italic":false,"mono":false}"#,
+        ),
+        (
+            "accent",
+            "scale",
+            r#""base":{"id":1,"kind":{"type":"row","children":[]}},"accent":"overline","scale":1.5"#,
+        ),
+    ] {
+        let input = format!(
+            r#"{{"input_schema":"{AST_JSON_SCHEMA_VERSION}","expression":{{"id":0,"kind":{{"type":"{kind}",{payload}}}}}}}"#
+        );
+        let error = parse(InputFormat::AstJson, &input).unwrap_err();
+        assert_eq!(error.code, "ast_json_unknown_field", "{kind}.{field}");
+        let expected_path = format!("/expression/kind/{field}");
+        assert_eq!(
+            error.path.as_deref(),
+            Some(expected_path.as_str()),
+            "{kind}.{field}"
+        );
+    }
 }
 
 #[test]
@@ -477,9 +709,9 @@ fn tex_default_extensions_enable_amsmath_and_mathtools_commands() {
     use mathwright_input::{TEX_INPUT_VERSION, TexExtensions, TexFrontend};
     use mathwright_ir::NodeKind;
 
-    assert_eq!(TEX_INPUT_VERSION, "tex-math-subset/2");
+    assert_eq!(TEX_INPUT_VERSION, "tex/1");
     let capabilities = TexFrontend.capabilities();
-    assert_eq!(capabilities.versions, &["tex-math-subset/2"]);
+    assert_eq!(capabilities.versions, &["tex/1"]);
     assert!(
         capabilities
             .supported
@@ -625,13 +857,8 @@ fn mathml_accepts_new_frame_strike_fraction_and_background_forms() {
     let NodeKind::Row { children } = &display.document.expression.kind else {
         panic!("expected row");
     };
-    assert!(matches!(
-        &children[0].kind,
-        NodeKind::Fraction {
-            forced_display: Some(true),
-            ..
-        }
-    ));
+    assert!(matches!(&children[0].kind, NodeKind::Fraction { .. }));
+    assert_eq!(children[0].presentation.display, Some(true));
 
     let scripts = parse(
         InputFormat::MathMl,

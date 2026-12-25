@@ -13,7 +13,15 @@ final class NativeErrors {
         try {
             return call.run();
         } catch (NativeFailure failure) {
-            throw failure.toException();
+            throw failure.toException(null);
+        }
+    }
+
+    static <T> T call(byte[] source, NativeCall<T> call) throws MathwrightException {
+        try {
+            return call.run();
+        } catch (NativeFailure failure) {
+            throw failure.toException(source);
         }
     }
 }

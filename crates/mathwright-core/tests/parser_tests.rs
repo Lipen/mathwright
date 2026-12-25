@@ -110,30 +110,30 @@ fn parses_infix_fractions() {
     };
     assert!(matches!(
         &children[0].kind,
-        mathwright_core::NodeKind::Fraction {
-            bar: true,
-            thickness: None,
-            left: None,
-            right: None,
-            forced_display: None,
-            ..
-        }
+        mathwright_core::NodeKind::Fraction { .. }
     ));
+    assert_eq!(children[0].presentation.bar, Some(true));
+    assert_eq!(children[0].presentation.thickness, None);
+    assert_eq!(children[0].presentation.display, None);
 
     let document = parse(r"n \choose k", &Limits::default()).unwrap();
     let mathwright_core::NodeKind::Row { children } = &document.expression.kind else {
         panic!("expected row");
     };
+    let mathwright_core::NodeKind::Fenced {
+        left, right, body, ..
+    } = &children[0].kind
+    else {
+        panic!("expected fenced choose");
+    };
+    assert_eq!(left.glyph, Some('('));
+    assert_eq!(right.glyph, Some(')'));
     assert!(matches!(
-        &children[0].kind,
-        mathwright_core::NodeKind::Fraction {
-            bar: false,
-            left: Some('('),
-            right: Some(')'),
-            forced_display: None,
-            ..
-        }
+        &body.kind,
+        mathwright_core::NodeKind::Fraction { .. }
     ));
+    assert_eq!(body.presentation.bar, Some(false));
+    assert_eq!(body.presentation.display, None);
 
     let document = parse(r"{a \over b}", &Limits::default()).unwrap();
     let mathwright_core::NodeKind::Row { children } = &document.expression.kind else {
@@ -144,8 +144,9 @@ fn parses_infix_fractions() {
     };
     assert!(matches!(
         &inner[0].kind,
-        mathwright_core::NodeKind::Fraction { bar: true, .. }
+        mathwright_core::NodeKind::Fraction { .. }
     ));
+    assert_eq!(inner[0].presentation.bar, Some(true));
 }
 
 #[test]
@@ -313,7 +314,9 @@ fn error_offsets_and_codes_are_precise() {
         other => panic!("expected unexpected brace error, got {other:?}"),
     }
     match parse(r"\unknowncommand{x}", &Limits::default()) {
-        Err(MathwrightError::Unsupported { command, offset }) => {
+        Err(MathwrightError::Unsupported {
+            command, offset, ..
+        }) => {
             assert_eq!(command, "unknowncommand");
             assert_eq!(offset, 0);
         }
@@ -542,17 +545,12 @@ fn parses_boxes_cancels_and_bold_symbol() {
 fn parses_cfrac_and_genfrac_variants() {
     let document = parse(r"\cfrac[l]{a}{b}", &Limits::default()).unwrap();
     let frac = &row_children(&document)[0];
-    match &frac.kind {
-        mathwright_core::NodeKind::Fraction {
-            bar,
-            forced_display,
-            ..
-        } => {
-            assert!(*bar);
-            assert_eq!(*forced_display, Some(true));
-        }
-        other => panic!("expected fraction, got {other:?}"),
-    }
+    assert!(matches!(
+        &frac.kind,
+        mathwright_core::NodeKind::Fraction { .. }
+    ));
+    assert_eq!(frac.presentation.bar, Some(true));
+    assert_eq!(frac.presentation.display, Some(true));
     assert_eq!(
         frac.presentation.align,
         Some(mathwright_core::Alignment::Left)
@@ -570,42 +568,32 @@ fn parses_cfrac_and_genfrac_variants() {
     );
 
     let document = parse(r"\genfrac{[}{]}{0pt}{1}{a}{b}", &Limits::default()).unwrap();
-    match &row_children(&document)[0].kind {
-        mathwright_core::NodeKind::Fraction {
-            bar,
-            thickness,
-            left,
-            right,
-            forced_display,
-            ..
-        } => {
-            assert!(!*bar);
-            assert_eq!(*thickness, Some(0.0));
-            assert_eq!(*left, Some('['));
-            assert_eq!(*right, Some(']'));
-            assert_eq!(*forced_display, Some(false));
-        }
-        other => panic!("expected fraction, got {other:?}"),
-    }
+    let fenced = &row_children(&document)[0];
+    let mathwright_core::NodeKind::Fenced {
+        left, right, body, ..
+    } = &fenced.kind
+    else {
+        panic!("expected fenced fraction, got {:?}", fenced.kind);
+    };
+    assert_eq!(left.glyph, Some('['));
+    assert_eq!(right.glyph, Some(']'));
+    assert!(matches!(
+        &body.kind,
+        mathwright_core::NodeKind::Fraction { .. }
+    ));
+    assert_eq!(body.presentation.bar, Some(false));
+    assert_eq!(body.presentation.thickness, Some(0.0));
+    assert_eq!(body.presentation.display, Some(false));
 
     let document = parse(r"\genfrac{}{}{}{}{a}{b}", &Limits::default()).unwrap();
-    match &row_children(&document)[0].kind {
-        mathwright_core::NodeKind::Fraction {
-            bar,
-            thickness,
-            left,
-            right,
-            forced_display,
-            ..
-        } => {
-            assert!(*bar);
-            assert_eq!(*thickness, None);
-            assert_eq!(*left, None);
-            assert_eq!(*right, None);
-            assert_eq!(*forced_display, None);
-        }
-        other => panic!("expected fraction, got {other:?}"),
-    }
+    let frac = &row_children(&document)[0];
+    assert!(matches!(
+        &frac.kind,
+        mathwright_core::NodeKind::Fraction { .. }
+    ));
+    assert_eq!(frac.presentation.bar, Some(true));
+    assert_eq!(frac.presentation.thickness, None);
+    assert_eq!(frac.presentation.display, None);
 
     let document = parse(r"\genfrac{}{}{1pt}{2}{a}{b}", &Limits::default()).unwrap();
     let wrapper = &row_children(&document)[0];
@@ -623,12 +611,14 @@ fn parses_cfrac_and_genfrac_variants() {
     assert!(body.span.is_some());
     assert!(matches!(
         &body.kind,
-        mathwright_core::NodeKind::Fraction {
-            thickness: Some(value),
-            forced_display: Some(false),
-            ..
-        } if (*value - 0.1).abs() < 1e-12
+        mathwright_core::NodeKind::Fraction { .. }
     ));
+    assert!(
+        body.presentation
+            .thickness
+            .is_some_and(|value| (value - 0.1).abs() < 1e-12)
+    );
+    assert_eq!(body.presentation.display, Some(false));
     assert!(wrapper.span.is_some());
 }
 

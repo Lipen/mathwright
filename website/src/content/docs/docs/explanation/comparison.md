@@ -44,7 +44,7 @@ Mathwright exposes several integration levels instead of one browser-oriented AP
 | C ABI (`include/mathwright.h`) | Opaque handles for C, C++, embedded and FFI hosts. Hosts link a compiled native library and do not need a Rust toolchain or Rust sources. |
 | JVM host (`java/`) | Java 22+ Foreign Function and Memory API over the C ABI for Java and Kotlin, without JNI or JNA. |
 | Node.js N-API (`@mathwright/core`) | Native addon for Node.js, Electron and worker threads. |
-| Browser and Node WASM (`@mathwright/wasm`) | wasm-bindgen package for browser and Node.js WASM hosts. The CI size gate is 2.5 MiB raw and 900 KiB gzip, and arbitrary edge WASM runtimes are not claimed without runtime-specific testing. |
+| Browser and Node WASM (`@mathwright/wasm`) | wasm-bindgen package for browser and Node.js WASM hosts. The CI size gate is 2.5 MiB raw and 1 MiB gzip, and arbitrary edge WASM runtimes are not claimed without runtime-specific testing. |
 | OpenHarmony N-API (`mathwright-ohos`) | ArkTS N-API module and HAR that do not require a WebView or browser runtime. |
 | Math IR and AST JSON | Semantic representation for inspection, validation, CAS integration and alternative views. `MathIrDocument.source_map`, diagnostic spans and `Inspect` source spans are available today. |
 | Scene | Versioned deterministic display list in `em` used by SVG, PDF, PNG and Canvas and exposed through Rust and C ABI scene handles for cached geometry. It is Mathwright's versioned geometry contract, not a universal interchange standard. |

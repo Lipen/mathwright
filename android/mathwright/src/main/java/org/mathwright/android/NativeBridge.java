@@ -60,7 +60,7 @@ final class NativeBridge {
 
     static native String nativeLastError();
 
-    static native long createEngine(int maxCacheEntries, boolean autoDefaultFonts);
+    static native long createEngine(boolean autoDefaultFonts);
 
     static native void destroyEngine(long engineHandle);
 
@@ -74,6 +74,10 @@ final class NativeBridge {
 
     static native void resetLimits(long engineHandle);
 
+    static native void setLimitsProfile(long engineHandle, String profile);
+
+    static native long[] limitsForProfile(String profile);
+
     static native void setPreamble(long engineHandle, String preamble);
 
     static native int registerFont(long engineHandle, String name, byte[] data);
@@ -84,23 +88,82 @@ final class NativeBridge {
 
     static native void setDefaultTextFont(long engineHandle, int fontId);
 
+    static native void addTextFontFallback(long engineHandle, int fontId);
+
+    static native void setTextFontFallbacks(long engineHandle, int[] fontIds);
+
+    static native void clearTextFontFallbacks(long engineHandle);
+
+    static native String fontsJson(long engineHandle);
+
     static native String capabilitiesJson(long engineHandle);
 
-    static native String parseJson(long engineHandle, String format, byte[] input);
+    static native String parseJson(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input);
 
-    static native String inspectJson(long engineHandle, String format, byte[] input, int display);
+    static native String inspectJson(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input);
 
-    static native String measureJson(long engineHandle, String format, byte[] input, int display);
+    static native String inspectJsonFiltered(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input,
+            String[] sections,
+            int depth,
+            int limit,
+            int offset);
 
-    static native String validateJson(long engineHandle, String format, byte[] input);
+    static native String measureJson(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input);
 
-    static native long layout(long engineHandle, String tex, int display);
+    static native String validateJson(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input);
 
-    static native long layoutInput(long engineHandle, String format, byte[] input, int display);
+    static native long layout(
+            long engineHandle,
+            String tex,
+            int display,
+            String preamble,
+            long[] limits);
 
-    static native String renderMathml(long engineHandle, String format, byte[] input, int display);
+    static native long layoutInput(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input);
 
-    static native String takeWarningsJson(long engineHandle);
+    static native String[] renderMathml(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input);
 
     static native void destroyScene(long sceneHandle);
 
@@ -112,13 +175,64 @@ final class NativeBridge {
 
     static native long sceneDeserialize(long engineHandle, byte[] data);
 
-    static native String sceneToCommands(long sceneHandle, double pxPerEm, int rgbaColor);
+    static native String sceneWarningsJson(long sceneHandle);
 
-    static native String renderSvg(long sceneHandle, double pxPerEm, int rgbaColor);
+    static native String sceneTraceJson(
+            long sceneHandle,
+            boolean includeItems,
+            boolean includeTextRuns);
+
+    static native long[] sceneHitTest(long sceneHandle, double x, double y);
+
+    static native String sceneSelectionRects(long sceneHandle, long spanStart, long spanEnd);
+
+    static native String sceneToCommands(
+            long sceneHandle,
+            double pxPerEm,
+            int units,
+            int paintMode,
+            int rgbaColor,
+            int precisionDigits,
+            boolean cull,
+            boolean hasViewport,
+            double viewportX,
+            double viewportY,
+            double viewportWidth,
+            double viewportHeight);
+
+    static native String renderSvg(
+            long sceneHandle,
+            double pxPerEm,
+            int rgbaColor,
+            int colorMode,
+            int backgroundRgba,
+            boolean hasBackground,
+            int precisionDigits,
+            boolean includeTitle,
+            boolean roleImgAria,
+            boolean hasViewport,
+            double viewportX,
+            double viewportY,
+            double viewportWidth,
+            double viewportHeight);
 
     static native byte[] renderRgba(
             long sceneHandle,
             double pxPerEm,
             int rgbaColor,
-            int[] outDimensions);
+            int colorMode,
+            int backgroundRgba,
+            boolean hasBackground,
+            int precisionDigits,
+            boolean premultiplied,
+            int widthPx,
+            int heightPx,
+            boolean includeTitle,
+            boolean roleImgAria,
+            boolean hasViewport,
+            double viewportX,
+            double viewportY,
+            double viewportWidth,
+            double viewportHeight,
+            int[] outMetadata);
 }

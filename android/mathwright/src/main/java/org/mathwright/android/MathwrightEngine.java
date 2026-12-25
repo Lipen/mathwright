@@ -22,10 +22,19 @@ public final class MathwrightEngine implements AutoCloseable {
     public MathwrightEngine(EngineOptions options) throws MathwrightException {
         Objects.requireNonNull(options, "options");
         NativeBridge.ensureLoaded();
-        this.handle = NativeErrors.call(() -> NativeBridge.createEngine(
-                options.maxCacheEntries(), options.autoDefaultFonts()));
+        this.handle = NativeErrors.call(() -> NativeBridge.createEngine(options.autoDefaultFonts()));
         if (this.handle == 0L) {
             throw new MathwrightException(ErrorCode.INTERNAL, "native engine creation returned a null handle");
+        }
+        if (options.maxCacheEntries() > 0) {
+            try {
+                setLimits(limits().withMaxCacheEntries(options.maxCacheEntries()));
+            } catch (MathwrightException error) {
+                long current = this.handle;
+                this.handle = 0L;
+                NativeBridge.destroyEngine(current);
+                throw error;
+            }
         }
     }
 
@@ -52,6 +61,13 @@ public final class MathwrightEngine implements AutoCloseable {
         ensureOpen();
         long current = handle;
         return new Capabilities(NativeErrors.call(() -> NativeBridge.capabilitiesJson(current)));
+    }
+
+    /** Returns the compact {@code fonts/1} report as JSON. */
+    public synchronized String fonts() throws MathwrightException {
+        ensureOpen();
+        long current = handle;
+        return NativeErrors.call(() -> NativeBridge.fontsJson(current));
     }
 
     /** Registers an OpenType math font from bytes and returns its font id. */
@@ -116,6 +132,37 @@ public final class MathwrightEngine implements AutoCloseable {
         });
     }
 
+    /** Adds a text font at the end of the fallback chain. */
+    public synchronized void addTextFontFallback(int fontId) throws MathwrightException {
+        ensureOpen();
+        long current = handle;
+        NativeErrors.call(() -> {
+            NativeBridge.addTextFontFallback(current, fontId);
+            return null;
+        });
+    }
+
+    /** Replaces the text fallback chain with an ordered list of text font ids. */
+    public synchronized void setTextFontFallbacks(int... fontIds) throws MathwrightException {
+        Objects.requireNonNull(fontIds, "fontIds");
+        ensureOpen();
+        long current = handle;
+        NativeErrors.call(() -> {
+            NativeBridge.setTextFontFallbacks(current, fontIds);
+            return null;
+        });
+    }
+
+    /** Clears the explicit text fallback chain. */
+    public synchronized void clearTextFontFallbacks() throws MathwrightException {
+        ensureOpen();
+        long current = handle;
+        NativeErrors.call(() -> {
+            NativeBridge.clearTextFontFallbacks(current);
+            return null;
+        });
+    }
+
     /** Parses UTF-8 input in TeX. */
     public String parse(String input) throws MathwrightException {
         return parse(input, InputFormat.TEX);
@@ -125,7 +172,14 @@ public final class MathwrightEngine implements AutoCloseable {
     public String parse(String input, InputFormat format) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return parseInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8));
+        return parse(input, new RequestOptions(format));
+    }
+
+    /** Parses UTF-8 input with request options. */
+    public String parse(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return parseInternal(options, input.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Parses bytes in TeX. */
@@ -137,13 +191,27 @@ public final class MathwrightEngine implements AutoCloseable {
     public String parse(byte[] input, InputFormat format) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return parseInternal(format.wireName(), input);
+        return parseInternal(new RequestOptions(format), input);
     }
 
-    private synchronized String parseInternal(String format, byte[] input) throws MathwrightException {
+    /** Parses bytes with request options. */
+    public String parse(byte[] input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return parseInternal(options, input);
+    }
+
+    private synchronized String parseInternal(RequestOptions options, byte[] input)
+            throws MathwrightException {
         ensureOpen();
         long current = handle;
-        return NativeErrors.call(() -> NativeBridge.parseJson(current, format, input));
+        return NativeErrors.call(input, () -> NativeBridge.parseJson(
+                current,
+                options.format().wireName(),
+                options.display() ? 1 : 0,
+                options.preamble(),
+                encodeLimitsNullable(options.limits()),
+                input));
     }
 
     /** Validates UTF-8 input in TeX. */
@@ -155,7 +223,14 @@ public final class MathwrightEngine implements AutoCloseable {
     public String validate(String input, InputFormat format) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return validateInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8));
+        return validate(input, new RequestOptions(format));
+    }
+
+    /** Validates UTF-8 input with request options. */
+    public String validate(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return validateInternal(options, input.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Validates bytes in TeX. */
@@ -167,13 +242,27 @@ public final class MathwrightEngine implements AutoCloseable {
     public String validate(byte[] input, InputFormat format) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return validateInternal(format.wireName(), input);
+        return validateInternal(new RequestOptions(format), input);
     }
 
-    private synchronized String validateInternal(String format, byte[] input) throws MathwrightException {
+    /** Validates bytes with request options. */
+    public String validate(byte[] input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return validateInternal(options, input);
+    }
+
+    private synchronized String validateInternal(RequestOptions options, byte[] input)
+            throws MathwrightException {
         ensureOpen();
         long current = handle;
-        return NativeErrors.call(() -> NativeBridge.validateJson(current, format, input));
+        return NativeErrors.call(input, () -> NativeBridge.validateJson(
+                current,
+                options.format().wireName(),
+                options.display() ? 1 : 0,
+                options.preamble(),
+                encodeLimitsNullable(options.limits()),
+                input));
     }
 
     /** Inspects UTF-8 input in TeX with inline layout. */
@@ -195,7 +284,26 @@ public final class MathwrightEngine implements AutoCloseable {
     public String inspect(String input, InputFormat format, boolean display) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return inspectInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8), display);
+        return inspect(input, new RequestOptions(format, display, null, null));
+    }
+
+    /** Inspects UTF-8 input with request options and a default filter. */
+    public String inspect(String input, RequestOptions options) throws MathwrightException {
+        return inspect(input, options, InspectOptions.DEFAULT);
+    }
+
+    /** Inspects UTF-8 input in TeX with an inspection filter. */
+    public String inspect(String input, InspectOptions filter) throws MathwrightException {
+        return inspect(input, RequestOptions.DEFAULT, filter);
+    }
+
+    /** Inspects UTF-8 input with request options and an inspection filter. */
+    public String inspect(String input, RequestOptions options, InspectOptions filter)
+            throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        Objects.requireNonNull(filter, "filter");
+        return inspectInternal(options, filter, input.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Inspects bytes in TeX with inline layout. */
@@ -217,18 +325,47 @@ public final class MathwrightEngine implements AutoCloseable {
     public String inspect(byte[] input, InputFormat format, boolean display) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return inspectInternal(format.wireName(), input, display);
+        return inspect(input, new RequestOptions(format, display, null, null));
     }
 
-    private synchronized String inspectInternal(String format, byte[] input, boolean display)
+    /** Inspects bytes with request options and a default filter. */
+    public String inspect(byte[] input, RequestOptions options) throws MathwrightException {
+        return inspect(input, options, InspectOptions.DEFAULT);
+    }
+
+    /** Inspects bytes in TeX with an inspection filter. */
+    public String inspect(byte[] input, InspectOptions filter) throws MathwrightException {
+        return inspect(input, RequestOptions.DEFAULT, filter);
+    }
+
+    /** Inspects bytes with request options and an inspection filter. */
+    public String inspect(byte[] input, RequestOptions options, InspectOptions filter)
+            throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        Objects.requireNonNull(filter, "filter");
+        return inspectInternal(options, filter, input);
+    }
+
+    private synchronized String inspectInternal(
+            RequestOptions options, InspectOptions filter, byte[] input)
             throws MathwrightException {
         ensureOpen();
         long current = handle;
-        return NativeErrors.call(() -> NativeBridge.inspectJson(
-                current,
-                format,
-                input,
-                display ? 1 : 0));
+        String format = options.format().wireName();
+        int display = options.display() ? 1 : 0;
+        String preamble = options.preamble();
+        long[] limits = encodeLimitsNullable(options.limits());
+        if (filter.isDefault()) {
+            return NativeErrors.call(input, () -> NativeBridge.inspectJson(
+                    current, format, display, preamble, limits, input));
+        }
+        String[] sections = filter.sections().toArray(new String[0]);
+        int depth = filter.depth() == null ? -1 : filter.depth();
+        int limit = filter.limit() == null ? -1 : filter.limit();
+        int offset = filter.offset();
+        return NativeErrors.call(input, () -> NativeBridge.inspectJsonFiltered(
+                current, format, display, preamble, limits, input, sections, depth, limit, offset));
     }
 
     /** Measures UTF-8 input in TeX with inline layout. */
@@ -250,7 +387,14 @@ public final class MathwrightEngine implements AutoCloseable {
     public String measure(String input, InputFormat format, boolean display) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return measureInternal(format.wireName(), input.getBytes(StandardCharsets.UTF_8), display);
+        return measure(input, new RequestOptions(format, display, null, null));
+    }
+
+    /** Measures UTF-8 input with request options. */
+    public String measure(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return measureInternal(options, input.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Measures bytes in TeX with inline layout. */
@@ -272,45 +416,56 @@ public final class MathwrightEngine implements AutoCloseable {
     public String measure(byte[] input, InputFormat format, boolean display) throws MathwrightException {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(format, "format");
-        return measureInternal(format.wireName(), input, display);
+        return measureInternal(new RequestOptions(format, display, null, null), input);
     }
 
-    private synchronized String measureInternal(String format, byte[] input, boolean display)
+    /** Measures bytes with request options. */
+    public String measure(byte[] input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return measureInternal(options, input);
+    }
+
+    private synchronized String measureInternal(RequestOptions options, byte[] input)
             throws MathwrightException {
         ensureOpen();
         long current = handle;
-        return NativeErrors.call(() -> NativeBridge.measureJson(
+        return NativeErrors.call(input, () -> NativeBridge.measureJson(
                 current,
-                format,
-                input,
-                display ? 1 : 0));
+                options.format().wireName(),
+                options.display() ? 1 : 0,
+                options.preamble(),
+                encodeLimitsNullable(options.limits()),
+                input));
     }
 
     /** Lays out a TeX formula into an owned Scene. */
     public MathwrightScene layout(String tex, LayoutOptions options) throws MathwrightException {
         Objects.requireNonNull(tex, "tex");
         Objects.requireNonNull(options, "options");
-        return layoutInternal(tex, options);
+        return layout(tex, new RequestOptions(InputFormat.TEX, options.display(), null, null));
     }
 
     /** Lays out a TeX formula with default inline options. */
     public MathwrightScene layout(String tex) throws MathwrightException {
-        Objects.requireNonNull(tex, "tex");
-        return layoutInternal(tex, LayoutOptions.DEFAULT);
+        return layout(tex, LayoutOptions.DEFAULT);
     }
 
-    private synchronized MathwrightScene layoutInternal(String tex, LayoutOptions options)
-            throws MathwrightException {
-        if (tex.indexOf('\0') >= 0) {
+    /** Lays out UTF-8 text with request options. */
+    public MathwrightScene layout(String text, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(options, "options");
+        if (text.indexOf('\0') >= 0) {
             throw new MathwrightException(ErrorCode.INVALID_ARGUMENT, "input must not contain a NUL byte");
         }
-        ensureOpen();
-        long current = handle;
-        long sceneHandle = NativeErrors.call(() -> NativeBridge.layout(
-                current,
-                tex,
-                options.display() ? 1 : 0));
-        return MathwrightScene.adopt(sceneHandle);
+        return layoutInternal(options, text.getBytes(StandardCharsets.UTF_8), text);
+    }
+
+    /** Lays out bytes with request options. */
+    public MathwrightScene layout(byte[] input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return layoutInternal(options, input, SourceSpans.decodeUtf8(input));
     }
 
     /** Lays out input bytes in an explicit format into an owned Scene. */
@@ -319,52 +474,87 @@ public final class MathwrightEngine implements AutoCloseable {
         Objects.requireNonNull(format, "format");
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(options, "options");
-        ensureOpen();
-        long current = handle;
-        long sceneHandle = NativeErrors.call(() -> NativeBridge.layoutInput(
-                current,
-                format.wireName(),
-                input,
-                options.display() ? 1 : 0));
-        return MathwrightScene.adopt(sceneHandle);
+        return layout(input, new RequestOptions(format, options.display(), null, null));
     }
 
     /** Lays out UTF-8 input in an explicit format into an owned Scene. */
     public MathwrightScene layoutInput(InputFormat format, String input, LayoutOptions options)
             throws MathwrightException {
+        Objects.requireNonNull(format, "format");
         Objects.requireNonNull(input, "input");
-        if (input.indexOf('\0') >= 0) {
-            throw new MathwrightException(ErrorCode.INVALID_ARGUMENT, "input must not contain a NUL byte");
+        Objects.requireNonNull(options, "options");
+        return layout(input, new RequestOptions(format, options.display(), null, null));
+    }
+
+    private synchronized MathwrightScene layoutInternal(
+            RequestOptions options, byte[] input, String source) throws MathwrightException {
+        ensureOpen();
+        long current = handle;
+        int display = options.display() ? 1 : 0;
+        String preamble = options.preamble();
+        long[] limits = encodeLimitsNullable(options.limits());
+        long sceneHandle;
+        if (options.format() == InputFormat.TEX && source != null) {
+            String tex = source;
+            sceneHandle = NativeErrors.call(input, () -> NativeBridge.layout(
+                    current, tex, display, preamble, limits));
+        } else {
+            sceneHandle = NativeErrors.call(input, () -> NativeBridge.layoutInput(
+                    current,
+                    options.format().wireName(),
+                    display,
+                    preamble,
+                    limits,
+                    input));
         }
-        return layoutInput(format, input.getBytes(StandardCharsets.UTF_8), options);
+        return MathwrightScene.adopt(sceneHandle, source);
     }
 
     /** Renders input bytes in an explicit format to MathML Core markup. */
-    public synchronized String renderMathml(InputFormat format, byte[] input, boolean display)
+    public MathmlResult renderMathml(InputFormat format, byte[] input, boolean display)
             throws MathwrightException {
         Objects.requireNonNull(format, "format");
         Objects.requireNonNull(input, "input");
-        ensureOpen();
-        long current = handle;
-        return NativeErrors.call(() -> NativeBridge.renderMathml(
-                current,
-                format.wireName(),
-                input,
-                display ? 1 : 0));
+        return renderMathml(input, new RequestOptions(format, display, null, null));
     }
 
     /** Renders UTF-8 input in an explicit format to MathML Core markup. */
-    public String renderMathml(InputFormat format, String input, boolean display)
+    public MathmlResult renderMathml(InputFormat format, String input, boolean display)
             throws MathwrightException {
+        Objects.requireNonNull(format, "format");
         Objects.requireNonNull(input, "input");
-        return renderMathml(format, input.getBytes(StandardCharsets.UTF_8), display);
+        return renderMathml(input, new RequestOptions(format, display, null, null));
     }
 
-    /** Returns and clears warnings collected by the last layout or MathML call. */
-    public synchronized String takeWarningsJson() throws MathwrightException {
+    /** Renders UTF-8 text to MathML Core markup with request options. */
+    public MathmlResult renderMathml(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return renderMathmlInternal(options, input.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Renders bytes to MathML Core markup with request options. */
+    public MathmlResult renderMathml(byte[] input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return renderMathmlInternal(options, input);
+    }
+
+    private synchronized MathmlResult renderMathmlInternal(RequestOptions options, byte[] input)
+            throws MathwrightException {
         ensureOpen();
         long current = handle;
-        return NativeErrors.call(() -> NativeBridge.takeWarningsJson(current));
+        String[] result = NativeErrors.call(input, () -> NativeBridge.renderMathml(
+                current,
+                options.format().wireName(),
+                options.display() ? 1 : 0,
+                options.preamble(),
+                encodeLimitsNullable(options.limits()),
+                input));
+        if (result == null || result.length != 2) {
+            throw new MathwrightException(ErrorCode.INTERNAL, "native MathML result shape mismatch");
+        }
+        return new MathmlResult(result[0], result[1]);
     }
 
     /** Returns the compiled default resource limits. */
@@ -384,13 +574,32 @@ public final class MathwrightEngine implements AutoCloseable {
         });
     }
 
+    /** Applies a named limits profile and clears the layout cache. */
+    public synchronized void setLimitsProfile(LimitsProfile profile) throws MathwrightException {
+        Objects.requireNonNull(profile, "profile");
+        ensureOpen();
+        long current = handle;
+        NativeErrors.call(() -> {
+            NativeBridge.setLimitsProfile(current, profile.wireName());
+            return null;
+        });
+    }
+
+    /** Returns the limits for a named profile. */
+    public static Limits limitsForProfile(LimitsProfile profile) throws MathwrightException {
+        Objects.requireNonNull(profile, "profile");
+        NativeBridge.ensureLoaded();
+        long[] values = NativeErrors.call(() -> NativeBridge.limitsForProfile(profile.wireName()));
+        return decodeLimits(values);
+    }
+
     /** Deserializes a postcard or JSON Scene using the engine fonts. */
     public synchronized MathwrightScene deserializeScene(byte[] data) throws MathwrightException {
         Objects.requireNonNull(data, "data");
         ensureOpen();
         long current = handle;
-        long sceneHandle = NativeErrors.call(() -> NativeBridge.sceneDeserialize(current, data));
-        return MathwrightScene.adopt(sceneHandle);
+        long sceneHandle = NativeErrors.call(data, () -> NativeBridge.sceneDeserialize(current, data));
+        return MathwrightScene.adopt(sceneHandle, null);
     }
 
     /** Lays out and renders TeX directly to an ARGB_8888 Android Bitmap. */
@@ -399,18 +608,18 @@ public final class MathwrightEngine implements AutoCloseable {
     }
 
     /** Lays out and renders TeX directly to an ARGB_8888 Android Bitmap. */
-    public Bitmap renderBitmap(String tex, LayoutOptions layout, RenderOptions options)
+    public Bitmap renderBitmap(String tex, LayoutOptions layout, RgbaOptions options)
             throws MathwrightException {
         return BitmapHelper.toBitmap(renderRgba(tex, layout, options));
     }
 
     /** Lays out and renders TeX to SVG with default options. */
     public String renderSvg(String tex) throws MathwrightException {
-        return renderSvg(tex, LayoutOptions.DEFAULT, RenderOptions.DEFAULT);
+        return renderSvg(tex, LayoutOptions.DEFAULT, SvgOptions.DEFAULT);
     }
 
     /** Lays out and renders TeX to SVG. */
-    public String renderSvg(String tex, LayoutOptions layout, RenderOptions options)
+    public String renderSvg(String tex, LayoutOptions layout, SvgOptions options)
             throws MathwrightException {
         Objects.requireNonNull(options, "options");
         try (MathwrightScene scene = layout(tex, layout)) {
@@ -418,13 +627,22 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
+    /** Lays out with request options and renders to SVG. */
+    public String renderSvg(String tex, RequestOptions request, SvgOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(options, "options");
+        try (MathwrightScene scene = layout(tex, request)) {
+            return scene.renderSvg(options);
+        }
+    }
+
     /** Lays out and renders TeX to straight RGBA pixels with default options. */
     public RgbaImage renderRgba(String tex) throws MathwrightException {
-        return renderRgba(tex, LayoutOptions.DEFAULT, RenderOptions.DEFAULT);
+        return renderRgba(tex, LayoutOptions.DEFAULT, RgbaOptions.DEFAULT);
     }
 
     /** Lays out and renders TeX to straight RGBA pixels. */
-    public RgbaImage renderRgba(String tex, LayoutOptions layout, RenderOptions options)
+    public RgbaImage renderRgba(String tex, LayoutOptions layout, RgbaOptions options)
             throws MathwrightException {
         Objects.requireNonNull(options, "options");
         try (MathwrightScene scene = layout(tex, layout)) {
@@ -432,16 +650,34 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
+    /** Lays out with request options and renders to straight RGBA pixels. */
+    public RgbaImage renderRgba(String tex, RequestOptions request, RgbaOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(options, "options");
+        try (MathwrightScene scene = layout(tex, request)) {
+            return scene.renderRgba(options);
+        }
+    }
+
     /** Lays out and renders TeX to JSON Canvas commands with default options. */
     public String sceneToCommands(String tex) throws MathwrightException {
-        return sceneToCommands(tex, LayoutOptions.DEFAULT, RenderOptions.DEFAULT);
+        return sceneToCommands(tex, LayoutOptions.DEFAULT, DrawOptions.DEFAULT);
     }
 
     /** Lays out and converts TeX to JSON Canvas commands. */
-    public String sceneToCommands(String tex, LayoutOptions layout, RenderOptions options)
+    public String sceneToCommands(String tex, LayoutOptions layout, DrawOptions options)
             throws MathwrightException {
         Objects.requireNonNull(options, "options");
         try (MathwrightScene scene = layout(tex, layout)) {
+            return scene.toCommands(options);
+        }
+    }
+
+    /** Lays out with request options and converts to JSON Canvas commands. */
+    public String sceneToCommands(String tex, RequestOptions request, DrawOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(options, "options");
+        try (MathwrightScene scene = layout(tex, request)) {
             return scene.toCommands(options);
         }
     }
@@ -481,10 +717,15 @@ public final class MathwrightEngine implements AutoCloseable {
         Objects.requireNonNull(preamble, "preamble");
         ensureOpen();
         long current = handle;
-        NativeErrors.call(() -> {
+        byte[] source = preamble.getBytes(StandardCharsets.UTF_8);
+        NativeErrors.call(source, () -> {
             NativeBridge.setPreamble(current, preamble);
             return null;
         });
+    }
+
+    private static long[] encodeLimitsNullable(Limits limits) {
+        return limits == null ? null : encodeLimits(limits);
     }
 
     private static long[] encodeLimits(Limits limits) {

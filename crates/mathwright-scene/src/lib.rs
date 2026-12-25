@@ -1,4 +1,4 @@
-//! Scene v3, the device-independent math layout contract.
+//! Internal Scene v1, the device-independent layout display list.
 //!
 //! A [`Scene`] is the only interface between layout (`mathwright-core`) and render backends.
 //! It carries glyph ids (opaque to this crate), rules and vector paths in `em` units of the base font size, with the baseline at `y = 0` and the y axis pointing up.
@@ -20,7 +20,7 @@ use std::sync::Arc;
 pub const SCENE_MAGIC: [u8; 4] = *b"MWSC";
 
 /// Current Scene schema version.
-pub const SCENE_FORMAT_VERSION: u32 = 3;
+pub use mathwright_contract::SCENE_FORMAT_VERSION;
 
 /// Opaque font identifier assigned by the owning engine's font set.
 pub type FontId = u32;

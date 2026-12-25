@@ -34,15 +34,27 @@ fn engine_capabilities_describe_contract_and_limits() {
             "omml"
         ]
     );
-    assert_eq!(capabilities.schemas.tex, "tex-math-subset/2");
-    assert_eq!(capabilities.schemas.unicode_math, "unicodemath-subset/2");
-    assert_eq!(capabilities.schemas.typst_math, "typst-math-subset/3");
-    assert_eq!(capabilities.schemas.omml, "omml-subset/1");
+    assert_eq!(capabilities.schemas.tex, "tex/1");
+    assert_eq!(capabilities.schemas.unicode_math, "unicodemath/1");
+    assert_eq!(capabilities.schemas.typst_math, "typst-math/1");
+    assert_eq!(capabilities.schemas.omml, "omml/1");
+    assert_eq!(capabilities.schemas.mathml, "mathml/1");
+    assert_eq!(capabilities.internal.scene, 1);
+    assert_eq!(capabilities.internal.layout, 1);
     assert_eq!(capabilities.limits.max_input_bytes, 128);
     assert_eq!(capabilities.limits.max_nodes, 64);
     assert_eq!(capabilities.limits.max_pixels, Limits::default().max_pixels);
     assert!(capabilities.deterministic);
     assert!(capabilities.outputs.contains(&"mathml".to_string()));
+    for code in ["parse", "resource_limit", "io"] {
+        assert!(capabilities.error_codes.iter().any(|item| item == code));
+    }
+    assert!(
+        capabilities
+            .warning_codes
+            .iter()
+            .any(|item| item == "text_missing_glyph")
+    );
 
     let host = engine
         .host_capabilities("wasm-browser")

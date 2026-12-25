@@ -10,7 +10,7 @@ description: "Создайте один Engine на процесс или на �
 
 ```toml
 [dependencies]
-mathwright = { version = "0.5", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.6", features = ["svg", "pdf", "raster"] }
 ```
 
 Используйте шрифт OpenType MATH, например `fonts/latinmodern-math.otf` из этого репозитория или из бандла приложения.
@@ -30,14 +30,15 @@ let font = engine.register_math_font("lm-math", bytes)?;
 engine.set_default_math_font(font)?;
 ```
 
-`Engine::layout` возвращает `LayoutOutput { scene, warnings }`.
+`Engine::layout` возвращает `LayoutOutput { scene, model, diagnostics, ... }` с предупреждениями в результате.
 Регистрация шрифта обновляет отпечаток кеша и удаляет устаревшие записи.
 Повреждённый файл возвращает `MathwrightError::Font` и не меняет состояние движка.
+`Engine::fonts_report()` возвращает компактный отчёт `fonts/1` с ролями, fingerprints, покрытием и позициями fallback.
 
-## Добавьте текстовый шрифт для `\text{}`
+## Добавьте текстовые шрифты для `\text{}`
 
-По умолчанию для `\text{}` используется сам математический шрифт.
-Зарегистрируйте текстовый шрифт, если нужен полный охват прозы, например кириллица или CJK.
+Зарегистрируйте текстовый шрифт, если нужен охват прозы внутри `\text{}`, например кириллица, греческий или CJK.
+Текстовые шрифты имеют роль `text` и не требуют таблицы `MATH`.
 
 ```rust
 let text_bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/NotoSans-Regular.ttf").unwrap());
@@ -45,8 +46,17 @@ let text_font = engine.register_text_font("noto-sans", text_bytes)?;
 engine.set_default_text_font(text_font)?;
 ```
 
-Отсутствующие глифы в `\text{}` превращаются в `.notdef` с предупреждением.
-Для математических глифов системная подмена шрифта не используется.
+Добавьте упорядоченные fallback-шрифты для других письменностей.
+
+```rust
+engine.add_text_font_fallback(cyrillic_font)?;
+engine.set_text_font_fallbacks(&[greek_font, symbol_font])?;
+```
+
+Fallback работает по кластерам HarfRust вдоль упорядоченной цепочки.
+Кластер, не покрытый ни одним текстовым шрифтом, использует `.notdef` и выдаёт предупреждение `text_missing_glyph` с кластером и испробованными font id.
+Математические глифы никогда не используют эту цепочку и по-прежнему возвращают фатальный `MissingGlyph`.
+Когда текстовый шрифт не выбран, `\text{}` откатывается к math-шрифту по умолчанию.
 
 ## Сверстайте формулы
 
@@ -57,8 +67,24 @@ for warning in &output.warnings {
 }
 ```
 
-Ключ кеша состоит из текста TeX, флага display, отпечатка шрифта и версии вёрстки.
+Для формата, преамбулы и лимитов на запрос используйте общие опции запроса.
+
+```rust
+use mathwright::{InputFormat, RequestOptions};
+
+let request = RequestOptions {
+    format: InputFormat::Tex,
+    display: true,
+    preamble: Some("\\newcommand{\\R}{\\mathbb{R}}".to_string()),
+    limits: None,
+    inspect: None,
+};
+let output = engine.layout_request(r"\R".as_bytes(), &request)?;
+```
+
+Ключ кеша включает байты входа, формат, флаг display, fingerprint преамбулы, эффективные лимиты, версию вёрстки и fingerprint шрифтов.
 Масштаб и цвет в ключ не входят, потому что координаты Scene заданы в `em`.
+Request-scoped преамбулы не меняют состояние движка и не очищают общий кеш.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/limit-v2.svg" alt="Отрисованная формула: предел при x, стремящемся к 0, отношения sin x к x равен 1" loading="lazy" />
@@ -76,16 +102,22 @@ let opts = RenderOptions {
 let svg = render_scene(&output.scene, engine.fonts(), SvgBackend::new(SvgOptions::default()), &opts)?;
 ```
 
-Растровый бэкенд вызывается так же.
+`SvgOptions::default()` использует `currentColor`, а resolved-режим цвета запекает явные цвета.
+Растровый бэкенд вызывается так же и требует resolved-цветов.
 
 ```rust
-use mathwright::{RasterBackend, RasterOptions, encode_png, render_scene};
+use mathwright::{ColorMode, RasterBackend, RasterOptions, encode_png, render_scene};
 
-let image = render_scene(&output.scene, engine.fonts(), RasterBackend::new(RasterOptions::default()), &opts)?;
+let image = render_scene(
+    &output.scene,
+    engine.fonts(),
+    RasterBackend::new(RasterOptions::default()),
+    &RenderOptions { color_mode: ColorMode::Resolved, ..opts },
+)?;
 let png = encode_png(&image)?;
 ```
 
-Для векторного PDF включите возможность `pdf` и используйте `render_pdf`.
+Для векторного PDF включите возможность `pdf` и используйте `render_pdf`, который также требует resolved-цветов.
 
 ```rust
 use mathwright::{PdfOptions, render_pdf};
@@ -98,16 +130,17 @@ let pdf = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
 
 ## Работайте с результатом без привязки к бэкенду
 
-[Scene](../../reference/scene-format/) представляет собой простой список глифов, линеек и путей в `em`.
-Scene служит внутренним стыком движка и не даёт гарантий публичной совместимости.
-В коде приложения используйте `Engine::inspect`, `Engine::measure` и стандартные выводы SVG, PDF, PNG или MathML.
+[Scene](../../reference/scene-format/) представляет собой внутренний список глифов, линеек и путей в `em` внутренней версии `1`.
+Scene служит внутренним стыком движка и не даёт гарантий публичной совместимости payload-ов.
+В коде приложения используйте `Engine::inspect`, `Engine::measure`, `trace/1`, `measurements/1` и стандартные выводы SVG, PDF, PNG, MathML или `draw-commands/1`.
 Авторы бэкендов по-прежнему могут работать с крейтом `mathwright-scene` напрямую через `serialize` и `SceneFormat`.
-При создании собственного Canvas-бэкенда используйте `mathwright_render::scene_to_commands` для строк путей в пиксельных координатах.
+Используйте `mathwright_render::scene_to_commands_with_options` для `draw-commands/1` с пиксельными единицами или `em`, resolved или theme paint и необязательным culling.
 
-## Свяжите элементы Scene с исходником
+## Свяжите элементы Scene с исходником и trace
 
-`LayoutOutput.model` содержит `scene_bindings` и `scene_group_bindings`, поэтому редактор может связать выбранный элемент Scene с `ModelBlock` и его исходным span.
-Сама Scene не меняется и по-прежнему хранит идентификаторы глифов, линейки и пути.
+`LayoutOutput.model` содержит `scene_bindings` и `scene_group_bindings`, а `output.trace(...)` строит публичную геометрию редактора `trace/1`.
+Блоки trace несут координаты сцены `x`, `baseline`, ширину, ascent, descent, spans исходника и диапазоны элементов.
+`hit_test` и `selection_rects` это чистые функции над trace.
 
 ```rust
 use mathwright::SourceIndex;
@@ -122,31 +155,37 @@ for binding in &output.model.scene_bindings {
 }
 ```
 
-`SourceIndex` считает строки с 1 и колонки по Unicode scalar values; хосты с UTF-16 смещениями должны преобразовать их до вызова `location`.
+`SourceIndex` считает строки с 1 и колонки по Unicode scalar values, а wire-spans остаются UTF-8 байтами.
+Хосты с UTF-16 смещениями преобразуют их на своей границе.
 
 ## Настройте лимиты и кеши
 
 ```rust
-use mathwright::Limits;
+use mathwright::{Limits, LimitsProfile};
 
+engine.set_limits_profile(LimitsProfile::Untrusted);
 engine.set_limits(Limits {
     max_input_bytes: 16_384,
     max_cache_entries: 512,
-    ..Limits::default()
+    ..Limits::for_profile(LimitsProfile::Untrusted)
 });
 ```
 
-`set_limits` очищает кеш вёрстки, как и `clear_cache`.
-Помимо `max_cache_entries` движок соблюдает фиксированный внутренний лимит памяти в байтах.
-Регистрация шрифта и смена шрифта по умолчанию меняют отпечаток и автоматически сбрасывают записи кеша.
+`set_limits`, `set_limits_profile` и `clear_cache` очищают кеш вёрстки.
+Каждое поле `Limits` является буквальным значением, включая ноль.
+Именованные профили `default`, `untrusted` и `editor` обосновывают те же профили, что видны в capabilities, CLI и MCP.
+Регистрация шрифта, изменение цепочки fallback и смена шрифта по умолчанию меняют отпечаток и автоматически сбрасывают записи кеша.
 
 ## Обрабатывайте ошибки
 
 Сопоставляйте вариант `MathwrightError`, чтобы отделить ошибки вызывающего кода от проблем окружения.
-- `Parse` хранит `message`, `offset`, `line` и `col`.
+- `InvalidArgument` хранит сообщение.
+- `Parse` хранит `message`, байтовый `offset`, `line` и `col`.
 - `Unsupported` хранит имя команды и байтовое смещение.
 - `MissingGlyph` хранит идентификатор шрифта, `GlyphRef` и контекст вёрстки.
-- `ResourceLimit` хранит `LimitKind` и настроенное значение лимита.
-- `Font`, `Scene`, `Render` и `Internal` содержат сообщение.
+- `ResourceLimit` хранит `LimitKind`, настроенный лимит и наблюдённое фактическое значение.
+- `Frontend` хранит конкретный код, сообщение, байтовый span, путь, формат и необязательные строку и колонку.
+- `Font`, `Ir`, `Scene`, `Render` и `Internal` содержат сообщение.
 
+Преобразуйте ошибки через `error.info(Some(format))` для типизированного контракта `ErrorInfo` или `to_diagnostic()` для `diagnostic/1`.
 Форматируйте ошибки через `error.message()`, чтобы получить стабильные английские префиксы.

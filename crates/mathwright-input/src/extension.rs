@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use mathwright_ir::{Alignment, IrNode, MathRole, NodeKind, SourceSpan};
+use mathwright_ir::{Alignment, DelimiterSpec, IrNode, MathRole, NodeId, NodeKind, SourceSpan};
 
 use crate::contract::InputFormat;
 use crate::error::InputError;
@@ -197,12 +197,14 @@ impl ExtensionRegistry {
         id: &str,
         numerator: IrNode,
         denominator: IrNode,
-    ) -> Option<NodeKind> {
+    ) -> Option<IrNode> {
+        let mut next_id = max_node_id(&numerator).max(max_node_id(&denominator)) + 1;
         self.lower_template_with_span(
             id,
             vec![numerator, denominator],
             None,
             &InputLimits::default(),
+            &mut next_id,
         )
         .ok()
         .flatten()
@@ -215,7 +217,8 @@ impl ExtensionRegistry {
         arguments: Vec<IrNode>,
         call_span: Option<SourceSpan>,
         limits: &InputLimits,
-    ) -> Result<Option<NodeKind>, InputError> {
+        next_id: &mut NodeId,
+    ) -> Result<Option<IrNode>, InputError> {
         let with_span = |error: InputError| match call_span {
             Some(span) => error.with_span(span),
             None => error,
@@ -233,11 +236,11 @@ impl ExtensionRegistry {
                 1,
             )));
         }
-        if 1 > limits.max_nodes {
+        if 2 > limits.max_nodes {
             return Err(with_span(InputError::limit_actual(
                 InputLimitKind::Nodes,
                 limits.max_nodes,
-                1,
+                2,
             )));
         }
         match body {
@@ -258,18 +261,39 @@ impl ExtensionRegistry {
                         format!("extension template {id:?} is missing arguments"),
                     )));
                 };
-                Ok(Some(NodeKind::Fraction {
-                    numerator: Box::new(numerator),
-                    denominator: Box::new(denominator),
-                    bar: *bar,
-                    thickness: None,
-                    left: Some(*left),
-                    right: Some(*right),
-                    forced_display: None,
-                }))
+                let outer_id = *next_id;
+                *next_id += 1;
+                let fraction_id = *next_id;
+                *next_id += 1;
+                let mut fraction = IrNode::new(
+                    fraction_id,
+                    NodeKind::Fraction {
+                        numerator: Box::new(numerator),
+                        denominator: Box::new(denominator),
+                    },
+                );
+                fraction.presentation.bar = Some(*bar);
+                fraction.span = call_span;
+                let mut fenced = IrNode::new(
+                    outer_id,
+                    NodeKind::Fenced {
+                        left: DelimiterSpec::new(Some(*left)),
+                        body: Box::new(fraction),
+                        right: DelimiterSpec::new(Some(*right)),
+                        middle: Vec::new(),
+                    },
+                );
+                fenced.span = call_span;
+                Ok(Some(fenced))
             }
         }
     }
+}
+
+fn max_node_id(node: &IrNode) -> NodeId {
+    let mut max = node.id;
+    node.visit(&mut |child| max = max.max(child.id));
+    max
 }
 
 /// Returns the built-in frontend bindings in deterministic order.

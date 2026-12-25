@@ -44,7 +44,7 @@ Mathwright предоставляет несколько уровней инте
 | C ABI (`include/mathwright.h`) | Непрозрачные ручки для C, C++, встраиваемых и FFI-хостов. Хост линкует скомпилированную нативную библиотеку и не нуждается в Rust toolchain или Rust-исходниках. |
 | JVM-хост (`java/`) | Java 22+ Foreign Function and Memory API поверх C ABI для Java и Kotlin, без JNI или JNA. |
 | Node.js N-API (`@mathwright/core`) | Нативный addon для Node.js, Electron и worker threads. |
-| Браузерный и Node WASM (`@mathwright/wasm`) | wasm-bindgen-пакет для браузерных и Node.js WASM-хостов. CI-гейт размера составляет 2.5 MiB raw и 900 KiB gzip, а произвольные edge WASM-рантаймы не заявляются без отдельной проверки. |
+| Браузерный и Node WASM (`@mathwright/wasm`) | wasm-bindgen-пакет для браузерных и Node.js WASM-хостов. CI-гейт размера составляет 2.5 MiB raw и 1 MiB gzip, а произвольные edge WASM-рантаймы не заявляются без отдельной проверки. |
 | OpenHarmony N-API (`mathwright-ohos`) | ArkTS N-API модуль и HAR, которым не нужны WebView или браузерный рантайм. |
 | Math IR и AST JSON | Семантическое представление для инспекции, валидации, интеграции с CAS и альтернативных представлений. `MathIrDocument.source_map`, spans в диагностике и `Inspect` source spans уже доступны. |
 | Scene | Версионированный детерминированный display list в `em`, используемый SVG, PDF, PNG и Canvas и доступный через Rust и C ABI scene handles для кэшированной геометрии. Это версионированный геометрический контракт Mathwright, а не универсальный стандарт обмена. |

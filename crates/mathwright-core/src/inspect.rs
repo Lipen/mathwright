@@ -2,21 +2,27 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use mathwright_font::{FontSet, MathStyle, MathwrightError};
+use mathwright_font::{FontRole, FontSet, MathStyle, MathwrightError};
 use mathwright_input::Loss;
 use mathwright_ir::{Diagnostic, IrNode, MathIrDocument, MathVariant, NodeKind};
 use mathwright_model::{
-    CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,
-    FontMetricsReport, InkBounds, VirtualModel,
+    CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FONTS_SCHEMA_VERSION,
+    FontDescription, FontMetricsEntry, FontMetricsReport, FontReportRole, FontsReport, InkBounds,
+    VirtualModel,
 };
 use serde::{Deserialize, Serialize};
 
 /// Schema identifier for em and pixel measurements.
-pub const MEASUREMENTS_SCHEMA_VERSION: &str = "measurements/1";
+pub use mathwright_contract::MEASUREMENTS_SCHEMA_VERSION;
+
+/// Schema identifier for inspection responses.
+pub use mathwright_contract::INSPECTION_SCHEMA_VERSION;
 
 /// Combined inspection result for one expression.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Inspection {
+    /// Inspection schema version.
+    pub schema_version: String,
     /// Canonical Math IR document.
     pub document: MathIrDocument,
     /// Public virtual model with block geometry.
@@ -26,6 +32,7 @@ pub struct Inspection {
     /// Diagnostics produced by parsing, IR, font and layout stages.
     pub diagnostics: Vec<Diagnostic>,
     /// Explicit frontend loss report.
+    #[serde(skip_serializing)]
     pub losses: Vec<Loss>,
 }
 
@@ -39,6 +46,8 @@ impl Inspection {
 /// Inline layout measurements for an expression.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Measurements {
+    /// Measurements schema version.
+    pub schema_version: String,
     /// Unit of all measurement fields in this payload.
     pub units: String,
     /// Advance width in `em`.
@@ -53,8 +62,6 @@ pub struct Measurements {
     pub baseline: f64,
     /// Optional ink bounds.
     pub ink_bounds: Option<InkBounds>,
-    /// Layout version.
-    pub layout_version: u32,
     /// Deterministic layout and font fingerprint.
     pub layout_fingerprint: String,
 }
@@ -69,6 +76,8 @@ impl Measurements {
 /// Pixel-scaled measurements with explicit `px` units.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PixelMeasurements {
+    /// Measurements schema version.
+    pub schema_version: String,
     /// Unit of this payload, always `px`.
     pub units: String,
     /// Pixel scale used for conversion.
@@ -85,8 +94,6 @@ pub struct PixelMeasurements {
     pub baseline: f64,
     /// Optional ink bounds in pixels.
     pub ink_bounds: Option<InkBounds>,
-    /// Layout version.
-    pub layout_version: u32,
     /// Deterministic layout and font fingerprint.
     pub layout_fingerprint: String,
 }
@@ -109,6 +116,7 @@ pub fn scale_measurements(
         top: scale(ink.top),
     });
     Ok(PixelMeasurements {
+        schema_version: MEASUREMENTS_SCHEMA_VERSION.to_string(),
         units: "px".to_string(),
         px_per_em,
         width: scale(measurements.width),
@@ -117,7 +125,6 @@ pub fn scale_measurements(
         height: scale(measurements.height),
         baseline: scale(measurements.baseline),
         ink_bounds,
-        layout_version: measurements.layout_version,
         layout_fingerprint: measurements.layout_fingerprint.clone(),
     })
 }
@@ -137,8 +144,7 @@ pub struct InspectionFilter {
 }
 
 /// Valid inspection section names in stable output order.
-pub const INSPECTION_SECTIONS: [&str; 5] =
-    ["document", "model", "font_metrics", "diagnostics", "losses"];
+pub const INSPECTION_SECTIONS: [&str; 4] = ["document", "model", "font_metrics", "diagnostics"];
 
 /// Applies section, depth and list pagination filters to one inspection result.
 pub fn filter_inspection(
@@ -301,13 +307,11 @@ fn paginate_lists(value: &mut serde_json::Value, offset: usize, limit: Option<us
     let Some(object) = value.as_object_mut() else {
         return false;
     };
-    for key in ["diagnostics", "losses"] {
-        if let Some(array) = object
-            .get_mut(key)
-            .and_then(serde_json::Value::as_array_mut)
-        {
-            truncated |= slice_array(array, offset, limit);
-        }
+    if let Some(array) = object
+        .get_mut("diagnostics")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        truncated |= slice_array(array, offset, limit);
     }
     if let Some(document) = object
         .get_mut("document")
@@ -386,29 +390,51 @@ pub fn build_font_metrics_report(
         let Some(glyph_count) = fonts.glyph_count(id) else {
             continue;
         };
-        let mut math_constants = BTreeMap::new();
-        if let Some(constants) = fonts.math_constants(id) {
-            for (constant, value) in constants {
-                math_constants.insert(format!("{constant:?}"), value);
-            }
-        }
-        let (variant_count, assembly_count) = fonts.variant_counts(id);
-        let coverage = requests
-            .iter()
-            .map(|request| {
-                let glyph = fonts
-                    .glyph_in_font(id, request.ch, MathStyle::from_variant(request.variant))
-                    .map(|resolved| resolved.glyph);
-                CoverageEntry {
-                    ch: request.ch,
-                    variant: request.variant,
-                    covered: glyph.is_some(),
-                    glyph,
+        let role = match fonts.font_role(id) {
+            Some(FontRole::Math) => FontReportRole::Math,
+            Some(FontRole::Text) => FontReportRole::Text,
+            None => continue,
+        };
+        let is_math = role == FontReportRole::Math;
+        let math_constants = if is_math {
+            let mut constants = BTreeMap::new();
+            if let Some(values) = fonts.math_constants(id) {
+                for (constant, value) in values {
+                    constants.insert(format!("{constant:?}"), value);
                 }
-            })
-            .collect();
+            }
+            Some(constants)
+        } else {
+            None
+        };
+        let (variant_count, assembly_count) = if is_math {
+            let (variants, assemblies) = fonts.variant_counts(id);
+            (Some(variants), Some(assemblies))
+        } else {
+            (None, None)
+        };
+        let coverage = if is_math {
+            requests
+                .iter()
+                .map(|request| {
+                    let glyph = fonts
+                        .glyph_in_font(id, request.ch, MathStyle::from_variant(request.variant))
+                        .map(|resolved| resolved.glyph);
+                    CoverageEntry {
+                        ch: request.ch,
+                        variant: request.variant,
+                        covered: glyph.is_some(),
+                        glyph,
+                    }
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         entries.push(FontMetricsEntry {
             name: name.to_string(),
+            role,
+            has_math_table: fonts.has_math_table(id).unwrap_or(false),
             fingerprint: format!("{:016x}", fonts.font_fingerprint(id).unwrap_or(0)),
             units_per_em,
             glyph_count,
@@ -429,6 +455,48 @@ pub fn build_font_metrics_report(
             .default_text_font_id()
             .and_then(|id| fonts.name(id))
             .map(str::to_string),
+        fonts: entries,
+    }
+}
+
+/// Builds the compact `fonts/1` introspection report for a font set.
+pub fn build_fonts_report(fonts: &FontSet) -> FontsReport {
+    let chain = fonts.text_font_chain();
+    let fallbacks = fonts.text_font_fallbacks().to_vec();
+    let mut entries = Vec::with_capacity(fonts.len());
+    for id in 0..fonts.len() as u32 {
+        let Some(name) = fonts.name(id) else {
+            continue;
+        };
+        let Some(role) = fonts.font_role(id).map(|role| match role {
+            FontRole::Math => FontReportRole::Math,
+            FontRole::Text => FontReportRole::Text,
+        }) else {
+            continue;
+        };
+        let position = if role == FontReportRole::Text {
+            chain.iter().position(|candidate| *candidate == id)
+        } else {
+            None
+        };
+        entries.push(FontDescription {
+            id,
+            name: name.to_string(),
+            role,
+            fingerprint: format!("{:016x}", fonts.font_fingerprint(id).unwrap_or(0)),
+            units_per_em: fonts.units_per_em(id).unwrap_or(0.0).round() as u64,
+            glyph_count: fonts.glyph_count(id).unwrap_or(0),
+            has_math_table: fonts.has_math_table(id).unwrap_or(false),
+            code_point_count: fonts.code_point_count(id) as u64,
+            in_text_fallback_chain: position.is_some(),
+            fallback_position: position.and_then(|position| u32::try_from(position).ok()),
+        });
+    }
+    FontsReport {
+        schema_version: FONTS_SCHEMA_VERSION.to_string(),
+        default_math_font_id: fonts.default_math_id(),
+        default_text_font_id: fonts.default_text_font_id(),
+        text_font_fallbacks: fallbacks,
         fonts: entries,
     }
 }

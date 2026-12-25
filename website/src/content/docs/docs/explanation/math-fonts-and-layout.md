@@ -1,10 +1,11 @@
 ---
 title: "How do math fonts drive layout?"
-description: "Mathwright does not ship a table of precomputed TeX metrics."
+description: "Mathwright reads OpenType MATH data at runtime and uses explicit math and text font roles with a deterministic text fallback chain."
 ---
 
 Mathwright does not ship a table of precomputed TeX metrics.
-It reads the OpenType `MATH` table of every registered font at runtime and derives box geometry from font data.
+It reads the OpenType `MATH` table of every registered math font at runtime and derives box geometry from font data.
+The core never searches system fonts and never loads fonts by itself.
 
 ## Why runtime MATH data?
 
@@ -30,6 +31,51 @@ Layout selects the first discrete variant tall enough for the target size and fa
 Assembly parts keep connector lengths and extender flags so extenders can repeat around the middle while connector overlaps keep joints tight.
 A missing assembly or variant falls back to a scaled base glyph from the same font with a warning.
 
+## Math and text font roles
+
+Every registered font has a role, either `math` or `text`.
+A math font must contain a valid `MATH` table, while a text font is shaped through HarfRust and does not need `MATH`.
+`registerFont` or `register_math_font` registers a math font and `registerTextFont` or `register_text_font` registers a text font.
+`setDefaultMathFont` selects the math font used for math layout, and `setDefaultTextFont` selects the primary font used by `\text{}`.
+Explicit text selection accepts only text-role fonts.
+`setDefaultTextFont` removes the selected font from the explicit fallback chain and preserves the order of the remaining chain.
+`addTextFontFallback` appends a text font at the end of the chain when it is not already present.
+`setTextFontFallbacks` replaces the chain with an explicit ordered list and rejects unknown ids, math fonts, duplicates and the current default text font.
+`clearTextFontFallbacks` clears the chain.
+Chain order is part of the font fingerprint and layout cache key, so any fallback change invalidates stale layout entries.
+The `max_fonts` and `max_font_bytes` limits bound font registration and the chain.
+
+## Text inside formulas
+
+`\text{}` switches to text mode and is shaped with HarfRust using glyph advances, kerning and ligatures.
+The string is segmented into HarfRust clusters under the primary text font.
+A cluster whose shaping returns glyph id `0` is tried with the next font in the chain, preserving positions, kerning and ligatures within covered clusters.
+Fallback works per cluster rather than per code point, so combining marks and composed characters are not split across fonts.
+If no chain font covers a cluster, layout uses `.notdef` from the first available text font and emits a `text_missing_glyph` warning.
+That warning carries the cluster code point, context `\text{}` and details with the cluster text and tried font ids, so a host can suggest which font to register.
+The implicit fallback of `\text{}` to the math font applies only when no text font is selected.
+An empty `\text{}` returns an empty box without warnings.
+Each scene glyph item stores the selected font id, so text runs, PDF text extraction and reverse mapping keep working across a mixed chain.
+
+## Missing glyphs
+
+Math glyphs never fall back to the text chain or to another font.
+A missing math glyph returns a fatal `MissingGlyph` error with typed font, glyph and context fields.
+Smooth cosmetic gaps such as a missing styled letter use a warning and base style.
+`text_missing_glyph` is a layout warning for text and does not weaken the strict math-glyph rule.
+This policy keeps output deterministic across machines and prevents subtle silent substitutions.
+
+## Font introspection reports
+
+Two versioned reports describe registered fonts without rendering.
+
+- `fonts/1` is the compact introspection report returned by `fonts()` and `mw_engine_fonts_json`.
+  It contains `default_math_font_id`, `default_text_font_id`, the ordered `text_font_fallbacks` list and one entry per font with `id`, `name`, `role`, `fingerprint`, `units_per_em`, `glyph_count`, `has_math_table`, `code_point_count`, `in_text_fallback_chain` and `fallback_position`.
+- `font-metrics/1` is the detailed metrics report used by `inspect` and `font_metrics`.
+  It includes `role` and only applicable metrics for each font, with `null` for text font fields that do not apply instead of meaningless zero counts and empty math constants.
+
+Both reports keep deterministic order by font id and expose enough information for a host to verify licenses, coverage and fallback order.
+
 ## Boxes and ink
 
 Layout boxes carry width, ascent, descent and optional ink bounds.
@@ -37,6 +83,7 @@ Fractions, radicals, accents and matrix cells center content by ink when ink dat
 Script anchors use script reach and italic correction where the font provides them.
 Coordinates use `em` with y pointing up and the baseline at zero.
 Glyph item sizes store the current script scale while outlines remain in font `em`.
+Public `measurements/1` exposes `baseline` equal to `ascent` and populated `ink_bounds`, while `trace/1` exposes block and item bounds in scene `em`.
 
 ## TeX spacing
 
@@ -44,21 +91,8 @@ Inter-atom spacing follows the TeX atom classes and the standard thin, medium an
 Unary and trailing binary operators are demoted to ordinary atoms before spacing is applied.
 The table lives in `crates/mathwright-core/src/layout/mod.rs` and matches KaTeX `spacingData`.
 
-## Text inside formulas
-
-`\text{}` switches to text mode and is shaped with Harfrust using glyph advances, kerning and ligatures.
-The default text font is the registered math font unless a host registers a separate text font.
-Missing text glyphs become `.notdef` with a warning.
-
-## Missing glyphs
-
-Math glyphs never fall back to another font.
-A missing math glyph returns `MissingGlyph`.
-Smooth cosmetic gaps such as a missing styled letter use a warning and base style.
-This policy keeps output deterministic across machines and prevents subtle silent substitutions.
-
 ## Line breaking
 
 Mathwright lays out one formula at a time.
-Line breaking and inline paragraph composition belong to the host, which can place formula images or spans using `ascent` and `descent` metrics.
-See [the architecture](../architecture/) and [the TeX reference](../../reference/tex-subset/) for the surrounding contracts.
+Line breaking and inline paragraph composition belong to the host, which can place formula images or spans using `ascent` and `descent` metrics from `measurements/1`.
+See [the architecture](../architecture/) and the [TeX reference](../../reference/tex-subset/) for the surrounding contracts.

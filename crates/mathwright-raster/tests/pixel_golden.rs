@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mathwright_core::{Engine, LayoutOptions};
-use mathwright_font::FontData;
+use mathwright_font::{FontData, MathwrightError};
 use mathwright_raster::{RasterBackend, RasterOptions};
-use mathwright_render::{RenderOptions, render_scene};
+use mathwright_render::{ColorMode, RenderOptions, render_scene};
 use mathwright_scene::Color;
 
 const CASES: &[(&str, &str, bool, f64)] = &[
@@ -78,6 +78,7 @@ fn raster_matches_pixel_golden_within_tolerance() {
             px_per_em: *px_per_em,
             default_color: Color::BLACK,
             viewport: None,
+            color_mode: ColorMode::Resolved,
         };
         let image = render_scene(
             &output.scene,
@@ -141,6 +142,7 @@ fn raster_renders_new_constructs_with_expected_colors() {
         px_per_em: 24.0,
         default_color: Color::BLACK,
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     let image = render_scene(
         &output.scene,
@@ -175,6 +177,7 @@ fn raster_respects_dimension_and_pixel_limits() {
         px_per_em: 100.0,
         default_color: Color::BLACK,
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     let options = RasterOptions {
         max_dimension_px: 64,
@@ -247,6 +250,7 @@ fn premultiplied_output_and_png_encoding() {
         px_per_em: 2.0,
         default_color: Color::BLACK,
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     let straight = render_scene(
         &scene,
@@ -289,6 +293,85 @@ fn premultiplied_output_and_png_encoding() {
 }
 
 #[test]
+fn rgba_buf_carries_metadata_and_premultiplied_flag() {
+    use mathwright_scene::{
+        GroupKind, RuleItem, SCENE_FORMAT_VERSION, Scene, SceneGroup, SceneItem,
+    };
+
+    let scene = Scene {
+        version: SCENE_FORMAT_VERSION,
+        width: 1.0,
+        ascent: 1.0,
+        descent: 0.0,
+        items: vec![SceneItem::Rule(RuleItem {
+            x: 0.0,
+            y_top: 1.0,
+            width: 1.0,
+            thickness: 1.0,
+            color: Some(Color::rgba(255, 0, 0, 128)),
+        })],
+        groups: vec![SceneGroup {
+            range: 0..1,
+            kind: GroupKind::Row,
+            tex: None,
+        }],
+        text_runs: Vec::new(),
+    };
+    let fonts = mathwright_font::FontSet::new();
+    let opts = RenderOptions {
+        px_per_em: 2.0,
+        default_color: Color::BLACK,
+        viewport: None,
+        color_mode: ColorMode::Resolved,
+    };
+    for premultiplied in [false, true] {
+        let image = render_scene(
+            &scene,
+            &fonts,
+            RasterBackend::new(RasterOptions {
+                premultiplied,
+                ..RasterOptions::default()
+            }),
+            &opts,
+        )
+        .unwrap();
+        assert_eq!(image.width, 2);
+        assert_eq!(image.height, 2);
+        assert_eq!(image.row_stride, image.width * 4);
+        assert_eq!(image.pixel_format, "rgba8");
+        assert_eq!(image.color_space, "srgb");
+        assert_eq!(image.premultiplied, premultiplied);
+        assert_eq!(image.data.len(), (image.row_stride * image.height) as usize);
+    }
+}
+
+#[test]
+fn raster_rejects_current_color_with_invalid_argument() {
+    let engine = engine();
+    let output = engine
+        .layout(r"\frac{a}{b}", LayoutOptions::default())
+        .unwrap();
+    let opts = RenderOptions {
+        px_per_em: 10.0,
+        default_color: Color::BLACK,
+        viewport: None,
+        color_mode: ColorMode::CurrentColor,
+    };
+    let error = render_scene(
+        &output.scene,
+        engine.fonts(),
+        RasterBackend::new(RasterOptions::default()),
+        &opts,
+    )
+    .unwrap_err();
+    assert!(
+        matches!(&error, MathwrightError::InvalidArgument { .. }),
+        "expected InvalidArgument, got {error}"
+    );
+    assert!(error.message().contains("currentColor"), "{error}");
+}
+
+#[test]
 fn stroked_path_without_color_uses_render_default() {
     use mathwright_scene::{
         GroupKind, PathCmd, PathItem, SCENE_FORMAT_VERSION, Scene, SceneGroup, SceneItem, Stroke,
@@ -319,6 +402,7 @@ fn stroked_path_without_color_uses_render_default() {
         px_per_em: 10.0,
         default_color: Color::rgb(0, 200, 0),
         viewport: None,
+        color_mode: ColorMode::Resolved,
     };
     let image = render_scene(
         &scene,

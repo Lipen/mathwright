@@ -331,6 +331,7 @@ impl Layout<'_> {
                 });
                 items.len()
             ],
+            placements: Vec::new(),
         })
     }
 
@@ -515,6 +516,7 @@ impl Layout<'_> {
                 });
                 items.len()
             ],
+            placements: Vec::new(),
         })
     }
 
@@ -559,6 +561,15 @@ impl Layout<'_> {
 fn shifted_box(boxed: &super::Box, dx: f64, dy: f64) -> super::Box {
     let mut copy = boxed.clone();
     copy.items = shifted(boxed, dx, dy);
+    copy.placements = boxed
+        .placements
+        .iter()
+        .map(|placement| super::BlockPlacement {
+            x: placement.x + dx,
+            baseline: placement.baseline + dy,
+            ..*placement
+        })
+        .collect();
     copy
 }
 
@@ -608,6 +619,7 @@ fn delimiter_glyph_box(
             block_id,
             origin: BindingOrigin::Generated,
         })],
+        placements: Vec::new(),
     }
 }
 
@@ -650,6 +662,7 @@ fn horizontal_outline_box(glyph: &ResolvedGlyph, ctx: &BuildCtx, font: FontId) -
             block_id,
             origin: BindingOrigin::Generated,
         })],
+        placements: Vec::new(),
     }
 }
 

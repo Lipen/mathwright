@@ -1,6 +1,6 @@
 ---
 title: "How to embed Mathwright through the C ABI"
-description: "Build the Mathwright staticlib or cdylib and call it from C with the generated header."
+description: "Build the Mathwright staticlib or cdylib and call the 0.6.0 C ABI from C with the generated header."
 ---
 
 The `mathwright-ffi` crate builds a `staticlib` and `cdylib` and generates `include/mathwright.h` with cbindgen.
@@ -23,13 +23,17 @@ Each archive contains `include/mathwright.h`, `include/mathwright.hpp`, the shar
 Linux x64 and arm64 ship `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
 
 ```sh
-tar -xzf mathwright-0.5.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.5.0-linux-x64"
+tar -xzf mathwright-0.6.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.6.0-linux-x64"
 PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" pkg-config --cflags --libs mathwright
 ```
 
 `Mathwright::mathwright` from CMake and `dependency('mathwright')` from Meson use the installed prefix without Rust.
 The archive also contains `share/mathwright/fonts/latinmodern-math.otf` and `share/mathwright/fonts/lmroman10-regular.otf` for explicit registration.
+
+Prebuilt 0.5.0 artifacts were a preview and are not compatible with 0.6.0.
+Both releases use `MW_ABI_VERSION = 1` and the same `.so.1` or `@rpath/libmathwright_ffi.dylib` name, so an old 0.5.0 library can still load when symbol names happen to match.
+Always check `mw_version_string()` or the `engine_version` and `schemas` fields from `mw_engine_capabilities_json` against expected 0.6.0 and fail clearly on mismatch.
 
 ## Minimal C program
 
@@ -42,14 +46,22 @@ The archive also contains `share/mathwright/fonts/latinmodern-math.otf` and `sha
 static void print_error(void) {
     const mw_error_info_t *info = mw_last_error_info();
     if (info != NULL && info->message != NULL) {
-        fprintf(stderr, "%s\n", info->message);
+        fprintf(stderr, "%s (code=%s stage=%s limit=%s)\n",
+                info->message,
+                info->code != NULL ? info->code : "",
+                info->stage != NULL ? info->stage : "",
+                info->limit_name != NULL ? info->limit_name : "");
     }
 }
 
 int main(void) {
-    mw_engine_options_t engine_opts = {0};
-    engine_opts.struct_size = sizeof(engine_opts);
-    engine_opts.abi_version = MW_ABI_VERSION;
+    if (strcmp(mw_version_string(), "0.6.0") != 0) {
+        fprintf(stderr, "expected Mathwright 0.6.0, loaded %s\n", mw_version_string());
+        return 3;
+    }
+
+    mw_engine_options_t engine_opts;
+    mw_engine_options_init(&engine_opts);
     engine_opts.flags = MW_ENGINE_AUTO_DEFAULT_FONTS;
     mw_engine_t *engine = NULL;
     mw_status status = mw_engine_create(&engine_opts, &engine);
@@ -79,13 +91,13 @@ int main(void) {
         return 1;
     }
 
-    mw_layout_options_t layout = {0};
-    layout.struct_size = sizeof(layout);
-    layout.flags = MW_LAYOUT_DISPLAY;
+    mw_request_options_t request;
+    mw_request_options_init(&request);
+    request.flags = MW_REQUEST_DISPLAY;
     const char *tex = "\\frac{a+b}{c}";
     mw_scene_t *scene = NULL;
     status = mw_engine_layout_input(
-        engine, "tex", (const uint8_t *)tex, strlen(tex), &layout, &scene);
+        engine, &request, (const uint8_t *)tex, strlen(tex), &scene);
     if (status != MW_OK) {
         print_error();
         mw_engine_destroy(engine);
@@ -93,14 +105,20 @@ int main(void) {
         return 1;
     }
 
-    mw_render_options_t render = {0};
-    render.struct_size = sizeof(render);
+    mw_render_options_t render;
+    mw_render_options_init(&render);
     render.px_per_em = 32.0;
+    render.color_mode = MW_COLOR_MODE_RESOLVED;
     render.rgba_color = 0x000000FFu;
     mw_buffer_t svg = {0};
     if (mw_render_svg(scene, &render, &svg) == MW_OK) {
         fwrite(svg.data, 1, svg.len, stdout);
         mw_buf_free(svg.data, svg.len);
+    }
+
+    mw_buffer_t warnings = {0};
+    if (mw_scene_warnings_json(scene, &warnings) == MW_OK) {
+        mw_buf_free(warnings.data, warnings.len);
     }
 
     mw_scene_destroy(scene);
@@ -119,20 +137,23 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 ./ffi-smoke
 ```
 
-## Text fonts and defaults
+## Text fonts and fallback
 
 `mw_engine_register_font` registers a math font, while `mw_engine_register_text_font` registers a text font used by `\text{}`.
 `mw_engine_set_default_math_font` and `mw_engine_set_default_text_font` select explicit defaults.
-`MW_ENGINE_AUTO_DEFAULT_FONTS` in `mw_engine_options_t.flags` selects the first registered math and text font automatically, matching the N-API hosts.
-When no text font is registered, `\text{}` falls back to the default math font.
+`MW_ENGINE_AUTO_DEFAULT_FONTS` in `mw_engine_options_t.flags` selects the first registered math and text font automatically.
+`mw_engine_add_text_font_fallback`, `mw_engine_set_text_font_fallbacks` and `mw_engine_clear_text_font_fallbacks` manage the ordered text chain, which accepts only text-role fonts.
+When no text font is registered or selected, `\text{}` falls back to the default math font.
+`mw_engine_fonts_json` writes the compact `fonts/1` report with roles, fallback positions, fingerprints and coverage.
 
 ## TeX preamble
 
-`mw_engine_set_preamble(engine, source, len)` compiles and atomically replaces the active bounded TeX preamble on one engine.
+`mw_engine_set_preamble(engine, source, len)` compiles and atomically replaces the engine-scoped bounded TeX preamble.
 An empty source, or `NULL` with `len == 0`, clears the preamble, while `NULL` with `len > 0` and invalid UTF-8 return `MW_ERR_INVALID_ARGUMENT`.
 A failed compile preserves the previous preamble and layout cache, and preamble errors carry `format = "tex"`.
 The preamble affects only TeX input and does not change parsing for MathML, UnicodeMath, Typst math, OMML or AST JSON.
 Installing the same preamble again preserves the cache, while a changed preamble clears cached layouts.
+Request-scoped preambles use `mw_request_options_t.preamble` and `preamble_len` and do not mutate engine state or clear the shared cache.
 
 ```c
 const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";
@@ -142,6 +163,15 @@ if (status != MW_OK) {
     return 1;
 }
 ```
+
+## Requests, limits and profiles
+
+`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` and `mw_engine_render_mathml` take a non-null `mw_request_options_t`.
+Always call `mw_request_options_init` and set an explicit `format` string such as `"tex"` or `"auto"`.
+`MW_REQUEST_DISPLAY` enables display style, and `MW_REQUEST_LIMITS` applies a complete per-call limits override without modifying engine limits.
+`mw_engine_set_limits_profile` and `mw_limits_for_profile` support `default`, `untrusted` and `editor`.
+`mw_inspection_filter_t` plus `mw_engine_inspect_json_filtered` select sections and limit depth, offset and per-list counts.
+Layout warnings belong to the Scene and are read with `mw_scene_warnings_json`, while MathML warnings return through the optional `out_warnings` buffer of `mw_engine_render_mathml`.
 
 ## Memory rules
 
@@ -153,15 +183,19 @@ Scenes are released with `mw_scene_destroy` and engines with `mw_engine_destroy`
 
 ## Option structs and ABI evolution
 
-Every option struct starts with `struct_size`.
+Every option struct starts with `struct_size` and is initialized by its init function rather than with zeroed memory.
+The init functions are `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init`, `mw_draw_options_init` and `mw_trace_filter_init`.
 New fields are appended and callers pass their struct size.
-Fields beyond `struct_size` are ignored, so older callers keep working after a minor upgrade. `mw_engine_options_t.abi_version` of zero accepts the current ABI version. `mw_abi_version()` and `mw_version_string()` report version numbers.
+Fields beyond `struct_size` are ignored, so older callers keep working after an additive upgrade.
+`mw_engine_options_t.abi_version` of zero accepts the current ABI version.
+`mw_abi_version()` reports the ABI number, while `mw_version_string()` and capabilities report the package version and schema versions needed to reject a mismatched 0.5.0 preview library.
 `mw_render_options_t` carries a pixel viewport rectangle when `flags` includes `MW_RENDER_VIEWPORT`.
+`mw_render_options_init` selects SVG `currentColor`, while `mw_render_rgba` requires `MW_COLOR_MODE_RESOLVED`.
 
 ## Threading and panics
 
 `mw_engine_t` may be shared across threads because access is serialized internally. `mw_scene_t` is immutable and can be rendered from many threads at once.
-`mw_last_error_info()` returns a structured thread-local `mw_error_info_t` snapshot with status, code, kind, stage, full message, format, path, details JSON, byte span, line, column, command, limit, glyph and context fields, valid until the next call on the same thread.
+`mw_last_error_info()` returns a structured thread-local `mw_error_info_t` snapshot with status, code, kind, stage, full message, format, path, details JSON, byte span, line, column, command, limit and glyph fields, valid until the next call on the same thread.
 Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with a structured error snapshot.
 
 ## Status codes
@@ -170,15 +204,14 @@ Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with a struc
 |---|---|
 | `MW_OK` | Success |
 | `MW_ERR_INVALID_ARGUMENT` | Null pointer, malformed option or empty input |
-| `MW_ERR_PARSE` | TeX syntax error |
-| `MW_ERR_UNSUPPORTED` | Unsupported command or environment |
+| `MW_ERR_PARSE` | Input syntax error |
+| `MW_ERR_UNSUPPORTED` | Unsupported command, construct or environment |
 | `MW_ERR_MISSING_GLYPH` | Missing math glyph |
 | `MW_ERR_FONT` | Font registration or table error |
 | `MW_ERR_RESOURCE_LIMIT` | Limit exceeded |
-| `MW_ERR_SCENE` | Scene serialization error |
+| `MW_ERR_SCENE` | Scene serialization or validation error |
 | `MW_ERR_RENDER` | Backend render error |
 | `MW_ERR_INTERNAL` | Internal error or caught panic |
 | `MW_ERR_IR` | Math IR validation or conversion error |
 | `MW_ERR_FRONTEND` | Input frontend format or schema error |
-| `MW_ERR_CANCELLED` | Background operation cancelled by the host |
 | `MW_ERR_IO` | Host filesystem or environment error |

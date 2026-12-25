@@ -14,7 +14,7 @@ use crate::error::InputError;
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the AST JSON input envelope schema.
-pub const AST_JSON_SCHEMA_VERSION: &str = "ast-json/1";
+pub use mathwright_contract::AST_JSON_SCHEMA_VERSION;
 
 const DOCUMENT_KEYS: &[&str] = &[
     "input_schema",
@@ -38,6 +38,21 @@ const PRESENTATION_KEYS: &[&str] = &[
     "align",
     "variant",
     "cramped",
+    "thickness",
+    "delimiter_size",
+    "horizontal",
+    "accent_scale",
+    "text_style",
+    "row_gap",
+    "column_gap",
+    "reverse",
+    "length_percent",
+    "length_em",
+    "inverted",
+    "cross",
+    "angle",
+    "stroke_width",
+    "stroke_color",
 ];
 const SPAN_KEYS: &[&str] = &["start", "end"];
 
@@ -160,6 +175,7 @@ impl Frontend for AstJsonFrontend {
     fn capabilities(&self) -> FrontendCapabilities {
         FrontendCapabilities {
             format: InputFormat::AstJson,
+            profile: "strict envelope with core Math IR nodes",
             versions: &[AST_JSON_SCHEMA_VERSION],
             supported: SUPPORTED,
             unsupported: UNSUPPORTED,
@@ -424,51 +440,25 @@ fn kind_fields(kind: &str) -> Option<&'static [&'static str]> {
         "identifier" => &["text", "variant", "role"],
         "number" => &["text", "variant", "role"],
         "operator" => &["symbol", "variant", "role"],
-        "fraction" => &[
-            "numerator",
-            "denominator",
-            "bar",
-            "thickness",
-            "left",
-            "right",
-            "forced_display",
-        ],
+        "fraction" => &["numerator", "denominator"],
         "radical" => &["radicand", "degree"],
         "scripts" => &["base", "superscript", "subscript", "limits"],
         "large_operator" => &["symbol", "limits_default"],
         "operator_name" => &["name", "limits_default", "role"],
         "fenced" => &["left", "body", "right", "middle"],
-        "delimiter" => &["glyph", "scale", "role", "horizontal"],
+        "delimiter" => &["glyph", "role"],
         "middle" => &["glyph"],
-        "accent" => &["base", "accent", "scale"],
+        "accent" => &["base", "accent"],
         "brace" => &["body", "annotation", "over"],
-        "text" => &["text", "style"],
+        "text" => &["text"],
         "style" => &["body", "variant"],
         "size_mode" => &["body", "display", "script_level", "cramped"],
         "space" => &["em"],
-        "grid" => &[
-            "kind",
-            "columns",
-            "rows",
-            "augment",
-            "row_gap",
-            "column_gap",
-            "reverse",
-        ],
+        "grid" => &["kind", "columns", "rows", "augment"],
         "over" => &["annotation", "base", "role"],
         "under" => &["annotation", "base", "role"],
         "frame" => &["body", "background", "padding", "border"],
-        "strike" => &[
-            "body",
-            "kind",
-            "length_percent",
-            "length_em",
-            "inverted",
-            "cross",
-            "angle",
-            "stroke_width",
-            "stroke_color",
-        ],
+        "strike" => &["body", "kind"],
         "attach" => &[
             "base",
             "top",

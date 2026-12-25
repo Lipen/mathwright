@@ -206,14 +206,14 @@ fun main() {
 Kotlin does not require checked exception declarations for `MathwrightException`.
 Catch it explicitly when you need to inspect `code()`, `kind()`, `diagnosticCode()`, `offset()`, `stage()`, `format()`, `path()` or `detailsJson()`.
 
-`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`. `registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font. `registerFont(name, Path)` reads font files directly. `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through `mw_engine_layout_input`; the format-neutral `parse`, `validate`, `inspect` and `measure` methods take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`, while `InputFormat.AUTO` selects auto-detection. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `renderSvg`, `renderRgba` and `toCommands`. `setPreamble(String)` compiles and atomically replaces the active TeX preamble on one engine, while an empty string clears it and an invalid preamble keeps the previous state and throws `MathwrightException` with `ErrorCode.FRONTEND`.
+`MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`. `registerFont` copies the font bytes into the native engine, and `setDefaultMathFont` selects the default math font. `registerFont(name, Path)` reads font files directly. `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage text fallback and the `fonts/1` report. `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX through the C ABI. The format-neutral `parse`, `validate`, `inspect` and `measure` methods accept `RequestOptions` and `InspectOptions` and default to `InputFormat.TEX`, while `InputFormat.AUTO` selects auto-detection. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `traceJson`, `hitTest`, `selectionRects`, `renderSvg`, `renderRgba` and `toCommands`. `setPreamble(String)` compiles and atomically replaces the engine-scoped TeX preamble, while request options carry request-scoped preambles. An empty string clears the engine preamble and an invalid preamble keeps the previous state and throws `MathwrightException` with `ErrorCode.FRONTEND`.
 A Scene keeps the native library loaded until the Scene is closed, even if the engine was closed first.
 
 ## Errors, limits and capabilities
 
-Native failures become checked `MathwrightException` instances read from the structured native error snapshot: numeric C ABI status, `ErrorCode`, `kind`, `diagnosticCode`, nullable `offset`, non-null `stage`, optional `format`, `path`, `detailsJson` and the native message.
-The numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11, cancelled 12 and io 13. `null` Java arguments are rejected before the native call, while malformed input formats, invalid layout options and rendering options are validated by the native layer and reported with the shared codes.
-Offsets and stages come from the native snapshot, not from parsing the message text.
+Native failures become checked `MathwrightException` instances read from the structured native error snapshot: numeric C ABI status, `ErrorCode`, `kind`, `diagnosticCode`, non-null `stage`, local UTF-16 `offset` and `span`, `byteSpan`, optional `format`, `path`, `detailsJson`, line, column, typed limit and glyph fields and the native message.
+The numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11 and io 12. There is no shared cancelled code. `null` Java arguments are rejected before the native call, while malformed input formats and invalid request, layout and rendering options are validated by the native layer and reported with the shared codes.
+Local UTF-16 offsets and stages come from the native snapshot conversion, not from parsing the message text.
 
 ```java
 Limits active = engine.limits(); // native-backed snapshot of all 16 fields
@@ -223,11 +223,12 @@ engine.clearCache();
 ```
 
 `engine.limits()` reads the active limits from the C ABI, and `engine.setLimits()` replaces them and clears the layout cache.
+`defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` and `limitsForProfile(LimitsProfile)` expose the same defaults and named profiles as other hosts.
 Every field in `mw_limits_t` is literal, including zero, so a zero field rejects matching work instead of selecting a default.
-This differs from `mw_engine_options_t.max_cache_entries`, where zero keeps the default cache size. `new MathwrightEngine(new EngineOptions(17))` is the creation-time way to set the cache size.
+`Limits.max_cache_entries` controls the layout cache size.
 
-`capabilities()` returns the raw [`capabilities/1`](../../reference/schemas/) JSON document from the `c-abi` host, including input formats, outputs, active limits, thread model and explicit deviations.
-The C ABI exposes format-aware layout, SVG, RGBA, Canvas commands, Scene and MathML operations.
+`capabilities()` returns the raw [`capabilities/1`](../../reference/schemas/) JSON document from the `c-abi` host, including input formats, outputs, operations, active limits, limits profiles, thread model and explicit deviations.
+The C ABI exposes format-aware layout, SVG, RGBA, `draw-commands/1`, trace, fonts, MathML and Scene operations.
 The JVM host binds these operations through the Foreign Function and Memory API.
 
 ## Tests and C ABI alignment

@@ -1,7 +1,7 @@
 //! JNI exports for the Android host adapter.
 //!
 //! These functions are thin JNI wrappers over the C ABI entry points, compiled only when the `jni` feature is enabled.
-//! Each entry point catches panics and translates C ABI statuses into the message-prefixed `NativeFailure` exception expected by `org.mathwright.android`.
+//! Each entry point catches panics and translates C ABI statuses into the typed `NativeFailure` exception expected by `org.mathwright.android`.
 
 #![allow(clippy::result_large_err)]
 
@@ -13,15 +13,22 @@ use std::slice;
 
 use jni::JNIEnv;
 use jni::objects::{
-    JByteArray, JClass, JIntArray, JLongArray, JObject, JString, JThrowable, JValue,
+    JByteArray, JClass, JIntArray, JLongArray, JObject, JObjectArray, JString, JThrowable, JValue,
 };
-use jni::sys::{jboolean, jbyteArray, jdoubleArray, jint, jintArray, jlong, jlongArray, jstring};
+use jni::sys::{
+    jboolean, jbyteArray, jdoubleArray, jint, jintArray, jlong, jlongArray, jobjectArray, jstring,
+};
 use mathwright_core::ErrorKind;
 
 use crate::{
-    MW_ABI_VERSION, MW_ENGINE_AUTO_DEFAULT_FONTS, MW_LAYOUT_DISPLAY, mw_buffer_t, mw_engine,
-    mw_engine_options_t, mw_image_t, mw_layout_options_t, mw_limits_t, mw_render_options_t,
-    mw_scene, mw_status,
+    MW_ABI_VERSION, MW_COLOR_MODE_CURRENT, MW_COLOR_MODE_RESOLVED, MW_DRAW_CULL,
+    MW_DRAW_PAINT_RESOLVED, MW_DRAW_PAINT_THEME, MW_DRAW_UNITS_EM, MW_DRAW_UNITS_PX,
+    MW_DRAW_VIEWPORT, MW_ENGINE_AUTO_DEFAULT_FONTS, MW_INSPECT_DEPTH, MW_INSPECT_LIMIT,
+    MW_RENDER_BACKGROUND, MW_RENDER_INCLUDE_TITLE, MW_RENDER_PREMULTIPLIED,
+    MW_RENDER_ROLE_IMG_ARIA, MW_RENDER_VIEWPORT, MW_REQUEST_DISPLAY, MW_REQUEST_LIMITS,
+    mw_buffer_t, mw_draw_options_t, mw_engine, mw_engine_options_t, mw_image_t,
+    mw_inspection_filter_t, mw_limits_t, mw_render_options_t, mw_request_options_t, mw_scene,
+    mw_status, mw_trace_filter_t,
 };
 
 const NATIVE_FAILURE_CLASS: &str = "org/mathwright/android/NativeFailure";
@@ -33,10 +40,22 @@ struct Failure {
     kind: String,
     stage: String,
     message: String,
-    offset: i64,
+    byte_span_start: i64,
+    byte_span_end: i64,
+    line: i32,
+    column: i32,
     format: Option<String>,
     path: Option<String>,
     details_json: Option<String>,
+    command: Option<String>,
+    limit_name: Option<String>,
+    limit: u64,
+    actual: u64,
+    glyph_font: u64,
+    glyph_code_point: i64,
+    glyph_id: u64,
+    glyph_name: Option<String>,
+    context: Option<String>,
 }
 
 impl Failure {
@@ -48,10 +67,22 @@ impl Failure {
             kind: kind.as_str().to_string(),
             stage: "host".to_string(),
             message: message.into(),
-            offset: -1,
+            byte_span_start: -1,
+            byte_span_end: -1,
+            line: 0,
+            column: 0,
             format: None,
             path: None,
             details_json: None,
+            command: None,
+            limit_name: None,
+            limit: 0,
+            actual: 0,
+            glyph_font: u64::MAX,
+            glyph_code_point: -1,
+            glyph_id: u64::MAX,
+            glyph_name: None,
+            context: None,
         }
     }
 
@@ -66,18 +97,32 @@ impl Failure {
     fn from_status(status: mw_status) -> Self {
         let status_code = status as i32;
         if let Some(info) = crate::last_error_snapshot() {
+            let span_start = info.span_start();
+            let span_end = info.span_end();
             return Self {
                 status: info.status_code() as i32,
                 code: info.code,
                 kind: info.kind.as_str().to_string(),
                 stage: info.stage.as_str().to_string(),
                 message: info.message,
-                offset: info.span.map(|span| span.start as i64).unwrap_or(-1),
+                byte_span_start: span_start,
+                byte_span_end: span_end,
+                line: i32::try_from(info.line.unwrap_or(0)).unwrap_or(i32::MAX),
+                column: i32::try_from(info.column.unwrap_or(0)).unwrap_or(i32::MAX),
                 format: info.format,
                 path: info.path,
                 details_json: info
                     .details
                     .and_then(|value| serde_json::to_string(&value).ok()),
+                command: info.command,
+                limit_name: info.limit_name,
+                limit: info.limit.unwrap_or(0),
+                actual: info.actual.unwrap_or(0),
+                glyph_font: info.glyph_font.map(u64::from).unwrap_or(u64::MAX),
+                glyph_code_point: info.glyph_code_point.map(i64::from).unwrap_or(-1),
+                glyph_id: info.glyph_id.map(u64::from).unwrap_or(u64::MAX),
+                glyph_name: info.glyph_name,
+                context: info.context,
             };
         }
         Self::new(status_code, default_status_message(status_code))
@@ -97,8 +142,7 @@ fn default_status_message(code: i32) -> &'static str {
         9 => "internal error",
         10 => "math IR error",
         11 => "frontend error",
-        12 => "cancelled",
-        13 => "io error",
+        12 => "io error",
         _ => "unknown native error",
     }
 }
@@ -113,42 +157,58 @@ fn jni_failure(error: &jni::errors::Error) -> Failure {
     Failure::internal(format!("JNI call failed: {error}"))
 }
 
+fn optional_java_string_object<'local>(
+    env: &mut JNIEnv<'local>,
+    value: Option<&str>,
+) -> jni::errors::Result<JObject<'local>> {
+    match value {
+        Some(text) => {
+            let local = env.new_string(text)?;
+            Ok(JObject::from(local))
+        }
+        None => Ok(JObject::null()),
+    }
+}
+
 fn throw_failure(env: &mut JNIEnv, failure: &Failure) {
     let constructed = (|| -> jni::errors::Result<()> {
-        let code = env.new_string(&failure.code)?;
-        let kind = env.new_string(&failure.kind)?;
-        let stage = env.new_string(&failure.stage)?;
-        let message = env.new_string(&failure.message)?;
-        let format = match &failure.format {
-            Some(value) => JObject::from(env.new_string(value)?),
-            None => JObject::null(),
-        };
-        let path = match &failure.path {
-            Some(value) => JObject::from(env.new_string(value)?),
-            None => JObject::null(),
-        };
-        let details = match &failure.details_json {
-            Some(value) => JObject::from(env.new_string(value)?),
-            None => JObject::null(),
-        };
-        let code_object = JObject::from(code);
-        let kind_object = JObject::from(kind);
-        let stage_object = JObject::from(stage);
-        let message_object = JObject::from(message);
+        let code = JObject::from(env.new_string(&failure.code)?);
+        let kind = JObject::from(env.new_string(&failure.kind)?);
+        let stage = JObject::from(env.new_string(&failure.stage)?);
+        let message = JObject::from(env.new_string(&failure.message)?);
+        let format = optional_java_string_object(env, failure.format.as_deref())?;
+        let path = optional_java_string_object(env, failure.path.as_deref())?;
+        let details = optional_java_string_object(env, failure.details_json.as_deref())?;
+        let command = optional_java_string_object(env, failure.command.as_deref())?;
+        let limit_name = optional_java_string_object(env, failure.limit_name.as_deref())?;
+        let glyph_name = optional_java_string_object(env, failure.glyph_name.as_deref())?;
+        let context = optional_java_string_object(env, failure.context.as_deref())?;
         let args = [
             JValue::Int(failure.status),
-            JValue::Object(&code_object),
-            JValue::Object(&kind_object),
-            JValue::Object(&stage_object),
-            JValue::Object(&message_object),
-            JValue::Long(failure.offset),
+            JValue::Object(&code),
+            JValue::Object(&kind),
+            JValue::Object(&stage),
+            JValue::Object(&message),
+            JValue::Long(failure.byte_span_start),
+            JValue::Long(failure.byte_span_end),
+            JValue::Int(failure.line),
+            JValue::Int(failure.column),
             JValue::Object(&format),
             JValue::Object(&path),
             JValue::Object(&details),
+            JValue::Object(&command),
+            JValue::Object(&limit_name),
+            JValue::Long(failure.limit as i64),
+            JValue::Long(failure.actual as i64),
+            JValue::Long(failure.glyph_font as i64),
+            JValue::Long(failure.glyph_code_point),
+            JValue::Long(failure.glyph_id as i64),
+            JValue::Object(&glyph_name),
+            JValue::Object(&context),
         ];
         let object = env.new_object(
             NATIVE_FAILURE_CLASS,
-            "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+            "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJJJLjava/lang/String;Ljava/lang/String;)V",
             &args,
         )?;
         env.throw(JThrowable::from(object))
@@ -207,17 +267,37 @@ fn required_c_string(env: &mut JNIEnv, raw: jstring, field: &str) -> Result<CStr
     CString::new(text).map_err(|_| Failure::invalid(format!("{field} contains a NUL byte")))
 }
 
-fn optional_c_string(
+fn optional_java_string_array(
     env: &mut JNIEnv,
-    raw: jstring,
+    raw: jobjectArray,
     field: &str,
-) -> Result<Option<CString>, Failure> {
-    match optional_java_string(env, raw, field)? {
-        Some(text) => CString::new(text)
-            .map(Some)
-            .map_err(|_| Failure::invalid(format!("{field} contains a NUL byte"))),
-        None => Ok(None),
+) -> Result<Vec<CString>, Failure> {
+    if raw.is_null() {
+        return Ok(Vec::new());
     }
+    let array = unsafe { JObjectArray::from_raw(raw) };
+    let length = env
+        .get_array_length(&array)
+        .map_err(|error| jni_failure(&error))?;
+    let mut values = Vec::with_capacity(length.max(0) as usize);
+    for index in 0..length {
+        let element = env
+            .get_object_array_element(&array, index)
+            .map_err(|error| jni_failure(&error))?;
+        if element.as_raw().is_null() {
+            return Err(Failure::invalid(format!("{field} contains null")));
+        }
+        let string = JString::from(element);
+        let text = env.get_string(&string).map_err(|error| {
+            Failure::invalid(format!("{field} is not a valid Java string: {error}"))
+        })?;
+        let text = String::from(text);
+        values.push(
+            CString::new(text)
+                .map_err(|_| Failure::invalid(format!("{field} contains a NUL byte")))?,
+        );
+    }
+    Ok(values)
 }
 
 fn java_bytes(env: &mut JNIEnv, raw: jbyteArray, field: &str) -> Result<Vec<u8>, Failure> {
@@ -257,6 +337,18 @@ fn new_java_double_array(env: &JNIEnv, values: &[f64]) -> Result<jdoubleArray, F
     env.set_double_array_region(&array, 0, values)
         .map_err(|error| jni_failure(&error))?;
     Ok(array.into_raw() as jdoubleArray)
+}
+
+fn new_java_string_array(env: &mut JNIEnv, values: &[&str]) -> Result<jobjectArray, Failure> {
+    let array = env
+        .new_object_array(values.len() as jint, "java/lang/String", JObject::null())
+        .map_err(|error| jni_failure(&error))?;
+    for (index, value) in values.iter().enumerate() {
+        let string = env.new_string(value).map_err(|error| jni_failure(&error))?;
+        env.set_object_array_element(&array, index as jint, &string)
+            .map_err(|error| jni_failure(&error))?;
+    }
+    Ok(array.into_raw())
 }
 
 fn engine_pointer(handle: jlong) -> Result<*mut mw_engine, Failure> {
@@ -303,39 +395,174 @@ fn read_and_free_bytes(pointer: *mut u8, length: usize) -> Vec<u8> {
     bytes
 }
 
-fn empty_limits() -> mw_limits_t {
-    mw_limits_t {
-        struct_size: std::mem::size_of::<mw_limits_t>(),
-        max_input_bytes: 0,
-        max_scene_items: 0,
-        max_recursion_depth: 0,
-        max_depth: 0,
-        max_nodes: 0,
-        max_source_map_entries: 0,
-        max_fonts: 0,
-        max_font_bytes: 0,
-        max_grid_rows: 0,
-        max_grid_columns: 0,
-        max_output_bytes: 0,
-        max_assembly_extenders: 0,
-        max_dimension_px: 0,
-        max_pixels: 0,
-        max_font_size_px: 0,
-        max_cache_entries: 0,
+fn initialized_limits() -> mw_limits_t {
+    let mut limits = std::mem::MaybeUninit::<mw_limits_t>::uninit();
+    unsafe { crate::mw_limits_init(limits.as_mut_ptr()) };
+    unsafe { limits.assume_init() }
+}
+
+fn initialized_engine_options() -> mw_engine_options_t {
+    let mut options = std::mem::MaybeUninit::<mw_engine_options_t>::uninit();
+    unsafe { crate::mw_engine_options_init(options.as_mut_ptr()) };
+    unsafe { options.assume_init() }
+}
+
+fn initialized_request_options() -> mw_request_options_t {
+    let mut options = std::mem::MaybeUninit::<mw_request_options_t>::uninit();
+    unsafe { crate::mw_request_options_init(options.as_mut_ptr()) };
+    unsafe { options.assume_init() }
+}
+
+fn initialized_inspection_filter() -> mw_inspection_filter_t {
+    let mut filter = std::mem::MaybeUninit::<mw_inspection_filter_t>::uninit();
+    unsafe { crate::mw_inspection_filter_init(filter.as_mut_ptr()) };
+    unsafe { filter.assume_init() }
+}
+
+fn initialized_render_options() -> mw_render_options_t {
+    let mut options = std::mem::MaybeUninit::<mw_render_options_t>::uninit();
+    unsafe { crate::mw_render_options_init(options.as_mut_ptr()) };
+    unsafe { options.assume_init() }
+}
+
+fn initialized_draw_options() -> mw_draw_options_t {
+    let mut options = std::mem::MaybeUninit::<mw_draw_options_t>::uninit();
+    unsafe { crate::mw_draw_options_init(options.as_mut_ptr()) };
+    unsafe { options.assume_init() }
+}
+
+fn initialized_trace_filter() -> mw_trace_filter_t {
+    let mut filter = std::mem::MaybeUninit::<mw_trace_filter_t>::uninit();
+    unsafe { crate::mw_trace_filter_init(filter.as_mut_ptr()) };
+    unsafe { filter.assume_init() }
+}
+
+fn limits_to_array(limits: &mw_limits_t) -> [jlong; LIMIT_COUNT] {
+    [
+        limits.max_input_bytes as jlong,
+        limits.max_scene_items as jlong,
+        limits.max_recursion_depth as jlong,
+        limits.max_depth as jlong,
+        limits.max_nodes as jlong,
+        limits.max_source_map_entries as jlong,
+        limits.max_fonts as jlong,
+        limits.max_font_bytes as jlong,
+        limits.max_grid_rows as jlong,
+        limits.max_grid_columns as jlong,
+        limits.max_output_bytes as jlong,
+        limits.max_assembly_extenders as jlong,
+        limits.max_dimension_px as jlong,
+        limits.max_pixels as jlong,
+        limits.max_font_size_px as jlong,
+        limits.max_cache_entries as jlong,
+    ]
+}
+
+fn limits_from_array(raw: [jlong; LIMIT_COUNT]) -> Result<mw_limits_t, Failure> {
+    for value in raw {
+        if value < 0 {
+            return Err(Failure::invalid("limits must be non-negative"));
+        }
+    }
+    let mut limits = initialized_limits();
+    limits.max_input_bytes = raw[0] as u64;
+    limits.max_scene_items = raw[1] as u64;
+    limits.max_recursion_depth = raw[2] as u64;
+    limits.max_depth = raw[3] as u64;
+    limits.max_nodes = raw[4] as u64;
+    limits.max_source_map_entries = raw[5] as u64;
+    limits.max_fonts = raw[6] as u64;
+    limits.max_font_bytes = raw[7] as u64;
+    limits.max_grid_rows = raw[8] as u64;
+    limits.max_grid_columns = raw[9] as u64;
+    limits.max_output_bytes = raw[10] as u64;
+    limits.max_assembly_extenders = raw[11] as u64;
+    limits.max_dimension_px = raw[12] as u64;
+    limits.max_pixels = raw[13] as u64;
+    limits.max_font_size_px = raw[14] as u64;
+    limits.max_cache_entries = raw[15] as u64;
+    Ok(limits)
+}
+
+fn java_limits(env: &mut JNIEnv, raw: jlongArray, field: &str) -> Result<mw_limits_t, Failure> {
+    if raw.is_null() {
+        return Err(Failure::invalid(format!("{field} is null")));
+    }
+    let array = unsafe { JLongArray::from_raw(raw) };
+    let length = env
+        .get_array_length(&array)
+        .map_err(|error| jni_failure(&error))?;
+    if length != LIMIT_COUNT as jint {
+        return Err(Failure::invalid(format!(
+            "{field} must have {LIMIT_COUNT} elements"
+        )));
+    }
+    let mut values = [0i64; LIMIT_COUNT];
+    env.get_long_array_region(&array, 0, &mut values)
+        .map_err(|error| jni_failure(&error))?;
+    limits_from_array(values)
+}
+
+fn optional_java_limits(
+    env: &mut JNIEnv,
+    raw: jlongArray,
+    field: &str,
+) -> Result<Option<mw_limits_t>, Failure> {
+    if raw.is_null() {
+        return Ok(None);
+    }
+    java_limits(env, raw, field).map(Some)
+}
+
+struct RequestOptionsOwner {
+    format: CString,
+    preamble: Option<Vec<u8>>,
+    limits: Option<mw_limits_t>,
+    display: bool,
+}
+
+impl RequestOptionsOwner {
+    fn options(&self) -> mw_request_options_t {
+        let mut options = initialized_request_options();
+        options.format = self.format.as_ptr();
+        if let Some(preamble) = &self.preamble {
+            options.preamble = preamble.as_ptr().cast::<c_char>();
+            options.preamble_len = preamble.len();
+        } else {
+            options.preamble = ptr::null();
+            options.preamble_len = 0;
+        }
+        if let Some(limits) = &self.limits {
+            options.flags |= MW_REQUEST_LIMITS;
+            options.limits = *limits;
+        }
+        if self.display {
+            options.flags |= MW_REQUEST_DISPLAY;
+        }
+        options
     }
 }
 
-fn render_options(px_per_em: f64, rgba_color: jint) -> mw_render_options_t {
-    mw_render_options_t {
-        struct_size: std::mem::size_of::<mw_render_options_t>(),
-        px_per_em,
-        rgba_color: rgba_color as u32,
-        flags: 0,
-        viewport_x: 0.0,
-        viewport_y: 0.0,
-        viewport_width: 0.0,
-        viewport_height: 0.0,
-    }
+fn request_options_owner(
+    env: &mut JNIEnv,
+    format: jstring,
+    display: jint,
+    preamble: jstring,
+    limits: jlongArray,
+) -> Result<RequestOptionsOwner, Failure> {
+    let format = required_c_string(env, format, "format")?;
+    let preamble = if preamble.is_null() {
+        None
+    } else {
+        Some(required_java_string(env, preamble, "preamble")?.into_bytes())
+    };
+    let limits = optional_java_limits(env, limits, "limits")?;
+    Ok(RequestOptionsOwner {
+        format,
+        preamble,
+        limits,
+        display: display != 0,
+    })
 }
 
 fn empty_buffer() -> mw_buffer_t {
@@ -358,6 +585,13 @@ fn empty_image() -> mw_image_t {
         color_space: 0,
         premultiplied: 0,
     }
+}
+
+fn read_json_buffer(env: &mut JNIEnv, buffer: mw_buffer_t, what: &str) -> Result<jstring, Failure> {
+    let payload = read_and_free_bytes(buffer.data, buffer.len);
+    let text = String::from_utf8(payload)
+        .map_err(|error| Failure::internal(format!("{what} is not UTF-8: {error}")))?;
+    new_java_string(env, &text)
 }
 
 fn capabilities_string(env: &mut JNIEnv, engine_handle: jlong) -> Result<jstring, Failure> {
@@ -422,24 +656,15 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_nativeLastError<
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_createEngine<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
-    max_cache_entries: jint,
     auto_default_fonts: jboolean,
 ) -> jlong {
     jni_guard(&mut env, 0, |_env| {
-        if max_cache_entries < 0 {
-            return Err(Failure::invalid("maxCacheEntries must be non-negative"));
-        }
-        let max_cache = u32::try_from(max_cache_entries)
-            .map_err(|_| Failure::invalid("maxCacheEntries is out of range"))?;
-        let options = mw_engine_options_t {
-            struct_size: std::mem::size_of::<mw_engine_options_t>(),
-            abi_version: MW_ABI_VERSION,
-            max_cache_entries: max_cache,
-            flags: if auto_default_fonts != 0 {
-                MW_ENGINE_AUTO_DEFAULT_FONTS
-            } else {
-                0
-            },
+        let mut options = initialized_engine_options();
+        options.abi_version = MW_ABI_VERSION;
+        options.flags = if auto_default_fonts != 0 {
+            MW_ENGINE_AUTO_DEFAULT_FONTS
+        } else {
+            0
         };
         let mut engine: *mut mw_engine = ptr::null_mut();
         let status = unsafe { crate::mw_engine_create(&options, &mut engine) };
@@ -505,27 +730,10 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_getLimits<'local
 ) -> jlongArray {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let mut limits = empty_limits();
+        let mut limits = initialized_limits();
         let status = unsafe { crate::mw_engine_get_limits(engine, &mut limits) };
         check_status(status)?;
-        let values = [
-            limits.max_input_bytes as jlong,
-            limits.max_scene_items as jlong,
-            limits.max_recursion_depth as jlong,
-            limits.max_depth as jlong,
-            limits.max_nodes as jlong,
-            limits.max_source_map_entries as jlong,
-            limits.max_fonts as jlong,
-            limits.max_font_bytes as jlong,
-            limits.max_grid_rows as jlong,
-            limits.max_grid_columns as jlong,
-            limits.max_output_bytes as jlong,
-            limits.max_assembly_extenders as jlong,
-            limits.max_dimension_px as jlong,
-            limits.max_pixels as jlong,
-            limits.max_font_size_px as jlong,
-            limits.max_cache_entries as jlong,
-        ];
+        let values = limits_to_array(&limits);
         new_java_long_array(env, &values)
     })
 }
@@ -540,45 +748,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_setLimits<'local
 ) {
     let _: () = jni_guard(&mut env, (), |env| {
         let engine = engine_pointer(engine_handle)?;
-        if limits_array.is_null() {
-            return Err(Failure::invalid("limits is null"));
-        }
-        let array = unsafe { JLongArray::from_raw(limits_array) };
-        let length = env
-            .get_array_length(&array)
-            .map_err(|error| jni_failure(&error))?;
-        if length != LIMIT_COUNT as jint {
-            return Err(Failure::invalid(format!(
-                "limits must have {LIMIT_COUNT} elements"
-            )));
-        }
-        let mut raw = [0i64; LIMIT_COUNT];
-        env.get_long_array_region(&array, 0, &mut raw)
-            .map_err(|error| jni_failure(&error))?;
-        for value in raw {
-            if value < 0 {
-                return Err(Failure::invalid("limits must be non-negative"));
-            }
-        }
-        let limits = mw_limits_t {
-            struct_size: std::mem::size_of::<mw_limits_t>(),
-            max_input_bytes: raw[0] as u64,
-            max_scene_items: raw[1] as u64,
-            max_recursion_depth: raw[2] as u64,
-            max_depth: raw[3] as u64,
-            max_nodes: raw[4] as u64,
-            max_source_map_entries: raw[5] as u64,
-            max_fonts: raw[6] as u64,
-            max_font_bytes: raw[7] as u64,
-            max_grid_rows: raw[8] as u64,
-            max_grid_columns: raw[9] as u64,
-            max_output_bytes: raw[10] as u64,
-            max_assembly_extenders: raw[11] as u64,
-            max_dimension_px: raw[12] as u64,
-            max_pixels: raw[13] as u64,
-            max_font_size_px: raw[14] as u64,
-            max_cache_entries: raw[15] as u64,
-        };
+        let limits = java_limits(env, limits_array, "limits")?;
         let status = unsafe { crate::mw_engine_set_limits(engine, &limits) };
         check_status(status)
     });
@@ -591,27 +761,10 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_defaultLimits<'l
     _class: JClass<'local>,
 ) -> jlongArray {
     jni_guard(&mut env, ptr::null_mut(), |env| {
-        let mut limits = empty_limits();
+        let mut limits = initialized_limits();
         let status = unsafe { crate::mw_engine_default_limits(&mut limits) };
         check_status(status)?;
-        let values = [
-            limits.max_input_bytes as jlong,
-            limits.max_scene_items as jlong,
-            limits.max_recursion_depth as jlong,
-            limits.max_depth as jlong,
-            limits.max_nodes as jlong,
-            limits.max_source_map_entries as jlong,
-            limits.max_fonts as jlong,
-            limits.max_font_bytes as jlong,
-            limits.max_grid_rows as jlong,
-            limits.max_grid_columns as jlong,
-            limits.max_output_bytes as jlong,
-            limits.max_assembly_extenders as jlong,
-            limits.max_dimension_px as jlong,
-            limits.max_pixels as jlong,
-            limits.max_font_size_px as jlong,
-            limits.max_cache_entries as jlong,
-        ];
+        let values = limits_to_array(&limits);
         new_java_long_array(env, &values)
     })
 }
@@ -628,6 +781,39 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_resetLimits<'loc
         let status = unsafe { crate::mw_engine_reset_limits(engine) };
         check_status(status)
     });
+}
+
+/// Applies a named limits profile and clears the layout cache.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_setLimitsProfile<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+    profile: jstring,
+) {
+    let _: () = jni_guard(&mut env, (), |env| {
+        let engine = engine_pointer(engine_handle)?;
+        let profile = required_c_string(env, profile, "profile")?;
+        let status = unsafe { crate::mw_engine_set_limits_profile(engine, profile.as_ptr()) };
+        check_status(status)
+    });
+}
+
+/// Writes limits for a named profile as a 16-element array.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_limitsForProfile<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    profile: jstring,
+) -> jlongArray {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let profile = required_c_string(env, profile, "profile")?;
+        let mut limits = initialized_limits();
+        let status = unsafe { crate::mw_limits_for_profile(profile.as_ptr(), &mut limits) };
+        check_status(status)?;
+        let values = limits_to_array(&limits);
+        new_java_long_array(env, &values)
+    })
 }
 
 /// Registers a text font from host-owned bytes.
@@ -668,6 +854,9 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_setDefaultTextFo
 ) {
     let _: () = jni_guard(&mut env, (), |_env| {
         let engine = engine_pointer(engine_handle)?;
+        if font_id < 0 {
+            return Err(Failure::invalid("fontId must be non-negative"));
+        }
         let status = unsafe { crate::mw_engine_set_default_text_font(engine, font_id as u32) };
         check_status(status)
     });
@@ -711,9 +900,98 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_setDefaultMathFo
 ) {
     let _: () = jni_guard(&mut env, (), |_env| {
         let engine = engine_pointer(engine_handle)?;
+        if font_id < 0 {
+            return Err(Failure::invalid("fontId must be non-negative"));
+        }
         let status = unsafe { crate::mw_engine_set_default_math_font(engine, font_id as u32) };
         check_status(status)
     });
+}
+
+/// Adds a text font at the end of the fallback chain.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_addTextFontFallback<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+    font_id: jint,
+) {
+    let _: () = jni_guard(&mut env, (), |_env| {
+        let engine = engine_pointer(engine_handle)?;
+        if font_id < 0 {
+            return Err(Failure::invalid("fontId must be non-negative"));
+        }
+        let status = unsafe { crate::mw_engine_add_text_font_fallback(engine, font_id as u32) };
+        check_status(status)
+    });
+}
+
+/// Replaces the text fallback chain with an explicit ordered list.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_setTextFontFallbacks<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+    font_ids: jintArray,
+) {
+    let _: () = jni_guard(&mut env, (), |env| {
+        let engine = engine_pointer(engine_handle)?;
+        if font_ids.is_null() {
+            return Err(Failure::invalid("fontIds is null"));
+        }
+        let array = unsafe { JIntArray::from_raw(font_ids) };
+        let length = env
+            .get_array_length(&array)
+            .map_err(|error| jni_failure(&error))?;
+        let mut raw = vec![0i32; length.max(0) as usize];
+        env.get_int_array_region(&array, 0, &mut raw)
+            .map_err(|error| jni_failure(&error))?;
+        let mut ids = Vec::with_capacity(raw.len());
+        for value in raw {
+            if value < 0 {
+                return Err(Failure::invalid("fontIds must be non-negative"));
+            }
+            ids.push(value as u32);
+        }
+        let status =
+            unsafe { crate::mw_engine_set_text_font_fallbacks(engine, ids.as_ptr(), ids.len()) };
+        check_status(status)
+    });
+}
+
+/// Clears the explicit text fallback chain.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_clearTextFontFallbacks<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+) {
+    let _: () = jni_guard(&mut env, (), |_env| {
+        let engine = engine_pointer(engine_handle)?;
+        let status = unsafe { crate::mw_engine_clear_text_font_fallbacks(engine) };
+        check_status(status)
+    });
+}
+
+/// Writes the compact `fonts/1` report as JSON.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_fontsJson<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+) -> jstring {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let engine = engine_pointer(engine_handle)?;
+        let mut out_pointer: *mut u8 = ptr::null_mut();
+        let mut out_length: usize = 0;
+        let status =
+            unsafe { crate::mw_engine_fonts_json(engine, &mut out_pointer, &mut out_length) };
+        check_status(status)?;
+        let payload = read_and_free_bytes(out_pointer, out_length);
+        let text = String::from_utf8(payload)
+            .map_err(|error| Failure::internal(format!("fonts JSON is not UTF-8: {error}")))?;
+        new_java_string(env, &text)
+    })
 }
 
 /// Writes host capabilities as JSON.
@@ -735,18 +1013,22 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_parseJson<'local
     _class: JClass<'local>,
     engine_handle: jlong,
     format: jstring,
+    display: jint,
+    preamble: jstring,
+    limits: jlongArray,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let format = optional_c_string(env, format, "format")?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
         let mut out_length: usize = 0;
         let status = unsafe {
             crate::mw_engine_parse_json(
                 engine,
-                format.as_ref().map_or(ptr::null(), |value| value.as_ptr()),
+                &options,
                 bytes.as_ptr(),
                 bytes.len(),
                 &mut out_pointer,
@@ -768,22 +1050,91 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_inspectJson<'loc
     _class: JClass<'local>,
     engine_handle: jlong,
     format: jstring,
-    input: jbyteArray,
     display: jint,
+    preamble: jstring,
+    limits: jlongArray,
+    input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let format = optional_c_string(env, format, "format")?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
         let mut out_length: usize = 0;
         let status = unsafe {
             crate::mw_engine_inspect_json(
                 engine,
-                format.as_ref().map_or(ptr::null(), |value| value.as_ptr()),
+                &options,
                 bytes.as_ptr(),
                 bytes.len(),
-                if display != 0 { 1 } else { 0 },
+                &mut out_pointer,
+                &mut out_length,
+            )
+        };
+        check_status(status)?;
+        let payload = read_and_free_bytes(out_pointer, out_length);
+        let text = String::from_utf8(payload)
+            .map_err(|error| Failure::internal(format!("inspect JSON is not UTF-8: {error}")))?;
+        new_java_string(env, &text)
+    })
+}
+
+/// Inspects input bytes with sections, depth and pagination filtering.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_inspectJsonFiltered<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+    format: jstring,
+    display: jint,
+    preamble: jstring,
+    limits: jlongArray,
+    input: jbyteArray,
+    sections: jobjectArray,
+    depth: jint,
+    limit: jint,
+    offset: jint,
+) -> jstring {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let engine = engine_pointer(engine_handle)?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
+        let bytes = java_bytes(env, input, "input")?;
+        let section_strings = optional_java_string_array(env, sections, "sections")?;
+        if offset < 0 {
+            return Err(Failure::invalid("offset must be non-negative"));
+        }
+        if depth < -1 || limit < -1 {
+            return Err(Failure::invalid(
+                "depth and limit must be non-negative or -1",
+            ));
+        }
+        let section_pointers: Vec<*const c_char> =
+            section_strings.iter().map(|value| value.as_ptr()).collect();
+        let mut filter = initialized_inspection_filter();
+        if depth >= 0 {
+            filter.flags |= MW_INSPECT_DEPTH;
+            filter.depth = depth as u32;
+        }
+        if limit >= 0 {
+            filter.flags |= MW_INSPECT_LIMIT;
+            filter.limit = limit as u32;
+        }
+        filter.offset = offset as u32;
+        if !section_pointers.is_empty() {
+            filter.sections = section_pointers.as_ptr();
+            filter.section_count = section_pointers.len();
+        }
+        let mut out_pointer: *mut u8 = ptr::null_mut();
+        let mut out_length: usize = 0;
+        let status = unsafe {
+            crate::mw_engine_inspect_json_filtered(
+                engine,
+                &options,
+                &filter,
+                bytes.as_ptr(),
+                bytes.len(),
                 &mut out_pointer,
                 &mut out_length,
             )
@@ -803,22 +1154,24 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_measureJson<'loc
     _class: JClass<'local>,
     engine_handle: jlong,
     format: jstring,
-    input: jbyteArray,
     display: jint,
+    preamble: jstring,
+    limits: jlongArray,
+    input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let format = optional_c_string(env, format, "format")?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
         let mut out_length: usize = 0;
         let status = unsafe {
             crate::mw_engine_measure_json(
                 engine,
-                format.as_ref().map_or(ptr::null(), |value| value.as_ptr()),
+                &options,
                 bytes.as_ptr(),
                 bytes.len(),
-                if display != 0 { 1 } else { 0 },
                 &mut out_pointer,
                 &mut out_length,
             )
@@ -838,18 +1191,22 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_validateJson<'lo
     _class: JClass<'local>,
     engine_handle: jlong,
     format: jstring,
+    display: jint,
+    preamble: jstring,
+    limits: jlongArray,
     input: jbyteArray,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let format = optional_c_string(env, format, "format")?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
         let mut out_pointer: *mut u8 = ptr::null_mut();
         let mut out_length: usize = 0;
         let status = unsafe {
             crate::mw_engine_validate_json(
                 engine,
-                format.as_ref().map_or(ptr::null(), |value| value.as_ptr()),
+                &options,
                 bytes.as_ptr(),
                 bytes.len(),
                 &mut out_pointer,
@@ -864,7 +1221,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_validateJson<'lo
     })
 }
 
-/// Lays out a TeX formula into a native scene handle.
+/// Lays out TeX text into a native scene handle.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_layout<'local>(
     mut env: JNIEnv<'local>,
@@ -872,13 +1229,37 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_layout<'local>(
     engine_handle: jlong,
     tex: jstring,
     display: jint,
+    preamble: jstring,
+    limits: jlongArray,
 ) -> jlong {
     jni_guard(&mut env, 0, |env| {
         let engine = engine_pointer(engine_handle)?;
-        let tex = required_java_string(env, tex, "tex")?;
         let format =
             CString::new("tex").map_err(|_| Failure::internal("static format contains NUL"))?;
-        layout_input(engine, format.as_ptr(), tex.as_bytes(), display)
+        let preamble = if preamble.is_null() {
+            None
+        } else {
+            Some(required_java_string(env, preamble, "preamble")?.into_bytes())
+        };
+        let limits = optional_java_limits(env, limits, "limits")?;
+        let owner = RequestOptionsOwner {
+            format,
+            preamble,
+            limits,
+            display: display != 0,
+        };
+        let options = owner.options();
+        let text = required_java_string(env, tex, "tex")?;
+        let bytes = text.into_bytes();
+        let mut scene: *mut mw_scene = ptr::null_mut();
+        let status = unsafe {
+            crate::mw_engine_layout_input(engine, &options, bytes.as_ptr(), bytes.len(), &mut scene)
+        };
+        check_status(status)?;
+        if scene.is_null() {
+            return Err(Failure::internal("native layout returned a null scene"));
+        }
+        pointer_to_jlong(scene)
     })
 }
 
@@ -889,103 +1270,68 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_layoutInput<'loc
     _class: JClass<'local>,
     engine_handle: jlong,
     format: jstring,
-    input: jbyteArray,
     display: jint,
+    preamble: jstring,
+    limits: jlongArray,
+    input: jbyteArray,
 ) -> jlong {
     jni_guard(&mut env, 0, |env| {
         let engine = engine_pointer(engine_handle)?;
-        let format = optional_c_string(env, format, "format")?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
-        layout_input(
-            engine,
-            format.as_ref().map_or(ptr::null(), |value| value.as_ptr()),
-            &bytes,
-            display,
-        )
+        let mut scene: *mut mw_scene = ptr::null_mut();
+        let status = unsafe {
+            crate::mw_engine_layout_input(engine, &options, bytes.as_ptr(), bytes.len(), &mut scene)
+        };
+        check_status(status)?;
+        if scene.is_null() {
+            return Err(Failure::internal("native layout returned a null scene"));
+        }
+        pointer_to_jlong(scene)
     })
 }
 
-fn layout_input(
-    engine: *mut mw_engine,
-    format: *const c_char,
-    input: &[u8],
-    display: jint,
-) -> Result<jlong, Failure> {
-    let options = mw_layout_options_t {
-        struct_size: std::mem::size_of::<mw_layout_options_t>(),
-        flags: if display != 0 { MW_LAYOUT_DISPLAY } else { 0 },
-    };
-    let mut scene: *mut mw_scene = ptr::null_mut();
-    let status = unsafe {
-        crate::mw_engine_layout_input(
-            engine,
-            format,
-            input.as_ptr(),
-            input.len(),
-            &options,
-            &mut scene,
-        )
-    };
-    check_status(status)?;
-    if scene.is_null() {
-        return Err(Failure::internal("native layout returned a null scene"));
-    }
-    pointer_to_jlong(scene)
-}
-
 /// Renders input bytes in any format to MathML Core markup.
+///
+/// Returns a two-element array containing the markup and the parsed warnings JSON.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderMathml<'local>(
     mut env: JNIEnv<'local>,
     _class: JClass<'local>,
     engine_handle: jlong,
     format: jstring,
-    input: jbyteArray,
     display: jint,
-) -> jstring {
+    preamble: jstring,
+    limits: jlongArray,
+    input: jbyteArray,
+) -> jobjectArray {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let engine = engine_pointer(engine_handle)?;
-        let format = optional_c_string(env, format, "format")?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
         let bytes = java_bytes(env, input, "input")?;
-        let options = mw_layout_options_t {
-            struct_size: std::mem::size_of::<mw_layout_options_t>(),
-            flags: if display != 0 { MW_LAYOUT_DISPLAY } else { 0 },
-        };
         let mut buffer = empty_buffer();
+        let mut warnings = empty_buffer();
         let status = unsafe {
             crate::mw_engine_render_mathml(
                 engine,
-                format.as_ref().map_or(ptr::null(), |value| value.as_ptr()),
+                &options,
                 bytes.as_ptr(),
                 bytes.len(),
-                &options,
                 &mut buffer,
+                &mut warnings,
             )
         };
         check_status(status)?;
-        let payload = read_and_free_bytes(buffer.data, buffer.len);
-        let text = String::from_utf8(payload)
+        let markup_bytes = read_and_free_bytes(buffer.data, buffer.len);
+        let warning_bytes = read_and_free_bytes(warnings.data, warnings.len);
+        let markup = String::from_utf8(markup_bytes)
             .map_err(|error| Failure::internal(format!("MathML is not UTF-8: {error}")))?;
-        new_java_string(env, &text)
-    })
-}
-
-/// Takes warnings collected by the last layout or MathML call as JSON.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_org_mathwright_android_NativeBridge_takeWarningsJson<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    engine_handle: jlong,
-) -> jstring {
-    jni_guard(&mut env, ptr::null_mut(), |env| {
-        let engine = engine_pointer(engine_handle)?;
-        let mut buffer = empty_buffer();
-        let status = unsafe { crate::mw_engine_take_warnings_json(engine, &mut buffer) };
-        check_status(status)?;
-        let payload = read_and_free_bytes(buffer.data, buffer.len);
-        let text = String::from_utf8(payload)
-            .map_err(|error| Failure::internal(format!("warnings JSON is not UTF-8: {error}")))?;
-        new_java_string(env, &text)
+        let warnings = String::from_utf8(warning_bytes).map_err(|error| {
+            Failure::internal(format!("MathML warnings are not UTF-8: {error}"))
+        })?;
+        new_java_string_array(env, &[markup.as_str(), warnings.as_str()])
     })
 }
 
@@ -1083,6 +1429,98 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneDeserialize
     })
 }
 
+/// Writes warnings attached to a laid-out scene as JSON.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneWarningsJson<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    scene_handle: jlong,
+) -> jstring {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let scene = scene_pointer(scene_handle)?;
+        let mut buffer = empty_buffer();
+        let status = unsafe { crate::mw_scene_warnings_json(scene, &mut buffer) };
+        check_status(status)?;
+        read_json_buffer(env, buffer, "warnings JSON")
+    })
+}
+
+/// Writes the compact `trace/1` editor trace for a laid-out scene as JSON.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneTraceJson<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    scene_handle: jlong,
+    include_items: jboolean,
+    include_text_runs: jboolean,
+) -> jstring {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let scene = scene_pointer(scene_handle)?;
+        let mut filter = initialized_trace_filter();
+        filter.include_items = u32::from(include_items != 0);
+        filter.include_text_runs = u32::from(include_text_runs != 0);
+        let mut buffer = empty_buffer();
+        let status = unsafe { crate::mw_scene_trace_json(scene, &filter, &mut buffer) };
+        check_status(status)?;
+        read_json_buffer(env, buffer, "trace JSON")
+    })
+}
+
+/// Hit-tests a scene-space em point and returns block id and source byte span.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneHitTest<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    scene_handle: jlong,
+    x: f64,
+    y: f64,
+) -> jlongArray {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let scene = scene_pointer(scene_handle)?;
+        let mut block: u32 = 0;
+        let mut span_start: i64 = -1;
+        let mut span_end: i64 = -1;
+        let status = unsafe {
+            crate::mw_scene_hit_test(scene, x, y, &mut block, &mut span_start, &mut span_end)
+        };
+        check_status(status)?;
+        new_java_long_array(env, &[i64::from(block), span_start, span_end])
+    })
+}
+
+/// Writes highlight rectangles for a UTF-8 source byte span as JSON.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneSelectionRects<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    scene_handle: jlong,
+    span_start: jlong,
+    span_end: jlong,
+) -> jstring {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let scene = scene_pointer(scene_handle)?;
+        if span_start < 0 || span_end < 0 || span_start > span_end {
+            return Err(Failure::invalid(
+                "selection span must be non-negative with start <= end",
+            ));
+        }
+        let start = usize::try_from(span_start)
+            .map_err(|_| Failure::invalid("selection span start is out of range"))?;
+        let end = usize::try_from(span_end)
+            .map_err(|_| Failure::invalid("selection span end is out of range"))?;
+        let mut out_pointer: *mut u8 = ptr::null_mut();
+        let mut out_length: usize = 0;
+        let status = unsafe {
+            crate::mw_scene_selection_rects(scene, start, end, &mut out_pointer, &mut out_length)
+        };
+        check_status(status)?;
+        let payload = read_and_free_bytes(out_pointer, out_length);
+        let text = String::from_utf8(payload)
+            .map_err(|error| Failure::internal(format!("selection JSON is not UTF-8: {error}")))?;
+        new_java_string(env, &text)
+    })
+}
+
 /// Converts a scene to JSON draw commands for Canvas and Path2D hosts.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneToCommands<'local>(
@@ -1090,11 +1528,50 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneToCommands<
     _class: JClass<'local>,
     scene_handle: jlong,
     px_per_em: f64,
+    units: jint,
+    paint_mode: jint,
     rgba_color: jint,
+    precision_digits: jint,
+    cull: jboolean,
+    has_viewport: jboolean,
+    viewport_x: f64,
+    viewport_y: f64,
+    viewport_width: f64,
+    viewport_height: f64,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let scene = scene_pointer(scene_handle)?;
-        let options = render_options(px_per_em, rgba_color);
+        if precision_digits < 0 {
+            return Err(Failure::invalid("precisionDigits must be non-negative"));
+        }
+        let mut options = initialized_draw_options();
+        options.px_per_em = px_per_em;
+        options.units = match units {
+            0 => MW_DRAW_UNITS_PX,
+            1 => MW_DRAW_UNITS_EM,
+            other => return Err(Failure::invalid(format!("unknown draw units code {other}"))),
+        };
+        options.paint_mode = match paint_mode {
+            0 => MW_DRAW_PAINT_RESOLVED,
+            1 => MW_DRAW_PAINT_THEME,
+            other => {
+                return Err(Failure::invalid(format!(
+                    "unknown draw paint mode code {other}"
+                )));
+            }
+        };
+        options.rgba_color = rgba_color as u32;
+        options.precision_digits = precision_digits as u32;
+        if cull != 0 {
+            options.flags |= MW_DRAW_CULL;
+        }
+        if has_viewport != 0 {
+            options.flags |= MW_DRAW_VIEWPORT;
+            options.viewport_x = viewport_x;
+            options.viewport_y = viewport_y;
+            options.viewport_width = viewport_width;
+            options.viewport_height = viewport_height;
+        }
         let mut out_pointer: *mut u8 = ptr::null_mut();
         let mut out_length: usize = 0;
         let status = unsafe {
@@ -1108,7 +1585,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneToCommands<
     })
 }
 
-/// Renders a scene to a NUL-terminated SVG string.
+/// Renders a scene to SVG text.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderSvg<'local>(
     mut env: JNIEnv<'local>,
@@ -1116,10 +1593,33 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderSvg<'local
     scene_handle: jlong,
     px_per_em: f64,
     rgba_color: jint,
+    color_mode: jint,
+    background_rgba: jint,
+    has_background: jboolean,
+    precision_digits: jint,
+    include_title: jboolean,
+    role_img_aria: jboolean,
+    has_viewport: jboolean,
+    viewport_x: f64,
+    viewport_y: f64,
+    viewport_width: f64,
+    viewport_height: f64,
 ) -> jstring {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let scene = scene_pointer(scene_handle)?;
-        let options = render_options(px_per_em, rgba_color);
+        let options = build_render_options(
+            px_per_em,
+            rgba_color,
+            color_mode,
+            background_rgba,
+            has_background,
+            precision_digits,
+            false,
+            include_title,
+            role_img_aria,
+            has_viewport,
+            [viewport_x, viewport_y, viewport_width, viewport_height],
+        )?;
         let mut buffer = empty_buffer();
         let status = unsafe { crate::mw_render_svg(scene, &options, &mut buffer) };
         check_status(status)?;
@@ -1130,7 +1630,61 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderSvg<'local
     })
 }
 
-/// Renders a scene to straight RGBA pixels and writes width and height into `out_dimensions`.
+#[allow(clippy::too_many_arguments)]
+fn build_render_options(
+    px_per_em: f64,
+    rgba_color: jint,
+    color_mode: jint,
+    background_rgba: jint,
+    has_background: jboolean,
+    precision_digits: jint,
+    premultiplied: bool,
+    include_title: jboolean,
+    role_img_aria: jboolean,
+    has_viewport: jboolean,
+    viewport: [f64; 4],
+) -> Result<mw_render_options_t, Failure> {
+    if precision_digits < 0 {
+        return Err(Failure::invalid("precisionDigits must be non-negative"));
+    }
+    let mut options = initialized_render_options();
+    options.px_per_em = px_per_em;
+    options.rgba_color = rgba_color as u32;
+    options.color_mode = match color_mode {
+        0 => MW_COLOR_MODE_RESOLVED,
+        1 => MW_COLOR_MODE_CURRENT,
+        other => return Err(Failure::invalid(format!("unknown color mode code {other}"))),
+    };
+    options.precision_digits = precision_digits as u32;
+    if include_title != 0 {
+        options.flags |= MW_RENDER_INCLUDE_TITLE;
+    } else {
+        options.flags &= !MW_RENDER_INCLUDE_TITLE;
+    }
+    if role_img_aria != 0 {
+        options.flags |= MW_RENDER_ROLE_IMG_ARIA;
+    } else {
+        options.flags &= !MW_RENDER_ROLE_IMG_ARIA;
+    }
+    if has_background != 0 {
+        options.flags |= MW_RENDER_BACKGROUND;
+        options.background_rgba = background_rgba as u32;
+    }
+    if premultiplied {
+        options.flags |= MW_RENDER_PREMULTIPLIED;
+    }
+    if has_viewport != 0 {
+        options.flags |= MW_RENDER_VIEWPORT;
+        options.viewport_x = viewport[0];
+        options.viewport_y = viewport[1];
+        options.viewport_width = viewport[2];
+        options.viewport_height = viewport[3];
+    }
+    Ok(options)
+}
+
+/// Renders a scene to RGBA pixels and writes metadata into `out_metadata`.
+#[allow(clippy::too_many_arguments)]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderRgba<'local>(
     mut env: JNIEnv<'local>,
@@ -1138,23 +1692,56 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderRgba<'loca
     scene_handle: jlong,
     px_per_em: f64,
     rgba_color: jint,
-    out_dimensions: jintArray,
+    color_mode: jint,
+    background_rgba: jint,
+    has_background: jboolean,
+    precision_digits: jint,
+    premultiplied: jboolean,
+    width_px: jint,
+    height_px: jint,
+    include_title: jboolean,
+    role_img_aria: jboolean,
+    has_viewport: jboolean,
+    viewport_x: f64,
+    viewport_y: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+    out_metadata: jintArray,
 ) -> jbyteArray {
     jni_guard(&mut env, ptr::null_mut(), |env| {
         let scene = scene_pointer(scene_handle)?;
-        if out_dimensions.is_null() {
-            return Err(Failure::invalid("outDimensions is null"));
+        if out_metadata.is_null() {
+            return Err(Failure::invalid("outMetadata is null"));
         }
-        let dimensions = unsafe { JIntArray::from_raw(out_dimensions) };
-        let dimension_count = env
-            .get_array_length(&dimensions)
-            .map_err(|error| jni_failure(&error))?;
-        if dimension_count < 2 {
+        if width_px < 0 || height_px < 0 {
             return Err(Failure::invalid(
-                "outDimensions must have at least two elements",
+                "raster width and height must be non-negative",
             ));
         }
-        let options = render_options(px_per_em, rgba_color);
+        let metadata = unsafe { JIntArray::from_raw(out_metadata) };
+        let metadata_count = env
+            .get_array_length(&metadata)
+            .map_err(|error| jni_failure(&error))?;
+        if metadata_count < 6 {
+            return Err(Failure::invalid(
+                "outMetadata must have at least six elements",
+            ));
+        }
+        let mut options = build_render_options(
+            px_per_em,
+            rgba_color,
+            color_mode,
+            background_rgba,
+            has_background,
+            precision_digits,
+            premultiplied != 0,
+            include_title,
+            role_img_aria,
+            has_viewport,
+            [viewport_x, viewport_y, viewport_width, viewport_height],
+        )?;
+        options.width_px = width_px as u32;
+        options.height_px = height_px as u32;
         let mut image = empty_image();
         let status = unsafe { crate::mw_render_rgba(scene, &options, &mut image) };
         check_status(status)?;
@@ -1169,8 +1756,26 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderRgba<'loca
             .map_err(|_| Failure::internal("RGBA width exceeds the Java int range"))?;
         let height_java = jint::try_from(image.height)
             .map_err(|_| Failure::internal("RGBA height exceeds the Java int range"))?;
-        env.set_int_array_region(&dimensions, 0, &[width_java, height_java])
-            .map_err(|error| jni_failure(&error))?;
+        let stride_java = jint::try_from(image.row_stride)
+            .map_err(|_| Failure::internal("RGBA row stride exceeds the Java int range"))?;
+        let pixel_format = jint::try_from(image.pixel_format)
+            .map_err(|_| Failure::internal("RGBA pixel format exceeds the Java int range"))?;
+        let color_space = jint::try_from(image.color_space)
+            .map_err(|_| Failure::internal("RGBA color space exceeds the Java int range"))?;
+        let premultiplied_flag = if image.premultiplied != 0 { 1 } else { 0 };
+        env.set_int_array_region(
+            &metadata,
+            0,
+            &[
+                width_java,
+                height_java,
+                stride_java,
+                pixel_format,
+                color_space,
+                premultiplied_flag,
+            ],
+        )
+        .map_err(|error| jni_failure(&error))?;
         Ok(array)
     })
 }

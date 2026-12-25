@@ -84,6 +84,8 @@ impl fmt::Display for FrontendId {
 /// Capability metadata declared by a custom frontend.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NamedFrontendCapabilities {
+    /// Named subset or profile description.
+    pub profile: &'static str,
     /// Accepted syntax or schema versions.
     pub versions: &'static [&'static str],
     /// Supported constructs.
@@ -99,6 +101,7 @@ pub struct NamedFrontendCapabilities {
 impl Default for NamedFrontendCapabilities {
     fn default() -> Self {
         Self {
+            profile: "custom",
             versions: &[],
             supported: &[],
             unsupported: &[],

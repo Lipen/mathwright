@@ -10,7 +10,10 @@ Command-line interface for Mathwright.
 
 The `mathwright` binary provides `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `verify-font` and `report`.
 Agent commands accept `--json` for the `agent-response/1` envelope with artifacts, hashes and structured diagnostics.
-Input commands accept `--preamble <FILE>` for bounded TeX macro definitions and operator declarations.
+Input format defaults to `tex`; `--format auto` is explicit.
+Input commands accept `--preamble <FILE>` for request-scoped, bounded TeX macro definitions and operator declarations.
+Resource limits start from `--profile <default|untrusted|editor>` and individual limit flags tighten that profile.
+SVG and Canvas output default to theme-aware colors until an explicit `--color` resolves them.
 The default `bundled-lm-math` feature embeds Latin Modern Math so the first render needs no external font, and `--font` switches to any OpenType math font.
 
 ## Install

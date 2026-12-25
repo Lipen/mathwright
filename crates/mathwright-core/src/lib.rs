@@ -12,6 +12,8 @@ pub mod ir;
 pub mod layout;
 pub mod limits;
 pub mod mathml;
+pub mod request;
+pub mod trace;
 pub mod verify;
 
 pub use canonical::{
@@ -28,15 +30,15 @@ pub use capabilities::{
 pub use engine::{Engine, LayoutOptions};
 pub use inspect::{
     INSPECTION_SECTIONS, Inspection, InspectionFilter, MEASUREMENTS_SCHEMA_VERSION, Measurements,
-    PixelMeasurements, build_font_metrics_report, collect_coverage_requests, filter_inspection,
-    scale_measurements,
+    PixelMeasurements, build_font_metrics_report, build_fonts_report, collect_coverage_requests,
+    filter_inspection, scale_measurements,
 };
 pub use layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
-pub use limits::Limits;
+pub use limits::{Limits, LimitsProfile};
 pub use mathml::{to_math_ml_document, to_math_ml_document_with_display, try_to_math_ml_document};
 pub use mathwright_font::{
-    Diagnostic, ErrorInfo, ErrorKind, GlyphRef, LimitKind, MathStyle, MathwrightError, TextStyle,
-    styled_code_point,
+    Diagnostic, ErrorInfo, ErrorKind, FontRole, GlyphRef, LimitKind, MathStyle, MathwrightError,
+    TextStyle, styled_code_point,
 };
 pub use mathwright_input::{
     AST_JSON_SCHEMA_VERSION, AstJsonFrontend, Frontend, FrontendCapabilities, FrontendId,
@@ -55,7 +57,13 @@ pub use mathwright_ir::{
 };
 pub use mathwright_model::{
     BindingOrigin, BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION,
-    FontMetricsEntry, FontMetricsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock,
-    ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
+    FONTS_SCHEMA_VERSION, FontDescription, FontMetricsEntry, FontMetricsReport, FontReportRole,
+    FontsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
+    ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
+};
+pub use request::{InspectOptions, RequestOptions};
+pub use trace::{
+    HitTestResult, SelectionRect, TRACE_SCHEMA_VERSION, Trace, TraceBlock, TraceFilter, TraceItem,
+    TraceTextRun, build_trace, hit_test, selection_rects,
 };
 pub use verify::{VerifyReport, verify_bytes};

@@ -33,6 +33,7 @@ pub(crate) fn shape(
         .iter()
         .zip(positions.iter())
         .map(|(info, position)| ShapedGlyph {
+            font: 0,
             glyph: info.glyph_id,
             cluster: info.cluster,
             x_advance: f64::from(position.x_advance) / units_per_em,
@@ -73,6 +74,7 @@ fn fallback_shape(font: &Font, units_per_em: f64, text: &str) -> Vec<ShapedGlyph
             f64::from(metrics.h_advance(read_fonts::types::GlyphId::new(glyph))) / units_per_em
         };
         out.push(ShapedGlyph {
+            font: 0,
             glyph,
             cluster: u32::try_from(cluster).unwrap_or(u32::MAX),
             x_advance: advance,

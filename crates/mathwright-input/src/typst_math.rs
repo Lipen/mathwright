@@ -5,7 +5,6 @@
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, GridKind, IrColor, IrNode,
     LimitsPlacement, MathIrDocument, MathRole, MathVariant, NodeId, NodeKind, SourceSpan,
-    TextStyle,
 };
 use serde_json::{Value, json};
 
@@ -15,7 +14,7 @@ use crate::extension::{ExtensionRegistry, ExtensionTarget, builtin_registry};
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
 
 /// Version of the supported Typst math subset.
-pub const TYPST_MATH_INPUT_VERSION: &str = "typst-math-subset/3";
+pub use mathwright_contract::TYPST_MATH_INPUT_VERSION;
 
 const SUPPORTED: &[&str] = &[
     "math mode identifiers, numbers, symbols and shorthands",
@@ -361,6 +360,7 @@ impl Frontend for TypstMathFrontend {
     fn capabilities(&self) -> FrontendCapabilities {
         FrontendCapabilities {
             format: InputFormat::TypstMath,
+            profile: "Typst math subset",
             versions: &[TYPST_MATH_INPUT_VERSION],
             supported: SUPPORTED,
             unsupported: UNSUPPORTED,
@@ -443,6 +443,7 @@ enum SymbolSpec {
 }
 
 #[derive(Debug)]
+#[allow(clippy::large_enum_variant)]
 enum ArgValue {
     Expr(IrNode),
     String(String),
@@ -623,17 +624,17 @@ impl<'a> Parser<'a> {
 
     fn unwrap_group(node: IrNode) -> IrNode {
         let mut node = node;
+        let auto_size = matches!(
+            node.presentation
+                .delimiter_size
+                .unwrap_or(DelimiterSize::Auto),
+            DelimiterSize::Auto
+        );
         let kind = node.kind;
         match kind {
             NodeKind::Fenced {
                 left, body, right, ..
-            } if left.glyph == Some('(')
-                && right.glyph == Some(')')
-                && matches!(left.size, DelimiterSize::Auto)
-                && matches!(right.size, DelimiterSize::Auto) =>
-            {
-                *body
-            }
+            } if left.glyph == Some('(') && right.glyph == Some(')') && auto_size => *body,
             other => {
                 node.kind = other;
                 node
@@ -753,9 +754,6 @@ impl<'a> Parser<'a> {
                     columns,
                     rows,
                     augment: None,
-                    row_gap: None,
-                    column_gap: None,
-                    reverse: false,
                 },
                 full_span,
             ))
@@ -894,18 +892,15 @@ impl<'a> Parser<'a> {
             let numerator = self.ensure_row(left_node, left_span);
             let denominator = self.ensure_row(right_node, right_span);
             let end = self.pos;
-            left = self.node(
+            let mut fraction = self.node(
                 NodeKind::Fraction {
                     numerator: Box::new(numerator),
                     denominator: Box::new(denominator),
-                    bar: true,
-                    thickness: None,
-                    left: None,
-                    right: None,
-                    forced_display: None,
                 },
                 SourceSpan { start, end },
             );
+            fraction.presentation.bar = Some(true);
+            left = fraction;
             grouped = false;
             saw_fraction = true;
         }
@@ -1128,13 +1123,7 @@ impl<'a> Parser<'a> {
             '"' => {
                 let (text, span) = self.parse_string_literal()?;
                 Ok(Primary {
-                    node: self.node(
-                        NodeKind::Text {
-                            text,
-                            style: TextStyle::NORMAL,
-                        },
-                        span,
-                    ),
+                    node: self.node(NodeKind::Text { text }, span),
                     grouped: false,
                 })
             }
@@ -1297,9 +1286,9 @@ impl<'a> Parser<'a> {
                 Ok(Primary {
                     node: self.node(
                         NodeKind::Fenced {
-                            left: DelimiterSpec::auto(Some(open)),
+                            left: DelimiterSpec::new(Some(open)),
                             body: Box::new(body),
-                            right: DelimiterSpec::auto(Some(close)),
+                            right: DelimiterSpec::new(Some(close)),
                             middle: Vec::new(),
                         },
                         SourceSpan { start, end },
@@ -2265,14 +2254,15 @@ impl<'a> Parser<'a> {
                 _ => {}
             }
         }
-        Ok(self.node(
+        let mut node = self.node(
             NodeKind::Accent {
                 base: Box::new(base),
                 accent,
-                scale,
             },
             call_span,
-        ))
+        );
+        node.presentation.accent_scale = scale;
+        Ok(node)
     }
 
     fn accent_spec_from_value(
@@ -2773,18 +2763,21 @@ impl<'a> Parser<'a> {
             )
         };
         let end = self.pos;
-        Ok(self.node(
+        let mut node = self.node(
             NodeKind::Grid {
                 kind,
                 columns,
                 rows,
                 augment,
-                row_gap,
-                column_gap,
-                reverse: reverse_direction,
             },
             SourceSpan { start, end },
-        ))
+        );
+        node.presentation.row_gap = row_gap;
+        node.presentation.column_gap = column_gap;
+        if reverse_direction {
+            node.presentation.reverse = Some(true);
+        }
+        Ok(node)
     }
 
     fn build_call(
@@ -2832,9 +2825,16 @@ impl<'a> Parser<'a> {
                 for (value, span) in positional {
                     arguments.push(self.take_expr(value, span, function)?);
                 }
-                let kind = self
+                let next_id = &mut self.next_id;
+                let node = self
                     .registry
-                    .lower_template_with_span(&template_id, arguments, Some(call_span), self.limits)
+                    .lower_template_with_span(
+                        &template_id,
+                        arguments,
+                        Some(call_span),
+                        self.limits,
+                        next_id,
+                    )
                     .map_err(|error| error.with_format(InputFormat::TypstMath))?
                     .ok_or_else(|| {
                         self.error_span(
@@ -2844,7 +2844,7 @@ impl<'a> Parser<'a> {
                             call_span.end,
                         )
                     })?;
-                return Ok(self.node(kind, call_span));
+                return Ok(node);
             }
         }
         match function {
@@ -2900,18 +2900,15 @@ impl<'a> Parser<'a> {
                     self.next_arg(&mut iter, function, call_span)?;
                 let numerator = self.take_expr(numerator_value, numerator_span, function)?;
                 let denominator = self.take_expr(denominator_value, denominator_span, function)?;
-                Ok(self.node(
+                let mut node = self.node(
                     NodeKind::Fraction {
                         numerator: Box::new(numerator),
                         denominator: Box::new(denominator),
-                        bar: true,
-                        thickness: None,
-                        left: None,
-                        right: None,
-                        forced_display: None,
                     },
                     call_span,
-                ))
+                );
+                node.presentation.bar = Some(true);
+                Ok(node)
             }
             "binom" => {
                 self.require_args(function, &positional, 2, 2, call_span)?;
@@ -2920,13 +2917,15 @@ impl<'a> Parser<'a> {
                 let (lower_value, lower_span) = self.next_arg(&mut iter, function, call_span)?;
                 let numerator = self.take_expr(upper_value, upper_span, function)?;
                 let denominator = self.take_expr(lower_value, lower_span, function)?;
-                let kind = self
+                let next_id = &mut self.next_id;
+                let node = self
                     .registry
                     .lower_template_with_span(
                         "binom",
                         vec![numerator, denominator],
                         Some(call_span),
                         self.limits,
+                        next_id,
                     )
                     .map_err(|error| error.with_format(InputFormat::TypstMath))?
                     .ok_or_else(|| {
@@ -2937,7 +2936,7 @@ impl<'a> Parser<'a> {
                             call_span.end,
                         )
                     })?;
-                Ok(self.node(kind, call_span))
+                Ok(node)
             }
             "lr" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
@@ -2959,24 +2958,18 @@ impl<'a> Parser<'a> {
                     "floor" => ('⌊', '⌋'),
                     _ => ('⌈', '⌉'),
                 };
-                let delimiter_size = size
-                    .map(DelimiterSize::Relative)
-                    .unwrap_or(DelimiterSize::Auto);
-                Ok(self.node(
+                let delimiter_size = size.map(DelimiterSize::Relative);
+                let mut node = self.node(
                     NodeKind::Fenced {
-                        left: DelimiterSpec {
-                            glyph: Some(left),
-                            size: delimiter_size,
-                        },
+                        left: DelimiterSpec::new(Some(left)),
                         body: Box::new(body),
-                        right: DelimiterSpec {
-                            glyph: Some(right),
-                            size: delimiter_size,
-                        },
+                        right: DelimiterSpec::new(Some(right)),
                         middle: Vec::new(),
                     },
                     call_span,
-                ))
+                );
+                node.presentation.delimiter_size = delimiter_size;
+                Ok(node)
             }
             "hat" | "tilde" | "grave" | "acute" | "macron" | "breve" | "caron" | "diaer"
             | "dot" | "dot.double" | "dot.triple" | "arrow" | "arrow.l" | "arrow.l.r"
@@ -2990,14 +2983,15 @@ impl<'a> Parser<'a> {
                     .unwrap_or_else(|| accent_spec_from_char('\u{0302}'));
                 let scale = self.named_relative_factor(function, &named, "size")?;
                 self.check_dotless_option(function, &named)?;
-                Ok(self.node(
+                let mut node = self.node(
                     NodeKind::Accent {
                         base: Box::new(base),
                         accent,
-                        scale,
                     },
                     call_span,
-                ))
+                );
+                node.presentation.accent_scale = scale;
+                Ok(node)
             }
             "underbrace" | "overbrace" => {
                 self.require_args(function, &positional, 1, 2, call_span)?;
@@ -3100,20 +3094,21 @@ impl<'a> Parser<'a> {
                         }
                     }
                 }
-                Ok(self.node(
+                let mut node = self.node(
                     NodeKind::Strike {
                         body: Box::new(body),
                         kind: mathwright_ir::StrikeKind::Single,
-                        length_percent,
-                        length_em,
-                        inverted,
-                        cross,
-                        angle,
-                        stroke_width,
-                        stroke_color,
                     },
                     call_span,
-                ))
+                );
+                node.presentation.length_percent = length_percent;
+                node.presentation.length_em = length_em;
+                node.presentation.inverted = inverted.then_some(true);
+                node.presentation.cross = cross.then_some(true);
+                node.presentation.angle = angle;
+                node.presentation.stroke_width = stroke_width;
+                node.presentation.stroke_color = stroke_color;
+                Ok(node)
             }
             "class" => {
                 self.require_args(function, &positional, 2, 2, call_span)?;
@@ -3357,15 +3352,10 @@ impl<'a> Parser<'a> {
                     .unwrap_or(1.0);
                 let horizontal = stretch_is_horizontal(glyph);
                 let role = symbol_role_for_char(glyph, self.registry);
-                Ok(self.node(
-                    NodeKind::Delimiter {
-                        glyph,
-                        scale,
-                        role,
-                        horizontal,
-                    },
-                    call_span,
-                ))
+                let mut node = self.node(NodeKind::Delimiter { glyph, role }, call_span);
+                node.presentation.size = Some(scale);
+                node.presentation.horizontal = Some(horizontal);
+                Ok(node)
             }
             "mid" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
@@ -3472,31 +3462,28 @@ impl<'a> Parser<'a> {
         call_span: SourceSpan,
     ) -> Result<IrNode, InputError> {
         let span = node.span.unwrap_or(call_span);
+        let auto_size = matches!(
+            node.presentation
+                .delimiter_size
+                .unwrap_or(DelimiterSize::Auto),
+            DelimiterSize::Auto
+        );
         let size = size.map(DelimiterSize::Relative);
         match node.kind {
             NodeKind::Fenced {
                 left, body, right, ..
-            } if left.glyph.is_some()
-                && right.glyph.is_some()
-                && matches!(left.size, DelimiterSize::Auto)
-                && matches!(right.size, DelimiterSize::Auto) =>
-            {
-                let delimiter_size = size.unwrap_or(DelimiterSize::Auto);
-                Ok(self.node(
+            } if left.glyph.is_some() && right.glyph.is_some() && auto_size => {
+                let mut built = self.node(
                     NodeKind::Fenced {
-                        left: DelimiterSpec {
-                            glyph: left.glyph,
-                            size: delimiter_size,
-                        },
+                        left: DelimiterSpec::new(left.glyph),
                         body,
-                        right: DelimiterSpec {
-                            glyph: right.glyph,
-                            size: delimiter_size,
-                        },
+                        right: DelimiterSpec::new(right.glyph),
                         middle: Vec::new(),
                     },
                     call_span,
-                ))
+                );
+                built.presentation.delimiter_size = size;
+                Ok(built)
             }
             NodeKind::Row { mut children } => {
                 let bars = children.len() >= 2
@@ -3536,22 +3523,17 @@ impl<'a> Parser<'a> {
                     .and_then(|item| item.span.map(|span| span.end))
                     .unwrap_or(span.end);
                 let body = self.collapse_row(children, body_start, body_end);
-                let delimiter_size = size.unwrap_or(DelimiterSize::Auto);
-                Ok(self.node(
+                let mut built = self.node(
                     NodeKind::Fenced {
-                        left: DelimiterSpec {
-                            glyph: Some('|'),
-                            size: delimiter_size,
-                        },
+                        left: DelimiterSpec::new(Some('|')),
                         body: Box::new(body),
-                        right: DelimiterSpec {
-                            glyph: Some('|'),
-                            size: delimiter_size,
-                        },
+                        right: DelimiterSpec::new(Some('|')),
                         middle: Vec::new(),
                     },
                     call_span,
-                ))
+                );
+                built.presentation.delimiter_size = size;
+                Ok(built)
             }
             _ => Err(self.unsupported_construct("lr without matched delimiter pair", span)),
         }
@@ -3601,13 +3583,7 @@ impl<'a> Parser<'a> {
     ) -> Result<IrNode, InputError> {
         match value {
             ArgValue::Expr(node) => Ok(node),
-            ArgValue::String(text) => Ok(self.node(
-                NodeKind::Text {
-                    text,
-                    style: TextStyle::NORMAL,
-                },
-                span,
-            )),
+            ArgValue::String(text) => Ok(self.node(NodeKind::Text { text }, span)),
             ArgValue::None => Err(self.unsupported_construct("bare #none", span)),
             ArgValue::Bool(_)
             | ArgValue::Alignment(_)

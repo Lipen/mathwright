@@ -1800,8 +1800,9 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "mathwright"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "mathwright-core",
  "mathwright-font",
  "mathwright-ir",
@@ -1815,8 +1816,9 @@ dependencies = [
 
 [[package]]
 name = "mathwright-agent"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "mathwright-core",
  "mathwright-pdf",
  "mathwright-raster",
@@ -1830,12 +1832,14 @@ dependencies = [
 
 [[package]]
 name = "mathwright-cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "clap",
  "insta",
  "mathwright",
  "mathwright-agent",
+ "mathwright-core",
+ "mathwright-render",
  "mathwright-scene",
  "proptest",
  "rayon",
@@ -1845,11 +1849,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mathwright-contract"
+version = "0.6.0"
+
+[[package]]
 name = "mathwright-core"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "insta",
+ "mathwright-contract",
  "mathwright-font",
  "mathwright-input",
  "mathwright-ir",
@@ -1863,10 +1872,11 @@ dependencies = [
 
 [[package]]
 name = "mathwright-ffi"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "cbindgen",
  "jni 0.21.1",
+ "mathwright-contract",
  "mathwright-core",
  "mathwright-font",
  "mathwright-raster",
@@ -1880,7 +1890,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-font"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "harfrust",
@@ -1895,7 +1905,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-fontgen"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "clap",
  "read-fonts",
@@ -1906,8 +1916,9 @@ dependencies = [
 
 [[package]]
 name = "mathwright-input"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "mathwright-ir",
  "proptest",
  "serde",
@@ -1916,15 +1927,16 @@ dependencies = [
 
 [[package]]
 name = "mathwright-ir"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "mathwright-mcp"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "mathwright-agent",
  "mathwright-core",
@@ -1935,8 +1947,9 @@ dependencies = [
 
 [[package]]
 name = "mathwright-model"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "mathwright-ir",
  "serde",
  "serde_json",
@@ -1944,8 +1957,9 @@ dependencies = [
 
 [[package]]
 name = "mathwright-node"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "mathwright-core",
  "mathwright-ir",
  "mathwright-model",
@@ -1963,8 +1977,9 @@ dependencies = [
 
 [[package]]
 name = "mathwright-ohos"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "mathwright-core",
  "mathwright-raster",
  "mathwright-render",
@@ -1978,7 +1993,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-pdf"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "mathwright-core",
  "mathwright-font",
@@ -1988,7 +2003,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-raster"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "mathwright-core",
@@ -2001,8 +2016,9 @@ dependencies = [
 
 [[package]]
 name = "mathwright-render"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
+ "mathwright-contract",
  "mathwright-core",
  "mathwright-font",
  "mathwright-scene",
@@ -2012,9 +2028,10 @@ dependencies = [
 
 [[package]]
 name = "mathwright-scene"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
+ "mathwright-contract",
  "postcard",
  "proptest",
  "serde",
@@ -2023,7 +2040,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-svg"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "mathwright-core",
@@ -2034,7 +2051,7 @@ dependencies = [
 
 [[package]]
 name = "mathwright-viewer"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "eframe",
  "mathwright",
@@ -2043,9 +2060,10 @@ dependencies = [
 
 [[package]]
 name = "mathwright-wasm"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "js-sys",
+ "mathwright-contract",
  "mathwright-core",
  "mathwright-pdf",
  "mathwright-raster",

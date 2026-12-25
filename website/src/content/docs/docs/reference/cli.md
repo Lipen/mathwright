@@ -18,12 +18,13 @@ The feature is enabled by default for CLI builds.
 
 All JSON commands accept `--json` for the `agent-response/1` envelope.
 See the [agent surface reference](../agent-surface/) for envelope fields, artifacts, diagnostics, limits and schemas.
-Resource limit flags only tighten defaults and appear in every engine command table below.
+`--profile` selects a limits profile before individual limit flags, and limit flags only tighten that profile.
 
 ## Common options
 
 | Option | Default | Meaning |
 |---|---|---|
+| `--profile <PROFILE>` | `default` | Limits profile: `default`, `untrusted` or `editor`, applied before individual limit flags |
 | `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto` |
 | `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
 | `--display` | off | Use display style at the root |
@@ -62,7 +63,7 @@ Invalid preamble definitions and unsupported TeX programming exit with code 1 an
 | `--max-font-size-px` | `max_font_size_px` |
 | `--max-cache-entries` | `max_cache_entries` |
 
-A value above the default is rejected instead of loosening protection.
+A value above the selected profile limit is rejected instead of loosening protection.
 
 ## `version`
 
@@ -70,7 +71,7 @@ A value above the default is rejected instead of loosening protection.
 mathwright version [--json]
 ```
 
-Prints `mathwright` version, build hash, schema versions and layout version.
+Prints `mathwright` version, build hash, schema versions and the response schema version.
 With `--json` the payload is the same `engine` object used in every response envelope.
 
 ## `capabilities`
@@ -81,7 +82,7 @@ mathwright capabilities [--json]
 
 Without `--json` the command prints the raw `capabilities/1` host document as pretty JSON.
 With `--json` the document is wrapped in the common envelope.
-It lists schema versions, supported input formats, outputs, operations, features, active limits, thread model and deviations.
+It lists schema versions, the internal Scene and layout versions, supported input formats, outputs, operations, features, active limits, limits profiles, thread model and deviations.
 
 ## `parse`
 
@@ -89,10 +90,10 @@ It lists schema versions, supported input formats, outputs, operations, features
 mathwright parse [OPTIONS] [INPUT]
 ```
 
-Parses input into canonical Math IR with source map, diagnostics and loss list.
-The result is `ParsedInput` with the `MathIrDocument`, selected format, diagnostics and losses.
+Parses input into canonical Math IR with source map and diagnostics.
+The result is `ParsedInput` with `schema_version`, the `MathIrDocument`, selected format, source map and diagnostics, where losses appear as warning diagnostics with `details.loss`.
 The `--format auto` option uses deterministic detection and fails with `auto_format_ambiguous` when detection is ambiguous.
-Parse failures return `ok: false` and diagnostics with `code`, `stage`, `span` and `message`.
+Parse failures return `ok: false` and diagnostics with `code`, `stage`, `span`, `message` and typed fields such as `line`, `column`, `limit_name`, `limit` and `actual`.
 
 ## `validate`
 
@@ -110,11 +111,11 @@ An invalid input returns `ok: false`, keeps the report in `result` and exits wit
 mathwright inspect [OPTIONS] [INPUT]
 ```
 
-Inspects canonical IR, virtual model, font metrics, diagnostics and losses without a render backend.
+Inspects canonical IR, virtual model, font metrics and diagnostics without a render backend.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--section <SECTION>` | all | Restrict output to one or more of `document`, `model`, `font_metrics`, `diagnostics`, `losses` |
+| `--section <SECTION>` | all | Restrict output to one or more of `document`, `model`, `font_metrics`, `diagnostics` |
 | `--depth <DEPTH>` | unlimited | Limit the virtual-model block tree depth |
 | `--limit <LIMIT>` | unlimited | Slice known lists and add pagination metadata |
 | `--offset <OFFSET>` | `0` | Start offset for list pagination |
@@ -131,7 +132,7 @@ mathwright measure [OPTIONS] [INPUT]
 ```
 
 Measures inline layout geometry without rendering.
-The result contains explicit `units: "em"`, width, ascent, descent, height, baseline, optional ink bounds, layout version and layout fingerprint.
+The result contains `schema_version`, explicit `units: "em"`, width, ascent, descent, height, `baseline`, `ink_bounds` and `layout_fingerprint`.
 With `--size <SIZE>` the result also contains `pixels` with `units: "px"`, `px_per_em` and scaled geometry.
 
 ## `render`
@@ -287,8 +288,8 @@ Host usage errors use `invalid_argument` with stage `host`, and file I/O errors 
 Preamble diagnostics set `details.source = "preamble"` and include `details.path` for file preambles.
 Without `--json`, all commands print structured diagnostic JSON to stderr.
 
-Resource-limit diagnostics include `limit_name`, `limit` and `actual`.
-Missing-glyph diagnostics include `font`, `glyph`, `context` and `required_capability`.
+Resource-limit diagnostics include typed `limit_name`, `limit` and `actual` fields.
+Missing-glyph diagnostics include typed `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context` fields.
 
 ## Exit codes
 

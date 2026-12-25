@@ -78,10 +78,12 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         append_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             base,
             offset,
             0.0,
@@ -90,6 +92,7 @@ impl Layout<'_> {
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             &accent,
             offset + accent_x,
             dy,
@@ -108,6 +111,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         })
     }
 
@@ -123,6 +127,7 @@ impl Layout<'_> {
         let mut items = base.items.clone();
         let text_runs = base.text_runs.clone();
         let mut item_bindings = base.item_bindings.clone();
+        let placements = base.placements.clone();
         let mut ascent = base.ascent;
         let mut descent = base.descent;
         let mid = base.width / 2.0;
@@ -403,6 +408,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         })
     }
 
@@ -424,10 +430,12 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         append_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             base,
             0.0,
             0.0,
@@ -436,6 +444,7 @@ impl Layout<'_> {
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             &accent,
             accent_x,
             dy,
@@ -456,6 +465,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         })
     }
 
@@ -624,10 +634,12 @@ impl Layout<'_> {
             let mut items = Vec::new();
             let mut text_runs = Vec::new();
             let mut item_bindings = Vec::new();
+            let mut placements = Vec::new();
             append_box(
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 content,
                 offset + content_x,
                 0.0,
@@ -636,6 +648,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 &glyph,
                 offset,
                 baseline,
@@ -662,6 +675,7 @@ impl Layout<'_> {
                 items,
                 text_runs,
                 item_bindings,
+                placements,
             };
         }
         let y_edge = if over {
@@ -703,10 +717,12 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         append_box(
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             content,
             pad,
             0.0,
@@ -740,6 +756,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         }
     }
 }

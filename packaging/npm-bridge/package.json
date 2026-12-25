@@ -1,6 +1,6 @@
 {
   "name": "mathwright",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Unscoped Mathwright package forwarding to @mathwright/core",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://lipen.github.io/mathwright/",
@@ -30,7 +30,7 @@
     "node": ">= 18"
   },
   "dependencies": {
-    "@mathwright/core": "0.5.0"
+    "@mathwright/core": "0.6.0"
   },
   "publishConfig": {
     "access": "public"

@@ -14,6 +14,7 @@ default = []
 serde = ["dep:serde", "mathwright-scene/serde"]
 
 [dependencies]
+mathwright-contract = { workspace = true }
 mathwright-font = { workspace = true }
 mathwright-scene = { workspace = true }
 serde = { workspace = true, optional = true }

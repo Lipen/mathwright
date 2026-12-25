@@ -25,12 +25,12 @@ const font = fs.readFileSync("fonts/latinmodern-math.otf");
 const fontId = engine.registerFont("lm-math", font);
 engine.setDefaultMathFont(fontId);
 
-const svg = engine.renderSvg(
+const result = engine.renderSvg(
   "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
   { display: true, format: "tex", color: "#111827" },
   32,
 );
-console.log(svg);
+console.log(result.svg, result.warnings);
 ```
 
 ## Development
@@ -43,11 +43,12 @@ node test/smoke.cjs ./mathwright.linux-x64-gnu.node ../../fonts/latinmodern-math
 ```
 
 The generated `binding.cjs` loads a local build first and then the matching `@mathwright/core-<platform>` package.
-The adapter exposes layout, SVG, MathML, PDF, RGBA, Canvas commands, parsing, inspection, measurement, validation and capabilities.
-`index.d.ts` declares typed options and result interfaces for capabilities, diagnostics, Math IR, measurements, validation and draw commands.
-Render options accept `display`, `format` and a CSS hex `color`; `parse`, `inspect`, `measure` and `validate` default to auto-detection while rendering defaults to TeX.
+The adapter exposes layout with warnings, SVG, MathML, PDF, RGBA with full metadata, snake_case `draw-commands/1`, parsing, filtered inspection, measurement, validation, limits and profiles, fonts and text fallback chains, trace, hit-testing, selection rectangles and capabilities.
+`index.d.ts` declares typed options and result interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts, trace and draw commands.
+All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input. Request options accept a request-scoped `preamble`, a partial `limits` override and `inspect` filters, and never mutate engine state.
+`renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, and `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }`.
 `engine.setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
-Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties.
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, typed optional fields, UTF-16 `offset`/`span` in the input string and `byte_span` for wire schemas. Status `12` is `io`.
 The package exports `parseMathwrightError(error)` to read those fields and normalize legacy `MW:` messages.
 
 See [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/) for the capability matrix and conformance rules.

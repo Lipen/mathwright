@@ -126,28 +126,31 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 }
 ```
 
-The public surface is `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `EngineOptions`, `LayoutOptions`, `RenderOptions`, `RgbaImage`, `Capabilities`, `Limits`, `SceneMetrics`, `SceneFormat`, `FontLoader` and `BitmapHelper`.
+The public surface is `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `EngineOptions`, `LayoutOptions`, `RequestOptions`, `InspectOptions`, `RenderOptions`, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `TraceFilter`, `ColorMode`, `DrawPaint`, `DrawUnits`, `LimitsProfile`, `RgbaImage`, `MathmlResult`, `HitTestResult`, `ByteSpan`, `Capabilities`, `Limits`, `SceneMetrics`, `SceneFormat`, `FontLoader` and `BitmapHelper`.
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable` and repeated `close()` calls are safe.
 A Scene keeps its native fonts independent of the engine handle, so it can render after the engine closes.
 `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
-`registerTextFont`, `layoutInput`, `renderMathml`, `takeWarningsJson`, `defaultLimits` and `resetLimits` mirror the new C ABI operations.
+`RequestOptions` carries a request-scoped format, display flag, preamble and limits override without mutating the engine.
+`registerTextFont`, text fallback methods, `fonts()`, filtered `inspect`, `renderMathml`, `setLimitsProfile`, `limitsForProfile`, `defaultLimits` and `resetLimits` mirror the C ABI operations.
+Scene `warningsJson()`, `traceJson()`, `hitTest()` and `selectionRects()` expose the editor trace contract.
+Warnings are returned with results and scenes instead of engine-global state.
 
 ## Fonts, Bitmap and memory
 
 `registerFont` accepts byte arrays, application files and `AssetManager` assets, and the engine copies the font bytes during registration.
 `parse`, `validate`, `inspect` and `measure` take input first plus an `InputFormat` enum value and default to `InputFormat.TEX`.
 `renderBitmap` returns an `ARGB_8888` `Bitmap` directly, while `renderRgba` and `BitmapHelper.toBitmap` expose the two-step path.
-`RgbaImage` stores straight RGBA bytes with positive width and height and exact `width * height * 4` length.
+`RgbaImage` stores straight RGBA bytes with positive width and height, exact `width * height * 4` length and `rowStride`, `pixelFormat`, `colorSpace` and `premultiplied` metadata.
 `BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap and maps straight RGBA to Android ARGB ints with the red, green and blue channels in the expected order.
 Bundled Latin Modern Math is used as a test and demo asset and is not embedded in the AAR.
 
 ## Errors, limits, capabilities and threading
 
-Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, `diagnosticCode`, nullable `offset`, non-null `stage`, optional `format`, `path`, `detailsJson` and native message.
+Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, `diagnosticCode`, local UTF-16 `offset` and `span`, UTF-8 `byteSpan`, non-null `stage`, optional `format`, `path`, `detailsJson`, `line`, `column`, `command`, `limitName`, `limit`, `actual`, glyph fields, `context` and native message.
 JNI passes structured error fields without message parsing and catches Rust panics as `ErrorCode.INTERNAL`.
 Library load failures and ABI version mismatches throw `MathwrightLoadException` with the expected library name and supported ABIs.
-Zero or closed handles are rejected by the JNI bridge with clear invalid argument messages, while the public wrappers reject use after close with `IllegalStateException`. `limits()`, `setLimits()` and `clearCache()` call the C ABI directly and keep all 16 `mw_limits_t` fields as literal limits, including zero. `capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `scene`, thread model, active limits and an empty deviations list because every C ABI operation is available.
-PDF, PNG and MathML output are not exposed because the C ABI does not provide those operations.
+Zero or closed handles are rejected by the JNI bridge with clear invalid argument messages, while the public wrappers reject use after close with `IllegalStateException`. `limits()`, `setLimits()` and `clearCache()` call the C ABI directly and keep all 16 `mw_limits_t` fields as literal limits, including zero. `capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `mathml`, thread model, active limits, limits profiles, error and warning registries and an empty deviations list because every C ABI operation is available.
+PDF and PNG output are not exposed because the C ABI does not provide those operations.
 Calls on one engine handle are synchronized by the wrappers, independent engines can run in parallel and the native engine itself is `Send + Sync`.
 Rendering and all host operations make no network requests and the manifest requests no permissions.
 

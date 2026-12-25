@@ -1,0 +1,383 @@
+//! End-to-end 0.6.0 C ABI contract test.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+#![allow(unsafe_code)]
+
+use std::ffi::CStr;
+use std::ptr;
+
+use mathwright_ffi::{
+    MW_COLOR_MODE_RESOLVED, mw_buf_free, mw_draw_options_init, mw_draw_options_t,
+    mw_engine_add_text_font_fallback, mw_engine_capabilities_json, mw_engine_create,
+    mw_engine_destroy, mw_engine_fonts_json, mw_engine_inspect_json_filtered,
+    mw_engine_layout_input, mw_engine_options_init, mw_engine_parse_json, mw_engine_register_font,
+    mw_engine_register_text_font, mw_engine_render_mathml, mw_engine_set_limits_profile,
+    mw_engine_set_text_font_fallbacks, mw_engine_validate_json, mw_inspection_filter_init,
+    mw_inspection_filter_t, mw_limits_init, mw_limits_t, mw_render_options_init,
+    mw_render_options_t, mw_request_options_init, mw_request_options_t, mw_scene_destroy,
+    mw_scene_hit_test, mw_scene_selection_rects, mw_scene_to_commands, mw_scene_trace_json,
+    mw_scene_warnings_json, mw_trace_filter_init, mw_trace_filter_t,
+};
+
+fn font_bytes(name: &str) -> Vec<u8> {
+    let path: std::path::PathBuf = [env!("CARGO_MANIFEST_DIR"), "..", "..", "fonts", name]
+        .iter()
+        .collect();
+    std::fs::read(path).unwrap()
+}
+
+fn take_json(pointer: *mut u8, len: usize) -> serde_json::Value {
+    let bytes = if pointer.is_null() {
+        Vec::new()
+    } else {
+        unsafe { std::slice::from_raw_parts(pointer, len).to_vec() }
+    };
+    unsafe {
+        mw_buf_free(pointer, len);
+    }
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+fn take_buffer(buffer: mathwright_ffi::mw_buffer_t) -> Vec<u8> {
+    let bytes = if buffer.data.is_null() {
+        Vec::new()
+    } else {
+        unsafe { std::slice::from_raw_parts(buffer.data, buffer.len).to_vec() }
+    };
+    unsafe {
+        mw_buf_free(buffer.data, buffer.len);
+    }
+    bytes
+}
+
+#[test]
+fn c_abi_roundtrips_request_fonts_render_trace_and_errors() {
+    unsafe {
+        let mut engine_opts =
+            std::mem::MaybeUninit::<mathwright_ffi::mw_engine_options_t>::zeroed();
+        mw_engine_options_init(engine_opts.as_mut_ptr());
+        let mut engine_opts = engine_opts.assume_init();
+        engine_opts.flags = mathwright_ffi::MW_ENGINE_AUTO_DEFAULT_FONTS;
+        let mut engine = ptr::null_mut();
+        assert_eq!(
+            mw_engine_create(&engine_opts, &mut engine),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let math = font_bytes("latinmodern-math.otf");
+        let text = font_bytes("lmroman10-regular.otf");
+        let wide = font_bytes("STIXTwoMath-Regular.otf");
+        let mut math_id = 0;
+        let mut text_id = 0;
+        let mut wide_id = 0;
+        assert_eq!(
+            mw_engine_register_font(
+                engine,
+                c"math".as_ptr(),
+                math.as_ptr(),
+                math.len(),
+                &mut math_id
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        assert_eq!(
+            mw_engine_register_text_font(
+                engine,
+                c"text".as_ptr(),
+                text.as_ptr(),
+                text.len(),
+                &mut text_id
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        assert_eq!(
+            mw_engine_register_text_font(
+                engine,
+                c"wide".as_ptr(),
+                wide.as_ptr(),
+                wide.len(),
+                &mut wide_id
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        assert_eq!(
+            mw_engine_add_text_font_fallback(engine, wide_id),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let mut fallback_ids = [text_id, wide_id];
+        assert_eq!(
+            mw_engine_set_text_font_fallbacks(engine, fallback_ids.as_mut_ptr(), 1),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
+        assert_eq!(
+            mw_engine_set_text_font_fallbacks(engine, fallback_ids[1..].as_mut_ptr(), 1),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let mut fonts_json = ptr::null_mut();
+        let mut fonts_len = 0;
+        assert_eq!(
+            mw_engine_fonts_json(engine, &mut fonts_json, &mut fonts_len),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let fonts = take_json(fonts_json, fonts_len);
+        assert_eq!(fonts["schema_version"], "fonts/1");
+        assert_eq!(fonts["text_font_fallbacks"], serde_json::json!([wide_id]));
+
+        let mut request = std::mem::MaybeUninit::<mw_request_options_t>::zeroed();
+        mw_request_options_init(request.as_mut_ptr());
+        let request = request.assume_init();
+        let input = br"x + 1";
+        let mut parsed_json = ptr::null_mut();
+        let mut parsed_len = 0;
+        assert_eq!(
+            mw_engine_parse_json(
+                engine,
+                &request,
+                input.as_ptr(),
+                input.len(),
+                &mut parsed_json,
+                &mut parsed_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let parsed = take_json(parsed_json, parsed_len);
+        assert_eq!(parsed["schema_version"], "parsed-input/1");
+        assert_eq!(parsed["format"], "tex");
+        assert!(parsed.get("losses").is_none());
+
+        let mut scene = ptr::null_mut();
+        assert_eq!(
+            mw_engine_layout_input(engine, &request, input.as_ptr(), input.len(), &mut scene),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let mut warnings = mathwright_ffi::mw_buffer_t {
+            struct_size: std::mem::size_of::<mathwright_ffi::mw_buffer_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+        };
+        assert_eq!(
+            mw_scene_warnings_json(scene, &mut warnings),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let warning_json = take_buffer(warnings);
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&warning_json).unwrap(),
+            serde_json::json!([])
+        );
+
+        let mut draw = std::mem::MaybeUninit::<mw_draw_options_t>::zeroed();
+        mw_draw_options_init(draw.as_mut_ptr());
+        let mut draw = draw.assume_init();
+        draw.units = mathwright_ffi::MW_DRAW_UNITS_EM;
+        draw.paint_mode = mathwright_ffi::MW_DRAW_PAINT_THEME;
+        let mut commands_json = ptr::null_mut();
+        let mut commands_len = 0;
+        assert_eq!(
+            mw_scene_to_commands(scene, &draw, &mut commands_json, &mut commands_len),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let commands = take_json(commands_json, commands_len);
+        assert_eq!(commands["schema_version"], "draw-commands/1");
+        assert_eq!(commands["units"], "em");
+        assert_eq!(commands["paint"], "theme");
+        assert!(commands["px_per_em"].is_null());
+        assert_eq!(commands["items"][0]["fill"], "currentColor");
+
+        let mut trace_filter = std::mem::MaybeUninit::<mw_trace_filter_t>::zeroed();
+        mw_trace_filter_init(trace_filter.as_mut_ptr());
+        let trace_filter = trace_filter.assume_init();
+        let mut trace_buffer = mathwright_ffi::mw_buffer_t {
+            struct_size: std::mem::size_of::<mathwright_ffi::mw_buffer_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+        };
+        assert_eq!(
+            mw_scene_trace_json(scene, &trace_filter, &mut trace_buffer),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let trace =
+            serde_json::from_slice::<serde_json::Value>(&take_buffer(trace_buffer)).unwrap();
+        assert_eq!(trace["schema_version"], "trace/1");
+        assert_eq!(trace["units"], "em");
+        assert!(!trace["blocks"].as_array().unwrap().is_empty());
+
+        let mut hit_block = 0;
+        let mut hit_start = -2;
+        let mut hit_end = -2;
+        assert_eq!(
+            mw_scene_hit_test(
+                scene,
+                0.1,
+                0.2,
+                &mut hit_block,
+                &mut hit_start,
+                &mut hit_end
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        assert_ne!(hit_block, u32::MAX);
+        assert!(hit_start >= -1);
+        assert!(hit_end >= hit_start);
+        let mut rects_json = ptr::null_mut();
+        let mut rects_len = 0;
+        assert_eq!(
+            mw_scene_selection_rects(scene, 0, 1, &mut rects_json, &mut rects_len),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let rects = take_json(rects_json, rects_len);
+        assert!(rects.is_array());
+
+        let mut render = std::mem::MaybeUninit::<mw_render_options_t>::zeroed();
+        mw_render_options_init(render.as_mut_ptr());
+        let mut render = render.assume_init();
+        assert_eq!(render.color_mode, mathwright_ffi::MW_COLOR_MODE_CURRENT);
+        let mut svg_buffer = mathwright_ffi::mw_buffer_t {
+            struct_size: std::mem::size_of::<mathwright_ffi::mw_buffer_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+        };
+        assert_eq!(
+            mathwright_ffi::mw_render_svg(scene, &render, &mut svg_buffer),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let svg = String::from_utf8(take_buffer(svg_buffer)).unwrap();
+        assert!(svg.contains("fill=\"currentColor\""));
+
+        let mut image = std::mem::MaybeUninit::<mathwright_ffi::mw_image_t>::zeroed();
+        image.write(mathwright_ffi::mw_image_t {
+            struct_size: std::mem::size_of::<mathwright_ffi::mw_image_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+            width: 0,
+            height: 0,
+            row_stride: 0,
+            pixel_format: 0,
+            color_space: 0,
+            premultiplied: 0,
+        });
+        assert_eq!(
+            mathwright_ffi::mw_render_rgba(scene, &render, image.as_mut_ptr()),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
+        render.color_mode = MW_COLOR_MODE_RESOLVED;
+        render.rgba_color = 0x112233ff;
+        let image_ptr = image.as_mut_ptr();
+        assert_eq!(
+            mathwright_ffi::mw_render_rgba(scene, &render, image_ptr),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let image = image.assume_init();
+        assert_eq!(image.pixel_format, mathwright_ffi::MW_PIXEL_FORMAT_RGBA8);
+        assert_eq!(image.color_space, mathwright_ffi::MW_COLOR_SPACE_SRGB);
+        assert_eq!(image.row_stride, image.width * 4);
+        mw_buf_free(image.data, image.len);
+
+        let mut mathml = mathwright_ffi::mw_buffer_t {
+            struct_size: std::mem::size_of::<mathwright_ffi::mw_buffer_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+        };
+        let mut mathml_warnings = mathwright_ffi::mw_buffer_t {
+            struct_size: std::mem::size_of::<mathwright_ffi::mw_buffer_t>(),
+            data: ptr::null_mut(),
+            len: 0,
+        };
+        assert_eq!(
+            mw_engine_render_mathml(
+                engine,
+                &request,
+                input.as_ptr(),
+                input.len(),
+                &mut mathml,
+                &mut mathml_warnings
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let mathml_text = String::from_utf8(take_buffer(mathml)).unwrap();
+        assert!(mathml_text.contains("<math"));
+        let _ = take_buffer(mathml_warnings);
+
+        let mut filter = std::mem::MaybeUninit::<mw_inspection_filter_t>::zeroed();
+        mw_inspection_filter_init(filter.as_mut_ptr());
+        let filter = filter.assume_init();
+        let mut inspect_json = ptr::null_mut();
+        let mut inspect_len = 0;
+        assert_eq!(
+            mw_engine_inspect_json_filtered(
+                engine,
+                &request,
+                &filter,
+                input.as_ptr(),
+                input.len(),
+                &mut inspect_json,
+                &mut inspect_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let inspection = take_json(inspect_json, inspect_len);
+        assert_eq!(inspection["schema_version"], "inspection/1");
+
+        let mut validation_json = ptr::null_mut();
+        let mut validation_len = 0;
+        assert_eq!(
+            mw_engine_validate_json(
+                engine,
+                &request,
+                input.as_ptr(),
+                input.len(),
+                &mut validation_json,
+                &mut validation_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let validation = take_json(validation_json, validation_len);
+        assert_eq!(validation["schema_version"], "validation/1");
+        assert_eq!(validation["valid"], true);
+
+        let mut capabilities_json = ptr::null_mut();
+        let mut capabilities_len = 0;
+        assert_eq!(
+            mw_engine_capabilities_json(engine, &mut capabilities_json, &mut capabilities_len),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let capabilities = take_json(capabilities_json, capabilities_len);
+        assert_eq!(capabilities["schema_version"], "capabilities/1");
+        assert!(
+            capabilities["operations"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|op| op == "trace")
+        );
+        assert_eq!(capabilities["internal"]["scene"], 1);
+        assert!(capabilities["schemas"].get("scene_internal").is_none());
+
+        assert_eq!(
+            mw_engine_set_limits_profile(engine, c"untrusted".as_ptr()),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let mut limits = std::mem::MaybeUninit::<mw_limits_t>::zeroed();
+        mw_limits_init(limits.as_mut_ptr());
+        let limits = limits.assume_init();
+        assert!(limits.max_pixels > 0);
+
+        let bad = br"\frac{";
+        let mut bad_json = ptr::null_mut();
+        let mut bad_len = 0;
+        assert_eq!(
+            mw_engine_parse_json(
+                engine,
+                &request,
+                bad.as_ptr(),
+                bad.len(),
+                &mut bad_json,
+                &mut bad_len
+            ),
+            mathwright_ffi::mw_status::MW_ERR_PARSE
+        );
+        let error = &*mathwright_ffi::mw_last_error_info();
+        assert_eq!(error.status, mathwright_ffi::mw_status::MW_ERR_PARSE);
+        assert_eq!(CStr::from_ptr(error.code).to_str().unwrap(), "parse");
+
+        mw_scene_destroy(scene);
+        mw_engine_destroy(engine);
+    }
+}

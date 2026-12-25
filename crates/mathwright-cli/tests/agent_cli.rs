@@ -57,7 +57,7 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     assert_eq!(version["ok"], true);
     assert_eq!(version["result"]["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(version["result"]["schemas"]["math_ir"], "math-ir/1");
-    assert_eq!(version["result"]["schemas"]["omml"], "omml-subset/1");
+    assert_eq!(version["result"]["schemas"]["omml"], "omml/1");
     assert_eq!(version["result"]["schemas"]["diagnostic"], "diagnostic/1");
     assert_eq!(
         version["result"]["schemas"]["measurements"],
@@ -68,6 +68,7 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     assert!(parsed.status.success());
     let parsed = stdout_json(&parsed);
     assert_eq!(parsed["ok"], true);
+    assert_eq!(parsed["result"]["schema_version"], "parsed-input/1");
     assert_eq!(parsed["result"]["document"]["schema_version"], "math-ir/1");
     assert_eq!(parsed["result"]["format"], "tex");
 
@@ -99,6 +100,7 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     assert!(valid.status.success());
     let valid = stdout_json(&valid);
     assert_eq!(valid["ok"], true);
+    assert_eq!(valid["result"]["schema_version"], "validation/1");
     assert_eq!(valid["result"]["valid"], true);
 
     let validation = run(&["validate", "\\frac{", "--json"]);
@@ -112,9 +114,19 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     assert!(measured.status.success());
     let measured = stdout_json(&measured);
     assert_eq!(measured["ok"], true);
+    assert_eq!(measured["result"]["schema_version"], "measurements/1");
     assert_eq!(measured["result"]["units"], "em");
+    assert_eq!(
+        measured["result"]["pixels"]["schema_version"],
+        "measurements/1"
+    );
     assert_eq!(measured["result"]["pixels"]["units"], "px");
     assert_eq!(measured["result"]["pixels"]["px_per_em"], 24.0);
+
+    let inspected_all = run(&["inspect", "x", "--json"]);
+    assert!(inspected_all.status.success());
+    let inspected_all = stdout_json(&inspected_all);
+    assert_eq!(inspected_all["result"]["schema_version"], "inspection/1");
 
     let inspected = run(&[
         "inspect",
@@ -133,6 +145,7 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     assert!(inspected["result"].get("document").is_none());
     assert!(inspected["result"].get("model").is_some());
     assert_eq!(inspected["result"]["pagination"]["limit"], 1);
+    assert_eq!(inspected["result"]["pagination"]["truncated"], true);
     assert!(
         inspected["result"]["model"]["blocks"]
             .as_array()
@@ -146,7 +159,9 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     let limited = stdout_json(&limited);
     assert_eq!(limited["ok"], false);
     assert_eq!(limited["diagnostics"][0]["code"], "resource_limit");
-    assert_eq!(limited["diagnostics"][0]["details"]["actual"], 5);
+    assert_eq!(limited["diagnostics"][0]["limit_name"], "input_bytes");
+    assert_eq!(limited["diagnostics"][0]["limit"], 4);
+    assert_eq!(limited["diagnostics"][0]["actual"], 5);
 }
 
 #[test]
@@ -203,6 +218,14 @@ fn render_and_hash_report_deterministic_artifacts() {
     }
     assert!(artifacts[2]["width"].as_u64().unwrap() > 0);
     assert!(artifacts[2]["height"].as_u64().unwrap() > 0);
+    let svg_text = std::fs::read_to_string(&svg).unwrap();
+    assert!(svg_text.contains("currentColor"));
+    let commands_json: Value = serde_json::from_slice(&std::fs::read(&commands).unwrap()).unwrap();
+    assert_eq!(commands_json["schema_version"], "draw-commands/1");
+    assert_eq!(commands_json["units"], "px");
+    assert_eq!(commands_json["paint"], "theme");
+    assert_eq!(commands_json["px_per_em"], 24.0);
+    assert!(!commands_json["items"].as_array().unwrap().is_empty());
 
     let second = run(&args);
     assert!(second.status.success());
@@ -435,6 +458,135 @@ fn pdf_text_flag_emits_type3_and_requires_pdf() {
 
     let missing = run(&["render", "x", "--pdf-text"]);
     assert_eq!(missing.status.code(), Some(2));
+}
+
+#[test]
+fn render_color_option_resolves_svg_and_commands() {
+    let directory = TestDir::new("render-color");
+    let svg = directory.path().join("formula.svg");
+    let commands = directory.path().join("formula.commands.json");
+    let output = run(&[
+        "render",
+        "x",
+        "--json",
+        "--color",
+        "#ff0000",
+        "--svg",
+        svg.to_str().unwrap(),
+        "--commands",
+        commands.to_str().unwrap(),
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let svg_text = std::fs::read_to_string(&svg).unwrap();
+    assert!(svg_text.contains("#ff0000"));
+    assert!(!svg_text.contains("currentColor"));
+    let commands_json: Value = serde_json::from_slice(&std::fs::read(&commands).unwrap()).unwrap();
+    assert_eq!(commands_json["paint"], "resolved");
+    assert!(
+        commands_json["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| { item["fill"] == "#ff0000" || item["stroke"] == "#ff0000" })
+    );
+}
+
+#[test]
+fn limits_profiles_apply_before_explicit_flags() {
+    let capabilities = run(&["capabilities", "--profile", "editor", "--json"]);
+    assert!(capabilities.status.success());
+    let capabilities = stdout_json(&capabilities);
+    assert_eq!(capabilities["result"]["limits"]["max_input_bytes"], 65536);
+    let profiles: Vec<&str> = capabilities["result"]["limits_profiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|profile| profile["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(profiles, ["default", "untrusted", "editor"]);
+
+    let without_profile = run(&["parse", "x", "--max-input-bytes", "5000", "--json"]);
+    assert_eq!(without_profile.status.code(), Some(2));
+    let without_profile = stdout_json(&without_profile);
+    assert_eq!(
+        without_profile["diagnostics"][0]["code"],
+        "invalid_argument"
+    );
+
+    let with_editor = run(&[
+        "parse",
+        "x",
+        "--profile",
+        "editor",
+        "--max-input-bytes",
+        "5000",
+        "--json",
+    ]);
+    assert!(
+        with_editor.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&with_editor.stderr)
+    );
+
+    let tightened = run(&[
+        "parse",
+        "abcdefghij",
+        "--profile",
+        "untrusted",
+        "--max-input-bytes",
+        "5",
+        "--json",
+    ]);
+    assert_eq!(tightened.status.code(), Some(1));
+    let tightened = stdout_json(&tightened);
+    let diagnostic = &tightened["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "resource_limit");
+    assert_eq!(diagnostic["limit_name"], "input_bytes");
+    assert_eq!(diagnostic["limit"], 5);
+    assert_eq!(diagnostic["actual"], 10);
+
+    let bogus = run(&["parse", "x", "--profile", "bogus", "--json"]);
+    assert_eq!(bogus.status.code(), Some(2));
+    let bogus = stdout_json(&bogus);
+    assert_eq!(bogus["diagnostics"][0]["code"], "invalid_argument");
+}
+
+#[test]
+fn validate_first_repair_loop_reports_actionable_diagnostics() {
+    let invalid = run(&["validate", "\\notacommand", "--json"]);
+    assert_eq!(invalid.status.code(), Some(1));
+    let invalid = stdout_json(&invalid);
+    assert_eq!(invalid["ok"], false);
+    assert_eq!(invalid["result"]["valid"], false);
+    let diagnostic = &invalid["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "unsupported");
+    assert_eq!(diagnostic["stage"], "input");
+    assert!(diagnostic["span"]["start"].is_number());
+    assert!(
+        diagnostic["command"]
+            .as_str()
+            .is_some_and(|command| command.contains("notacommand"))
+    );
+
+    let repaired = run(&["validate", "x+1", "--json"]);
+    assert!(repaired.status.success());
+    let repaired = stdout_json(&repaired);
+    assert_eq!(repaired["ok"], true);
+    assert_eq!(repaired["result"]["valid"], true);
+
+    let limited = run(&["validate", "abcdef", "--max-input-bytes", "4", "--json"]);
+    assert_eq!(limited.status.code(), Some(1));
+    let limited = stdout_json(&limited);
+    let diagnostic = &limited["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "resource_limit");
+    assert_eq!(diagnostic["stage"], "input");
+    assert_eq!(diagnostic["limit_name"], "input_bytes");
+    assert_eq!(diagnostic["limit"], 4);
+    assert_eq!(diagnostic["actual"], 6);
 }
 
 #[test]

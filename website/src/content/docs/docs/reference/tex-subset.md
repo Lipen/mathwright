@@ -3,8 +3,9 @@ title: "Supported TeX reference"
 description: "Mathwright parses math-mode TeX into an expression tree and lays it out with OpenType MATH data."
 ---
 
-Mathwright parses math-mode TeX into an expression tree and lays it out with OpenType MATH data.
+Mathwright parses math-mode TeX version `tex/1` into an expression tree and lays it out with OpenType MATH data.
 This page lists supported constructs and the exact rendering choices for edge cases.
+The `default`, `strict` and `all` profiles are described in `capabilities.inputs` for the single format version `tex/1`.
 
 ## Literals and escapes
 
@@ -27,7 +28,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 - `\genfrac` thickness accepts an empty default, an `em`, `pt` or `mu` value and a bare number in `em`, with `1pt = 0.1em` and `1mu = 1/18em`.
 - `\genfrac` style accepts an empty inherited style, `0` for display, `1` for text, `2` for script and `3` for scriptscript.
 - An invalid `\genfrac` thickness or delimiter reports `invalid_argument` with the argument span, while an unsupported style reports `unsupported`.
-- `\binom{n}{k}` renders a barless fraction with parentheses.
+- `\binom{n}{k}` lowers to `Fenced(Fraction)` with `Presentation.bar = false`.
 - `{n \choose k}` and `{n \atop k}` infix forms.
 - `\sqrt{x}` and `\sqrt[n]{x}`.
 - A zero width bar, zero rule thickness and empty delimiters are handled as valid inputs.
@@ -61,7 +62,7 @@ This page lists supported constructs and the exact rendering choices for edge ca
 ## Math package extensions
 
 The default TeX profile enables selected math-mode extensions from `amsmath` and `mathtools`.
-`TexExtensions::STRICT` keeps only the base TeX subset, while `TexExtensions::DEFAULT` is used by `Engine`, the CLI and host frontends.
+`TexExtensions::STRICT` keeps only the base TeX subset, `TexExtensions::DEFAULT` is used by `Engine`, the CLI and host frontends, and `TexExtensions::ALL` enables every built-in binding including opt-in declarations.
 - `\coloneqq` (`≔`), `\eqqcolon` (`≕`), `\dblcolon` (`∷`) and `\vcentcolon` (`:`) are relation atoms.
 - `\mathclap{body}` centers a zero-advance body at the insertion point, `\mathllap{body}` puts its right edge at the insertion point and `\mathrlap{body}` puts its left edge at the insertion point.
 - `\xrightarrow[below]{above}`, `\xleftarrow[below]{above}` and `\xleftrightarrow[below]{above}` lay out a stretchy arrow with a required label above and an optional label below.

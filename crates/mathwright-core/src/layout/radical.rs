@@ -87,6 +87,7 @@ impl Layout<'_> {
         let mut items = Vec::new();
         let mut text_runs = Vec::new();
         let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
         let mut ascent = base_ascent;
         let mut descent = base_descent;
         if let Some(index) = index {
@@ -97,6 +98,7 @@ impl Layout<'_> {
                 &mut items,
                 &mut text_runs,
                 &mut item_bindings,
+                &mut placements,
                 index,
                 0.0,
                 baseline,
@@ -106,6 +108,7 @@ impl Layout<'_> {
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             &sign_box,
             start_x,
             sign_shift,
@@ -127,6 +130,7 @@ impl Layout<'_> {
             &mut items,
             &mut text_runs,
             &mut item_bindings,
+            &mut placements,
             content,
             content_x,
             0.0,
@@ -156,6 +160,7 @@ impl Layout<'_> {
             items,
             text_runs,
             item_bindings,
+            placements,
         })
     }
 }

@@ -1,6 +1,6 @@
 ---
 title: "Input formats reference"
-description: "Mathwright parses six input formats into one canonical MathIrDocument."
+description: "Mathwright parses six versioned input formats into one canonical MathIrDocument."
 ---
 
 Mathwright parses six input formats into one canonical [`MathIrDocument`](../schemas/).
@@ -8,57 +8,87 @@ Every frontend implements the `Frontend` trait from `mathwright-input`.
 The trait lives in a crate that depends only on `mathwright-ir` and serialization libraries.
 Frontends never read fonts, layout, Scene or platforms.
 
-## Format registry
+## Input identifiers and versions
 
-| Format id | Status | Entry point | Notes |
-|---|---|---|---|
-| `tex` | Supported | `TexFrontend` | Reference input and conformance baseline |
-| `ast-json` | Supported | `AstJsonFrontend` | Stable programmatic envelope around Math IR nodes |
-| `mathml` | Supported | `MathMlFrontend` | Presentation MathML Core subset |
-| `unicodemath` | Supported | `UnicodeMathFrontend` | Compact UnicodeMath and ASCII-compatible subset |
-| `typst-math` | Supported | `TypstMathFrontend` | Typst math mode subset |
-| `omml` | Supported | `OmmlFrontend` | Standalone OMML XML fragment subset `omml-subset/1` |
-| `auto` | Explicit mode | `parse_auto` | Detects a format and reports the selected format |
+Every input format has a stable identifier with the form `<format>/1`.
+The version changes only when a syntax form is removed or changes meaning.
+Adding a command, element or construct without changing existing meaning stays within `/1`.
+
+| Format id | Version | Status | Entry point | Profile in capabilities |
+|---|---|---|---|---|
+| `tex` | `tex/1` | Supported | `TexFrontend` | `default, strict, all` |
+| `ast-json` | `ast-json/1` | Supported | `AstJsonFrontend` | strict envelope with core Math IR nodes |
+| `mathml` | `mathml/1` | Supported | `MathMlFrontend` | MathML Core subset |
+| `unicodemath` | `unicodemath/1` | Supported | `UnicodeMathFrontend` | UnicodeMath and ASCII-compatible notation subset |
+| `typst-math` | `typst-math/1` | Supported | `TypstMathFrontend` | Typst math subset |
+| `omml` | `omml/1` | Supported | `OmmlFrontend` | standalone OMML subset |
+| `auto` | explicit mode | Explicit mode | `parse_auto` | automatic detection |
 
 `omml` also accepts the aliases `omml-xml` and `ooxml-math`.
-Format selection is explicit in Rust through `InputFormat` and in the CLI through `--format`.
-Auto detection is available only as the explicit `auto` mode.
-Ambiguous auto input returns the stable error code `auto_format_ambiguous` instead of guessing.
+`mathml` accepts the aliases `math-ml` and `mml`, `unicodemath` accepts `unicode-math`, and `typst-math` accepts `typst`.
+Format selection is explicit in Rust through `InputFormat`, in the CLI through `--format` and in host request options.
+Every convenience API and the CLI default to `tex`, because TeX is the reference authoring input.
+`auto` is used only when selected explicitly.
+An explicit `format` never triggers auto-detection, and every parse result reports the selected format.
+Requests with an unsupported version such as `tex/2` or `typst-math/3` return an explicit version error instead of a partial parse.
 
-Auto detection uses these rules.
+Auto detection probes formats in the fixed contract order `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath`.
+The first matching probe wins, and the result always contains the selected format.
 
-| Input shape | Selected format |
-|---|---|
-| Starts with an `oMath` or `oMathPara` root in the OOXML Math namespace, after an optional XML declaration, comments or processing instructions | `omml` |
-| Starts with `<math` or `<?xml` | `mathml` |
-| Starts with `{` | `ast-json` |
-| Starts and ends with a dollar-sign pair | `typst-math` |
-| Starts with a supported Typst function call such as `sqrt(...)` or `root(...)` | `typst-math` |
-| Contains a backslash control sequence | `tex` |
-| Contains a UnicodeMath marker such as `√`, `■`, `∑`, `∫`, `²` or Greek letters | `unicodemath` |
-| Anything else | `auto_format_ambiguous` |
+| Probe order | Selected format | Rule |
+|---|---|---|
+| 1 | `ast-json` | Trimmed input starts with `{` |
+| 2 | `mathml` | XML root element is `<math>` |
+| 3 | `omml` | XML root element is `oMath` or `oMathPara` in the OOXML Math namespace |
+| 4 | `tex` | Trimmed input contains a backslash control sequence |
+| 5 | `typst-math` | Input is a `$...$` pair or starts with a supported Typst call such as `sqrt(...)` or `root(...)` |
+| 6 | `unicodemath` | Input contains UnicodeMath markers, Greek letters or superscript characters |
+| none | failure | Stable code `auto_format_ambiguous` with the list of attempted probes |
 
 ## Frontend contract
 
 `ParsedInput` contains the following fields.
 
-- `format` reports the selected format.
+- `schema_version` is `parsed-input/1`.
+- `format` reports the selected format identifier.
 - `document` is the validated canonical `MathIrDocument`.
-- `diagnostics` contains structured diagnostics including loss warnings.
+- `diagnostics` contains structured diagnostics, including loss warnings.
 - `source_map` mirrors every IR node that carries a source span.
-- `losses` contains the explicit `Loss` report.
 
-Each frontend advertises a `FrontendCapabilities` value with supported versions, supported constructs, known unsupported constructs, unknown attribute policy, loss code vocabulary, default input byte limit and default depth limit.
+The Rust `ParsedInput` also keeps a derived `losses` vector for in-process callers, and that field is not serialized on the wire.
+On the wire, every explicit loss is a warning `Diagnostic` with `details.loss` and optional `details.path`.
 
-`ParseOptions` currently carries the root `display` flag.
+Each frontend advertises a `FrontendCapabilities` value with supported versions, a named profile description, supported constructs, known unsupported constructs, unknown attribute policy, loss code vocabulary, default input byte limit and default depth limit.
+These values appear in `capabilities.inputs` alongside the active format version.
+TeX profiles `default`, `strict` and `all` are profiles of the single format version `tex/1`, not separate versions.
+`ParseOptions` carries the root `display` flag, and request-scoped TeX preambles enter through shared request options.
 `InputLimits` enforces input bytes, parser recursion depth, IR node count, IR depth, source map entries and grid dimensions.
 Frontends never allocate unbounded structures beyond these limits.
 
+## NodeKind semantics and presentation hints
+
+`NodeKind` describes mathematical meaning, `Presentation` describes shared display hints and layout geometry lives in layout primitives.
+This split keeps semantic IR independent of TeX-specific field names.
+`Fraction` carries only numerator and denominator semantics.
+Rule visibility, thickness and display style live in `Presentation.bar`, `Presentation.thickness` and `Presentation.display`.
+Binomial coefficients are expressed as `Fenced(Fraction)` with `Presentation.bar = false` during frontend lowering, and `Fraction` no longer stores left or right delimiters.
+`Grid` keeps semantic `kind`, `columns`, `rows` and `augment`, while row gap, column gap and cases direction live in `Presentation.row_gap`, `Presentation.column_gap` and `Presentation.reverse`.
+`Strike` keeps the semantic struck body, while diagonal length, inversion, cross, angle, width and color live in `Presentation`.
+`Fenced` and `Delimiter` keep delimiter structure, while stretch and size hints live in `Presentation.stretch`, `Presentation.delimiter_size`, `Presentation.size` and `Presentation.horizontal`.
+`Text` keeps the text content, while shaping style lives in `Presentation.text_style` and optional text style nodes.
+`Accent`, `Brace`, `Over`, `Under`, `Attach` keep their attachments, while geometry and scale hints live in `Presentation`.
+`Style`, `SizeMode` and `Color` remain explicit nodes for TeX-compatible style inheritance, and other node kinds do not duplicate those hints in their semantic fields.
+`extensions` holds only rare frontend- or layout-specific data that is not shared across two or more frontends, and each namespace is documented.
+No new `NodeKind` is added when composition, presentation hints, layout primitives or an extension namespace can express the construct.
+
+Every semantic node whose source format provides a position carries a `span` and a matching `source_map` entry.
+Inherited or synthesized nodes define their span from the parent node explicitly, and each frontend has tests for source-map completeness.
+`SourceIndex` maps a UTF-8 byte offset to a one-based line and a Unicode scalar-value column.
+
 ## Diagnostic and loss model
 
-All frontend errors carry a stable `code`, a human message, an optional source `span`, an optional structured `path` and the selected `format`.
-TeX syntax errors use `parse`, `invalid_argument` and `unsupported`, matching the core error codes.
-Other formats use format-specific codes such as `ast_json_unknown_field`, `mathml_unknown_attribute`, `unicodemath_ambiguous`, `typst_unknown_name` or `omml_unsupported`.
+All frontend errors use `diagnostic/1` with a stable `code`, `stage`, `severity`, `message`, optional byte `span`, optional 1-based `line` and `column`, optional structured `details` and typed optional fields.
+Typed fields include `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context`.
 Byte offsets refer to the original input buffer.
 AST JSON, MathML and OMML paths use slash-separated JSON Pointer or element paths.
 
@@ -74,21 +104,23 @@ Loss classes are fixed by the contract.
 | `extension_ignored` | Unknown extension is ignored according to format rules |
 
 Unsupported constructs are errors by default.
-A lossy approximation is allowed only with an explicit `Loss` entry and a warning diagnostic.
-Each loss becomes a warning with stage `input`, severity `warning` and the input format id.
+A lossy approximation is allowed only with an explicit loss entry and a warning diagnostic.
+The loss becomes a warning `Diagnostic` with stage `input`, severity `warning`, the selected `input_format`, `details.loss` set to the loss class and `details.path` when a structured path exists.
 
 ## TeX
 
-The TeX frontend supports the practical subset documented in [the TeX reference](../tex-subset/).
+The TeX frontend accepts version `tex/1` and supports the practical subset documented in [the TeX reference](../tex-subset/).
+The profile `default` enables selected `amsmath` and `mathtools` bindings, `strict` keeps only the base subset and `all` enables every built-in binding including opt-in declarations.
 Unknown commands and environments return `MathwrightError::Unsupported` with the command name and byte offset.
 New TeX constructs preserve source spans in Math IR and source map entries.
 TeX macros, packages, file input and TeX programming primitives are explicitly unsupported.
+Bounded preambles with `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator` are supplied through request options or the engine preamble.
 The internal TeX parser AST stays private to the `mathwright-input` crate and never becomes public Math IR.
 
 ## AST JSON
 
-AST JSON is a programmatic input, not an authoring syntax.
-It wraps canonical Math IR nodes with an explicit input schema version.
+AST JSON is a programmatic input with the strict schema `ast-json/1`.
+It wraps canonical Math IR nodes in an envelope whose unknown fields at the envelope, node, presentation, span and kind levels are forbidden unless they live inside `extensions`.
 
 ```json
 {
@@ -96,7 +128,18 @@ It wraps canonical Math IR nodes with an explicit input schema version.
   "display": false,
   "expression": {
     "id": 0,
-    "kind": { "type": "row", "children": [] }
+    "kind": {
+      "type": "fraction",
+      "numerator": {
+        "id": 1,
+        "kind": { "type": "identifier", "text": "a", "variant": "normal", "role": "ordinary" }
+      },
+      "denominator": {
+        "id": 2,
+        "kind": { "type": "identifier", "text": "b", "variant": "normal", "role": "ordinary" }
+      }
+    },
+    "presentation": { "bar": true }
   },
   "source_map": [],
   "diagnostics": [],
@@ -105,13 +148,13 @@ It wraps canonical Math IR nodes with an explicit input schema version.
 }
 ```
 
-The envelope supports `input_schema`, optional `display`, required `expression`, optional `source_map`, optional `diagnostics`, optional `metadata` and optional `extensions`.
-The input schema version `ast-json/1` is independent of the Math IR schema version [`math-ir/1`](../schemas/).
-All canonical Math IR semantic node kinds are accepted.
-Node `presentation`, `span` and `extensions` fields are optional when omitted.
-Unknown fields at the envelope, node, presentation, span or kind level return `ast_json_unknown_field` with a JSON path unless they live inside `extensions`.
+The envelope requires `input_schema` and `expression` and supports optional `display`, `source_map`, `diagnostics`, `metadata` and `extensions`.
+`display` is a boolean or `null` in the strict schema.
+Every node requires `id` and `kind` and accepts optional `presentation`, `span` and `extensions`.
+Presentation hints use the shared `Presentation` fields listed above.
 Unsupported envelope versions return `ast_json_unsupported_version`.
-Malformed JSON returns `ast_json_syntax` with a byte offset.
+Unknown fields return `ast_json_unknown_field` with a JSON path, and malformed JSON returns `ast_json_syntax` with a byte offset.
+The input schema version `ast-json/1` is independent of the Math IR schema version [`math-ir/1`](../schemas/).
 
 ## MathML Core subset
 
@@ -121,24 +164,24 @@ It does not implement CSS, JavaScript, DOM events, external resources, DTD entit
 | Element | Mapping |
 |---|---|
 | `math` | Root `Row`, `display` metadata and root presentation hints |
-| `mrow` | `Row`, fenced patterns become `Fenced`, `Grid` or binomial `Fraction` |
+| `mrow` | `Row`, fenced patterns become `Fenced`, `Grid` or binomial `Fenced(Fraction)` |
 | `mi` | `Identifier`, multi-character normal `mi` becomes `OperatorName` |
 | `mn` | `Number` |
 | `mo` | `Operator`, `LargeOperator` or `Delimiter` |
 | `mtext` | `Text` |
 | `mspace` | `Space` |
-| `mfrac` | `Fraction`, `linethickness="0"` sets `bar` to false, `displaystyle` sets `forced_display`, `scriptlevel` wraps `SizeMode`, and matching `numalign` and `denalign` set `Presentation.align` |
+| `mfrac` | `Fraction` with `Presentation.bar`, `Presentation.thickness` and `Presentation.display`, scriptlevel wraps `SizeMode`, and matching `numalign` and `denalign` set `Presentation.align` |
 | `msqrt` | `Radical` without degree |
 | `mroot` | `Radical` with degree |
 | `msup`, `msub`, `msubsup` | `Scripts` with auto side placement |
 | `munder`, `mover`, `munderover` | `Scripts`, `Over`, `Under` or `Accent` depending on base and attributes |
-| `mtable`, `mtr`, `mtd` | `Grid` with matrix, array, cases or aligned kinds |
+| `mtable`, `mtr`, `mtd` | `Grid` with matrix, array, cases or aligned kinds and `Presentation` gaps |
 | `semantics`, `annotation` | `Group` with preserved `mathml.annotation` extension |
 | `mstyle` | `Frame` for `mathbackground`, `SizeMode`, `Color` or `Style` |
 | `mphantom` | `Phantom` |
 | `mpadded` | `Smash` when zero height or depth attributes are present |
 | `mmultiscripts` | `Attach` with postscript and prescript corner pairs, including `<none/>` and empty script slots |
-| `menclose` | `Frame` for `box`, `Strike` for `updiagonalstrike`, `downdiagonalstrike` and both combined; `updowndiagonalstrike` remains a legacy alias for both |
+| `menclose` | `Frame` for `box`, `Strike` for `updiagonalstrike`, `downdiagonalstrike` and both combined, and `updowndiagonalstrike` as a legacy alias for both |
 
 Supported attributes are `mathvariant`, `displaystyle`, `scriptlevel`, `stretchy`, `symmetric`, `largeop`, `movablelimits`, `accent`, `accentunder`, `linethickness`, `columnalign`, `rowalign`, `numalign`, `denalign`, `fence`, `separator`, `lspace`, `rspace`, `form`, `width`, `height`, `depth`, `notation`, `encoding`, `display`, `mathcolor`, `mathbackground` and `xmlns`.
 A matching `numalign` and `denalign` pair maps to fraction alignment, while a mismatched or single-sided attribute reports `dropped_attribute`.
@@ -146,12 +189,12 @@ Interior `<mo fence="true" stretchy="true">` children inside a fenced `<mrow>` b
 Unknown elements return `mathml_unknown_element`.
 Unknown attributes return `mathml_unknown_attribute`.
 Malformed XML, unknown entities and unsupported declarations return stable `mathml_*` codes with byte offsets.
-Named line thicknesses return `approx_hint`, ignored row alignment or operator metadata return `dropped_attribute`.
+Named line thicknesses return `approx_hint`, and ignored row alignment or operator metadata return `dropped_attribute`.
 
 ## OMML subset
 
 The OMML frontend parses one standalone XML fragment whose root is `m:oMath` or `m:oMathPara` in the OOXML Math namespace `http://schemas.openxmlformats.org/officeDocument/2006/math`.
-The format id is `omml`, the subset version is `omml-subset/1` and `InputFormat::parse` also accepts `omml-xml` and `ooxml-math`.
+The format id is `omml`, the version is `omml/1`, and `InputFormat::parse` also accepts `omml-xml` and `ooxml-math`.
 Any prefix or a default namespace is accepted when the resolved namespace URI matches.
 Namespace declarations on the root and nested elements are normalized without changing byte spans.
 An XML declaration, whitespace, comments and processing instructions before or after the root are ignored.
@@ -168,10 +211,10 @@ Auto detection selects `omml` only for an unambiguous `oMath` or `oMathPara` roo
 | `m:oMath`, `m:oMathPara` | Root `Row`, `display` metadata and optional paragraph loss |
 | `m:e`, `m:num`, `m:den`, `m:sub`, `m:sup`, `m:deg`, `m:fName`, `m:lim` | Argument `Row` with optional leading `m:argPr` loss and optional trailing `m:ctrlPr` hint |
 | `m:r`, `m:t`, `m:rPr` | `Identifier`, `Number`, `Operator`, `LargeOperator`, `OperatorName` or `Text` with run styling |
-| `m:f`, `m:fPr`, `m:num`, `m:den` | `Fraction` with `bar`, `skw`, `lin` and `noBar` behavior |
+| `m:f`, `m:fPr`, `m:num`, `m:den` | `Fraction` with rule, thickness and display hints in `Presentation`, and explicit losses for unsupported bar forms |
 | `m:sSup`, `m:sSub`, `m:sSubSup`, `m:sPre` | `Scripts`, pre-script placement is reported as a loss |
 | `m:rad`, `m:radPr`, `m:deg`, `m:degHide` | `Radical` with optional degree |
-| `m:d`, `m:dPr`, `m:begChr`, `m:endChr`, `m:sepChr`, `m:grow` | `Fenced`, or `Grid` with `Matrix` delimiters around `m:m` |
+| `m:d`, `m:dPr`, `m:begChr`, `m:endChr`, `m:sepChr`, `m:grow` | `Fenced`, or `Grid` with matrix delimiters around `m:m` |
 | `m:nary`, `m:naryPr`, `m:chr`, `m:limLoc`, `m:subHide`, `m:supHide`, `m:grow` | `LargeOperator` and `Scripts` followed by the operand |
 | `m:func`, `m:fName`, `m:limLow`, `m:limUpp`, `m:argPr` | Row of function name and operand, `Scripts` with forced limits or `Under` and `Over` |
 | `m:acc`, `m:accPr`, `m:bar`, `m:barPr`, `m:groupChr`, `m:groupChrPr` | `Accent`, `Brace` for supported group characters |
@@ -179,7 +222,10 @@ Auto detection selects `omml` only for an unambiguous `oMath` or `oMathPara` roo
 | `m:m`, `m:mr`, `m:e` | `Grid` with `GridKind::Matrix` and optional `m:mcs` column alignments |
 | `m:eqArr`, `m:e` | `Grid` with `GridKind::Aligned` and one cell per equation line |
 
-Run properties map `m:sty` values `p`, `b`, `i` and `bi` to plain, bold, italic and bold italic styles. `m:scr` values `roman`, `script`, `fraktur`, `double-struck`, `sans-serif` and `monospace` map to `MathVariant` values, and combinations without an exact variant report `approximated_style`. `m:nor` and `m:lit` emit `Text` runs with bold, italic or monospace style. `m:brk`, `m:aln` and `m:ctrlPr` are reported as `dropped_document_hint`.
+Run properties map `m:sty` values `p`, `b`, `i` and `bi` to plain, bold, italic and bold italic styles.
+`m:scr` values `roman`, `script`, `fraktur`, `double-struck`, `sans-serif` and `monospace` map to `MathVariant` values, and combinations without an exact variant report `approximated_style`.
+`m:nor` and `m:lit` emit `Text` runs with bold, italic or monospace style through `Presentation.text_style`.
+`m:brk`, `m:aln` and `m:ctrlPr` are reported as `dropped_document_hint`.
 WordprocessingML `w:rPr` formatting inside an OMML run or property is accepted only as a `dropped_document_hint` loss.
 Unknown attributes and visual properties that do not affect semantics are reported as `dropped_visual_property`.
 Every produced IR node carries a byte span in the original XML when an element is present, and every span-bearing node has a matching source-map entry.
@@ -197,8 +243,8 @@ Unknown characters inside `m:t` return `omml_unsupported` instead of being guess
 | `m:eqArr` | Map | `Grid` with `GridKind::Aligned`, each `m:e` becomes one row with one cell | Alignment and spacing properties such as `baseJc` emit `dropped_visual_property`, and wrong structure returns `omml_invalid_structure` |
 | Unknown OMML element | Reject | None | `omml_unsupported` with a byte span and no guessing |
 
-Fraction `m:type` maps `bar` to a rule, `noBar` to no rule, `skw` to a straight rule with a loss, and `lin` to a barless approximation with a loss.
-N-ary `m:limLoc` defaults to `undOvr`; explicit `undOvr` forces above/below limits, explicit `subSup` suppresses them, and an omitted value uses automatic placement with `limits_default = true`, while hidden `m:subHide` and `m:supHide` remove the corresponding script.
+Fraction `m:type` maps `bar` to `Presentation.bar = true`, `noBar` to `Presentation.bar = false`, `skw` to a straight rule with a loss, and `lin` to a barless approximation with a loss.
+N-ary `m:limLoc` defaults to `undOvr`, explicit `undOvr` forces above or below limits, explicit `subSup` suppresses them, and an omitted value uses automatic placement with `limits_default = true`, while hidden `m:subHide` and `m:supHide` remove the corresponding script.
 Delimiter `begChr` and `endChr` accept empty values for invisible delimiters, and `grow="0"` selects a fixed-size delimiter.
 Matrix `m:mcs` column counts and justifications populate `Grid.columns`, while spacing and placeholder hints emit losses.
 Phantom `show` defaults to on, so an omitted `m:show` keeps the base visible as a group.
@@ -211,7 +257,7 @@ OMML loss codes are `dropped_visual_property`, `approximated_style` and `dropped
 
 ## UnicodeMath subset
 
-UnicodeMath is a compact input for chats, notes and model output.
+UnicodeMath accepts version `unicodemath/1` as a compact input for chats, notes and model output.
 The supported subset is documented below and is intentionally smaller than full UnicodeMath.
 
 | Construct | Syntax | Math IR |
@@ -223,13 +269,13 @@ The supported subset is documented below and is intentionally smaller than full 
 | Extension relation symbols | `≔`, `≕`, `∷` | `Operator` with `Relation` role from the built-in mathtools battery |
 | ASCII aliases | `<=`, `>=`, `!=`, `->`, `<-`, `=>`, `*` | Normalized symbol plus `approx_hint` loss |
 | Grouping | `{a+b}` | Invisible grouping `Row` |
-| Fractions | `{a+b}/c`, `a/b` | `Fraction` with bar, operands wrapped as rows |
+| Fractions | `{a+b}/c`, `a/b` | `Fraction` with `Presentation.bar = true`, operands wrapped as rows |
 | Scripts | `x_i^2`, `x^{n+1}`, `x₁²`, `x⁰⁻¹` | `Scripts`, Unicode superscript and subscript digits normalize to ASCII |
 | Radicals | `√x`, `√(x+1)`, `√[3]{x}` | `Radical`, parenthesized radicand consumes grouping parentheses |
 | Fences | `(a+b)`, `[a+b]`, `|x|` | `Fenced` with auto delimiters |
 | Large operators | `∑`, `∏`, `∐`, `∫`, `∬`, `∭`, `∮` | `LargeOperator` |
 | Function and limit words | `sin`, `cos`, `log`, `lim`, `max`, `det` and friends | `OperatorName` |
-| Matrices | `■(a&b@c&d)` | `Grid` with `Matrix { left: '(', right: ')' }` |
+| Matrices | `■(a&b@c&d)` | `Grid` with `GridKind::Matrix` |
 
 `/` binds tighter than additive operators.
 Chained fractions such as `a/b/c` return `unicodemath_ambiguous` and require explicit braces.
@@ -237,16 +283,14 @@ Division by `/` with an empty numerator or denominator returns `unicodemath_miss
 Unclosed braces, brackets, parentheses and matrices return `unicodemath_unclosed`.
 TeX control sequences are rejected with `unicodemath_unsupported` and require explicit `--format tex`.
 Unknown characters return `unicodemath_unknown_character` with a byte offset.
-ASCII alias normalization emits `approx_hint` losses in the loss report and warning diagnostics.
+ASCII alias normalization emits `approx_hint` warning diagnostics with `details.loss = "approximated_hint"`.
 
 ## Typst math subset
 
-Typst math is a closed subset of Typst math mode parsed directly into canonical Math IR without invoking the Typst compiler.
-The format id is `typst-math` and the subset version is `typst-math-subset/3`.
-Version 3 adds registry-bound relation symbols `≔`, `≕` and `∷` while keeping version 2 semantics.
-It accepts an optional single outer `$...$` pair, where spaces inside the pair select display mode, and supports fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, accents, brackets, shells, attachments, stretch, middle delimiters, cancel options, styles, colors, cramped sizes, grid options, text runs and aligned equations.
+Typst math accepts version `typst-math/1` as a closed subset of Typst math mode parsed directly into canonical Math IR without invoking the Typst compiler.
+The parser accepts an optional single outer `$...$` pair, where spaces inside the pair select display mode, and supports fractions, roots, scripts, primes, delimiters, matrices, vectors, cases, accents, brackets, shells, attachments, stretch, middle delimiters, cancel options, styles, colors, cramped sizes, grid options, text runs and aligned equations.
+Built-in mathtools relation symbols `≔`, `≕` and `∷` are accepted through the shared extension registry.
 Option literals use the Typst `#` form such as `#true`, `#none`, `#left`, `#("[", "]")`, `#150%`, `#0.5em`, `#45deg`, `#red` and `#ff0000`.
-Version 1 inputs remain valid with their previous semantics.
 Unsupported Typst constructs fail with stable `typst_*` codes instead of silent loss.
 See the [Typst math subset reference](../typst-math-subset/) for the complete function, option, symbol and error tables.
 
@@ -258,6 +302,8 @@ See the [Typst math subset reference](../typst-math-subset/) for the complete fu
 | `ast-json` | none | none | Unknown fields are hard errors outside extensions |
 | `mathml` | `approximated_hint` | `approx_hint` | Named `linethickness`, root `mathvariant` |
 | `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, mismatched `numalign` or `denalign`, cell spans, unused `<mo>` hints |
+| `mathml` | `defaulted_style` | `defaulted_style` | Missing style receives a deterministic default |
+| `mathml` | `extension_ignored` | `extension_ignored` | Unknown extension ignored according to format rules |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII aliases `<=`, `>=`, `!=`, `->`, `<-`, `=>` and `*` |
 | `typst-math` | none | none | Unsupported constructs and options are hard errors |
 | `omml` | `dropped_attribute` | `dropped_visual_property` | Unrepresented Office visual properties, attributes and hints such as fraction `lin` and `skw`, nary `grow`, matrix spacing, box and phantom properties |
@@ -267,11 +313,12 @@ See the [Typst math subset reference](../typst-math-subset/) for the complete fu
 ## Conformance corpus and error corpus
 
 The shared conformance corpus lives in `crates/mathwright-input/tests/conformance.rs`.
-Each case links TeX, AST JSON, MathML, OMML and UnicodeMath inputs, compares normalized semantic trees and checks expected loss classes.
+Each case links TeX, AST JSON, MathML, OMML and UnicodeMath inputs, compares normalized semantic trees and checks expected loss diagnostics.
 Typst math cases are checked against TeX reference cases in the same corpus.
-OMML cases cover runs, fractions, scripts, radicals, delimiters, n-ary operators, functions, matrices and relations and verify that clean inputs have an empty loss report.
+OMML cases cover runs, fractions, scripts, radicals, delimiters, n-ary operators, functions, matrices and relations and verify that clean inputs have no warnings.
 Normalization flattens single-child rows and ignores source spans, document metadata and extension maps.
 The error corpus checks stable codes, stages, byte offsets and structured paths for every frontend.
+Source-map tests check every span-bearing node for every frontend.
 Property tests feed arbitrary bytes to every frontend and verify that errors never panic and parsed documents always validate.
 Fuzz targets `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` and `fuzz_parse_omml` mirror the same contract.
 
@@ -287,5 +334,5 @@ Fuzz targets `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_
 | `max_grid_rows` | 128 | Grid rows |
 | `max_grid_columns` | 128 | Grid columns |
 
-Limit failures return code `resource_limit` with the limit name and configured value in structured details.
-Hosts may lower limits through `Limits` in core and `InputLimits` in direct frontend calls.
+Limit failures return code `resource_limit` with typed `limit_name`, `limit` and `actual` fields.
+Hosts choose limits through the named profiles `default`, `untrusted` and `editor` or per-call limits overrides described in the [errors and limits reference](../errors-and-limits/).

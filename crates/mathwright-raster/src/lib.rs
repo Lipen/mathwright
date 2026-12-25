@@ -1,13 +1,13 @@
 //! tiny-skia raster backend for Mathwright.
 //!
-//! Renders Scene v3 into an RGBA buffer through tiny-skia with anti-aliasing.
+//! Renders internal Scene v1 into an RGBA buffer through tiny-skia with anti-aliasing.
 //! Output is straight (non-premultiplied) RGBA by default or premultiplied RGBA when requested for OHOS PixelMap interop.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 use mathwright_font::{LimitKind, MathwrightError};
-use mathwright_render::{RenderBackend, RenderOptions};
+use mathwright_render::{ColorMode, RenderBackend, RenderOptions};
 use mathwright_scene::{Color, GlyphItem, PathCmd, PathItem, RuleItem, Scene};
 use tiny_skia::{
     FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, Shader, Stroke, Transform,
@@ -22,6 +22,8 @@ pub struct RasterOptions {
     pub height_px: Option<u32>,
     /// Emit premultiplied RGBA instead of straight RGBA.
     pub premultiplied: bool,
+    /// Optional page background color.
+    pub background: Option<Color>,
     /// Maximum raster dimension in pixels.
     pub max_dimension_px: u32,
     /// Maximum raster pixel count.
@@ -36,6 +38,7 @@ impl Default for RasterOptions {
             width_px: None,
             height_px: None,
             premultiplied: false,
+            background: None,
             max_dimension_px: 8192,
             max_pixels: 16 * 1024 * 1024,
             max_font_size_px: 512.0,
@@ -50,7 +53,15 @@ pub struct RgbaBuf {
     pub width: u32,
     /// Height in pixels.
     pub height: u32,
-    /// Row-major RGBA bytes, `width * height * 4`.
+    /// Bytes per row, always `width * 4`.
+    pub row_stride: u32,
+    /// Pixel format identifier, always `rgba8`.
+    pub pixel_format: String,
+    /// Color space identifier, always `srgb`.
+    pub color_space: String,
+    /// Whether channel values are premultiplied by alpha.
+    pub premultiplied: bool,
+    /// Row-major RGBA bytes, `row_stride * height`.
     pub data: Vec<u8>,
 }
 
@@ -195,6 +206,12 @@ impl RenderBackend for RasterBackend {
 
     fn begin(&mut self, scene: &Scene, opts: &RenderOptions) {
         self.opts = opts.clone();
+        if opts.color_mode == ColorMode::CurrentColor {
+            self.fail(MathwrightError::invalid_argument(
+                "raster backend requires resolved colors; currentColor is not supported",
+            ));
+            return;
+        }
         let px_per_em = opts.px_per_em;
         if !(px_per_em.is_finite() && px_per_em > 0.0) {
             self.fail(MathwrightError::render(format!(
@@ -249,7 +266,26 @@ impl RenderBackend for RasterBackend {
         self.x_origin_px = x_origin_px as f32;
         self.baseline_y = top_y_px as f32;
         match Pixmap::new(width, height) {
-            Some(pixmap) => self.pixmap = Some(pixmap),
+            Some(mut pixmap) => {
+                if let Some(background) = self.options.background
+                    && let Some(rect) =
+                        tiny_skia::Rect::from_xywh(0.0, 0.0, width as f32, height as f32)
+                {
+                    let paint = Self::paint(background);
+                    let mut builder = PathBuilder::new();
+                    builder.push_rect(rect);
+                    if let Some(path) = builder.finish() {
+                        pixmap.fill_path(
+                            &path,
+                            &paint,
+                            FillRule::Winding,
+                            Transform::identity(),
+                            None,
+                        );
+                    }
+                }
+                self.pixmap = Some(pixmap);
+            }
             None => self.fail(MathwrightError::render(format!(
                 "cannot allocate {width}x{height} pixmap"
             ))),
@@ -349,6 +385,10 @@ impl RenderBackend for RasterBackend {
         Ok(RgbaBuf {
             width,
             height,
+            row_stride: width.saturating_mul(4),
+            pixel_format: "rgba8".to_string(),
+            color_space: "srgb".to_string(),
+            premultiplied: self.options.premultiplied,
             data,
         })
     }

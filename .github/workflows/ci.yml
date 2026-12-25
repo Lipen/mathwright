@@ -41,6 +41,8 @@ jobs:
         run: |
           python3 tools/check-layout-determinism.py
           python3 tools/check-unsafe-boundaries.py
+          python3 tools/check_versions.py
+          python3 tools/check_ohos_dts.py
           python3 tools/publish_readmes.py --check
       - name: Fuzz target compile
         run: bash tools/check-fuzz-targets.sh

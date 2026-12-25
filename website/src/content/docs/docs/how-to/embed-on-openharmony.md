@@ -157,9 +157,18 @@ engine.setDefaultMathFont(id);
 
 The constructor takes an explicit options object because optional N-API arguments have ROM compatibility issues. `registerFont` selects the font as default when no math font is registered yet.
 
-`engine.setPreamble(text)` compiles and atomically replaces the active TeX preamble on one engine.
+`engine.setPreamble(text)` compiles and atomically replaces the engine-scoped TeX preamble on one engine.
 An empty string clears it, an invalid preamble keeps the previous state, and embedded NUL bytes become a normal parse error.
 The preamble affects only TeX input.
+Request options accept a request-scoped `preamble` without changing engine state or clearing the shared cache.
+Convenience options default `format` to `tex`, while `auto` must be passed explicitly.
+
+`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` and `engine.limitsProfiles()` expose the 16-field limits contract and the `default`, `untrusted` and `editor` profiles.
+Every limits field is literal including zero.
+`engine.fonts()` returns the `fonts/1` report, and `engine.addTextFontFallback(id)`, `engine.setTextFontFallbacks(ids)` and `engine.clearTextFontFallbacks()` manage the text fallback chain used by `\text{}`.
+A missing text cluster produces a `text_missing_glyph` warning with `.notdef`, while a missing math glyph remains a fatal `MissingGlyph` error.
+`engine.trace(tex, opts)`, `engine.hitTest(tex, x, y, opts)` and `engine.selectionRects(tex, start, end, opts)` expose `trace/1` and editor selection helpers.
+Warnings are returned alongside layout and render results, and draw commands use `draw-commands/1` with `units`, `paint` and `stroke_width`.
 
 ## Display formulas as PixelMap
 
@@ -221,7 +230,9 @@ const result = await engine.renderRgbaAsync(tex, { display: true }, vp2px(24));
 ```
 
 The work runs on a worker thread through an ohos-rs `Task`.
-If the engine font set changes while a task is running, the task rejects with a `MathwrightError` whose `status` is 12, `kind` is `cancelled` and `code` is `cancelled`.
+If the engine font set changes before a queued task starts, the task rejects with a host-local `MathwrightError` where `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` and `hostLocal = true`.
+This cancellation is outside the shared `ErrorKind` and `mw_status` model.
+OHOS declares deviation `platform = "ohos"`, `capability = "async-cancel"` in capabilities, and common status 12 remains `io`.
 
 ## PNG data URI convenience
 
@@ -233,8 +244,9 @@ This method returns `data:image/png;base64,...` for `Image` or `ImageSpan` sourc
 
 ## Errors
 
-Native errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message` and optional `offset`, `span`, `format`, `path` and `details` properties.
-Use the helper exported by the HAR entry point to read the structured fields and normalize legacy `MW:` messages.
+Native errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, local UTF-16 `offset` and `span`, `byte_span`, typed limit and glyph fields and optional `format`, `path` and `details` properties.
+The host-local cancellation error adds `hostLocal = true` outside the shared kinds.
+Use `parseMathwrightError` from the HAR entry point to read the structured fields and normalize legacy `MW:` messages.
 
 ```ts
 import { parseMathwrightError } from 'mathwright-ohos';

@@ -1,128 +1,238 @@
 ---
 title: "Справочник по C API"
-description: "C API живёт в crates/mathwright-ffi и объявлен в сгенерированном заголовке include/mathwright.h."
+description: "C API версии 0.6.0 живёт в crates/mathwright-ffi и объявлен в include/mathwright.h."
 ---
 
 C API живёт в `crates/mathwright-ffi` и объявлен в сгенерированном заголовке `include/mathwright.h`.
 Библиотека собирает цели `cdylib` и `staticlib`.
-Опциональная функция `jni` добавляет JNI-экспорты в `crates/mathwright-ffi/src/android_jni.rs` для Android-хоста, не меняя заголовок C API и `MW_ABI_VERSION`.
+Опциональная feature `jni` добавляет JNI-экспорты в `crates/mathwright-ffi/src/android_jni.rs` для Android-хоста без изменения C-заголовка и `MW_ABI_VERSION`.
 Сборка: `cargo build --release -p mathwright-ffi --features jni`.
+
+## Базовая линия 0.6.0 и предупреждение о preview 0.5.0
+
+Релиз 0.6.0 это чистая базовая линия C ABI версии `1`.
+Prebuilt-архивы общих библиотек 0.5.0 были preview и несовместимы с 0.6.0.
+Обе версии используют `MW_ABI_VERSION = 1` и одинаковый SONAME `libmathwright_ffi.so.1` на Linux и `@rpath/libmathwright_ffi.dylib` на macOS, поэтому динамический загрузчик их не различает.
+Старая библиотека 0.5.0 может успешно загрузиться, если приложение вызывает только символы с совпавшими именами.
+Каждый хост, C++ wrapper, пример и smoke-тест обязан проверять `mw_version_string()` или поля `engine_version` и `schemas` из `mw_engine_capabilities_json` против ожидаемой версии 0.6.0 и явно сообщать о несовпадении.
+Не считайте `mw_abi_version() == 1` или успешную загрузку доказательством совместимости с 0.6.0.
+Отдельной функции ревизии ABI нет.
+После 0.6.0 ABI 1 эволюционирует только аддитивно через новые функции, хвостовые поля append-only структур и новые значения флагов в конце.
+Несовместимое изменение требует ABI 2 и `libmathwright_ffi.so.2` или платформенного эквивалента.
 
 ## Константы
 
-| Имя | Значение | Смысл |
+| Имя | Значение | Значение флага |
 |---|---|---|
 | `MW_ABI_VERSION` | `1` | Текущая версия C ABI |
-| `MW_LAYOUT_DISPLAY` | `1` | Флаг вёрстки, включающий стиль display |
-| `MW_ENGINE_AUTO_DEFAULT_FONTS` | `1` | Выбирать первый зарегистрированный math- и text-шрифт по умолчанию |
-| `MW_RENDER_VIEWPORT` | `1` | Включить пиксельный прямоугольник обрезки viewport |
+| `MW_LAYOUT_DISPLAY` | `1` | Сохранённая константа display-флага, а опции запроса используют `MW_REQUEST_DISPLAY` |
+| `MW_ENGINE_AUTO_DEFAULT_FONTS` | `1` | Выбрать первые зарегистрированные math и text шрифты как шрифты по умолчанию |
+| `MW_RENDER_VIEWPORT` | `1` | Включить пиксельный прямоугольник viewport |
+| `MW_RENDER_BACKGROUND` | `2` | Включить явный цвет фона |
+| `MW_RENDER_PREMULTIPLIED` | `4` | Запросить premultiplied RGBA растр |
+| `MW_RENDER_INCLUDE_TITLE` | `8` | Включить TeX title в SVG |
+| `MW_RENDER_ROLE_IMG_ARIA` | `16` | Выставить `role="img"` и `aria-label` в SVG |
 | `MW_PIXEL_FORMAT_RGBA8` | `1` | Формат прямого RGBA8 |
 | `MW_COLOR_SPACE_SRGB` | `1` | Цветовое пространство sRGB |
+| `MW_REQUEST_DISPLAY` | `1` | Включить display-стиль для одного запроса |
+| `MW_REQUEST_LIMITS` | `2` | Применить полное переопределение лимитов запроса |
+| `MW_DRAW_VIEWPORT` | `1` | Применить viewport для draw commands |
+| `MW_DRAW_CULL` | `2` | Отбросить элементы draw commands вне viewport |
+| `MW_INSPECT_DEPTH` | `1` | Задать максимальную глубину модели при inspect |
+| `MW_INSPECT_LIMIT` | `2` | Задать лимит элементов на список при inspect |
+| `MW_COLOR_MODE_RESOLVED` | `0` | Разрешить цвета в явные CSS-значения |
+| `MW_COLOR_MODE_CURRENT` | `1` | Выводить `currentColor` для цвета из темы |
+| `MW_DRAW_UNITS_PX` | `0` | Draw commands в пикселях |
+| `MW_DRAW_UNITS_EM` | `1` | Draw commands в корневых единицах `em` |
+| `MW_DRAW_PAINT_RESOLVED` | `0` | Draw commands с явными цветами |
+| `MW_DRAW_PAINT_THEME` | `1` | Draw commands с `currentColor` для цвета по умолчанию |
 
-## Коды состояния
+## Статусы
 
-| Имя | Значение | Смысл |
+| Имя | Значение | Значение |
 |---|---|---|
 | `MW_OK` | 0 | Успех |
-| `MW_ERR_INVALID_ARGUMENT` | 1 | Неверный указатель, значение опции или пустой вход |
-| `MW_ERR_PARSE` | 2 | Синтаксическая ошибка TeX |
-| `MW_ERR_UNSUPPORTED` | 3 | Неподдерживаемая команда или окружение TeX |
-| `MW_ERR_MISSING_GLYPH` | 4 | Математический глиф отсутствует в зарегистрированном шрифте |
-| `MW_ERR_FONT` | 5 | Ошибка регистрации шрифта или таблицы |
+| `MW_ERR_INVALID_ARGUMENT` | 1 | Неверный указатель, опция или некорректный вход |
+| `MW_ERR_PARSE` | 2 | Ошибка синтаксиса входа |
+| `MW_ERR_UNSUPPORTED` | 3 | Неподдерживаемая команда, конструкция или окружение |
+| `MW_ERR_MISSING_GLYPH` | 4 | Отсутствует математический глиф в зарегистрированном шрифте |
+| `MW_ERR_FONT` | 5 | Ошибка регистрации или таблиц шрифта |
 | `MW_ERR_RESOURCE_LIMIT` | 6 | Превышен лимит ресурсов |
 | `MW_ERR_SCENE` | 7 | Ошибка сериализации или валидации Scene |
 | `MW_ERR_RENDER` | 8 | Ошибка отрисовки |
-| `MW_ERR_INTERNAL` | 9 | Внутренняя ошибка или перехваченная паника |
+| `MW_ERR_INTERNAL` | 9 | Внутренняя ошибка или пойманная паника |
 | `MW_ERR_IR` | 10 | Ошибка валидации или преобразования Math IR |
-| `MW_ERR_FRONTEND` | 11 | Ошибка формата или схемы входного фронтенда |
-| `MW_ERR_CANCELLED` | 12 | Фоновая операция отменена хостом |
-| `MW_ERR_IO` | 13 | Ошибка файловой системы или окружения хоста |
+| `MW_ERR_FRONTEND` | 11 | Ошибка формата или схемы входного frontend-а |
+| `MW_ERR_IO` | 12 | Файловая или средовая ошибка хоста |
+
+Статусы непрерывны от 0 до 12, и статус 12 это `MW_ERR_IO`.
+Общего статуса отмены и общей категории отмены нет.
 
 ## Типы
 
-| Тип | Вид | Примечания |
+| Тип | Вид | Поля и примечания |
 |---|---|---|
-| `mw_engine_t` | Непрозрачная ручка | Создаётся `mw_engine_create` и уничтожается `mw_engine_destroy` |
-| `mw_scene_t` | Непрозрачная ручка только для чтения | Создаётся вёрсткой или десериализацией и уничтожается `mw_scene_destroy` |
-| `mw_engine_options_t` | Дополняемая структура | Поля `struct_size`, `abi_version`, `max_cache_entries` и `flags` |
-| `mw_limits_t` | Дополняемая структура | Поля `struct_size` и 16 `uint64_t` ресурсных лимитов, совпадающих с `Limits` |
-| `mw_layout_options_t` | Дополняемая структура | Поля `struct_size` и `flags` |
-| `mw_render_options_t` | Дополняемая структура | Поля `struct_size`, `px_per_em`, `rgba_color`, `flags` и пиксельные поля viewport |
-| `mw_buffer_t` | Выходная структура | Поля `struct_size`, `data` и `len` |
-| `mw_image_t` | Выходная структура | Поля `struct_size`, `data`, `len`, `width`, `height`, `row_stride`, `pixel_format`, `color_space` и `premultiplied` |
-| `mw_error_info_t` | Снимок ошибки | Поля `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end` и прямые поля диагностики |
+| `mw_engine_t` | Непрозрачный handle | Создаётся `mw_engine_create` и уничтожается `mw_engine_destroy` |
+| `mw_scene_t` | Непрозрачный неизменяемый handle | Создаётся вёрсткой или десериализацией и уничтожается `mw_scene_destroy` |
+| `mw_limits_t` | Append-only структура | `struct_size` и 16 полей `uint64_t` лимитов, совпадающих с `Limits` |
+| `mw_engine_options_t` | Append-only структура | `struct_size`, `abi_version`, `flags` |
+| `mw_request_options_t` | Append-only структура | `struct_size`, `format`, `preamble`, `preamble_len`, `flags`, `limits` |
+| `mw_inspection_filter_t` | Append-only структура | `struct_size`, `flags`, `depth`, `limit`, `offset`, `sections`, `section_count` |
+| `mw_render_options_t` | Append-only структура | `struct_size`, `px_per_em`, `rgba_color`, `flags`, `color_mode`, `background_rgba`, `precision_digits`, `width_px`, `height_px` и пиксельные поля viewport |
+| `mw_draw_options_t` | Append-only структура | `struct_size`, `px_per_em`, `units`, `paint_mode`, `rgba_color`, `flags`, `precision_digits` и пиксельные поля viewport |
+| `mw_trace_filter_t` | Append-only структура | `struct_size`, `include_items`, `include_text_runs` |
+| `mw_buffer_t` | Выходная структура | `struct_size`, `data`, `len` |
+| `mw_image_t` | Выходная структура | `struct_size`, `data`, `len`, `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` |
+| `mw_error_info_t` | Снимок ошибки | `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name`, `context` |
 
-Каждая структура опций начинается с размера в байтах в `struct_size`.
-Поля за пределами `struct_size` игнорируются для прямой совместимости. `abi_version = 0` принимает текущую версию ABI. `mw_engine_options_t.max_cache_entries = 0` оставляет размер кэша по умолчанию, а каждое поле `mw_limits_t` является буквальным лимитом, поэтому ноль запрещает соответствующую работу. `mw_engine_get_limits` записывает только поля в пределах `struct_size` вызывающего, а `mw_engine_set_limits` сохраняет текущие значения для полей за пределами переданного `struct_size`.
-`mw_render_options_t` использует пиксельный viewport: `viewport_x` и `viewport_y` отсчитываются от левого верхнего угла сцены, а `viewport_width` и `viewport_height` должны быть положительными.
-Scene сохраняет снимок лимитов движка при вёрстке или десериализации. JSON, сериализованная Scene, команды Canvas, MathML, SVG и предупреждения соблюдают `max_output_bytes`, а `mw_render_rgba` дополнительно соблюдает из снимка `max_dimension_px`, `max_pixels` и `max_font_size_px`.
-Документ возможностей C ABI сообщает хост `c-abi` с `thread_model.serialized_access = true`, потому что одна ручка движка сериализует вызовы внутренним мьютексом.
+Опционные структуры инициализируются своей init-функцией, а не нулевым заполнением.
+Каждая init-функция ставит `struct_size` и документированные значения по умолчанию.
+Поля за пределами переданного вызывающим `struct_size` игнорируются для прямой совместимости.
+`mw_engine_options_init` ставит `abi_version` в `MW_ABI_VERSION` и `flags` в ноль.
+`mw_request_options_init` ставит `format` в статическую строку `"tex"`, пустую преамбулу, нулевые флаги и лимиты по умолчанию.
+`mw_inspection_filter_init` выбирает все секции без ограничения глубины и списков.
+`mw_render_options_init` ставит SVG-дружественные значения по умолчанию с `px_per_em = 1.0`, режимом `currentColor`, включёнными title и ARIA и тремя знаками точности.
+`mw_draw_options_init` ставит пиксельные единицы, resolved-цвета, чёрный цвет по умолчанию, отсутствие viewport и шесть знаков точности.
+`mw_trace_filter_init` включает items и текстовые прогоны.
+`mw_limits_init` записывает скомпилированные лимиты по умолчанию.
+
+`mw_engine_options_t.abi_version = 0` принимает текущую версию ABI.
+`NULL` вместо опций движка использует лимиты по умолчанию и явные шрифты по умолчанию.
+Каждое поле `mw_limits_t` является буквальным лимитом, поэтому ноль отклоняет соответствующую работу вместо выбора значения по умолчанию.
+`mw_engine_get_limits` записывает только поля в пределах `struct_size` вызывающего, а `mw_engine_set_limits` сохраняет текущие значения за пределами переданного `struct_size`.
+Scene снимает снимок лимитов движка при вёрстке или десериализации.
+JSON, Scene, команды, MathML, SVG и вывод предупреждений применяют `max_output_bytes` из снимка, а растровая отрисовка также применяет `max_dimension_px`, `max_pixels` и `max_font_size_px`.
 
 ## Функции
 
 | Функция | Назначение |
 |---|---|
-| `mw_engine_create` | Создать ручку движка через статус и out-указатель |
-| `mw_engine_destroy` | Уничтожить ручку движка |
-| `mw_engine_clear_cache` | Очистить весь кэш вёрстки движка |
-| `mw_engine_get_limits` | Записать снимок активных ресурсных лимитов |
-| `mw_engine_set_limits` | Заменить ресурсные лимиты и очистить кэш вёрстки |
+| `mw_limits_init` | Инициализировать `mw_limits_t` скомпилированными значениями по умолчанию |
+| `mw_engine_options_init` | Инициализировать `mw_engine_options_t` |
+| `mw_request_options_init` | Инициализировать `mw_request_options_t` с TeX-входом |
+| `mw_inspection_filter_init` | Инициализировать `mw_inspection_filter_t` всеми секциями |
+| `mw_render_options_init` | Инициализировать `mw_render_options_t` SVG-значениями `currentColor` |
+| `mw_draw_options_init` | Инициализировать `mw_draw_options_t` пиксельными resolved-значениями |
+| `mw_trace_filter_init` | Инициализировать `mw_trace_filter_t` с items и текстовыми прогонами |
+| `mw_engine_create` | Создать handle движка через статус и out-указатель |
+| `mw_engine_destroy` | Уничтожить handle движка |
+| `mw_engine_clear_cache` | Очистить все закешированные вёрстки движка |
+| `mw_engine_get_limits` | Записать активный снимок лимитов ресурсов |
+| `mw_engine_set_limits` | Заменить лимиты и очистить кеш вёрстки |
 | `mw_engine_default_limits` | Записать скомпилированные лимиты по умолчанию |
-| `mw_engine_reset_limits` | Сбросить движок на лимиты по умолчанию и очистить кэш |
-| `mw_engine_set_preamble` | Скомпилировать и заменить или очистить активную TeX-преамбулу |
-| `mw_engine_register_font` | Скопировать байты шрифта, зарегистрировать math-шрифт и записать его идентификатор |
-| `mw_engine_register_text_font` | Скопировать байты шрифта, зарегистрировать text-шрифт и записать его идентификатор |
-| `mw_engine_set_default_math_font` | Выбрать math-шрифт по умолчанию по идентификатору |
-| `mw_engine_set_default_text_font` | Выбрать text-шрифт по умолчанию по идентификатору |
-| `mw_engine_layout_input` | Сверстать байты любого входного формата в принадлежащую вызывающему `mw_scene_t` |
-| `mw_engine_render_mathml` | Отрисовать байты любого входного формата в MathML Core |
-| `mw_engine_take_warnings_json` | Забрать и очистить предупреждения последней вёрстки или MathML-отрисовки как JSON |
-| `mw_engine_capabilities_json` | Записать документ возможностей хоста как JSON |
-| `mw_engine_parse_json` | Разобрать байты любого формата и записать JSON |
-| `mw_engine_inspect_json` | Проинспектировать байты и записать JSON |
-| `mw_engine_measure_json` | Измерить байты и записать JSON |
-| `mw_engine_validate_json` | Проверить байты и записать JSON |
-| `mw_scene_destroy` | Уничтожить ручку Scene |
-| `mw_scene_metrics` | Записать ширину, подъём и спуск в `em` |
-| `mw_scene_item_count` | Записать число элементов рисования |
-| `mw_scene_serialize` | Сериализовать в формат postcard 0 или JSON 1 |
-| `mw_scene_deserialize` | Десериализовать postcard или JSON с использованием шрифтов движка |
-| `mw_scene_to_commands` | Записать команды отрисовки JSON для хостов Canvas или Path2D |
-| `mw_render_svg` | Отрисовать в принадлежащий вызывающему `mw_buffer_t` с SVG-байтами |
-| `mw_render_rgba` | Отрисовать в принадлежащий вызывающему `mw_image_t` с прямым RGBA |
-| `mw_buf_free` | Освободить принадлежащий движку буфер с точной возвращённой длиной |
-| `mw_last_error_info` | Вернуть структурированный локальный для потока снимок ошибки |
+| `mw_engine_reset_limits` | Сбросить движок к скомпилированным лимитам и очистить кеш |
+| `mw_engine_set_limits_profile` | Применить именованный профиль лимитов и очистить кеш вёрстки |
+| `mw_limits_for_profile` | Записать лимиты именованного профиля |
+| `mw_engine_set_preamble` | Скомпилировать и заменить или очистить преамбулу движка |
+| `mw_engine_register_font` | Скопировать байты шрифта, зарегистрировать math-шрифт и вернуть id |
+| `mw_engine_set_default_math_font` | Выбрать math-шрифт по умолчанию по id |
+| `mw_engine_register_text_font` | Скопировать байты шрифта, зарегистрировать text-шрифт и вернуть id |
+| `mw_engine_set_default_text_font` | Выбрать текстовый шрифт по умолчанию по id |
+| `mw_engine_add_text_font_fallback` | Добавить текстовый шрифт в конец цепочки fallback |
+| `mw_engine_set_text_font_fallbacks` | Заменить цепочку fallback явным упорядоченным списком |
+| `mw_engine_clear_text_font_fallbacks` | Очистить явную цепочку текстовых fallback-шрифтов |
+| `mw_engine_fonts_json` | Записать компактный отчёт интроспекции `fonts/1` |
+| `mw_engine_capabilities_json` | Записать документ capabilities хоста как JSON |
+| `mw_engine_parse_json` | Разобрать входные байты любого формата и записать JSON |
+| `mw_engine_inspect_json` | Проинспектировать входные байты и записать JSON |
+| `mw_engine_inspect_json_filtered` | Проинспектировать входные байты с фильтром и записать JSON |
+| `mw_engine_measure_json` | Измерить входные байты и записать JSON |
+| `mw_engine_validate_json` | Провалидировать входные байты и записать JSON |
+| `mw_engine_layout_input` | Разложить байты любого входного формата в принадлежащий вызывающему `mw_scene_t` |
+| `mw_engine_render_mathml` | Отрисовать байты любого формата в MathML Core с необязательными предупреждениями |
+| `mw_scene_destroy` | Уничтожить handle Scene |
+| `mw_scene_metrics` | Записать ширину, ascent и descent в `em` |
+| `mw_scene_item_count` | Записать число элементов отрисовки |
+| `mw_scene_serialize` | Экспериментальная внутренняя сериализация Scene в postcard или JSON |
+| `mw_scene_deserialize` | Экспериментальная внутренняя десериализация Scene со шрифтами движка |
+| `mw_scene_warnings_json` | Записать предупреждения, привязанные к Scene, как JSON |
+| `mw_scene_trace_json` | Записать компактный trace редактора `trace/1` с необязательным фильтром |
+| `mw_scene_hit_test` | Hit-test точки в `em` сцены с y вверх |
+| `mw_scene_selection_rects` | Записать рамки подсветки для UTF-8 байтового span как JSON |
+| `mw_scene_to_commands` | Записать JSON `draw-commands/1` для Canvas или Path2D |
+| `mw_render_svg` | Отрисовать в буфер SVG `mw_buffer_t` |
+| `mw_render_rgba` | Отрисовать в `mw_image_t` прямого или premultiplied RGBA |
+| `mw_buf_free` | Освободить буфер с его точной возвращённой длиной |
+| `mw_last_error_info` | Вернуть структурированный thread-local снимок ошибки |
 | `mw_abi_version` | Вернуть числовую версию ABI |
 | `mw_version_string` | Вернуть статическую строку версии пакета |
 
-`mw_engine_create(opts, out)` записывает `NULL` в `out` при ошибке и возвращает код состояния. Он принимает `NULL`-опции с лимитами по умолчанию и явными default-шрифтами.
-`MW_ENGINE_AUTO_DEFAULT_FONTS` выбирает первый зарегистрированный math- и text-шрифт по умолчанию, а поведение движка по умолчанию требует явных вызовов `set_default_math_font` и `set_default_text_font`. Если text-шрифт не зарегистрирован, `\text{}` использует fallback на math-шрифт по умолчанию.
-`mw_engine_set_preamble(engine, source, len)` принимает бинарные байты, компилирует и атомарно заменяет активную TeX-преамбулу, а `NULL` с `len == 0` очищает её. Компиляция преамбулы применяется только к TeX-входу, ошибка сохраняет прежнюю преамбулу и кэш, а ошибки несут `format = "tex"`.
-`mw_engine_layout_input(engine, format, input, len, opts, out_scene)` требует непустой входной буфер. `NULL`-формат включает автоопределение. Одни и те же байты, формат и опции используют кэш вёрстки движка, а TeX-вёрстка использует активную преамбулу. `mw_engine_render_mathml` следует тем же правилам входа и преамбулы и возвращает UTF-8 MathML через `mw_buffer_t`.
-`mw_engine_take_warnings_json` возвращает предупреждения последней успешной вёрстки или MathML-отрисовки как JSON-массив и очищает сохранённые предупреждения.
-`mw_engine_capabilities_json` сообщает хост `c-abi`, выводы `svg`, `rgba`, `canvas-commands`, `scene` и `mathml`, доступные операции шрифтов, вёрстки, предупреждений, Scene, кэша и лимитов, активные лимиты и модель потоков.
-Передача NULL там, где требуется указатель, возвращает `MW_ERR_INVALID_ARGUMENT`, если только указатель не объявлен явно необязательным.
-Каждая точка входа перехватывает паники Rust и преобразует их в `MW_ERR_INTERNAL`.
+`mw_engine_create(opts, out)` записывает `NULL` в `out` при ошибке и возвращает статус.
+`MW_ENGINE_AUTO_DEFAULT_FONTS` выбирает первые зарегистрированные math и text шрифты как шрифты по умолчанию, а поведение движка по умолчанию требует явных вызовов `mw_engine_set_default_math_font` и `mw_engine_set_default_text_font`.
+Неявный fallback `\text{}` на math-шрифт по умолчанию действует только когда текстовый шрифт не зарегистрирован или не выбран.
+`mw_engine_add_text_font_fallback`, `mw_engine_set_text_font_fallbacks` и `mw_engine_clear_text_font_fallbacks` управляют упорядоченной текстовой цепочкой, и в неё принимаются только шрифты с ролью text.
+`mw_engine_fonts_json` сообщает id, имена, роли, fingerprints, покрытие и позиции fallback шрифтов.
+
+`mw_engine_set_preamble(engine, source, len)` принимает бинарные байты, компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а `NULL` с `len == 0` очищает её.
+Компиляция преамбулы применяется только к TeX-входу, ошибки сохраняют предыдущую преамбулу и кеш, а ошибки несут `format = "tex"`.
+Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len`, не меняют состояние движка и не очищают общий кеш.
+`mw_engine_set_limits_profile` и `mw_limits_for_profile` принимают `default`, `untrusted` или `editor`.
+Неизвестное имя профиля возвращает `MW_ERR_INVALID_ARGUMENT`.
+
+Каждая операция запроса принимает ненулевой `const mw_request_options_t *`.
+Формат это явная строка и никогда не `NULL`.
+Используйте `mw_request_options_init` для формата `"tex"` по умолчанию или задайте `"auto"` явно.
+`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` и `mw_engine_render_mathml` разделяют одни опции запроса.
+`MW_REQUEST_DISPLAY` включает display-стиль, `preamble` задаёт request-scoped TeX-преамбулу, а `MW_REQUEST_LIMITS` применяет полное переопределение `limits` только для этого вызова.
+`mw_engine_inspect_json_filtered` принимает `mw_inspection_filter_t` с `sections`, `depth`, `limit` и `offset`, а флаги `MW_INSPECT_DEPTH` и `MW_INSPECT_LIMIT` отмечают включённые поля.
+`mw_engine_layout_input` возвращает принадлежащую вызывающему Scene, которая несёт предупреждения вёрстки.
+Читайте их через `mw_scene_warnings_json`, который записывает JSON-массив записей `diagnostic/1`.
+`mw_engine_render_mathml` возвращает MathML Core через `out` и, когда `out_warnings` не `NULL`, записывает предупреждения разбора и потерь как JSON в этот буфер.
+Общей очереди предупреждений движка и операции забора предупреждений нет.
+
+`mw_scene_trace_json(scene, filter, out)` записывает `trace/1` с блоками, необязательными bounds элементов и текстовыми прогонами.
+`filter` может быть `NULL` для значений по умолчанию.
+`mw_scene_hit_test(scene, x, y, out_block, out_span_start, out_span_end)` принимает точку в `em` сцены с y вверх.
+При попадании она записывает id самого глубокого блока и UTF-8 байтовый span, когда он известен.
+При промахе она записывает `UINT32_MAX` в `out_block` и `-1` в оба span-выхода.
+`mw_scene_selection_rects(scene, span_start, span_end, out_json, out_len)` возвращает JSON-массив объектов прямоугольников для UTF-8 байтового span.
+`mw_scene_serialize` и `mw_scene_deserialize` это экспериментальные внутренние помощники Scene без переносимости payload-ов между версиями пакета.
+
+`mw_scene_to_commands` принимает `mw_draw_options_t` и записывает JSON `draw-commands/1` с `schema_version`, `units`, `paint`, необязательным `px_per_em`, `width`, `height`, `ascent`, `descent` и `items` с полями `d`, `fill`, `stroke` и `stroke_width`.
+`units` выбирает `px` или `em`.
+`paint_mode` выбирает resolved-цвета или цвета темы с `currentColor`.
+`precision_digits` ограничен шестью знаками.
+Поля viewport заданы в пикселях от левого верхнего угла сцены, а `MW_DRAW_CULL` отбрасывает элементы, не пересекающие viewport.
+
+`mw_render_options_t` несёт общие опции SVG и растра.
+`color_mode` принимает `MW_COLOR_MODE_RESOLVED` или `MW_COLOR_MODE_CURRENT`.
+`mw_render_options_init` ставит режим `currentColor` для SVG, поэтому SVG по умолчанию использует `currentColor`, как и остальные хосты.
+SVG использует `precision_digits`, `MW_RENDER_INCLUDE_TITLE`, `MW_RENDER_ROLE_IMG_ARIA` и необязательный `MW_RENDER_BACKGROUND`.
+Растр требует разрешённых цветов и отклоняет `MW_COLOR_MODE_CURRENT` с `MW_ERR_INVALID_ARGUMENT`.
+Растр использует `width_px` и `height_px` для явных размеров, `MW_RENDER_PREMULTIPLIED` для premultiplied alpha и `MW_RENDER_BACKGROUND` для явного фона.
+`rgba_color` это цвет по умолчанию для resolved-режима в упаковке `0xRRGGBBAA`.
+Пиксельный viewport использует `viewport_x` и `viewport_y` от левого верхнего угла сцены с положительными `viewport_width` и `viewport_height`.
+`mw_render_rgba` заполняет `mw_image_t` полями `width`, `height`, `row_stride`, `pixel_format = MW_PIXEL_FORMAT_RGBA8`, `color_space = MW_COLOR_SPACE_SRGB`, `premultiplied` и `data`.
+PDF включается feature-флагом вне C ABI, требует resolved-цветов там, где PDF-бэкенд доступен, а `capabilities.outputs` отражает реально доступные в хосте выходы.
+`mw_engine_capabilities_json` сообщает хост `c-abi`, доступные выходы, операции, features, активные лимиты, именованные профили лимитов, модель потоков и deviations.
+
+Передача `NULL` там, где указатель обязателен, возвращает `MW_ERR_INVALID_ARGUMENT`, если параметр не помечен как необязательный.
+Каждая точка входа ловит паники Rust и преобразует их в `MW_ERR_INTERNAL`.
 
 ## Структурированные ошибки
 
-`mw_last_error_info()` возвращает указатель на локальный для потока снимок `mw_error_info_t` для последней ошибки текущего потока.
+`mw_last_error_info()` возвращает указатель на thread-local снимок `mw_error_info_t` последней ошибки в текущем потоке.
 Снимок содержит `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` и `context`.
-Указатель и его строки остаются валидными до следующего вызова Mathwright в этом потоке.
-`span_start` и `span_end` равны `-1`, когда диапазона нет, `line` и `column` равны `0`, когда поле отсутствует, `format`, `path`, `details_json`, `command`, `limit_name`, `glyph_name` и `context` равны `NULL`, когда поле отсутствует, а `glyph_font` и `glyph_id` равны `UINT64_MAX`, когда поле отсутствует.
-`details_json` хранит полный структурированный объект деталей, а прямые поля дают доступ к частым диагностикам без JSON-парсера.
+Указатель и его строки валидны до следующего вызова Mathwright в том же потоке.
+`span_start` и `span_end` равны `-1` при отсутствии span, `line` и `column` равны `0` при отсутствии, `glyph_font` и `glyph_id` равны `UINT64_MAX` при отсутствии, `glyph_code_point` равен `-1` при отсутствии, а строковые поля равны `NULL` при отсутствии.
+`details_json` хранит полный структурированный объект деталей, а прямые типизированные поля дают доступ к частым диагностикам без JSON-парсера.
+Spans, строки и колонки C ABI заданы в UTF-8 байтах и колонках по скалярным значениям Unicode.
 
 ## Владение памятью
 
-Байты шрифтов, переданные в `mw_engine_register_font` и `mw_engine_register_text_font`, копируются во время вызова, и вызывающий может освободить их после вызова.
-Scene принадлежит вызывающему и должна быть освобождена через `mw_scene_destroy`.
-`mw_buffer_t.data`, `mw_image_t.data` и JSON-байты освобождаются через `mw_buf_free(data, len)` с точной возвращённой длиной. Каждый производитель выделяет точный boxed slice, а передача другой длины не определена.
-`mw_render_svg` возвращает UTF-8 байты без обязательного завершающего нуля, и вызывающий добавляет его сам, если нужна C-строка.
+Байты шрифтов, переданные в `mw_engine_register_font` и `mw_engine_register_text_font`, копируются во время вызова и могут быть освобождены вызывающим сразу после него.
+Scene принадлежат вызывающему и должны освобождаться через `mw_scene_destroy`.
+`mw_buffer_t.data`, `mw_image_t.data` и JSON-выходы освобождаются через `mw_buf_free(data, len)` с точной возвращённой длиной.
+Каждый производитель выделяет точный boxed slice, и передача другой длины является неопределённым поведением.
+`mw_render_svg` возвращает UTF-8 байты без обязательного завершающего NUL, и вызывающие, которым нужна C-строка, добавляют его сами.
 
-## Многопоточность
+## Потоки
 
-`mw_engine_t` сериализует внутренний доступ и может разделяться между потоками. `mw_scene_t` неизменяема после создания и может отрисовываться из нескольких потоков. `mw_last_error_info()` локальна для потока и остаётся валидной до следующего вызова FFI в этом потоке.
+`mw_engine_t` сериализует внутренний доступ и может разделяться между потоками.
+`mw_scene_t` неизменяем после создания и может отрисовываться или опрашиваться из нескольких потоков.
+`mw_last_error_info()` является thread-local и остаётся валидным до следующего вызова FFI в том же потоке.
+Независимые движки работают параллельно и владеют отдельными кешами.
 
 ## Пример
 
-Полный пример сборки и запуска на C смотрите в [руководстве по C ABI](../../how-to/embed-via-c-abi/), а header-only обёртку в [руководстве по C++](../../how-to/embed-in-cpp/).
+Смотрите [руководство по C ABI](../../how-to/embed-via-c-abi/) для полного примера компиляции и запуска на C и [руководство по C++](../../how-to/embed-in-cpp/) для header-only wrapper в `cpp/include/mathwright.hpp`.

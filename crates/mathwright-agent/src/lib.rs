@@ -8,15 +8,15 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use mathwright_core::{Diagnostic, InputFormat, Loss, MathwrightError, SchemaVersions};
+use mathwright_core::{Diagnostic, InputFormat, Limits, MathwrightError, SchemaVersions};
 #[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
-use mathwright_core::{LayoutOptions, ParseOptions};
+use mathwright_core::{LayoutOptions, RequestOptions};
 use mathwright_scene::Color;
 
 pub use mathwright_core::DiagnosticStage;
 
 /// Schema version of the common agent response envelope.
-pub const AGENT_RESPONSE_SCHEMA_VERSION: &str = "agent-response/1";
+pub use mathwright_contract::AGENT_RESPONSE_SCHEMA_VERSION;
 
 /// Returns the build hash embedded in this build, when available.
 pub fn build_hash() -> &'static str {
@@ -214,17 +214,11 @@ pub fn capabilities_for_host(
     capabilities = capabilities
         .with_output("mathml")
         .with_output("json")
-        .with_operation("version")
-        .with_operation("capabilities")
-        .with_operation("parse")
-        .with_operation("validate")
-        .with_operation("inspect")
-        .with_operation("measure")
-        .with_operation("verify")
+        .with_operations(mathwright_contract::AGENT_OPERATIONS)
         .with_feature("agent-response/1");
     #[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
     {
-        capabilities = capabilities.with_operation("render").with_operation("hash");
+        capabilities = capabilities.with_operations(mathwright_contract::AGENT_RENDER_OPERATIONS);
     }
     if bundled_lm_math {
         capabilities = capabilities.with_feature("bundled-lm-math");
@@ -303,16 +297,20 @@ impl FromStr for ArtifactKind {
 /// Shared settings for input parsing and artifact rendering.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AgentRenderOptions {
-    /// Input format.
+    /// Input format; defaults to canonical TeX.
     pub format: InputFormat,
     /// Display style at the root.
     pub display: bool,
     /// Pixels per em.
     pub px_per_em: f64,
-    /// Explicit default color; absent lets SVG inherit the host color.
+    /// Explicit default color; absent keeps SVG and Canvas output theme-aware.
     pub color: Option<Color>,
     /// Enable Type3 text layer in PDF artifacts.
     pub pdf_text: bool,
+    /// Optional request-scoped TeX preamble source.
+    pub preamble: Option<String>,
+    /// Optional complete resource-limit override for this render request.
+    pub limits: Option<Limits>,
 }
 
 impl Default for AgentRenderOptions {
@@ -323,6 +321,8 @@ impl Default for AgentRenderOptions {
             px_per_em: 24.0,
             color: None,
             pdf_text: false,
+            preamble: None,
+            limits: None,
         }
     }
 }
@@ -351,10 +351,8 @@ pub struct AgentRenderOutput {
     pub descent: f64,
     /// Number of Scene paint items.
     pub items: usize,
-    /// Combined parse and layout diagnostics.
+    /// Combined parse and layout diagnostics, including frontend loss warnings.
     pub diagnostics: Vec<Diagnostic>,
-    /// Explicit frontend losses.
-    pub losses: Vec<Loss>,
     /// Rendered artifacts in requested order.
     pub artifacts: Vec<AgentArtifact>,
 }
@@ -373,46 +371,85 @@ pub fn render_artifacts(
             options.px_per_em
         )));
     }
-    if options.px_per_em > engine.limits().max_font_size_px as f64 {
+    let effective_limits = options
+        .limits
+        .clone()
+        .unwrap_or_else(|| engine.limits().clone());
+    if options.px_per_em > effective_limits.max_font_size_px as f64 {
         return Err(MathwrightError::ResourceLimit {
             kind: mathwright_core::LimitKind::FontSize,
-            limit: engine.limits().max_font_size_px,
+            limit: effective_limits.max_font_size_px,
             actual: options.px_per_em.ceil() as u64,
         });
     }
     if engine.fonts().default_math().is_none() {
         return Err(MathwrightError::font("no default math font registered"));
     }
-    let parsed = engine.parse_input(
-        input,
-        options.format,
-        ParseOptions {
-            display: options.display,
-        },
-    )?;
-    let mut layout_output = engine.layout_ir(
-        &parsed.document,
-        LayoutOptions {
-            display: options.display,
-        },
-    )?;
+    let request = RequestOptions {
+        format: options.format,
+        display: options.display,
+        preamble: options.preamble.clone(),
+        limits: options.limits.clone(),
+        inspect: None,
+    };
+    let (input_format, layout_output, parsed_for_mathml, diagnostics) = if options.limits.is_some()
+    {
+        let input_format = if options.format == InputFormat::Auto {
+            engine.parse_request(input, &request)?.format
+        } else {
+            options.format
+        };
+        let layout_output = engine.layout_request(input, &request)?;
+        let diagnostics = layout_output.diagnostics.clone();
+        (input_format, layout_output, None, diagnostics)
+    } else {
+        let parsed = engine.parse_request(input, &request)?;
+        let input_format = parsed.format;
+        let layout_output = engine.layout_ir(
+            &parsed.document,
+            LayoutOptions {
+                display: options.display,
+            },
+        )?;
+        let mut diagnostics = parsed.diagnostics.clone();
+        for diagnostic in &layout_output.diagnostics {
+            if !diagnostics.contains(diagnostic) {
+                diagnostics.push(diagnostic.clone());
+            }
+        }
+        (input_format, layout_output, Some(parsed), diagnostics)
+    };
+    let mut layout_output = layout_output;
     if let Some(group) = layout_output.scene.groups.first_mut()
         && let Ok(text) = std::str::from_utf8(input)
     {
         group.tex = Some(std::sync::Arc::from(text));
     }
     let scene = &layout_output.scene;
-    let mut diagnostics = parsed.diagnostics.clone();
-    for diagnostic in &layout_output.diagnostics {
-        if !diagnostics.contains(diagnostic) {
-            diagnostics.push(diagnostic.clone());
+    let mathml_document = match parsed_for_mathml {
+        Some(parsed) => Some(parsed.document),
+        None if requested.contains(&ArtifactKind::Mathml) => {
+            Some(engine.parse_request(input, &request)?.document)
         }
-    }
-    let default_color = options.color.unwrap_or(Color::BLACK);
-    let render_options = mathwright_render::RenderOptions {
+        None => None,
+    };
+    let resolved_color = options.color.unwrap_or(Color::BLACK);
+    let color_mode = if options.color.is_some() {
+        mathwright_render::ColorMode::Resolved
+    } else {
+        mathwright_render::ColorMode::CurrentColor
+    };
+    let theme_render_options = mathwright_render::RenderOptions {
         px_per_em: options.px_per_em,
-        default_color,
+        default_color: resolved_color,
         viewport: None,
+        color_mode,
+    };
+    let resolved_render_options = mathwright_render::RenderOptions {
+        px_per_em: options.px_per_em,
+        default_color: resolved_color,
+        viewport: None,
+        color_mode: mathwright_render::ColorMode::Resolved,
     };
     let mut artifacts = Vec::with_capacity(requested.len());
     for kind in requested {
@@ -421,14 +458,14 @@ pub fn render_artifacts(
                 #[cfg(feature = "svg")]
                 {
                     let svg_options = mathwright_svg::SvgOptions {
-                        inherit_color: options.color.is_none(),
+                        color_mode,
                         ..mathwright_svg::SvgOptions::default()
                     };
                     let svg = mathwright_render::render_scene(
                         scene,
                         engine.fonts(),
                         mathwright_svg::SvgBackend::new(svg_options),
-                        &render_options,
+                        &theme_render_options,
                     )?;
                     (svg.into_bytes(), None, None)
                 }
@@ -444,7 +481,7 @@ pub fn render_artifacts(
                 {
                     let pdf_options = mathwright_pdf::PdfOptions {
                         pt_per_em: options.px_per_em,
-                        default_color,
+                        default_color: resolved_color,
                         text: if options.pdf_text {
                             mathwright_pdf::PdfTextMode::Text
                         } else {
@@ -465,13 +502,18 @@ pub fn render_artifacts(
             ArtifactKind::Png | ArtifactKind::Rgba => {
                 #[cfg(feature = "raster")]
                 {
+                    let raster_options = mathwright_raster::RasterOptions {
+                        max_dimension_px: u32::try_from(effective_limits.max_dimension_px)
+                            .unwrap_or(u32::MAX),
+                        max_pixels: effective_limits.max_pixels,
+                        max_font_size_px: effective_limits.max_font_size_px as f64,
+                        ..mathwright_raster::RasterOptions::default()
+                    };
                     let image = mathwright_render::render_scene(
                         scene,
                         engine.fonts(),
-                        mathwright_raster::RasterBackend::new(
-                            mathwright_raster::RasterOptions::default(),
-                        ),
-                        &render_options,
+                        mathwright_raster::RasterBackend::new(raster_options),
+                        &resolved_render_options,
                     )?;
                     let width = Some(image.width);
                     let height = Some(image.height);
@@ -490,8 +532,13 @@ pub fn render_artifacts(
                 }
             }
             ArtifactKind::CanvasCommands => {
-                let commands =
-                    mathwright_render::scene_to_commands(scene, engine.fonts(), &render_options)?;
+                let draw_options =
+                    mathwright_render::DrawOptions::from_render_options(&theme_render_options);
+                let commands = mathwright_render::scene_to_commands_with_options(
+                    scene,
+                    engine.fonts(),
+                    &draw_options,
+                )?;
                 let width = Some(commands.width.ceil().max(1.0) as u32);
                 let height = Some(commands.height.ceil().max(1.0) as u32);
                 let bytes = serde_json::to_vec(&commands)
@@ -499,17 +546,20 @@ pub fn render_artifacts(
                 (bytes, width, height)
             }
             ArtifactKind::Mathml => {
-                let mathml = mathwright_core::to_math_ml_document_with_display(
-                    &parsed.document,
-                    options.display,
-                );
+                let Some(document) = &mathml_document else {
+                    return Err(MathwrightError::render(
+                        "MathML document is unavailable for this render request",
+                    ));
+                };
+                let mathml =
+                    mathwright_core::to_math_ml_document_with_display(document, options.display);
                 (mathml.into_bytes(), None, None)
             }
         };
-        if bytes.len() as u64 > engine.limits().max_output_bytes {
+        if bytes.len() as u64 > effective_limits.max_output_bytes {
             return Err(MathwrightError::ResourceLimit {
                 kind: mathwright_core::LimitKind::OutputBytes,
-                limit: engine.limits().max_output_bytes,
+                limit: effective_limits.max_output_bytes,
                 actual: bytes.len() as u64,
             });
         }
@@ -520,14 +570,13 @@ pub fn render_artifacts(
         artifacts.push(AgentArtifact { artifact, bytes });
     }
     Ok(AgentRenderOutput {
-        input_format: parsed.format,
+        input_format,
         display: options.display,
         width: scene.width,
         ascent: scene.ascent,
         descent: scene.descent,
         items: scene.items.len(),
         diagnostics,
-        losses: parsed.losses,
         artifacts,
     })
 }

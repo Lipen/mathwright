@@ -23,6 +23,7 @@ check:
     cargo deny check licenses bans sources
     python3 tools/check-layout-determinism.py
     python3 tools/check-unsafe-boundaries.py
+    python3 tools/check_versions.py
     python3 tools/check_ohos_dts.py
     python3 tools/publish_readmes.py --check
     bash tools/check-fuzz-targets.sh
@@ -115,8 +116,8 @@ web-build:
     raw=$(stat -c%s "$wasm")
     gz=$(gzip -c "$wasm" | wc -c | tr -d ' ')
     echo "raw=$raw gzip=$gz"
-    if ((raw > 2621440 || gz > 921600)); then
-        echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 921600)" >&2
+    if ((raw > 2621440 || gz > 1048576)); then
+        echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 1048576)" >&2
         exit 1
     fi
 

@@ -10,6 +10,7 @@ description = "Public virtual model and font metrics contract for Mathwright"
 readme = "README.md"
 
 [dependencies]
+mathwright-contract = { workspace = true }
 mathwright-ir = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
