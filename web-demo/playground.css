@@ -10,14 +10,15 @@
   --page-accent-hover: #1d4ed8;
 
   /* The workbench shares the landing press-sheet palette and follows the site theme. */
-  --panel: #fbf8f0;
-  --panel-2: #f1ebdc;
-  --panel-3: #eee7d7;
+  --panel: #fffcf3;
+  --panel-2: #f5efdf;
+  --panel-3: #ece4d3;
   --ink: #11100d;
   --muted: #575146;
   --faint: #766f61;
   --border: #d7cebc;
   --border-strong: #aaa08c;
+  --border-card: #918672;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-contrast: #ffffff;
@@ -26,7 +27,7 @@
   --danger-soft: #f7e4e1;
   --warning: #a9500a;
   --warning-soft: #f7ead8;
-  --stage: #f6f1e5;
+  --stage: #f7f2e6;
   --stage-grid: #d8cfbd;
   --fmt-tex: #2563eb;
   --fmt-typst: #c2410c;
@@ -54,14 +55,15 @@
     --page-border-strong: #443c30;
     --page-accent: #8da9ff;
     --page-accent-hover: #b3c4ff;
-    --panel: #11100d;
-    --panel-2: #171510;
-    --panel-3: #0c0b09;
+    --panel: #1a1813;
+    --panel-2: #221f17;
+    --panel-3: #12100d;
     --ink: #f4efe4;
     --muted: #c7beae;
     --faint: #938a78;
     --border: #2d2820;
     --border-strong: #4b4336;
+    --border-card: #6e6250;
     --accent: #8da9ff;
     --accent-hover: #b3c4ff;
     --accent-contrast: #0d0c0a;
@@ -70,7 +72,7 @@
     --danger-soft: #2b1518;
     --warning: #fbbf24;
     --warning-soft: #2b2110;
-    --stage: #171510;
+    --stage: #221f17;
     --stage-grid: #3a342a;
     --fmt-tex: #8da9ff;
     --fmt-typst: #ff9f6e;
@@ -91,14 +93,15 @@
   --page-border-strong: #443c30;
   --page-accent: #8da9ff;
   --page-accent-hover: #b3c4ff;
-  --panel: #11100d;
-  --panel-2: #171510;
-  --panel-3: #0c0b09;
+  --panel: #1a1813;
+  --panel-2: #221f17;
+  --panel-3: #12100d;
   --ink: #f4efe4;
   --muted: #c7beae;
   --faint: #938a78;
   --border: #2d2820;
   --border-strong: #4b4336;
+  --border-card: #6e6250;
   --accent: #8da9ff;
   --accent-hover: #b3c4ff;
   --accent-contrast: #0d0c0a;
@@ -107,7 +110,7 @@
   --danger-soft: #2b1518;
   --warning: #fbbf24;
   --warning-soft: #2b2110;
-  --stage: #171510;
+  --stage: #221f17;
   --stage-grid: #3a342a;
   --fmt-tex: #8da9ff;
   --fmt-typst: #ff9f6e;
@@ -282,7 +285,7 @@ main.app {
 .app-shell {
   overflow: hidden;
   background: var(--panel);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-card);
   border-top: 2px solid var(--accent);
   border-radius: 0;
   box-shadow: none;
