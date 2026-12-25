@@ -17,9 +17,10 @@ interface Props {
   hrefs: string[];
   moreLabel: string;
   moreHref: string;
+  sourceLabel: string;
 }
 
-const { title, lead, items, svgs, hrefs, moreLabel, moreHref } = Astro.props;
+const { title, lead, items, svgs, hrefs, moreLabel, moreHref, sourceLabel } = Astro.props;
 ---
 
 <section class="mw-section" id="specimens">
@@ -28,7 +29,7 @@ const { title, lead, items, svgs, hrefs, moreLabel, moreHref } = Astro.props;
     <div class="mw-specimens">
       {
         items.map((item, index) => (
-          <SpecimenCard item={item} svg={svgs[index]} href={hrefs[index]} />
+          <SpecimenCard item={item} svg={svgs[index]} href={hrefs[index]} index={index} sourceLabel={sourceLabel} />
         ))
       }
     </div>

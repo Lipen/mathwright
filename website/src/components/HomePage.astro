@@ -214,6 +214,7 @@ const copy = ru
         },
       ],
       specimensMore: "Все примеры и поверхности",
+      specimensSource: "Исходник",
       pipelineTitle: "Одна формула, три контрольные точки.",
       pipelineLead: "Каждая граница оставляет реальный артефакт: типизированное дерево, измеренную Scene и готовые выходы.",
       quickTitle: "Начните там, где удобно.",
@@ -470,6 +471,7 @@ std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
         },
       ],
       specimensMore: "All examples and surfaces",
+      specimensSource: "Source",
       pipelineTitle: "One formula, three checkpoints.",
       pipelineLead: "Each boundary leaves a real artifact: a typed tree, a measured Scene and ready outputs.",
       quickTitle: "Start where you work.",
@@ -643,6 +645,7 @@ const quickLinks = [
     hrefs={specimenHrefs}
     moreLabel={copy.specimensMore}
     moreHref={`${docsHref}examples/`}
+    sourceLabel={copy.specimensSource}
   />
   <PipelineSection
     title={copy.pipelineTitle}
