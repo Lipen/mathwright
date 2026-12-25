@@ -15,10 +15,9 @@ interface Props {
   visual: "inputs" | "math" | "scene" | "outputs";
   locale: "en" | "ru";
   proofSvg?: string;
-  proofDigest?: string;
 }
 
-const { item, visual, locale, proofSvg, proofDigest } = Astro.props;
+const { item, visual, locale, proofSvg } = Astro.props;
 ---
 
 <article class={`mw-core-card mw-core-card--${visual}`} data-core-visual={visual}>
@@ -34,7 +33,7 @@ const { item, visual, locale, proofSvg, proofDigest } = Astro.props;
     <p>{item.body}</p>
   </div>
   <div class="mw-core-card__visual" aria-hidden="true">
-    <CoreVisual visual={visual} locale={locale} proofSvg={proofSvg} proofDigest={proofDigest} />
+    <CoreVisual visual={visual} locale={locale} proofSvg={proofSvg} />
   </div>
 </article>
 

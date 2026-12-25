@@ -3,10 +3,9 @@ interface Props {
   visual: "inputs" | "math" | "scene" | "outputs";
   locale: "en" | "ru";
   proofSvg?: string;
-  proofDigest?: string;
 }
 
-const { visual, locale, proofSvg = "", proofDigest = "" } = Astro.props;
+const { visual, locale, proofSvg = "" } = Astro.props;
 const ru = locale === "ru";
 
 const labels = ru
@@ -17,8 +16,9 @@ const labels = ru
         { value: "0.04 em", label: "Линейка" },
         { value: "70 %", label: "Индексы" },
       ],
-      digestLabel: "Один sha256",
-      hosts: ["x86_64", "qemu-aarch64", "WASI"],
+      local: "Превью",
+      shipped: "Релиз",
+      outputs: "SVG · PDF · PNG",
       logic: "Scene",
       semantic: "Math IR",
     }
@@ -29,14 +29,13 @@ const labels = ru
         { value: "0.04 em", label: "Rule" },
         { value: "70 %", label: "Script" },
       ],
-      digestLabel: "One sha256",
-      hosts: ["x86_64", "qemu-aarch64", "WASI"],
+      local: "Preview",
+      shipped: "Release",
+      outputs: "SVG · PDF · PNG",
       logic: "Scene",
       semantic: "Math IR",
     };
 
-const shortDigest = proofDigest ? `${proofDigest.slice(0, 8)}…${proofDigest.slice(-8)}` : "";
-const shortHash = proofDigest.slice(0, 8);
 const targets = [
   { id: "svg", label: "SVG" },
   { id: "pdf", label: "PDF" },
@@ -81,18 +80,17 @@ const targets = [
 
   {
     visual === "scene" && (
-      <div class="cv__receipt">
-        <div class="cv__digest">
-          <span>{labels.digestLabel}</span>
-          <strong>{shortDigest}</strong>
+      <div class="cv__parity">
+        <div class="cv__parity-col">
+          <span class="cv__parity-label">{labels.local}</span>
+          <div class="cv__parity-render mw-formula-render" set:html={proofSvg} />
+          <span class="cv__parity-out">{labels.outputs}</span>
         </div>
-        <div class="cv__hosts">
-          {labels.hosts.map((host) => (
-            <div class="cv__host">
-              <span>{host}</span>
-              <code>{shortHash}</code>
-            </div>
-          ))}
+        <span class="cv__parity-eq" aria-hidden="true">=</span>
+        <div class="cv__parity-col">
+          <span class="cv__parity-label">{labels.shipped}</span>
+          <div class="cv__parity-render mw-formula-render" set:html={proofSvg} />
+          <span class="cv__parity-out">{labels.outputs}</span>
         </div>
       </div>
     )
@@ -265,76 +263,61 @@ const targets = [
 
   /* Scene */
 
-  .cv__receipt {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  .cv__parity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
     width: 100%;
   }
 
-  .cv__digest {
+  .cv__parity-col {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 11px 13px;
-    border: 1px solid var(--plate-accent);
-    border-left-width: 3px;
-    background: color-mix(in srgb, var(--plate-accent) 6%, var(--plate-bg-2));
+    gap: 7px;
+    min-width: 0;
+    padding: 9px 9px 7px;
+    border: 1px solid var(--plate-border-strong);
+    background: var(--plate-bg-2);
   }
 
-  .cv__digest span {
+  .cv__parity-label {
     color: var(--plate-accent);
     font-family: var(--font-mono);
     font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.09em;
+    font-weight: 650;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
-  .cv__digest strong {
-    color: var(--plate-ink);
-    font-family: var(--font-mono);
-    font-size: 16px;
-    font-weight: 650;
-    letter-spacing: 0.01em;
-    line-height: 1.1;
-  }
-
-  .cv__hosts {
+  .cv__parity-render {
     display: flex;
-    flex-direction: column;
-    border-top: 1px solid var(--plate-border-strong);
-    border-bottom: 1px solid var(--plate-border-strong);
-  }
-
-  .cv__host {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 28px;
-    padding: 5px 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--plate-border) 70%, transparent);
-  }
-
-  .cv__host:last-child {
-    border-bottom: 0;
-  }
-
-  .cv__host span {
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
     color: var(--plate-ink);
+  }
+
+  .cv__parity-render :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .cv__parity-out {
+    color: var(--plate-muted);
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 9px;
+    letter-spacing: 0.04em;
     line-height: 1.2;
   }
 
-  .cv__host code {
+  .cv__parity-eq {
     color: var(--plate-accent);
     font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.2;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
   }
 
   /* Outputs */
@@ -467,13 +450,17 @@ const targets = [
       font-size: 8.5px;
     }
 
-    .cv__digest strong {
-      font-size: 14px;
+    .cv__parity-col {
+      gap: 5px;
+      padding: 7px 7px 5px;
     }
 
-    .cv__host span,
-    .cv__host code {
-      font-size: 10px;
+    .cv__parity-render {
+      min-height: 36px;
+    }
+
+    .cv__parity-eq {
+      font-size: 16px;
     }
 
     .cv__lane {

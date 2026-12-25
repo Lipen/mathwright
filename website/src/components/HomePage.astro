@@ -1,5 +1,4 @@
 ---
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import BrandMark from "./BrandMark.astro";
@@ -26,7 +25,6 @@ if (!versionMatch) {
 const version = versionMatch[1];
 const assetRoot = path.join(repoRoot, "website", "assets");
 const staticFormula = fs.readFileSync(path.join(assetRoot, "examples", "quadratic-v2.svg"), "utf8");
-const proofDigest = createHash("sha256").update(staticFormula).digest("hex");
 const specimenManifest = fs.readFileSync(path.join(assetRoot, "specimens.tsv"), "utf8");
 const specimenSources: Record<string, Record<string, string>> = {};
 for (const line of specimenManifest.split("\n")) {
@@ -83,8 +81,8 @@ const copy = ru
         },
         {
           num: "03",
-          title: "Одинаковые байты везде",
-          body: "Одна формула на x86_64, ARM или WASM даёт побайтно одинаковые файлы. CI сверяет хеши на разных архитектурах.",
+          title: "Превью совпадает с релизом",
+          body: "Одна формула и один шрифт дают одинаковый результат на любой машине и в браузере. Что вы видите в превью, то и уходит в релиз: снапшоты и кэш не расходятся.",
           link: `${base}ru/docs/explanation/determinism-and-performance/`,
           linkLabel: "Детерминизм",
         },
@@ -345,8 +343,8 @@ std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
         },
         {
           num: "03",
-          title: "Same bytes everywhere",
-          body: "Render the same formula on x86_64, ARM or WASM and get byte-identical files. CI checks hashes across architectures.",
+          title: "Preview matches release",
+          body: "The same formula and font render identically on every machine and in the browser. What you preview is what ships, so snapshots and caches never drift.",
           link: `${base}docs/explanation/determinism-and-performance/`,
           linkLabel: "Determinism",
         },
@@ -688,7 +686,6 @@ const quickLinks = [
     items={copy.core}
     locale={locale}
     proofSvg={staticFormula}
-    proofDigest={proofDigest}
   />
   <PlatformsSection
     title={copy.platformTitle}
