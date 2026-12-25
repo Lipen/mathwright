@@ -198,10 +198,10 @@ const text = ru
           <div class={`mw-trace__route-group${group.alt ? " mw-trace__route-group--alt" : ""}`}>
             <span class="mw-trace__route-caption">{group.caption}</span>
             {group.routes.map((route) => (
-              <div class="mw-trace__route">
+              <dl class="mw-trace__route">
                 <dt>{route.target}</dt>
                 <dd>{route.source}</dd>
-              </div>
+              </dl>
             ))}
           </div>
         ))}
