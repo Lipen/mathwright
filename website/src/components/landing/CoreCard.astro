@@ -13,9 +13,10 @@ interface CoreItem {
 interface Props {
   item: CoreItem;
   visual: "inputs" | "math" | "scene" | "outputs";
+  locale: "en" | "ru";
 }
 
-const { item, visual } = Astro.props;
+const { item, visual, locale } = Astro.props;
 ---
 
 <article class={`mw-core-card mw-core-card--${visual}`} data-core-visual={visual}>
@@ -31,7 +32,7 @@ const { item, visual } = Astro.props;
     <p>{item.body}</p>
   </div>
   <div class="mw-core-card__visual" aria-hidden="true">
-    <CoreVisual visual={visual} />
+    <CoreVisual visual={visual} locale={locale} />
   </div>
 </article>
 

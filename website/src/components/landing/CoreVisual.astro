@@ -1,9 +1,31 @@
 ---
 interface Props {
   visual: "inputs" | "math" | "scene" | "outputs";
+  locale: "en" | "ru";
 }
 
-const { visual } = Astro.props;
+const { visual, locale } = Astro.props;
+const labels = locale === "ru"
+  ? {
+      parse: "разбор",
+      ready: "готово к вёрстке",
+      fromFont: "Из шрифта",
+      bar: "Толщина линии",
+      axis: "Высота оси",
+      script: "Размер индекса",
+      savedOnce: "сохранено один раз",
+      identical: "одинаково",
+    }
+  : {
+      parse: "parse",
+      ready: "ready to lay out",
+      fromFont: "From the font",
+      bar: "Bar thickness",
+      axis: "Axis height",
+      script: "Script size",
+      savedOnce: "saved once",
+      identical: "identical",
+    };
 ---
 
 {
@@ -18,17 +40,21 @@ const { visual } = Astro.props;
         <span>AST JSON</span>
       </div>
       <div class="cv__parse">
-        <span class="cv__parse-label">parse</span>
+        <span class="cv__parse-label">{labels.parse}</span>
         <div class="cv__arrow-box">
-          <svg class="cv__arrow" viewBox="0 0 28 12" fill="none">
+          <svg class="cv__arrow cv__arrow--right" viewBox="0 0 28 12" fill="none">
             <path d="M1 6h24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             <path d="M20 1l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <svg class="cv__arrow cv__arrow--down" viewBox="0 0 12 28" fill="none">
+            <path d="M6 1v24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M1 20l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </div>
       </div>
       <div class="cv__result">
         <strong>Math IR</strong>
-        <span>ready to lay out</span>
+        <span>{labels.ready}</span>
       </div>
     </div>
   )
@@ -42,11 +68,11 @@ const { visual } = Astro.props;
         <span class="cv__den">c<sup>2</sup></span>
       </div>
       <div class="cv__font">
-        <span class="cv__font-title">From the font</span>
+        <span class="cv__font-title">{labels.fromFont}</span>
         <ul>
-          <li>Bar thickness</li>
-          <li>Axis height</li>
-          <li>Script size</li>
+          <li>{labels.bar}</li>
+          <li>{labels.axis}</li>
+          <li>{labels.script}</li>
         </ul>
       </div>
     </div>
@@ -57,7 +83,7 @@ const { visual } = Astro.props;
     <div class="cv cv--scene">
       <div class="cv__scene-hub">
         <strong>Scene</strong>
-        <span>saved once</span>
+        <span>{labels.savedOnce}</span>
       </div>
       <div class="cv__scene-bus"></div>
       <div class="cv__hosts">
@@ -67,7 +93,7 @@ const { visual } = Astro.props;
             <svg viewBox="0 0 12 12" fill="none">
               <path d="M2 6.2 4.8 9 10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            identical
+            {labels.identical}
           </span>
         </div>
         <div class="cv__host">
@@ -76,7 +102,7 @@ const { visual } = Astro.props;
             <svg viewBox="0 0 12 12" fill="none">
               <path d="M2 6.2 4.8 9 10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            identical
+            {labels.identical}
           </span>
         </div>
         <div class="cv__host">
@@ -85,7 +111,7 @@ const { visual } = Astro.props;
             <svg viewBox="0 0 12 12" fill="none">
               <path d="M2 6.2 4.8 9 10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            identical
+            {labels.identical}
           </span>
         </div>
       </div>
@@ -146,6 +172,10 @@ const { visual } = Astro.props;
     height: 14px;
     color: var(--plate-accent);
     overflow: visible;
+  }
+
+  .cv__arrow--down {
+    display: none;
   }
 
   .cv__arrow-box {
@@ -505,31 +535,63 @@ const { visual } = Astro.props;
 
   @media (max-width: 560px) {
     .cv--inputs {
-      grid-template-columns: minmax(0, 1fr) 26px minmax(96px, auto);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 6px;
     }
 
     .cv__formats {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 5px;
     }
 
     .cv__formats span {
       min-height: 27px;
-      padding: 3px 4px;
-      font-size: 9.5px;
+      padding: 3px 2px;
+      font-size: 9px;
+    }
+
+    .cv__parse {
+      align-self: center;
+      flex-direction: row;
+      height: 16px;
+      gap: 0;
     }
 
     .cv__parse-label {
       display: none;
     }
 
+    .cv__parse .cv__arrow-box {
+      width: 12px;
+      height: 18px;
+      justify-content: center;
+    }
+
+    .cv__parse .cv__arrow--right {
+      display: none;
+    }
+
+    .cv__arrow--down {
+      display: block;
+      width: 12px;
+      height: 18px;
+    }
+
     .cv__result {
-      min-height: 92px;
-      padding: 10px 11px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      min-height: 44px;
+      padding: 8px 10px;
     }
 
     .cv__result strong {
-      font-size: 17px;
+      font-size: 16px;
     }
 
     .cv__result span {
@@ -537,19 +599,19 @@ const { visual } = Astro.props;
     }
 
     .cv--math {
-      grid-template-columns: minmax(0, 1fr) 132px;
-      gap: 10px;
+      grid-template-columns: minmax(0, 1fr) minmax(104px, 44%);
+      gap: 8px;
     }
 
     .cv__formula {
-      min-width: 74px;
+      min-width: 0;
       padding: 6px 8px;
       font-size: 32px;
     }
 
     .cv__formula::before {
-      left: -10px;
-      right: -10px;
+      left: -8px;
+      right: -8px;
     }
 
     .cv__font {
@@ -596,7 +658,7 @@ const { visual } = Astro.props;
 
     .cv__host {
       min-height: 48px;
-      padding: 6px 4px;
+      padding: 6px 2px;
       gap: 3px;
     }
 
@@ -609,7 +671,13 @@ const { visual } = Astro.props;
     }
 
     .cv__host span {
-      font-size: 9.5px;
+      gap: 3px;
+      font-size: 9px;
+    }
+
+    .cv__host svg {
+      width: 10px;
+      height: 10px;
     }
 
     .cv__route {
@@ -635,8 +703,9 @@ const { visual } = Astro.props;
 
     .cv__target {
       min-height: 36px;
-      padding: 4px;
-      font-size: 9.5px;
+      padding: 4px 2px;
+      font-size: 9px;
+      white-space: nowrap;
     }
   }
 </style>
