@@ -1,0 +1,557 @@
+---
+interface Props {
+  visual: "inputs" | "math" | "scene" | "outputs";
+}
+
+const { visual } = Astro.props;
+---
+
+{
+  visual === "inputs" && (
+    <div class="cv cv--intake">
+      <div class="cv__sources">
+        <span class="cv__chip">TeX</span>
+        <span class="cv__chip">Typst</span>
+        <span class="cv__chip">MathML</span>
+        <span class="cv__chip">UnicodeMath</span>
+        <span class="cv__chip">OMML</span>
+        <span class="cv__chip">AST JSON</span>
+      </div>
+      <div class="cv__flow" aria-hidden="true">
+        <span class="cv__flow-label">parse</span>
+      </div>
+      <div class="cv__product">
+        <span class="cv__product-label">canonical tree</span>
+        <strong>Math IR</strong>
+        <span class="cv__hint">validated</span>
+      </div>
+    </div>
+  )
+}
+{
+  visual === "math" && (
+    <div class="cv cv--math">
+      <div class="cv__proof">
+        <span class="cv__axis-label">axis</span>
+        <div class="cv__fraction">
+          <span class="cv__num">a + b</span>
+          <span class="cv__bar"></span>
+          <span class="cv__den">c</span>
+        </div>
+      </div>
+      <dl class="cv__constants">
+        <div><dt>axis</dt><dd>0.25 em</dd></div>
+        <div><dt>rule</dt><dd>0.04 em</dd></div>
+        <div><dt>script</dt><dd>0.70</dd></div>
+      </dl>
+    </div>
+  )
+}
+{
+  visual === "scene" && (
+    <div class="cv cv--scene">
+      <div class="cv__record-head">
+        <strong>Scene</strong>
+        <span>em · y up</span>
+      </div>
+      <div class="cv__rows">
+        <div class="cv__row"><code>glyphs</code><span>font · glyph · x · y · size</span></div>
+        <div class="cv__row"><code>rules</code><span>x · y · width · thickness</span></div>
+        <div class="cv__row"><code>paths</code><span>typed commands</span></div>
+      </div>
+      <div class="cv__record-foot">
+        <span>baseline y = 0</span>
+        <span>postcard ≡ JSON</span>
+      </div>
+    </div>
+  )
+}
+{
+  visual === "outputs" && (
+    <div class="cv cv--routing">
+      <div class="cv__route">
+        <div class="cv__source">
+          <strong>Scene</strong>
+          <span>geometry</span>
+        </div>
+        <div class="cv__connector" aria-hidden="true"></div>
+        <div class="cv__targets">
+          <span class="cv__chip">SVG</span>
+          <span class="cv__chip">PDF</span>
+          <span class="cv__chip">PNG / RGBA</span>
+          <span class="cv__chip">Canvas</span>
+        </div>
+      </div>
+      <div class="cv__route cv__route--semantic">
+        <div class="cv__source">
+          <strong>Math IR</strong>
+          <span>semantics</span>
+        </div>
+        <div class="cv__connector" aria-hidden="true"></div>
+        <div class="cv__targets">
+          <span class="cv__chip is-accent">MathML Core</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .cv {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    font-family: var(--font-mono);
+  }
+
+  .cv__chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    padding: 4px 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 8.5px;
+    font-weight: 550;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .cv__chip.is-accent {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+    color: var(--accent);
+  }
+
+  .cv--intake {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px minmax(96px, auto);
+    align-items: center;
+    gap: 0;
+  }
+
+  .cv__sources {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .cv__sources .cv__chip {
+    min-height: 26px;
+    padding: 4px 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cv__flow {
+    position: relative;
+    align-self: stretch;
+    min-height: 94px;
+  }
+
+  .cv__flow::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 9px;
+    top: 50%;
+    height: 1px;
+    background: var(--border-strong);
+  }
+
+  .cv__flow::after {
+    content: "";
+    position: absolute;
+    right: 3px;
+    top: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-top: 1px solid var(--accent);
+    border-right: 1px solid var(--accent);
+    transform: rotate(45deg);
+  }
+
+  .cv__flow-label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 19px);
+    color: var(--faint);
+    font-size: 7.5px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .cv__product {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 74px;
+    padding: 10px 12px;
+    border: 1px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+    line-height: 1.2;
+  }
+
+  .cv__product-label {
+    color: var(--faint);
+    font-size: 7.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .cv__product strong {
+    margin-top: 4px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .cv__hint {
+    margin-top: 4px;
+    color: var(--accent);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .cv--math {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .cv__proof {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 108px;
+    padding: 6px 0;
+  }
+
+  .cv__proof::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    border-top: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  }
+
+  .cv__axis-label {
+    position: absolute;
+    left: 0;
+    top: calc(50% - 18px);
+    color: var(--accent);
+    font-size: 7.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .cv__fraction {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: 1fr 2px 1fr;
+    place-items: center;
+    min-width: 64px;
+    padding: 0 9px;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 26px;
+    line-height: 1;
+  }
+
+  .cv__num,
+  .cv__den {
+    padding: 1px 0;
+  }
+
+  .cv__bar {
+    width: 100%;
+    height: 2px;
+    background: var(--ink);
+  }
+
+  .cv__constants {
+    display: grid;
+    flex: none;
+    min-width: 98px;
+    margin: 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cv__constants div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cv__constants div:last-child {
+    border-bottom: 0;
+  }
+
+  .cv__constants dt {
+    color: var(--faint);
+    font-size: 8.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .cv__constants dd {
+    margin: 0;
+    color: var(--ink);
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cv--scene {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .cv__record-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .cv__record-head strong {
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .cv__record-head span {
+    color: var(--faint);
+    font-size: 8px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .cv__rows {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cv__row {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cv__row:last-child {
+    border-bottom: 0;
+  }
+
+  .cv__row code {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  .cv__row span {
+    color: var(--muted);
+    font-size: 8.5px;
+    line-height: 1.35;
+  }
+
+  .cv__record-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding-top: 5px;
+    font-size: 8px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .cv__record-foot span:first-child {
+    color: var(--faint);
+  }
+
+  .cv__record-foot span:last-child {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .cv--routing {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 9px;
+  }
+
+  .cv__route {
+    display: grid;
+    grid-template-columns: 92px 26px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .cv__source {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    line-height: 1.2;
+  }
+
+  .cv__source strong {
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .cv__source span {
+    color: var(--faint);
+    font-size: 7.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .cv__route--semantic .cv__source {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  }
+
+  .cv__route--semantic .cv__source span {
+    color: var(--accent);
+  }
+
+  .cv__connector {
+    position: relative;
+    align-self: stretch;
+    min-height: 38px;
+  }
+
+  .cv__connector::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 8px;
+    top: 50%;
+    height: 1px;
+    background: var(--border-strong);
+  }
+
+  .cv__connector::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    top: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-top: 1px solid var(--accent);
+    border-right: 1px solid var(--accent);
+    transform: rotate(45deg);
+  }
+
+  .cv__targets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .cv__route:not(.cv__route--semantic) .cv__targets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .cv__route:not(.cv__route--semantic) .cv__chip {
+    width: 100%;
+  }
+
+  @media (max-width: 560px) {
+    .cv__route:not(.cv__route--semantic) .cv__targets {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .cv__route:not(.cv__route--semantic) .cv__chip {
+      width: auto;
+    }
+
+    .cv--intake {
+      grid-template-columns: minmax(0, 1fr) 26px minmax(88px, auto);
+    }
+
+    .cv__flow {
+      min-height: 88px;
+    }
+
+    .cv__flow-label {
+      display: none;
+    }
+
+    .cv__sources {
+      gap: 4px;
+    }
+
+    .cv__sources .cv__chip {
+      font-size: 8px;
+    }
+
+    .cv__product {
+      min-height: 68px;
+      padding: 8px 9px;
+    }
+
+    .cv__product strong {
+      font-size: 14px;
+    }
+
+    .cv--math {
+      gap: 10px;
+    }
+
+    .cv__constants {
+      min-width: 88px;
+    }
+
+    .cv__fraction {
+      font-size: 23px;
+    }
+
+    .cv__route {
+      grid-template-columns: 84px 22px minmax(0, 1fr);
+    }
+
+    .cv__source {
+      padding: 5px 8px;
+    }
+
+    .cv__source strong {
+      font-size: 12px;
+    }
+  }
+</style>

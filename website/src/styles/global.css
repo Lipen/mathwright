@@ -41,8 +41,6 @@
   --radius-sm: 1px;
   --shadow-sm: 0 1px 2px rgba(17, 16, 13, 0.06);
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
-  --offset-shadow: 10px 10px 0 var(--accent-base);
-  --offset-shadow-sm: 7px 7px 0 var(--accent-base);
   --section-number: color-mix(in srgb, var(--accent) 42%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -74,8 +72,6 @@
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
-  --offset-shadow: 12px 12px 0 color-mix(in srgb, var(--accent-base) 86%, #000);
-  --offset-shadow-sm: 9px 9px 0 color-mix(in srgb, var(--accent-base) 86%, #000);
   --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
   color-scheme: dark;
 }
@@ -105,8 +101,6 @@
     --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
-    --offset-shadow: 12px 12px 0 color-mix(in srgb, var(--accent-base) 86%, #000);
-    --offset-shadow-sm: 9px 9px 0 color-mix(in srgb, var(--accent-base) 86%, #000);
     --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
     color-scheme: dark;
   }
@@ -1560,11 +1554,13 @@ main {
   --success: #6fe0c7;
   --danger: #ff8d84;
   position: relative;
-  border: 1px solid var(--accent-base);
+  border: 1px solid color-mix(in srgb, var(--accent-base) 64%, var(--plate-bg));
   border-radius: 0;
   background: var(--plate-bg);
   color: var(--plate-ink);
-  box-shadow: var(--offset-shadow);
+  box-shadow:
+    0 24px 56px -40px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 color-mix(in srgb, var(--plate-ink) 8%, transparent);
 }
 
 .mw-editor__bar {
@@ -2182,9 +2178,9 @@ main {
 }
 
 .mw-code {
-  border-color: var(--accent-base);
+  border-color: color-mix(in srgb, var(--accent-base) 48%, var(--code-bg));
   border-radius: 0;
-  box-shadow: var(--offset-shadow);
+  box-shadow: none;
 }
 
 .mw-code__bar,
@@ -2326,10 +2322,6 @@ main {
   .mw-section h2 {
     font-size: clamp(1.75rem, 7.6vw, 2.6rem);
     line-height: 1.05;
-  }
-
-  .mw-editor {
-    box-shadow: var(--offset-shadow-sm);
   }
 
   .mw-editor__stage {

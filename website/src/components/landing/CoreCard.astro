@@ -1,5 +1,6 @@
 ---
 import ActionArrow from "../site/ActionArrow.astro";
+import CoreVisual from "./CoreVisual.astro";
 
 interface CoreItem {
   num: string;
@@ -16,10 +17,10 @@ interface Props {
 
 const { item, visual } = Astro.props;
 const meta = {
-  inputs: "6 → 1 IR",
+  inputs: "INPUT BOUNDARY",
   math: "MATH TABLE",
-  scene: "EM BYTES",
-  outputs: "SCENE → 5",
+  scene: "SCENE RECORD",
+  outputs: "OUTPUT BOUNDARY",
 }[visual];
 ---
 
@@ -37,94 +38,7 @@ const meta = {
     <p>{item.body}</p>
   </div>
   <div class="mw-core-card__visual" aria-hidden="true">
-    {
-      visual === "inputs" && (
-        <div class="mw-vis mw-vis--inputs">
-          <div class="mw-vis__inputs">
-            <span>TeX</span>
-            <span>Typst</span>
-            <span>MathML</span>
-            <span>UnicodeMath</span>
-            <span>OMML</span>
-            <span>AST JSON</span>
-          </div>
-          <svg class="mw-vis__funnel" viewBox="0 0 64 96" fill="none">
-            <path d="M3 8h10l44 40M3 24h10l44 24M3 40h10l44 8M3 56h10l44-8M3 72h10l44-24M3 88h10l44-40" stroke="currentColor" stroke-width="1" />
-            <path d="M57 48h5m-2-2 2 2-2 2" stroke="var(--accent)" stroke-width="1.4" />
-          </svg>
-          <div class="mw-vis__node mw-vis__node--ir">
-            <strong>Math IR</strong>
-            <span>validated</span>
-          </div>
-        </div>
-      )
-    }
-    {
-      visual === "math" && (
-        <div class="mw-vis mw-vis--math">
-          <div class="mw-vis__formula">
-            <span class="mw-vis__axis-label">axis</span>
-            <div class="mw-vis__frac">
-              <span class="mw-vis__num">a + b</span>
-              <span class="mw-vis__bar" />
-              <span class="mw-vis__den">c</span>
-            </div>
-          </div>
-          <dl class="mw-vis__constants">
-            <div><dt>axis</dt><dd>0.25 em</dd></div>
-            <div><dt>script</dt><dd>0.70 em</dd></div>
-            <div><dt>rule</dt><dd>0.04 em</dd></div>
-          </dl>
-        </div>
-      )
-    }
-    {
-      visual === "scene" && (
-        <div class="mw-vis mw-vis--scene">
-          <div class="mw-vis__byte-row">
-            <span class="mw-vis__tag">postcard</span>
-            <code>4D 57 53 43 · 01 00 02</code>
-          </div>
-          <div class="mw-vis__byte-row">
-            <span class="mw-vis__tag">JSON</span>
-            <code>canonical field order</code>
-          </div>
-          <div class="mw-vis__same">
-            <span>≡ bit-identical</span>
-            <div class="mw-vis__platforms">
-              <span>Linux</span><span>macOS</span><span>Windows</span><span>WASM</span>
-            </div>
-          </div>
-        </div>
-      )
-    }
-    {
-      visual === "outputs" && (
-        <div class="mw-vis mw-vis--outputs">
-          <div class="mw-vis__sources">
-            <div class="mw-vis__node">
-              <strong>Scene</strong>
-              <span>geometry</span>
-            </div>
-            <div class="mw-vis__node mw-vis__node--ir">
-              <strong>Math IR</strong>
-              <span>semantics</span>
-            </div>
-          </div>
-          <svg class="mw-vis__fan" viewBox="0 0 70 100" fill="none">
-            <path d="M3 26h11l38-18M3 26h11l38 0M3 26h11l38 18M3 26h11l38 36M3 78h11l38-70" stroke="currentColor" stroke-width="1" />
-            <path d="M52 78h8l4-70" stroke="var(--accent)" stroke-width="1.2" />
-          </svg>
-          <div class="mw-vis__targets">
-            <span>SVG</span>
-            <span>PDF</span>
-            <span>PNG / RGBA</span>
-            <span>Canvas</span>
-            <span class="is-ir">MathML Core</span>
-          </div>
-        </div>
-      )
-    }
+    <CoreVisual visual={visual} />
   </div>
 </article>
 
@@ -235,262 +149,39 @@ const meta = {
   }
 
   .mw-core-card__visual {
+    position: relative;
     display: flex;
     align-items: center;
     margin-top: auto;
-    min-height: 142px;
-    padding: 18px;
+    min-height: 156px;
+    padding: 16px;
     border: 1px solid var(--border);
-    background:
-      linear-gradient(90deg, transparent 0 14px, color-mix(in srgb, var(--border) 55%, transparent) 14px 15px, transparent 15px 29px) 0 0 / 29px 100%,
-      var(--panel);
+    background: var(--panel);
+    overflow: hidden;
+    transition: border-color 180ms ease;
   }
 
-  .mw-vis {
-    position: relative;
-    display: flex;
-    align-items: center;
-    width: 100%;
-    font-family: var(--font-mono);
-  }
-
-  .mw-vis__node {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-width: 88px;
-    padding: 8px 12px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
-    line-height: 1.2;
-  }
-
-  .mw-vis__node strong {
-    color: var(--ink);
-    font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .mw-vis__node span {
-    margin-top: 2px;
-    color: var(--faint);
-    font-size: 9px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  .mw-vis__node--ir {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 9%, var(--panel));
-  }
-
-  .mw-vis__node--ir span {
-    color: var(--accent);
-  }
-
-  .mw-vis--inputs {
-    gap: 8px;
-  }
-
-  .mw-vis__inputs {
-    display: grid;
-    flex: 1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-  }
-
-  .mw-vis__inputs span,
-  .mw-vis__targets span,
-  .mw-vis__platforms span {
-    padding: 4px 6px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--muted);
-    font-size: 9px;
-    font-weight: 550;
-    letter-spacing: 0.02em;
-    text-align: center;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .mw-vis__funnel {
-    flex: none;
-    width: 48px;
-    height: 90px;
-    color: var(--border-strong);
-  }
-
-  .mw-vis--math {
-    gap: 18px;
-    justify-content: space-between;
-  }
-
-  .mw-vis__formula {
-    position: relative;
-    display: grid;
-    flex: 1;
-    place-items: center;
-    min-height: 108px;
-  }
-
-  .mw-vis__formula::before {
+  .mw-core-card__visual::before {
     content: "";
     position: absolute;
+    top: 0;
     left: 0;
-    right: 0;
-    top: 50%;
-    border-top: 1px dashed var(--accent);
-    opacity: 0.6;
+    width: 34px;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.55;
+    transition: width 180ms ease, opacity 180ms ease;
   }
 
-  .mw-vis__axis-label {
-    position: absolute;
-    left: 0;
-    top: calc(50% - 14px);
-    color: var(--accent);
-    font-size: 8.5px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+  .mw-core-card:hover .mw-core-card__visual,
+  .mw-core-card:focus-within .mw-core-card__visual {
+    border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
   }
 
-  .mw-vis__frac {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    color: var(--ink);
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 25px;
-    line-height: 1;
-  }
-
-  .mw-vis__bar {
-    width: 100%;
-    min-width: 58px;
-    margin: 4px 0;
-    border-top: 2px solid var(--ink);
-  }
-
-  .mw-vis__constants {
-    display: grid;
-    flex: none;
-    gap: 4px;
-    min-width: 96px;
-    margin: 0;
-  }
-
-  .mw-vis__constants div {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 3px;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .mw-vis__constants dt {
-    color: var(--faint);
-    font-size: 9px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .mw-vis__constants dd {
-    margin: 0;
-    color: var(--ink);
-    font-size: 9.5px;
-  }
-
-  .mw-vis--scene {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 7px;
-  }
-
-  .mw-vis__byte-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 6px 8px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-  }
-
-  .mw-vis__tag {
-    color: var(--accent);
-    font-size: 8.5px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .mw-vis__byte-row code {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 9px;
-    white-space: nowrap;
-  }
-
-  .mw-vis__same {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 10px;
-    padding-top: 4px;
-  }
-
-  .mw-vis__same > span {
-    color: var(--accent);
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .mw-vis__platforms {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .mw-vis__platforms span {
-    padding: 2px 5px;
-    font-size: 8.5px;
-  }
-
-  .mw-vis--outputs {
-    gap: 8px;
-  }
-
-  .mw-vis__sources {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .mw-vis__fan {
-    flex: none;
-    width: 58px;
-    height: 94px;
-    color: var(--border-strong);
-  }
-
-  .mw-vis__targets {
-    display: grid;
-    flex: 1;
-    gap: 5px;
-  }
-
-  .mw-vis__targets span {
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  .mw-vis__targets .is-ir {
-    border-color: var(--accent);
-    color: var(--accent);
+  .mw-core-card:hover .mw-core-card__visual::before,
+  .mw-core-card:focus-within .mw-core-card__visual::before {
+    width: 72px;
+    opacity: 1;
   }
 
   @media (max-width: 900px) {
@@ -505,16 +196,8 @@ const meta = {
     }
 
     .mw-core-card__visual {
+      min-height: 150px;
       padding: 14px;
-      overflow-x: auto;
-    }
-
-    .mw-vis--math {
-      gap: 12px;
-    }
-
-    .mw-vis__constants {
-      min-width: 84px;
     }
   }
 </style>
