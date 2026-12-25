@@ -15,7 +15,7 @@ const resolvedPreview = previewSvg
 const text = ru
   ? {
       region: "Одна формула на трёх контрольных точках",
-      hint: "Наведите или нажмите на контрольную точку",
+      hint: "Наведите или нажмите, чтобы подсветить этап",
       stages: [
         {
           num: "01",
@@ -60,7 +60,7 @@ const text = ru
     }
   : {
       region: "One formula at three checkpoints",
-      hint: "Hover or tap a checkpoint to focus it",
+      hint: "Hover or tap a checkpoint to spotlight it",
       stages: [
         {
           num: "01",
@@ -172,13 +172,20 @@ const text = ru
 
   .mw-trace__hint {
     margin: 0;
-    padding: 10px 16px;
+    padding: 9px 16px;
     border-top: 1px solid var(--border);
     color: var(--faint);
     font-family: var(--font-mono);
     font-size: 10px;
     letter-spacing: 0.04em;
     text-align: right;
+  }
+
+  @media (max-width: 560px) {
+    .mw-trace__hint {
+      padding: 8px 12px;
+      font-size: 9px;
+    }
   }
 
   .mw-trace__stages {
@@ -522,7 +529,13 @@ const text = ru
     };
 
     stages.forEach((stage, index) => {
-      stage.addEventListener("click", () => apply(active === stage ? null : stage));
+      stage.addEventListener("click", (event) => {
+        const target = event.target as Element | null;
+        if (target?.closest("a, button, input, textarea, select")) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed) return;
+        apply(active === stage ? null : stage);
+      });
       stage.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
