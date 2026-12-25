@@ -42,8 +42,8 @@
   --accent: var(--accent-base);
   --accent-hover: #1b4bc4;
   --accent-soft: color-mix(in srgb, var(--accent-base) 12%, transparent);
-  --accent-wash: color-mix(in srgb, var(--accent-base) 9%, var(--panel));
-  --accent-wash-strong: color-mix(in srgb, var(--accent-base) 15%, var(--panel));
+  --accent-wash: color-mix(in srgb, var(--accent-base) 6%, var(--panel));
+  --accent-wash-strong: color-mix(in srgb, var(--accent-base) 11%, var(--panel));
   --radius: 2px;
   --radius-sm: 1px;
   --shadow-sm: 0 1px 2px rgba(17, 16, 13, 0.06);
@@ -95,8 +95,8 @@
   --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
   --accent-ink: #071018;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-  --accent-wash: color-mix(in srgb, var(--accent) 12%, var(--panel));
-  --accent-wash-strong: color-mix(in srgb, var(--accent) 20%, var(--panel));
+  --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
   --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
@@ -144,8 +144,8 @@
     --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
     --accent-ink: #071018;
     --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-    --accent-wash: color-mix(in srgb, var(--accent) 12%, var(--panel));
-    --accent-wash-strong: color-mix(in srgb, var(--accent) 20%, var(--panel));
+    --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
+    --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
     --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
@@ -707,16 +707,16 @@ svg {
 .mw-action:hover,
 .mw-action:focus-visible {
   border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-wash);
+  color: var(--ink);
   transform: none;
   box-shadow: none;
 }
 
 .mw-action:hover .mw-action__icon,
 .mw-action:focus-visible .mw-action__icon {
-  background: var(--accent-ink);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .mw-action:hover .mw-action__icon svg,
@@ -964,8 +964,6 @@ svg {
 .mw-specimen:hover,
 .mw-specimen:focus-visible {
   border-color: var(--accent);
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
   transform: translateY(-2px);
 }
 
@@ -1162,7 +1160,7 @@ svg {
 .mw-specimen:hover .mw-specimen__source,
 .mw-specimen:focus-visible .mw-specimen__source {
   border-top-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 9%, var(--panel-2));
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel-2));
 }
 
 .mw-specimen:hover .mw-specimen__source-label,
@@ -1926,7 +1924,7 @@ main {
 .mw-column:hover,
 .mw-column:focus-visible {
   border-left-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  background: var(--accent-wash);
 }
 
 .mw-column__num {

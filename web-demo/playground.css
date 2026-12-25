@@ -23,8 +23,8 @@
   --accent-hover: #1b4bc4;
   --accent-contrast: #ffffff;
   --accent-soft: color-mix(in srgb, #2563eb 14%, transparent);
-  --accent-wash: color-mix(in srgb, #2563eb 10%, var(--panel));
-  --accent-wash-strong: color-mix(in srgb, #2563eb 18%, var(--panel));
+  --accent-wash: color-mix(in srgb, #2563eb 7%, var(--panel));
+  --accent-wash-strong: color-mix(in srgb, #2563eb 12%, var(--panel));
   --danger: #a41d14;
   --danger-soft: #f7e4e1;
   --warning: #a9500a;
@@ -70,8 +70,8 @@
     --accent-hover: #b3c4ff;
     --accent-contrast: #071018;
     --accent-soft: color-mix(in srgb, #8da9ff 16%, transparent);
-    --accent-wash: color-mix(in srgb, #8da9ff 12%, var(--panel));
-    --accent-wash-strong: color-mix(in srgb, #8da9ff 19%, var(--panel));
+    --accent-wash: color-mix(in srgb, #8da9ff 9%, var(--panel));
+    --accent-wash-strong: color-mix(in srgb, #8da9ff 15%, var(--panel));
     --danger: #ff8b82;
     --danger-soft: #2b1518;
     --warning: #fbbf24;
@@ -110,8 +110,8 @@
   --accent-hover: #b3c4ff;
   --accent-contrast: #071018;
   --accent-soft: color-mix(in srgb, #8da9ff 16%, transparent);
-  --accent-wash: color-mix(in srgb, #8da9ff 12%, var(--panel));
-  --accent-wash-strong: color-mix(in srgb, #8da9ff 19%, var(--panel));
+  --accent-wash: color-mix(in srgb, #8da9ff 9%, var(--panel));
+  --accent-wash-strong: color-mix(in srgb, #8da9ff 15%, var(--panel));
   --danger: #ff8b82;
   --danger-soft: #2b1518;
   --warning: #fbbf24;
