@@ -15,6 +15,8 @@ const labels = locale === "ru"
       script: "Размер индекса",
       savedOnce: "сохранено один раз",
       identical: "одинаково",
+      geometry: "геометрия",
+      structure: "структура",
     }
   : {
       parse: "parse",
@@ -25,6 +27,8 @@ const labels = locale === "ru"
       script: "Script size",
       savedOnce: "saved once",
       identical: "identical",
+      geometry: "geometry",
+      structure: "structure",
     };
 ---
 
@@ -62,10 +66,13 @@ const labels = locale === "ru"
 {
   visual === "math" && (
     <div class="cv cv--math">
-      <div class="cv__formula">
-        <span class="cv__num">a + b</span>
-        <span class="cv__bar"></span>
-        <span class="cv__den">c<sup>2</sup></span>
+      <div class="cv__formula-wrap">
+        <span class="cv__axis-line"></span>
+        <div class="cv__formula">
+          <span class="cv__num">a + b</span>
+          <span class="cv__bar"></span>
+          <span class="cv__den">c<sup>2</sup></span>
+        </div>
       </div>
       <div class="cv__font">
         <span class="cv__font-title">{labels.fromFont}</span>
@@ -124,6 +131,7 @@ const labels = locale === "ru"
       <div class="cv__route">
         <div class="cv__source">
           <strong>Scene</strong>
+          <span>{labels.geometry}</span>
         </div>
         <div class="cv__arrow-box">
           <svg class="cv__arrow" viewBox="0 0 28 12" fill="none">
@@ -141,6 +149,7 @@ const labels = locale === "ru"
       <div class="cv__route">
         <div class="cv__source cv__source--alt">
           <strong>Math IR</strong>
+          <span>{labels.structure}</span>
         </div>
         <div class="cv__arrow-box">
           <svg class="cv__arrow" viewBox="0 0 28 12" fill="none">
@@ -268,13 +277,30 @@ const labels = locale === "ru"
     gap: 18px;
   }
 
+  .cv__formula-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 18px;
+  }
+
+  .cv__axis-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: color-mix(in srgb, var(--plate-accent) 56%, transparent);
+  }
+
   .cv__formula {
     position: relative;
     z-index: 1;
     display: grid;
     grid-template-rows: 1fr 3px 1fr;
     place-items: center;
-    justify-self: center;
     min-width: 94px;
     padding: 8px 12px;
     background: var(--plate-bg);
@@ -282,17 +308,6 @@ const labels = locale === "ru"
     font-family: Georgia, "Times New Roman", serif;
     font-size: 38px;
     line-height: 1;
-  }
-
-  .cv__formula::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    left: -18px;
-    right: -18px;
-    top: 50%;
-    height: 1px;
-    background: color-mix(in srgb, var(--plate-accent) 56%, transparent);
   }
 
   .cv__num,
@@ -477,8 +492,10 @@ const labels = locale === "ru"
 
   .cv__source {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 2px;
     min-height: 56px;
     padding: 8px;
     border: 1px solid var(--plate-border-strong);
@@ -491,6 +508,12 @@ const labels = locale === "ru"
     font-size: 16px;
     font-weight: 700;
     letter-spacing: -0.015em;
+  }
+
+  .cv__source span {
+    color: var(--plate-muted);
+    font-size: 10px;
+    line-height: 1.15;
   }
 
   .cv__source--alt {
@@ -603,15 +626,14 @@ const labels = locale === "ru"
       gap: 8px;
     }
 
+    .cv__formula-wrap {
+      padding: 0 8px;
+    }
+
     .cv__formula {
       min-width: 0;
       padding: 6px 8px;
       font-size: 32px;
-    }
-
-    .cv__formula::before {
-      left: -8px;
-      right: -8px;
     }
 
     .cv__font {
@@ -691,6 +713,10 @@ const labels = locale === "ru"
 
     .cv__source strong {
       font-size: 13px;
+    }
+
+    .cv__source span {
+      font-size: 9px;
     }
 
     .cv__targets {
