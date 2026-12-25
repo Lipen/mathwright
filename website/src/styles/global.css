@@ -2200,7 +2200,7 @@ main {
 
 .mw-foot {
   padding: 28px 0;
-  border-top: 1px solid var(--plate-bg);
+  border-top: 1px solid color-mix(in srgb, var(--plate-ink) 16%, var(--plate-bg));
   background: var(--plate-bg);
   color: var(--plate-ink);
 }
