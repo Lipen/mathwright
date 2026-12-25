@@ -15,6 +15,7 @@ const resolvedPreview = previewSvg
 const text = ru
   ? {
       region: "Одна формула на трёх контрольных точках",
+      hint: "Наведите или нажмите на контрольную точку",
       stages: [
         {
           num: "01",
@@ -59,6 +60,7 @@ const text = ru
     }
   : {
       region: "One formula at three checkpoints",
+      hint: "Hover or tap a checkpoint to focus it",
       stages: [
         {
           num: "01",
@@ -105,7 +107,7 @@ const text = ru
 
 <div class="mw-trace" data-pipeline role="group" aria-label={text.region}>
   <ol class="mw-trace__stages">
-    <li class="mw-trace__stage" data-trace-stage="parse">
+    <li class="mw-trace__stage" data-trace-stage="parse" tabindex="0">
       <div class="mw-trace__head">
         <span class="mw-trace__num">{text.stages[0].num}</span>
         <span class="mw-trace__label">{text.stages[0].label}</span>
@@ -120,7 +122,7 @@ const text = ru
       </div>
     </li>
 
-    <li class="mw-trace__stage" data-trace-stage="layout">
+    <li class="mw-trace__stage" data-trace-stage="layout" tabindex="0">
       <div class="mw-trace__head">
         <span class="mw-trace__num">{text.stages[1].num}</span>
         <span class="mw-trace__label">{text.stages[1].label}</span>
@@ -141,7 +143,7 @@ const text = ru
       </div>
     </li>
 
-    <li class="mw-trace__stage" data-trace-stage="render">
+    <li class="mw-trace__stage" data-trace-stage="render" tabindex="0">
       <div class="mw-trace__head">
         <span class="mw-trace__num">{text.stages[2].num}</span>
         <span class="mw-trace__label">{text.stages[2].label}</span>
@@ -158,6 +160,7 @@ const text = ru
       </dl>
     </li>
   </ol>
+  <p class="mw-trace__hint">{text.hint}</p>
 </div>
 
 <style>
@@ -165,6 +168,17 @@ const text = ru
     border-top: 2px solid var(--ink);
     border-bottom: 1px solid var(--ink);
     background: var(--panel);
+  }
+
+  .mw-trace__hint {
+    margin: 0;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    text-align: right;
   }
 
   .mw-trace__stages {
@@ -176,32 +190,81 @@ const text = ru
   }
 
   .mw-trace__stage {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
     padding: 24px 24px 22px;
     border-left: 1px solid var(--border);
+    cursor: pointer;
+    transition: background-color 200ms ease, box-shadow 200ms ease;
   }
 
   .mw-trace__stage:first-child {
     border-left: 0;
   }
 
+  .mw-trace__stage:hover,
+  .mw-trace__stage.is-active {
+    background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+  }
+
+  .mw-trace__stage.is-active {
+    z-index: 1;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
+  .mw-trace__stage:focus-visible {
+    z-index: 1;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
   .mw-trace__head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
     padding-bottom: 10px;
     border-bottom: 1px solid var(--border);
   }
 
+  .mw-trace__head::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border: 1px solid var(--border-strong);
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .mw-trace__stage:hover .mw-trace__head::after,
+  .mw-trace__stage.is-active .mw-trace__head::after {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
   .mw-trace__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 27px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--border-strong);
     color: var(--accent);
     font-family: var(--font-mono);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.08em;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+
+  .mw-trace__stage:hover .mw-trace__num,
+  .mw-trace__stage.is-active .mw-trace__num {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 
   .mw-trace__label {
@@ -235,6 +298,12 @@ const text = ru
     flex: 1;
     min-width: 0;
     margin-top: 4px;
+    transition: transform 200ms ease, border-color 200ms ease;
+  }
+
+  .mw-trace__stage:hover .mw-trace__artifact,
+  .mw-trace__stage.is-active .mw-trace__artifact {
+    transform: translateY(-2px);
   }
 
   .mw-trace__caption {
@@ -255,6 +324,11 @@ const text = ru
     border: 1px solid var(--code-bg);
     background: var(--code-bg);
     color: var(--code-ink);
+  }
+
+  .mw-trace__stage:hover .mw-trace__artifact--code,
+  .mw-trace__stage.is-active .mw-trace__artifact--code {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--code-bg));
   }
 
   .mw-trace__artifact--code .mw-trace__caption {
@@ -289,6 +363,11 @@ const text = ru
     background:
       radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border-strong) 55%, transparent) 1px, transparent 0) 0 0 / 16px 16px,
       var(--bg-2);
+  }
+
+  .mw-trace__stage:hover .mw-trace__artifact--proof,
+  .mw-trace__stage.is-active .mw-trace__artifact--proof {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   }
 
   .mw-trace__formula {
@@ -353,6 +432,12 @@ const text = ru
     flex-direction: column;
     margin: 0;
     border-top: 1px solid var(--border);
+    transition: border-color 180ms ease;
+  }
+
+  .mw-trace__stage:hover .mw-trace__routes,
+  .mw-trace__stage.is-active .mw-trace__routes {
+    border-top-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   }
 
   .mw-trace__route {
@@ -361,8 +446,14 @@ const text = ru
     align-items: baseline;
     justify-content: space-between;
     gap: 6px 12px;
-    padding: 11px 0;
+    margin: 0 -8px;
+    padding: 11px 8px;
     border-bottom: 1px solid var(--border);
+    transition: background-color 160ms ease;
+  }
+
+  .mw-trace__route:hover {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
 
   .mw-trace__route dt {
@@ -393,4 +484,68 @@ const text = ru
       border-top: 0;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mw-trace__stage,
+    .mw-trace__artifact,
+    .mw-trace__artifact--proof,
+    .mw-trace__artifact--code,
+    .mw-trace__head::after,
+    .mw-trace__num,
+    .mw-trace__route,
+    .mw-trace__routes {
+      transition: none;
+    }
+
+    .mw-trace__stage:hover .mw-trace__artifact,
+    .mw-trace__stage.is-active .mw-trace__artifact {
+      transform: none;
+    }
+  }
 </style>
+
+<script>
+  const initTrace = (root: HTMLElement) => {
+    if (root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
+    const stages = Array.from(root.querySelectorAll<HTMLElement>("[data-trace-stage]"));
+    let active: HTMLElement | null = null;
+
+    const apply = (next: HTMLElement | null) => {
+      active = next;
+      for (const stage of stages) {
+        const on = stage === next;
+        stage.classList.toggle("is-active", on);
+        if (on) stage.setAttribute("aria-current", "step");
+        else stage.removeAttribute("aria-current");
+      }
+    };
+
+    stages.forEach((stage, index) => {
+      stage.addEventListener("click", () => apply(active === stage ? null : stage));
+      stage.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          apply(active === stage ? null : stage);
+          return;
+        }
+        if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          const direction = event.key === "ArrowRight" ? 1 : -1;
+          const next = stages[(index + direction + stages.length) % stages.length];
+          next?.focus();
+          return;
+        }
+        if (event.key === "Escape") {
+          apply(null);
+        }
+      });
+    });
+
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") apply(null);
+    });
+  };
+
+  document.querySelectorAll<HTMLElement>("[data-pipeline]").forEach(initTrace);
+</script>
