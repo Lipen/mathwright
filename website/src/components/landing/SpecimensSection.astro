@@ -1,0 +1,39 @@
+---
+import ActionLink from "./ActionLink.astro";
+import SectionHead from "./SectionHead.astro";
+import SpecimenCard from "./SpecimenCard.astro";
+
+interface SpecimenItem {
+  title: string;
+  body: string;
+  source: string;
+}
+
+interface Props {
+  title: string;
+  lead: string;
+  items: SpecimenItem[];
+  svgs: string[];
+  hrefs: string[];
+  moreLabel: string;
+  moreHref: string;
+}
+
+const { title, lead, items, svgs, hrefs, moreLabel, moreHref } = Astro.props;
+---
+
+<section class="mw-section" id="specimens">
+  <div class="mw-wrap">
+    <SectionHead title={title} lead={lead} />
+    <div class="mw-specimens">
+      {
+        items.map((item, index) => (
+          <SpecimenCard item={item} svg={svgs[index]} href={hrefs[index]} />
+        ))
+      }
+    </div>
+    <div class="mw-specimens__foot">
+      <ActionLink href={moreHref} label={moreLabel} />
+    </div>
+  </div>
+</section>

@@ -1,0 +1,29 @@
+---
+import CoreRow from "./CoreRow.astro";
+import SectionHead from "./SectionHead.astro";
+
+interface CoreItem {
+  num: string;
+  title: string;
+  body: string;
+  link: string;
+  linkLabel: string;
+}
+
+interface Props {
+  title: string;
+  lead: string;
+  items: CoreItem[];
+}
+
+const { title, lead, items } = Astro.props;
+---
+
+<section class="mw-section mw-section--first" id="core">
+  <div class="mw-wrap">
+    <SectionHead title={title} lead={lead} />
+    <div class="mw-columns">
+      {items.map((item) => <CoreRow item={item} />)}
+    </div>
+  </div>
+</section>

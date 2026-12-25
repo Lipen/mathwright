@@ -2,15 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import BrandMark from "./BrandMark.astro";
-import CodeTabs from "./CodeTabs.astro";
-import PipelineDiagram from "./PipelineDiagram.astro";
 import SiteHeader from "./SiteHeader.astro";
-import ActionLink from "./landing/ActionLink.astro";
-import CoreRow from "./landing/CoreRow.astro";
-import PlatformCard from "./landing/PlatformCard.astro";
-import PlatformLegend from "./landing/PlatformLegend.astro";
-import SectionHead from "./landing/SectionHead.astro";
-import SpecimenCard from "./landing/SpecimenCard.astro";
+import CoreSection from "./landing/CoreSection.astro";
+import PipelineSection from "./landing/PipelineSection.astro";
+import PlatformsSection from "./landing/PlatformsSection.astro";
+import QuickstartSection from "./landing/QuickstartSection.astro";
+import SpecimensSection from "./landing/SpecimensSection.astro";
 
 interface Props {
   locale: "en" | "ru";
@@ -494,6 +491,13 @@ const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
 const playgroundHref = `${base}playground/`;
 const specimenHref = (source: string) =>
   `${playgroundHref}?format=tex&source=${encodeURIComponent(source)}`;
+const specimenHrefs = copy.specimens.map((item) => specimenHref(item.source));
+const quickLinks = [
+  { href: `${docsHref}tutorials/first-formula/`, label: copy.quickDocs },
+  { href: `${docsHref}reference/input-formats/`, label: copy.quickReference },
+  { href: `${docsHref}explanation/platform-adapters/`, label: copy.quickPlatforms },
+  { href: `${docsHref}how-to/use-mathwright-from-agents/`, label: copy.quickAgents },
+];
 ---
 
 <SiteHeader locale={locale} base={base} />
@@ -547,65 +551,38 @@ const specimenHref = (source: string) =>
     </div>
   </section>
 
-  <section class="mw-section mw-section--first" id="core">
-    <div class="mw-wrap">
-      <SectionHead title={copy.coreTitle} lead={copy.coreLead} />
-      <div class="mw-columns">
-        {copy.core.map((item) => <CoreRow item={item} />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="mw-section" id="platforms">
-    <div class="mw-wrap">
-      <SectionHead title={copy.platformTitle} lead={copy.platformLead} />
-      <PlatformLegend label={copy.platformLegendLabel} groups={copy.platformGroups} />
-      <div class="mw-platform-grid">
-        {platformCards.map((entry) => <PlatformCard entry={entry} />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="mw-section" id="specimens">
-    <div class="mw-wrap">
-      <SectionHead title={copy.specimensTitle} lead={copy.specimensLead} />
-      <div class="mw-specimens">
-        {copy.specimens.map((item, index) => (
-          <SpecimenCard
-            item={item}
-            svg={specimenSvgs[index]}
-            href={specimenHref(item.source)}
-          />
-        ))}
-      </div>
-      <div class="mw-specimens__foot">
-        <ActionLink href={`${docsHref}examples/`} label={copy.specimensMore} />
-      </div>
-    </div>
-  </section>
-
-  <section class="mw-section" id="pipeline">
-    <div class="mw-wrap">
-      <SectionHead title={copy.pipelineTitle} lead={copy.pipelineLead} />
-      <PipelineDiagram locale={locale} previewSvg={specimenSvgs[0]} />
-    </div>
-  </section>
-
-  <section class="mw-section" id="start">
-    <div class="mw-wrap mw-quick">
-      <div class="mw-quick__copy">
-        <h2>{copy.quickTitle}</h2>
-        <p>{copy.quickBody}</p>
-        <div class="mw-quick__links">
-          <ActionLink href={`${docsHref}tutorials/first-formula/`} label={copy.quickDocs} />
-          <ActionLink href={`${docsHref}reference/input-formats/`} label={copy.quickReference} />
-          <ActionLink href={`${docsHref}explanation/platform-adapters/`} label={copy.quickPlatforms} />
-          <ActionLink href={`${docsHref}how-to/use-mathwright-from-agents/`} label={copy.quickAgents} />
-        </div>
-      </div>
-      <CodeTabs id="quick-tabs" label={copy.codeLabel} copyLabel={copy.copyCode} copiedLabel={copy.codeCopied} items={copy.codeItems} />
-    </div>
-  </section>
+  <CoreSection title={copy.coreTitle} lead={copy.coreLead} items={copy.core} />
+  <PlatformsSection
+    title={copy.platformTitle}
+    lead={copy.platformLead}
+    legendLabel={copy.platformLegendLabel}
+    groups={copy.platformGroups}
+    cards={platformCards}
+  />
+  <SpecimensSection
+    title={copy.specimensTitle}
+    lead={copy.specimensLead}
+    items={copy.specimens}
+    svgs={specimenSvgs}
+    hrefs={specimenHrefs}
+    moreLabel={copy.specimensMore}
+    moreHref={`${docsHref}examples/`}
+  />
+  <PipelineSection
+    title={copy.pipelineTitle}
+    lead={copy.pipelineLead}
+    locale={locale}
+    previewSvg={specimenSvgs[0]}
+  />
+  <QuickstartSection
+    title={copy.quickTitle}
+    body={copy.quickBody}
+    links={quickLinks}
+    codeLabel={copy.codeLabel}
+    copyLabel={copy.copyCode}
+    copiedLabel={copy.codeCopied}
+    codeItems={copy.codeItems}
+  />
 </main>
 
 <footer class="mw-foot">

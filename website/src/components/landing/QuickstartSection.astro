@@ -1,0 +1,48 @@
+---
+import CodeTabs from "../CodeTabs.astro";
+import ActionLink from "./ActionLink.astro";
+
+interface QuickLink {
+  href: string;
+  label: string;
+}
+
+interface CodeItem {
+  id: string;
+  label: string;
+  lang: string;
+  code: string;
+  note: string;
+}
+
+interface Props {
+  title: string;
+  body: string;
+  links: QuickLink[];
+  codeLabel: string;
+  copyLabel: string;
+  copiedLabel: string;
+  codeItems: CodeItem[];
+}
+
+const { title, body, links, codeLabel, copyLabel, copiedLabel, codeItems } = Astro.props;
+---
+
+<section class="mw-section" id="start">
+  <div class="mw-wrap mw-quick">
+    <div class="mw-quick__copy">
+      <h2>{title}</h2>
+      <p>{body}</p>
+      <div class="mw-quick__links">
+        {links.map((link) => <ActionLink href={link.href} label={link.label} />)}
+      </div>
+    </div>
+    <CodeTabs
+      id="quick-tabs"
+      label={codeLabel}
+      copyLabel={copyLabel}
+      copiedLabel={copiedLabel}
+      items={codeItems}
+    />
+  </div>
+</section>

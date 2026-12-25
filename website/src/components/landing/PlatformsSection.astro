@@ -1,0 +1,43 @@
+---
+import PlatformCard from "./PlatformCard.astro";
+import PlatformLegend from "./PlatformLegend.astro";
+import SectionHead from "./SectionHead.astro";
+
+interface PlatformGroup {
+  id: string;
+  title: string;
+  items: unknown[];
+}
+
+interface PlatformEntry {
+  groupId: string;
+  groupTitle: string;
+  item: {
+    name: string;
+    artifact: string;
+    body: string;
+    link: string;
+  };
+  icon: string;
+}
+
+interface Props {
+  title: string;
+  lead: string;
+  legendLabel: string;
+  groups: PlatformGroup[];
+  cards: PlatformEntry[];
+}
+
+const { title, lead, legendLabel, groups, cards } = Astro.props;
+---
+
+<section class="mw-section" id="platforms">
+  <div class="mw-wrap">
+    <SectionHead title={title} lead={lead} />
+    <PlatformLegend label={legendLabel} groups={groups} />
+    <div class="mw-platform-grid">
+      {cards.map((entry) => <PlatformCard entry={entry} />)}
+    </div>
+  </div>
+</section>
