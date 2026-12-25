@@ -10,12 +10,12 @@ const { visual } = Astro.props;
   visual === "inputs" && (
     <div class="cv cv--intake">
       <div class="cv__sources">
-        <span class="cv__chip">TeX</span>
-        <span class="cv__chip">Typst</span>
-        <span class="cv__chip">MathML</span>
-        <span class="cv__chip">UnicodeMath</span>
-        <span class="cv__chip">OMML</span>
-        <span class="cv__chip">AST JSON</span>
+        <span class="cv__format">TeX</span>
+        <span class="cv__format">Typst</span>
+        <span class="cv__format">MathML</span>
+        <span class="cv__format">UnicodeMath</span>
+        <span class="cv__format">OMML</span>
+        <span class="cv__format">AST JSON</span>
       </div>
       <div class="cv__flow" aria-hidden="true">
         <span class="cv__flow-label">parse</span>
@@ -38,6 +38,7 @@ const { visual } = Astro.props;
           <span class="cv__bar"></span>
           <span class="cv__den">c</span>
         </div>
+        <span class="cv__no-fallback">no system fallback</span>
       </div>
       <dl class="cv__constants">
         <div><dt>axis</dt><dd>0.25 em</dd></div>
@@ -77,10 +78,10 @@ const { visual } = Astro.props;
         </div>
         <div class="cv__connector" aria-hidden="true"></div>
         <div class="cv__targets">
-          <span class="cv__chip">SVG</span>
-          <span class="cv__chip">PDF</span>
-          <span class="cv__chip">PNG / RGBA</span>
-          <span class="cv__chip">Canvas</span>
+          <div class="cv__out"><strong>SVG</strong><span>markup</span></div>
+          <div class="cv__out"><strong>PDF</strong><span>vector</span></div>
+          <div class="cv__out"><strong>PNG / RGBA</strong><span>raster</span></div>
+          <div class="cv__out"><strong>Canvas</strong><span>commands</span></div>
         </div>
       </div>
       <div class="cv__route cv__route--semantic">
@@ -90,7 +91,7 @@ const { visual } = Astro.props;
         </div>
         <div class="cv__connector" aria-hidden="true"></div>
         <div class="cv__targets">
-          <span class="cv__chip is-accent">MathML Core</span>
+          <div class="cv__out"><strong>MathML Core</strong><span>accessible</span></div>
         </div>
       </div>
     </div>
@@ -103,77 +104,65 @@ const { visual } = Astro.props;
     display: flex;
     align-items: center;
     width: 100%;
+    color: var(--plate-ink);
     font-family: var(--font-mono);
   }
 
-  .cv__chip {
-    display: inline-flex;
+  .cv--intake {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px minmax(132px, 0.62fr);
     align-items: center;
-    justify-content: center;
-    min-height: 24px;
-    padding: 4px 7px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--muted);
-    font-size: 8.5px;
-    font-weight: 550;
-    letter-spacing: 0.02em;
+  }
+
+  .cv__sources {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .cv__format {
+    display: grid;
+    place-items: center;
+    min-height: 32px;
+    padding: 4px 6px;
+    border: 1px solid var(--plate-border-strong);
+    background: var(--plate-bg-2);
+    color: var(--plate-ink);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
     line-height: 1;
     text-transform: uppercase;
     white-space: nowrap;
   }
 
-  .cv__chip.is-accent {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, var(--bg));
-    color: var(--accent);
-  }
-
-  .cv--intake {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 36px minmax(96px, auto);
-    align-items: center;
-    gap: 0;
-  }
-
-  .cv__sources {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-  }
-
-  .cv__sources .cv__chip {
-    min-height: 26px;
-    padding: 4px 5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .cv__flow {
     position: relative;
     align-self: stretch;
-    min-height: 94px;
+    min-height: 76px;
   }
 
   .cv__flow::before {
     content: "";
     position: absolute;
-    left: 2px;
-    right: 9px;
+    left: 0;
+    right: 11px;
     top: 50%;
-    height: 1px;
-    background: var(--border-strong);
+    height: 2px;
+    background: var(--plate-accent);
+    opacity: 0.75;
   }
 
   .cv__flow::after {
     content: "";
     position: absolute;
-    right: 3px;
-    top: calc(50% - 3px);
-    width: 6px;
-    height: 6px;
-    border-top: 1px solid var(--accent);
-    border-right: 1px solid var(--accent);
+    right: 2px;
+    top: calc(50% - 5px);
+    width: 9px;
+    height: 9px;
+    border-top: 2px solid var(--plate-accent);
+    border-right: 2px solid var(--plate-accent);
     transform: rotate(45deg);
   }
 
@@ -181,9 +170,9 @@ const { visual } = Astro.props;
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(50% - 19px);
-    color: var(--faint);
-    font-size: 7.5px;
+    top: calc(50% - 22px);
+    color: var(--plate-muted);
+    font-size: 8.5px;
     letter-spacing: 0.08em;
     text-align: center;
     text-transform: uppercase;
@@ -193,35 +182,34 @@ const { visual } = Astro.props;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: 74px;
-    padding: 10px 12px;
-    border: 1px solid var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
-    line-height: 1.2;
+    min-height: 112px;
+    padding: 14px 16px;
+    border: 1px solid var(--plate-accent);
+    background: color-mix(in srgb, var(--plate-accent) 10%, var(--plate-bg-2));
+    line-height: 1.15;
   }
 
   .cv__product-label {
-    color: var(--faint);
-    font-size: 7.5px;
-    letter-spacing: 0.07em;
+    color: var(--plate-muted);
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
   .cv__product strong {
-    margin-top: 4px;
-    color: var(--ink);
+    margin: 6px 0 5px;
+    color: var(--plate-ink);
     font-family: var(--font-body);
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -0.025em;
   }
 
   .cv__hint {
-    margin-top: 4px;
-    color: var(--accent);
-    font-size: 8px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    color: var(--plate-accent);
+    font-size: 9px;
+    font-weight: 650;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
   }
 
@@ -229,7 +217,7 @@ const { visual } = Astro.props;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 14px;
+    gap: 18px;
   }
 
   .cv__proof {
@@ -238,7 +226,7 @@ const { visual } = Astro.props;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 108px;
+    min-height: 144px;
     padding: 6px 0;
   }
 
@@ -247,17 +235,18 @@ const { visual } = Astro.props;
     position: absolute;
     left: 0;
     right: 0;
-    top: 50%;
-    border-top: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+    top: 48%;
+    height: 1px;
+    background: color-mix(in srgb, var(--plate-accent) 62%, transparent);
   }
 
   .cv__axis-label {
     position: absolute;
     left: 0;
-    top: calc(50% - 18px);
-    color: var(--accent);
-    font-size: 7.5px;
-    letter-spacing: 0.07em;
+    top: calc(48% - 18px);
+    color: var(--plate-accent);
+    font-size: 8px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
@@ -265,43 +254,56 @@ const { visual } = Astro.props;
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-rows: 1fr 2px 1fr;
+    grid-template-rows: 1fr 3px 1fr;
     place-items: center;
-    min-width: 64px;
-    padding: 0 9px;
-    background: var(--panel);
-    color: var(--ink);
+    min-width: 82px;
+    padding: 0 10px;
+    background: var(--plate-bg);
+    color: var(--plate-ink);
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 26px;
+    font-size: 36px;
     line-height: 1;
   }
 
   .cv__num,
   .cv__den {
-    padding: 1px 0;
+    padding: 2px 0;
   }
 
   .cv__bar {
     width: 100%;
-    height: 2px;
-    background: var(--ink);
+    height: 3px;
+    background: var(--plate-ink);
+  }
+
+  .cv__no-fallback {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    color: var(--plate-accent);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
   }
 
   .cv__constants {
     display: grid;
-    flex: none;
-    min-width: 98px;
+    min-width: 128px;
     margin: 0;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--plate-border-strong);
+    border-bottom: 1px solid var(--plate-border-strong);
   }
 
   .cv__constants div {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    gap: 10px;
-    padding: 5px 0;
-    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--plate-border);
   }
 
   .cv__constants div:last-child {
@@ -309,16 +311,17 @@ const { visual } = Astro.props;
   }
 
   .cv__constants dt {
-    color: var(--faint);
-    font-size: 8.5px;
-    letter-spacing: 0.07em;
+    color: var(--plate-muted);
+    font-size: 9px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
   .cv__constants dd {
     margin: 0;
-    color: var(--ink);
-    font-size: 9.5px;
+    color: var(--plate-ink);
+    font-size: 15px;
+    font-weight: 550;
     font-variant-numeric: tabular-nums;
   }
 
@@ -330,39 +333,42 @@ const { visual } = Astro.props;
 
   .cv__record-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 4px;
+    gap: 10px;
+    padding-bottom: 6px;
   }
 
   .cv__record-head strong {
-    color: var(--ink);
+    color: var(--plate-ink);
     font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-size: 18px;
+    font-weight: 750;
+    letter-spacing: -0.025em;
   }
 
   .cv__record-head span {
-    color: var(--faint);
+    padding: 2px 6px;
+    border: 1px solid var(--plate-border-strong);
+    color: var(--plate-accent);
     font-size: 8px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .cv__rows {
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--plate-border-strong);
+    border-bottom: 1px solid var(--plate-border-strong);
   }
 
   .cv__row {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 10px;
     align-items: baseline;
-    padding: 1px 0;
-    border-bottom: 1px solid var(--border);
+    padding: 2px 0;
+    border-bottom: 1px solid var(--plate-border);
   }
 
   .cv__row:last-child {
@@ -370,16 +376,16 @@ const { visual } = Astro.props;
   }
 
   .cv__row code {
-    color: var(--accent);
+    color: var(--plate-accent);
     font-family: var(--font-mono);
-    font-size: 9px;
-    font-weight: 600;
+    font-size: 9.5px;
+    font-weight: 650;
   }
 
   .cv__row span {
-    color: var(--muted);
-    font-size: 8.5px;
-    line-height: 1.35;
+    color: var(--plate-ink);
+    font-size: 9px;
+    line-height: 1.3;
   }
 
   .cv__record-foot {
@@ -387,172 +393,288 @@ const { visual } = Astro.props;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 4px 10px;
-    padding-top: 5px;
+    padding-top: 6px;
     font-size: 8px;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
   }
 
   .cv__record-foot span:first-child {
-    color: var(--faint);
+    color: var(--plate-muted);
   }
 
   .cv__record-foot span:last-child {
-    color: var(--accent);
-    font-weight: 600;
+    color: var(--plate-accent);
+    font-weight: 650;
   }
 
   .cv--routing {
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
-    gap: 9px;
+    gap: 12px;
   }
 
   .cv__route {
     display: grid;
-    grid-template-columns: 92px 26px minmax(0, 1fr);
+    grid-template-columns: 106px 34px minmax(0, 1fr);
     align-items: center;
   }
 
   .cv__source {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 6px 10px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg);
-    line-height: 1.2;
+    justify-content: center;
+    gap: 3px;
+    min-height: 60px;
+    padding: 10px 12px;
+    border: 1px solid var(--plate-border-strong);
+    background: var(--plate-bg-2);
+    line-height: 1.15;
   }
 
   .cv__source strong {
-    color: var(--ink);
+    color: var(--plate-ink);
     font-family: var(--font-body);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -0.02em;
   }
 
   .cv__source span {
-    color: var(--faint);
-    font-size: 7.5px;
-    letter-spacing: 0.07em;
+    color: var(--plate-muted);
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
   }
 
   .cv__route--semantic .cv__source {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+    border-color: var(--plate-accent);
+    background: color-mix(in srgb, var(--plate-accent) 10%, var(--plate-bg-2));
   }
 
   .cv__route--semantic .cv__source span {
-    color: var(--accent);
+    color: var(--plate-accent);
   }
 
   .cv__connector {
     position: relative;
     align-self: stretch;
-    min-height: 38px;
+    min-height: 60px;
   }
 
   .cv__connector::before {
     content: "";
     position: absolute;
     left: 0;
-    right: 8px;
+    right: 10px;
     top: 50%;
-    height: 1px;
-    background: var(--border-strong);
+    height: 2px;
+    background: var(--plate-accent);
+    opacity: 0.7;
   }
 
   .cv__connector::after {
     content: "";
     position: absolute;
     right: 2px;
-    top: calc(50% - 3px);
-    width: 6px;
-    height: 6px;
-    border-top: 1px solid var(--accent);
-    border-right: 1px solid var(--accent);
+    top: calc(50% - 5px);
+    width: 9px;
+    height: 9px;
+    border-top: 2px solid var(--plate-accent);
+    border-right: 2px solid var(--plate-accent);
     transform: rotate(45deg);
   }
 
   .cv__targets {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-
-  .cv__route:not(.cv__route--semantic) .cv__targets {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  .cv__route:not(.cv__route--semantic) .cv__chip {
-    width: 100%;
+  .cv__out {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 60px;
+    padding: 8px 10px;
+    border: 1px solid var(--plate-border-strong);
+    background: var(--plate-bg-2);
+    line-height: 1.15;
+  }
+
+  .cv__out strong {
+    color: var(--plate-ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  .cv__out span {
+    color: var(--plate-muted);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .cv__route--semantic .cv__targets {
+    grid-template-columns: 1fr;
+  }
+
+  .cv__route--semantic .cv__out {
+    border-color: var(--plate-accent);
+    background: color-mix(in srgb, var(--plate-accent) 10%, var(--plate-bg-2));
+  }
+
+  .cv__route--semantic .cv__out strong {
+    color: var(--plate-accent);
+  }
+
+  .cv__route--semantic .cv__out span {
+    color: var(--plate-muted);
   }
 
   @media (max-width: 560px) {
-    .cv__route:not(.cv__route--semantic) .cv__targets {
-      display: flex;
-      flex-wrap: wrap;
-    }
-
-    .cv__route:not(.cv__route--semantic) .cv__chip {
-      width: auto;
-    }
-
     .cv--intake {
-      grid-template-columns: minmax(0, 1fr) 26px minmax(88px, auto);
+      grid-template-columns: minmax(0, 1fr) 28px minmax(104px, auto);
+    }
+
+    .cv__sources {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .cv__format {
+      min-height: 28px;
+      padding: 3px 4px;
+      font-size: 8.5px;
     }
 
     .cv__flow {
-      min-height: 88px;
+      min-height: 86px;
+    }
+
+    .cv__flow::before {
+      right: 8px;
+    }
+
+    .cv__flow::after {
+      right: 1px;
+      width: 7px;
+      height: 7px;
     }
 
     .cv__flow-label {
       display: none;
     }
 
-    .cv__sources {
-      gap: 4px;
-    }
-
-    .cv__sources .cv__chip {
-      font-size: 8px;
-    }
-
     .cv__product {
-      min-height: 68px;
-      padding: 8px 9px;
+      min-height: 102px;
+      padding: 10px 11px;
     }
 
     .cv__product strong {
-      font-size: 14px;
+      font-size: 17px;
     }
 
     .cv--math {
-      gap: 10px;
+      gap: 12px;
     }
 
-    .cv__constants {
-      min-width: 88px;
+    .cv__proof {
+      min-height: 136px;
     }
 
     .cv__fraction {
-      font-size: 23px;
+      min-width: 68px;
+      font-size: 31px;
+    }
+
+    .cv__constants {
+      min-width: 106px;
+    }
+
+    .cv__constants div {
+      padding: 7px 0;
+    }
+
+    .cv__constants dd {
+      font-size: 13px;
+    }
+
+    .cv__record-head strong {
+      font-size: 18px;
+    }
+
+    .cv__row {
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 8px;
+      padding: 2px 0;
+    }
+
+    .cv__row code {
+      font-size: 9px;
+    }
+
+    .cv__row span {
+      font-size: 8.5px;
+    }
+
+    .cv--routing {
+      gap: 10px;
     }
 
     .cv__route {
-      grid-template-columns: 84px 22px minmax(0, 1fr);
+      grid-template-columns: 84px 20px minmax(0, 1fr);
     }
 
     .cv__source {
-      padding: 5px 8px;
+      min-height: 46px;
+      padding: 8px 9px;
     }
 
     .cv__source strong {
-      font-size: 12px;
+      font-size: 14px;
+    }
+
+    .cv__connector {
+      min-height: 46px;
+    }
+
+    .cv__connector::before {
+      right: 7px;
+    }
+
+    .cv__connector::after {
+      right: 1px;
+      width: 7px;
+      height: 7px;
+      top: calc(50% - 4px);
+    }
+
+    .cv__targets {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cv__out {
+      min-height: 40px;
+      padding: 6px 7px;
+    }
+
+    .cv__out strong {
+      font-size: 9px;
+    }
+
+    .cv__out span {
+      display: none;
+    }
+
+    .cv__route--semantic .cv__targets {
+      grid-template-columns: 1fr;
     }
   }
 </style>
