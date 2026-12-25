@@ -7,175 +7,90 @@ interface Props {
 }
 
 const { visual, locale, proofSvg = "", proofDigest = "" } = Astro.props;
+const ru = locale === "ru";
 
-const labels = locale === "ru"
+const labels = ru
   ? {
-      captions: {
-        inputs: "источники → math IR",
-        math: "таблица MATH",
-        scene: "побайтовая идентичность",
-        outputs: "маршруты вывода",
-      },
-      schema: "math-ir/1",
-      axis: "Высота оси",
-      rule: "Толщина линейки",
-      script: "Масштаб индексов",
-      font: "Latin Modern Math",
-      measured: "измерено в em",
-      hash: "sha256(svg)",
-      outputMeta: "геометрия + семантика",
-      geometry: "геометрия в em",
-      structure: "семантическое дерево",
-      targets: {
-        svg: "вектор",
-        pdf: "документ",
-        png: "растр",
-        canvas: "команды",
-        mathml: "семантика",
-      },
+      formats: ["TeX", "Typst", "MathML", "UnicodeMath", "OMML", "JSON"],
+      facts: [
+        { value: "0.25 em", label: "Ось" },
+        { value: "0.04 em", label: "Линейка" },
+        { value: "70 %", label: "Индексы" },
+      ],
+      digestLabel: "Один sha256",
+      hosts: ["x86_64", "qemu-aarch64", "WASI"],
+      logic: "Scene",
+      semantic: "Math IR",
     }
   : {
-      captions: {
-        inputs: "sources → math IR",
-        math: "MATH table",
-        scene: "byte identity",
-        outputs: "output routes",
-      },
-      schema: "math-ir/1",
-      axis: "Axis height",
-      rule: "Rule thickness",
-      script: "Script scale",
-      font: "Latin Modern Math",
-      measured: "measured in em",
-      hash: "sha256(svg)",
-      outputMeta: "geometry + semantics",
-      geometry: "geometry in em",
-      structure: "semantic tree",
-      targets: {
-        svg: "vector",
-        pdf: "document",
-        png: "raster",
-        canvas: "commands",
-        mathml: "semantics",
-      },
+      formats: ["TeX", "Typst", "MathML", "UnicodeMath", "OMML", "JSON"],
+      facts: [
+        { value: "0.25 em", label: "Axis" },
+        { value: "0.04 em", label: "Rule" },
+        { value: "70 %", label: "Script" },
+      ],
+      digestLabel: "One sha256",
+      hosts: ["x86_64", "qemu-aarch64", "WASI"],
+      logic: "Scene",
+      semantic: "Math IR",
     };
-
-const ledger = [
-  { format: "TeX", sample: "\\frac{a+b}{c}" },
-  { format: "Typst", sample: "(a+b)/c" },
-  { format: "MathML", sample: "<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac>" },
-  { format: "UnicodeMath", sample: "(a+b)/c" },
-  { format: "OMML", sample: "<m:f><m:num><m:r><m:t>a+b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f>" },
-  { format: "AST JSON", sample: '{"input_schema":"ast-json/1","expression":{"kind":{"type":"fraction"}}}' },
-];
 
 const shortDigest = proofDigest ? `${proofDigest.slice(0, 8)}…${proofDigest.slice(-8)}` : "";
 const shortHash = proofDigest.slice(0, 8);
-const bars = proofDigest
-  .slice(0, 12)
-  .split("")
-  .map((char) => 3 + (Number.parseInt(char, 16) % 9));
-
 const targets = [
-  { id: "svg", label: "SVG", sub: labels.targets.svg, icon: "svg" },
-  { id: "pdf", label: "PDF", sub: labels.targets.pdf, icon: "pdf" },
-  { id: "png", label: "PNG / RGBA", sub: labels.targets.png, icon: "png" },
-  { id: "canvas", label: "Canvas", sub: labels.targets.canvas, icon: "canvas" },
+  { id: "svg", label: "SVG" },
+  { id: "pdf", label: "PDF" },
+  { id: "png", label: "PNG / RGBA" },
+  { id: "canvas", label: "Canvas" },
 ];
 ---
 
 <div class={`cv cv--${visual}`}>
-  <div class="cv__top">
-    <span class="cv__caption">{labels.captions[visual]}</span>
-    {visual === "inputs" && <span class="cv__meta">{labels.schema}</span>}
-    {visual === "math" && <span class="cv__meta">{labels.font}</span>}
-    {visual === "scene" && <span class="cv__meta">{labels.hash}</span>}
-    {visual === "outputs" && <span class="cv__meta">{labels.outputMeta}</span>}
-  </div>
-
   {
     visual === "inputs" && (
-      <div class="cv__body cv__body--inputs">
-        <div class="cv__ledger">
-          {ledger.map((row) => (
-            <div class="cv__ledger-row">
-              <span class="cv__ledger-format">{row.format}</span>
-              <code title={row.sample}>{row.sample}</code>
-            </div>
-          ))}
+      <div class="cv__flow">
+        <div class="cv__formats">
+          {labels.formats.map((format) => <span>{format}</span>)}
         </div>
-        <div class="cv__converge" aria-hidden="true" />
-        <div class="cv__ir">
-          <div class="cv__ir-head">
-            <strong>Math IR</strong>
-            <span>{labels.schema}</span>
-          </div>
-          <div class="cv__tree">
-            <div class="cv__tree-row"><span class="cv__node">row</span></div>
-            <div class="cv__tree-row cv__tree-row--depth1"><span class="cv__node">fraction</span></div>
-            <div class="cv__tree-row cv__tree-row--depth2">
-              <span class="cv__key">num</span>
-              <span class="cv__node">row</span>
-              <span class="cv__tokens">a · + · b</span>
-            </div>
-            <div class="cv__tree-row cv__tree-row--depth2">
-              <span class="cv__key">den</span>
-              <span class="cv__node">row</span>
-              <span class="cv__tokens">c</span>
-            </div>
-          </div>
-        </div>
+        <svg class="cv__arrow" viewBox="0 0 32 16" fill="none" aria-hidden="true">
+          <path d="M2 8h26M22 3l6 5-6 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="cv__result mw-formula-render" set:html={proofSvg} />
       </div>
     )
   }
 
   {
     visual === "math" && (
-      <div class="cv__body cv__body--math">
-        <div class="cv__proof">
-          <div class="cv__proof-frame">
-            <div class="cv__proof-svg mw-formula-render" set:html={proofSvg} />
-            <span class="cv__axis" aria-hidden="true" />
-          </div>
+      <div class="cv__math">
+        <div class="cv__proof-frame">
+          <div class="cv__proof-svg mw-formula-render" set:html={proofSvg} />
+          <span class="cv__axis" aria-hidden="true" />
         </div>
-        <dl class="cv__ledger cv__ledger--math">
-          <div class="cv__ledger-row">
-            <dt>{labels.axis}</dt>
-            <dd>0.25 em</dd>
-          </div>
-          <div class="cv__ledger-row">
-            <dt>{labels.rule}</dt>
-            <dd>0.04 em</dd>
-          </div>
-          <div class="cv__ledger-row">
-            <dt>{labels.script}</dt>
-            <dd>70 %</dd>
-          </div>
-        </dl>
+        <div class="cv__facts">
+          {labels.facts.map((fact) => (
+            <div class="cv__fact">
+              <strong>{fact.value}</strong>
+              <span>{fact.label}</span>
+            </div>
+          ))}
+        </div>
       </div>
     )
   }
 
   {
     visual === "scene" && (
-      <div class="cv__body cv__body--scene">
-        <div class="cv__slip">
-          <div class="cv__slip-title">
-            <strong>Scene</strong>
-            <span>{labels.measured}</span>
-          </div>
-          <code class="cv__slip-hash" title={proofDigest}>{shortDigest}</code>
+      <div class="cv__receipt">
+        <div class="cv__digest">
+          <span>{labels.digestLabel}</span>
+          <strong>{shortDigest}</strong>
         </div>
-        <div class="cv__receipts">
-          {["x86_64", "qemu-aarch64", "WASI"].map((host) => (
-            <div class="cv__receipt">
-              <span class="cv__hostname">{host}</span>
-              <span class="cv__fingerprint" aria-hidden="true">
-                {bars.map((height) => (
-                  <i style={`height:${height}px`} />
-                ))}
-              </span>
-              <code class="cv__receipt-hash">{shortHash}</code>
+        <div class="cv__hosts">
+          {labels.hosts.map((host) => (
+            <div class="cv__host">
+              <span>{host}</span>
+              <code>{shortHash}</code>
             </div>
           ))}
         </div>
@@ -185,65 +100,19 @@ const targets = [
 
   {
     visual === "outputs" && (
-      <div class="cv__body cv__body--outputs">
+      <div class="cv__routes">
         <div class="cv__lane">
-          <div class="cv__origin">
-            <strong>Scene</strong>
-            <span>{labels.geometry}</span>
-          </div>
-          <div class="cv__connector" aria-hidden="true" />
-          <div class="cv__targets cv__targets--four">
-            {targets.map((target) => (
-              <span class="cv__target">
-                <span class="cv__target-icon" aria-hidden="true">
-                  {target.icon === "svg" && (
-                    <svg viewBox="0 0 16 16" fill="none">
-                      <path d="M3 13 8 3l5 10" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-                      <circle cx="8" cy="9" r="1.4" fill="currentColor" />
-                    </svg>
-                  )}
-                  {target.icon === "pdf" && (
-                    <svg viewBox="0 0 16 16" fill="none">
-                      <path d="M4 2h5l3 3v9H4z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-                      <path d="M9 2v3h3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-                    </svg>
-                  )}
-                  {target.icon === "png" && (
-                    <svg viewBox="0 0 16 16" fill="none">
-                      <rect x="2.5" y="2.5" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
-                      <rect x="8.5" y="2.5" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
-                      <rect x="2.5" y="8.5" width="5" height="5" stroke="currentColor" stroke-width="1.4" />
-                      <rect x="8.5" y="8.5" width="5" height="5" fill="currentColor" />
-                    </svg>
-                  )}
-                  {target.icon === "canvas" && (
-                    <svg viewBox="0 0 16 16" fill="none">
-                      <path d="M3 4h10M3 8h7M3 12h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
-                    </svg>
-                  )}
-                </span>
-                <b>{target.label}</b>
-                <em>{target.sub}</em>
-              </span>
-            ))}
+          <span class="cv__origin">{labels.logic}</span>
+          <span class="cv__line" aria-hidden="true" />
+          <div class="cv__targets">
+            {targets.map((target) => <span class="cv__target">{target.label}</span>)}
           </div>
         </div>
         <div class="cv__lane cv__lane--alt">
-          <div class="cv__origin cv__origin--alt">
-            <strong>Math IR</strong>
-            <span>{labels.structure}</span>
-          </div>
-          <div class="cv__connector cv__connector--alt" aria-hidden="true" />
+          <span class="cv__origin cv__origin--alt">{labels.semantic}</span>
+          <span class="cv__line" aria-hidden="true" />
           <div class="cv__targets cv__targets--one">
-            <span class="cv__target cv__target--alt">
-              <span class="cv__target-icon" aria-hidden="true">
-                <svg viewBox="0 0 16 16" fill="none">
-                  <path d="M6 3H3v10h3M10 3h3v10h-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" />
-                </svg>
-              </span>
-              <b>MathML Core</b>
-              <em>{labels.targets.mathml}</em>
-            </span>
+            <span class="cv__target cv__target--alt">MathML Core</span>
           </div>
         </div>
       </div>
@@ -254,239 +123,71 @@ const targets = [
 <style>
   .cv {
     display: flex;
-    flex-direction: column;
     width: 100%;
     color: var(--plate-ink);
   }
 
-  .cv__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--plate-border);
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    line-height: 1.2;
-    text-transform: uppercase;
-  }
-
-  .cv__caption {
+  .cv__arrow {
+    flex: none;
+    width: 28px;
+    height: 14px;
     color: var(--plate-accent);
-    white-space: nowrap;
   }
 
-  .cv__meta {
-    overflow: hidden;
-    color: var(--plate-faint);
-    text-align: right;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  /* Inputs */
 
-  .cv__body {
+  .cv__flow {
     display: grid;
+    grid-template-columns: minmax(0, 0.9fr) 30px minmax(0, 1.1fr);
+    align-items: center;
+    gap: 10px;
     width: 100%;
   }
 
-  /* Ledger rows shared by inputs and math */
-
-  .cv__ledger {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    border-top: 1px solid var(--plate-border-strong);
-    border-bottom: 1px solid var(--plate-border-strong);
-  }
-
-  .cv__ledger-row {
+  .cv__formats {
     display: grid;
-    grid-template-columns: 58px minmax(0, 1fr);
-    align-items: center;
-    gap: 10px;
-    min-height: 24px;
-    border-bottom: 1px solid color-mix(in srgb, var(--plate-border) 70%, transparent);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
   }
 
-  .cv__ledger-row:last-child {
-    border-bottom: 0;
-  }
-
-  .cv__ledger-format,
-  .cv__ledger--math dt {
-    color: var(--plate-muted);
-    font-family: var(--font-mono);
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    line-height: 1.1;
-    text-transform: uppercase;
-  }
-
-  .cv__ledger-row code {
-    min-width: 0;
-    overflow: hidden;
+  .cv__formats span {
+    display: grid;
+    place-items: center;
+    min-height: 30px;
+    padding: 3px 6px;
+    border: 1px solid var(--plate-border-strong);
+    background: var(--plate-bg-2);
     color: var(--plate-ink);
     font-family: var(--font-mono);
-    font-size: 10px;
-    line-height: 1.2;
-    text-overflow: ellipsis;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
     white-space: nowrap;
   }
 
-  /* Inputs: normalization ledger */
-
-  .cv__body--inputs {
-    grid-template-columns: minmax(0, 1.2fr) 22px minmax(0, 0.8fr);
-    align-items: stretch;
-  }
-
-  .cv__converge {
-    position: relative;
-  }
-
-  .cv__converge::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 1px;
-    background: var(--plate-accent);
-    opacity: 0.6;
-  }
-
-  .cv__converge::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: calc(50% - 3px);
-    width: 6px;
-    height: 6px;
-    margin-left: -3px;
-    background: var(--plate-accent);
-  }
-
-  .cv__ir {
+  .cv__result {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap: 10px;
-    min-width: 0;
-    padding: 10px 12px;
+    padding: 6px 10px;
     border: 1px solid var(--plate-accent);
     background: color-mix(in srgb, var(--plate-accent) 6%, var(--plate-bg-2));
-  }
-
-  .cv__ir-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .cv__ir-head strong {
     color: var(--plate-ink);
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1;
   }
 
-  .cv__ir-head span {
-    color: var(--plate-accent);
-    font-family: var(--font-mono);
-    font-size: 8.5px;
-    line-height: 1;
+  .cv__result :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
-  .cv__tree {
+  /* Math */
+
+  .cv__math {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    line-height: 1.25;
-  }
-
-  .cv__tree-row {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 16px;
-    white-space: nowrap;
-  }
-
-  .cv__tree-row--depth1 {
-    padding-left: 14px;
-  }
-
-  .cv__tree-row--depth2 {
-    padding-left: 28px;
-  }
-
-  .cv__tree-row--depth1::before,
-  .cv__tree-row--depth2::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 4px;
-    width: 8px;
-    height: 1px;
-    background: var(--plate-border-strong);
-  }
-
-  .cv__tree-row--depth2::before {
-    left: 18px;
-  }
-
-  .cv__tree-row--depth1::after,
-  .cv__tree-row--depth2::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 4px;
-    width: 1px;
-    background: var(--plate-border-strong);
-  }
-
-  .cv__tree-row--depth2::after {
-    left: 18px;
-  }
-
-  .cv__node {
-    color: var(--plate-ink);
-    font-weight: 600;
-  }
-
-  .cv__key {
-    color: var(--plate-accent);
-  }
-
-  .cv__tokens {
-    color: var(--plate-muted);
-  }
-
-  /* Math: measured engineering drawing */
-
-  .cv__body--math {
-    grid-template-columns: minmax(0, 1.35fr) minmax(126px, 0.65fr);
-    align-items: center;
-    gap: 18px;
-  }
-
-  .cv__proof {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    padding: 2px 0;
+    gap: 12px;
+    width: 100%;
   }
 
   .cv__proof-frame {
@@ -511,173 +212,160 @@ const targets = [
     top: 58.16%;
     height: 0;
     border-top: 1px dashed var(--plate-accent);
-    opacity: 0.65;
+    opacity: 0.7;
     pointer-events: none;
   }
 
-  .cv__axis::before,
-  .cv__axis::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    width: 1px;
-    height: 7px;
-    background: var(--plate-accent);
+  .cv__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--plate-border-strong);
   }
 
-  .cv__axis::before {
-    left: 0;
+  .cv__fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 8px 0;
+    border-left: 1px solid var(--plate-border);
   }
 
-  .cv__axis::after {
-    right: 0;
+  .cv__fact:first-child {
+    padding-left: 0;
+    border-left: 0;
   }
 
-  .cv__ledger--math {
-    min-width: 0;
+  .cv__fact:last-child {
+    padding-right: 0;
+    align-items: flex-end;
   }
 
-  .cv__ledger--math .cv__ledger-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 34px;
+  .cv__fact:nth-child(2) {
+    align-items: center;
   }
 
-  .cv__ledger--math dd {
-    margin: 0;
+  .cv__fact strong {
     color: var(--plate-ink);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 13.5px;
     font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+
+  .cv__fact span {
+    color: var(--plate-muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
     font-weight: 600;
+    letter-spacing: 0.07em;
+    line-height: 1.1;
+    text-transform: uppercase;
   }
 
-  /* Scene: identical receipts */
+  /* Scene */
 
-  .cv__body--scene {
-    gap: 10px;
-  }
-
-  .cv__slip {
+  .cv__receipt {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 12px;
-    padding: 9px 12px;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .cv__digest {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 13px;
     border: 1px solid var(--plate-accent);
     border-left-width: 3px;
     background: color-mix(in srgb, var(--plate-accent) 6%, var(--plate-bg-2));
   }
 
-  .cv__slip-title {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    min-width: 0;
+  .cv__digest span {
+    color: var(--plate-accent);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
   }
 
-  .cv__slip-title strong {
-    color: var(--plate-ink);
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  .cv__slip-title span {
-    overflow: hidden;
-    color: var(--plate-muted);
-    font-size: 10px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .cv__slip-hash,
-  .cv__receipt-hash {
+  .cv__digest strong {
     color: var(--plate-ink);
     font-family: var(--font-mono);
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
   }
 
-  .cv__receipts {
+  .cv__hosts {
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--plate-border-strong);
     border-bottom: 1px solid var(--plate-border-strong);
   }
 
-  .cv__receipt {
-    display: grid;
-    grid-template-columns: 82px minmax(48px, 1fr) auto;
-    align-items: center;
+  .cv__host {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
     gap: 12px;
-    min-height: 27px;
+    min-height: 28px;
+    padding: 5px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--plate-border) 70%, transparent);
   }
 
-  .cv__receipt:last-child {
+  .cv__host:last-child {
     border-bottom: 0;
   }
 
-  .cv__hostname {
-    color: var(--plate-muted);
+  .cv__host span {
+    color: var(--plate-ink);
     font-family: var(--font-mono);
-    font-size: 9.5px;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
   }
 
-  .cv__fingerprint {
+  .cv__host code {
+    color: var(--plate-accent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  /* Outputs */
+
+  .cv__routes {
     display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 12px;
-  }
-
-  .cv__fingerprint i {
-    display: block;
-    width: 3px;
-    background: var(--plate-accent);
-    opacity: 0.8;
-  }
-
-  /* Outputs: dispatch lanes */
-
-  .cv__body--outputs {
+    flex-direction: column;
     gap: 10px;
+    width: 100%;
   }
 
   .cv__lane {
     display: grid;
-    grid-template-columns: 92px 20px minmax(0, 1fr);
-    align-items: stretch;
+    grid-template-columns: auto minmax(18px, 1fr) 2.6fr;
+    align-items: center;
+    gap: 0;
   }
 
   .cv__origin {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 0 8px;
+    min-height: 46px;
+    padding: 0 12px;
     border: 1px solid var(--plate-border-strong);
     background: var(--plate-bg-2);
-    line-height: 1.1;
-  }
-
-  .cv__origin strong {
     color: var(--plate-ink);
     font-size: 14px;
     font-weight: 700;
     letter-spacing: -0.015em;
-  }
-
-  .cv__origin span {
-    color: var(--plate-muted);
-    font-size: 9px;
-    line-height: 1.15;
+    white-space: nowrap;
   }
 
   .cv__origin--alt {
@@ -685,40 +373,27 @@ const targets = [
     background: color-mix(in srgb, var(--plate-accent) 6%, var(--plate-bg-2));
   }
 
-  .cv__connector {
+  .cv__line {
     position: relative;
-  }
-
-  .cv__connector::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
     height: 1px;
     background: var(--plate-accent);
     opacity: 0.65;
   }
 
-  .cv__connector::after {
+  .cv__line::after {
     content: "";
     position: absolute;
-    left: 50%;
-    top: calc(50% - 2px);
-    width: 4px;
-    height: 4px;
-    margin-left: -2px;
+    right: 0;
+    top: -2px;
+    width: 5px;
+    height: 5px;
     background: var(--plate-accent);
   }
 
   .cv__targets {
     display: grid;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .cv__targets--four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .cv__targets--one {
@@ -726,206 +401,111 @@ const targets = [
   }
 
   .cv__target {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
+    display: flex;
     align-items: center;
-    column-gap: 7px;
-    row-gap: 2px;
-    min-height: 48px;
-    padding: 7px 8px;
+    justify-content: center;
+    min-height: 46px;
+    padding: 5px 7px;
     border: 1px solid var(--plate-border-strong);
     background: var(--plate-bg-2);
-    line-height: 1.1;
-  }
-
-  .cv__target-icon {
-    display: grid;
-    grid-row: 1 / 3;
-    place-items: center;
-    width: 16px;
-    height: 16px;
-    color: var(--plate-accent);
-  }
-
-  .cv__target-icon svg {
-    display: block;
-    width: 14px;
-    height: 14px;
-  }
-
-  .cv__target b {
-    overflow: hidden;
     color: var(--plate-ink);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 650;
     line-height: 1.15;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .cv__target em {
-    overflow: hidden;
-    color: var(--plate-muted);
-    font-size: 9px;
-    font-style: normal;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: center;
   }
 
   .cv__target--alt {
     border-color: var(--plate-accent);
     background: color-mix(in srgb, var(--plate-accent) 6%, var(--plate-bg-2));
-  }
-
-  .cv__target--alt b {
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   @media (max-width: 560px) {
-    .cv__top {
-      margin-bottom: 9px;
-      padding-bottom: 6px;
-      font-size: 8.5px;
-    }
-
-    .cv__body--inputs {
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-    }
-
-    .cv__ledger-row {
-      grid-template-columns: 52px minmax(0, 1fr);
-      gap: 8px;
-      min-height: 21px;
-    }
-
-    .cv__ledger-format,
-    .cv__ledger--math dt {
-      font-size: 8px;
-    }
-
-    .cv__ledger-row code {
-      font-size: 9px;
-    }
-
-    .cv__converge {
-      height: 16px;
-    }
-
-    .cv__converge::before {
-      left: 50%;
-      right: auto;
-      top: 0;
-      bottom: 0;
-      width: 1px;
-      height: auto;
-    }
-
-    .cv__converge::after {
-      left: 50%;
-      top: 50%;
-      margin-top: -3px;
-    }
-
-    .cv__ir {
-      padding: 8px 10px;
-      gap: 7px;
-    }
-
-    .cv__tree {
-      font-size: 9px;
-    }
-
-    .cv__body--math {
+    .cv__flow {
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .cv__proof {
-      padding: 0;
+    .cv__formats {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
     }
 
-    .cv__ledger--math .cv__ledger-row {
-      min-height: 25px;
-    }
-
-    .cv__slip {
-      padding: 7px 9px;
-    }
-
-    .cv__slip-title strong {
-      font-size: 13px;
-    }
-
-    .cv__slip-hash,
-    .cv__receipt-hash {
+    .cv__formats span {
+      min-height: 26px;
+      padding: 2px 3px;
       font-size: 9px;
     }
 
-    .cv__receipt {
-      grid-template-columns: 72px minmax(32px, 1fr) auto;
-      gap: 8px;
-      min-height: 24px;
+    .cv__arrow {
+      align-self: center;
+      width: 14px;
+      height: 20px;
+      transform: rotate(90deg);
     }
 
-    .cv__hostname {
+    .cv__result {
+      padding: 5px 8px;
+    }
+
+    .cv__fact {
+      padding: 8px 5px 0;
+    }
+
+    .cv__fact strong {
+      font-size: 12px;
+    }
+
+    .cv__fact span {
       font-size: 8.5px;
+    }
+
+    .cv__digest strong {
+      font-size: 14px;
+    }
+
+    .cv__host span,
+    .cv__host code {
+      font-size: 10px;
     }
 
     .cv__lane {
       display: flex;
       flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
     }
 
     .cv__origin {
-      flex-direction: row;
-      align-items: baseline;
-      gap: 7px;
-      min-height: 27px;
-      padding: 4px 8px;
-    }
-
-    .cv__origin strong {
+      justify-content: flex-start;
+      min-height: 0;
+      padding: 5px 9px;
       font-size: 12.5px;
     }
 
-    .cv__origin span {
-      font-size: 8.5px;
-    }
-
-    .cv__connector {
+    .cv__line {
       display: none;
     }
 
-    .cv__targets--four {
+    .cv__targets {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      margin-top: 6px;
-    }
-
-    .cv__targets--one {
-      margin-top: 6px;
+      gap: 5px;
     }
 
     .cv__target {
       min-height: 38px;
-      padding: 5px 7px;
+      font-size: 10px;
     }
 
-    .cv__target b {
-      font-size: 9.5px;
-    }
-
-    .cv__target em {
-      font-size: 8px;
+    .cv__target--alt {
+      font-size: 12.5px;
     }
   }
 </style>

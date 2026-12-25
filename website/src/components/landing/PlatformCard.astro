@@ -17,14 +17,13 @@ interface PlatformEntry {
 
 interface Props {
   entry: PlatformEntry;
-  wide?: boolean;
 }
 
-const { entry, wide = false } = Astro.props;
+const { entry } = Astro.props;
 ---
 
 <a
-  class={`mw-platform${wide ? " mw-platform--wide" : ""}`}
+  class="mw-platform"
   data-platform-group={entry.groupId}
   href={entry.item.link}
 >

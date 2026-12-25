@@ -2037,53 +2037,6 @@ main {
   background: transparent;
 }
 
-.mw-platform-heading {
-  --platform-tone: var(--accent);
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  gap: 9px;
-  margin-top: 4px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.mw-platform-heading[data-platform-heading="web"] {
-  --platform-tone: var(--success);
-}
-
-.mw-platform-heading[data-platform-heading="tools"] {
-  --platform-tone: var(--tone-warm);
-}
-
-.mw-platform-heading__bar {
-  flex: none;
-  width: 14px;
-  height: 3px;
-  background: var(--platform-tone);
-}
-
-.mw-platform-heading__title {
-  flex: none;
-  color: var(--ink);
-}
-
-.mw-platform-heading__rule {
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
-@media (min-width: 1081px) {
-  .mw-platform--wide {
-    grid-column: span 2;
-  }
-}
-
 .mw-platform {
   position: relative;
   isolation: isolate;

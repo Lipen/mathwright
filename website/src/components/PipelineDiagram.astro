@@ -21,26 +21,23 @@ const text = ru
         {
           num: "01",
           label: "Разбор",
-          title: "Синтаксис становится деревом",
-          body: "Шесть входных форматов сводятся к одним и тем же узлам Math IR, и каждый узел хранит диапазон исходника.",
+          title: "Разбор в дерево",
+          body: "Все шесть форматов приходят к одним и тем же узлам Math IR.",
           sourceLabel: "TeX · input",
           source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
           irLabel: "Math IR · дерево",
           tree: [
             "row",
-            "├─ fraction",
-            "│  ├─ row · a + b",
-            "│  └─ row · c",
+            "├─ fraction · (a+b)/c",
             "├─ operator · =",
-            "└─ radical",
-            "   └─ row · x²+y²",
+            "└─ radical · x²+y²",
           ],
         },
         {
           num: "02",
           label: "Вёрстка",
-          title: "Геометрию задаёт шрифт",
-          body: "Высота оси, толщина линеек и масштаб индексов берутся из таблицы MATH шрифта Latin Modern Math.",
+          title: "Вёрстка по шрифту",
+          body: "Высота оси, толщина линеек и размер индексов берутся из таблицы MATH.",
           proofLabel: "Scene · em",
           metrics: [
             { value: "8.10", label: "width" },
@@ -51,8 +48,8 @@ const text = ru
         {
           num: "03",
           label: "Рендер",
-          title: "У каждого вывода один источник",
-          body: "Четыре рендерера рисуют геометрию Scene, а MathML Core сериализуется из Math IR.",
+          title: "Вывод в любой формат",
+          body: "SVG, PDF, PNG и Canvas рисуют Scene, а MathML строится из дерева.",
           routeGroups: [
             {
               caption: "Scene · геометрия",
@@ -81,26 +78,23 @@ const text = ru
         {
           num: "01",
           label: "Parse",
-          title: "Syntax becomes a tree",
-          body: "Six input formats end in the same Math IR nodes, and every node keeps the source span that produced it.",
+          title: "Parse into a tree",
+          body: "All six input formats end in the same Math IR nodes.",
           sourceLabel: "TeX · input",
           source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
           irLabel: "Math IR · tree",
           tree: [
             "row",
-            "├─ fraction",
-            "│  ├─ row · a + b",
-            "│  └─ row · c",
+            "├─ fraction · (a+b)/c",
             "├─ operator · =",
-            "└─ radical",
-            "   └─ row · x²+y²",
+            "└─ radical · x²+y²",
           ],
         },
         {
           num: "02",
           label: "Lay out",
-          title: "Geometry comes from the font",
-          body: "Axis height, rule thickness and script scale come from the MATH table of Latin Modern Math.",
+          title: "Lay out from the font",
+          body: "Axis height, rule thickness and script scale come from the MATH table.",
           proofLabel: "Scene · em",
           metrics: [
             { value: "8.10", label: "width" },
@@ -111,8 +105,8 @@ const text = ru
         {
           num: "03",
           label: "Render",
-          title: "Every output has one source",
-          body: "Four renderers paint Scene geometry, while MathML Core is serialized from Math IR.",
+          title: "Render any target",
+          body: "SVG, PDF, PNG and Canvas paint Scene, while MathML comes from the tree.",
           routeGroups: [
             {
               caption: "Scene · geometry",
