@@ -25,7 +25,6 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 | Имя | Значение | Значение флага |
 |---|---|---|
 | `MW_ABI_VERSION` | `1` | Текущая версия C ABI |
-| `MW_LAYOUT_DISPLAY` | `1` | Сохранённая константа display-флага, а опции запроса используют `MW_REQUEST_DISPLAY` |
 | `MW_ENGINE_AUTO_DEFAULT_FONTS` | `1` | Выбрать первые зарегистрированные math и text шрифты как шрифты по умолчанию |
 | `MW_RENDER_VIEWPORT` | `1` | Включить пиксельный прямоугольник viewport |
 | `MW_RENDER_BACKGROUND` | `2` | Включить явный цвет фона |

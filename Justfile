@@ -151,7 +151,10 @@ package-c-abi:
 # Check the packaged C ABI consumer through CMake and Meson.
 [group('c-abi')]
 check-c-abi-package:
-    python3 tools/check_c_abi_package.py dist/c-abi/mathwright-*-linux-x64.tar.gz --meson
+    #!/usr/bin/env bash
+    set -euo pipefail
+    archive=$(ls -t dist/c-abi/mathwright-*-linux-x64.tar.gz | head -n1)
+    python3 tools/check_c_abi_package.py "$archive" --meson
 
 # Bump workspace versions, internal dependency versions and Cargo.lock.
 [group('publish')]

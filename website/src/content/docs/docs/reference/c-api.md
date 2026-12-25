@@ -25,7 +25,6 @@ An incompatible change requires ABI 2 and `libmathwright_ffi.so.2` or the platfo
 | Name | Value | Meaning |
 |---|---|---|
 | `MW_ABI_VERSION` | `1` | Current C ABI version |
-| `MW_LAYOUT_DISPLAY` | `1` | Retained display flag constant, while request options use `MW_REQUEST_DISPLAY` |
 | `MW_ENGINE_AUTO_DEFAULT_FONTS` | `1` | Select the first registered math and text fonts as defaults |
 | `MW_RENDER_VIEWPORT` | `1` | Enable the pixel viewport clip rectangle |
 | `MW_RENDER_BACKGROUND` | `2` | Enable the explicit background color |

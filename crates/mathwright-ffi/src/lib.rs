@@ -35,8 +35,6 @@ use limit_probe::{read_limit_u64, write_limit_u64};
 
 /// C ABI version.
 pub const MW_ABI_VERSION: u32 = 1;
-/// Layout flag enabling display style.
-pub const MW_LAYOUT_DISPLAY: u32 = 1;
 /// Engine option selecting the first registered math and text fonts as defaults.
 pub const MW_ENGINE_AUTO_DEFAULT_FONTS: u32 = 1;
 /// Render option enabling the viewport clip rectangle.

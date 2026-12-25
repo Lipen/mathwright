@@ -13,11 +13,6 @@
 #define MW_ABI_VERSION 1
 
 /**
- * Layout flag enabling display style.
- */
-#define MW_LAYOUT_DISPLAY 1
-
-/**
  * Engine option selecting the first registered math and text fonts as defaults.
  */
 #define MW_ENGINE_AUTO_DEFAULT_FONTS 1

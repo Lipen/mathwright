@@ -51,6 +51,10 @@ fn take_buffer(buffer: mathwright_ffi::mw_buffer_t) -> Vec<u8> {
 
 #[test]
 fn c_abi_roundtrips_request_fonts_render_trace_and_errors() {
+    assert_eq!(
+        mathwright_ffi::MW_ABI_VERSION,
+        mathwright_contract::C_ABI_VERSION
+    );
     unsafe {
         let mut engine_opts =
             std::mem::MaybeUninit::<mathwright_ffi::mw_engine_options_t>::zeroed();
