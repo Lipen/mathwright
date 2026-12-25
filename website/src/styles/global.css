@@ -1507,7 +1507,7 @@ main {
 .mw-actions .mw-btn--primary:focus-visible {
   border-color: var(--ink);
   color: var(--bg);
-  transform: none;
+  transform: translate(-2px, -2px);
   box-shadow: none;
 }
 
