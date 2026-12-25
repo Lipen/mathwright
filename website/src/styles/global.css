@@ -41,6 +41,7 @@
   --radius-sm: 1px;
   --shadow-sm: 0 1px 2px rgba(17, 16, 13, 0.06);
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
+  --lift-shadow: 0 24px 56px -40px rgba(17, 16, 13, 0.22);
   --section-number: color-mix(in srgb, var(--accent) 42%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -72,6 +73,7 @@
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
+  --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
   --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
   color-scheme: dark;
 }
@@ -101,6 +103,7 @@
     --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
+    --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
     --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
     color-scheme: dark;
   }
@@ -1606,36 +1609,17 @@ main {
 }
 
 .mw-editor {
-  --bg: var(--plate-bg);
-  --bg-2: var(--plate-bg-2);
-  --panel: var(--plate-bg);
-  --panel-2: var(--plate-bg-2);
-  --ink: var(--plate-ink);
-  --muted: var(--plate-muted);
-  --faint: var(--plate-faint);
-  --border: color-mix(in srgb, var(--plate-ink) 16%, var(--plate-bg));
-  --border-strong: color-mix(in srgb, var(--plate-ink) 30%, var(--plate-bg));
-  --accent: var(--plate-accent);
-  --accent-hover: var(--plate-accent-hover);
-  --accent-ink: var(--plate-accent-ink);
-  --accent-soft: color-mix(in srgb, var(--plate-accent) 18%, transparent);
-  --tone-warm: #f0b35a;
-  --success: #6fe0c7;
-  --danger: #ff8d84;
   position: relative;
-  border: 1px solid color-mix(in srgb, var(--accent-base) 64%, var(--plate-bg));
+  border: 1px solid color-mix(in srgb, var(--accent-base) 58%, var(--panel));
   border-radius: 0;
-  background: var(--plate-bg);
-  color: var(--plate-ink);
-  box-shadow:
-    0 24px 56px -40px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 color-mix(in srgb, var(--plate-ink) 8%, transparent);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--lift-shadow);
 }
 
 .mw-editor__bar {
   padding: 13px 16px;
   border-bottom-color: var(--border);
-  background: var(--plate-bg);
 }
 
 .mw-editor__label {
@@ -1653,7 +1637,6 @@ main {
   padding: 0;
   border-radius: 0;
   border-color: var(--border);
-  background: var(--plate-bg-3);
 }
 
 .mw-format-switch button {
@@ -1673,8 +1656,8 @@ main {
   padding: 30px 24px;
   border-bottom-color: var(--border);
   background:
-    radial-gradient(circle at 1px 1px, var(--plate-grid) 1px, transparent 0) 0 0 / 16px 16px,
-    var(--plate-bg-2);
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border) 85%, transparent) 1px, transparent 0) 0 0 / 16px 16px,
+    var(--panel-2);
 }
 
 .mw-formula-render > svg {
@@ -1690,7 +1673,7 @@ main {
 .mw-editor__field {
   border-radius: 0;
   border-color: var(--border);
-  background: var(--plate-bg-3);
+  background: var(--bg-2);
 }
 
 .mw-editor__field:focus-within {
