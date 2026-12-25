@@ -25,7 +25,7 @@ The SVG is self-contained and uses only `<path>` and `<rect>` elements.
 Text is never emitted as `<text>`, so viewer fonts cannot change the layout.
 
 <figure class="mw-formula">
-  <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
+  <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
 </figure>
 
 ## 3. Render a raster image

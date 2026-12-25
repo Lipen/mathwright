@@ -22,7 +22,7 @@ Use `--scene` or `--mathml` together with `--pdf` to export the same layout in o
 `--pdf-text` works only with `--pdf` and leaves path-only output byte-identical when omitted.
 
 <figure class="mw-formula">
-  <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
+  <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
 </figure>
 
 ## From Rust

@@ -22,7 +22,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 `--pdf-text` работает только вместе с `--pdf`, а без него вывод остаётся побайтово тем же path-only PDF.
 
 <figure class="mw-formula">
-  <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Отрисованная формула: дробь (a плюс b), делённая на c, равна квадратному корню из (x в квадрате плюс y в квадрате)" loading="lazy" />
+  <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Отрисованная формула: дробь (a плюс b), делённая на c, равна квадратному корню из (x в квадрате плюс y в квадрате)" loading="lazy" />
 </figure>
 
 ## Из Rust

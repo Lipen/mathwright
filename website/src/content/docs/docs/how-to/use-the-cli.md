@@ -30,7 +30,7 @@ Use `--json` to print width, ascent, descent, item count and diagnostics instead
 Losses are warning diagnostics with `details.loss` and optional top-level `path`.
 
 <figure class="mw-formula">
-  <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
+  <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
 </figure>
 
 ## Use another input format

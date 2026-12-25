@@ -25,7 +25,7 @@ SVG самодостаточен и использует только элеме
 Текст никогда не выводится как `<text>`, поэтому шрифты просмотрщика не могут изменить вёрстку.
 
 <figure class="mw-formula">
-  <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Отрисованная формула: дробь a плюс b на c равна квадратному корню из x в квадрате плюс y в квадрате" loading="lazy" />
+  <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Отрисованная формула: дробь a плюс b на c равна квадратному корню из x в квадрате плюс y в квадрате" loading="lazy" />
 </figure>
 
 ## 3. Отрисуйте растровое изображение

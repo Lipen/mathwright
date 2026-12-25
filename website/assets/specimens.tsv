@@ -1,8 +1,8 @@
 # Example id	Format	Source (\n escapes a newline)
-quadratic	tex	\frac{a+b}{c} = \sqrt{x^2 + y^2}
-quadratic	typst-math	(a+b)/c = sqrt(x^2 + y^2)
-quadratic	unicodemath	{a+b}/c = √(x^2+y^2)
-quadratic	mathml	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">\n  <mfrac><mrow><mi>a</mi><mo>+</mo>\n    <mi>b</mi></mrow><mi>c</mi></mfrac>\n  <mo>=</mo>\n  <msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup>\n    <mo>+</mo><msup><mi>y</mi><mn>2</mn></msup>\n  </mrow></msqrt>\n</math>
+fraction-root	tex	\frac{a+b}{c} = \sqrt{x^2 + y^2}
+fraction-root	typst-math	(a+b)/c = sqrt(x^2 + y^2)
+fraction-root	unicodemath	{a+b}/c = √(x^2+y^2)
+fraction-root	mathml	<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">\n  <mfrac><mrow><mi>a</mi><mo>+</mo>\n    <mi>b</mi></mrow><mi>c</mi></mfrac>\n  <mo>=</mo>\n  <msqrt><mrow><msup><mi>x</mi><mn>2</mn></msup>\n    <mo>+</mo><msup><mi>y</mi><mn>2</mn></msup>\n  </mrow></msqrt>\n</math>
 matrix	tex	\begin{pmatrix} a & b \\ c & d \end{pmatrix}
 matrix	typst-math	mat(a, b; c, d)
 matrix	unicodemath	■(a&b@c&d)

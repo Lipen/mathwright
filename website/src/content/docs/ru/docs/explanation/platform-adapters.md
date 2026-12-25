@@ -20,7 +20,7 @@ Android, Apple и OpenHarmony приложения линкуют то же Rust
       <div class="mw-phone__screen">
         <div class="mw-phone__bar"><strong>Mathwright</strong><span>AAR</span></div>
         <span class="mw-phone__kicker">Android · Kotlin</span>
-        <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Формула, отрисованная нативным Android-хостом" />
+        <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Формула, отрисованная нативным Android-хостом" />
         <div class="mw-phone__chips"><span>JNI</span><span>Bitmap</span><span>AssetManager</span></div>
       </div>
       <div class="mw-phone__home"></div>

@@ -3,9 +3,9 @@
 tiny-skia raster backend for Mathwright.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/quadratic-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/quadratic-light.svg">
-  <img src="../../website/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/fraction-root-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/fraction-root-light.svg">
+  <img src="../../website/assets/readme/fraction-root-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
 </picture>
 
 `RasterBackend` renders internal Scene v1 into an RGBA buffer with anti-aliasing and enforces explicit pixel limits.

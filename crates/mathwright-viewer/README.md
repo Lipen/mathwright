@@ -3,9 +3,9 @@
 Desktop viewer and exporter for Mathwright.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/quadratic-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/quadratic-light.svg">
-  <img src="../../website/assets/readme/quadratic-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
+  <source media="(prefers-color-scheme: dark)" srcset="../../website/assets/readme/fraction-root-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="../../website/assets/readme/fraction-root-light.svg">
+  <img src="../../website/assets/readme/fraction-root-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
 </picture>
 
 `mathwright-viewer` is an `eframe` and `egui` desktop workbench for editing TeX, inspecting a raster preview and exporting the same Scene as SVG, PNG or vector PDF.
