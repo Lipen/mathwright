@@ -1853,6 +1853,9 @@ main {
 }
 
 .mw-platform {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   counter-increment: mw-platform;
   gap: 7px;
   min-height: 196px;
@@ -1866,23 +1869,60 @@ main {
   transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
 
+.mw-platform::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--accent);
+  transform: translateY(101%);
+  transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.mw-platform > * {
+  position: relative;
+  z-index: 1;
+}
+
 .mw-platform::after {
   content: counter(mw-platform, decimal-leading-zero);
   position: absolute;
   right: 16px;
   bottom: 13px;
+  z-index: 1;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.06em;
+  transition: color 180ms ease, transform 200ms ease;
+}
+
+.mw-platform__name,
+.mw-platform__group,
+.mw-platform__artifact,
+.mw-platform__body,
+.mw-platform__arrow {
+  transition: color 180ms ease, transform 200ms ease;
 }
 
 .mw-platform:hover,
 .mw-platform:focus-visible {
   z-index: 1;
   border-color: var(--accent);
-  background: var(--accent);
+  background: var(--bg);
   color: var(--accent-ink);
+  transform: none;
+  box-shadow: none;
+}
+
+.mw-platform:hover::before,
+.mw-platform:focus-visible::before {
+  transform: translateY(0);
+}
+
+.mw-platform:hover::after,
+.mw-platform:focus-visible::after {
+  transform: translateY(-2px);
 }
 
 .mw-platform__icon {
@@ -1891,6 +1931,7 @@ main {
   border-radius: 0;
   border-color: var(--border-strong);
   background: var(--bg-2);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 200ms ease;
 }
 
 .mw-platform__group {
@@ -1908,6 +1949,7 @@ main {
   border-color: var(--accent-ink);
   background: var(--accent-ink);
   color: var(--accent);
+  transform: rotate(-3deg) scale(1.04);
 }
 
 .mw-platform:hover .mw-platform__name,
@@ -1928,6 +1970,12 @@ main {
 .mw-platform:hover .mw-platform__arrow,
 .mw-platform:focus-visible .mw-platform__arrow {
   color: color-mix(in srgb, var(--accent-ink) 72%, transparent);
+}
+
+.mw-platform:hover .mw-platform__arrow,
+.mw-platform:focus-visible .mw-platform__arrow {
+  background: transparent;
+  transform: translate(3px, -3px);
 }
 
 .mw-platform:hover::after {
