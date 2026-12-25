@@ -1,36 +1,83 @@
 ---
+import type { CodeLanguage } from "astro";
 import ActionLink from "./ActionLink.astro";
 import SectionHead from "./SectionHead.astro";
 import SpecimenCard from "./SpecimenCard.astro";
 
 interface SpecimenItem {
+  id: string;
   title: string;
   tag?: string;
   body: string;
   source: string;
+  svg: string;
+  href: string;
+}
+
+interface SpecimenTab {
+  id: string;
+  label: string;
+  lang: CodeLanguage;
+  items: SpecimenItem[];
 }
 
 interface Props {
   title: string;
   lead: string;
-  items: SpecimenItem[];
-  svgs: string[];
-  hrefs: string[];
+  tabs: SpecimenTab[];
+  tabsLabel: string;
   moreLabel: string;
   moreHref: string;
   sourceLabel: string;
 }
 
-const { title, lead, items, svgs, hrefs, moreLabel, moreHref, sourceLabel } = Astro.props;
+const { title, lead, tabs, tabsLabel, moreLabel, moreHref, sourceLabel } = Astro.props;
 ---
 
 <section class="mw-section mw-section--first" id="specimens">
   <div class="mw-wrap">
     <SectionHead title={title} lead={lead} />
-    <div class="mw-specimens">
+    <div class="mw-specimen-tabs" data-specimen-tabs>
+      <div class="mw-specimen-tablist" role="tablist" aria-label={tabsLabel}>
+        {
+          tabs.map((tab, index) => (
+            <button
+              type="button"
+              class="mw-specimen-tab"
+              role="tab"
+              id={`specimen-tab-${tab.id}`}
+              aria-controls={`specimen-panel-${tab.id}`}
+              aria-selected={index === 0 ? "true" : "false"}
+              tabindex={index === 0 ? 0 : -1}
+              data-specimen-tab={tab.id}
+            >
+              {tab.label}
+            </button>
+          ))
+        }
+      </div>
       {
-        items.map((item, index) => (
-          <SpecimenCard item={item} svg={svgs[index]} href={hrefs[index]} index={index} sourceLabel={sourceLabel} />
+        tabs.map((tab, index) => (
+          <div
+            class="mw-specimen-panel"
+            role="tabpanel"
+            id={`specimen-panel-${tab.id}`}
+            aria-labelledby={`specimen-tab-${tab.id}`}
+            data-specimen-panel={tab.id}
+            hidden={index !== 0}
+          >
+            <div class="mw-specimens">
+              {tab.items.map((item, itemIndex) => (
+                <SpecimenCard
+                  item={item}
+                  index={itemIndex}
+                  sourceLabel={sourceLabel}
+                  languageLabel={tab.label}
+                  codeLang={tab.lang}
+                />
+              ))}
+            </div>
+          </div>
         ))
       }
     </div>
@@ -39,3 +86,36 @@ const { title, lead, items, svgs, hrefs, moreLabel, moreHref, sourceLabel } = As
     </div>
   </div>
 </section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-specimen-tabs]").forEach((group) => {
+    if (group.dataset.bound === "1") return;
+    group.dataset.bound = "1";
+    const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-specimen-tab]"));
+    const panels = Array.from(group.querySelectorAll<HTMLElement>("[data-specimen-panel]"));
+    const select = (id: string, focus = false) => {
+      tabs.forEach((tab) => {
+        const selected = tab.dataset.specimenTab === id;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected && focus) tab.focus();
+      });
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.specimenPanel !== id;
+      });
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(tab.dataset.specimenTab ?? "", true));
+      tab.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+        event.preventDefault();
+        let next = index;
+        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
+        if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = tabs.length - 1;
+        select(tabs[next].dataset.specimenTab ?? "", true);
+      });
+    });
+  });
+</script>

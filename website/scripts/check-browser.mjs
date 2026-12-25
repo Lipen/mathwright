@@ -158,9 +158,17 @@ try {
       specimens: document.querySelectorAll("#specimens .mw-specimen").length,
       specimenSpotlights: document.querySelectorAll("#specimens .mw-specimen.is-active").length,
       specimenHighlightTokens: document.querySelectorAll(".mw-specimen__source .astro-code span[style*='color']").length,
+      specimenTabs: Array.from(document.querySelectorAll("#specimens [data-specimen-tab]")).map((tab) => tab.textContent?.trim()),
+      specimenSelected: document.querySelector("#specimens [data-specimen-tab][aria-selected='true']")?.textContent?.trim(),
+      visibleSpecimens: document.querySelectorAll("#specimens [data-specimen-panel]:not([hidden]) .mw-specimen").length,
+      visibleBadges: Array.from(document.querySelectorAll("#specimens [data-specimen-panel]:not([hidden]) .mw-specimen__badge")).map((badge) => badge.textContent?.trim()),
     }));
     assert.equal(header.brand, "Mathwright");
-    assert.equal(header.specimens, 6, "specimen gallery should show six examples");
+    assert.equal(header.specimens, 24, "specimen gallery should render six examples in each of four input languages");
+    assert.equal(header.visibleSpecimens, 6, "specimen gallery should show six cards per input language");
+    assert.deepEqual(header.specimenTabs, ["TeX", "Typst", "UnicodeMath", "MathML"]);
+    assert.equal(header.specimenSelected, "TeX");
+    assert.deepEqual(header.visibleBadges, ["TeX", "TeX", "TeX", "TeX", "TeX", "TeX"]);
     assert.equal(header.specimenSpotlights, 0, "specimen gallery must not run an automatic spotlight");
     assert.ok(header.specimenHighlightTokens > 0, "specimen TeX source should be syntax highlighted");
     assert.deepEqual(header.heroFormats, ["TeX", "Typst"]);
@@ -249,6 +257,20 @@ try {
       await page.locator(".mw-action .mw-action__icon svg, .mw-core-card__action .mw-action__icon svg").count() >= 8,
       "landing action links should use the designed arrow pattern",
     );
+    await page.click("#specimens [data-specimen-tab='mathml']");
+    const specimenSwitch = await page.evaluate(() => ({
+      selected: document.querySelector("#specimens [data-specimen-tab][aria-selected='true']")?.textContent?.trim(),
+      visible: document.querySelectorAll("#specimens [data-specimen-panel]:not([hidden]) .mw-specimen").length,
+      visiblePanels: document.querySelectorAll("#specimens [data-specimen-panel]:not([hidden])").length,
+      hiddenPanels: document.querySelectorAll("#specimens [data-specimen-panel][hidden]").length,
+      badges: Array.from(document.querySelectorAll("#specimens [data-specimen-panel]:not([hidden]) .mw-specimen__badge")).map((badge) => badge.textContent?.trim()),
+    }));
+    assert.equal(specimenSwitch.selected, "MathML");
+    assert.equal(specimenSwitch.visible, 6);
+    assert.equal(specimenSwitch.visiblePanels, 1);
+    assert.equal(specimenSwitch.hiddenPanels, 3);
+    assert.ok(specimenSwitch.badges.every((badge) => badge === "MathML"), "visible specimens should report the active input language");
+    await page.click("#specimens [data-specimen-tab='tex']");
     assert.equal(await page.locator("[data-pipeline]").count(), 0, "pipeline diagram belongs to the architecture docs, not the landing");
 
     await assertNoOverflow(page, "/");

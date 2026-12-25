@@ -1,29 +1,32 @@
 ---
 import { Code } from "astro:components";
+import type { CodeLanguage } from "astro";
 
 interface SpecimenItem {
   title: string;
   tag?: string;
   body: string;
   source: string;
+  svg: string;
+  href: string;
 }
 
 interface Props {
   item: SpecimenItem;
-  svg: string;
-  href: string;
   index: number;
   sourceLabel: string;
+  languageLabel: string;
+  codeLang: CodeLanguage;
 }
 
-const { item, svg, href, index, sourceLabel } = Astro.props;
+const { item, index, sourceLabel, languageLabel, codeLang } = Astro.props;
 const number = String(index + 1).padStart(2, "0");
 ---
 
-<a class="mw-specimen" href={href} aria-label={item.title}>
+<a class="mw-specimen" href={item.href} aria-label={item.title}>
   <div class="mw-specimen__top">
     <span class="mw-specimen__index" aria-hidden="true">{number}</span>
-    <span class="mw-specimen__tag" aria-hidden="true">{item.tag ?? "TeX"}</span>
+    <span class="mw-specimen__tag" aria-hidden="true">{item.tag ?? languageLabel}</span>
     <span class="mw-specimen__open" aria-hidden="true">
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
         <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -31,18 +34,20 @@ const number = String(index + 1).padStart(2, "0");
     </span>
   </div>
   <div class="mw-specimen__stage">
-    <div class="mw-specimen__render mw-formula-render" set:html={svg} />
+    <div class="mw-specimen__render mw-formula-render" set:html={item.svg} />
   </div>
   <div class="mw-specimen__body">
     <h3>{item.title}</h3>
     <p>{item.body}</p>
   </div>
   <div class="mw-specimen__source">
-    <span class="mw-specimen__source-label">{sourceLabel}</span>
+    <div class="mw-specimen__source-head">
+      <span class="mw-specimen__source-label">{sourceLabel}</span>
+      <span class="mw-specimen__badge">{languageLabel}</span>
+    </div>
     <Code
-      inline
       code={item.source}
-      lang="tex"
+      lang={codeLang}
       themes={{ light: "github-light", dark: "github-dark" }}
       defaultColor="light"
       tabindex={-1}

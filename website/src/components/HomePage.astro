@@ -24,16 +24,23 @@ if (!versionMatch) {
   throw new Error("workspace version not found in Cargo.toml");
 }
 const version = versionMatch[1];
-const staticFormula = fs.readFileSync(path.join(repoRoot, "website", "assets", "examples", "quadratic-v2.svg"), "utf8");
-const specimenSvgs = [
-  "quadratic-v2.svg",
-  "matrix-v2.svg",
-  "integral-v2.svg",
-  "limit-v2.svg",
-  "sum-v2.svg",
-  "styles-v2.svg",
-].map((file) => fs.readFileSync(path.join(repoRoot, "website", "assets", "examples", file), "utf8"));
-const proofDigest = createHash("sha256").update(specimenSvgs[0]).digest("hex");
+const assetRoot = path.join(repoRoot, "website", "assets");
+const staticFormula = fs.readFileSync(path.join(assetRoot, "examples", "quadratic-v2.svg"), "utf8");
+const proofDigest = createHash("sha256").update(staticFormula).digest("hex");
+const specimenManifest = fs.readFileSync(path.join(assetRoot, "specimens.tsv"), "utf8");
+const specimenSources: Record<string, Record<string, string>> = {};
+for (const line of specimenManifest.split("\n")) {
+  if (!line || line.startsWith("#")) continue;
+  const [exampleId, format, raw] = line.split("\t");
+  if (!exampleId || !format || raw === undefined) continue;
+  (specimenSources[format] ??= {})[exampleId] = raw.replaceAll("\\n", "\n");
+}
+const specimenFormats = [
+  { id: "tex", label: "TeX", lang: "tex" },
+  { id: "typst-math", label: "Typst", lang: "typst" },
+  { id: "unicodemath", label: "UnicodeMath", lang: "text" },
+  { id: "mathml", label: "MathML", lang: "xml" },
+] as const;
 
 const defaults = {
   tex: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
@@ -185,43 +192,44 @@ const copy = ru
         },
       ],
       specimensTitle: "Настоящий вывод, а не картинки.",
-      specimensLead: "Это рендер Mathwright со шрифтом Latin Modern Math. Нажмите на карточку, чтобы открыть исходник в Playground.",
+      specimensLead: "Одна и та же математика в разных языках ввода, отрендеренная Mathwright со шрифтом Latin Modern Math. Переключите формат ввода и нажмите на карточку, чтобы открыть исходник в Playground.",
+      specimensTabsLabel: "Язык ввода",
       specimens: [
         {
+          id: "quadratic",
           title: "Дробь и квадратный корень",
           tag: "Корень",
           body: "Черта дроби стоит на математической оси, а знак корня растягивается над x² + y² по таблице MATH.",
-          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
         },
         {
+          id: "matrix",
           title: "Матрица",
           tag: "Матрица",
           body: "Скобки растут вместе с матрицей из вариантов и сборок шрифта.",
-          source: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
         },
         {
+          id: "integral",
           title: "Интеграл с пределами",
           tag: "Интеграл",
-          body: "Один проход вёрстки ставит интеграл, пределы, радикал, дробь и тонкий пробел перед dx.",
-          source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+          body: "Один проход вёрстки ставит интеграл, его пределы, показатель степени и дробь.",
         },
         {
+          id: "limit",
           title: "Предел в нуле",
           tag: "Предел",
           body: "В display-режиме x → 0 стоит под lim, а дробь выровнена по базовой линии.",
-          source: "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1",
         },
         {
+          id: "sum",
           title: "Сумма",
           tag: "Сумма",
           body: "Пределы стоят над и под знаком суммы, а дробь справа делит базовую линию строки.",
-          source: "\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}",
         },
         {
-          title: "Алфавиты и акценты",
-          tag: "Алфавиты",
-          body: "Blackboard bold, стрелка и широкий акцент нарисованы глифами одного шрифта.",
-          source: "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\widehat{f} = \\vec{v}",
+          id: "sets",
+          title: "Чёрная доска и следование",
+          tag: "Множества",
+          body: "ℝ, знаки ∈, ⇒ и ≥ — настоящие глифы одного шрифта, а не подстановка.",
         },
       ],
       specimensMore: "Все примеры",
@@ -446,43 +454,44 @@ std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
         },
       ],
       specimensTitle: "Real output, not mockups.",
-      specimensLead: "Rendered by Mathwright with Latin Modern Math. Click any card to open and edit its source in the Playground.",
+      specimensLead: "The same math from different input languages, rendered by Mathwright with Latin Modern Math. Switch the input format, then click any card to open its source in the Playground.",
+      specimensTabsLabel: "Input language",
       specimens: [
         {
+          id: "quadratic",
           title: "Fraction and square root",
           tag: "Radical",
           body: "The fraction bar sits on the math axis, and the radical stretches over x² + y² from the font's MATH table.",
-          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
         },
         {
+          id: "matrix",
           title: "Matrix",
           tag: "Matrix",
           body: "Parentheses grow with the matrix from the font's delimiter variants and assemblies.",
-          source: "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
         },
         {
+          id: "integral",
           title: "Integral with limits",
           tag: "Integral",
-          body: "One layout pass places the integral, side limits, radical, fraction and thin space before dx.",
-          source: "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+          body: "One layout pass places the integral, its side limits, the exponent and the fraction.",
         },
         {
+          id: "limit",
           title: "Limit at zero",
           tag: "Limit",
           body: "In display style, x → 0 sits under lim and the fraction aligns to the same baseline.",
-          source: "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1",
         },
         {
+          id: "sum",
           title: "Summation",
           tag: "Sum",
           body: "Limits stack above and below the summation glyph, and the fraction shares the row baseline.",
-          source: "\\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6}",
         },
         {
-          title: "Alphabets and accents",
-          tag: "Alphabets",
-          body: "Blackboard bold, the map arrow and the wide hat are real glyphs from the same font.",
-          source: "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\widehat{f} = \\vec{v}",
+          id: "sets",
+          title: "Blackboard bold and implication",
+          tag: "Sets",
+          body: "The blackboard-bold R, membership, implication and comparison are real glyphs from the same font.",
         },
       ],
       specimensMore: "All examples",
@@ -580,9 +589,23 @@ const platformCards = copy.platformGroups.flatMap((group) =>
 
 const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
 const playgroundHref = `${base}playground/`;
-const specimenHref = (source: string) =>
-  `${playgroundHref}?format=tex&source=${encodeURIComponent(source)}`;
-const specimenHrefs = copy.specimens.map((item) => specimenHref(item.source));
+const specimenTabs = specimenFormats.map((format) => ({
+  id: format.id,
+  label: format.label,
+  lang: format.lang,
+  items: copy.specimens.map((item) => {
+    const source = specimenSources[format.id]?.[item.id];
+    if (source === undefined) {
+      throw new Error(`missing specimen source ${format.id}/${item.id}`);
+    }
+    return {
+      ...item,
+      source,
+      svg: fs.readFileSync(path.join(assetRoot, "specimens", format.id, `${item.id}.svg`), "utf8"),
+      href: `${playgroundHref}?format=${format.id}&source=${encodeURIComponent(source)}`,
+    };
+  }),
+}));
 const quickLinks = [
   { href: `${docsHref}tutorials/first-formula/`, label: copy.quickDocs },
   { href: `${docsHref}reference/input-formats/`, label: copy.quickReference },
@@ -645,9 +668,8 @@ const quickLinks = [
   <SpecimensSection
     title={copy.specimensTitle}
     lead={copy.specimensLead}
-    items={copy.specimens}
-    svgs={specimenSvgs}
-    hrefs={specimenHrefs}
+    tabs={specimenTabs}
+    tabsLabel={copy.specimensTabsLabel}
     moreLabel={copy.specimensMore}
     moreHref={`${docsHref}examples/`}
     sourceLabel={copy.specimensSource}
@@ -657,7 +679,7 @@ const quickLinks = [
     lead={copy.coreLead}
     items={copy.core}
     locale={locale}
-    proofSvg={specimenSvgs[0]}
+    proofSvg={staticFormula}
     proofDigest={proofDigest}
   />
   <PlatformsSection
