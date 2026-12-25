@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --page-bg: #f3eee2;
   --page-ink: #11100d;
   --page-muted: #575146;
@@ -9,8 +9,88 @@
   --page-accent: #2563eb;
   --page-accent-hover: #1d4ed8;
 
-  /* The workbench shares the dark instrument palette from the landing press sheet. */
-  --bg: #11100d;
+  /* The workbench shares the landing press-sheet palette and follows the site theme. */
+  --panel: #fbf8f0;
+  --panel-2: #f1ebdc;
+  --panel-3: #eee7d7;
+  --ink: #11100d;
+  --muted: #575146;
+  --faint: #766f61;
+  --border: #d7cebc;
+  --border-strong: #aaa08c;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-contrast: #ffffff;
+  --accent-soft: color-mix(in srgb, #2563eb 12%, transparent);
+  --danger: #a41d14;
+  --danger-soft: #f7e4e1;
+  --warning: #a9500a;
+  --warning-soft: #f7ead8;
+  --stage: #f6f1e5;
+  --stage-grid: #d8cfbd;
+  --fmt-tex: #2563eb;
+  --fmt-typst: #c2410c;
+  --fmt-unicodemath: #0d6b5c;
+  --fmt-mathml: #a16207;
+  --fmt-omml: #be185d;
+  --fmt-ast: #6d28d9;
+  --shadow-sm: none;
+  --shadow: none;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page-bg: #0b0a08;
+    --page-ink: #f1ebdf;
+    --page-muted: #b8b09f;
+    --page-faint: #8d8576;
+    --page-border: #2d2820;
+    --page-border-strong: #443c30;
+    --page-accent: #8da9ff;
+    --page-accent-hover: #b3c4ff;
+    --panel: #11100d;
+    --panel-2: #171510;
+    --panel-3: #0c0b09;
+    --ink: #f4efe4;
+    --muted: #c7beae;
+    --faint: #938a78;
+    --border: #2d2820;
+    --border-strong: #4b4336;
+    --accent: #8da9ff;
+    --accent-hover: #b3c4ff;
+    --accent-contrast: #0d0c0a;
+    --accent-soft: color-mix(in srgb, #8da9ff 13%, transparent);
+    --danger: #ff8b82;
+    --danger-soft: #2b1518;
+    --warning: #fbbf24;
+    --warning-soft: #2b2110;
+    --stage: #171510;
+    --stage-grid: #3a342a;
+    --fmt-tex: #8da9ff;
+    --fmt-typst: #ff9f6e;
+    --fmt-unicodemath: #5dd3c1;
+    --fmt-mathml: #e7ab4d;
+    --fmt-omml: #f492b9;
+    --fmt-ast: #b29bff;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-bg: #0b0a08;
+  --page-ink: #f1ebdf;
+  --page-muted: #b8b09f;
+  --page-faint: #8d8576;
+  --page-border: #2d2820;
+  --page-border-strong: #443c30;
+  --page-accent: #8da9ff;
+  --page-accent-hover: #b3c4ff;
   --panel: #11100d;
   --panel-2: #171510;
   --panel-3: #0c0b09;
@@ -35,40 +115,10 @@
   --fmt-mathml: #e7ab4d;
   --fmt-omml: #f492b9;
   --fmt-ast: #b29bff;
-  --shadow-sm: none;
-  --shadow: none;
-  --radius: 0px;
-  --radius-sm: 0px;
-  --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
-  --mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --page-bg: #0b0a08;
-    --page-ink: #f1ebdf;
-    --page-muted: #b8b09f;
-    --page-faint: #8d8576;
-    --page-border: #2d2820;
-    --page-border-strong: #443c30;
-    --page-accent: #8da9ff;
-    --page-accent-hover: #b3c4ff;
-  }
-}
-
-:root[data-theme="dark"] {
-  --page-bg: #0b0a08;
-  --page-ink: #f1ebdf;
-  --page-muted: #b8b09f;
-  --page-faint: #8d8576;
-  --page-border: #2d2820;
-  --page-border-strong: #443c30;
-  --page-accent: #8da9ff;
-  --page-accent-hover: #b3c4ff;
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   --page-bg: #f3eee2;
   --page-ink: #11100d;
   --page-muted: #575146;
@@ -237,7 +287,6 @@ main.app {
   border-radius: 0;
   box-shadow: none;
   color: var(--ink);
-  color-scheme: dark;
 }
 
 /* Toolbar */
@@ -1155,7 +1204,6 @@ kbd {
   color: var(--ink);
   box-shadow: none;
   overflow: hidden;
-  color-scheme: dark;
 }
 
 .samples-dialog[open] {
