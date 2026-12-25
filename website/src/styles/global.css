@@ -20,6 +20,18 @@
   --code-bg-2: #1a1813;
   --code-ink: #f2ecdf;
   --code-muted: #a89f8e;
+  --plate-bg: #11100d;
+  --plate-bg-2: #171510;
+  --plate-bg-3: #0c0b09;
+  --plate-border: #2d2820;
+  --plate-border-strong: #4b4336;
+  --plate-ink: #f4efe4;
+  --plate-muted: #c7beae;
+  --plate-faint: #938a78;
+  --plate-accent: #8da9ff;
+  --plate-accent-hover: #b3c4ff;
+  --plate-accent-ink: #0d0c0a;
+  --plate-grid: #3a342a;
   --accent-base: #2563eb;
   --accent-ink: #ffffff;
   --accent: var(--accent-base);
@@ -1465,34 +1477,34 @@ main {
 }
 
 .mw-editor {
-  --bg: #11100d;
-  --bg-2: #171510;
-  --panel: #11100d;
-  --panel-2: #1a1813;
-  --ink: #f4efe4;
-  --muted: #c7beae;
-  --faint: #938a78;
-  --border: #2f2a22;
-  --border-strong: #4b4336;
-  --accent: #8da9ff;
-  --accent-hover: #b3c4ff;
-  --accent-ink: #0d0c0a;
-  --accent-soft: color-mix(in srgb, #8da9ff 18%, transparent);
+  --bg: var(--plate-bg);
+  --bg-2: var(--plate-bg-2);
+  --panel: var(--plate-bg);
+  --panel-2: var(--plate-bg-2);
+  --ink: var(--plate-ink);
+  --muted: var(--plate-muted);
+  --faint: var(--plate-faint);
+  --border: var(--plate-border);
+  --border-strong: var(--plate-border-strong);
+  --accent: var(--plate-accent);
+  --accent-hover: var(--plate-accent-hover);
+  --accent-ink: var(--plate-accent-ink);
+  --accent-soft: color-mix(in srgb, var(--plate-accent) 18%, transparent);
   --tone-warm: #f0b35a;
   --success: #6fe0c7;
   --danger: #ff8d84;
   position: relative;
-  border: 1px solid #11100d;
+  border: 1px solid var(--plate-bg);
   border-radius: 0;
-  background: #11100d;
-  color: #f4efe4;
+  background: var(--plate-bg);
+  color: var(--plate-ink);
   box-shadow: var(--offset-shadow);
 }
 
 .mw-editor__bar {
   padding: 13px 16px;
   border-bottom-color: var(--border);
-  background: #11100d;
+  background: var(--plate-bg);
 }
 
 .mw-editor__label {
@@ -1510,7 +1522,7 @@ main {
   padding: 0;
   border-radius: 0;
   border-color: var(--border);
-  background: #0b0a08;
+  background: var(--plate-bg-3);
 }
 
 .mw-format-switch button {
@@ -1530,8 +1542,8 @@ main {
   padding: 30px 24px;
   border-bottom-color: var(--border);
   background:
-    radial-gradient(circle at 1px 1px, #3a342a 1px, transparent 0) 0 0 / 16px 16px,
-    #15130f;
+    radial-gradient(circle at 1px 1px, var(--plate-grid) 1px, transparent 0) 0 0 / 16px 16px,
+    var(--plate-bg-2);
 }
 
 .mw-formula-render > svg {
@@ -1547,7 +1559,7 @@ main {
 .mw-editor__field {
   border-radius: 0;
   border-color: var(--border);
-  background: #0c0b09;
+  background: var(--plate-bg-3);
 }
 
 .mw-editor__field:focus-within {
@@ -1851,19 +1863,19 @@ main {
 /* Proof sheet */
 
 #specimens {
-  --bg: #0f0e0c;
-  --bg-2: #161410;
-  --panel: #13110e;
-  --panel-2: #1a1814;
-  --ink: #f4efe4;
-  --muted: #c6bdac;
-  --faint: #938a7a;
-  --border: #352f26;
-  --border-strong: #4d4436;
-  --accent: #8da9ff;
-  --accent-hover: #b3c4ff;
-  --accent-ink: #0d0c0a;
-  --accent-soft: color-mix(in srgb, #8da9ff 16%, transparent);
+  --bg: var(--plate-bg);
+  --bg-2: var(--plate-bg-2);
+  --panel: var(--plate-bg);
+  --panel-2: var(--plate-bg-2);
+  --ink: var(--plate-ink);
+  --muted: var(--plate-muted);
+  --faint: var(--plate-faint);
+  --border: var(--plate-border);
+  --border-strong: var(--plate-border-strong);
+  --accent: var(--plate-accent);
+  --accent-hover: var(--plate-accent-hover);
+  --accent-ink: var(--plate-accent-ink);
+  --accent-soft: color-mix(in srgb, var(--plate-accent) 16%, transparent);
   background: var(--bg);
   color: var(--ink);
 }
@@ -1889,21 +1901,21 @@ main {
   min-height: 196px;
   border-bottom-color: var(--border);
   background:
-    radial-gradient(circle at 1px 1px, #3a342a 1px, transparent 0) 0 0 / 16px 16px,
-    #171510;
+    radial-gradient(circle at 1px 1px, var(--plate-grid) 1px, transparent 0) 0 0 / 16px 16px,
+    var(--plate-bg-2);
 }
 
 #specimens .mw-specimen:hover .mw-specimen__stage,
 #specimens .mw-specimen:focus-visible .mw-specimen__stage {
   background:
-    radial-gradient(circle at 1px 1px, #3a342a 1px, transparent 0) 0 0 / 16px 16px,
-    #1c1914;
+    radial-gradient(circle at 1px 1px, var(--plate-grid) 1px, transparent 0) 0 0 / 16px 16px,
+    color-mix(in srgb, var(--plate-ink) 4%, var(--plate-bg-2));
 }
 
 #specimens .mw-specimen__source {
   border-radius: 0;
   border-color: var(--border);
-  background: #0c0b09;
+  background: var(--plate-bg-3);
 }
 
 #specimens .mw-specimen__source .astro-code,
@@ -2003,7 +2015,7 @@ main {
 }
 
 .mw-code {
-  border-color: #11100d;
+  border-color: var(--plate-bg);
   border-radius: 0;
   box-shadow: var(--offset-shadow);
 }
@@ -2012,7 +2024,7 @@ main {
 .mw-code__copy,
 .mw-code__tab,
 .mw-code__note {
-  border-color: #2d2820;
+  border-color: var(--plate-border);
 }
 
 .mw-code__tab[aria-selected="true"] {
@@ -2021,26 +2033,26 @@ main {
 
 .mw-foot {
   padding: 28px 0;
-  border-top: 1px solid #11100d;
-  background: #11100d;
-  color: #f4efe4;
+  border-top: 1px solid var(--plate-bg);
+  background: var(--plate-bg);
+  color: var(--plate-ink);
 }
 
 .mw-foot__brand,
 .mw-foot__links a {
-  color: #f4efe4;
+  color: var(--plate-ink);
 }
 
 .mw-foot__brand .mw-brand__mark {
-  color: #8da9ff;
+  color: var(--plate-accent);
 }
 
 .mw-foot__links a:hover {
-  color: #8da9ff;
+  color: var(--plate-accent);
 }
 
 .mw-foot__meta {
-  color: #9a9080;
+  color: var(--plate-faint);
 }
 
 @media (max-width: 1080px) {

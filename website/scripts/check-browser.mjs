@@ -243,6 +243,7 @@ try {
     assert.deepEqual(typstHighlight.comments, ["// note"]);
     await page.click('[data-hero-format="tex"]');
     await page.fill("[data-hero-source]", "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}");
+    await page.waitForFunction(() => document.querySelector("[data-hero-metrics]")?.textContent?.trim() === "8.10 × 1.90 em");
 
     assert.ok(await page.locator(".mw-action .mw-action__icon svg").count() >= 8, "landing action links should use the designed arrow pattern");
 
@@ -264,8 +265,21 @@ try {
     assert.deepEqual(pipelineInfo.stages.map((stage) => stage.label), ["Parse", "Lay out", "Render"]);
     assert.ok(pipelineInfo.stages.every((stage) => stage.title.length > 4 && stage.body.length >= 40 && stage.artifacts >= 1), "pipeline stages must expose concise copy and a real artifact");
     assert.equal(pipelineInfo.preview, 1, "pipeline layout stage should show the rendered formula proof");
-    assert.equal(pipelineInfo.metrics, 3, "pipeline layout stage should show width, ascent and descent");
+    assert.equal(pipelineInfo.metrics, 3, "pipeline layout stage should show width, height and ascent");
     assert.equal(pipelineInfo.routes, 3, "pipeline render stage should map outputs to their source artifacts");
+    const traceMetrics = await page.evaluate(() => {
+      const entries = Object.fromEntries(
+        Array.from(document.querySelectorAll(".mw-trace__metric")).map((metric) => [
+          metric.querySelector("dt")?.textContent?.trim() ?? "",
+          metric.querySelector("dd")?.textContent?.trim() ?? "",
+        ]),
+      );
+      return { entries, hero: document.querySelector("[data-hero-metrics]")?.textContent?.trim() ?? "" };
+    });
+    const heroMatch = traceMetrics.hero.match(/([0-9.]+)\s*×\s*([0-9.]+)/);
+    assert.ok(heroMatch, `hero metrics missing: ${traceMetrics.hero}`);
+    assert.equal(traceMetrics.entries.width, `${heroMatch[1]} em`, "pipeline width must match the live hero readout");
+    assert.equal(traceMetrics.entries.height, `${heroMatch[2]} em`, "pipeline height must match the live hero readout");
     assert.equal(pipelineInfo.tabs, 0, "pipeline should stay visible without tab switching");
     assert.equal(pipelineInfo.animations, 0, "pipeline should not run looping animations");
 
