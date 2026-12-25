@@ -15,7 +15,6 @@ const resolvedPreview = previewSvg
 const text = ru
   ? {
       region: "Одна формула на трёх контрольных точках",
-      hint: "Наведите или нажмите, чтобы подсветить этап",
       stages: [
         {
           num: "01",
@@ -60,7 +59,6 @@ const text = ru
     }
   : {
       region: "One formula at three checkpoints",
-      hint: "Hover or tap a checkpoint to spotlight it",
       stages: [
         {
           num: "01",
@@ -160,7 +158,6 @@ const text = ru
       </dl>
     </li>
   </ol>
-  <p class="mw-trace__hint">{text.hint}</p>
 </div>
 
 <style>
@@ -168,24 +165,6 @@ const text = ru
     border-top: 2px solid var(--ink);
     border-bottom: 1px solid var(--ink);
     background: var(--panel);
-  }
-
-  .mw-trace__hint {
-    margin: 0;
-    padding: 9px 16px;
-    border-top: 1px solid var(--border);
-    color: var(--faint);
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.04em;
-    text-align: right;
-  }
-
-  @media (max-width: 560px) {
-    .mw-trace__hint {
-      padding: 8px 12px;
-      font-size: 9px;
-    }
   }
 
   .mw-trace__stages {
