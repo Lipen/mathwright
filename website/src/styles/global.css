@@ -2143,6 +2143,34 @@ main {
     padding-bottom: 56px;
   }
 
+  .mw-section {
+    padding: 48px 0;
+  }
+
+  .mw-section--first {
+    padding-top: 48px;
+  }
+
+  .mw-section__head {
+    margin-bottom: 26px;
+  }
+
+  .mw-platform {
+    min-height: 0;
+    padding: 14px 16px 15px;
+    gap: 6px;
+  }
+
+  .mw-platform::after {
+    right: 13px;
+    bottom: 10px;
+  }
+
+  .mw-platform__icon {
+    width: 36px;
+    height: 36px;
+  }
+
   .mw-display {
     font-size: clamp(2.7rem, 13vw, 4rem);
   }
