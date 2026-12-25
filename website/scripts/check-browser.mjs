@@ -305,7 +305,7 @@ try {
       quickTabs: Array.from(document.querySelectorAll("#quick-tabs [data-code-tab]")).map((tab) => tab.textContent?.trim()),
     }));
     assert.equal(info.lang, "ru");
-    assert.match(info.h1 ?? "", /Наберите формулу один раз/);
+    assert.match(info.h1 ?? "", /Вёрстка формул, байт в байт/);
     assert.equal(info.current, "RU");
     assert.equal(info.cardLinks[1], `${base}ru/docs/explanation/math-fonts-and-layout/`);
     assert.equal(info.cardLinks[2], `${base}ru/docs/explanation/determinism-and-performance/`);

@@ -30,6 +30,15 @@ interface Props {
 }
 
 const { title, lead, legendLabel, groups, cards } = Astro.props;
+const groupedCards = groups.map((group) => {
+  const items = cards.filter((entry) => entry.groupId === group.id);
+  const wide = items.length === 6
+    ? new Set([items.length - 2, items.length - 1])
+    : items.length === 3
+      ? new Set([1])
+      : new Set<number>();
+  return { group, items, wide };
+});
 ---
 
 <section class="mw-section" id="platforms">
@@ -37,7 +46,18 @@ const { title, lead, legendLabel, groups, cards } = Astro.props;
     <SectionHead title={title} lead={lead} />
     <PlatformLegend label={legendLabel} groups={groups} />
     <div class="mw-platform-grid">
-      {cards.map((entry) => <PlatformCard entry={entry} />)}
+      {
+        groupedCards.map(({ group, items, wide }) => (
+          <>
+            <div class="mw-platform-heading" data-platform-heading={group.id}>
+              <span class="mw-platform-heading__bar" aria-hidden="true" />
+              <span class="mw-platform-heading__title">{group.title}</span>
+              <span class="mw-platform-heading__rule" aria-hidden="true" />
+            </div>
+            {items.map((entry, index) => <PlatformCard entry={entry} wide={wide.has(index)} />)}
+          </>
+        ))
+      }
     </div>
   </div>
 </section>

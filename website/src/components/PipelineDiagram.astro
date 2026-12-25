@@ -14,27 +14,33 @@ const resolvedPreview = previewSvg
 
 const text = ru
   ? {
-      region: "Одна формула на трёх контрольных точках",
+      region: "Путь одной формулы через движок",
+      railLabel: "Формула",
+      railSource: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
       stages: [
         {
           num: "01",
           label: "Разбор",
-          title: "Одно типизированное дерево",
-          body: "Шесть входных форматов сходятся в одни и те же узлы Math IR.",
-          sourceLabel: "TeX",
+          title: "Синтаксис становится деревом",
+          body: "Шесть входных форматов сводятся к одним и тем же узлам Math IR, и каждый узел хранит диапазон исходника.",
+          sourceLabel: "TeX · input",
           source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
-          irLabel: "Math IR",
-          ir: `row(
-  fraction(row(a, +, b), c),
-  =,
-  radical(row(x², +, y²))
-)`,
+          irLabel: "Math IR · дерево",
+          tree: [
+            "row",
+            "├─ fraction",
+            "│  ├─ row · a + b",
+            "│  └─ row · c",
+            "├─ operator · =",
+            "└─ radical",
+            "   └─ row · x²+y²",
+          ],
         },
         {
           num: "02",
           label: "Вёрстка",
-          title: "OpenType MATH задаёт геометрию",
-          body: "Высота оси, толщина линейки и масштаб скриптов берутся из таблицы MATH шрифта.",
+          title: "Геометрию задаёт шрифт",
+          body: "Высота оси, толщина линеек и масштаб индексов берутся из таблицы MATH шрифта Latin Modern Math.",
           proofLabel: "Scene · em",
           metrics: [
             { value: "8.10", label: "width" },
@@ -45,40 +51,56 @@ const text = ru
         {
           num: "03",
           label: "Рендер",
-          title: "Одна формула, все цели",
-          body: "Бэкенды рисуют готовую геометрию, а MathML строится из дерева.",
-          routes: [
-            { target: "SVG", source: "Scene" },
-            { target: "PDF", source: "Scene" },
-            { target: "PNG / RGBA", source: "Scene" },
-            { target: "Canvas", source: "Scene" },
-            { target: "MathML Core", source: "Math IR" },
+          title: "У каждого вывода один источник",
+          body: "Четыре рендерера рисуют геометрию Scene, а MathML Core сериализуется из Math IR.",
+          routeGroups: [
+            {
+              caption: "Scene · геометрия",
+              alt: false,
+              routes: [
+                { target: "SVG", source: "Scene" },
+                { target: "PDF", source: "Scene" },
+                { target: "PNG / RGBA", source: "Scene" },
+                { target: "Canvas", source: "Scene" },
+              ],
+            },
+            {
+              caption: "Math IR · семантика",
+              alt: true,
+              routes: [{ target: "MathML Core", source: "Math IR" }],
+            },
           ],
         },
       ],
     }
   : {
-      region: "One formula at three checkpoints",
+      region: "A formula through the engine",
+      railLabel: "Formula",
+      railSource: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
       stages: [
         {
           num: "01",
           label: "Parse",
-          title: "One typed tree",
-          body: "Six input formats converge on the same Math IR nodes.",
-          sourceLabel: "TeX",
+          title: "Syntax becomes a tree",
+          body: "Six input formats end in the same Math IR nodes, and every node keeps the source span that produced it.",
+          sourceLabel: "TeX · input",
           source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
-          irLabel: "Math IR",
-          ir: `row(
-  fraction(row(a, +, b), c),
-  =,
-  radical(row(x², +, y²))
-)`,
+          irLabel: "Math IR · tree",
+          tree: [
+            "row",
+            "├─ fraction",
+            "│  ├─ row · a + b",
+            "│  └─ row · c",
+            "├─ operator · =",
+            "└─ radical",
+            "   └─ row · x²+y²",
+          ],
         },
         {
           num: "02",
           label: "Lay out",
-          title: "OpenType MATH sets geometry",
-          body: "Axis height, rule thickness and script scale come from the font's MATH table.",
+          title: "Geometry comes from the font",
+          body: "Axis height, rule thickness and script scale come from the MATH table of Latin Modern Math.",
           proofLabel: "Scene · em",
           metrics: [
             { value: "8.10", label: "width" },
@@ -89,14 +111,24 @@ const text = ru
         {
           num: "03",
           label: "Render",
-          title: "One formula, every target",
-          body: "Backends paint the finished geometry, while MathML is built from the tree.",
-          routes: [
-            { target: "SVG", source: "Scene" },
-            { target: "PDF", source: "Scene" },
-            { target: "PNG / RGBA", source: "Scene" },
-            { target: "Canvas", source: "Scene" },
-            { target: "MathML Core", source: "Math IR" },
+          title: "Every output has one source",
+          body: "Four renderers paint Scene geometry, while MathML Core is serialized from Math IR.",
+          routeGroups: [
+            {
+              caption: "Scene · geometry",
+              alt: false,
+              routes: [
+                { target: "SVG", source: "Scene" },
+                { target: "PDF", source: "Scene" },
+                { target: "PNG / RGBA", source: "Scene" },
+                { target: "Canvas", source: "Scene" },
+              ],
+            },
+            {
+              caption: "Math IR · semantics",
+              alt: true,
+              routes: [{ target: "MathML Core", source: "Math IR" }],
+            },
           ],
         },
       ],
@@ -104,6 +136,17 @@ const text = ru
 ---
 
 <div class="mw-trace" data-pipeline role="group" aria-label={text.region}>
+  <div class="mw-trace__rail">
+    <div class="mw-trace__rail-row">
+      <span class="mw-trace__rail-label">{text.railLabel}</span>
+      <code class="mw-trace__rail-source">{text.railSource}</code>
+    </div>
+    <div class="mw-trace__rail-ticks" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </div>
   <ol class="mw-trace__stages">
     <li class="mw-trace__stage" data-trace-stage="parse" tabindex="0">
       <div class="mw-trace__head">
@@ -116,7 +159,9 @@ const text = ru
         <span class="mw-trace__caption">{text.stages[0].sourceLabel}</span>
         <code class="mw-trace__source">{text.stages[0].source}</code>
         <span class="mw-trace__caption">{text.stages[0].irLabel}</span>
-        <pre class="mw-trace__code"><code>{text.stages[0].ir}</code></pre>
+        <div class="mw-trace__tree" aria-hidden="true">
+          {text.stages[0].tree?.map((line) => <code class="mw-trace__tree-line">{line}</code>)}
+        </div>
       </div>
     </li>
 
@@ -148,14 +193,19 @@ const text = ru
       </div>
       <h3 class="mw-trace__title">{text.stages[2].title}</h3>
       <p class="mw-trace__body">{text.stages[2].body}</p>
-      <dl class="mw-trace__routes">
-        {text.stages[2].routes?.map((route) => (
-          <div class="mw-trace__route">
-            <dt>{route.target}</dt>
-            <dd>{route.source}</dd>
+      <div class="mw-trace__routes">
+        {text.stages[2].routeGroups?.map((group) => (
+          <div class={`mw-trace__route-group${group.alt ? " mw-trace__route-group--alt" : ""}`}>
+            <span class="mw-trace__route-caption">{group.caption}</span>
+            {group.routes.map((route) => (
+              <div class="mw-trace__route">
+                <dt>{route.target}</dt>
+                <dd>{route.source}</dd>
+              </div>
+            ))}
           </div>
         ))}
-      </dl>
+      </div>
     </li>
   </ol>
 </div>
@@ -165,6 +215,56 @@ const text = ru
     border: 1px solid var(--border-card);
     border-top: 2px solid var(--accent);
     background: var(--panel);
+  }
+
+  .mw-trace__rail {
+    padding: 12px 24px 0;
+  }
+
+  .mw-trace__rail-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding-bottom: 11px;
+  }
+
+  .mw-trace__rail-label {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .mw-trace__rail-source {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .mw-trace__rail-ticks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--border);
+  }
+
+  .mw-trace__rail-ticks span {
+    position: relative;
+    height: 7px;
+  }
+
+  .mw-trace__rail-ticks span::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 7px;
+    height: 7px;
+    background: var(--border-strong);
   }
 
   .mw-trace__stages {
@@ -335,19 +435,27 @@ const text = ru
     overflow-wrap: anywhere;
   }
 
-  .mw-trace__code {
-    margin: 0;
+  .mw-trace__tree {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     color: var(--ink);
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 10px;
     line-height: 1.55;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  }
+
+  .mw-trace__tree-line {
+    display: block;
+    color: inherit;
+    font: inherit;
+    white-space: pre;
   }
 
   .mw-trace__artifact--proof {
     display: flex;
     flex-direction: column;
+    container-type: inline-size;
     padding: 14px;
     border: 1px solid var(--border-strong);
     background:
@@ -386,34 +494,41 @@ const text = ru
   }
 
   .mw-trace__metric {
-    padding: 9px 10px 0 0;
+    min-width: 0;
+    padding: 9px 4px 0;
     border-left: 1px solid var(--border);
     text-align: center;
   }
 
   .mw-trace__metric:first-child {
+    padding-left: 0;
     border-left: 0;
     text-align: left;
   }
 
   .mw-trace__metric:last-child {
+    padding-right: 0;
     text-align: right;
   }
 
   .mw-trace__metric dt {
+    overflow: hidden;
     color: var(--faint);
     font-family: var(--font-mono);
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
+    text-overflow: ellipsis;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .mw-trace__metric dd {
     margin: 2px 0 0;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .mw-trace__routes {
@@ -430,14 +545,34 @@ const text = ru
     border-top-color: color-mix(in srgb, var(--accent) 55%, var(--border));
   }
 
+  .mw-trace__route-group + .mw-trace__route-group {
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .mw-trace__route-caption {
+    display: block;
+    padding: 10px 0 6px;
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .mw-trace__route-group--alt .mw-trace__route-caption {
+    color: var(--accent);
+  }
+
   .mw-trace__route {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 6px 12px;
-    margin: 0 -8px;
-    padding: 11px 8px;
+    gap: 4px 8px;
+    margin: 0;
+    padding: 9px 0;
     border-bottom: 1px solid var(--border);
     transition: background-color 160ms ease;
   }
@@ -447,7 +582,7 @@ const text = ru
   }
 
   .mw-trace__route dt {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1.35;
   }
@@ -456,11 +591,44 @@ const text = ru
     margin: 0;
     color: var(--accent);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10px;
     line-height: 1.4;
   }
 
+  @container (max-width: 230px) {
+    .mw-trace__metrics {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mw-trace__metric {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 0;
+      border-top: 1px solid var(--border);
+      border-left: 0;
+      text-align: left;
+    }
+
+    .mw-trace__metric:first-child {
+      border-top: 0;
+    }
+
+    .mw-trace__metric:last-child {
+      text-align: left;
+    }
+  }
+
   @media (max-width: 960px) {
+    .mw-trace__rail {
+      padding: 12px 24px 0;
+    }
+
+    .mw-trace__rail-ticks {
+      display: none;
+    }
+
     .mw-trace__stages {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -472,6 +640,20 @@ const text = ru
 
     .mw-trace__stage:first-child {
       border-top: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .mw-trace__rail {
+      padding: 12px 18px 0;
+    }
+
+    .mw-trace__rail-source {
+      font-size: 11.5px;
+    }
+
+    .mw-trace__stage {
+      padding: 18px 18px 18px;
     }
   }
 

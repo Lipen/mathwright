@@ -231,7 +231,7 @@ svg {
 .mw-display {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.85rem, 5.05vw, 4.5rem);
+  font-size: clamp(2.75rem, 4.65vw, 4.35rem);
   font-weight: 760;
   letter-spacing: -0.048em;
   line-height: 1.03;
@@ -2035,6 +2035,53 @@ main {
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+
+.mw-platform-heading {
+  --platform-tone: var(--accent);
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 9px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.mw-platform-heading[data-platform-heading="web"] {
+  --platform-tone: var(--success);
+}
+
+.mw-platform-heading[data-platform-heading="tools"] {
+  --platform-tone: var(--tone-warm);
+}
+
+.mw-platform-heading__bar {
+  flex: none;
+  width: 14px;
+  height: 3px;
+  background: var(--platform-tone);
+}
+
+.mw-platform-heading__title {
+  flex: none;
+  color: var(--ink);
+}
+
+.mw-platform-heading__rule {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+@media (min-width: 1081px) {
+  .mw-platform--wide {
+    grid-column: span 2;
+  }
 }
 
 .mw-platform {

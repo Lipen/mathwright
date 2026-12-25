@@ -15,9 +15,11 @@ interface Props {
   lead: string;
   items: CoreItem[];
   locale: "en" | "ru";
+  proofSvg?: string;
+  proofDigest?: string;
 }
 
-const { title, lead, items, locale } = Astro.props;
+const { title, lead, items, locale, proofSvg, proofDigest } = Astro.props;
 const visuals = ["inputs", "math", "scene", "outputs"] as const;
 ---
 
@@ -27,12 +29,12 @@ const visuals = ["inputs", "math", "scene", "outputs"] as const;
     <div class="mw-core-board">
       <div class="mw-core-row mw-core-row--wide-first">
         {items.slice(0, 2).map((item, index) => (
-          <CoreCard item={item} visual={visuals[index]} locale={locale} />
+          <CoreCard item={item} visual={visuals[index]} locale={locale} proofSvg={proofSvg} proofDigest={proofDigest} />
         ))}
       </div>
       <div class="mw-core-row mw-core-row--narrow-first">
         {items.slice(2, 4).map((item, index) => (
-          <CoreCard item={item} visual={visuals[index + 2]} locale={locale} />
+          <CoreCard item={item} visual={visuals[index + 2]} locale={locale} proofSvg={proofSvg} proofDigest={proofDigest} />
         ))}
       </div>
     </div>

@@ -3,6 +3,7 @@ import { Code } from "astro:components";
 
 interface SpecimenItem {
   title: string;
+  tag?: string;
   body: string;
   source: string;
 }
@@ -22,7 +23,7 @@ const number = String(index + 1).padStart(2, "0");
 <a class="mw-specimen" href={href} aria-label={item.title}>
   <div class="mw-specimen__top">
     <span class="mw-specimen__index" aria-hidden="true">{number}</span>
-    <span class="mw-specimen__tag" aria-hidden="true">TeX</span>
+    <span class="mw-specimen__tag" aria-hidden="true">{item.tag ?? "TeX"}</span>
     <span class="mw-specimen__open" aria-hidden="true">
       <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
         <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
