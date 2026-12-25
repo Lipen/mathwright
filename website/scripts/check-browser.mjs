@@ -269,7 +269,7 @@ try {
     assert.ok(pipelineInfo.stages.every((stage) => stage.title.length > 4 && stage.body.length >= 40 && stage.artifacts >= 1), "pipeline stages must expose concise copy and a real artifact");
     assert.equal(pipelineInfo.preview, 1, "pipeline layout stage should show the rendered formula proof");
     assert.equal(pipelineInfo.metrics, 3, "pipeline layout stage should show width, height and ascent");
-    assert.equal(pipelineInfo.routes, 3, "pipeline render stage should map outputs to their source artifacts");
+    assert.equal(pipelineInfo.routes, 5, "pipeline render stage should map outputs to their source artifacts");
     const traceMetrics = await page.evaluate(() => {
       const entries = Object.fromEntries(
         Array.from(document.querySelectorAll(".mw-trace__metric")).map((metric) => [

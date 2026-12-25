@@ -29,7 +29,6 @@ const text = ru
   =,
   radical(row(x², +, y²))
 )`,
-          note: "MathIrDocument · source spans · diagnostics",
         },
         {
           num: "02",
@@ -42,7 +41,6 @@ const text = ru
             { value: "1.90", label: "height" },
             { value: "1.36", label: "ascent" },
           ],
-          note: "baseline y = 0 · y вверх · LAYOUT_VERSION",
         },
         {
           num: "03",
@@ -50,14 +48,14 @@ const text = ru
           title: "Одна Scene, все цели",
           body: "Бэкенды рисуют готовую геометрию, а MathML строится из дерева.",
           routes: [
-            { target: "SVG · PDF · PNG · Canvas", source: "Scene" },
+            { target: "SVG", source: "Scene" },
+            { target: "PDF", source: "Scene" },
+            { target: "PNG / RGBA", source: "Scene" },
+            { target: "Canvas", source: "Scene" },
             { target: "MathML Core", source: "Math IR" },
-            { target: "PDF text layer", source: "Scene.text_runs" },
           ],
-          note: "postcard / JSON Scene · общие ошибки и лимиты",
         },
       ],
-      foot: ["6 входов", "1 Math IR", "1 Scene", "5 выходов"],
     }
   : {
       region: "One formula at three checkpoints",
@@ -75,7 +73,6 @@ const text = ru
   =,
   radical(row(x², +, y²))
 )`,
-          note: "MathIrDocument · source spans · diagnostics",
         },
         {
           num: "02",
@@ -88,7 +85,6 @@ const text = ru
             { value: "1.90", label: "height" },
             { value: "1.36", label: "ascent" },
           ],
-          note: "baseline y = 0 · y up · LAYOUT_VERSION",
         },
         {
           num: "03",
@@ -96,14 +92,14 @@ const text = ru
           title: "One Scene, every target",
           body: "Backends paint the finished geometry, while MathML is built from the tree.",
           routes: [
-            { target: "SVG · PDF · PNG · Canvas", source: "Scene" },
+            { target: "SVG", source: "Scene" },
+            { target: "PDF", source: "Scene" },
+            { target: "PNG / RGBA", source: "Scene" },
+            { target: "Canvas", source: "Scene" },
             { target: "MathML Core", source: "Math IR" },
-            { target: "PDF text layer", source: "Scene.text_runs" },
           ],
-          note: "postcard / JSON Scene · shared errors and limits",
         },
       ],
-      foot: ["6 inputs", "1 Math IR", "1 Scene", "5 outputs"],
     };
 ---
 
@@ -122,7 +118,6 @@ const text = ru
         <span class="mw-trace__caption">{text.stages[0].irLabel}</span>
         <pre class="mw-trace__code"><code>{text.stages[0].ir}</code></pre>
       </div>
-      <p class="mw-trace__note">{text.stages[0].note}</p>
     </li>
 
     <li class="mw-trace__stage" data-trace-stage="layout">
@@ -144,7 +139,6 @@ const text = ru
           ))}
         </dl>
       </div>
-      <p class="mw-trace__note">{text.stages[1].note}</p>
     </li>
 
     <li class="mw-trace__stage" data-trace-stage="render">
@@ -162,17 +156,8 @@ const text = ru
           </div>
         ))}
       </dl>
-      <p class="mw-trace__note">{text.stages[2].note}</p>
     </li>
   </ol>
-  <div class="mw-trace__foot" aria-hidden="true">
-    {text.foot.map((item, index) => (
-      <>
-        {index > 0 && <span class="mw-trace__arrow">→</span>}
-        <span>{item}</span>
-      </>
-    ))}
-  </div>
 </div>
 
 <style>
@@ -392,34 +377,6 @@ const text = ru
     font-family: var(--font-mono);
     font-size: 11px;
     line-height: 1.4;
-  }
-
-  .mw-trace__note {
-    margin: auto 0 0;
-    color: var(--faint);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    line-height: 1.45;
-  }
-
-  .mw-trace__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 14px;
-    padding: 12px 24px;
-    border-top: 1px solid var(--ink);
-    background: var(--bg);
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .mw-trace__arrow {
-    color: var(--accent);
   }
 
   @media (max-width: 960px) {
