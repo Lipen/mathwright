@@ -137,8 +137,8 @@ assert.equal(engine.validate('\\frac{', 'tex').valid, false);
 
 const metrics = engine.layout('\\frac{a+b}{c}', { display: true });
 assert.ok(metrics.width > 1 && metrics.ascent > 0.5 && metrics.descent > 0.2);
-assert.ok(engine.renderSvg('x^2', null, 24).includes('<svg'));
-assert.ok(engine.renderMathMl('x^2', null).includes('<math'));
+assert.ok(engine.renderSvg('x^2', null, 24).svg.includes('<svg'));
+assert.ok(engine.renderMathMl('x^2', null).mathml.includes('<math'));
 assert.ok(engine.sceneToCommands('x^2', null, 24).items.length > 0);
 const rgba = engine.renderRgba('x^2', null, 24);
 assert.equal(rgba.data.length, rgba.width * rgba.height * 4);

@@ -448,10 +448,10 @@ jobs:
             runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
           - id: darwin-x64
-            runner: macos-latest
+            runner: macos-15-intel
             target: x86_64-apple-darwin
           - id: darwin-arm64
-            runner: macos-latest
+            runner: macos-15
             target: aarch64-apple-darwin
           - id: win32-x64-msvc
             runner: windows-latest
