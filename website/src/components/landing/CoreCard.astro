@@ -44,14 +44,23 @@ const { item, visual, locale } = Astro.props;
     gap: 18px;
     min-height: 340px;
     padding: 24px 24px 22px;
-    background: var(--bg);
+    border: 1px solid var(--border-card);
+    background: var(--panel);
     color: var(--ink);
-    transition: background-color 180ms ease;
+    transition: border-color 180ms ease, background-color 180ms ease, outline-color 180ms ease, transform 140ms ease;
   }
 
   .mw-core-card:hover,
   .mw-core-card:focus-within {
-    background: color-mix(in srgb, var(--accent) 4%, var(--bg));
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    background: var(--accent-wash);
+    transform: translateY(-2px);
+  }
+
+  .mw-core-card:active {
+    transform: translateY(0);
   }
 
   .mw-core-card__head {
@@ -66,12 +75,27 @@ const { item, visual, locale } = Astro.props;
   }
 
   .mw-core-card__num {
-    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    padding: 4px 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--panel-2);
+    color: var(--ink);
     font-family: var(--font-display);
-    font-size: 1.65rem;
+    font-size: 1.1rem;
     font-weight: 760;
-    letter-spacing: -0.04em;
-    line-height: 1;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+
+  .mw-core-card:hover .mw-core-card__num,
+  .mw-core-card:focus-within .mw-core-card__num {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
   }
 
   .mw-core-card__action {
@@ -84,6 +108,11 @@ const { item, visual, locale } = Astro.props;
     letter-spacing: 0.04em;
     text-decoration: none;
     text-transform: uppercase;
+  }
+
+  .mw-core-card:hover .mw-core-card__action,
+  .mw-core-card:focus-within .mw-core-card__action {
+    color: var(--accent-hover);
   }
 
   .mw-core-card__action::after {
@@ -136,17 +165,28 @@ const { item, visual, locale } = Astro.props;
   }
 
   .mw-core-card__visual {
+    --plate-bg: var(--stage);
+    --plate-bg-2: var(--panel);
+    --plate-border: var(--border);
+    --plate-border-strong: var(--border-strong);
+    --plate-ink: var(--ink);
+    --plate-muted: var(--muted);
+    --plate-faint: var(--faint);
+    --plate-accent: var(--accent);
+    --plate-accent-hover: var(--accent-hover);
+    --plate-accent-ink: var(--accent-ink);
+    --plate-grid: var(--stage-grid);
     position: relative;
     display: flex;
     align-items: center;
     margin-top: auto;
     min-height: 184px;
     padding: 18px;
-    border: 1px solid var(--plate-border-strong);
-    background: var(--plate-bg);
-    color: var(--plate-ink);
+    border: 1px solid var(--border-strong);
+    background: var(--stage);
+    color: var(--ink);
     overflow: hidden;
-    transition: border-color 180ms ease;
+    transition: border-color 180ms ease, background-color 180ms ease;
   }
 
   .mw-core-card__visual::before {
@@ -156,13 +196,14 @@ const { item, visual, locale } = Astro.props;
     left: 0;
     width: 42px;
     height: 2px;
-    background: var(--plate-accent);
+    background: var(--accent);
     transition: width 220ms ease;
   }
 
   .mw-core-card:hover .mw-core-card__visual,
   .mw-core-card:focus-within .mw-core-card__visual {
-    border-color: var(--plate-accent);
+    border-color: var(--accent);
+    background: var(--panel);
   }
 
   .mw-core-card:hover .mw-core-card__visual::before,

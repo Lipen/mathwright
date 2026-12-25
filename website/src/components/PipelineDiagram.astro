@@ -162,8 +162,8 @@ const text = ru
 
 <style>
   .mw-trace {
-    border-top: 2px solid var(--ink);
-    border-bottom: 1px solid var(--ink);
+    border: 1px solid var(--border-card);
+    border-top: 2px solid var(--accent);
     background: var(--panel);
   }
 
@@ -191,13 +191,17 @@ const text = ru
     border-left: 0;
   }
 
-  .mw-trace__stage:hover,
-  .mw-trace__stage.is-active {
-    background: color-mix(in srgb, var(--accent) 5%, var(--panel));
+  .mw-trace__stage:hover {
+    background: var(--accent-wash);
+  }
+
+  .mw-trace__stage:active {
+    background: var(--accent-wash-strong);
   }
 
   .mw-trace__stage.is-active {
     z-index: 1;
+    background: var(--accent-wash-strong);
     box-shadow: inset 0 0 0 2px var(--accent);
   }
 
@@ -307,14 +311,14 @@ const text = ru
     display: flex;
     flex-direction: column;
     padding: 14px;
-    border: 1px solid var(--border);
-    background: var(--bg-2);
+    border: 1px solid var(--border-strong);
+    background: var(--panel-2);
     color: var(--ink);
   }
 
   .mw-trace__stage:hover .mw-trace__artifact--code,
   .mw-trace__stage.is-active .mw-trace__artifact--code {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    border-color: var(--accent);
   }
 
   .mw-trace__artifact--code .mw-trace__caption {
@@ -345,15 +349,15 @@ const text = ru
     display: flex;
     flex-direction: column;
     padding: 14px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     background:
-      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border-strong) 55%, transparent) 1px, transparent 0) 0 0 / 16px 16px,
-      var(--bg-2);
+      radial-gradient(circle at 1px 1px, var(--stage-grid) 1px, transparent 0) 0 0 / 16px 16px,
+      var(--stage);
   }
 
   .mw-trace__stage:hover .mw-trace__artifact--proof,
   .mw-trace__stage.is-active .mw-trace__artifact--proof {
-    border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    border-color: var(--accent);
   }
 
   .mw-trace__formula {

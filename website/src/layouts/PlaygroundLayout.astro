@@ -79,8 +79,8 @@ const structuredData = JSON.stringify({
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
     <script type="application/ld+json" set:html={structuredData} />
-    <meta name="theme-color" content="#f3eee2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0a08" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#eae1d0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#080705" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
     <link rel="stylesheet" href={`${base}playground/playground.css`} />
     <script is:inline>
@@ -111,59 +111,13 @@ const structuredData = JSON.stringify({
     <script type="module" src={`${base}playground/demo.mjs`}></script>
     <style is:global>
       .pg-site {
+        --bg: var(--page-bg);
+        --bg-2: var(--panel-3);
         --accent-ink: var(--accent-contrast);
         --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
         --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
         --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         --mono: var(--font-mono);
-      }
-
-      .pg-site .mw-head {
-        --bg: #f3eee2;
-        --bg-2: #e9e2d2;
-        --panel: #fbf8f0;
-        --ink: #11100d;
-        --muted: #575146;
-        --faint: #766f61;
-        --border: #d7cebc;
-        --border-strong: #aaa08c;
-        --accent-base: #2563eb;
-        --accent: var(--accent-base);
-        --accent-hover: color-mix(in srgb, var(--accent-base) 86%, #000000);
-        --accent-soft: color-mix(in srgb, var(--accent-base) 12%, transparent);
-        --accent-ink: #ffffff;
-      }
-
-      :root[data-theme="dark"] .pg-site .mw-head {
-        --bg: #0b0a08;
-        --bg-2: #12100d;
-        --panel: #14120e;
-        --ink: #f1ebdf;
-        --muted: #b8b09f;
-        --faint: #8d8576;
-        --border: #2d2820;
-        --border-strong: #443c30;
-        --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
-        --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
-        --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
-        --accent-ink: #071018;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) .pg-site .mw-head {
-          --bg: #0b0a08;
-          --bg-2: #12100d;
-          --panel: #14120e;
-          --ink: #f1ebdf;
-          --muted: #b8b09f;
-          --faint: #8d8576;
-          --border: #2d2820;
-          --border-strong: #443c30;
-          --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
-          --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
-          --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
-          --accent-ink: #071018;
-        }
       }
 
       .pg-site .app-header {

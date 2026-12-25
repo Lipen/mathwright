@@ -54,7 +54,12 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       data-code-panel={item.id}
       hidden={index !== 0}
     >
-      <Code code={item.code} lang={(item.lang ?? "text") as CodeLanguage} theme="github-dark" />
+      <Code
+        code={item.code}
+        lang={(item.lang ?? "text") as CodeLanguage}
+        themes={{ light: "github-light", dark: "github-dark" }}
+        defaultColor={false}
+      />
       {item.note && <div class="mw-code__note">{item.note}</div>}
     </div>
   ))}
