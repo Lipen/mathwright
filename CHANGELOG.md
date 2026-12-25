@@ -7,20 +7,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
-### Added
-
-- Added prebuilt Linux arm64 C ABI packages and clean-consumer verification on `ubuntu-24.04-arm` alongside Linux x64.
-- Added Android AAR, Apple Swift XCFramework package zip and OpenHarmony HAR assets to GitHub Releases and release workflows.
-- Added social preview metadata and a 1200x630 `og-cover.png` for the landing page, Playground and documentation pages.
-- Added a machine-readable `llms.txt` documentation index and `SoftwareApplication` JSON-LD metadata for the website and documentation.
-
-### Changed
-
-- Rebuilt the landing and documentation around a warm paper-and-ink press-sheet direction: numbered editorial sections, a ruled capability ledger, square platform catalogue with cobalt hover states, a dark specimen proof sheet, a three-checkpoint artifact trace, copyable code tabs and a compact mobile header.
-- Added a `Ctrl/Cmd+Enter` shortcut to the landing live preview.
-- Updated installation and archive examples to the current 0.5 release line and added documentation-version, `llms.txt` link, facade feature-matrix and strict rustdoc gates to local and CI checks.
-- Added `just docs` as the documentation server recipe; it stops an existing background Astro dev server before starting a fresh one.
-
 ## [0.6.0] - 2026-12-25
 
 ### Added
@@ -34,6 +20,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added C ABI init functions for engine, request, limits, inspection, render and draw options, request-based parse/validate/inspect/measure/layout/MathML operations, filtered inspect, scene warnings and MathML warnings outputs.
 - Added UTF-16 local spans plus `byte_span`/`byteSpan` on JS, JVM, Android and Swift errors, and OHOS host-local async cancellation with status 0, kind `host_cancelled`, code `cancelled` and stage `host`.
 - Added published schemas `draw-commands-1.json`, `fonts-1.json` and `ast-json-1.json` alongside updated contract schemas.
+- Added prebuilt Linux arm64 C ABI packages and clean-consumer verification on `ubuntu-24.04-arm` alongside Linux x64.
+- Added Android AAR, Apple Swift XCFramework package zip and OpenHarmony HAR assets to GitHub Releases and release workflows.
+- Added social preview metadata and a 1200x630 `og-cover.png` for the landing page, Playground and documentation pages.
+- Added a machine-readable `llms.txt` documentation index and `SoftwareApplication` JSON-LD metadata for the website and documentation.
 
 ### Changed
 
@@ -52,6 +42,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The 0.5.0 prebuilt C ABI archives are marked as a preview. They shared `MW_ABI_VERSION = 1` and the same `.so.1` and `@rpath/libmathwright_ffi.dylib` names, so consumers must rebuild for 0.6.0 and verify `mw_version_string()` or capabilities.
 - Math IR `NodeKind` holds semantics while fraction, grid, strike, delimiter, accent and text presentation details move into `Presentation`, and fractional binomials compose `Fenced(Fraction)`.
 - Automatic input detection order is `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath` with deterministic probes and attempt details on failure.
+- Rebuilt the landing and documentation around a warm paper-and-ink press-sheet direction: numbered editorial sections, a ruled capability ledger, square platform catalogue with cobalt hover states, a dark specimen proof sheet, a three-checkpoint artifact trace, copyable code tabs and a compact mobile header.
+- Added a `Ctrl/Cmd+Enter` shortcut to the landing live preview.
+- Updated installation and archive examples to the current release line and added documentation-version, `llms.txt` link, facade feature-matrix and strict rustdoc gates to local and CI checks.
+- Added `just docs` as the documentation server recipe; it stops an existing background Astro dev server before starting a fresh one.
 
 ### Fixed
 
