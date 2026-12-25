@@ -38,8 +38,10 @@ render_all() {
   mkdir -p "$out/readme" "$out/examples" "$out/specimens"
   while IFS=$'\t' read -r name tex example || [[ -n "$name" ]]; do
     [[ -z "$name" || "$name" == \#* ]] && continue
-    "$bin" render "$tex" --display --size 40 --color '#111827' --svg "$out/readme/$name-light.svg"
-    "$bin" render "$tex" --display --size 40 --color '#e6edf3' --svg "$out/readme/$name-dark.svg"
+    if [[ "$name" != "-" ]]; then
+      "$bin" render "$tex" --display --size 40 --color '#111827' --svg "$out/readme/$name-light.svg"
+      "$bin" render "$tex" --display --size 40 --color '#e6edf3' --svg "$out/readme/$name-dark.svg"
+    fi
     if [[ -n "$example" ]]; then
       "$bin" render "$tex" --display --size 28 --color '#e6edf3' --svg "$out/examples/$example.svg"
     fi

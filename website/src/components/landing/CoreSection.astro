@@ -10,16 +10,24 @@ interface CoreItem {
   linkLabel: string;
 }
 
+interface CoreProofs {
+  inputs: string;
+  math: string;
+  scene: string;
+}
+
 interface Props {
   title: string;
   lead: string;
   items: CoreItem[];
   locale: "en" | "ru";
-  proofSvg?: string;
+  proofs: CoreProofs;
 }
 
-const { title, lead, items, locale, proofSvg } = Astro.props;
+const { title, lead, items, locale, proofs } = Astro.props;
 const visuals = ["inputs", "math", "scene", "outputs"] as const;
+const proofFor = (visual: (typeof visuals)[number]): string | undefined =>
+  visual === "outputs" ? undefined : proofs[visual];
 ---
 
 <section class="mw-section" id="core">
@@ -28,12 +36,12 @@ const visuals = ["inputs", "math", "scene", "outputs"] as const;
     <div class="mw-core-board">
       <div class="mw-core-row mw-core-row--wide-first">
         {items.slice(0, 2).map((item, index) => (
-          <CoreCard item={item} visual={visuals[index]} locale={locale} proofSvg={proofSvg} />
+          <CoreCard item={item} visual={visuals[index]} locale={locale} proofSvg={proofFor(visuals[index])} />
         ))}
       </div>
       <div class="mw-core-row mw-core-row--narrow-first">
         {items.slice(2, 4).map((item, index) => (
-          <CoreCard item={item} visual={visuals[index + 2]} locale={locale} proofSvg={proofSvg} />
+          <CoreCard item={item} visual={visuals[index + 2]} locale={locale} proofSvg={proofFor(visuals[index + 2])} />
         ))}
       </div>
     </div>

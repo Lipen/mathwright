@@ -10,13 +10,13 @@ interface Props {
 const { locale = "en", previewSvg } = Astro.props;
 const ru = locale === "ru";
 const resolvedPreview = previewSvg
-  ?? fs.readFileSync(path.resolve(process.cwd(), "..", "website", "assets", "examples", "quadratic-v2.svg"), "utf8");
+  ?? fs.readFileSync(path.resolve(process.cwd(), "..", "website", "assets", "examples", "roots-v2.svg"), "utf8");
 
 const text = ru
   ? {
       region: "Путь одной формулы через движок",
       railLabel: "Формула",
-      railSource: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+      railSource: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
       stages: [
         {
           num: "01",
@@ -24,13 +24,15 @@ const text = ru
           title: "Разбор в дерево",
           body: "Все шесть форматов приходят к одним и тем же узлам Math IR.",
           sourceLabel: "TeX · input",
-          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+          source: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
           irLabel: "Math IR · дерево",
           tree: [
             "row",
-            "├─ fraction · (a+b)/c",
+            "├─ identifier · x",
             "├─ operator · =",
-            "└─ radical · x²+y²",
+            "└─ fraction",
+            "  ├─ row · −b±√(b²−4ac)",
+            "  └─ row · 2a",
           ],
         },
         {
@@ -40,9 +42,9 @@ const text = ru
           body: "Высота оси, толщина линеек и размер индексов берутся из таблицы MATH.",
           proofLabel: "Scene · em",
           metrics: [
-            { value: "8.10", label: "width" },
-            { value: "1.90", label: "height" },
-            { value: "1.36", label: "ascent" },
+            { value: "9.33", label: "width" },
+            { value: "3.00", label: "height" },
+            { value: "2.42", label: "ascent" },
           ],
         },
         {
@@ -73,7 +75,7 @@ const text = ru
   : {
       region: "A formula through the engine",
       railLabel: "Formula",
-      railSource: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+      railSource: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
       stages: [
         {
           num: "01",
@@ -81,13 +83,15 @@ const text = ru
           title: "Parse into a tree",
           body: "All six input formats end in the same Math IR nodes.",
           sourceLabel: "TeX · input",
-          source: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+          source: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
           irLabel: "Math IR · tree",
           tree: [
             "row",
-            "├─ fraction · (a+b)/c",
+            "├─ identifier · x",
             "├─ operator · =",
-            "└─ radical · x²+y²",
+            "└─ fraction",
+            "  ├─ row · −b±√(b²−4ac)",
+            "  └─ row · 2a",
           ],
         },
         {
@@ -97,9 +101,9 @@ const text = ru
           body: "Axis height, rule thickness and script scale come from the MATH table.",
           proofLabel: "Scene · em",
           metrics: [
-            { value: "8.10", label: "width" },
-            { value: "1.90", label: "height" },
-            { value: "1.36", label: "ascent" },
+            { value: "9.33", label: "width" },
+            { value: "3.00", label: "height" },
+            { value: "2.42", label: "ascent" },
           ],
         },
         {

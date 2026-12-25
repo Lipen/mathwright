@@ -24,7 +24,14 @@ if (!versionMatch) {
 }
 const version = versionMatch[1];
 const assetRoot = path.join(repoRoot, "website", "assets");
-const staticFormula = fs.readFileSync(path.join(assetRoot, "examples", "quadratic-v2.svg"), "utf8");
+const readExampleSvg = (name: string) =>
+  fs.readFileSync(path.join(assetRoot, "examples", `${name}.svg`), "utf8");
+const staticFormula = readExampleSvg("roots-v2");
+const coreProofs = {
+  inputs: readExampleSvg("euler-v2"),
+  math: readExampleSvg("binomial-v2"),
+  scene: readExampleSvg("derivative-v2"),
+};
 const specimenManifest = fs.readFileSync(path.join(assetRoot, "specimens.tsv"), "utf8");
 const specimenSources: Record<string, Record<string, string>> = {};
 for (const line of specimenManifest.split("\n")) {
@@ -41,8 +48,8 @@ const specimenFormats = [
 ] as const;
 
 const defaults = {
-  tex: "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
-  "typst-math": "(a+b)/c = sqrt(x^2 + y^2)",
+  tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+  "typst-math": "x = (-b plus.minus sqrt(b^2 - 4a c))/(2a)",
 };
 
 const copy = ru
@@ -246,14 +253,14 @@ const copy = ru
           id: "cli",
           label: "CLI",
           lang: "bash",
-          code: "cargo install mathwright-cli --locked\nmathwright render '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
+          code: "cargo install mathwright-cli --locked\nmathwright render 'a^2 + b^2 = c^2' \\\n  --display --svg formula.svg",
           note: "Latin Modern Math встроен. Флаг --format выбирает Typst math, MathML, UnicodeMath, OMML или AST JSON, а --pdf, --png, --rgba и --commands задают другие выходы.",
         },
         {
           id: "rust",
           label: "Rust",
           lang: "rust",
-          code: `use std::sync::Arc;\nuse mathwright::{Engine, LayoutOptions};\n\nlet mut engine = Engine::new();\nlet bytes = std::fs::read("latinmodern-math.otf")?;\nlet id = engine.register_math_font("lm", Arc::from(bytes))?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r"\\frac{a+b}{c}", LayoutOptions::default())?;`,
+          code: `use std::sync::Arc;\nuse mathwright::{Engine, LayoutOptions};\n\nlet mut engine = Engine::new();\nlet bytes = std::fs::read("latinmodern-math.otf")?;\nlet id = engine.register_math_font("lm", Arc::from(bytes))?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r"a^2 + b^2 = c^2", LayoutOptions::default())?;`,
           note: "Зарегистрируйте шрифт OpenType MATH один раз для Engine. LayoutOutput содержит Scene и предупреждения; включите feature svg, pdf или raster, чтобы отрисовать результат.",
         },
         {
@@ -268,7 +275,7 @@ const font = fs.readFileSync("latinmodern-math.otf");
 engine.setDefaultMathFont(engine.registerFont("lm-math", font));
 
 const { svg } = engine.renderSvg(
-  "\\\\frac{a+b}{c} = \\\\sqrt{x^2 + y^2}",
+  "a^2 + b^2 = c^2",
   { display: true, format: "tex" },
   32,
 );`,
@@ -291,14 +298,14 @@ engine.set_default_math_font(engine.register_font("lm-math", bytes));
 
 mathwright::RequestOptions request;
 request.display = true;
-std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
+std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
           note: "Header-only обёртка C++17 над C ABI. Подключите цель Mathwright::mathwright из готового архива и переиспользуйте движок.",
         },
         {
           id: "browser",
           label: "Браузер",
           lang: "ts",
-          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst fontBytes = new Uint8Array(\n  await (await fetch("/fonts/latinmodern-math.otf")).arrayBuffer(),\n);\nengine.registerFont("lm-math", fontBytes);\nconst { svg } = engine.renderSvg(\n  "(a+b)/c",\n  { display: true, format: "typst-math" },\n  32,\n);`,
+          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst fontBytes = new Uint8Array(\n  await (await fetch("/fonts/latinmodern-math.otf")).arrayBuffer(),\n);\nengine.registerFont("lm-math", fontBytes);\nconst { svg } = engine.renderSvg(\n  "a^2 + b^2 = c^2",\n  { display: true, format: "typst-math" },\n  32,\n);`,
           note: "Это сборка @mathwright/wasm, на которой работает Playground. Вызовите init() один раз на страницу, зарегистрируйте байты шрифта и переиспользуйте движок.",
         },
       ],
@@ -508,14 +515,14 @@ std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
           id: "cli",
           label: "CLI",
           lang: "bash",
-          code: "cargo install mathwright-cli --locked\nmathwright render '\\frac{a+b}{c} = \\sqrt{x^2 + y^2}' \\\n  --display --svg formula.svg",
+          code: "cargo install mathwright-cli --locked\nmathwright render 'a^2 + b^2 = c^2' \\\n  --display --svg formula.svg",
           note: "Latin Modern Math is bundled. Pass --format for Typst math, MathML, UnicodeMath, OMML or AST JSON, and --pdf, --png, --rgba or --commands for other outputs.",
         },
         {
           id: "rust",
           label: "Rust",
           lang: "rust",
-          code: `use std::sync::Arc;\nuse mathwright::{Engine, LayoutOptions};\n\nlet mut engine = Engine::new();\nlet bytes = std::fs::read("latinmodern-math.otf")?;\nlet id = engine.register_math_font("lm", Arc::from(bytes))?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r"\\frac{a+b}{c}", LayoutOptions::default())?;`,
+          code: `use std::sync::Arc;\nuse mathwright::{Engine, LayoutOptions};\n\nlet mut engine = Engine::new();\nlet bytes = std::fs::read("latinmodern-math.otf")?;\nlet id = engine.register_math_font("lm", Arc::from(bytes))?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r"a^2 + b^2 = c^2", LayoutOptions::default())?;`,
           note: "Register the OpenType MATH font once per Engine. LayoutOutput carries the Scene and warnings. Enable the svg, pdf or raster feature to paint it.",
         },
         {
@@ -530,7 +537,7 @@ const font = fs.readFileSync("latinmodern-math.otf");
 engine.setDefaultMathFont(engine.registerFont("lm-math", font));
 
 const { svg } = engine.renderSvg(
-  "\\\\frac{a+b}{c} = \\\\sqrt{x^2 + y^2}",
+  "a^2 + b^2 = c^2",
   { display: true, format: "tex" },
   32,
 );`,
@@ -553,14 +560,14 @@ engine.set_default_math_font(engine.register_font("lm-math", bytes));
 
 mathwright::RequestOptions request;
 request.display = true;
-std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
+std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
           note: "Header-only C++17 wrapper over the C ABI. Link Mathwright::mathwright from the prebuilt archive and reuse the engine.",
         },
         {
           id: "browser",
           label: "Browser",
           lang: "ts",
-          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst fontBytes = new Uint8Array(\n  await (await fetch("/fonts/latinmodern-math.otf")).arrayBuffer(),\n);\nengine.registerFont("lm-math", fontBytes);\nconst { svg } = engine.renderSvg(\n  "(a+b)/c",\n  { display: true, format: "typst-math" },\n  32,\n);`,
+          code: `import init, { MathwrightEngine } from "@mathwright/wasm";\n\nawait init();\nconst engine = new MathwrightEngine();\nconst fontBytes = new Uint8Array(\n  await (await fetch("/fonts/latinmodern-math.otf")).arrayBuffer(),\n);\nengine.registerFont("lm-math", fontBytes);\nconst { svg } = engine.renderSvg(\n  "a^2 + b^2 = c^2",\n  { display: true, format: "typst-math" },\n  32,\n);`,
           note: "The @mathwright/wasm build used by the Playground. Call init() once per page, register the font bytes, then reuse the engine.",
         },
       ],
@@ -685,7 +692,7 @@ const quickLinks = [
     lead={copy.coreLead}
     items={copy.core}
     locale={locale}
-    proofSvg={staticFormula}
+    proofs={coreProofs}
   />
   <PlatformsSection
     title={copy.platformTitle}
