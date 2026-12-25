@@ -221,7 +221,7 @@ Line breaking, paragraph layout, equation numbering and document classes stay wi
 - SVG and PDF outputs are path-only by default, with no embedded fonts or tagged PDF structure; opt-in `--pdf-text` adds a Type3 text layer with ToUnicode and ActualText for PDF extraction.
 - MathML Core is serialized from Math IR for accessibility and semantic search.
 - Text font fallback chains shape `\text{}` per cluster while math glyphs remain strict.
-- Editor trace, hit-testing and selection rectangles expose scene geometry in `em` for rich-text hosts.
+- Inline `measurements/1` exposes baseline and ink bounds in `em` for host layout.
 - Draw commands support `px` and `em` units plus resolved and theme-aware paint for scalable, recolourable UI rendering.
 - Unsupported syntax returns a stable error code and byte offset.
 - Resource limits are explicit on every host with `default` and `untrusted` profiles plus request-scoped overrides.

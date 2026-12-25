@@ -4,7 +4,7 @@ description: "The mathwright-wasm crate builds a browser package with wasm-bindg
 ---
 
 The `mathwright-wasm` crate builds a browser package with wasm-bindgen and publishes it as `@mathwright/wasm`.
-It exposes path draw commands for Canvas, self-contained SVG, straight RGBA pixels, PDF bytes, MathML, fonts reporting, limits and `trace/1`.
+It exposes path draw commands for Canvas, self-contained SVG, straight RGBA pixels, PDF bytes, MathML, fonts reporting and limits.
 
 <figure class="mw-shot">
   <img src="/mathwright/assets/docs/playground.png" alt="Mathwright web Playground rendering a formula with the browser WASM package" />
@@ -181,7 +181,6 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 `layout` returns `{ width, ascent, descent, warnings }` in `em`.
 Multiply by `pxPerEm` to size an inline canvas or image.
 `measure` returns `measurements/1` with `baseline`, `ink_bounds` and `layout_fingerprint`.
-`trace`, `hitTest` and `selectionRects` expose `trace/1` and editor selection helpers.
 
 ## Errors
 
@@ -221,7 +220,7 @@ These methods return typed objects with `schema_version` without rendering and u
 `inspect` accepts `sections`, `depth`, `limit` and `offset` through `opts` or the nested `inspect` field.
 `validate` returns `{ valid, format, diagnostics }` with schema version instead of throwing for invalid input.
 `new MathwrightEngine({ cacheEntries })` configures the layout cache, and `clearCache()` resets it.
-The generated declaration file includes interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts, trace and draw commands.
+The generated declaration file includes interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts and draw commands.
 Node.js uses the same typed result objects and accepts `format`, `color` and the shared request options.
 A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 

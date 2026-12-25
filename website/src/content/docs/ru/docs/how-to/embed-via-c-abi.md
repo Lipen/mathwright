@@ -184,7 +184,7 @@ Scene освобождаются через `mw_scene_destroy`, а движки 
 ## Опционные структуры и эволюция ABI
 
 Каждая опционная структура начинается с `struct_size` и инициализируется своей init-функцией, а не нулевым заполнением.
-Init-функции: `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init`, `mw_draw_options_init` и `mw_trace_filter_init`.
+Init-функции: `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` и `mw_draw_options_init`.
 Новые поля добавляются в конец, и вызывающие передают свой размер структуры.
 Поля за пределами `struct_size` игнорируются, поэтому старые вызывающие продолжают работать после аддитивного обновления.
 `mw_engine_options_t.abi_version` равный нулю принимает текущую версию ABI.

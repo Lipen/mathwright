@@ -251,18 +251,6 @@ public final class AndroidSmokeTest {
             assertTrue(scene.itemCount() >= 3);
             assertTrue(scene.warningsJson().startsWith("["));
 
-            String trace = scene.traceJson();
-            assertTrue(trace.contains("\"schema_version\":\"trace/1\""));
-            assertTrue(trace.contains("\"blocks\""));
-            assertTrue(scene.traceJson(new TraceFilter(false, true)).contains("\"items\":[]"));
-            HitTestResult hit = scene.hitTest(metrics.width() / 2.0, metrics.ascent() / 2.0);
-            assertTrue(hit.hit());
-            assertNotNull(hit.byteSpan());
-            assertFalse(scene.hitTest(-100.0, -100.0).hit());
-            String rects = scene.selectionRects(0, source.length());
-            assertTrue(rects.startsWith("[") && rects.contains("\"block_id\""));
-            assertEquals("[]", scene.selectionRects(0, 0));
-
             byte[] postcard = scene.serialize(SceneFormat.POSTCARD);
             assertEquals('M', postcard[0]);
             try (MathwrightScene decoded = engine.deserializeScene(postcard)) {

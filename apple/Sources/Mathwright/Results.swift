@@ -394,165 +394,6 @@ public struct FontsReport: Decodable, Equatable, Sendable {
     }
 }
 
-/// Half-open item range in a trace block or text run.
-public struct ItemRange: Decodable, Equatable, Sendable {
-    /// First item index inclusive.
-    public let start: Int
-    /// Last item index exclusive.
-    public let end: Int
-}
-
-/// One block in the editor trace with scene-space placement.
-public struct TraceBlock: Decodable, Equatable, Sendable {
-    /// Model block identifier.
-    public let id: UInt32
-    /// Parent block identifier, or nil for the root.
-    public let parent: UInt32?
-    /// Semantic block role.
-    public let role: String
-    /// Math IR node identifier, when known.
-    public let irNode: UInt32?
-    /// Source byte span associated with the block, when known.
-    public let sourceSpan: SourceSpan?
-    /// Half-open range of scene items covered by this block and its descendants.
-    public let itemRange: ItemRange
-    /// Scene group index bound to this block, when known.
-    public let groupIndex: Int?
-    /// Left edge in scene `em` from the root left edge.
-    public let x: Double
-    /// Block baseline in scene `em` with the root baseline at `y = 0`.
-    public let baseline: Double
-    /// Box advance width in `em`.
-    public let width: Double
-    /// Box ascent above the block baseline in `em`.
-    public let ascent: Double
-    /// Box descent below the block baseline in `em`.
-    public let descent: Double
-    /// Optional ink bounds in scene `em`.
-    public let inkBounds: InkBounds?
-
-    private enum CodingKeys: String, CodingKey {
-        case id
-        case parent
-        case role
-        case irNode = "ir_node"
-        case sourceSpan = "source_span"
-        case itemRange = "item_range"
-        case groupIndex = "group_index"
-        case x
-        case baseline
-        case width
-        case ascent
-        case descent
-        case inkBounds = "ink_bounds"
-    }
-}
-
-/// Bounds of one scene item in scene `em`.
-public struct TraceItem: Decodable, Equatable, Sendable {
-    /// Index into the scene items.
-    public let index: Int
-    /// Block that directly owns this item.
-    public let blockID: UInt32
-    /// Item bounds in scene `em`.
-    public let bounds: InkBounds
-    /// Whether the item is generated geometry.
-    public let generated: Bool
-
-    private enum CodingKeys: String, CodingKey {
-        case index
-        case blockID = "block_id"
-        case bounds
-        case generated
-    }
-}
-
-/// Visible semantic text run with its scene item range.
-public struct TraceTextRun: Decodable, Equatable, Sendable {
-    /// Block that owns the run.
-    public let blockID: UInt32
-    /// Half-open range of scene item indices covered by the run.
-    public let itemRange: ItemRange
-    /// Unicode text represented by the glyph items.
-    public let text: String
-
-    private enum CodingKeys: String, CodingKey {
-        case blockID = "block_id"
-        case itemRange = "item_range"
-        case text
-    }
-}
-
-/// Compact `trace/1` editor trace in scene `em` with y pointing up.
-public struct Trace: Decodable, Equatable, Sendable {
-    /// Trace schema version.
-    public let schemaVersion: String
-    /// Units of all coordinates and sizes, always `em`.
-    public let units: String
-    /// Scene advance width in `em`.
-    public let width: Double
-    /// Scene height above the root baseline in `em`.
-    public let ascent: Double
-    /// Scene depth below the root baseline in `em`.
-    public let descent: Double
-    /// Blocks ordered by ascending block identifier.
-    public let blocks: [TraceBlock]
-    /// Per-item bounds; empty when disabled by the trace filter.
-    public let items: [TraceItem]
-    /// Visible semantic text runs in scene order.
-    public let textRuns: [TraceTextRun]
-
-    private enum CodingKeys: String, CodingKey {
-        case schemaVersion = "schema_version"
-        case units
-        case width
-        case ascent
-        case descent
-        case blocks
-        case items
-        case textRuns = "text_runs"
-    }
-}
-
-/// Highlight rectangle in scene `em` for one selected block.
-public struct SelectionRect: Decodable, Equatable, Sendable {
-    /// Block producing this rectangle.
-    public let blockID: UInt32
-    /// Left edge in scene `em`.
-    public let left: Double
-    /// Right edge in scene `em`.
-    public let right: Double
-    /// Bottom edge in scene `em`.
-    public let bottom: Double
-    /// Top edge in scene `em`.
-    public let top: Double
-
-    private enum CodingKeys: String, CodingKey {
-        case blockID = "block_id"
-        case left
-        case right
-        case bottom
-        case top
-    }
-}
-
-/// Result of hit-testing a scene-space point in `em`.
-public struct HitTestResult: Equatable, Sendable {
-    /// Deepest block containing the point, or nil on a miss.
-    public let block: UInt32?
-    /// Source byte span resolved for the block, when known.
-    public let sourceSpan: SourceSpan?
-
-    /// Creates a hit-test result.
-    public init(block: UInt32?, sourceSpan: SourceSpan?) {
-        self.block = block
-        self.sourceSpan = sourceSpan
-    }
-
-    /// Whether the point hit a block.
-    public var hit: Bool { block != nil }
-}
-
 /// Result of rendering MathML Core markup with frontend diagnostics.
 public struct MathmlResult: Equatable, Sendable {
     /// Rendered MathML Core markup.
@@ -593,8 +434,6 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
     public let measurements: String
     /// Draw commands schema identifier.
     public let drawCommands: String
-    /// Editor trace schema identifier.
-    public let trace: String
     /// Parsed input response schema identifier.
     public let parsedInput: String
     /// Inspection response schema identifier.
@@ -615,7 +454,6 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
         case diagnostic
         case measurements
         case drawCommands = "draw_commands"
-        case trace
         case parsedInput = "parsed_input"
         case inspection
         case validation

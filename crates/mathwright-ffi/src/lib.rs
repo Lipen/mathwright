@@ -16,8 +16,8 @@ use std::sync::Mutex;
 
 use mathwright_core::{
     Capabilities, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, SourceSpan, ThreadModel, TraceFilter,
-    hit_test, parse_input_format, selection_rects, to_math_ml_document_with_display,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, ThreadModel, parse_input_format,
+    to_math_ml_document_with_display,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -457,18 +457,6 @@ pub struct mw_draw_options_t {
     pub viewport_height: f64,
 }
 
-/// Optional filter controlling trace item and text-run detail.
-#[repr(C)]
-#[derive(Clone, Copy, Debug)]
-pub struct mw_trace_filter_t {
-    /// Size of this struct in bytes.
-    pub struct_size: usize,
-    /// Include the per-item bounds array when non-zero.
-    pub include_items: u32,
-    /// Include text runs when non-zero.
-    pub include_text_runs: u32,
-}
-
 /// Render options struct, append-only with `struct_size`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -549,7 +537,6 @@ pub struct mw_scene {
     fonts: FontSet,
     limits: Limits,
     warnings: Vec<Diagnostic>,
-    layout: Option<mathwright_core::LayoutOutput>,
 }
 
 fn read_usize(base: *const u8) -> usize {
@@ -1281,22 +1268,6 @@ pub unsafe extern "C" fn mw_draw_options_init(out: *mut mw_draw_options_t) {
                     viewport_y: 0.0,
                     viewport_width: 0.0,
                     viewport_height: 0.0,
-                };
-            }
-        }
-    });
-}
-
-/// Initializes `mw_trace_filter_t` to include items and text runs.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_trace_filter_init(out: *mut mw_trace_filter_t) {
-    guard_void(|| {
-        if !out.is_null() {
-            unsafe {
-                *out = mw_trace_filter_t {
-                    struct_size: std::mem::size_of::<mw_trace_filter_t>(),
-                    include_items: 1,
-                    include_text_runs: 1,
                 };
             }
         }
@@ -2269,11 +2240,10 @@ pub unsafe extern "C" fn mw_engine_layout_input(
         match guard.layout_request(bytes, &request) {
             Ok(output) => {
                 let scene = Box::into_raw(Box::new(mw_scene {
-                    scene: output.scene.clone(),
+                    scene: output.scene,
                     fonts: guard.fonts().clone(),
                     limits,
-                    warnings: output.warnings.clone(),
-                    layout: Some(output),
+                    warnings: output.warnings,
                 }));
                 unsafe {
                     *out = scene;
@@ -2487,7 +2457,6 @@ pub unsafe extern "C" fn mw_scene_deserialize(
             fonts: guard.fonts().clone(),
             limits: guard.limits().clone(),
             warnings: Vec::new(),
-            layout: None,
         }));
         unsafe {
             *out = handle;
@@ -2518,172 +2487,6 @@ pub unsafe extern "C" fn mw_scene_warnings_json(
                 ErrorKind::Internal,
                 DiagnosticStage::Host,
                 format!("internal error: warning serialization failed: {error}"),
-            )),
-        }
-    })
-}
-
-fn parse_trace_filter(filter: *const mw_trace_filter_t) -> Result<TraceFilter, mw_status> {
-    if filter.is_null() {
-        return Ok(TraceFilter::default());
-    }
-    let base = filter as *const u8;
-    let struct_size = read_usize(base);
-    if struct_size < std::mem::size_of::<usize>() {
-        return Err(invalid_argument(
-            "mw_trace_filter_t.struct_size is too small",
-        ));
-    }
-    let include_offset = std::mem::offset_of!(mw_trace_filter_t, include_items);
-    let include_items = if ends_within(struct_size, include_offset, std::mem::size_of::<u32>()) {
-        read_u32(base, include_offset) != 0
-    } else {
-        true
-    };
-    Ok(TraceFilter { include_items })
-}
-
-fn scene_trace(
-    scene_ref: &mw_scene,
-    filter: &TraceFilter,
-) -> Result<mathwright_core::Trace, MathwrightError> {
-    let Some(layout) = scene_ref.layout.as_ref() else {
-        return Err(MathwrightError::invalid_argument(
-            "scene has no layout trace data; lay out input instead of deserializing a scene",
-        ));
-    };
-    layout.trace(&scene_ref.fonts, filter)
-}
-
-/// Writes the compact `trace/1` editor trace for a laid-out scene as JSON.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_scene_trace_json(
-    scene: *const mw_scene,
-    filter: *const mw_trace_filter_t,
-    out: *mut mw_buffer_t,
-) -> mw_status {
-    guard_status(|| {
-        clear_last_error();
-        if out.is_null() {
-            return invalid_argument("null out pointer passed to mw_scene_trace_json");
-        }
-        zero_buffer(out);
-        if scene.is_null() {
-            return invalid_argument("null scene passed to mw_scene_trace_json");
-        }
-        let filter = match parse_trace_filter(filter) {
-            Ok(filter) => filter,
-            Err(status) => return status,
-        };
-        let scene_ref = unsafe { &*scene };
-        match scene_trace(scene_ref, &filter) {
-            Ok(trace) => match trace.to_json() {
-                Ok(json) => {
-                    write_buffer_bytes(json.into_bytes(), out, scene_ref.limits.max_output_bytes)
-                }
-                Err(error) => fail_with(&error),
-            },
-            Err(error) => fail_with(&error),
-        }
-    })
-}
-
-/// Hit-tests a scene-space `em` point with y pointing up.
-///
-/// Writes `UINT32_MAX` to `out_block` and `-1` to the span outputs on a miss.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_scene_hit_test(
-    scene: *const mw_scene,
-    x: f64,
-    y: f64,
-    out_block: *mut u32,
-    out_span_start: *mut i64,
-    out_span_end: *mut i64,
-) -> mw_status {
-    guard_status(|| {
-        clear_last_error();
-        if scene.is_null()
-            || out_block.is_null()
-            || out_span_start.is_null()
-            || out_span_end.is_null()
-        {
-            return invalid_argument("null pointer passed to mw_scene_hit_test");
-        }
-        if !(x.is_finite() && y.is_finite()) {
-            return invalid_argument("hit-test coordinates must be finite");
-        }
-        let scene_ref = unsafe { &*scene };
-        let trace = match scene_trace(scene_ref, &TraceFilter::default()) {
-            Ok(trace) => trace,
-            Err(error) => return fail_with(&error),
-        };
-        let result = hit_test(&trace, x, y);
-        unsafe {
-            if result.hit {
-                *out_block = result.block_id;
-                if let Some(span) = result.source_span {
-                    *out_span_start = i64::try_from(span.start).unwrap_or(i64::MAX);
-                    *out_span_end = i64::try_from(span.end).unwrap_or(i64::MAX);
-                } else {
-                    *out_span_start = -1;
-                    *out_span_end = -1;
-                }
-            } else {
-                *out_block = u32::MAX;
-                *out_span_start = -1;
-                *out_span_end = -1;
-            }
-        }
-        mw_status::MW_OK
-    })
-}
-
-/// Writes highlight rectangles for a UTF-8 source byte span as a JSON array.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn mw_scene_selection_rects(
-    scene: *const mw_scene,
-    span_start: usize,
-    span_end: usize,
-    out_json: *mut *mut u8,
-    out_len: *mut usize,
-) -> mw_status {
-    guard_status(|| {
-        clear_last_error();
-        clear_byte_outputs(out_json, out_len);
-        if scene.is_null() || out_json.is_null() || out_len.is_null() {
-            return invalid_argument("null pointer passed to mw_scene_selection_rects");
-        }
-        if span_start > span_end {
-            return invalid_argument("selection span start must not exceed end");
-        }
-        let scene_ref = unsafe { &*scene };
-        let trace = match scene_trace(scene_ref, &TraceFilter::default()) {
-            Ok(trace) => trace,
-            Err(error) => return fail_with(&error),
-        };
-        let rects = selection_rects(
-            &trace,
-            SourceSpan {
-                start: span_start,
-                end: span_end,
-            },
-        );
-        match serde_json::to_vec(&rects) {
-            Ok(bytes) => {
-                if bytes.len() as u64 > scene_ref.limits.max_output_bytes {
-                    return resource_limit_output(scene_ref.limits.max_output_bytes, bytes.len());
-                }
-                let (ptr, len) = leak_bytes(bytes);
-                unsafe {
-                    *out_json = ptr;
-                    *out_len = len;
-                }
-                mw_status::MW_OK
-            }
-            Err(error) => fail_info(ErrorInfo::new(
-                ErrorKind::Internal,
-                DiagnosticStage::Host,
-                format!("internal error: selection serialization failed: {error}"),
             )),
         }
     })

@@ -43,7 +43,6 @@ pub struct LayoutOutput {
     pub warnings: Vec<Diagnostic>,
     /// Structured diagnostics collected during layout.
     pub diagnostics: Vec<Diagnostic>,
-    pub(crate) placements: Vec<BlockPlacement>,
 }
 
 /// Raw scene output used before the virtual model is assembled.
@@ -1083,7 +1082,6 @@ pub fn layout_ir(
         model,
         warnings: raw.warnings,
         diagnostics,
-        placements: raw.placements,
     })
 }
 

@@ -4,7 +4,7 @@ description: "Крейт mathwright-wasm собирает браузерный �
 ---
 
 Крейт `mathwright-wasm` собирает браузерный пакет через wasm-bindgen и публикует его как `@mathwright/wasm`.
-Он выставляет path draw commands для Canvas, самодостаточный SVG, прямые пиксели RGBA, байты PDF, MathML, отчёт о шрифтах, лимиты и `trace/1`.
+Он выставляет path draw commands для Canvas, самодостаточный SVG, прямые пиксели RGBA, байты PDF, MathML, отчёт о шрифтах и лимиты.
 
 <figure class="mw-shot">
   <img src="/mathwright/assets/docs/playground.png" alt="Веб-Playground Mathwright, отрисовывающий формулу браузерным WASM-пакетом" />
@@ -181,7 +181,6 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 `layout` возвращает `{ width, ascent, descent, warnings }` в `em`.
 Умножьте на `pxPerEm`, чтобы задать размер встроенного canvas или изображения.
 `measure` возвращает `measurements/1` с `baseline`, `ink_bounds` и `layout_fingerprint`.
-`trace`, `hitTest` и `selectionRects` выставляют `trace/1` и помощники выделения редактора.
 
 ## Ошибки
 
@@ -221,7 +220,7 @@ const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
 `inspect` принимает `sections`, `depth`, `limit` и `offset` через `opts` или вложенное поле `inspect`.
 `validate` возвращает `{ valid, format, diagnostics }` с версией схемы вместо исключения для некорректного входа.
 `new MathwrightEngine({ cacheEntries })` настраивает кеш вёрстки, а `clearCache()` сбрасывает его.
-Сгенерированный файл деклараций включает интерфейсы capabilities, диагностик, Math IR, измерений, валидации, шрифтов, trace и draw commands.
+Сгенерированный файл деклараций включает интерфейсы capabilities, диагностик, Math IR, измерений, валидации, шрифтов и draw commands.
 Node.js использует те же типизированные объекты результатов и принимает `format`, `color` и общие опции запроса.
 Сборка того же WASM-пакета под Node.js проверяется `node-smoke.cjs` в CI.
 

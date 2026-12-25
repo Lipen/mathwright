@@ -6,7 +6,7 @@ import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
-/** Owned native Scene handle with immutable geometry, trace and rendering methods. */
+/** Owned native Scene handle with immutable geometry and rendering methods. */
 public final class MathwrightScene implements AutoCloseable {
     private final NativeBinding binding;
     private final MemorySegment handle;
@@ -87,85 +87,6 @@ public final class MathwrightScene implements AutoCloseable {
                 throw NativeErrors.error(binding, status);
             }
             return new String(binding.takeBuffer(outBuffer), StandardCharsets.UTF_8);
-        }
-    }
-
-    /** Returns the compact {@code trace/1} editor trace with default filter. */
-    public String traceJson() throws MathwrightException {
-        return traceJson(TraceFilter.DEFAULT);
-    }
-
-    /** Returns the compact {@code trace/1} editor trace with an explicit filter. */
-    public synchronized String traceJson(TraceFilter filter) throws MathwrightException {
-        Objects.requireNonNull(filter, "filter");
-        ensureOpen();
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment outBuffer = binding.allocateBuffer(arena);
-            int status = binding.sceneTraceJson(handle, filter, outBuffer);
-            if (status != 0) {
-                throw NativeErrors.error(binding, status);
-            }
-            return new String(binding.takeBuffer(outBuffer), StandardCharsets.UTF_8);
-        }
-    }
-
-    /** Hit-tests a scene-space point in em with y pointing up. */
-    public synchronized HitTestResult hitTest(double x, double y) throws MathwrightException {
-        ensureOpen();
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment block = arena.allocate(ValueLayout.JAVA_INT);
-            MemorySegment spanStart = arena.allocate(ValueLayout.JAVA_LONG);
-            MemorySegment spanEnd = arena.allocate(ValueLayout.JAVA_LONG);
-            int status = binding.sceneHitTest(handle, x, y, block, spanStart, spanEnd);
-            if (status != 0) {
-                throw NativeErrors.error(binding, status);
-            }
-            long blockId = Integer.toUnsignedLong(block.get(ValueLayout.JAVA_INT, 0));
-            if (blockId == HitTestResult.MISS_BLOCK_ID) {
-                return HitTestResult.miss();
-            }
-            long byteStart = spanStart.get(ValueLayout.JAVA_LONG, 0);
-            long byteEnd = spanEnd.get(ValueLayout.JAVA_LONG, 0);
-            ByteSpan byteSpan = byteStart >= 0 && byteEnd >= byteStart
-                    ? new ByteSpan(byteStart, byteEnd)
-                    : null;
-            Long offset = null;
-            Long span = null;
-            if (byteSpan != null) {
-                long[] utf16 = SourceSpans.utf16Span(source, byteSpan.start(), byteSpan.end());
-                if (utf16 != null) {
-                    offset = utf16[0];
-                    span = utf16[1];
-                } else {
-                    offset = byteSpan.start();
-                    span = byteSpan.length();
-                }
-            }
-            return new HitTestResult(true, blockId, offset, span, byteSpan);
-        }
-    }
-
-    /**
-     * Returns highlight rectangles for a UTF-16 source range in the original source text.
-     */
-    public synchronized String selectionRects(long offset, long span) throws MathwrightException {
-        ensureOpen();
-        if (source == null) {
-            throw new IllegalStateException("selectionRects requires a scene laid out from source text");
-        }
-        if (offset < 0 || span < 0) {
-            throw new IllegalArgumentException("selection offset and span must be non-negative");
-        }
-        long[] byteSpan = SourceSpans.utf8Span(source, offset, span);
-        if (byteSpan == null) {
-            throw new IllegalArgumentException("selection range is out of bounds");
-        }
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
-            MemorySegment outLen = arena.allocate(ValueLayout.JAVA_LONG);
-            int status = binding.sceneSelectionRects(handle, byteSpan[0], byteSpan[1], outPtr, outLen);
-            byte[] bytes = takeBuffer(status, outPtr, outLen);
-            return new String(bytes, StandardCharsets.UTF_8);
         }
     }
 

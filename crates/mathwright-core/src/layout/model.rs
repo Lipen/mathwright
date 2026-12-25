@@ -8,12 +8,91 @@ use mathwright_model::{
     BlockId, BlockRole, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
     ModelSceneBinding, ModelSceneGroupBinding, ModelSourceSpan, VirtualModel,
 };
-use mathwright_scene::Scene;
+use mathwright_scene::{PathCmd, PathItem, Scene, SceneItem};
 
 use super::{BlockPlacement, LAYOUT_VERSION, layout_scene};
 use crate::canonical::lower_ir_to_expr;
 use crate::limits::Limits;
-use crate::trace::{scene_item_ink_bounds, union_ink};
+
+fn scene_item_ink_bounds(item: &SceneItem, fonts: &FontSet) -> Option<InkBounds> {
+    match item {
+        SceneItem::Glyph(glyph) => {
+            let metrics = fonts.metrics(glyph.font, glyph.glyph)?;
+            let ink = metrics.ink?;
+            Some(InkBounds {
+                left: glyph.x + ink.left * glyph.size,
+                right: glyph.x + ink.right * glyph.size,
+                bottom: glyph.y + ink.bottom * glyph.size,
+                top: glyph.y + ink.top * glyph.size,
+            })
+        }
+        SceneItem::Rule(rule) => Some(InkBounds {
+            left: rule.x,
+            right: rule.x + rule.width,
+            bottom: rule.y_top - rule.thickness,
+            top: rule.y_top,
+        }),
+        SceneItem::Path(path) => path_ink_bounds(path),
+    }
+}
+
+fn path_ink_bounds(path: &PathItem) -> Option<InkBounds> {
+    let mut min_x = f64::INFINITY;
+    let mut max_x = f64::NEG_INFINITY;
+    let mut min_y = f64::INFINITY;
+    let mut max_y = f64::NEG_INFINITY;
+    let mut any = false;
+    let mut include = |x: f64, y: f64| {
+        any = true;
+        min_x = min_x.min(x);
+        max_x = max_x.max(x);
+        min_y = min_y.min(y);
+        max_y = max_y.max(y);
+    };
+    for cmd in &path.cmds {
+        match *cmd {
+            PathCmd::M(x, y) | PathCmd::L(x, y) => include(x, y),
+            PathCmd::Q(values) => {
+                include(values[0], values[1]);
+                include(values[2], values[3]);
+            }
+            PathCmd::C(values) => {
+                include(values[0], values[1]);
+                include(values[2], values[3]);
+                include(values[4], values[5]);
+            }
+            PathCmd::Z => {}
+        }
+    }
+    if !any {
+        return None;
+    }
+    if let Some(stroke) = &path.stroke {
+        let half = stroke.width.max(0.0) / 2.0;
+        min_x -= half;
+        max_x += half;
+        min_y -= half;
+        max_y += half;
+    }
+    Some(InkBounds {
+        left: min_x,
+        right: max_x,
+        bottom: min_y,
+        top: max_y,
+    })
+}
+
+fn union_ink(existing: Option<InkBounds>, other: InkBounds) -> InkBounds {
+    match existing {
+        Some(ink) => InkBounds {
+            left: ink.left.min(other.left),
+            right: ink.right.max(other.right),
+            bottom: ink.bottom.min(other.bottom),
+            top: ink.top.max(other.top),
+        },
+        None => other,
+    }
+}
 
 pub(crate) fn block_ids_by_node(root: &IrNode) -> BTreeMap<NodeId, BlockId> {
     let mut map = BTreeMap::new();

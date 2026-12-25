@@ -33,13 +33,13 @@ int main() {
 
 `Engine::layout` returns a `Scene` that can be reused for several renders, while `Engine::render_svg`, `Engine::render_rgba` and `Engine::to_commands` provide one-call convenience over layout.
 `RequestOptions` carries `format`, `display`, `preamble` and per-call `limits`, and `InspectOptions` carries `sections`, `depth`, `limit` and `offset`.
-`Scene::warnings_json()` returns layout warnings, `Scene::trace_json()` returns `trace/1`, and `Scene::to_commands(options)` returns `draw-commands/1`.
+`Scene::warnings_json()` returns layout warnings and `Scene::to_commands(options)` returns `draw-commands/1`.
 `Engine::limits()` returns a typed `mathwright::Limits` snapshot, `Engine::set_limits` accepts the same struct, and `set_limits_profile` or `limits_for_profile` select `default` or `untrusted`.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_json` manage text fallback and font reporting.
 `Engine::set_preamble(std::string_view)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty view clears it.
 `mathwright::version()` and `mathwright::abi_version()` expose the package and ABI versions for the 0.6.0 compatibility check.
 
-The smoke test in `cpp/tests/main.cpp` covers version and capabilities, layout, preamble handling, SVG, RGBA, draw commands, trace, limits profiles, serialization and error handling.
+The smoke test in `cpp/tests/main.cpp` covers version and capabilities, layout, preamble handling, SVG, RGBA, draw commands, limits profiles, serialization and error handling.
 
 ## Add the library to a CMake project
 

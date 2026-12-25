@@ -79,7 +79,6 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 | `mw_inspection_filter_t` | Append-only структура | `struct_size`, `flags`, `depth`, `limit`, `offset`, `sections`, `section_count` |
 | `mw_render_options_t` | Append-only структура | `struct_size`, `px_per_em`, `rgba_color`, `flags`, `color_mode`, `background_rgba`, `precision_digits`, `width_px`, `height_px` и пиксельные поля viewport |
 | `mw_draw_options_t` | Append-only структура | `struct_size`, `px_per_em`, `units`, `paint_mode`, `rgba_color`, `flags`, `precision_digits` и пиксельные поля viewport |
-| `mw_trace_filter_t` | Append-only структура | `struct_size`, `include_items`, `include_text_runs` |
 | `mw_buffer_t` | Выходная структура | `struct_size`, `data`, `len` |
 | `mw_image_t` | Выходная структура | `struct_size`, `data`, `len`, `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` |
 | `mw_error_info_t` | Снимок ошибки | `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column` |
@@ -92,7 +91,6 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 `mw_inspection_filter_init` выбирает все секции без ограничения глубины и списков.
 `mw_render_options_init` ставит SVG-дружественные значения по умолчанию с `px_per_em = 1.0`, режимом `currentColor`, включёнными title и ARIA и тремя знаками точности.
 `mw_draw_options_init` ставит пиксельные единицы, resolved-цвета, чёрный цвет по умолчанию, отсутствие viewport и шесть знаков точности.
-`mw_trace_filter_init` включает items и текстовые прогоны.
 `mw_limits_init` записывает скомпилированные лимиты по умолчанию.
 
 `mw_engine_options_t.abi_version = 0` принимает текущую версию ABI.
@@ -112,7 +110,6 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 | `mw_inspection_filter_init` | Инициализировать `mw_inspection_filter_t` всеми секциями |
 | `mw_render_options_init` | Инициализировать `mw_render_options_t` SVG-значениями `currentColor` |
 | `mw_draw_options_init` | Инициализировать `mw_draw_options_t` пиксельными resolved-значениями |
-| `mw_trace_filter_init` | Инициализировать `mw_trace_filter_t` с items и текстовыми прогонами |
 | `mw_engine_create` | Создать handle движка через статус и out-указатель |
 | `mw_engine_destroy` | Уничтожить handle движка |
 | `mw_engine_clear_cache` | Очистить все закешированные вёрстки движка |
@@ -145,9 +142,6 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 | `mw_scene_serialize` | Экспериментальная внутренняя сериализация Scene в postcard или JSON |
 | `mw_scene_deserialize` | Экспериментальная внутренняя десериализация Scene со шрифтами движка |
 | `mw_scene_warnings_json` | Записать предупреждения, привязанные к Scene, как JSON |
-| `mw_scene_trace_json` | Записать компактный trace редактора `trace/1` с необязательным фильтром |
-| `mw_scene_hit_test` | Hit-test точки в `em` сцены с y вверх |
-| `mw_scene_selection_rects` | Записать рамки подсветки для UTF-8 байтового span как JSON |
 | `mw_scene_to_commands` | Записать JSON `draw-commands/1` для Canvas или Path2D |
 | `mw_render_svg` | Отрисовать в буфер SVG `mw_buffer_t` |
 | `mw_render_rgba` | Отрисовать в `mw_image_t` прямого или premultiplied RGBA |
@@ -179,12 +173,6 @@ Request-scoped преамбулы используют `mw_request_options_t.pre
 `mw_engine_render_mathml` возвращает MathML Core через `out` и, когда `out_warnings` не `NULL`, записывает предупреждения разбора и потерь как JSON в этот буфер.
 Общей очереди предупреждений движка и операции забора предупреждений нет.
 
-`mw_scene_trace_json(scene, filter, out)` записывает `trace/1` с блоками, необязательными bounds элементов и текстовыми прогонами.
-`filter` может быть `NULL` для значений по умолчанию.
-`mw_scene_hit_test(scene, x, y, out_block, out_span_start, out_span_end)` принимает точку в `em` сцены с y вверх.
-При попадании она записывает id самого глубокого блока и UTF-8 байтовый span, когда он известен.
-При промахе она записывает `UINT32_MAX` в `out_block` и `-1` в оба span-выхода.
-`mw_scene_selection_rects(scene, span_start, span_end, out_json, out_len)` возвращает JSON-массив объектов прямоугольников для UTF-8 байтового span.
 `mw_scene_serialize` и `mw_scene_deserialize` это экспериментальные внутренние помощники Scene без переносимости payload-ов между версиями пакета.
 
 `mw_scene_to_commands` принимает `mw_draw_options_t` и записывает JSON `draw-commands/1` с `schema_version`, `units`, `paint`, необязательным `px_per_em`, `width`, `height`, `ascent`, `descent` и `items` с полями `d`, `fill`, `stroke` и `stroke_width`.

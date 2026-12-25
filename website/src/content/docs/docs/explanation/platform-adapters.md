@@ -4,7 +4,7 @@ description: "Mathwright keeps layout, Math IR and fonts in the shared core and 
 ---
 
 Mathwright keeps layout, Math IR and fonts in the shared core and places platform concerns in thin adapters.
-The contract is the same for every host: version, capabilities, fonts, preamble, limits, parse, validate, inspect, measure, layout, render and trace.
+The contract is the same for every host: version, capabilities, fonts, preamble, limits, parse, validate, inspect, measure, layout and render.
 Implementations may differ when a shared build would be lossy, heavy or awkward on a platform, but they must converge on the same formats, error codes, limits and defaults.
 Every host reports its outputs, active limits, limits profiles, thread model and determinism flag in `capabilities/1`.
 
@@ -59,7 +59,7 @@ The phone mockups below show how native APIs expose rendered formulas inside pla
 <div class="mw-native-notes">
   <div class="mw-native-note">
     <h3>Native application path</h3>
-    <p>Android, Apple and OpenHarmony hosts link the Rust core into the app, bundle an OpenType MATH font and expose platform image APIs such as Bitmap, CGImage, PixelMap and ImageSpan. They do not start a WebView and keep the same Math IR, trace, limits and numeric error codes as the CLI and browser host.</p>
+    <p>Android, Apple and OpenHarmony hosts link the Rust core into the app, bundle an OpenType MATH font and expose platform image APIs such as Bitmap, CGImage, PixelMap and ImageSpan. They do not start a WebView and keep the same Math IR, limits and numeric error codes as the CLI and browser host.</p>
   </div>
   <div class="mw-native-note">
     <h3>Why not just KaTeX in a WebView?</h3>
@@ -71,18 +71,18 @@ The phone mockups below show how native APIs expose rendered formulas inside pla
 
 | Host | Transport | Status | Outputs and surface | CI |
 |---|---|---|---|---|
-| Rust API | Facade crate | shipped | SVG, PDF, PNG, RGBA, `draw-commands/1`, MathML, trace, fonts, full limits and request options | workspace tests |
+| Rust API | Facade crate | shipped | SVG, PDF, PNG, RGBA, `draw-commands/1`, MathML, fonts, full limits and request options | workspace tests |
 | CLI | Native binary and WASI | shipped | SVG, PDF, PNG, RGBA, `draw-commands/1`, JSON, MathML, profiles, preamble | golden, corpus, wasmtime hash, agent CLI tests |
 | MCP host | `mathwright-mcp` stdio JSON-RPC | shipped | Shared agent operations, `untrusted` default profile and envelopes | protocol tests |
-| C ABI | `mathwright-ffi` | shipped | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, limits profiles, JSON parse, validate, inspect, measure and layout | C smoke, header check |
-| WASM browser | `@mathwright/wasm` from `mathwright-wasm` web target | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, trace, fonts, limits and JSON operations | headless Chrome, size gate, npm staging |
-| Node.js WASM | `mathwright-wasm` nodejs target | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, trace, fonts, limits and JSON operations | Node smoke |
-| Node.js N-API | `@mathwright/core` from `mathwright-node` | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, trace, fonts, limits and JSON operations | Node smoke, npm staging, consumer verification |
-| OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, `draw-commands/1`, MathML, trace, fonts, limits and JSON operations, plus async and data-URI helpers | cross build, symbol check, HAR |
-| JVM | Java 22+ FFM over C ABI for Java and Kotlin clients | shipped | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, limits and JSON operations | Linux x64, macOS arm64, Windows x64 JVM smoke |
-| Apple | Swift package over C ABI with XCFramework | shipped | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, limits and JSON operations | macOS arm64 and x86_64 Swift tests, iOS device and simulator builds |
-| Android | JNI over C ABI and AAR | shipped | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, limits and JSON operations | unit tests, AAR checks, emulator smoke on x86_64 |
-| GPU | Consumer of `draw-commands/1` or `trace/1` | research | Host GPU canvas | prototype first |
+| C ABI | `mathwright-ffi` | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits profiles, JSON parse, validate, inspect, measure and layout | C smoke, header check |
+| WASM browser | `@mathwright/wasm` from `mathwright-wasm` web target | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | headless Chrome, size gate, npm staging |
+| Node.js WASM | `mathwright-wasm` nodejs target | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Node smoke |
+| Node.js N-API | `@mathwright/core` from `mathwright-node` | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Node smoke, npm staging, consumer verification |
+| OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations, plus async and data-URI helpers | cross build, symbol check, HAR |
+| JVM | Java 22+ FFM over C ABI for Java and Kotlin clients | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Linux x64, macOS arm64, Windows x64 JVM smoke |
+| Apple | Swift package over C ABI with XCFramework | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | macOS arm64 and x86_64 Swift tests, iOS device and simulator builds |
+| Android | JNI over C ABI and AAR | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | unit tests, AAR checks, emulator smoke on x86_64 |
+| GPU | Consumer of `draw-commands/1` | research | Host GPU canvas | prototype first |
 | no_std and MCU | Lightweight Scene player | research | Baked glyphs and Scene commands | prototype first |
 
 ## Capabilities contract
@@ -96,7 +96,7 @@ The document contains:
 - active resource limits and the `default` and `untrusted` profiles in `limits_profiles`.
 - thread model and the determinism flag.
 
-Public `schemas` lists only public contracts such as Math IR, model, fonts, input formats, diagnostics, measurements, draw commands, trace, parsed input, inspection and validation.
+Public `schemas` lists only public contracts such as Math IR, model, fonts, input formats, diagnostics, measurements, draw commands, parsed input, inspection and validation.
 Internal Scene and layout versions are not part of the public capabilities document.
 The document stays focused on host identity, schemas, inputs, outputs, limits, profiles, thread model and determinism without operation registries, feature lists or code registries.
 Byte-identical output is verified by golden tests and scene hashes for the shared artifacts.
@@ -155,14 +155,6 @@ Request-scoped preambles enter through shared request options and do not change 
 The preamble affects only TeX input.
 Input parse errors use the `input` diagnostic stage and structured diagnostic records with a `details` object.
 
-## Trace and editor geometry
-
-`trace/1` is the public editor geometry contract across hosts.
-A layout Scene and its virtual model produce blocks with scene-space `x`, `baseline`, `width`, `ascent`, `descent`, source spans and item ranges.
-Item bounds and text runs can be filtered out for lighter responses.
-Hit-testing and selection rectangles are pure core functions exposed through host wrappers, and the C ABI exposes `mw_scene_trace_json`, `mw_scene_hit_test` and `mw_scene_selection_rects`.
-Coordinates are in scene `em` with y pointing up and the root baseline at zero.
-
 ## JVM host
 
 The JVM host lives in `java/` and targets Java 22+ with the Foreign Function and Memory API over the C ABI.
@@ -172,7 +164,7 @@ The loader checks `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and t
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 Native failures map to checked `MathwrightException` values with status, code, stage, local UTF-16 spans, `byteSpan`, format, path, a details map, line and column, while library loading failures use a separate `MathwrightLoadException`.
 The host has engine `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile` and `limitsForProfile`, plus `fonts`, text fallback chain operations, `RequestOptions` with format, preamble and limits override, and `InspectOptions`.
-Scene objects expose warnings, trace, hit-testing, selection rectangles, render options and draw commands over `mw_engine_*` and `mw_scene_*` C ABI operations.
+Scene objects expose warnings, render options and draw commands over `mw_engine_*` and `mw_scene_*` C ABI operations.
 See [Embed in JVM](../../how-to/embed-in-jvm/) for the API and build steps.
 
 ## Apple host
@@ -197,7 +189,7 @@ The API exposes `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `M
 `RgbaImage` carries RGBA with explicit metadata and `BitmapHelper` converts it to `ARGB_8888` with verified channel order, while `renderBitmap` returns the `Bitmap` directly.
 Format-neutral methods take an `InputFormat` enum and default to `InputFormat.TEX`.
 `capabilities()` reports host `android-jni`, outputs, limits profiles, serialized per-handle access and the determinism flag.
-The Android host exposes SVG, RGBA, Canvas commands, trace, fonts, MathML and format-aware calls, and its exceptions expose local UTF-16 spans, `byteSpan`, format, path, a details map, line and column.
+The Android host exposes SVG, RGBA, Canvas commands, fonts, MathML and format-aware calls, and its exceptions expose local UTF-16 spans, `byteSpan`, format, path, a details map, line and column.
 The nightly CI job builds the AAR, runs host JVM unit tests and checks both ABI libraries.
 The weekly and manual Android emulator workflow runs instrumented smoke on `x86_64` using API 30 `default` images in software TCG mode.
 See [Embed on Android](../../how-to/embed-on-android/) for the API and build steps.
@@ -211,7 +203,7 @@ The unscoped package `mathwright` is a thin bridge that re-exports every `@mathw
 The package has a manually maintained `index.d.ts` with typed result interfaces checked against the generated `binding.d.ts` in CI.
 The loader selects a local build first and then the matching platform package, and it reports an error with the current platform when none is available.
 The adapter is independent from the OpenHarmony N-API crate and must not pull OHOS code.
-Node.js hosts expose full limits and profiles, warnings on results, text font fallback, `fonts()`, request-scoped preambles, filtered inspect, `trace/1`, hit-testing, selection rectangles and JS errors with `span` and `byte_span` objects plus a `details` object.
+Node.js hosts expose full limits and profiles, warnings on results, text font fallback, `fonts()`, request-scoped preambles, filtered inspect and JS errors with `span` and `byte_span` objects plus a `details` object.
 The browser package `@mathwright/wasm` is built from `crates/mathwright-wasm` with `--target web` and never falls back to another renderer.
 The Node.js WASM path with `--target nodejs` is exercised by CI smoke tests.
 See [Publish npm packages](../../contributing/publish-npm/) for package layout and trusted publishing.

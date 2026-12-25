@@ -43,8 +43,8 @@ node test/smoke.cjs ./mathwright.linux-x64-gnu.node ../../fonts/latinmodern-math
 ```
 
 The generated `binding.cjs` loads a local build first and then the matching `@mathwright/core-<platform>` package.
-The adapter exposes layout with warnings, SVG, MathML, PDF, RGBA with full metadata, snake_case `draw-commands/1`, parsing, filtered inspection, measurement, validation, limits and profiles, fonts and text fallback chains, trace, hit-testing, selection rectangles and capabilities.
-`index.d.ts` declares typed options and result interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts, trace and draw commands.
+The adapter exposes layout with warnings, SVG, MathML, PDF, RGBA with full metadata, snake_case `draw-commands/1`, parsing, filtered inspection, measurement, validation, limits and profiles, fonts and text fallback chains and capabilities.
+`index.d.ts` declares typed options and result interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts and draw commands.
 All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input. Request options accept a request-scoped `preamble`, a partial `limits` override and `inspect` filters, and never mutate engine state.
 `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, and `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }`.
 `engine.setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.

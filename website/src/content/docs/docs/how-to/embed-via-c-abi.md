@@ -184,7 +184,7 @@ Scenes are released with `mw_scene_destroy` and engines with `mw_engine_destroy`
 ## Option structs and ABI evolution
 
 Every option struct starts with `struct_size` and is initialized by its init function rather than with zeroed memory.
-The init functions are `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init`, `mw_draw_options_init` and `mw_trace_filter_init`.
+The init functions are `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` and `mw_draw_options_init`.
 New fields are appended and callers pass their struct size.
 Fields beyond `struct_size` are ignored, so older callers keep working after an additive upgrade.
 `mw_engine_options_t.abi_version` of zero accepts the current ABI version.

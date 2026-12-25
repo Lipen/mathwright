@@ -142,7 +142,6 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(capabilities.engineVersion, version)
         XCTAssertEqual(capabilities.schemas.fonts, "fonts/1")
         XCTAssertEqual(capabilities.schemas.drawCommands, "draw-commands/1")
-        XCTAssertEqual(capabilities.schemas.trace, "trace/1")
         XCTAssertEqual(capabilities.schemas.parsedInput, "parsed-input/1")
         XCTAssertFalse(capabilities.outputs.isEmpty)
         XCTAssertTrue(capabilities.threadModel.serializedAccess)
@@ -174,21 +173,6 @@ final class MathwrightTests: XCTestCase {
         XCTAssertTrue(try scene.warningsJson().hasPrefix("["))
         XCTAssertTrue(try scene.warnings().isEmpty)
 
-        let trace = try scene.trace()
-        XCTAssertEqual(trace.schemaVersion, "trace/1")
-        XCTAssertEqual(trace.units, "em")
-        XCTAssertFalse(trace.blocks.isEmpty)
-        XCTAssertEqual(trace.blocks[0].role, "row")
-        let itemsTrace = try scene.trace(filter: TraceFilter(includeItems: true))
-        XCTAssertFalse(itemsTrace.items.isEmpty)
-        let filteredTrace = try scene.trace(filter: TraceFilter(includeItems: false))
-        XCTAssertTrue(filteredTrace.items.isEmpty)
-        let hit = try scene.hitTest(x: metrics.width / 2.0, y: 0.1)
-        XCTAssertTrue(hit.hit)
-        XCTAssertNotNil(hit.block)
-        let rects = try scene.selectionRects(spanStart: 0, spanEnd: tex.utf8.count)
-        XCTAssertFalse(rects.isEmpty)
-
         let json = try scene.serialize(format: .json)
         XCTAssertTrue(String(decoding: json, as: UTF8.self).hasPrefix("{"))
         let postcard = try scene.serialize(format: .postcard)
@@ -197,7 +181,6 @@ final class MathwrightTests: XCTestCase {
         let decoded = try engine.deserializeScene(postcard)
         let decodedMetrics = try decoded.metrics()
         XCTAssertEqual(decodedMetrics.width, metrics.width, accuracy: 1e-9)
-        expectError(.invalidArgument) { _ = try decoded.trace() }
 
         engine.close()
         engine.close()
@@ -601,9 +584,6 @@ final class MathwrightTests: XCTestCase {
         expectError(.invalidArgument) { _ = try scene.itemCount() }
         expectError(.invalidArgument) { _ = try scene.serialize() }
         expectError(.invalidArgument) { _ = try scene.warnings() }
-        expectError(.invalidArgument) { _ = try scene.trace() }
-        expectError(.invalidArgument) { _ = try scene.hitTest(x: 0, y: 0) }
-        expectError(.invalidArgument) { _ = try scene.selectionRects(spanStart: 0, spanEnd: 1) }
         expectError(.invalidArgument) { _ = try scene.renderSvg() }
         expectError(.invalidArgument) { _ = try scene.renderRgba() }
         expectError(.invalidArgument) { _ = try scene.sceneToCommands() }

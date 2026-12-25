@@ -10,8 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use mathwright_core::{
     DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter, Limits,
-    LimitsProfile, MathwrightError, RequestOptions, SourceSpan, TraceFilter, hit_test,
-    parse_input_format, selection_rects,
+    LimitsProfile, MathwrightError, RequestOptions, parse_input_format,
 };
 use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -423,7 +422,6 @@ struct HostOptions {
     width_px: Option<u32>,
     height_px: Option<u32>,
     premultiplied: bool,
-    include_items: bool,
     title: Option<String>,
     padding_pt: Option<f64>,
 }
@@ -466,7 +464,6 @@ fn parse_host_options(
             width_px: None,
             height_px: None,
             premultiplied: false,
-            include_items: true,
             title: None,
             padding_pt: None,
         });
@@ -590,7 +587,6 @@ fn parse_host_options(
         width_px: opts.width_px.filter(|value| *value > 0),
         height_px: opts.height_px.filter(|value| *value > 0),
         premultiplied: opts.premultiplied.unwrap_or(false),
-        include_items: opts.include_items.unwrap_or(true),
         title: opts.title.clone(),
         padding_pt: opts.padding_pt,
     })
@@ -713,7 +709,7 @@ pub struct ViewportOptions {
     pub height: Option<f64>,
 }
 
-/// Shared request, render, draw and trace options.
+/// Shared request, render and draw options.
 #[napi(object)]
 #[derive(Default)]
 pub struct LayoutOptions {
@@ -765,8 +761,6 @@ pub struct LayoutOptions {
     pub height_px: Option<u32>,
     /// Emit premultiplied RGBA.
     pub premultiplied: Option<bool>,
-    /// Include per-item bounds in trace output.
-    pub include_items: Option<bool>,
     /// Optional PDF document title.
     pub title: Option<String>,
     /// Optional PDF padding in points.
@@ -1295,85 +1289,6 @@ impl MathwrightEngine {
         let limit = effective_limits(&options, &engine).max_output_bytes;
         check_output_limit(env, bytes.len(), limit)?;
         Ok(bytes.into())
-    }
-
-    /// Builds the compact `trace/1` editor trace for a laid-out formula.
-    #[napi]
-    pub fn trace(
-        &self,
-        env: Env,
-        input: String,
-        opts: Option<LayoutOptions>,
-    ) -> Result<serde_json::Value> {
-        let engine = lock_engine(env, &self.engine)?;
-        let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
-        let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
-        let output = engine
-            .layout_request(input.as_bytes(), &request)
-            .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
-        let filter = TraceFilter {
-            include_items: options.include_items,
-        };
-        let trace = output
-            .trace(engine.fonts(), &filter)
-            .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
-        let limit = effective_limits(&options, &engine).max_output_bytes;
-        to_json_value_checked(env, &trace, limit)
-    }
-
-    /// Hit-tests a point in scene `em` and returns the nearest block, item and source span.
-    #[napi]
-    pub fn hit_test(
-        &self,
-        env: Env,
-        input: String,
-        x: f64,
-        y: f64,
-        opts: Option<LayoutOptions>,
-    ) -> Result<serde_json::Value> {
-        let engine = lock_engine(env, &self.engine)?;
-        let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
-        let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
-        let output = engine
-            .layout_request(input.as_bytes(), &request)
-            .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
-        let trace = output
-            .trace(engine.fonts(), &TraceFilter::default())
-            .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
-        let result = hit_test(&trace, x, y);
-        let limit = effective_limits(&options, &engine).max_output_bytes;
-        to_json_value_checked(env, &result, limit)
-    }
-
-    /// Returns highlight rectangles in scene `em` for a UTF-8 byte source span.
-    #[napi]
-    pub fn selection_rects(
-        &self,
-        env: Env,
-        input: String,
-        start: u32,
-        end: u32,
-        opts: Option<LayoutOptions>,
-    ) -> Result<serde_json::Value> {
-        let engine = lock_engine(env, &self.engine)?;
-        let options = parse_host_options(env, opts.as_ref(), engine.limits())?;
-        let format = resolve_format(env, None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
-        let output = engine
-            .layout_request(input.as_bytes(), &request)
-            .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
-        let trace = output
-            .trace(engine.fonts(), &TraceFilter::default())
-            .map_err(|error| engine_error(env, &error, &input, options.preamble.as_deref()))?;
-        let span = SourceSpan {
-            start: start as usize,
-            end: end as usize,
-        };
-        let rects = selection_rects(&trace, span);
-        let limit = effective_limits(&options, &engine).max_output_bytes;
-        to_json_value_checked(env, &rects, limit)
     }
 
     /// Clears the layout cache.

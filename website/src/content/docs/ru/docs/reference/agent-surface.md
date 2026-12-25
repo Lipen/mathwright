@@ -8,7 +8,7 @@ Mathwright предоставляет один детерминированны�
 `mathwright-agent` собирается без бэкенда рендера для использования конверта, capabilities, инспекции и проверки, а features `svg`, `pdf`, `raster` и `render` включают отрисовку артефактов.
 Фильтры инспекции, масштабирование пиксельных измерений и проверка живут в `mathwright-core` и остаются доступны из фасада без бэкенда рендера.
 CLI, Rust API и MCP-хост разделяют одни входы, лимиты, диагностики и JSON-конвенции.
-Внутренняя Scene никогда не входит в этот публичный JSON-контракт, а `trace/1` является публичным контрактом геометрии редактора.
+Внутренняя Scene никогда не входит в этот публичный JSON-контракт.
 Машиночитаемый индекс документации для моделей публикуется по адресу [`llms.txt`](/mathwright/llms.txt).
 
 ## Конверт ответа
@@ -42,7 +42,6 @@ CLI, Rust API и MCP-хост разделяют одни входы, лимит
       "diagnostic": "diagnostic/1",
       "measurements": "measurements/1",
       "draw_commands": "draw-commands/1",
-      "trace": "trace/1",
       "parsed_input": "parsed-input/1",
       "inspection": "inspection/1",
       "validation": "validation/1"
@@ -167,7 +166,6 @@ CLI принимает `--profile <default|untrusted>` до индивидуал
 | Измерения | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
 | Отчёт о шрифтах | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
-| Trace редактора | [`trace-1.json`](/mathwright/docs/reference/schemas/trace-1.json) | `trace/1` |
 
 Версии схем независимы от версии пакета.
 Суффикс `/N` покрывает форму и смысл полей.

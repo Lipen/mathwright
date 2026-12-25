@@ -322,16 +322,4 @@ check(engine.fonts().text_font_fallbacks[0] === altTextId, 'set fallback chain')
 engine.clearTextFontFallbacks();
 check(engine.fonts().text_font_fallbacks.length === 0, 'clear fallback chain');
 
-// Trace, hit-testing and selection rectangles.
-const trace = engine.trace('\\frac{a+b}{c}');
-check(trace.schema_version === 'trace/1' && trace.units === 'em', 'trace schema');
-check(trace.blocks.length > 0 && trace.items.length > 0, 'trace blocks and items');
-const minimalTrace = engine.trace('\\frac{a+b}{c}', { includeItems: false });
-check(minimalTrace.items.length === 0, 'trace includeItems false');
-const hit = engine.hitTest('\\frac{a+b}{c}', 0.5, 0.2);
-check(typeof hit.hit === 'boolean' && typeof hit.block_id === 'number', 'hit test result');
-check(hit.fallback === false, 'hit test inside formula');
-const rects = engine.selectionRects('\\frac{a+b}{c}', 6, 7);
-check(Array.isArray(rects) && rects.length > 0, 'selection rects');
-
 console.log('node-smoke: ok');

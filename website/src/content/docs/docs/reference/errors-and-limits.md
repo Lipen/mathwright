@@ -88,7 +88,7 @@ C ABI fields `span_start` and `span_end` are bytes, and `line` and `column` are 
 JavaScript and OpenHarmony errors expose `span` and `byte_span` objects, where `span` uses local UTF-16 code units and `byte_span` uses UTF-8 bytes.
 JVM and Android exceptions expose local UTF-16 spans plus `byteSpan` in UTF-8 bytes.
 Swift exposes local span data, using UTF-16 units for `String` input and UTF-8 bytes for `Data` input, plus `byteSpan` from the C ABI.
-The same source coordinate system serves parse diagnostics, trace spans, click-to-edit and selection rectangles.
+The same source coordinate system serves parse diagnostics and model source spans.
 
 ## Losses and warnings
 

@@ -506,37 +506,12 @@ public final class SmokeTests {
             }
         }, fontData, textFontData);
 
-        test("trace hit test selection and scene warnings", new TestCase() {
+        test("scene warnings", new TestCase() {
             @Override
             public void run(byte[] fontData, byte[] textFontData) throws Exception {
                 try (MathwrightEngine engine = new MathwrightEngine()) {
                     int fontId = engine.registerFont("lm-math", fontData);
                     engine.setDefaultMathFont(fontId);
-                    String source = "\\frac{a+b}{c}";
-                    try (MathwrightScene scene = engine.layout(source, LayoutOptions.DISPLAY)) {
-                        SceneMetrics metrics = scene.metrics();
-                        String trace = scene.traceJson();
-                        check(trace.contains("\"schema_version\":\"trace/1\""), "trace schema");
-                        check(trace.contains("\"blocks\""), "trace blocks");
-                        check(trace.contains("\"items\""), "trace items");
-                        check(trace.contains("\"text_runs\""), "trace text runs");
-                        String noItems = scene.traceJson(new TraceFilter(false, true));
-                        check(noItems.contains("\"schema_version\":\"trace/1\""), "filtered trace schema");
-                        check(noItems.contains("\"items\":[]"), "filtered trace drops items");
-
-                        HitTestResult hit = scene.hitTest(metrics.width() / 2.0, metrics.ascent() / 2.0);
-                        check(hit.hit(), "center point should hit");
-                        check(hit.blockId() != HitTestResult.MISS_BLOCK_ID, "hit block id");
-                        check(hit.byteSpan() != null, "hit byte span");
-                        check(hit.offset() != null && hit.span() != null, "hit utf16 span");
-                        HitTestResult miss = scene.hitTest(-100.0, -100.0);
-                        check(!miss.hit(), "outside point should miss");
-                        equal(miss.blockId(), HitTestResult.MISS_BLOCK_ID, "miss block id");
-
-                        String rects = scene.selectionRects(0, source.length());
-                        check(rects.startsWith("[") && rects.contains("\"block_id\""), "selection rects JSON");
-                        equal(scene.selectionRects(0, 0), "[]", "empty selection rects");
-                    }
                     try (MathwrightScene warningScene = engine.layout("\\text{中}", LayoutOptions.DEFAULT)) {
                         check(warningScene.warningsJson().contains("missing glyph"),
                                 "scene warnings carry layout warning");

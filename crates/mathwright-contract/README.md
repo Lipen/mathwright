@@ -8,7 +8,7 @@ The crate has no dependencies and no runtime behavior.
 ## Contents
 
 - Input format versions such as `tex/1` and `mathml/1`.
-- Public schema identifiers such as `math-ir/1`, `draw-commands/1`, `trace/1` and `fonts/1`.
+- Public schema identifiers such as `math-ir/1`, `draw-commands/1` and `fonts/1`.
 - Internal format versions `SCENE_FORMAT_VERSION = 1` and `LAYOUT_VERSION = 1`.
 - Published schema file names for consistency checks.
 

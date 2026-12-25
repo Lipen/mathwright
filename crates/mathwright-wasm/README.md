@@ -21,8 +21,8 @@ const report = engine.validate("\\frac{", "tex", null);
 ```
 
 The package contains the generated wasm-bindgen module, `.wasm` binary, typed TypeScript declarations and this README.
-Result methods return typed objects for capabilities, parsing, inspection, measurements, validation, fonts, trace and snake_case `draw-commands/1`.
-All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input. Options accept a request-scoped `preamble`, a partial `limits` override, `inspect` filters, and SVG/raster/draw/trace settings such as `colorMode`, `background`, `units`, `paint` and `includeItems`.
+Result methods return typed objects for capabilities, parsing, inspection, measurements, validation, fonts and snake_case `draw-commands/1`.
+All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input. Options accept a request-scoped `preamble`, a partial `limits` override, `inspect` filters, and SVG/raster/draw settings such as `colorMode`, `background`, `units` and `paint`.
 `limits()`, `setLimits(limits)`, `defaultLimits()`, `resetLimits()` and `limitsProfiles()` expose limits and the `default` and `untrusted` profiles.
 Zero is a literal limit and changing limits clears the cache.
 `layout` returns warnings with the metrics, `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, and `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }`.

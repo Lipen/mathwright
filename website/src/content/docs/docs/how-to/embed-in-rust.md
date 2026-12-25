@@ -132,15 +132,13 @@ let pdf = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
 
 A [Scene](../../reference/scene-format/) is an internal list of glyphs, rules and paths in `em` at internal version `1`.
 Scene is an internal engine seam without public payload compatibility guarantees.
-For application code use `Engine::inspect`, `Engine::measure`, `trace/1`, `measurements/1` and standard SVG, PDF, PNG, MathML or `draw-commands/1` outputs.
+For application code use `Engine::inspect`, `Engine::measure`, `measurements/1` and standard SVG, PDF, PNG, MathML or `draw-commands/1` outputs.
 Backend authors can still use the `mathwright-scene` crate directly with `serialize` and `SceneFormat`.
 Use `mathwright_render::scene_to_commands_with_options` for `draw-commands/1` with pixel or `em` units, resolved or theme paint and optional culling.
 
-## Connect Scene items to source and trace
+## Connect Scene items to source
 
-`LayoutOutput.model` contains `scene_bindings` and `scene_group_bindings`, and `output.trace(...)` builds the public `trace/1` editor geometry.
-Trace blocks carry scene-space `x`, `baseline`, width, ascent, descent, source spans and item ranges.
-`hit_test` and `selection_rects` are pure functions over the trace.
+`LayoutOutput.model` contains `scene_bindings` and `scene_group_bindings`.
 
 ```rust
 use mathwright::SourceIndex;

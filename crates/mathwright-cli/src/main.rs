@@ -969,7 +969,6 @@ fn run_version(args: VersionArgs) -> ExitCode {
     println!("schema.diagnostic: {}", info.schemas.diagnostic);
     println!("schema.measurements: {}", info.schemas.measurements);
     println!("schema.draw_commands: {}", info.schemas.draw_commands);
-    println!("schema.trace: {}", info.schemas.trace);
     println!("schema.parsed_input: {}", info.schemas.parsed_input);
     println!("schema.inspection: {}", info.schemas.inspection);
     println!("schema.validation: {}", info.schemas.validation);

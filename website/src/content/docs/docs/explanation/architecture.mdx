@@ -6,7 +6,7 @@ description: "Mathwright separates typography from pixels."
 import PipelineDiagram from "../../../../components/PipelineDiagram.astro";
 
 Mathwright separates typography from pixels.
-TeX, AST JSON, MathML, UnicodeMath, Typst math or OMML becomes [canonical Math IR](../../reference/input-formats/), layout builds a virtual model, editor trace and internal Scene from that IR, and backends turn the Scene into SVG, PDF, raster pixels or `draw-commands/1`.
+TeX, AST JSON, MathML, UnicodeMath, Typst math or OMML becomes [canonical Math IR](../../reference/input-formats/), layout builds a virtual model and internal Scene from that IR, and backends turn the Scene into SVG, PDF, raster pixels or `draw-commands/1`.
 
 <div class="mw-doc-diagram">
   <PipelineDiagram locale="en" />
@@ -17,7 +17,7 @@ TeX, AST JSON, MathML, UnicodeMath, Typst math or OMML becomes [canonical Math I
 SVG, raster and draw commands all need glyph ids, rule rectangles and path geometry.
 Scaling at render time keeps the layout cache independent of pixel size.
 Color is stored only when an item overrides it, so recoloring a whole formula requires only a render color mode.
-Scene is an internal backend seam at version `1`, while `trace/1` is the public editor geometry contract and `measurements/1` is the public inline measurement contract.
+Scene is an internal backend seam at version `1`, while `measurements/1` is the public inline measurement contract.
 `LAYOUT_VERSION` is an internal algorithm version and is not part of the public schema list.
 A layout is deterministic because it is a pure function of the canonical Math IR, display mode, effective limits, preamble fingerprint and font fingerprint.
 
@@ -59,8 +59,8 @@ Script nesting selects `ScriptPercentScaleDown` and `ScriptScriptPercentScaleDow
 Stretchy delimiters choose a discrete size variant when one is large enough, otherwise they assemble parts.
 Radicals use the `MATH` radical rule thickness and vertical gap.
 Environment cells are laid out independently and combined into columns, then placed according to alignment and stretchy delimiters.
-Layout produces a virtual model with real `ink_bounds`, a Scene and a trace-ready placement for every block.
-Public `measurements/1` reports `baseline` equal to `ascent` and a `layout_fingerprint`, while public `trace/1` reports scene-space block coordinates, item bounds, source spans and text runs.
+Layout produces a virtual model with real `ink_bounds` and an internal Scene.
+Public `measurements/1` reports `baseline` equal to `ascent` and a `layout_fingerprint`.
 
 ## Backends
 
@@ -76,7 +76,7 @@ Its output embeds no fonts, requires resolved colors and keeps formula geometry 
 ## Adapters
 
 The C ABI, WASM, Node.js N-API, OHOS, JVM, Android and Apple adapters are thin wrappers over the Rust engine.
-They share `tex` defaults, error codes, limits and profiles, Scene semantics, warnings per result, font fallback, trace and a versioned [`capabilities/1`](../../reference/schemas/) document while adapting ownership and memory rules to each host.
+They share `tex` defaults, error codes, limits and profiles, Scene semantics, warnings per result, font fallback and a versioned [`capabilities/1`](../../reference/schemas/) document while adapting ownership and memory rules to each host.
 Public `capabilities.schemas` lists only public contracts, and internal Scene and layout versions are not part of the public capabilities document.
 Wire offsets and C ABI offsets use UTF-8 bytes plus 1-based line and column, while JavaScript and OHOS errors expose local UTF-16 `span` and UTF-8 `byte_span` objects, and JVM, Android and Swift expose local UTF-16 spans with byte spans.
 OHOS `renderRgbaAsync` cancellation is a host-local error outside the shared error kinds.

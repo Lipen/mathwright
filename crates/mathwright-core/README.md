@@ -29,7 +29,7 @@ let output = engine.layout(r"\int_0^1 x^2\,dx", LayoutOptions { display: true })
 println!("width = {} em", output.scene.width);
 ```
 
-`Engine::layout` returns a `LayoutOutput` with the Scene, warnings and editor trace placements.
+`Engine::layout` returns a `LayoutOutput` with the Scene, virtual model, warnings and diagnostics.
 The cache key includes the input text, format, display flag, font fingerprint, preamble fingerprint, effective limits and layout version, and `set_limits`, `set_limits_profile` and `reset_limits` clear the cache.
 `Engine::compile_preamble` and `Engine::set_preamble` install a bounded TeX preamble, while `RequestOptions` supplies a request-scoped preamble, format, display flag, limits override and inspect filter through `parse_request`, `validate_request`, `inspect_request`, `measure_request` and `layout_request` without mutating the engine.
 Limits profiles are `default` and `untrusted`.

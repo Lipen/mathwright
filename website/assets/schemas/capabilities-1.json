@@ -37,7 +37,6 @@
         "diagnostic",
         "measurements",
         "draw_commands",
-        "trace",
         "parsed_input",
         "inspection",
         "validation"
@@ -55,7 +54,6 @@
         "diagnostic": { "type": "string" },
         "measurements": { "type": "string" },
         "draw_commands": { "type": "string" },
-        "trace": { "type": "string" },
         "parsed_input": { "type": "string" },
         "inspection": { "type": "string" },
         "validation": { "type": "string" }

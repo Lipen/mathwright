@@ -12,8 +12,8 @@ use std::sync::Arc;
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
     Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, SourceSpan, TraceFilter, hit_test,
-    parse_input_format, selection_rects, to_math_ml_document_with_display,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, parse_input_format,
+    to_math_ml_document_with_display,
 };
 use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -283,7 +283,6 @@ struct LayoutOpts {
     width_px: Option<u32>,
     height_px: Option<u32>,
     premultiplied: Option<bool>,
-    include_items: Option<bool>,
     title: Option<String>,
     padding_pt: Option<f64>,
     mode: Option<String>,
@@ -316,7 +315,6 @@ struct HostOptions {
     width_px: Option<u32>,
     height_px: Option<u32>,
     premultiplied: bool,
-    include_items: bool,
     title: Option<String>,
     padding_pt: Option<f64>,
 }
@@ -493,7 +491,6 @@ fn parse_host_options(
             width_px: None,
             height_px: None,
             premultiplied: false,
-            include_items: true,
             title: None,
             padding_pt: None,
         });
@@ -615,7 +612,6 @@ fn parse_host_options(
         width_px: opts.width_px.filter(|value| *value > 0),
         height_px: opts.height_px.filter(|value| *value > 0),
         premultiplied: opts.premultiplied.unwrap_or(false),
-        include_items: opts.include_items.unwrap_or(true),
         title: opts.title,
         padding_pt: opts.padding_pt,
     })
@@ -1192,76 +1188,6 @@ impl MathwrightEngine {
         set("warnings", warnings);
         Ok(object.into())
     }
-
-    /// Builds the compact `trace/1` editor trace for a laid-out formula.
-    #[wasm_bindgen(unchecked_return_type = "Trace")]
-    pub fn trace(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
-        let options = parse_host_options(opts, self.engine.limits())?;
-        let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
-        let output = self
-            .engine
-            .layout_request(input.as_bytes(), &request)
-            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
-        let filter = TraceFilter {
-            include_items: options.include_items,
-        };
-        let trace = output
-            .trace(self.engine.fonts(), &filter)
-            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
-        let limit = effective_limits(&options, &self.engine).max_output_bytes;
-        to_js_value_checked(&trace, limit)
-    }
-
-    /// Hit-tests a point in scene `em` and returns the nearest block, item and source span.
-    #[wasm_bindgen(js_name = hitTest, unchecked_return_type = "HitTestResult")]
-    pub fn hit_test(
-        &self,
-        input: &str,
-        x: f64,
-        y: f64,
-        opts: Option<JsValue>,
-    ) -> Result<JsValue, JsValue> {
-        let options = parse_host_options(opts, self.engine.limits())?;
-        let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
-        let output = self
-            .engine
-            .layout_request(input.as_bytes(), &request)
-            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
-        let trace = output
-            .trace(self.engine.fonts(), &TraceFilter::default())
-            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
-        let limit = effective_limits(&options, &self.engine).max_output_bytes;
-        to_js_value_checked(&hit_test(&trace, x, y), limit)
-    }
-
-    /// Returns highlight rectangles in scene `em` for a UTF-8 byte source span.
-    #[wasm_bindgen(js_name = selectionRects, unchecked_return_type = "SelectionRect[]")]
-    pub fn selection_rects(
-        &self,
-        input: &str,
-        start: u32,
-        end: u32,
-        opts: Option<JsValue>,
-    ) -> Result<JsValue, JsValue> {
-        let options = parse_host_options(opts, self.engine.limits())?;
-        let format = resolve_format(None, &options, InputFormat::Tex)?;
-        let request = options.request(format);
-        let output = self
-            .engine
-            .layout_request(input.as_bytes(), &request)
-            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
-        let trace = output
-            .trace(self.engine.fonts(), &TraceFilter::default())
-            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
-        let span = SourceSpan {
-            start: start as usize,
-            end: end as usize,
-        };
-        let limit = effective_limits(&options, &self.engine).max_output_bytes;
-        to_js_value_checked(&selection_rects(&trace, span), limit)
-    }
 }
 
 impl Default for MathwrightEngine {
@@ -1370,7 +1296,6 @@ export interface LayoutOptions {
   widthPx?: number;
   heightPx?: number;
   premultiplied?: boolean;
-  includeItems?: boolean;
   title?: string;
   paddingPt?: number;
   mode?: "path";
@@ -1379,7 +1304,6 @@ export interface LayoutOptions {
 export type RequestOptions = LayoutOptions;
 export type RenderOptions = LayoutOptions;
 export type DrawOptions = LayoutOptions;
-export type TraceOptions = LayoutOptions;
 
 export interface SceneInfo {
   width: number;
@@ -1530,62 +1454,6 @@ export interface FontsReport {
   fonts: FontDescription[];
 }
 
-export interface TraceBlock {
-  id: number;
-  parent: number | null;
-  role: string;
-  ir_node: number | null;
-  source_span: SourceSpan | null;
-  item_range: SourceSpan;
-  group_index: number | null;
-  x: number;
-  baseline: number;
-  width: number;
-  ascent: number;
-  descent: number;
-  ink_bounds: InkBounds | null;
-}
-
-export interface TraceItem {
-  index: number;
-  block_id: number;
-  bounds: InkBounds;
-  generated: boolean;
-}
-
-export interface TraceTextRun {
-  block_id: number;
-  item_range: SourceSpan;
-  text: string;
-}
-
-export interface Trace {
-  schema_version: string;
-  units: "em";
-  width: number;
-  ascent: number;
-  descent: number;
-  blocks: TraceBlock[];
-  items: TraceItem[];
-  text_runs: TraceTextRun[];
-}
-
-export interface HitTestResult {
-  block_id: number;
-  item_index: number | null;
-  source_span: SourceSpan | null;
-  hit: boolean;
-  fallback: boolean;
-}
-
-export interface SelectionRect {
-  block_id: number;
-  left: number;
-  right: number;
-  bottom: number;
-  top: number;
-}
-
 export interface RgbaResult {
   width: number;
   height: number;
@@ -1610,7 +1478,6 @@ export interface SchemaVersions {
   diagnostic: string;
   measurements: string;
   draw_commands: string;
-  trace: string;
   parsed_input: string;
   inspection: string;
   validation: string;

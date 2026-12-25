@@ -383,14 +383,6 @@ enum NativeSupport {
         return raw
     }
 
-    static func traceFilter(_ filter: TraceFilter) -> mw_trace_filter_t {
-        var raw = mw_trace_filter_t()
-        mw_trace_filter_init(&raw)
-        raw.include_items = filter.includeItems ? 1 : 0
-        raw.include_text_runs = filter.includeTextRuns ? 1 : 0
-        return raw
-    }
-
     static func renderSvg(scene: OpaquePointer, options: RenderOptions) throws -> String {
         var raw = try renderOptions(options)
         var buffer = mw_buffer_t()

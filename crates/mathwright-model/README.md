@@ -9,7 +9,7 @@ Public virtual model, block geometry and font metrics contract for Mathwright.
 </picture>
 
 `VirtualModel` describes layout blocks, their geometry in `em`, ink bounds and optional `scene_bindings`/`scene_group_bindings` to Scene items and groups without exposing glyph ids, pixels or the internal Scene.
-Blocks do not carry a separate baseline field because `Measurements.baseline` equals `ascent` and scene-space baselines live in `trace/1`.
+Blocks do not carry a separate baseline field because `Measurements.baseline` equals `ascent`.
 `FontsReport` is the single `fonts/1` font report with roles, metrics, requested coverage and text fallback positions.
 Both `VirtualModel` and `FontsReport` validate their invariants and support JSON serialization for inspection and tooling.
 

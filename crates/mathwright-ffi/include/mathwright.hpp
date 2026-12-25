@@ -190,14 +190,6 @@ struct InspectOptions {
     uint32_t offset = 0;
 };
 
-/// Optional filter controlling editor trace detail.
-struct TraceFilter {
-    /// Include the per-item bounds array when true.
-    bool include_items = true;
-    /// Request text runs when true.
-    bool include_text_runs = true;
-};
-
 /// Scene serialization formats.
 enum class SceneFormat : int {
     /// Binary postcard format.
@@ -355,19 +347,6 @@ struct MathmlOutput {
     std::string markup;
     /// Diagnostics serialized as a JSON array.
     std::string warnings_json;
-};
-
-/// Result of hit-testing a scene-space `em` point.
-struct HitTestResult {
-    /// Deepest block containing the point, or empty on a miss.
-    std::optional<uint32_t> block;
-    /// Source span start in UTF-8 bytes when the block has a span.
-    std::optional<size_t> span_start;
-    /// Source span end in UTF-8 bytes when the block has a span.
-    std::optional<size_t> span_end;
-
-    /// Returns whether the point hit a block.
-    bool hit() const noexcept { return block.has_value(); }
 };
 
 /// Returns the C ABI version.
@@ -624,15 +603,6 @@ inline mw_draw_options_t to_c(const DrawOptions& options) noexcept {
     return raw;
 }
 
-/// Converts a trace filter using `mw_trace_filter_init`.
-inline mw_trace_filter_t to_c(const TraceFilter& filter) noexcept {
-    mw_trace_filter_t raw;
-    mw_trace_filter_init(&raw);
-    raw.include_items = filter.include_items ? 1u : 0u;
-    raw.include_text_runs = filter.include_text_runs ? 1u : 0u;
-    return raw;
-}
-
 /// Copies an owned C ABI buffer and frees it.
 inline std::vector<uint8_t> take_buffer(const mw_buffer_t& buffer) {
     if (buffer.data == nullptr) {
@@ -729,42 +699,6 @@ public:
         buffer.struct_size = sizeof(buffer);
         detail::check(mw_scene_warnings_json(handle_, &buffer));
         return detail::take_buffer_string(buffer);
-    }
-
-    /// Returns the compact `trace/1` editor trace as JSON.
-    std::string trace_json(const TraceFilter& filter = {}) const {
-        mw_trace_filter_t raw = detail::to_c(filter);
-        mw_buffer_t buffer{};
-        buffer.struct_size = sizeof(buffer);
-        detail::check(mw_scene_trace_json(handle_, &raw, &buffer));
-        return detail::take_buffer_string(buffer);
-    }
-
-    /// Hit-tests a scene-space point in em with y pointing up.
-    HitTestResult hit_test(double x, double y) const {
-        uint32_t block = UINT32_MAX;
-        int64_t span_start = -1;
-        int64_t span_end = -1;
-        detail::check(mw_scene_hit_test(handle_, x, y, &block, &span_start, &span_end));
-        HitTestResult result;
-        if (block != UINT32_MAX) {
-            result.block = block;
-            if (span_start >= 0) {
-                result.span_start = static_cast<size_t>(span_start);
-            }
-            if (span_end >= 0) {
-                result.span_end = static_cast<size_t>(span_end);
-            }
-        }
-        return result;
-    }
-
-    /// Returns highlight rectangles for a UTF-8 source byte span as JSON.
-    std::string selection_rects_json(size_t span_start, size_t span_end) const {
-        uint8_t* data = nullptr;
-        size_t size = 0;
-        detail::check(mw_scene_selection_rects(handle_, span_start, span_end, &data, &size));
-        return detail::take_string(data, size);
     }
 
     /// Converts the scene to JSON draw commands.

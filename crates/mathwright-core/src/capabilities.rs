@@ -41,8 +41,6 @@ pub struct SchemaVersions {
     pub measurements: String,
     /// Draw commands schema.
     pub draw_commands: String,
-    /// Editor trace schema.
-    pub trace: String,
     /// Parsed input response schema.
     pub parsed_input: String,
     /// Inspection response schema.
@@ -67,7 +65,6 @@ impl SchemaVersions {
             diagnostic: mathwright_contract::DIAGNOSTIC_SCHEMA_VERSION.to_string(),
             measurements: mathwright_contract::MEASUREMENTS_SCHEMA_VERSION.to_string(),
             draw_commands: mathwright_contract::DRAW_COMMANDS_SCHEMA_VERSION.to_string(),
-            trace: mathwright_contract::TRACE_SCHEMA_VERSION.to_string(),
             parsed_input: mathwright_contract::PARSED_INPUT_SCHEMA_VERSION.to_string(),
             inspection: mathwright_contract::INSPECTION_SCHEMA_VERSION.to_string(),
             validation: mathwright_contract::VALIDATION_SCHEMA_VERSION.to_string(),

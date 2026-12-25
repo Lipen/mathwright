@@ -267,27 +267,6 @@ int main(int argc, char **argv) {
     CHECK(warnings.len >= 2 && warnings.data[0] == '[', "scene warnings json array");
     mw_buf_free(warnings.data, warnings.len);
 
-    mw_trace_filter_t trace_filter;
-    mw_trace_filter_init(&trace_filter);
-    mw_buffer_t trace = {0};
-    status = mw_scene_trace_json(scene, &trace_filter, &trace);
-    CHECK(status == MW_OK && trace.data != NULL && trace.len > 0, "trace json");
-    CHECK(buffer_contains(&trace, "\"schema_version\":\"trace/1\""), "trace schema");
-    CHECK(buffer_contains(&trace, "\"units\":\"em\""), "trace units");
-    mw_buf_free(trace.data, trace.len);
-
-    uint32_t hit_block = 0;
-    int64_t hit_start = -2;
-    int64_t hit_end = -2;
-    status = mw_scene_hit_test(scene, 0.1, 0.2, &hit_block, &hit_start, &hit_end);
-    CHECK(status == MW_OK && hit_block != UINT32_MAX, "scene hit test");
-    uint8_t *rects_json = NULL;
-    size_t rects_len = 0;
-    status = mw_scene_selection_rects(scene, 0, 1, &rects_json, &rects_len);
-    CHECK(status == MW_OK && rects_json != NULL && rects_len >= 2 && rects_json[0] == '[',
-          "selection rects json");
-    mw_buf_free(rects_json, rects_len);
-
     uint8_t *json = NULL;
     size_t json_len = 0;
     status = mw_scene_serialize(scene, 1, &json, &json_len);

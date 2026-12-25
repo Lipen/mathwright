@@ -5,7 +5,7 @@ description: "Mathwright ships one core engine and adapters that share one canon
 
 Mathwright ships one core engine and several adapters.
 Every adapter lays out through `mathwright-core` and implements the same formats, limits, diagnostics and defaults.
-The internal Scene is a backend seam, while [`trace/1`](../scene-format/) is the public editor geometry contract.
+The internal Scene is a backend seam.
 
 ## Crates
 
@@ -16,7 +16,7 @@ The internal Scene is a backend seam, while [`trace/1`](../scene-format/) is the
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
 | `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, Typst math and OMML adapters |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and fonts report |
-| `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, trace, verification and MathML |
+| `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification and MathML |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, text font fallback chain and Harfrust shaping |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
@@ -66,7 +66,6 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `renderSvg` | Render a Scene to SVG with current-color or resolved color mode |
 | `renderRgba` | Render a Scene to RGBA with full raster metadata and resolved colors |
 | `renderMathMl` | Render input to MathML Core with warnings |
-| `trace`, `sceneHitTest`, `sceneSelectionRects` | Build `trace/1`, hit-test scene-space points and compute highlight rectangles |
 | `clearCache` | Clear cached layouts |
 | `dispose` | Release a host handle where the runtime needs explicit disposal |
 | `sceneSerialize`, `sceneDeserialize` | Experimental internal Scene helpers with no payload portability |
@@ -121,10 +120,10 @@ The generated header `include/mathwright.h` is the source of truth and the full 
 `MW_ABI_VERSION` is `1` for the 0.6.0 baseline, and 0.5.0 prebuilt libraries used the same ABI number and SONAME as a preview.
 Hosts and consumers check `mw_version_string()` or capabilities `engine_version` and `schemas` for 0.6.0 compatibility.
 The C ABI exposes explicit operations with append-only option structs and init functions:
-`mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init`, `mw_draw_options_init` and `mw_trace_filter_init`.
+`mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` and `mw_draw_options_init`.
 Requests use `mw_request_options_t` with explicit format, optional request-scoped preamble and optional complete limits override.
 There is no engine-wide warning queue, layout warnings belong to the Scene through `mw_scene_warnings_json`, and MathML warnings return through `mw_engine_render_mathml`'s optional warnings buffer.
-Font fallback chain operations, `mw_engine_fonts_json`, limits profiles, filtered inspect, `mw_scene_trace_json`, `mw_scene_hit_test`, `mw_scene_selection_rects` and `mw_draw_options_t` are part of the 0.6.0 surface.
+Font fallback chain operations, `mw_engine_fonts_json`, limits profiles, filtered inspect and `mw_draw_options_t` are part of the 0.6.0 surface.
 `mw_scene_serialize` and `mw_scene_deserialize` remain experimental with no payload portability.
 `mw_render_options_init` defaults to SVG `currentColor`, while raster requires resolved colors and returns full RGBA metadata.
 PDF is absent from C ABI and capabilities reflects compiled outputs truthfully.
@@ -144,7 +143,6 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 `Engine::layout` and `Engine::layout_request` return `LayoutOutput` with Scene, virtual model, diagnostics and warnings attached to the layout result.
 `Engine::parse_request`, `validate_request`, `inspect_request`, `measure_request` and `render_mathml_request` share shared request options with format, display, request-scoped preamble and optional limits override.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_report` manage text fallback and the `fonts/1` report.
-`Engine::trace`, `hit_test` and `selection_rects` build `trace/1` and editor selection data without changing layout.
 `LimitsProfile` and `Limits::for_profile` back the named profiles, and `set_limits_profile` updates engine limits and clears the cache.
 `LayoutOutput` exposes warnings per result instead of an engine-wide warning queue.
 
@@ -160,7 +158,7 @@ The host checks the native version against the expected engine version and expos
 - `registerFont(name, bytes)` and `registerFont(name, Path)` register math fonts, `registerTextFont` registers text fonts, and `setDefaultMathFont` and `setDefaultTextFont` select defaults.
 - `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage the text fallback chain and report.
 - `parse`, `validate`, `inspect` and `measure` accept input, `InputFormat`, `RequestOptions` or `InspectOptions`, default to TeX, and return JSON strings with `schema_version`.
-- `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `traceJson`, `hitTest`, `selectionRects`, `renderSvg`, `renderRgba` and `toCommands`.
+- `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` and `renderMathml` are convenience methods with shared render options.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
@@ -177,7 +175,7 @@ The host checks the native version and exposes `version()` and `abiVersion()`.
 - `MathwrightEngine(options:)` creates an engine, while `close()` and `deinit` release the native handle.
 - `registerFont` and `registerTextFont` accept `Data` or `URL`, `setDefaultMathFont` and `setDefaultTextFont` select defaults, and `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks`, `fontsJson()` and `fonts()` manage fallback and reporting.
 - `parse`, `validate`, `inspect` and `measure` accept `String`, `Data`, a format string defaulting to `tex` or `RequestOptions`, and return decoded results with schema-driven payloads.
-- `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `traceJson`, `trace`, `hitTest`, `selectionRects`, `renderSvg`, `renderRgba` and `sceneToCommands`.
+- `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `renderSvg`, `renderRgba` and `sceneToCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over layout, and `renderMathml` returns MathML with warnings.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` and `setPreamble` expose the shared engine state.
 - `DrawCommands` decodes the snake_case `draw-commands/1` schema with `stroke_width`.
@@ -198,7 +196,7 @@ The version is read from the workspace `Cargo.toml`, and capabilities report hos
 - `parse`, `validate`, `inspect` and `measure` accept input, `InputFormat`, `RequestOptions` or `InspectOptions`, default to TeX, and return JSON strings.
 - `capabilities()` returns a `Capabilities` object with the raw `capabilities/1` JSON, host `android-jni`, outputs, limits profiles, thread model and determinism flag.
 - `renderBitmap` renders straight to an `ARGB_8888` Android `Bitmap`.
-- `layout` and `layoutInput` return an owned `MathwrightScene` with metrics, serialization, warnings, trace, hit-testing, selection, SVG, RGBA and draw commands.
+- `layout` and `layoutInput` return an owned `MathwrightScene` with metrics, serialization, warnings, SVG, RGBA and draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
 - `RgbaImage` carries RGBA with explicit metadata, `BitmapHelper.toBitmap` returns an `ARGB_8888` bitmap, and `FontLoader` reads assets, files and paths.
@@ -222,7 +220,6 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, and SVG defaults to `currentColor` unless a resolved color is requested.
 - `renderRgba` returns full metadata: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` and `data`.
 - `renderPdf` returns a `Uint8Array` containing a vector PDF document.
-- `trace`, `hitTest` and `selectionRects` expose `trace/1` and editor selection helpers.
 - `clearCache()` clears the layout cache.
 
 The module also exports `version()` and `abiVersion()`, and errors carry `span` and `byte_span` objects plus a `details` object.
@@ -241,7 +238,6 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `layout` returns metrics with warnings, and `sceneToCommands` returns `draw-commands/1` with `units`, `paint` and `stroke_width`.
 - `renderSvg`, `renderMathMl` and `renderRgba` return results with warnings.
 - `renderRgbaAsync` runs rendering on a worker thread, and `renderPngDataUri` returns a base64 PNG data URI.
-- `trace`, `hitTest` and `selectionRects` expose `trace/1` and editor selection helpers.
 - `clearCache()` clears the layout cache, and `dispose()` releases the native handle without unloading the library.
 
 Cancellation of `renderRgbaAsync` before it starts rejects with a host-local `MathwrightError` where `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
@@ -265,8 +261,7 @@ It is separate from the OpenHarmony N-API adapter and throws JS `Error` instance
 - `parse`, `inspect`, `measure` and `validate` default to `tex` and return typed values with `schema_version`.
 - `layout` returns metrics with warnings, while `sceneToCommands` emits `draw-commands/1` snake_case fields.
 - `renderSvg`, `renderRgba`, `renderMathMl` and `renderPdf` return results with warnings, and SVG defaults to `currentColor`.
-- `trace`, `hitTest` and `selectionRects` expose `trace/1` and selection helpers.
-- `index.d.ts` declares typed interfaces for capabilities, diagnostics, Math IR, measurements, validation, trace, fonts and draw commands.
+- `index.d.ts` declares typed interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts and draw commands.
 - `clearCache()` clears the layout cache.
 
 The module also exports `version()`, `abiVersion()` and `parseMathwrightError(error)`.

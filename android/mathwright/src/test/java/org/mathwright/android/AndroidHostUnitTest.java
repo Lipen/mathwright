@@ -464,34 +464,9 @@ public final class AndroidHostUnitTest {
     }
 
     @Test
-    public void traceHitTestSelectionAndSceneWarnings() throws Exception {
+    public void sceneWarnings() throws Exception {
         try (MathwrightEngine engine = new MathwrightEngine()) {
             configureFont(engine);
-            String source = "\\frac{a+b}{c}";
-            try (MathwrightScene scene = engine.layout(source, LayoutOptions.DISPLAY)) {
-                SceneMetrics metrics = scene.metrics();
-                String trace = scene.traceJson();
-                assertTrue(trace.contains("\"schema_version\":\"trace/1\""));
-                assertTrue(trace.contains("\"blocks\""));
-                assertTrue(trace.contains("\"items\""));
-                assertTrue(trace.contains("\"text_runs\""));
-                String noItems = scene.traceJson(new TraceFilter(false, true));
-                assertTrue(noItems.contains("\"items\":[]"));
-
-                HitTestResult hit = scene.hitTest(metrics.width() / 2.0, metrics.ascent() / 2.0);
-                assertTrue(hit.hit());
-                assertTrue(hit.blockId() != HitTestResult.MISS_BLOCK_ID);
-                assertNotNull(hit.byteSpan());
-                assertNotNull(hit.offset());
-                assertNotNull(hit.span());
-                HitTestResult miss = scene.hitTest(-100.0, -100.0);
-                assertFalse(miss.hit());
-                assertEquals(HitTestResult.MISS_BLOCK_ID, miss.blockId());
-
-                String rects = scene.selectionRects(0, source.length());
-                assertTrue(rects.startsWith("[") && rects.contains("\"block_id\""));
-                assertEquals("[]", scene.selectionRects(0, 0));
-            }
             try (MathwrightScene warningScene = engine.layout("\\text{中}", LayoutOptions.DEFAULT)) {
                 assertTrue(warningScene.warningsJson().contains("missing glyph"));
             }

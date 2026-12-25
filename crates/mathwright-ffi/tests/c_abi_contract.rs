@@ -14,8 +14,7 @@ use mathwright_ffi::{
     mw_engine_set_text_font_fallbacks, mw_engine_validate_json, mw_inspection_filter_init,
     mw_inspection_filter_t, mw_limits_init, mw_limits_t, mw_render_options_init,
     mw_render_options_t, mw_request_options_init, mw_request_options_t, mw_scene_destroy,
-    mw_scene_hit_test, mw_scene_selection_rects, mw_scene_to_commands, mw_scene_trace_json,
-    mw_scene_warnings_json, mw_trace_filter_init, mw_trace_filter_t,
+    mw_scene_to_commands, mw_scene_warnings_json,
 };
 
 fn font_bytes(name: &str) -> Vec<u8> {
@@ -50,7 +49,7 @@ fn take_buffer(buffer: mathwright_ffi::mw_buffer_t) -> Vec<u8> {
 }
 
 #[test]
-fn c_abi_roundtrips_request_fonts_render_trace_and_errors() {
+fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
     assert_eq!(
         mathwright_ffi::MW_ABI_VERSION,
         mathwright_contract::C_ABI_VERSION
@@ -184,50 +183,6 @@ fn c_abi_roundtrips_request_fonts_render_trace_and_errors() {
         assert_eq!(commands["paint"], "theme");
         assert!(commands["px_per_em"].is_null());
         assert_eq!(commands["items"][0]["fill"], "currentColor");
-
-        let mut trace_filter = std::mem::MaybeUninit::<mw_trace_filter_t>::zeroed();
-        mw_trace_filter_init(trace_filter.as_mut_ptr());
-        let trace_filter = trace_filter.assume_init();
-        let mut trace_buffer = mathwright_ffi::mw_buffer_t {
-            struct_size: std::mem::size_of::<mathwright_ffi::mw_buffer_t>(),
-            data: ptr::null_mut(),
-            len: 0,
-        };
-        assert_eq!(
-            mw_scene_trace_json(scene, &trace_filter, &mut trace_buffer),
-            mathwright_ffi::mw_status::MW_OK
-        );
-        let trace =
-            serde_json::from_slice::<serde_json::Value>(&take_buffer(trace_buffer)).unwrap();
-        assert_eq!(trace["schema_version"], "trace/1");
-        assert_eq!(trace["units"], "em");
-        assert!(!trace["blocks"].as_array().unwrap().is_empty());
-
-        let mut hit_block = 0;
-        let mut hit_start = -2;
-        let mut hit_end = -2;
-        assert_eq!(
-            mw_scene_hit_test(
-                scene,
-                0.1,
-                0.2,
-                &mut hit_block,
-                &mut hit_start,
-                &mut hit_end
-            ),
-            mathwright_ffi::mw_status::MW_OK
-        );
-        assert_ne!(hit_block, u32::MAX);
-        assert!(hit_start >= -1);
-        assert!(hit_end >= hit_start);
-        let mut rects_json = ptr::null_mut();
-        let mut rects_len = 0;
-        assert_eq!(
-            mw_scene_selection_rects(scene, 0, 1, &mut rects_json, &mut rects_len),
-            mathwright_ffi::mw_status::MW_OK
-        );
-        let rects = take_json(rects_json, rects_len);
-        assert!(rects.is_array());
 
         let mut render = std::mem::MaybeUninit::<mw_render_options_t>::zeroed();
         mw_render_options_init(render.as_mut_ptr());

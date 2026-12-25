@@ -28,7 +28,7 @@ use crate::{
     MW_RENDER_ROLE_IMG_ARIA, MW_RENDER_VIEWPORT, MW_REQUEST_DISPLAY, MW_REQUEST_LIMITS,
     mw_buffer_t, mw_draw_options_t, mw_engine, mw_engine_options_t, mw_image_t,
     mw_inspection_filter_t, mw_limits_t, mw_render_options_t, mw_request_options_t, mw_scene,
-    mw_status, mw_trace_filter_t,
+    mw_status,
 };
 
 const NATIVE_FAILURE_CLASS: &str = "org/mathwright/android/NativeFailure";
@@ -384,12 +384,6 @@ fn initialized_draw_options() -> mw_draw_options_t {
     let mut options = std::mem::MaybeUninit::<mw_draw_options_t>::uninit();
     unsafe { crate::mw_draw_options_init(options.as_mut_ptr()) };
     unsafe { options.assume_init() }
-}
-
-fn initialized_trace_filter() -> mw_trace_filter_t {
-    let mut filter = std::mem::MaybeUninit::<mw_trace_filter_t>::uninit();
-    unsafe { crate::mw_trace_filter_init(filter.as_mut_ptr()) };
-    unsafe { filter.assume_init() }
 }
 
 fn limits_to_array(limits: &mw_limits_t) -> [jlong; LIMIT_COUNT] {
@@ -1397,82 +1391,6 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneWarningsJso
         let status = unsafe { crate::mw_scene_warnings_json(scene, &mut buffer) };
         check_status(status)?;
         read_json_buffer(env, buffer, "warnings JSON")
-    })
-}
-
-/// Writes the compact `trace/1` editor trace for a laid-out scene as JSON.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneTraceJson<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    scene_handle: jlong,
-    include_items: jboolean,
-    include_text_runs: jboolean,
-) -> jstring {
-    jni_guard(&mut env, ptr::null_mut(), |env| {
-        let scene = scene_pointer(scene_handle)?;
-        let mut filter = initialized_trace_filter();
-        filter.include_items = u32::from(include_items != 0);
-        filter.include_text_runs = u32::from(include_text_runs != 0);
-        let mut buffer = empty_buffer();
-        let status = unsafe { crate::mw_scene_trace_json(scene, &filter, &mut buffer) };
-        check_status(status)?;
-        read_json_buffer(env, buffer, "trace JSON")
-    })
-}
-
-/// Hit-tests a scene-space em point and returns block id and source byte span.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneHitTest<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    scene_handle: jlong,
-    x: f64,
-    y: f64,
-) -> jlongArray {
-    jni_guard(&mut env, ptr::null_mut(), |env| {
-        let scene = scene_pointer(scene_handle)?;
-        let mut block: u32 = 0;
-        let mut span_start: i64 = -1;
-        let mut span_end: i64 = -1;
-        let status = unsafe {
-            crate::mw_scene_hit_test(scene, x, y, &mut block, &mut span_start, &mut span_end)
-        };
-        check_status(status)?;
-        new_java_long_array(env, &[i64::from(block), span_start, span_end])
-    })
-}
-
-/// Writes highlight rectangles for a UTF-8 source byte span as JSON.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneSelectionRects<'local>(
-    mut env: JNIEnv<'local>,
-    _class: JClass<'local>,
-    scene_handle: jlong,
-    span_start: jlong,
-    span_end: jlong,
-) -> jstring {
-    jni_guard(&mut env, ptr::null_mut(), |env| {
-        let scene = scene_pointer(scene_handle)?;
-        if span_start < 0 || span_end < 0 || span_start > span_end {
-            return Err(Failure::invalid(
-                "selection span must be non-negative with start <= end",
-            ));
-        }
-        let start = usize::try_from(span_start)
-            .map_err(|_| Failure::invalid("selection span start is out of range"))?;
-        let end = usize::try_from(span_end)
-            .map_err(|_| Failure::invalid("selection span end is out of range"))?;
-        let mut out_pointer: *mut u8 = ptr::null_mut();
-        let mut out_length: usize = 0;
-        let status = unsafe {
-            crate::mw_scene_selection_rects(scene, start, end, &mut out_pointer, &mut out_length)
-        };
-        check_status(status)?;
-        let payload = read_and_free_bytes(out_pointer, out_length);
-        let text = String::from_utf8(payload)
-            .map_err(|error| Failure::internal(format!("selection JSON is not UTF-8: {error}")))?;
-        new_java_string(env, &text)
     })
 }
 

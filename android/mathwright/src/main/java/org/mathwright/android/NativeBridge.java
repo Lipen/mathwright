@@ -177,15 +177,6 @@ final class NativeBridge {
 
     static native String sceneWarningsJson(long sceneHandle);
 
-    static native String sceneTraceJson(
-            long sceneHandle,
-            boolean includeItems,
-            boolean includeTextRuns);
-
-    static native long[] sceneHitTest(long sceneHandle, double x, double y);
-
-    static native String sceneSelectionRects(long sceneHandle, long spanStart, long spanEnd);
-
     static native String sceneToCommands(
             long sceneHandle,
             double pxPerEm,

@@ -79,7 +79,6 @@ There is no shared cancellation status or cancellation category.
 | `mw_inspection_filter_t` | Append-only struct | `struct_size`, `flags`, `depth`, `limit`, `offset`, `sections`, `section_count` |
 | `mw_render_options_t` | Append-only struct | `struct_size`, `px_per_em`, `rgba_color`, `flags`, `color_mode`, `background_rgba`, `precision_digits`, `width_px`, `height_px` and pixel viewport fields |
 | `mw_draw_options_t` | Append-only struct | `struct_size`, `px_per_em`, `units`, `paint_mode`, `rgba_color`, `flags`, `precision_digits` and pixel viewport fields |
-| `mw_trace_filter_t` | Append-only struct | `struct_size`, `include_items`, `include_text_runs` |
 | `mw_buffer_t` | Output struct | `struct_size`, `data`, `len` |
 | `mw_image_t` | Output struct | `struct_size`, `data`, `len`, `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` |
 | `mw_error_info_t` | Error snapshot | `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column` |
@@ -92,7 +91,6 @@ Fields beyond the caller's `struct_size` are ignored for forward compatibility.
 `mw_inspection_filter_init` selects all sections with no depth or list limit.
 `mw_render_options_init` sets SVG-friendly defaults with `px_per_em = 1.0`, current-color mode, title and ARIA enabled and three precision digits.
 `mw_draw_options_init` sets pixel units, resolved paint, black default color, no viewport and six precision digits.
-`mw_trace_filter_init` includes items and text runs.
 `mw_limits_init` writes compiled default limits.
 
 `mw_engine_options_t.abi_version = 0` accepts the current ABI version.
@@ -112,7 +110,6 @@ JSON, Scene, command, MathML, SVG and warning outputs enforce the snapshot's `ma
 | `mw_inspection_filter_init` | Initialize `mw_inspection_filter_t` for all sections |
 | `mw_render_options_init` | Initialize `mw_render_options_t` with SVG `currentColor` defaults |
 | `mw_draw_options_init` | Initialize `mw_draw_options_t` with pixel resolved defaults |
-| `mw_trace_filter_init` | Initialize `mw_trace_filter_t` including items and text runs |
 | `mw_engine_create` | Create an engine handle through a status return and out pointer |
 | `mw_engine_destroy` | Destroy an engine handle |
 | `mw_engine_clear_cache` | Clear all cached layouts in an engine |
@@ -145,9 +142,6 @@ JSON, Scene, command, MathML, SVG and warning outputs enforce the snapshot's `ma
 | `mw_scene_serialize` | Experimental internal Scene serialization as postcard or JSON |
 | `mw_scene_deserialize` | Experimental internal Scene deserialization using engine fonts |
 | `mw_scene_warnings_json` | Write warnings attached to a laid-out Scene as JSON |
-| `mw_scene_trace_json` | Write the compact `trace/1` editor trace with optional filter |
-| `mw_scene_hit_test` | Hit-test a scene-space `em` point with y pointing up |
-| `mw_scene_selection_rects` | Write highlight rectangles for a UTF-8 byte span as JSON |
 | `mw_scene_to_commands` | Write `draw-commands/1` JSON for Canvas or Path2D hosts |
 | `mw_render_svg` | Render to an owned `mw_buffer_t` SVG byte buffer |
 | `mw_render_rgba` | Render to an owned `mw_image_t` straight or premultiplied RGBA image |
@@ -179,12 +173,6 @@ Read those warnings with `mw_scene_warnings_json`, which writes a JSON array of 
 `mw_engine_render_mathml` returns MathML Core through `out` and, when `out_warnings` is non-null, writes the parse and loss warnings as JSON into that buffer.
 There is no engine-wide warning queue and no warning-take operation.
 
-`mw_scene_trace_json(scene, filter, out)` writes `trace/1` with blocks, optional item bounds and text runs.
-`filter` may be `NULL` to use defaults.
-`mw_scene_hit_test(scene, x, y, out_block, out_span_start, out_span_end)` takes a scene-space `em` point with y pointing up.
-On a hit it writes the deepest block id and the UTF-8 byte span when known.
-On a miss it writes `UINT32_MAX` to `out_block` and `-1` to both span outputs.
-`mw_scene_selection_rects(scene, span_start, span_end, out_json, out_len)` returns a JSON array of rectangle objects for a UTF-8 byte span.
 `mw_scene_serialize` and `mw_scene_deserialize` are experimental internal Scene helpers with no payload portability between package versions.
 
 `mw_scene_to_commands` takes `mw_draw_options_t` and writes `draw-commands/1` JSON with `schema_version`, `units`, `paint`, optional `px_per_em`, `width`, `height`, `ascent`, `descent` and `items` using `d`, `fill`, `stroke` and `stroke_width`.

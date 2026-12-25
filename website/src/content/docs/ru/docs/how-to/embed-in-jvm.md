@@ -206,7 +206,7 @@ fun main() {
 Kotlin не требует объявлять checked-исключения для `MathwrightException`.
 Перехватывайте его явно, когда нужны структурированные status, code, stage, spans, format, path, карта details, line или column.
 
-`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `registerFont(name, Path)` читает файлы шрифтов напрямую. `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через C ABI. Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions` и `InspectOptions` и по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `traceJson`, `hitTest`, `selectionRects`, `renderSvg`, `renderRgba` и `toCommands`. `setPreamble(String)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы. Пустая строка очищает engine-преамбулу, а некорректная преамбула сохраняет прежнее состояние и бросает `MathwrightException` с `ErrorCode.FRONTEND`.
+`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `registerFont(name, Path)` читает файлы шрифтов напрямую. `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через C ABI. Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions` и `InspectOptions` и по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `setPreamble(String)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы. Пустая строка очищает engine-преамбулу, а некорректная преамбула сохраняет прежнее состояние и бросает `MathwrightException` с `ErrorCode.FRONTEND`.
 Scene держит нативную библиотеку открытой до `close()`, даже если движок закрыт раньше.
 
 ## Ошибки, лимиты и capabilities
@@ -228,7 +228,7 @@ engine.clearCache();
 `Limits.max_cache_entries` управляет размером кэша вёрстки.
 
 `capabilities()` возвращает сырой JSON-документ [`capabilities/1`](../../reference/schemas/) от хоста `c-abi`, включая входные форматы, выводы, активные лимиты, профили лимитов, модель потоков и флаг детерминизма.
-C ABI предоставляет format-aware вёрстку, SVG, RGBA, `draw-commands/1`, trace, fonts, MathML и операции Scene.
+C ABI предоставляет format-aware вёрстку, SVG, RGBA, `draw-commands/1`, fonts, MathML и операции Scene.
 JVM-хост связывает эти операции через Foreign Function and Memory API.
 
 ## Тесты и соответствие C ABI

@@ -40,7 +40,6 @@ When the budget is exceeded, the least recently used entries are evicted.
 - SVG string building is proportional to glyph count and outline complexity.
 - Rasterization cost scales with pixel area and glyph path length.
 - Text shaping with Harfrust runs only for `\text{}` and styled token runs, and text fallback tries chain fonts only for clusters the current font does not cover.
-- Trace and selection computations run only when an editor requests them and do not change Scene or draw commands.
 - The `untrusted` profile lowers input, node, grid, output and raster budgets for formulas from models or external documents.
 
 ## Benchmarks
@@ -60,7 +59,7 @@ Ordinary formulas lay out in tens of microseconds, and cache hits stay near sixt
 CI runs unit tests, corpus warnings, golden snapshots, pixel golden, fuzz smoke, C ABI smoke, WASM size gate and `cargo deny`.
 The golden corpus snapshots both postcard-derived Scene JSON and SVG.
 Any layout change that alters output must update snapshots intentionally.
-Because Scene is internal and `trace/1`, `draw-commands/1` and `measurements/1` are public contracts, public geometry changes update their schemas, golden examples and documentation.
+Because Scene is internal and `draw-commands/1` and `measurements/1` are public contracts, public geometry changes update their schemas, golden examples and documentation.
 
 ## Subset fonts and determinism
 

@@ -108,7 +108,7 @@ Java 24 and newer may require `--enable-native-access=ALL-UNNAMED` to suppress r
 `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
 `registerTextFont(name, bytes|Path)` registers a text font.
 `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage and report the text fallback chain and `fonts/1` overview.
-`layoutInput(InputFormat, input, options)` and `layout(input, RequestOptions)` lay out any input format, `renderMathml` returns a `MathmlResult` with markup and warnings, and `MathwrightScene` exposes `warningsJson()`, `traceJson()`, `hitTest()` and `selectionRects()`.
+`layoutInput(InputFormat, input, options)` and `layout(input, RequestOptions)` lay out any input format, `renderMathml` returns a `MathmlResult` with markup and warnings, and `MathwrightScene` exposes `warningsJson()`.
 `RenderOptions`, `SvgOptions` (currentColor by default) and `RgbaOptions` (explicit raster size and premultiplied alpha) cover rendering.
 `DrawOptions` covers `draw-commands/1` in `px`/`em` and `resolved`/`theme` modes.
 `limits()`, `setLimits()`, `defaultLimits()`, `resetLimits()`, `setLimitsProfile()` and `limitsForProfile()` expose limits and the `default` and `untrusted` profiles.

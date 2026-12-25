@@ -13,7 +13,6 @@ pub mod layout;
 pub mod limits;
 pub mod mathml;
 pub mod request;
-pub mod trace;
 pub mod verify;
 
 pub use canonical::{
@@ -60,8 +59,4 @@ pub use mathwright_model::{
     ModelBlock, ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
 };
 pub use request::{InspectOptions, RequestOptions};
-pub use trace::{
-    HitTestResult, SelectionRect, TRACE_SCHEMA_VERSION, Trace, TraceBlock, TraceFilter, TraceItem,
-    TraceTextRun, build_trace, hit_test, selection_rects,
-};
 pub use verify::{VerifyReport, verify_bytes};

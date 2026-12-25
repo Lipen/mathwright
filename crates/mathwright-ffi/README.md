@@ -56,7 +56,7 @@ if (status != MW_OK) {
 }
 ```
 
-Option structs are initialized with `mw_engine_options_init`, `mw_limits_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init`, `mw_draw_options_init` and `mw_trace_filter_init`.
+Option structs are initialized with `mw_engine_options_init`, `mw_limits_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` and `mw_draw_options_init`.
 Request options carry the explicit format string, request-scoped preamble source and optional limits override, and parse, validate, inspect, measure, layout and MathML rendering all consume them.
 Scenes snapshot effective request limits at layout, and `mw_scene_to_commands`, `mw_render_svg` and `mw_render_rgba` use scene snapshots.
 SVG defaults to `currentColor`, while raster output requires `MW_COLOR_MODE_RESOLVED` and reports `row_stride`, `pixel_format`, `color_space` and `premultiplied`.
@@ -64,7 +64,6 @@ Draw commands use `mw_draw_options_t` for `px` or `em` units, resolved or theme 
 Warnings are attached to results: `mw_scene_warnings_json` reads scene warnings, `mw_engine_render_mathml` writes parsed warnings to its optional warnings buffer, and parse, inspect, measure and validate JSON include diagnostics.
 Limits profiles are available through `mw_engine_set_limits_profile`, `mw_limits_for_profile` and `capabilities.limits_profiles`.
 Font roles and fallback chains use `mw_engine_add_text_font_fallback`, `mw_engine_set_text_font_fallbacks`, `mw_engine_clear_text_font_fallbacks` and `mw_engine_fonts_json`.
-Editor geometry uses `mw_scene_trace_json`, `mw_scene_hit_test` and `mw_scene_selection_rects`.
 `mw_last_error_info()` returns the thread-local `mw_error_info_t` snapshot with status, code, kind, stage, concise message, format, path, details JSON, byte span, line and column.
 Limit, command and glyph data live in `details_json` rather than duplicate C fields.
 Status codes are shared with every other Mathwright host, including `MW_ERR_PARSE`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_IR`, `MW_ERR_FRONTEND` and `MW_ERR_IO`, where `MW_ERR_IO` is `12` and cancellation is host-local.

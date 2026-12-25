@@ -4,7 +4,7 @@ description: "Mathwright держит вёрстку, Math IR и шрифты в
 ---
 
 Mathwright держит вёрстку, Math IR и шрифты в общем ядре, а платформенные особенности выносит в тонкие адаптеры.
-Контракт одинаков для каждого хоста: версия, capabilities, шрифты, преамбула, лимиты, parse, validate, inspect, measure, layout, render и trace.
+Контракт одинаков для каждого хоста: версия, capabilities, шрифты, преамбула, лимиты, parse, validate, inspect, measure, layout и render.
 Реализации могут различаться, когда общая сборка была бы неполной, тяжёлой или неудобной на платформе, но они должны сходиться к одним форматам, кодам ошибок, лимитам и значениям по умолчанию.
 Каждый хост сообщает свои выходы, активные лимиты, профили лимитов, модель потоков и флаг детерминизма в `capabilities/1`.
 
@@ -59,7 +59,7 @@ Android, Apple и OpenHarmony приложения линкуют то же Rust
 <div class="mw-native-notes">
   <div class="mw-native-note">
     <h3>Нативный путь приложения</h3>
-    <p>Android, Apple и OpenHarmony линкуют Rust-ядро внутрь приложения, кладут рядом шрифт OpenType MATH и используют платформенные API вроде Bitmap, CGImage, PixelMap и ImageSpan. Они не запускают WebView и сохраняют те же Math IR, trace, лимиты и числовые коды ошибок, что CLI и браузерный хост.</p>
+    <p>Android, Apple и OpenHarmony линкуют Rust-ядро внутрь приложения, кладут рядом шрифт OpenType MATH и используют платформенные API вроде Bitmap, CGImage, PixelMap и ImageSpan. Они не запускают WebView и сохраняют те же Math IR, лимиты и числовые коды ошибок, что CLI и браузерный хост.</p>
   </div>
   <div class="mw-native-note">
     <h3>Почему не просто KaTeX в WebView?</h3>
@@ -71,18 +71,18 @@ Android, Apple и OpenHarmony приложения линкуют то же Rust
 
 | Хост | Транспорт | Статус | Вывод и поверхность | CI |
 |---|---|---|---|---|
-| Rust API | Фасадный крейт | готово | SVG, PDF, PNG, RGBA, `draw-commands/1`, MathML, trace, fonts, полные лимиты и опции запроса | тесты workspace |
+| Rust API | Фасадный крейт | готово | SVG, PDF, PNG, RGBA, `draw-commands/1`, MathML, fonts, полные лимиты и опции запроса | тесты workspace |
 | CLI | Нативный бинарник и WASI | готово | SVG, PDF, PNG, RGBA, `draw-commands/1`, JSON, MathML, профили, преамбула | эталонные проверки, корпус, хеш wasmtime, тесты CLI для агентов |
 | MCP host | stdio JSON-RPC в `mathwright-mcp` | готово | Общие агентские операции, профиль `untrusted` по умолчанию и конверты | тесты протокола |
-| C ABI | `mathwright-ffi` | готово | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, профили лимитов, JSON parse, validate, inspect, measure и layout | C smoke, проверка заголовка |
-| WASM browser | `@mathwright/wasm` из цели web у `mathwright-wasm` | готово | SVG, PDF, RGBA, `draw-commands/1`, MathML, trace, fonts, лимиты и JSON-операции | headless Chrome, ограничение размера, npm staging |
-| Node.js WASM | цель nodejs у `mathwright-wasm` | готово | SVG, PDF, RGBA, `draw-commands/1`, MathML, trace, fonts, лимиты и JSON-операции | Node smoke |
-| Node.js N-API | `@mathwright/core` из `mathwright-node` | готово | SVG, PDF, RGBA, `draw-commands/1`, MathML, trace, fonts, лимиты и JSON-операции | Node smoke, npm staging, проверка потребителем |
-| OpenHarmony | N-API и HAR в `mathwright-ohos` | готово | SVG, PNG, RGBA, `draw-commands/1`, MathML, trace, fonts, лимиты и JSON-операции, плюс async и data-URI helpers | кросс-сборка, проверка символов, HAR |
-| JVM | Java 22+ FFM поверх C ABI для Java и Kotlin | готово | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, лимиты и JSON-операции | Linux x64, macOS arm64, Windows x64 JVM smoke |
-| Apple | Swift-пакет поверх C ABI с XCFramework | готово | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, лимиты и JSON-операции | Swift-тесты macOS arm64 и x86_64, сборки iOS устройства и симулятора |
-| Android | JNI поверх C ABI и AAR | готово | SVG, RGBA, `draw-commands/1`, MathML, trace, fonts, лимиты и JSON-операции | unit-тесты, проверки AAR, эмуляционный smoke на x86_64 |
-| GPU | Потребитель `draw-commands/1` или `trace/1` | исследование | GPU-холст хоста | сначала прототип |
+| C ABI | `mathwright-ffi` | готово | SVG, RGBA, `draw-commands/1`, MathML, fonts, профили лимитов, JSON parse, validate, inspect, measure и layout | C smoke, проверка заголовка |
+| WASM browser | `@mathwright/wasm` из цели web у `mathwright-wasm` | готово | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, лимиты и JSON-операции | headless Chrome, ограничение размера, npm staging |
+| Node.js WASM | цель nodejs у `mathwright-wasm` | готово | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, лимиты и JSON-операции | Node smoke |
+| Node.js N-API | `@mathwright/core` из `mathwright-node` | готово | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, лимиты и JSON-операции | Node smoke, npm staging, проверка потребителем |
+| OpenHarmony | N-API и HAR в `mathwright-ohos` | готово | SVG, PNG, RGBA, `draw-commands/1`, MathML, fonts, лимиты и JSON-операции, плюс async и data-URI helpers | кросс-сборка, проверка символов, HAR |
+| JVM | Java 22+ FFM поверх C ABI для Java и Kotlin | готово | SVG, RGBA, `draw-commands/1`, MathML, fonts, лимиты и JSON-операции | Linux x64, macOS arm64, Windows x64 JVM smoke |
+| Apple | Swift-пакет поверх C ABI с XCFramework | готово | SVG, RGBA, `draw-commands/1`, MathML, fonts, лимиты и JSON-операции | Swift-тесты macOS arm64 и x86_64, сборки iOS устройства и симулятора |
+| Android | JNI поверх C ABI и AAR | готово | SVG, RGBA, `draw-commands/1`, MathML, fonts, лимиты и JSON-операции | unit-тесты, проверки AAR, эмуляционный smoke на x86_64 |
+| GPU | Потребитель `draw-commands/1` | исследование | GPU-холст хоста | сначала прототип |
 | no_std и MCU | Лёгкий проигрыватель Scene | исследование | Запечённые глифы и команды Scene | сначала прототип |
 
 ## Контракт возможностей
@@ -96,7 +96,7 @@ Android, Apple и OpenHarmony приложения линкуют то же Rust
 - активные лимиты ресурсов и профили `default` и `untrusted` в `limits_profiles`.
 - модель потоков и флаг детерминизма.
 
-Публичный `schemas` перечисляет только публичные контракты вроде Math IR, модели, fonts, входных форматов, диагностик, измерений, draw commands, trace, parsed input, inspection и validation.
+Публичный `schemas` перечисляет только публичные контракты вроде Math IR, модели, fonts, входных форматов, диагностик, измерений, draw commands, parsed input, inspection и validation.
 Внутренние версии Scene и вёрстки не входят в публичный документ capabilities.
 Документ остаётся сфокусированным на идентичности хоста, схемах, входах, выходах, лимитах, профилях, модели потоков и детерминизме без реестров операций, списков features или реестров кодов.
 Побайтовая идентичность вывода проверяется golden-тестами и хешами сцен для общих артефактов.
@@ -155,14 +155,6 @@ Request-scoped преамбулы входят через общие опции 
 Преамбула влияет только на TeX-вход.
 Ошибки разбора входа используют стадию диагностики `input` и структурированные записи диагностики с объектом `details`.
 
-## Trace и геометрия редактора
-
-`trace/1` это публичный контракт геометрии редактора во всех хостах.
-Scene вёрстки и её виртуальная модель дают блоки с координатами сцены `x`, `baseline`, `width`, `ascent`, `descent`, spans исходника и диапазонами элементов.
-Bounds элементов и текстовые прогоны можно отключить фильтром для более лёгких ответов.
-Hit-testing и прямоугольники выделения это чистые функции ядра, выставляемые через обёртки хостов, а C ABI выставляет `mw_scene_trace_json`, `mw_scene_hit_test` и `mw_scene_selection_rects`.
-Координаты заданы в `em` сцены с y вверх и базовой линией корня в нуле.
-
 ## JVM-хост
 
 JVM-хост живёт в `java/` и нацелен на Java 22+ с Foreign Function and Memory API поверх C ABI.
@@ -172,7 +164,7 @@ JVM-хост живёт в `java/` и нацелен на Java 22+ с Foreign Fu
 Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.
 Нативные ошибки отображаются в проверяемые значения `MathwrightException` со status, code, stage, локальными UTF-16 spans, `byteSpan`, format, path, картой details, line и column, а ошибки загрузки библиотеки используют отдельный `MathwrightLoadException`.
 Хост имеет `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile` и `limitsForProfile` движка, плюс `fonts`, операции цепочки текстового fallback, `RequestOptions` с форматом, преамбулой и переопределением лимитов и `InspectOptions`.
-Объекты Scene выставляют предупреждения, trace, hit-testing, прямоугольники выделения, опции рендера и draw commands через операции `mw_engine_*` и `mw_scene_*` C ABI.
+Объекты Scene выставляют предупреждения, опции рендера и draw commands через операции `mw_engine_*` и `mw_scene_*` C ABI.
 Смотрите [Встраивание в JVM](../../how-to/embed-in-jvm/) для API и сборки.
 
 ## Apple-хост
@@ -197,7 +189,7 @@ API выставляет `MathwrightEngine`, `MathwrightScene`, `MathwrightExcep
 `RgbaImage` несёт RGBA с явными метаданными, а `BitmapHelper` конвертирует его в `ARGB_8888` с проверенным порядком каналов, тогда как `renderBitmap` возвращает `Bitmap` напрямую.
 Формат-нейтральные методы принимают enum `InputFormat` и по умолчанию используют `InputFormat.TEX`.
 `capabilities()` сообщает хост `android-jni`, выходы, профили лимитов, сериализованный доступ к handle и флаг детерминизма.
-Android-хост выставляет SVG, RGBA, команды Canvas, trace, fonts, MathML и формат-нейтральные вызовы, а его исключения отдают локальные UTF-16 spans, `byteSpan`, format, path, карту details, line и column.
+Android-хост выставляет SVG, RGBA, команды Canvas, fonts, MathML и формат-нейтральные вызовы, а его исключения отдают локальные UTF-16 spans, `byteSpan`, format, path, карту details, line и column.
 Ночная CI-задача собирает AAR, запускает host JVM unit-тесты и проверяет обе ABI-библиотеки.
 Еженедельный и ручной workflow Android-эмулятора запускает инструментированный smoke на `x86_64` с образами API 30 `default` в программном режиме TCG.
 Смотрите [Встраивание в Android](../../how-to/embed-on-android/) для API и сборки.
@@ -211,7 +203,7 @@ Node.js N-API адаптер живёт в `crates/mathwright-node` и испо�
 Пакет имеет вручную поддерживаемый `index.d.ts` с типизированными интерфейсами результатов, проверяемый против сгенерированного `binding.d.ts` в CI.
 Загрузчик выбирает сначала локальную сборку, затем подходящий платформенный пакет и сообщает ошибку с текущей платформой, когда ничего не найдено.
 Адаптер независим от OpenHarmony N-API крейта и не должен тянуть OHOS-код.
-Node.js-хосты выставляют полные лимиты и профили, предупреждения в результатах, текстовый fallback-шрифт, `fonts()`, request-scoped преамбулы, фильтрованный inspect, `trace/1`, hit-testing, прямоугольники выделения и JS-ошибки с объектами `span` и `byte_span` плюс объект `details`.
+Node.js-хосты выставляют полные лимиты и профили, предупреждения в результатах, текстовый fallback-шрифт, `fonts()`, request-scoped преамбулы, фильтрованный inspect и JS-ошибки с объектами `span` и `byte_span` плюс объект `details`.
 Браузерный пакет `@mathwright/wasm` собирается из `crates/mathwright-wasm` с `--target web` и никогда не откатывается к другому рендереру.
 Путь Node.js WASM с `--target nodejs` проверяется smoke-тестами CI.
 Смотрите [Публикацию npm-пакетов](../../contributing/publish-npm/) для раскладки пакетов и trusted publishing.

@@ -137,7 +137,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
 Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
 `setPreamble(String)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы. Пустая строка очищает её, а встроенный NUL завершается ошибкой `ErrorCode.INVALID_ARGUMENT`.
-Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `traceJson`, `hitTest`, `selectionRects`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions` и `InspectOptions`, по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
+Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions` и `InspectOptions`, по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`.
 К публичным типам также относятся `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
 
@@ -169,7 +169,7 @@ engine.clearCache();
 
 `engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль. `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` и `limitsForProfile(LimitsProfile)` выставляют значения по умолчанию и именованные профили. `capabilities()` возвращает JSON-документ [`capabilities/1`](../../reference/schemas/) с хостом `android-jni`, выводами, активными лимитами, профилями лимитов, моделью потоков и флагом детерминизма.
 Все общие вызовы C ABI, доступные хосту, выставлены на Android.
-Android-хост предоставляет SVG, RGBA, `draw-commands/1`, trace, fonts, Scene и MathML.
+Android-хост предоставляет SVG, RGBA, `draw-commands/1`, fonts, Scene и MathML.
 Обёртки синхронизируют вызовы одной ручки движка, независимые движки работают параллельно, а нативный движок реализует `Send + Sync`.
 Хост не делает сетевых запросов, а манифест AAR не запрашивает разрешения.
 

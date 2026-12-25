@@ -511,41 +511,6 @@ fn render_options_draw_commands_and_raster_metadata() {
 }
 
 #[wasm_bindgen_test]
-fn trace_hit_test_and_selection_rects() {
-    let mut engine = MathwrightEngine::new(None).unwrap();
-    let id = engine.register_font("lm-math", LM_MATH).unwrap();
-    engine.set_default_math_font(id).unwrap();
-
-    let trace = engine.trace(r"\frac{a+b}{c}", None).unwrap();
-    assert_eq!(
-        property(&trace, "schema_version").as_string().unwrap(),
-        "trace/1"
-    );
-    assert_eq!(property(&trace, "units").as_string().unwrap(), "em");
-    assert!(js_sys::Array::from(&property(&trace, "blocks")).length() > 0);
-    let items = js_sys::Array::from(&property(&trace, "items"));
-    assert!(items.length() > 0);
-
-    let without_items = engine
-        .trace(r"\frac{a+b}{c}", Some(opts(r#"{"includeItems":false}"#)))
-        .unwrap();
-    assert_eq!(
-        js_sys::Array::from(&property(&without_items, "items")).length(),
-        0
-    );
-
-    let hit = engine.hit_test(r"\frac{a+b}{c}", 0.5, 0.2, None).unwrap();
-    assert!(property(&hit, "hit").as_bool().is_some());
-    assert!(property(&hit, "block_id").as_f64().is_some());
-    assert_eq!(property(&hit, "fallback").as_bool(), Some(false));
-
-    let rects = engine
-        .selection_rects(r"\frac{a+b}{c}", 6, 7, None)
-        .unwrap();
-    assert!(js_sys::Array::is_array(&rects));
-}
-
-#[wasm_bindgen_test]
 fn render_methods_accept_format_option() {
     let mut engine = MathwrightEngine::new(None).unwrap();
     let id = engine.register_font("lm-math", LM_MATH).unwrap();

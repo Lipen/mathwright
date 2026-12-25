@@ -172,7 +172,7 @@ struct FormulaView: View {
 Mathwright никогда не откатывается к системному шрифту для математических глифов.
 Отсутствующий математический глиф завершается ошибкой `ErrorCode.missingGlyph`, а непокрытый кластер `\text{}` даёт предупреждение `text_missing_glyph` и `.notdef`.
 
-`layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `warningsJson()`, `warnings()`, `traceJson(filter:)`, `trace(filter:)`, `hitTest(x:y:)`, `selectionRects`, `renderSvg(options:)`, `renderRgba(options:)` и `sceneToCommands(options:)`. `deserializeScene(_:)` читает postcard или JSON Scene через `mw_scene_deserialize`.
+`layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `warningsJson()`, `warnings()`, `renderSvg(options:)`, `renderRgba(options:)` и `sceneToCommands(options:)`. `deserializeScene(_:)` читает postcard или JSON Scene через `mw_scene_deserialize`.
 Удобные методы `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX и отрисовывают его одним вызовом, а `renderMathml` возвращает MathML с предупреждениями.
 Нейтральные к формату `parse`, `validate`, `inspect` и `measure` по умолчанию используют `tex` и принимают `RequestOptions` или `InspectOptions`.
 

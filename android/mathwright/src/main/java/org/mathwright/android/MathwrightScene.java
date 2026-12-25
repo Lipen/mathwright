@@ -2,7 +2,7 @@ package org.mathwright.android;
 
 import java.util.Objects;
 
-/** Owned native Scene handle with immutable geometry, trace and rendering methods. */
+/** Owned native Scene handle with immutable geometry and rendering methods. */
 public final class MathwrightScene implements AutoCloseable {
     private long handle;
     private final String source;
@@ -62,74 +62,6 @@ public final class MathwrightScene implements AutoCloseable {
         ensureOpen();
         long current = handle;
         return NativeErrors.call(() -> NativeBridge.sceneWarningsJson(current));
-    }
-
-    /** Returns the compact {@code trace/1} editor trace with default filter. */
-    public String traceJson() throws MathwrightException {
-        return traceJson(TraceFilter.DEFAULT);
-    }
-
-    /** Returns the compact {@code trace/1} editor trace with an explicit filter. */
-    public synchronized String traceJson(TraceFilter filter) throws MathwrightException {
-        Objects.requireNonNull(filter, "filter");
-        ensureOpen();
-        long current = handle;
-        return NativeErrors.call(() -> NativeBridge.sceneTraceJson(
-                current,
-                filter.includeItems(),
-                filter.includeTextRuns()));
-    }
-
-    /** Hit-tests a scene-space point in em with y pointing up. */
-    public synchronized HitTestResult hitTest(double x, double y) throws MathwrightException {
-        ensureOpen();
-        long current = handle;
-        long[] values = NativeErrors.call(() -> NativeBridge.sceneHitTest(current, x, y));
-        if (values.length != 3) {
-            throw new MathwrightException(ErrorCode.INTERNAL, "native hit-test result width mismatch");
-        }
-        long blockId = values[0];
-        if (blockId == HitTestResult.MISS_BLOCK_ID) {
-            return HitTestResult.miss();
-        }
-        ByteSpan byteSpan = values[1] >= 0 && values[2] >= values[1]
-                ? new ByteSpan(values[1], values[2])
-                : null;
-        Long offset = null;
-        Long span = null;
-        if (byteSpan != null) {
-            long[] utf16 = SourceSpans.utf16Span(source, byteSpan.start(), byteSpan.end());
-            if (utf16 != null) {
-                offset = utf16[0];
-                span = utf16[1];
-            } else {
-                offset = byteSpan.start();
-                span = byteSpan.length();
-            }
-        }
-        return new HitTestResult(true, blockId, offset, span, byteSpan);
-    }
-
-    /**
-     * Returns highlight rectangles for a UTF-16 source range in the original source text.
-     */
-    public synchronized String selectionRects(long offset, long span) throws MathwrightException {
-        ensureOpen();
-        if (source == null) {
-            throw new IllegalStateException("selectionRects requires a scene laid out from source text");
-        }
-        if (offset < 0 || span < 0) {
-            throw new IllegalArgumentException("selection offset and span must be non-negative");
-        }
-        long[] byteSpan = SourceSpans.utf8Span(source, offset, span);
-        if (byteSpan == null) {
-            throw new IllegalArgumentException("selection range is out of bounds");
-        }
-        long current = handle;
-        return NativeErrors.call(() -> NativeBridge.sceneSelectionRects(
-                current,
-                byteSpan[0],
-                byteSpan[1]));
     }
 
     /** Renders the Scene to SVG with default currentColor options. */

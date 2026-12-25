@@ -93,7 +93,6 @@ export interface LayoutOptions {
   widthPx?: number;
   heightPx?: number;
   premultiplied?: boolean;
-  includeItems?: boolean;
   title?: string;
   paddingPt?: number;
   mode?: "path";
@@ -102,7 +101,6 @@ export interface LayoutOptions {
 export type RequestOptions = LayoutOptions;
 export type RenderOptions = LayoutOptions;
 export type DrawOptions = LayoutOptions;
-export type TraceOptions = LayoutOptions;
 
 export interface SceneInfo {
   /** Total advance width in em. */
@@ -272,62 +270,6 @@ export interface FontsReport {
   fonts: FontDescription[];
 }
 
-export interface TraceBlock {
-  id: number;
-  parent: number | null;
-  role: string;
-  ir_node: number | null;
-  source_span: SourceSpan | null;
-  item_range: SourceSpan;
-  group_index: number | null;
-  x: number;
-  baseline: number;
-  width: number;
-  ascent: number;
-  descent: number;
-  ink_bounds: InkBounds | null;
-}
-
-export interface TraceItem {
-  index: number;
-  block_id: number;
-  bounds: InkBounds;
-  generated: boolean;
-}
-
-export interface TraceTextRun {
-  block_id: number;
-  item_range: SourceSpan;
-  text: string;
-}
-
-export interface Trace {
-  schema_version: string;
-  units: "em";
-  width: number;
-  ascent: number;
-  descent: number;
-  blocks: TraceBlock[];
-  items: TraceItem[];
-  text_runs: TraceTextRun[];
-}
-
-export interface HitTestResult {
-  block_id: number;
-  item_index: number | null;
-  source_span: SourceSpan | null;
-  hit: boolean;
-  fallback: boolean;
-}
-
-export interface SelectionRect {
-  block_id: number;
-  left: number;
-  right: number;
-  bottom: number;
-  top: number;
-}
-
 export interface SchemaVersions {
   math_ir: string;
   model: string;
@@ -341,7 +283,6 @@ export interface SchemaVersions {
   diagnostic: string;
   measurements: string;
   draw_commands: string;
-  trace: string;
   parsed_input: string;
   inspection: string;
   validation: string;
@@ -454,22 +395,6 @@ export class MathwrightEngine {
   renderMathMl(input: string, opts?: RenderOptions | null): MathMlResult;
   renderRgba(input: string, opts?: RenderOptions | null, pxPerEm?: number): RgbaResult;
   renderPdf(input: string, opts?: RenderOptions | null, ptPerEm?: number): Buffer;
-  /** Builds `trace/1`; pass `includeItems: false` to omit the per-item bounds array. */
-  trace(input: string, opts?: TraceOptions | null): Trace;
-  /** Hit-tests a scene-space point in `em` with y pointing up. */
-  hitTest(
-    input: string,
-    x: number,
-    y: number,
-    opts?: TraceOptions | null,
-  ): HitTestResult;
-  /** `start` and `end` are UTF-8 byte offsets matching `trace` `source_span`. */
-  selectionRects(
-    input: string,
-    start: number,
-    end: number,
-    opts?: TraceOptions | null,
-  ): SelectionRect[];
   clearCache(): void;
 }
 

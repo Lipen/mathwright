@@ -8,7 +8,7 @@ The `mathwright-agent` crate owns the envelope, artifact and shared render contr
 `mathwright-agent` builds without any render backend for envelope, capability, inspection and verification use, while `svg`, `pdf`, `raster` and `render` features enable artifact rendering.
 Inspection filters, pixel measurement scaling and verification live in `mathwright-core` and remain available from the facade without a render backend.
 The CLI, the Rust API and the MCP host share the same inputs, limits, diagnostics and JSON conventions.
-The internal Scene is never part of this public JSON contract, while `trace/1` is the public editor geometry contract.
+The internal Scene is never part of this public JSON contract.
 A machine-readable documentation index for models is published at [`llms.txt`](/mathwright/llms.txt).
 
 ## Response envelope
@@ -42,7 +42,6 @@ Process exit code `0` appears only with `ok: true`, exit code 1 reports engine o
       "diagnostic": "diagnostic/1",
       "measurements": "measurements/1",
       "draw_commands": "draw-commands/1",
-      "trace": "trace/1",
       "parsed_input": "parsed-input/1",
       "inspection": "inspection/1",
       "validation": "validation/1"
@@ -167,7 +166,6 @@ Published schemas live next to the documentation in [`schemas/`](/mathwright/doc
 | Measurements | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
 | Fonts report | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
-| Editor trace | [`trace-1.json`](/mathwright/docs/reference/schemas/trace-1.json) | `trace/1` |
 
 Schema versions are independent of the package version.
 The `/N` suffix covers the shape and meaning of the fields.

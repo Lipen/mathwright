@@ -5,7 +5,7 @@ description: "Mathwright separates layout from painting through an internal Scen
 
 Mathwright separates layout from painting through an internal Scene.
 Every target consumes the same layout result, so choosing a target is about host needs rather than formula behavior.
-The internal Scene is a backend seam without payload compatibility promises, while `trace/1` is the public editor geometry contract.
+The internal Scene is a backend seam without payload compatibility promises.
 Draw commands use the public `draw-commands/1` schema.
 
 ## Layout and color mode
@@ -28,7 +28,6 @@ Raster and PDF require resolved colors and reject `currentColor` with `invalid_a
 | PNG | Thumbnails, OHOS `PixelMap`, chat previews | Universal raster format, exact pixel control | Resolution-bound and larger on disk |
 | Draw commands | Web and ArkTS interactive canvases | Resolution independent redraw, theme switching, small transfer | Host owns drawing and hit testing |
 | MathML Core | Accessibility and semantic search | Screen reader support and copyable semantics | Layout depends on browser math support |
-| Trace | Editors and rich-text hosts | Scene-space blocks, source spans, hit-testing and selection | Geometry metadata rather than pixels |
 
 SVG and PDF outputs contain only glyph paths, rectangles and stroked paths with optional fill or stroke.
 No `<text>` element, embedded font or external reference is emitted, so viewers cannot substitute a different font.
@@ -93,7 +92,7 @@ PNG encoding is an optional feature so the WASM build can hand raw pixels to `ca
 
 ## Web hosts
 
-The WASM adapter exposes SVG, RGBA pixels, PDF bytes, MathML, `trace/1`, `draw-commands/1` and editor selection helpers.
+The WASM adapter exposes SVG, RGBA pixels, PDF bytes, MathML and `draw-commands/1`.
 Canvas and `Path2D` hosts use the command list, while static pages can embed the SVG string directly.
 SVG defaults to `currentColor` when no resolved color is requested.
 The interactive playground in `web-demo/` exercises all targets from one layout.
@@ -101,7 +100,7 @@ The interactive playground in `web-demo/` exercises all targets from one layout.
 ## Desktop and native hosts
 
 Rust hosts call the facade directly and can choose any backend.
-C hosts use the C ABI and receive owned buffers for SVG, RGBA, `draw-commands/1` JSON, `trace/1` JSON and experimental Scene serialization.
+C hosts use the C ABI and receive owned buffers for SVG, RGBA, `draw-commands/1` JSON and experimental Scene serialization.
 The C ABI render options default to SVG `currentColor` through `mw_render_options_init`, while raster callers select resolved colors.
 The desktop viewer uses the raster backend for preview and writes SVG, PNG and PDF exports.
 
@@ -110,4 +109,4 @@ The desktop viewer uses the raster backend for preview and writes SVG, PNG and P
 OpenHarmony hosts use the N-API module and can display RGBA pixels through `PixelMap` or draw commands through `Path2D`.
 OpenHarmony pixel maps require straight RGBA input and a fresh object per rerender, and async cancellation is reported as a host-local error outside the shared error kinds.
 Node.js hosts can use the native `@mathwright/core` npm package or build `mathwright-wasm` for the `nodejs` target as a CI and smoke alternative.
-See [platform adapters](../platform-adapters/) for the host matrix and [the architecture](../architecture/) for layer boundaries and [the Scene format reference](../../reference/scene-format/) for internal Scene and public trace details.
+See [platform adapters](../platform-adapters/) for the host matrix and [the architecture](../architecture/) for layer boundaries and [the Scene format reference](../../reference/scene-format/) for internal Scene details.

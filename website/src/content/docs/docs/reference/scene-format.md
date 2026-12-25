@@ -1,6 +1,6 @@
 ---
 title: "Scene format reference"
-description: "Scene is an internal engine format, while trace/1 is the public editor geometry contract."
+description: "Scene is an internal engine format without payload compatibility promises."
 ---
 
 A `Scene` is the internal display list between layout and any backend.
@@ -95,21 +95,7 @@ Glyph ids are validated by each backend against the active font set.
 JSON serialization includes `text_runs` in declaration order.
 Because postcard is deterministic, equal Scenes always produce equal bytes.
 
-## Public editor geometry: `trace/1`
-
-Editor hosts use the public `trace/1` schema for scene-space geometry, hit-testing and source selection.
-Trace is built from one layout Scene and its virtual model without a second parse or layout.
-Coordinates are in `em` with y pointing up, the origin at the left edge of the scene root and the root baseline at `y = 0`.
-Each block carries `id`, `parent`, `role`, `ir_node`, `source_span`, `item_range`, `group_index`, `x`, `baseline`, `width`, `ascent`, `descent` and optional `ink_bounds`.
-Block coordinates are absolute to the scene root rather than parent-relative.
-The optional `items` array carries per-item `index`, `block_id`, `bounds` and `generated` for generated geometry such as fraction rules.
-The `text_runs` array carries visible semantic text with item ranges and owning block ids.
-A trace filter can omit the per-item bounds array for lighter responses, and the C ABI trace filter also carries a text-run inclusion flag.
-Hit-testing uses half-open `[left, right)` and `[bottom, top)` intervals, prefers the deepest containing block and returns the root with a fallback flag on a miss.
-Selection rectangles take a UTF-8 source byte span and return highlight boxes in scene `em`.
-Trace byte spans follow the shared UTF-8 wire convention, and hosts convert them to UTF-16 offsets when their string model requires it.
-
-`measurements/1` provides inline geometry without trace overhead.
+`measurements/1` provides inline geometry for host layout.
 Its `baseline` equals `ascent`, measured downward from the top of the box in the payload units.
 Its `ink_bounds` is populated from real glyphs, rules and paths and is `null` only for an empty formula without ink.
 The `measurements/1` schema exposes `layout_fingerprint` and no separate layout version field.
@@ -119,7 +105,7 @@ The `measurements/1` schema exposes `layout_fingerprint` and no separate layout 
 `math-model/1` carries optional `scene_bindings` and `scene_group_bindings` that map Scene items and groups back to model blocks.
 Each `ModelSceneBinding` has `block_id`, a half-open `item_range` and an origin (`direct`, `generated` or `fallback`).
 Bindings form a contiguous ordered partition of `Scene.items`, while source spans stay on `ModelBlock` and `MathIrDocument.source_map` rather than duplicating into Scene.
-The public virtual model contains `ink_bounds` in block geometry and omits synthetic block baselines, which belong to `trace/1`.
+The public virtual model contains `ink_bounds` in block geometry and omits synthetic block baselines.
 `mathwright_ir::SourceIndex::location(byte_offset)` converts a UTF-8 byte offset into a one-based `SourceLocation` with a scalar-value column for editors and click-to-edit hosts.
 
 ## Validation and errors

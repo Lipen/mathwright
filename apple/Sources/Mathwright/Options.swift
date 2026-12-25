@@ -115,20 +115,6 @@ public struct InspectOptions: Equatable, Sendable {
     }
 }
 
-/// Optional filter controlling editor trace detail.
-public struct TraceFilter: Equatable, Sendable {
-    /// Include the per-item bounds array when true.
-    public var includeItems: Bool
-    /// Request text runs when true.
-    public var includeTextRuns: Bool
-
-    /// Creates a trace filter.
-    public init(includeItems: Bool = true, includeTextRuns: Bool = true) {
-        self.includeItems = includeItems
-        self.includeTextRuns = includeTextRuns
-    }
-}
-
 /// Named resource limit profiles provided by the engine.
 public enum LimitsProfile: String, Equatable, Sendable, CaseIterable {
     /// Compiled default limits.

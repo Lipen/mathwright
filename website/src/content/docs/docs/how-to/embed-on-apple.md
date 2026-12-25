@@ -172,7 +172,7 @@ The `CGImage` uses straight alpha and can also be wrapped in `UIImage` on iOS or
 Mathwright never falls back to a system font for math glyphs.
 A missing math glyph fails with `ErrorCode.missingGlyph`, while an uncovered `\text{}` cluster produces a `text_missing_glyph` warning and `.notdef`.
 
-`layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `warningsJson()`, `warnings()`, `traceJson(filter:)`, `trace(filter:)`, `hitTest(x:y:)`, `selectionRects`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`. `deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
+`layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `warningsJson()`, `warnings()`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`. `deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
 Convenience methods `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX and render it in one call, and `renderMathml` returns MathML with warnings.
 The format-neutral `parse`, `validate`, `inspect` and `measure` methods default to `tex` and accept `RequestOptions` or `InspectOptions`.
 

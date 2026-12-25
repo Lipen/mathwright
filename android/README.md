@@ -126,13 +126,13 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 }
 ```
 
-The public surface is `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `EngineOptions`, `LayoutOptions`, `RequestOptions`, `InspectOptions`, `RenderOptions`, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `TraceFilter`, `ColorMode`, `DrawPaint`, `DrawUnits`, `LimitsProfile`, `RgbaImage`, `MathmlResult`, `HitTestResult`, `ByteSpan`, `Capabilities`, `Limits`, `SceneMetrics`, `SceneFormat`, `FontLoader` and `BitmapHelper`.
+The public surface is `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `EngineOptions`, `LayoutOptions`, `RequestOptions`, `InspectOptions`, `RenderOptions`, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `ColorMode`, `DrawPaint`, `DrawUnits`, `LimitsProfile`, `RgbaImage`, `MathmlResult`, `ByteSpan`, `Capabilities`, `Limits`, `SceneMetrics`, `SceneFormat`, `FontLoader` and `BitmapHelper`.
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable` and repeated `close()` calls are safe.
 A Scene keeps its native fonts independent of the engine handle, so it can render after the engine closes.
 `setPreamble(String)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
 `RequestOptions` carries a request-scoped format, display flag, preamble and limits override without mutating the engine.
 `registerTextFont`, text fallback methods, `fonts()`, filtered `inspect`, `renderMathml`, `setLimitsProfile`, `limitsForProfile`, `defaultLimits` and `resetLimits` mirror the C ABI operations.
-Scene `warningsJson()`, `traceJson()`, `hitTest()` and `selectionRects()` expose the editor trace contract.
+Scenes expose their layout warnings through `warningsJson()`.
 Warnings are returned with results and scenes instead of engine-global state.
 
 ## Fonts, Bitmap and memory

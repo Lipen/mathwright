@@ -445,24 +445,6 @@ typedef struct mw_draw_options_t {
 } mw_draw_options_t;
 
 /**
- * Optional filter controlling trace item and text-run detail.
- */
-typedef struct mw_trace_filter_t {
-  /**
-   * Size of this struct in bytes.
-   */
-  size_t struct_size;
-  /**
-   * Include the per-item bounds array when non-zero.
-   */
-  uint32_t include_items;
-  /**
-   * Include text runs when non-zero.
-   */
-  uint32_t include_text_runs;
-} mw_trace_filter_t;
-
-/**
  * Owned byte buffer returned by C ABI calls.
  */
 typedef struct mw_buffer_t {
@@ -613,11 +595,6 @@ void mw_render_options_init(struct mw_render_options_t *out);
  * Initializes `mw_draw_options_t` with pixel, resolved-color defaults.
  */
 void mw_draw_options_init(struct mw_draw_options_t *out);
-
-/**
- * Initializes `mw_trace_filter_t` to include items and text runs.
- */
-void mw_trace_filter_init(struct mw_trace_filter_t *out);
 
 /**
  * Creates a new engine and writes its handle to `out`.
@@ -841,34 +818,6 @@ enum mw_status mw_scene_deserialize(struct mw_engine_t *engine,
  * Writes warnings attached to a laid-out scene as JSON.
  */
 enum mw_status mw_scene_warnings_json(const struct mw_scene_t *scene, struct mw_buffer_t *out);
-
-/**
- * Writes the compact `trace/1` editor trace for a laid-out scene as JSON.
- */
-enum mw_status mw_scene_trace_json(const struct mw_scene_t *scene,
-                                   const struct mw_trace_filter_t *filter,
-                                   struct mw_buffer_t *out);
-
-/**
- * Hit-tests a scene-space `em` point with y pointing up.
- *
- * Writes `UINT32_MAX` to `out_block` and `-1` to the span outputs on a miss.
- */
-enum mw_status mw_scene_hit_test(const struct mw_scene_t *scene,
-                                 double x,
-                                 double y,
-                                 uint32_t *out_block,
-                                 int64_t *out_span_start,
-                                 int64_t *out_span_end);
-
-/**
- * Writes highlight rectangles for a UTF-8 source byte span as a JSON array.
- */
-enum mw_status mw_scene_selection_rects(const struct mw_scene_t *scene,
-                                        size_t span_start,
-                                        size_t span_end,
-                                        uint8_t **out_json,
-                                        size_t *out_len);
 
 /**
  * Converts a scene to JSON draw commands for canvas and Path2D hosts.

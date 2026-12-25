@@ -167,7 +167,6 @@ engine.setDefaultMathFont(id);
 Каждое поле лимитов буквально, включая ноль.
 `engine.fonts()` возвращает отчёт `fonts/1`, а `engine.addTextFontFallback(id)`, `engine.setTextFontFallbacks(ids)` и `engine.clearTextFontFallbacks()` управляют цепочкой текстового fallback для `\text{}`.
 Непокрытый текстовый кластер даёт предупреждение `text_missing_glyph` с `.notdef`, а отсутствующий математический глиф остаётся фатальной ошибкой `MissingGlyph`.
-`engine.trace(tex, opts)`, `engine.hitTest(tex, x, y, opts)` и `engine.selectionRects(tex, start, end, opts)` выставляют `trace/1` и помощники выделения редактора.
 Предупреждения возвращаются рядом с результатами вёрстки и отрисовки, а draw commands используют `draw-commands/1` с `units`, `paint` и `stroke_width`.
 
 ## Показать формулы как PixelMap

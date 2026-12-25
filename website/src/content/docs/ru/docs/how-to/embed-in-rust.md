@@ -132,15 +132,13 @@ let pdf = render_pdf(&output.scene, engine.fonts(), &PdfOptions {
 
 [Scene](../../reference/scene-format/) представляет собой внутренний список глифов, линеек и путей в `em` внутренней версии `1`.
 Scene служит внутренним стыком движка и не даёт гарантий публичной совместимости payload-ов.
-В коде приложения используйте `Engine::inspect`, `Engine::measure`, `trace/1`, `measurements/1` и стандартные выводы SVG, PDF, PNG, MathML или `draw-commands/1`.
+В коде приложения используйте `Engine::inspect`, `Engine::measure`, `measurements/1` и стандартные выводы SVG, PDF, PNG, MathML или `draw-commands/1`.
 Авторы бэкендов по-прежнему могут работать с крейтом `mathwright-scene` напрямую через `serialize` и `SceneFormat`.
 Используйте `mathwright_render::scene_to_commands_with_options` для `draw-commands/1` с пиксельными единицами или `em`, resolved или theme paint и необязательным culling.
 
-## Свяжите элементы Scene с исходником и trace
+## Свяжите элементы Scene с исходником
 
-`LayoutOutput.model` содержит `scene_bindings` и `scene_group_bindings`, а `output.trace(...)` строит публичную геометрию редактора `trace/1`.
-Блоки trace несут координаты сцены `x`, `baseline`, ширину, ascent, descent, spans исходника и диапазоны элементов.
-`hit_test` и `selection_rects` это чистые функции над trace.
+`LayoutOutput.model` содержит `scene_bindings` и `scene_group_bindings`.
 
 ```rust
 use mathwright::SourceIndex;

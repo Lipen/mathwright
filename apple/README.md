@@ -112,10 +112,8 @@ let filteredJson = try engine.inspectJson(
 let measured = try engine.measure("\\frac{a+b}{c}", options: request)
 let mathml = try engine.renderMathml("\\frac{a+b}{c}", options: request)
 let commands = try scene.sceneToCommands(options: DrawOptions(units: .em, paint: .theme))
-let trace = try scene.trace()
-let hit = try scene.hitTest(x: 1.0, y: 0.5)
 let capabilities = try engine.capabilities()
-print(perRequest.valid, measured.width, mathml.warnings.count, commands.items.count, trace.blocks.count, hit.block ?? 0, capabilities.host)
+print(perRequest.valid, measured.width, mathml.warnings.count, commands.items.count, capabilities.host)
 ```
 
 `registerFont` and `registerTextFont` copy font bytes into the native engine, so the source `Data` can be released after the call.
@@ -153,7 +151,6 @@ Pass `format: "auto"` explicitly to request detection.
 `LayoutOptions` remains available as a convenience for `layout(_:options:)`, `layoutInput(_:format:options:)` and the render helpers.
 `MathmlResult` returns MathML markup together with parsed `Diagnostic` warnings.
 Laid-out scenes expose the same warnings through `scene.warnings()` and `scene.warningsJson()`.
-`scene.trace()` reads `trace/1` in scene `em` coordinates with y pointing up, `scene.hitTest(x:y:)` returns the deepest block and source span, and `scene.selectionRects(span:)` returns highlight rectangles for a UTF-8 source byte span.
 
 `engine.limits()` reads the full 16-field `mw_limits_t` snapshot, `setLimits(_:)` replaces it and clears the layout cache, `defaultLimits()` and `resetLimits()` expose defaults, and `limits(for:)`/`setLimitsProfile(_:)` select the `default` and `untrusted` profiles.
 Every `Limits` field is a literal limit including zero.
@@ -168,14 +165,14 @@ Schema-driven payloads such as IR expression nodes and model blocks decode into 
 
 ## Tests and CI
 
-The XCTest suite in `Tests/MathwrightTests` covers version and capabilities, font registration and the `fonts/1` fallback report, layout and scene lifecycle, Scene metrics, serialization, warnings, trace, hit-testing and selection rects, parse/inspect/filter/measure/validate, request-scoped preamble and limits, limits profiles, SVG, RGBA and Canvas commands, MathML warnings, invalid UTF-8, unsupported commands, parse errors with local and byte spans, missing glyphs, repeated close and closed-engine errors, multiple engines, determinism, RGBA channel order and the `CGImage` helper.
+The XCTest suite in `Tests/MathwrightTests` covers version and capabilities, font registration and the `fonts/1` fallback report, layout and scene lifecycle, Scene metrics, serialization, warnings, parse/inspect/filter/measure/validate, request-scoped preamble and limits, limits profiles, SVG, RGBA and Canvas commands, MathML warnings, invalid UTF-8, unsupported commands, parse errors with local and byte spans, missing glyphs, repeated close and closed-engine errors, multiple engines, determinism, RGBA channel order and the `CGImage` helper.
 CI builds and tests on macOS x86_64 and arm64 and builds the package for iOS device and iOS Simulator.
 `tools/check_swift_surface.py` keeps the Swift error codes, C ABI calls, module map and package manifest aligned with `include/mathwright.h`.
 Tests make no external network requests.
 
 ## Output and packaging
 
-The host exposes SVG, RGBA, Canvas commands, Scene serialization, MathML, editor trace, hit-testing, selection rectangles, font introspection, format-aware layout, parse, inspect, measure and validate operations.
+The host exposes SVG, RGBA, Canvas commands, Scene serialization, MathML, font introspection, format-aware layout, parse, inspect, measure and validate operations.
 The library is statically linked through the XCFramework, so a missing slice fails at package resolution or link time.
 
 See the [Apple host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) for the full API, build and CI reference.

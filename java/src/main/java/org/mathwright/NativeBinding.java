@@ -99,10 +99,6 @@ final class NativeBinding {
             ValueLayout.JAVA_DOUBLE.withName("viewport_y"),
             ValueLayout.JAVA_DOUBLE.withName("viewport_width"),
             ValueLayout.JAVA_DOUBLE.withName("viewport_height"));
-    private static final StructLayout TRACE_FILTER_LAYOUT = MemoryLayout.structLayout(
-            SIZE_T.withName("struct_size"),
-            ValueLayout.JAVA_INT.withName("include_items"),
-            ValueLayout.JAVA_INT.withName("include_text_runs"));
     private static final StructLayout BUFFER_LAYOUT = MemoryLayout.structLayout(
             SIZE_T.withName("struct_size"),
             ValueLayout.ADDRESS.withName("data"),
@@ -139,7 +135,6 @@ final class NativeBinding {
                 || INSPECTION_FILTER_LAYOUT.byteSize() != 40
                 || RENDER_OPTIONS_LAYOUT.byteSize() != 80
                 || DRAW_OPTIONS_LAYOUT.byteSize() != 72
-                || TRACE_FILTER_LAYOUT.byteSize() != 16
                 || IMAGE_LAYOUT.byteSize() != 48
                 || ERROR_INFO_LAYOUT.byteSize() != 96) {
             throw new ExceptionInInitializerError("Mathwright C ABI struct layout mismatch");
@@ -172,7 +167,6 @@ final class NativeBinding {
     private final MethodHandle mwInspectionFilterInit;
     private final MethodHandle mwRenderOptionsInit;
     private final MethodHandle mwDrawOptionsInit;
-    private final MethodHandle mwTraceFilterInit;
     private final MethodHandle mwAbiVersion;
     private final MethodHandle mwVersionString;
     private final MethodHandle mwLastErrorInfo;
@@ -208,9 +202,6 @@ final class NativeBinding {
     private final MethodHandle mwSceneSerialize;
     private final MethodHandle mwSceneDeserialize;
     private final MethodHandle mwSceneWarningsJson;
-    private final MethodHandle mwSceneTraceJson;
-    private final MethodHandle mwSceneHitTest;
-    private final MethodHandle mwSceneSelectionRects;
     private final MethodHandle mwSceneToCommands;
     private final MethodHandle mwRenderSvg;
     private final MethodHandle mwRenderRgba;
@@ -239,8 +230,6 @@ final class NativeBinding {
                 linker, lookup, "mw_render_options_init", FunctionDescriptor.ofVoid(address));
         this.mwDrawOptionsInit = downcall(
                 linker, lookup, "mw_draw_options_init", FunctionDescriptor.ofVoid(address));
-        this.mwTraceFilterInit = downcall(
-                linker, lookup, "mw_trace_filter_init", FunctionDescriptor.ofVoid(address));
         this.mwAbiVersion = downcall(linker, lookup, "mw_abi_version", FunctionDescriptor.of(i32));
         this.mwVersionString = downcall(
                 linker, lookup, "mw_version_string", FunctionDescriptor.of(address));
@@ -330,15 +319,6 @@ final class NativeBinding {
                 linker, lookup, "mw_scene_deserialize", FunctionDescriptor.of(i32, address, address, sizeT, address));
         this.mwSceneWarningsJson = downcall(
                 linker, lookup, "mw_scene_warnings_json", FunctionDescriptor.of(i32, address, address));
-        this.mwSceneTraceJson = downcall(
-                linker, lookup, "mw_scene_trace_json",
-                FunctionDescriptor.of(i32, address, address, address));
-        this.mwSceneHitTest = downcall(
-                linker, lookup, "mw_scene_hit_test",
-                FunctionDescriptor.of(i32, address, f64, f64, address, address, address));
-        this.mwSceneSelectionRects = downcall(
-                linker, lookup, "mw_scene_selection_rects",
-                FunctionDescriptor.of(i32, address, sizeT, sizeT, address, address));
         this.mwSceneToCommands = downcall(
                 linker, lookup, "mw_scene_to_commands",
                 FunctionDescriptor.of(i32, address, address, address, address));
@@ -719,41 +699,6 @@ final class NativeBinding {
 
     int sceneWarningsJson(MemorySegment scene, MemorySegment outBuffer) {
         return callInt(mwSceneWarningsJson, scene, outBuffer);
-    }
-
-    int sceneTraceJson(MemorySegment scene, TraceFilter filter, MemorySegment outBuffer) {
-        try (Arena local = Arena.ofConfined()) {
-            MemorySegment segment = local.allocate(TRACE_FILTER_LAYOUT);
-            callVoid(mwTraceFilterInit, segment);
-            segment.set(
-                    ValueLayout.JAVA_INT,
-                    fieldOffset(TRACE_FILTER_LAYOUT, "include_items"),
-                    filter.includeItems() ? 1 : 0);
-            segment.set(
-                    ValueLayout.JAVA_INT,
-                    fieldOffset(TRACE_FILTER_LAYOUT, "include_text_runs"),
-                    filter.includeTextRuns() ? 1 : 0);
-            return callInt(mwSceneTraceJson, scene, segment, outBuffer);
-        }
-    }
-
-    int sceneHitTest(
-            MemorySegment scene,
-            double x,
-            double y,
-            MemorySegment outBlock,
-            MemorySegment outSpanStart,
-            MemorySegment outSpanEnd) {
-        return callInt(mwSceneHitTest, scene, x, y, outBlock, outSpanStart, outSpanEnd);
-    }
-
-    int sceneSelectionRects(
-            MemorySegment scene,
-            long spanStart,
-            long spanEnd,
-            MemorySegment outPtr,
-            MemorySegment outLen) {
-        return callInt(mwSceneSelectionRects, scene, spanStart, spanEnd, outPtr, outLen);
     }
 
     int sceneToCommands(

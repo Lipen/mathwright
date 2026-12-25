@@ -167,7 +167,6 @@ Convenience options default `format` to `tex`, while `auto` must be passed expli
 Every limits field is literal including zero.
 `engine.fonts()` returns the `fonts/1` report, and `engine.addTextFontFallback(id)`, `engine.setTextFontFallbacks(ids)` and `engine.clearTextFontFallbacks()` manage the text fallback chain used by `\text{}`.
 A missing text cluster produces a `text_missing_glyph` warning with `.notdef`, while a missing math glyph remains a fatal `MissingGlyph` error.
-`engine.trace(tex, opts)`, `engine.hitTest(tex, x, y, opts)` and `engine.selectionRects(tex, start, end, opts)` expose `trace/1` and editor selection helpers.
 Warnings are returned alongside layout and render results, and draw commands use `draw-commands/1` with `units`, `paint` and `stroke_width`.
 
 ## Display formulas as PixelMap

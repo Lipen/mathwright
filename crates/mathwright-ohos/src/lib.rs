@@ -12,8 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use mathwright_core::{
     Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, SourceSpan, TraceFilter, hit_test,
-    parse_input_format, selection_rects,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, parse_input_format,
 };
 use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf, encode_png};
 use mathwright_render::{
@@ -441,7 +440,6 @@ struct HostOptions {
     width_px: Option<u32>,
     height_px: Option<u32>,
     premultiplied: bool,
-    include_items: bool,
 }
 
 impl HostOptions {
@@ -481,7 +479,6 @@ fn parse_host_options(
             width_px: None,
             height_px: None,
             premultiplied: false,
-            include_items: true,
         });
     };
     let format = match opts.format.as_deref() {
@@ -594,7 +591,6 @@ fn parse_host_options(
         width_px: opts.width_px.filter(|value| *value > 0),
         height_px: opts.height_px.filter(|value| *value > 0),
         premultiplied: opts.premultiplied.unwrap_or(false),
-        include_items: opts.include_items.unwrap_or(true),
     })
 }
 
@@ -719,7 +715,7 @@ pub struct ViewportOptions {
     pub height: Option<f64>,
 }
 
-/// Shared request, render, draw and trace options passed from ArkTS.
+/// Shared request, render and draw options passed from ArkTS.
 #[napi(object)]
 #[derive(Default)]
 pub struct LayoutOptions {
@@ -771,8 +767,6 @@ pub struct LayoutOptions {
     pub height_px: Option<u32>,
     /// Emit premultiplied RGBA.
     pub premultiplied: Option<bool>,
-    /// Include per-item bounds in trace output.
-    pub include_items: Option<bool>,
     /// SVG mode; only `path` is supported.
     pub mode: Option<String>,
 }
@@ -1574,97 +1568,6 @@ impl MathwrightEngine {
         result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
     }
 
-    /// Builds the compact `trace/1` editor trace for a laid-out formula.
-    pub fn trace(
-        &self,
-        env: Env,
-        input: String,
-        opts: Option<LayoutOptions>,
-    ) -> Result<serde_json::Value> {
-        let mut preamble: Option<String> = None;
-        let result = (|| -> CoreResult<serde_json::Value> {
-            let engine = lock_engine(&self.engine)?;
-            let options = parse_host_options(opts.as_ref(), engine.limits())?;
-            preamble = options.preamble.clone();
-            let format = resolve_format(None, &options, InputFormat::Tex)?;
-            let request = options.request(format);
-            let output = engine
-                .layout_request(input.as_bytes(), &request)
-                .map_err(|error| math_error(&error))?;
-            let filter = TraceFilter {
-                include_items: options.include_items,
-            };
-            let trace = output
-                .trace(engine.fonts(), &filter)
-                .map_err(|error| math_error(&error))?;
-            let limit = effective_limits(&options, &engine).max_output_bytes;
-            to_json_value_checked(&trace, limit)
-        })();
-        result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
-    }
-
-    /// Hit-tests a point in scene `em` and returns the nearest block, item and source span.
-    pub fn hit_test(
-        &self,
-        env: Env,
-        input: String,
-        x: f64,
-        y: f64,
-        opts: Option<LayoutOptions>,
-    ) -> Result<serde_json::Value> {
-        let mut preamble: Option<String> = None;
-        let result = (|| -> CoreResult<serde_json::Value> {
-            let engine = lock_engine(&self.engine)?;
-            let options = parse_host_options(opts.as_ref(), engine.limits())?;
-            preamble = options.preamble.clone();
-            let format = resolve_format(None, &options, InputFormat::Tex)?;
-            let request = options.request(format);
-            let output = engine
-                .layout_request(input.as_bytes(), &request)
-                .map_err(|error| math_error(&error))?;
-            let trace = output
-                .trace(engine.fonts(), &TraceFilter::default())
-                .map_err(|error| math_error(&error))?;
-            let result = hit_test(&trace, x, y);
-            let limit = effective_limits(&options, &engine).max_output_bytes;
-            to_json_value_checked(&result, limit)
-        })();
-        result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
-    }
-
-    /// Returns highlight rectangles in scene `em` for a UTF-8 byte source span.
-    pub fn selection_rects(
-        &self,
-        env: Env,
-        input: String,
-        start: u32,
-        end: u32,
-        opts: Option<LayoutOptions>,
-    ) -> Result<serde_json::Value> {
-        let mut preamble: Option<String> = None;
-        let result = (|| -> CoreResult<serde_json::Value> {
-            let engine = lock_engine(&self.engine)?;
-            let options = parse_host_options(opts.as_ref(), engine.limits())?;
-            preamble = options.preamble.clone();
-            let format = resolve_format(None, &options, InputFormat::Tex)?;
-            let request = options.request(format);
-            let output = engine
-                .layout_request(input.as_bytes(), &request)
-                .map_err(|error| math_error(&error))?;
-            let trace = output
-                .trace(engine.fonts(), &TraceFilter::default())
-                .map_err(|error| math_error(&error))?;
-            let span = SourceSpan {
-                start: start as usize,
-                end: end as usize,
-            };
-            let rects = selection_rects(&trace, span);
-            let limit = effective_limits(&options, &engine).max_output_bytes;
-            to_json_value_checked(&rects, limit)
-        })();
-        result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
-    }
-
     /// Clears the layout cache without releasing the engine handle.
     pub fn clear_cache(&self) {
         if let Ok(guard) = self.engine.lock() {
@@ -1764,7 +1667,6 @@ mod tests {
         assert_eq!(capabilities.limits_profiles[0].name, "default");
         assert_eq!(capabilities.limits_profiles[1].name, "untrusted");
         assert!(capabilities.outputs.iter().any(|item| item == "png"));
-        assert!(capabilities.outputs.iter().any(|item| item == "trace"));
         let json = capabilities.to_json().unwrap();
         assert!(!json.contains("\"operations\""));
         assert!(!json.contains("\"features\""));

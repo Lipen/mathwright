@@ -290,15 +290,5 @@ check(engine.fonts().text_font_fallbacks[0] === altTextId, 'set fallback chain')
 engine.clearTextFontFallbacks();
 check(engine.fonts().text_font_fallbacks.length === 0, 'clear fallback chain');
 
-// Trace, hit-testing and selection.
-const trace = engine.trace('\\frac{a+b}{c}', null);
-check(trace.schema_version === 'trace/1' && trace.units === 'em', 'trace schema');
-check(trace.blocks.length > 0 && trace.items.length > 0, 'trace blocks and items');
-check(engine.trace('\\frac{a+b}{c}', { includeItems: false }).items.length === 0, 'trace includeItems false');
-const hit = engine.hitTest('\\frac{a+b}{c}', 0.5, 0.2, null);
-check(typeof hit.hit === 'boolean' && typeof hit.block_id === 'number', 'hit test result');
-const rects = engine.selectionRects('\\frac{a+b}{c}', 6, 7, null);
-check(Array.isArray(rects) && rects.length > 0, 'selection rects');
-
 engine.clearCache();
 console.log('node-wasm-smoke: ok');

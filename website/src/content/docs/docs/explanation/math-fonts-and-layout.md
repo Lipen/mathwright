@@ -82,7 +82,7 @@ Fractions, radicals, accents and matrix cells center content by ink when ink dat
 Script anchors use script reach and italic correction where the font provides them.
 Coordinates use `em` with y pointing up and the baseline at zero.
 Glyph item sizes store the current script scale while outlines remain in font `em`.
-Public `measurements/1` exposes `baseline` equal to `ascent` and populated `ink_bounds`, while `trace/1` exposes block and item bounds in scene `em`.
+Public `measurements/1` exposes `baseline` equal to `ascent` and populated `ink_bounds`.
 
 ## TeX spacing
 

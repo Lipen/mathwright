@@ -195,19 +195,6 @@ void run(const char* font_path) {
             "draw commands currentColor");
 
     require(scene.warnings_json().find("[") != std::string::npos, "scene warnings json");
-    std::string trace = scene.trace_json();
-    require(trace.find("\"schema_version\":\"trace/1\"") != std::string::npos, "trace schema");
-    require(trace.find("\"blocks\"") != std::string::npos, "trace blocks");
-    mathwright::TraceFilter trace_filter;
-    trace_filter.include_items = false;
-    require(scene.trace_json(trace_filter).find("\"schema_version\":\"trace/1\"") !=
-                std::string::npos,
-            "filtered trace");
-    mathwright::HitTestResult hit = scene.hit_test(metrics.width / 2.0, 0.1);
-    require(hit.hit(), "scene hit test");
-    require(hit.block.has_value(), "hit test block");
-    require(scene.selection_rects_json(0, 1).find("[") != std::string::npos,
-            "selection rects json");
 
     mathwright::RequestOptions mathml_request;
     mathml_request.display = true;
