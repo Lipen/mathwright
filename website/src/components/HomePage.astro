@@ -1,13 +1,16 @@
 ---
 import fs from "node:fs";
 import path from "node:path";
-import { Code } from "astro:components";
 import BrandMark from "./BrandMark.astro";
 import CodeTabs from "./CodeTabs.astro";
 import PipelineDiagram from "./PipelineDiagram.astro";
-import PlatformIcon from "./PlatformIcon.astro";
 import SiteHeader from "./SiteHeader.astro";
-import ActionArrow from "./site/ActionArrow.astro";
+import ActionLink from "./landing/ActionLink.astro";
+import CoreRow from "./landing/CoreRow.astro";
+import PlatformCard from "./landing/PlatformCard.astro";
+import PlatformLegend from "./landing/PlatformLegend.astro";
+import SectionHead from "./landing/SectionHead.astro";
+import SpecimenCard from "./landing/SpecimenCard.astro";
 
 interface Props {
   locale: "en" | "ru";
@@ -546,124 +549,44 @@ const specimenHref = (source: string) =>
 
   <section class="mw-section mw-section--first" id="core">
     <div class="mw-wrap">
-      <div class="mw-section__head">
-        <div>
-          <h2>{copy.coreTitle}</h2>
-          <p class="mw-section__lead">{copy.coreLead}</p>
-        </div>
-      </div>
+      <SectionHead title={copy.coreTitle} lead={copy.coreLead} />
       <div class="mw-columns">
-        {copy.core.map((item) => (
-          <a class="mw-column" href={item.link}>
-            <span class="mw-column__num">{item.num}</span>
-            <h3>{item.title}</h3>
-            <p>{item.body}</p>
-            <span class="mw-action mw-action--embedded">
-              <span>{item.linkLabel}</span>
-              <ActionArrow />
-            </span>
-          </a>
-        ))}
+        {copy.core.map((item) => <CoreRow item={item} />)}
       </div>
     </div>
   </section>
 
   <section class="mw-section" id="platforms">
     <div class="mw-wrap">
-      <div class="mw-section__head">
-        <div>
-          <h2>{copy.platformTitle}</h2>
-          <p class="mw-section__lead">{copy.platformLead}</p>
-        </div>
-      </div>
-      <ul class="mw-platform-legend" aria-label={copy.platformLegendLabel}>
-        {copy.platformGroups.map((group) => (
-          <li
-            class="mw-platform-legend__item"
-            data-platform-group={group.id}
-            data-platform-legend={group.id}
-          >
-            <span class="mw-platform-legend__dot" aria-hidden="true"></span>
-            <span class="mw-platform-legend__label">{group.title}</span>
-            <strong class="mw-platform-legend__count">{group.items.length}</strong>
-          </li>
-        ))}
-      </ul>
+      <SectionHead title={copy.platformTitle} lead={copy.platformLead} />
+      <PlatformLegend label={copy.platformLegendLabel} groups={copy.platformGroups} />
       <div class="mw-platform-grid">
-        {platformCards.map((entry) => (
-          <a
-            class="mw-platform"
-            data-platform-group={entry.groupId}
-            href={entry.item.link}
-          >
-            <span class="mw-platform__top">
-              <span class="mw-platform__icon" aria-hidden="true">
-                <PlatformIcon name={entry.icon} />
-              </span>
-              <span class="mw-platform__heading">
-                <strong class="mw-platform__name">{entry.item.name}</strong>
-                <span class="mw-platform__group">{entry.groupTitle}</span>
-              </span>
-              <span class="mw-platform__arrow" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-                  <path d="M4 12 12 4M6 4h6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </span>
-            </span>
-            <code class="mw-platform__artifact">{entry.item.artifact}</code>
-            <span class="mw-platform__body">{entry.item.body}</span>
-          </a>
-        ))}
+        {platformCards.map((entry) => <PlatformCard entry={entry} />)}
       </div>
     </div>
   </section>
 
   <section class="mw-section" id="specimens">
     <div class="mw-wrap">
-      <div class="mw-section__head">
-        <div>
-          <h2>{copy.specimensTitle}</h2>
-          <p class="mw-section__lead">{copy.specimensLead}</p>
-        </div>
-      </div>
+      <SectionHead title={copy.specimensTitle} lead={copy.specimensLead} />
       <div class="mw-specimens">
         {copy.specimens.map((item, index) => (
-          <a class="mw-specimen" href={specimenHref(item.source)} aria-label={item.title}>
-            <div class="mw-specimen__stage mw-formula-render" set:html={specimenSvgs[index]}></div>
-            <div class="mw-specimen__body">
-              <h3>{item.title}</h3>
-              <p>{item.body}</p>
-            </div>
-            <div class="mw-specimen__source">
-              <Code
-                inline
-                code={item.source}
-                lang="tex"
-                themes={{ light: "github-light", dark: "github-dark" }}
-                defaultColor="light"
-                tabindex={-1}
-              />
-            </div>
-          </a>
+          <SpecimenCard
+            item={item}
+            svg={specimenSvgs[index]}
+            href={specimenHref(item.source)}
+          />
         ))}
       </div>
       <div class="mw-specimens__foot">
-        <a class="mw-action" href={`${docsHref}examples/`}>
-          <span>{copy.specimensMore}</span>
-          <ActionArrow />
-        </a>
+        <ActionLink href={`${docsHref}examples/`} label={copy.specimensMore} />
       </div>
     </div>
   </section>
 
   <section class="mw-section" id="pipeline">
     <div class="mw-wrap">
-      <div class="mw-section__head">
-        <div>
-          <h2>{copy.pipelineTitle}</h2>
-          <p class="mw-section__lead">{copy.pipelineLead}</p>
-        </div>
-      </div>
+      <SectionHead title={copy.pipelineTitle} lead={copy.pipelineLead} />
       <PipelineDiagram locale={locale} previewSvg={specimenSvgs[0]} />
     </div>
   </section>
@@ -674,22 +597,10 @@ const specimenHref = (source: string) =>
         <h2>{copy.quickTitle}</h2>
         <p>{copy.quickBody}</p>
         <div class="mw-quick__links">
-          <a class="mw-action" href={`${docsHref}tutorials/first-formula/`}>
-            <span>{copy.quickDocs}</span>
-            <ActionArrow />
-          </a>
-          <a class="mw-action" href={`${docsHref}reference/input-formats/`}>
-            <span>{copy.quickReference}</span>
-            <ActionArrow />
-          </a>
-          <a class="mw-action" href={`${docsHref}explanation/platform-adapters/`}>
-            <span>{copy.quickPlatforms}</span>
-            <ActionArrow />
-          </a>
-          <a class="mw-action" href={`${docsHref}how-to/use-mathwright-from-agents/`}>
-            <span>{copy.quickAgents}</span>
-            <ActionArrow />
-          </a>
+          <ActionLink href={`${docsHref}tutorials/first-formula/`} label={copy.quickDocs} />
+          <ActionLink href={`${docsHref}reference/input-formats/`} label={copy.quickReference} />
+          <ActionLink href={`${docsHref}explanation/platform-adapters/`} label={copy.quickPlatforms} />
+          <ActionLink href={`${docsHref}how-to/use-mathwright-from-agents/`} label={copy.quickAgents} />
         </div>
       </div>
       <CodeTabs id="quick-tabs" label={copy.codeLabel} copyLabel={copy.copyCode} copiedLabel={copy.codeCopied} items={copy.codeItems} />

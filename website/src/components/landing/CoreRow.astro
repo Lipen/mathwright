@@ -1,0 +1,27 @@
+---
+import ActionArrow from "../site/ActionArrow.astro";
+
+interface CoreItem {
+  num: string;
+  title: string;
+  body: string;
+  link: string;
+  linkLabel: string;
+}
+
+interface Props {
+  item: CoreItem;
+}
+
+const { item } = Astro.props;
+---
+
+<a class="mw-column" href={item.link}>
+  <span class="mw-column__num">{item.num}</span>
+  <h3>{item.title}</h3>
+  <p>{item.body}</p>
+  <span class="mw-action mw-action--embedded">
+    <span>{item.linkLabel}</span>
+    <ActionArrow />
+  </span>
+</a>

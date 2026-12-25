@@ -1,0 +1,30 @@
+---
+interface PlatformGroup {
+  id: string;
+  title: string;
+  items: unknown[];
+}
+
+interface Props {
+  label: string;
+  groups: PlatformGroup[];
+}
+
+const { label, groups } = Astro.props;
+---
+
+<ul class="mw-platform-legend" aria-label={label}>
+  {
+    groups.map((group) => (
+      <li
+        class="mw-platform-legend__item"
+        data-platform-group={group.id}
+        data-platform-legend={group.id}
+      >
+        <span class="mw-platform-legend__dot" aria-hidden="true" />
+        <span class="mw-platform-legend__label">{group.title}</span>
+        <strong class="mw-platform-legend__count">{group.items.length}</strong>
+      </li>
+    ))
+  }
+</ul>

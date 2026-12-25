@@ -1,0 +1,35 @@
+---
+import { Code } from "astro:components";
+
+interface SpecimenItem {
+  title: string;
+  body: string;
+  source: string;
+}
+
+interface Props {
+  item: SpecimenItem;
+  svg: string;
+  href: string;
+}
+
+const { item, svg, href } = Astro.props;
+---
+
+<a class="mw-specimen" href={href} aria-label={item.title}>
+  <div class="mw-specimen__stage mw-formula-render" set:html={svg} />
+  <div class="mw-specimen__body">
+    <h3>{item.title}</h3>
+    <p>{item.body}</p>
+  </div>
+  <div class="mw-specimen__source">
+    <Code
+      inline
+      code={item.source}
+      lang="tex"
+      themes={{ light: "github-light", dark: "github-dark" }}
+      defaultColor="light"
+      tabindex={-1}
+    />
+  </div>
+</a>

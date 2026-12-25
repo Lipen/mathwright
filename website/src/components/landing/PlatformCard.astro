@@ -1,0 +1,52 @@
+---
+import PlatformIcon from "../PlatformIcon.astro";
+
+interface PlatformItem {
+  name: string;
+  artifact: string;
+  body: string;
+  link: string;
+}
+
+interface PlatformEntry {
+  groupId: string;
+  groupTitle: string;
+  item: PlatformItem;
+  icon: string;
+}
+
+interface Props {
+  entry: PlatformEntry;
+}
+
+const { entry } = Astro.props;
+---
+
+<a
+  class="mw-platform"
+  data-platform-group={entry.groupId}
+  href={entry.item.link}
+>
+  <span class="mw-platform__top">
+    <span class="mw-platform__icon" aria-hidden="true">
+      <PlatformIcon name={entry.icon} />
+    </span>
+    <span class="mw-platform__heading">
+      <strong class="mw-platform__name">{entry.item.name}</strong>
+      <span class="mw-platform__group">{entry.groupTitle}</span>
+    </span>
+    <span class="mw-platform__arrow" aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+        <path
+          d="M4 12 12 4M6 4h6v6"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </span>
+  </span>
+  <code class="mw-platform__artifact">{entry.item.artifact}</code>
+  <span class="mw-platform__body">{entry.item.body}</span>
+</a>
