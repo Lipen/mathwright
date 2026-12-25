@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="226.756" height="53.295" viewBox="0 0 226.756 53.295" role="img" aria-label="&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;/mrow&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mfrac&gt;
+  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mo&gt;+&lt;/mo&gt;
+    &lt;mi&gt;b&lt;/mi&gt;&lt;/mrow&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mfrac&gt;
   &lt;mo&gt;=&lt;/mo&gt;
-  &lt;msqrt&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/mrow&gt;&lt;/msqrt&gt;
+  &lt;msqrt&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;
+    &lt;mo&gt;+&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;
+  &lt;/mrow&gt;&lt;/msqrt&gt;
 &lt;/math&gt;">
 <title>&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;/mrow&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mfrac&gt;
+  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;mo&gt;+&lt;/mo&gt;
+    &lt;mi&gt;b&lt;/mi&gt;&lt;/mrow&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mfrac&gt;
   &lt;mo&gt;=&lt;/mo&gt;
-  &lt;msqrt&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;mo&gt;+&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;/mrow&gt;&lt;/msqrt&gt;
+  &lt;msqrt&gt;&lt;mrow&gt;&lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;
+    &lt;mo&gt;+&lt;/mo&gt;&lt;msup&gt;&lt;mi&gt;y&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;
+  &lt;/mrow&gt;&lt;/msqrt&gt;
 &lt;/math&gt;</title>
 <path d="M19.18 15.428 C19.18 15.148 18.928 15.148 18.844 15.148 C18.564 15.148 18.536 15.26 18.452 15.652 C17.976 17.472 17.472 19.124 16.324 19.124 C15.568 19.124 15.484 18.396 15.484 17.836 C15.484 17.22 15.54 16.996 15.848 15.764 L16.464 13.244 L17.472 9.324 C17.668 8.54 17.668 8.484 17.668 8.372 C17.668 7.896 17.332 7.616 16.856 7.616 C16.184 7.616 15.764 8.232 15.68 8.848 C15.176 7.812 14.364 7.056 13.104 7.056 C9.828 7.056 6.356 11.172 6.356 15.26 C6.356 17.892 7.896 19.74 10.08 19.74 C10.64 19.74 12.04 19.628 13.72 17.64 C13.944 18.816 14.924 19.74 16.268 19.74 C17.248 19.74 17.892 19.096 18.34 18.2 C18.816 17.192 19.18 15.428 19.18 15.428 Z M15.344 10.136 C15.344 10.304 15.288 10.472 15.26 10.612 L13.86 16.1 C13.72 16.604 13.72 16.66 13.3 17.136 C12.068 18.676 10.92 19.124 10.136 19.124 C8.736 19.124 8.344 17.584 8.344 16.492 C8.344 15.092 9.24 11.648 9.884 10.36 C10.752 8.708 12.012 7.672 13.132 7.672 C14.952 7.672 15.344 9.968 15.344 10.136 Z" fill="#e6edf3"/>
 <path d="M46.486 12.432 C46.486 12.124 46.234 11.872 45.926 11.872 L37.722 11.872 L37.722 3.668 C37.722 3.36 37.47 3.108 37.162 3.108 C36.854 3.108 36.602 3.36 36.602 3.668 L36.602 11.872 L28.398 11.872 C28.09 11.872 27.838 12.124 27.838 12.432 C27.838 12.74 28.09 12.992 28.398 12.992 L36.602 12.992 L36.602 21.196 C36.602 21.504 36.854 21.756 37.162 21.756 C37.47 21.756 37.722 21.504 37.722 21.196 L37.722 12.992 L45.926 12.992 C46.234 12.992 46.486 12.74 46.486 12.432 Z" fill="#e6edf3"/>

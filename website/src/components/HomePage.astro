@@ -589,6 +589,13 @@ const platformCards = copy.platformGroups.flatMap((group) =>
 
 const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
 const playgroundHref = `${base}playground/`;
+const displaySource = (formatId: string, source: string) => {
+  if (formatId !== "mathml") return source;
+  return source
+    .replace(/^<math\b[^>]*>\s*/, "")
+    .replace(/\s*<\/math>\s*$/, "")
+    .replace(/^ {2}/gm, "");
+};
 const specimenTabs = specimenFormats.map((format) => ({
   id: format.id,
   label: format.label,
@@ -600,7 +607,7 @@ const specimenTabs = specimenFormats.map((format) => ({
     }
     return {
       ...item,
-      source,
+      source: displaySource(format.id, source),
       svg: fs.readFileSync(path.join(assetRoot, "specimens", format.id, `${item.id}.svg`), "utf8"),
       href: `${playgroundHref}?format=${format.id}&source=${encodeURIComponent(source)}`,
     };

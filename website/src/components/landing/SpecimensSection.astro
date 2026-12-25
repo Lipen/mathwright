@@ -93,6 +93,14 @@ const { title, lead, tabs, tabsLabel, moreLabel, moreHref, sourceLabel } = Astro
     group.dataset.bound = "1";
     const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-specimen-tab]"));
     const panels = Array.from(group.querySelectorAll<HTMLElement>("[data-specimen-panel]"));
+    const syncClamp = () => {
+      panels.forEach((panel) => {
+        if (panel.hidden) return;
+        panel.querySelectorAll<HTMLElement>(".mw-specimen__source .astro-code").forEach((code) => {
+          code.classList.toggle("is-clamped", code.scrollHeight > code.clientHeight + 1);
+        });
+      });
+    };
     const select = (id: string, focus = false) => {
       tabs.forEach((tab) => {
         const selected = tab.dataset.specimenTab === id;
@@ -103,7 +111,11 @@ const { title, lead, tabs, tabsLabel, moreLabel, moreHref, sourceLabel } = Astro
       panels.forEach((panel) => {
         panel.hidden = panel.dataset.specimenPanel !== id;
       });
+      syncClamp();
     };
+    syncClamp();
+    window.addEventListener("resize", syncClamp);
+    if (document.fonts?.ready) void document.fonts.ready.then(syncClamp);
     tabs.forEach((tab, index) => {
       tab.addEventListener("click", () => select(tab.dataset.specimenTab ?? "", true));
       tab.addEventListener("keydown", (event) => {

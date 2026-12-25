@@ -1,12 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="173.773" height="50.669" viewBox="0 0 173.773 50.669" role="img" aria-label="&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;munder&gt;&lt;mo&gt;lim&lt;/mo&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mo&gt;→&lt;/mo&gt;&lt;mn&gt;0&lt;/mn&gt;&lt;/mrow&gt;&lt;/munder&gt;
-  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;sin&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mfrac&gt;
-  &lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;1&lt;/mn&gt;
+  &lt;munder&gt;&lt;mo&gt;lim&lt;/mo&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mo&gt;→&lt;/mo&gt;
+    &lt;mn&gt;0&lt;/mn&gt;&lt;/mrow&gt;&lt;/munder&gt;
+  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;sin&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;
+    &lt;mi&gt;x&lt;/mi&gt;&lt;/mfrac&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;1&lt;/mn&gt;
 &lt;/math&gt;">
 <title>&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;munder&gt;&lt;mo&gt;lim&lt;/mo&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mo&gt;→&lt;/mo&gt;&lt;mn&gt;0&lt;/mn&gt;&lt;/mrow&gt;&lt;/munder&gt;
-  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;sin&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mfrac&gt;
-  &lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;1&lt;/mn&gt;
+  &lt;munder&gt;&lt;mo&gt;lim&lt;/mo&gt;&lt;mrow&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mo&gt;→&lt;/mo&gt;
+    &lt;mn&gt;0&lt;/mn&gt;&lt;/mrow&gt;&lt;/munder&gt;
+  &lt;mfrac&gt;&lt;mrow&gt;&lt;mi&gt;sin&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;/mrow&gt;
+    &lt;mi&gt;x&lt;/mi&gt;&lt;/mfrac&gt;&lt;mo&gt;=&lt;/mo&gt;&lt;mn&gt;1&lt;/mn&gt;
 &lt;/math&gt;</title>
 <path d="M13.444 34.944 L13.444 34.076 C11.568 34.076 11.26 34.076 11.26 32.816 L11.26 15.512 L7.228 15.82 L7.228 16.688 C9.188 16.688 9.412 16.884 9.412 18.256 L9.412 32.816 C9.412 34.076 9.104 34.076 7.228 34.076 L7.228 34.944 L10.336 34.86 Z" fill="#e6edf3"/>
 <path d="M21.004 34.944 L21.004 34.076 C19.156 34.076 19.044 33.936 19.044 32.844 L19.044 22.568 L15.124 22.876 L15.124 23.744 C16.944 23.744 17.196 23.912 17.196 25.284 L17.196 32.816 C17.196 34.076 16.888 34.076 15.012 34.076 L15.012 34.944 L18.092 34.86 C19.072 34.86 20.052 34.916 21.004 34.944 Z M19.464 18.032 C19.464 17.276 18.82 16.548 17.98 16.548 C17.028 16.548 16.468 17.332 16.468 18.032 C16.468 18.788 17.112 19.516 17.952 19.516 C18.904 19.516 19.464 18.732 19.464 18.032 Z" fill="#e6edf3"/>

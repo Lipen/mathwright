@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="162.938" height="74.301" viewBox="0 0 162.938 74.301" role="img" aria-label="&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;msubsup&gt;&lt;mo largeop=&quot;true&quot; movablelimits=&quot;false&quot;&gt;∫&lt;/mo&gt;&lt;mn&gt;0&lt;/mn&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msubsup&gt;
+  &lt;msubsup&gt;&lt;mo largeop=&quot;true&quot; movablelimits=&quot;false&quot;&gt;∫&lt;/mo&gt;
+    &lt;mn&gt;0&lt;/mn&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msubsup&gt;
   &lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;mi&gt;d&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;
   &lt;mo&gt;=&lt;/mo&gt;&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;3&lt;/mn&gt;&lt;/mfrac&gt;
 &lt;/math&gt;">
 <title>&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;msubsup&gt;&lt;mo largeop=&quot;true&quot; movablelimits=&quot;false&quot;&gt;∫&lt;/mo&gt;&lt;mn&gt;0&lt;/mn&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msubsup&gt;
+  &lt;msubsup&gt;&lt;mo largeop=&quot;true&quot; movablelimits=&quot;false&quot;&gt;∫&lt;/mo&gt;
+    &lt;mn&gt;0&lt;/mn&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;/msubsup&gt;
   &lt;msup&gt;&lt;mi&gt;x&lt;/mi&gt;&lt;mn&gt;2&lt;/mn&gt;&lt;/msup&gt;&lt;mi&gt;d&lt;/mi&gt;&lt;mi&gt;x&lt;/mi&gt;
   &lt;mo&gt;=&lt;/mo&gt;&lt;mfrac&gt;&lt;mn&gt;1&lt;/mn&gt;&lt;mn&gt;3&lt;/mn&gt;&lt;/mfrac&gt;
 &lt;/math&gt;</title>

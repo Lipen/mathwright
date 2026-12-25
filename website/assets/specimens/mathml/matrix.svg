@@ -1,22 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="84.7" height="58.576" viewBox="0 0 84.7 58.576" role="img" aria-label="&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;mrow&gt;
-    &lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;(&lt;/mo&gt;
-    &lt;mtable&gt;
-      &lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;/mtd&gt;&lt;mtd&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;
-      &lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mtd&gt;&lt;mtd&gt;&lt;mi&gt;d&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;
-    &lt;/mtable&gt;
-    &lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;)&lt;/mo&gt;
-  &lt;/mrow&gt;
+  &lt;mrow&gt;&lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;(&lt;/mo&gt;
+    &lt;mtable&gt;&lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;/mtd&gt;
+      &lt;mtd&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;
+    &lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mtd&gt;
+      &lt;mtd&gt;&lt;mi&gt;d&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;&lt;/mtable&gt;
+    &lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;)&lt;/mo&gt;&lt;/mrow&gt;
 &lt;/math&gt;">
 <title>&lt;math xmlns=&quot;http://www.w3.org/1998/Math/MathML&quot; display=&quot;block&quot;&gt;
-  &lt;mrow&gt;
-    &lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;(&lt;/mo&gt;
-    &lt;mtable&gt;
-      &lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;/mtd&gt;&lt;mtd&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;
-      &lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mtd&gt;&lt;mtd&gt;&lt;mi&gt;d&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;
-    &lt;/mtable&gt;
-    &lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;)&lt;/mo&gt;
-  &lt;/mrow&gt;
+  &lt;mrow&gt;&lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;(&lt;/mo&gt;
+    &lt;mtable&gt;&lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;a&lt;/mi&gt;&lt;/mtd&gt;
+      &lt;mtd&gt;&lt;mi&gt;b&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;
+    &lt;mtr&gt;&lt;mtd&gt;&lt;mi&gt;c&lt;/mi&gt;&lt;/mtd&gt;
+      &lt;mtd&gt;&lt;mi&gt;d&lt;/mi&gt;&lt;/mtd&gt;&lt;/mtr&gt;&lt;/mtable&gt;
+    &lt;mo fence=&quot;true&quot; stretchy=&quot;true&quot;&gt;)&lt;/mo&gt;&lt;/mrow&gt;
 &lt;/math&gt;</title>
 <path d="M17.024 58.128 C17.024 57.988 16.94 57.848 16.856 57.764 C11.536 53.788 7.812 42.784 7.812 33.488 L7.812 25.088 C7.812 15.792 11.536 4.788 16.856 0.812 C16.94 0.728 17.024 0.588 17.024 0.448 C17.024 0.196 16.828 0 16.576 0 C16.464 0 16.38 0.028 16.296 0.084 C10.724 4.284 5.628 15.344 5.628 25.088 L5.628 33.488 C5.628 43.232 10.724 54.292 16.296 58.492 C16.38 58.548 16.464 58.576 16.576 58.576 C16.828 58.576 17.024 58.38 17.024 58.128 Z" fill="#e6edf3"/>
 <path d="M33.782 20.216 C33.782 19.936 33.53 19.936 33.446 19.936 C33.166 19.936 33.138 20.048 33.054 20.44 C32.578 22.26 32.074 23.912 30.926 23.912 C30.17 23.912 30.086 23.184 30.086 22.624 C30.086 22.008 30.142 21.784 30.45 20.552 L31.066 18.032 L32.074 14.112 C32.27 13.328 32.27 13.272 32.27 13.16 C32.27 12.684 31.934 12.404 31.458 12.404 C30.786 12.404 30.366 13.02 30.282 13.636 C29.778 12.6 28.966 11.844 27.706 11.844 C24.43 11.844 20.958 15.96 20.958 20.048 C20.958 22.68 22.498 24.528 24.682 24.528 C25.242 24.528 26.642 24.416 28.322 22.428 C28.546 23.604 29.526 24.528 30.87 24.528 C31.85 24.528 32.494 23.884 32.942 22.988 C33.418 21.98 33.782 20.216 33.782 20.216 Z M29.946 14.924 C29.946 15.092 29.89 15.26 29.862 15.4 L28.462 20.888 C28.322 21.392 28.322 21.448 27.902 21.924 C26.67 23.464 25.522 23.912 24.738 23.912 C23.338 23.912 22.946 22.372 22.946 21.28 C22.946 19.88 23.842 16.436 24.486 15.148 C25.354 13.496 26.614 12.46 27.734 12.46 C29.554 12.46 29.946 14.756 29.946 14.924 Z" fill="#e6edf3"/>

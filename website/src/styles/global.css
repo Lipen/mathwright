@@ -1233,18 +1233,20 @@ svg {
 .mw-specimen__source .astro-code {
   display: block;
   width: 100%;
-  max-height: 132px;
+  max-height: 120px;
   padding: 0;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  overflow: hidden !important;
   background: transparent !important;
   color: inherit;
   font: inherit;
   line-height: inherit;
-  scrollbar-color: var(--border-strong) transparent;
-  scrollbar-width: thin;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.mw-specimen__source .astro-code.is-clamped {
+  -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
 }
 
 :root[data-theme="dark"] .mw-specimen__source .astro-code {
