@@ -339,21 +339,21 @@ const labels = ru
   const STORAGE_KEY = "mw-debug-style";
 
   const DEFAULTS: Settings = {
-    shadowX: 0,
-    shadowY: 0,
+    shadowX: 4,
+    shadowY: 4,
     shadowBlur: 0,
-    shadowAlpha: 0,
+    shadowAlpha: 100,
     shadowInk: "#000000",
     hoverMode: "same",
     radius: 0,
     border: 100,
     accent: "#2563eb",
-    wash: 6,
+    wash: 8,
   };
 
   const PRESETS: Record<string, Partial<Settings>> = {
     none: { shadowX: 0, shadowY: 0, shadowBlur: 0, shadowAlpha: 0, hoverMode: "same" },
-    hard: { shadowX: 4, shadowY: 4, shadowBlur: 0, shadowAlpha: 22, hoverMode: "same" },
+    hard: { shadowX: 4, shadowY: 4, shadowBlur: 0, shadowAlpha: 100, hoverMode: "same" },
     soft: { shadowX: 0, shadowY: 8, shadowBlur: 24, shadowAlpha: 16, hoverMode: "lift" },
   };
 
@@ -557,15 +557,12 @@ const labels = ru
         // ignore
       }
       document.documentElement.style.removeProperty("--accent-base");
-      styleEl.textContent = "";
-      syncInputs();
+      apply(false);
     });
 
-    if (savedExists) {
-      apply(false);
-    } else {
-      syncInputs();
-    }
+    // Always apply: the panel's defaults are the shipped look, so an empty
+    // storage still emits the same tokens that live in global.css.
+    apply(false);
   };
 
   if (document.readyState === "loading") {

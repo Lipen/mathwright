@@ -41,15 +41,18 @@
   --accent-ink: #ffffff;
   --accent: var(--accent-base);
   --accent-hover: #1b4bc4;
-  --accent-soft: color-mix(in srgb, var(--accent-base) 12%, transparent);
-  --accent-wash: color-mix(in srgb, var(--accent-base) 6%, var(--panel));
-  --accent-wash-strong: color-mix(in srgb, var(--accent-base) 11%, var(--panel));
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
   --radius: 2px;
   --radius-sm: 1px;
   --shadow-sm: 0 1px 2px rgba(17, 16, 13, 0.06);
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
   --lift-shadow: 0 24px 56px -40px rgba(17, 16, 13, 0.22);
   --shadow-ink: var(--ink);
+  --mw-card-shadow: 4px 4px 0 var(--shadow-ink);
+  --mw-hover-shadow: 4px 4px 0 var(--shadow-ink);
+  --mw-card-lift: -2px;
   --section-number: color-mix(in srgb, var(--accent) 52%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -95,7 +98,7 @@
   --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
   --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
   --accent-ink: #071018;
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
   --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
   --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -145,7 +148,7 @@
     --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
     --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
     --accent-ink: #071018;
-    --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+    --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
     --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
     --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -2118,8 +2121,8 @@ main {
   border: 1px solid var(--border-card);
   border-radius: 0;
   background: var(--panel);
-  box-shadow: none;
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 140ms ease;
+  box-shadow: var(--mw-card-shadow, none);
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
 }
 
 .mw-platform::before {
@@ -2176,7 +2179,7 @@ main {
   background: var(--accent-wash);
   color: var(--ink);
   transform: translateY(-2px);
-  box-shadow: none;
+  box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
 }
 
 .mw-platform:active {
@@ -2345,7 +2348,8 @@ main {
   border-color: var(--border-card);
   border-top-color: var(--accent);
   border-radius: 0;
-  box-shadow: none;
+  box-shadow: var(--mw-card-shadow, none);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .mw-code__bar,
