@@ -241,6 +241,44 @@ const copy = ru
           note: "Engine создаётся из крейта mathwright: один раз зарегистрируйте шрифт OpenType MATH и верстайте формулы.",
         },
         {
+          id: "node",
+          label: "Node",
+          lang: "js",
+          code: `const fs = require("node:fs");
+const { MathwrightEngine } = require("@mathwright/core");
+
+const engine = new MathwrightEngine();
+const font = fs.readFileSync("latinmodern-math.otf");
+engine.setDefaultMathFont(engine.registerFont("lm-math", font));
+
+const { svg } = engine.renderSvg(
+  "\\\\frac{a+b}{c} = \\\\sqrt{x^2 + y^2}",
+  { display: true, format: "tex" },
+  32,
+);`,
+          note: "Нативный N-API пакет для Node.js и Electron: npm install @mathwright/core, загрузите шрифт один раз и рендерьте на сервере.",
+        },
+        {
+          id: "cpp",
+          label: "C++",
+          lang: "cpp",
+          code: `#include <mathwright.hpp>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+std::ifstream file("latinmodern-math.otf", std::ios::binary);
+std::string bytes((std::istreambuf_iterator<char>(file)), {});
+
+mathwright::Engine engine;
+engine.set_default_math_font(engine.register_font("lm-math", bytes));
+
+mathwright::RequestOptions request;
+request.display = true;
+std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
+          note: "Заголовочный C++17-враппер над C ABI: подключите Mathwright::mathwright из готового архива.",
+        },
+        {
           id: "browser",
           label: "Браузер",
           lang: "ts",
@@ -457,6 +495,44 @@ const copy = ru
           lang: "rust",
           code: `use std::sync::Arc;\nuse mathwright::{Engine, LayoutOptions};\n\nlet mut engine = Engine::new();\nlet bytes = std::fs::read("latinmodern-math.otf")?;\nlet id = engine.register_math_font("lm", Arc::from(bytes))?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r"\\frac{a+b}{c}", LayoutOptions::default())?;`,
           note: "Engine comes from the mathwright crate: create one, register an OpenType MATH font once, then lay out formulas.",
+        },
+        {
+          id: "node",
+          label: "Node",
+          lang: "js",
+          code: `const fs = require("node:fs");
+const { MathwrightEngine } = require("@mathwright/core");
+
+const engine = new MathwrightEngine();
+const font = fs.readFileSync("latinmodern-math.otf");
+engine.setDefaultMathFont(engine.registerFont("lm-math", font));
+
+const { svg } = engine.renderSvg(
+  "\\\\frac{a+b}{c} = \\\\sqrt{x^2 + y^2}",
+  { display: true, format: "tex" },
+  32,
+);`,
+          note: "Native N-API package for Node.js and Electron: npm install @mathwright/core, load the font once, render from any server.",
+        },
+        {
+          id: "cpp",
+          label: "C++",
+          lang: "cpp",
+          code: `#include <mathwright.hpp>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+std::ifstream file("latinmodern-math.otf", std::ios::binary);
+std::string bytes((std::istreambuf_iterator<char>(file)), {});
+
+mathwright::Engine engine;
+engine.set_default_math_font(engine.register_font("lm-math", bytes));
+
+mathwright::RequestOptions request;
+request.display = true;
+std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
+          note: "Header-only C++17 wrapper over the C ABI: link Mathwright::mathwright from the prebuilt archive.",
         },
         {
           id: "browser",

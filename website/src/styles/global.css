@@ -1159,8 +1159,8 @@ svg {
 
 .mw-code__tabs {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
-  overflow-x: auto;
 }
 
 .mw-code__copy {
@@ -1190,6 +1190,7 @@ svg {
 
 .mw-code__tab {
   position: relative;
+  flex: none;
   overflow: hidden;
   padding: 12px 15px;
   border: 0;

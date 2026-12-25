@@ -318,7 +318,7 @@ try {
     assert.equal(info.platformIcons, 12, "Russian platform cards should carry twelve SVG icons");
     assert.equal(info.platformHrefs.length, 12);
     assert.ok(info.platformHrefs.every((href) => href?.startsWith(`${base}ru/`) && href.includes("/docs/")));
-    assert.deepEqual(info.quickTabs, ["CLI", "Rust", "Браузер"]);
+    assert.deepEqual(info.quickTabs, ["CLI", "Rust", "Node", "C++", "Браузер"]);
     await assertNoOverflow(page, "/ru/");
   });
 
