@@ -10,7 +10,6 @@ const ru = locale === "ru";
 
 const labels = ru
   ? {
-      formats: ["TeX", "Typst", "MathML", "UnicodeMath", "OMML", "JSON"],
       facts: [
         { value: "0.25 em", label: "Ось" },
         { value: "0.04 em", label: "Линейка" },
@@ -23,7 +22,6 @@ const labels = ru
       semantic: "Math IR",
     }
   : {
-      formats: ["TeX", "Typst", "MathML", "UnicodeMath", "OMML", "JSON"],
       facts: [
         { value: "0.25 em", label: "Axis" },
         { value: "0.04 em", label: "Rule" },
@@ -48,8 +46,9 @@ const targets = [
   {
     visual === "inputs" && (
       <div class="cv__flow">
-        <div class="cv__formats">
-          {labels.formats.map((format) => <span>{format}</span>)}
+        <div class="cv__source">
+          <span class="cv__source-lang">TeX</span>
+          <code class="cv__source-code">{"e^{i\\pi} + 1 = 0"}</code>
         </div>
         <svg class="cv__arrow" viewBox="0 0 32 16" fill="none" aria-hidden="true">
           <path d="M2 8h26M22 3l6 5-6 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -142,25 +141,34 @@ const targets = [
     width: 100%;
   }
 
-  .cv__formats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-  }
-
-  .cv__formats span {
-    display: grid;
-    place-items: center;
-    min-height: 30px;
-    padding: 3px 6px;
+  .cv__source {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 14px;
     border: 1px solid var(--plate-border-strong);
     background: var(--plate-bg-2);
+  }
+
+  .cv__source-lang {
+    color: var(--plate-accent);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+
+  .cv__source-code {
     color: var(--plate-ink);
     font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
+    font-size: 12.5px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .cv__result {
@@ -415,17 +423,6 @@ const targets = [
       flex-direction: column;
       align-items: stretch;
       gap: 8px;
-    }
-
-    .cv__formats {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 4px;
-    }
-
-    .cv__formats span {
-      min-height: 26px;
-      padding: 2px 3px;
-      font-size: 9px;
     }
 
     .cv__arrow {
