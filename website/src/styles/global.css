@@ -1550,8 +1550,8 @@ main {
   --ink: var(--plate-ink);
   --muted: var(--plate-muted);
   --faint: var(--plate-faint);
-  --border: var(--plate-border);
-  --border-strong: var(--plate-border-strong);
+  --border: color-mix(in srgb, var(--plate-ink) 16%, var(--plate-bg));
+  --border-strong: color-mix(in srgb, var(--plate-ink) 30%, var(--plate-bg));
   --accent: var(--plate-accent);
   --accent-hover: var(--plate-accent-hover);
   --accent-ink: var(--plate-accent-ink);
@@ -1560,7 +1560,7 @@ main {
   --success: #6fe0c7;
   --danger: #ff8d84;
   position: relative;
-  border: 1px solid var(--plate-bg);
+  border: 1px solid var(--accent-base);
   border-radius: 0;
   background: var(--plate-bg);
   color: var(--plate-ink);
@@ -1996,8 +1996,8 @@ main {
   --ink: var(--plate-ink);
   --muted: var(--plate-muted);
   --faint: var(--plate-faint);
-  --border: var(--plate-border);
-  --border-strong: var(--plate-border-strong);
+  --border: color-mix(in srgb, var(--plate-ink) 16%, var(--plate-bg));
+  --border-strong: color-mix(in srgb, var(--plate-ink) 30%, var(--plate-bg));
   --accent: var(--plate-accent);
   --accent-hover: var(--plate-accent-hover);
   --accent-ink: var(--plate-accent-ink);
@@ -2182,7 +2182,7 @@ main {
 }
 
 .mw-code {
-  border-color: var(--plate-bg);
+  border-color: var(--accent-base);
   border-radius: 0;
   box-shadow: var(--offset-shadow);
 }
@@ -2191,7 +2191,7 @@ main {
 .mw-code__copy,
 .mw-code__tab,
 .mw-code__note {
-  border-color: var(--plate-border);
+  border-color: color-mix(in srgb, var(--plate-ink) 16%, var(--plate-bg));
 }
 
 .mw-code__tab[aria-selected="true"] {
