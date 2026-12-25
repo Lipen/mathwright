@@ -3209,7 +3209,7 @@ mobile-starlight-toc details[open] .toggle::after {
 .sl-markdown-content .card:hover {
   border-color: var(--accent);
   box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
-  transform: translateY(-2px);
+  transform: translateY(var(--mw-card-lift, 0));
 }
 
 .sidebar a[aria-current="page"] {
@@ -3225,7 +3225,7 @@ mobile-starlight-toc details[open] .toggle::after {
 
 .sl-markdown-content .card-grid .card:hover {
   box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none)) !important;
-  transform: translateY(-2px);
+  transform: translateY(var(--mw-card-lift, 0));
 }
 
 .sidebar a[aria-current="page"] {

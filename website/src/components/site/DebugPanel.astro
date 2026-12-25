@@ -357,21 +357,14 @@ const labels = ru
     soft: { shadowX: 0, shadowY: 8, shadowBlur: 24, shadowAlpha: 16, hoverMode: "lift" },
   };
 
-  const hexToRgb = (hex: string): [number, number, number] => {
-    const raw = hex.replace("#", "");
-    const full = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
-    const value = Number.parseInt(full, 16);
-    if (!Number.isFinite(value)) return [0, 0, 0];
-    return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-  };
-
   const shadowValue = (s: Settings, scale: number): string => {
     if (s.shadowAlpha <= 0 || (s.shadowX === 0 && s.shadowY === 0 && s.shadowBlur === 0)) return "none";
-    const [r, g, b] = hexToRgb(s.shadowInk);
-    const alpha = Math.round((s.shadowAlpha * scale) / 100 * 1000) / 1000;
+    // The default black adapts per theme through --shadow-ink (ink in light, pure black in dark).
+    const ink = s.shadowInk.toLowerCase() === "#000000" ? "var(--shadow-ink)" : s.shadowInk;
+    const alpha = Math.min(100, Math.round(s.shadowAlpha * scale));
     const x = Math.round(s.shadowX * scale);
     const y = Math.round(s.shadowY * scale);
-    return `${x}px ${y}px ${s.shadowBlur}px rgba(${r}, ${g}, ${b}, ${alpha})`;
+    return `${x}px ${y}px ${s.shadowBlur}px color-mix(in srgb, ${ink} ${alpha}%, transparent)`;
   };
 
   let borderBases: Record<string, string> = {};
@@ -390,10 +383,14 @@ const labels = ru
     let hover = card;
     if (s.hoverMode === "none") hover = "none";
     if (s.hoverMode === "lift") hover = shadowValue({ ...s, shadowY: s.shadowY + 4, shadowBlur: s.shadowBlur + 6 }, 1.15);
-    const tokens: Record<string, string> = {
-      "--mw-card-shadow": card,
-      "--mw-hover-shadow": hover,
-    };
+    const tokens: Record<string, string> = {};
+    // Omit "none" values so consumer fallback chains (platform tone glow,
+    // editor lift shadow) stay alive when the shadow is off.
+    if (card !== "none") tokens["--mw-card-shadow"] = card;
+    if (hover !== "none") {
+      tokens["--mw-hover-shadow"] = hover;
+      tokens["--mw-card-lift"] = "-2px";
+    }
     if (s.radius !== 0) tokens["--radius-platform"] = `${s.radius}px`;
     if (s.border !== 100) {
       const inkMix = Math.min(100, Math.max(0, 100 - s.border));
