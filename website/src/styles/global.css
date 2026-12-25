@@ -49,6 +49,7 @@
   --shadow-sm: 0 1px 2px rgba(17, 16, 13, 0.06);
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
   --lift-shadow: 0 24px 56px -40px rgba(17, 16, 13, 0.22);
+  --shadow-ink: var(--ink);
   --section-number: color-mix(in srgb, var(--accent) 52%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -100,6 +101,7 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
   --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
+  --shadow-ink: #000;
   --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
   color-scheme: dark;
 }
@@ -149,6 +151,7 @@
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
     --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
+    --shadow-ink: #000;
     --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
     color-scheme: dark;
   }
@@ -843,10 +846,11 @@ svg {
   height: 100%;
   padding: 16px 16px 17px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-platform, 12px);
   background: var(--panel);
   color: var(--ink);
   text-decoration: none;
+  box-shadow: var(--mw-card-shadow, none);
   transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
@@ -854,7 +858,7 @@ svg {
 .mw-platform:focus-visible {
   border-color: color-mix(in srgb, var(--platform-tone) 48%, var(--border));
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--platform-tone) 10%, transparent);
+  box-shadow: var(--mw-hover-shadow, 0 8px 22px color-mix(in srgb, var(--platform-tone) 10%, transparent));
 }
 
 .mw-platform__top {
@@ -996,13 +1000,15 @@ svg {
   background: var(--panel);
   color: var(--ink);
   text-decoration: none;
-  transition: border-color 180ms ease, background-color 180ms ease, transform 140ms ease;
+  box-shadow: var(--mw-card-shadow, none);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 140ms ease, box-shadow 180ms ease;
 }
 
 .mw-specimen:hover,
 .mw-specimen:focus-visible {
   border-color: var(--accent);
   transform: translateY(-2px);
+  box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
 }
 
 .mw-specimen:active {
@@ -1310,7 +1316,7 @@ svg {
   border-radius: 0;
   background: var(--code-bg);
   color: var(--code-ink);
-  box-shadow: none;
+  box-shadow: var(--mw-card-shadow, none);
 }
 
 .mw-code__bar {
@@ -1808,7 +1814,7 @@ main {
   border-radius: 0;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: var(--lift-shadow);
+  box-shadow: var(--mw-card-shadow, var(--lift-shadow));
 }
 
 .mw-editor__bar {
@@ -3196,11 +3202,14 @@ mobile-starlight-toc details[open] .toggle::after {
   border-color: var(--border-card);
   border-radius: 0;
   background: var(--panel);
-  box-shadow: none;
+  box-shadow: var(--mw-card-shadow, none);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
 .sl-markdown-content .card:hover {
   border-color: var(--accent);
+  box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
+  transform: translateY(-2px);
 }
 
 .sidebar a[aria-current="page"] {
@@ -3210,7 +3219,13 @@ mobile-starlight-toc details[open] .toggle::after {
 .sl-markdown-content .card,
 .sl-markdown-content .card-grid .card {
   border-radius: 0 !important;
-  box-shadow: none !important;
+  box-shadow: var(--mw-card-shadow, none) !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.sl-markdown-content .card-grid .card:hover {
+  box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none)) !important;
+  transform: translateY(-2px);
 }
 
 .sidebar a[aria-current="page"] {

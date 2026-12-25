@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import DebugPanel from "../components/site/DebugGate.astro";
 
 interface Props {
   locale: "en" | "ru";
@@ -80,5 +81,6 @@ const structuredData = JSON.stringify({
   </head>
   <body>
     <slot />
+    <DebugPanel locale={locale} />
   </body>
 </html>

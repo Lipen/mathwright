@@ -48,7 +48,8 @@ const { item, visual, locale, proofSvg } = Astro.props;
     border: 1px solid var(--border-card);
     background: var(--panel);
     color: var(--ink);
-    transition: border-color 180ms ease, background-color 180ms ease, outline-color 180ms ease, transform 140ms ease;
+    box-shadow: var(--mw-card-shadow, none);
+    transition: border-color 180ms ease, background-color 180ms ease, outline-color 180ms ease, transform 140ms ease, box-shadow 180ms ease;
   }
 
   .mw-core-card:hover,
@@ -56,6 +57,7 @@ const { item, visual, locale, proofSvg } = Astro.props;
     border-color: var(--accent);
     background: var(--accent-wash);
     transform: translateY(-2px);
+    box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
   }
 
   .mw-core-card:focus-visible,

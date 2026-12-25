@@ -1,0 +1,14 @@
+---
+// Build-time gate for the style debug panel: the panel module (and its hoisted
+// script/style chunks) is only imported in `astro dev` or SITE_DEBUG=1 builds,
+// so normal production builds never emit or reference it.
+export interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const enabled = import.meta.env.DEV || process.env.SITE_DEBUG === "1";
+const Panel = enabled ? (await import("./DebugPanel.astro")).default : null;
+---
+
+{Panel && <Panel locale={locale} />}
