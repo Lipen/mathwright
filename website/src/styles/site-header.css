@@ -295,7 +295,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .mw-head:not(.mw-head--docs) .mw-head__inner {
     flex-wrap: wrap;
     gap: 9px 12px;
