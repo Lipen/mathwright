@@ -16,18 +16,11 @@ interface Props {
 }
 
 const { item, visual } = Astro.props;
-const meta = {
-  inputs: "INPUT BOUNDARY",
-  math: "MATH TABLE",
-  scene: "SCENE RECORD",
-  outputs: "OUTPUT BOUNDARY",
-}[visual];
 ---
 
 <article class={`mw-core-card mw-core-card--${visual}`} data-core-visual={visual}>
   <header class="mw-core-card__head">
     <span class="mw-core-card__num">{item.num}</span>
-    <span class="mw-core-card__meta">{meta}</span>
     <a class="mw-core-card__action" href={item.link}>
       <span>{item.linkLabel}</span>
       <ActionArrow size={14} />
@@ -64,6 +57,7 @@ const meta = {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 8px 12px;
     padding-bottom: 14px;
     border-bottom: 1px solid var(--border);
@@ -79,18 +73,10 @@ const meta = {
     line-height: 1;
   }
 
-  .mw-core-card__meta {
-    color: var(--faint);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-  }
-
   .mw-core-card__action {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    margin-left: auto;
     color: var(--accent);
     font-size: 10px;
     font-weight: 650;

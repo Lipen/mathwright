@@ -8,22 +8,27 @@ const { visual } = Astro.props;
 
 {
   visual === "inputs" && (
-    <div class="cv cv--intake">
-      <div class="cv__sources">
-        <span class="cv__format">TeX</span>
-        <span class="cv__format">Typst</span>
-        <span class="cv__format">MathML</span>
-        <span class="cv__format">UnicodeMath</span>
-        <span class="cv__format">OMML</span>
-        <span class="cv__format">AST JSON</span>
+    <div class="cv cv--inputs">
+      <div class="cv__formats">
+        <span>TeX</span>
+        <span>Typst</span>
+        <span>MathML</span>
+        <span>UnicodeMath</span>
+        <span>OMML</span>
+        <span>AST JSON</span>
       </div>
-      <div class="cv__flow" aria-hidden="true">
-        <span class="cv__flow-label">parse</span>
+      <div class="cv__parse">
+        <span class="cv__parse-label">parse</span>
+        <div class="cv__arrow-box">
+          <svg class="cv__arrow" viewBox="0 0 28 12" fill="none">
+            <path d="M1 6h24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M20 1l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
       </div>
-      <div class="cv__product">
-        <span class="cv__product-label">canonical tree</span>
+      <div class="cv__result">
         <strong>Math IR</strong>
-        <span class="cv__hint">validated</span>
+        <span>ready to lay out</span>
       </div>
     </div>
   )
@@ -31,67 +36,94 @@ const { visual } = Astro.props;
 {
   visual === "math" && (
     <div class="cv cv--math">
-      <div class="cv__proof">
-        <span class="cv__axis-label">axis</span>
-        <div class="cv__fraction">
-          <span class="cv__num">a + b</span>
-          <span class="cv__bar"></span>
-          <span class="cv__den">c</span>
-        </div>
-        <span class="cv__no-fallback">no system fallback</span>
+      <div class="cv__formula">
+        <span class="cv__num">a + b</span>
+        <span class="cv__bar"></span>
+        <span class="cv__den">c<sup>2</sup></span>
       </div>
-      <dl class="cv__constants">
-        <div><dt>axis</dt><dd>0.25 em</dd></div>
-        <div><dt>rule</dt><dd>0.04 em</dd></div>
-        <div><dt>script</dt><dd>70 %</dd></div>
-      </dl>
+      <div class="cv__font">
+        <span class="cv__font-title">From the font</span>
+        <ul>
+          <li>Bar thickness</li>
+          <li>Axis height</li>
+          <li>Script size</li>
+        </ul>
+      </div>
     </div>
   )
 }
 {
   visual === "scene" && (
     <div class="cv cv--scene">
-      <div class="cv__record-head">
+      <div class="cv__scene-hub">
         <strong>Scene</strong>
-        <span>em · y up</span>
+        <span>saved once</span>
       </div>
-      <div class="cv__rows">
-        <div class="cv__row"><code>items[]</code><span>glyph · rule · path</span></div>
-        <div class="cv__row"><code>glyph</code><span>font · glyph · x · y · size · color</span></div>
-        <div class="cv__row"><code>rule</code><span>x · y_top · width · thickness</span></div>
-        <div class="cv__row"><code>path</code><span>cmds: M · L · Q · C · Z</span></div>
-      </div>
-      <div class="cv__record-foot">
-        <span>baseline y = 0</span>
-        <span>postcard ≡ JSON</span>
+      <div class="cv__scene-bus"></div>
+      <div class="cv__hosts">
+        <div class="cv__host">
+          <strong>Linux</strong>
+          <span>
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6.2 4.8 9 10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            identical
+          </span>
+        </div>
+        <div class="cv__host">
+          <strong>macOS</strong>
+          <span>
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6.2 4.8 9 10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            identical
+          </span>
+        </div>
+        <div class="cv__host">
+          <strong>Web</strong>
+          <span>
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6.2 4.8 9 10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            identical
+          </span>
+        </div>
       </div>
     </div>
   )
 }
 {
   visual === "outputs" && (
-    <div class="cv cv--routing">
+    <div class="cv cv--outputs">
       <div class="cv__route">
         <div class="cv__source">
           <strong>Scene</strong>
-          <span>geometry</span>
         </div>
-        <div class="cv__connector" aria-hidden="true"></div>
-        <div class="cv__targets">
-          <div class="cv__out"><strong>SVG</strong><span>markup</span></div>
-          <div class="cv__out"><strong>PDF</strong><span>vector</span></div>
-          <div class="cv__out"><strong>PNG / RGBA</strong><span>raster</span></div>
-          <div class="cv__out"><strong>Canvas</strong><span>commands</span></div>
+        <div class="cv__arrow-box">
+          <svg class="cv__arrow" viewBox="0 0 28 12" fill="none">
+            <path d="M1 6h24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M20 1l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="cv__targets cv__targets--four">
+          <span class="cv__target">SVG</span>
+          <span class="cv__target">PDF</span>
+          <span class="cv__target">PNG / RGBA</span>
+          <span class="cv__target">Canvas</span>
         </div>
       </div>
-      <div class="cv__route cv__route--semantic">
-        <div class="cv__source">
+      <div class="cv__route">
+        <div class="cv__source cv__source--alt">
           <strong>Math IR</strong>
-          <span>semantics</span>
         </div>
-        <div class="cv__connector" aria-hidden="true"></div>
-        <div class="cv__targets">
-          <div class="cv__out"><strong>MathML Core</strong><span>accessible</span></div>
+        <div class="cv__arrow-box">
+          <svg class="cv__arrow" viewBox="0 0 28 12" fill="none">
+            <path d="M1 6h24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M20 1l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="cv__targets cv__targets--one">
+          <span class="cv__target cv__target--alt">MathML</span>
         </div>
       </div>
     </div>
@@ -105,23 +137,40 @@ const { visual } = Astro.props;
     align-items: center;
     width: 100%;
     color: var(--plate-ink);
-    font-family: var(--font-mono);
+    font-family: var(--font-body);
   }
 
-  .cv--intake {
+  .cv__arrow {
+    display: block;
+    width: 100%;
+    height: 14px;
+    color: var(--plate-accent);
+    overflow: visible;
+  }
+
+  .cv__arrow-box {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    width: 100%;
+  }
+
+  /* Input formats */
+
+  .cv--inputs {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 46px minmax(132px, 0.62fr);
+    grid-template-columns: minmax(0, 1fr) 44px minmax(128px, 0.58fr);
     align-items: center;
   }
 
-  .cv__sources {
+  .cv__formats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     min-width: 0;
   }
 
-  .cv__format {
+  .cv__formats span {
     display: grid;
     place-items: center;
     min-height: 32px;
@@ -129,145 +178,103 @@ const { visual } = Astro.props;
     border: 1px solid var(--plate-border-strong);
     background: var(--plate-bg-2);
     color: var(--plate-ink);
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 550;
     line-height: 1;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 
-  .cv__flow {
-    position: relative;
+  .cv__parse {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     align-self: stretch;
-    min-height: 76px;
   }
 
-  .cv__flow::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 11px;
-    top: 50%;
-    height: 2px;
-    background: var(--plate-accent);
-    opacity: 0.75;
-  }
-
-  .cv__flow::after {
-    content: "";
-    position: absolute;
-    right: 2px;
-    top: calc(50% - 5px);
-    width: 9px;
-    height: 9px;
-    border-top: 2px solid var(--plate-accent);
-    border-right: 2px solid var(--plate-accent);
-    transform: rotate(45deg);
-  }
-
-  .cv__flow-label {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: calc(50% - 22px);
+  .cv__parse-label {
     color: var(--plate-muted);
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
-    text-align: center;
-    text-transform: uppercase;
+    font-size: 11px;
+    line-height: 1;
   }
 
-  .cv__product {
+  .cv__parse .cv__arrow-box {
+    height: 14px;
+  }
+
+  .cv__result {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: 112px;
+    gap: 5px;
+    min-height: 96px;
     padding: 14px 16px;
     border: 1px solid var(--plate-accent);
     background: color-mix(in srgb, var(--plate-accent) 10%, var(--plate-bg-2));
-    line-height: 1.15;
   }
 
-  .cv__product-label {
-    color: var(--plate-muted);
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .cv__product strong {
-    margin: 6px 0 5px;
+  .cv__result strong {
     color: var(--plate-ink);
-    font-family: var(--font-body);
     font-size: 20px;
-    font-weight: 750;
-    letter-spacing: -0.025em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
   }
 
-  .cv__hint {
-    color: var(--plate-accent);
-    font-size: 9px;
-    font-weight: 650;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+  .cv__result span {
+    color: var(--plate-muted);
+    font-size: 12px;
+    line-height: 1.3;
   }
+
+  /* Font-driven layout */
 
   .cv--math {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 0.9fr);
     align-items: center;
     gap: 18px;
   }
 
-  .cv__proof {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 144px;
-    padding: 6px 0;
-  }
-
-  .cv__proof::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 48%;
-    height: 1px;
-    background: color-mix(in srgb, var(--plate-accent) 62%, transparent);
-  }
-
-  .cv__axis-label {
-    position: absolute;
-    left: 0;
-    top: calc(48% - 18px);
-    color: var(--plate-accent);
-    font-size: 8px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .cv__fraction {
+  .cv__formula {
     position: relative;
     z-index: 1;
     display: grid;
     grid-template-rows: 1fr 3px 1fr;
     place-items: center;
-    min-width: 82px;
-    padding: 0 10px;
+    justify-self: center;
+    min-width: 94px;
+    padding: 8px 12px;
     background: var(--plate-bg);
     color: var(--plate-ink);
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 36px;
+    font-size: 38px;
     line-height: 1;
+  }
+
+  .cv__formula::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -18px;
+    right: -18px;
+    top: 50%;
+    height: 1px;
+    background: color-mix(in srgb, var(--plate-accent) 56%, transparent);
   }
 
   .cv__num,
   .cv__den {
     padding: 2px 0;
+  }
+
+  .cv__den sup {
+    margin-left: 1px;
+    font-size: 0.58em;
+    line-height: 0;
+    vertical-align: 0.62em;
   }
 
   .cv__bar {
@@ -276,405 +283,360 @@ const { visual } = Astro.props;
     background: var(--plate-ink);
   }
 
-  .cv__no-fallback {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    color: var(--plate-accent);
-    font-size: 8px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-align: center;
-    text-transform: uppercase;
+  .cv__font {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
   }
 
-  .cv__constants {
+  .cv__font-title {
+    color: var(--plate-accent);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+
+  .cv__font ul {
     display: grid;
-    min-width: 128px;
     margin: 0;
+    padding: 0;
+    list-style: none;
     border-top: 1px solid var(--plate-border-strong);
     border-bottom: 1px solid var(--plate-border-strong);
   }
 
-  .cv__constants div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 9px 0;
+  .cv__font li {
+    padding: 7px 0;
     border-bottom: 1px solid var(--plate-border);
+    color: var(--plate-ink);
+    font-size: 12px;
+    line-height: 1.2;
   }
 
-  .cv__constants div:last-child {
+  .cv__font li:last-child {
     border-bottom: 0;
   }
 
-  .cv__constants dt {
-    color: var(--plate-muted);
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .cv__constants dd {
-    margin: 0;
-    color: var(--plate-ink);
-    font-size: 15px;
-    font-weight: 550;
-    font-variant-numeric: tabular-nums;
-  }
+  /* Portable Scene */
 
   .cv--scene {
+    --host-gap: 8px;
     flex-direction: column;
     align-items: stretch;
-    justify-content: center;
   }
 
-  .cv__record-head {
+  .cv__scene-hub {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-bottom: 6px;
+    align-self: center;
+    gap: 3px;
+    min-width: 166px;
+    padding: 10px 22px;
+    border: 1px solid var(--plate-accent);
+    background: color-mix(in srgb, var(--plate-accent) 10%, var(--plate-bg-2));
+    line-height: 1.15;
   }
 
-  .cv__record-head strong {
+  .cv__scene-hub strong {
     color: var(--plate-ink);
-    font-family: var(--font-body);
-    font-size: 18px;
-    font-weight: 750;
-    letter-spacing: -0.025em;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
 
-  .cv__record-head span {
-    padding: 2px 6px;
-    border: 1px solid var(--plate-border-strong);
-    color: var(--plate-accent);
-    font-size: 8px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .cv__rows {
-    border-top: 1px solid var(--plate-border-strong);
-    border-bottom: 1px solid var(--plate-border-strong);
-  }
-
-  .cv__row {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr);
-    gap: 10px;
-    align-items: baseline;
-    padding: 2px 0;
-    border-bottom: 1px solid var(--plate-border);
-  }
-
-  .cv__row:last-child {
-    border-bottom: 0;
-  }
-
-  .cv__row code {
-    color: var(--plate-accent);
-    font-family: var(--font-mono);
-    font-size: 9.5px;
-    font-weight: 650;
-  }
-
-  .cv__row span {
-    color: var(--plate-ink);
-    font-size: 9px;
-    line-height: 1.3;
-  }
-
-  .cv__record-foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 4px 10px;
-    padding-top: 6px;
-    font-size: 8px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  .cv__record-foot span:first-child {
+  .cv__scene-hub span {
     color: var(--plate-muted);
+    font-size: 12px;
   }
 
-  .cv__record-foot span:last-child {
-    color: var(--plate-accent);
+  .cv__scene-bus {
+    position: relative;
+    height: 16px;
+    width: 100%;
+  }
+
+  .cv__scene-bus::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1px;
+    height: 8px;
+    background: var(--plate-accent);
+    opacity: 0.75;
+  }
+
+  .cv__scene-bus::after {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: calc((100% - 2 * var(--host-gap)) / 6);
+    right: calc((100% - 2 * var(--host-gap)) / 6);
+    height: 1px;
+    background: var(--plate-accent);
+    opacity: 0.75;
+  }
+
+  .cv__hosts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--host-gap);
+  }
+
+  .cv__host {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 54px;
+    padding: 8px 6px;
+    border: 1px solid var(--plate-border-strong);
+    background: var(--plate-bg-2);
+    line-height: 1.15;
+  }
+
+  .cv__host::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 1px;
+    height: 8px;
+    background: var(--plate-accent);
+    opacity: 0.75;
+  }
+
+  .cv__host strong {
+    color: var(--plate-ink);
+    font-size: 13px;
     font-weight: 650;
   }
 
-  .cv--routing {
+  .cv__host span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--plate-muted);
+    font-size: 11px;
+  }
+
+  .cv__host svg {
+    width: 11px;
+    height: 11px;
+    color: var(--plate-accent);
+    flex: none;
+  }
+
+  /* Outputs */
+
+  .cv--outputs {
     flex-direction: column;
     align-items: stretch;
-    justify-content: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   .cv__route {
     display: grid;
-    grid-template-columns: 106px 34px minmax(0, 1fr);
-    align-items: center;
+    grid-template-columns: 94px 28px minmax(0, 1fr);
+    align-items: stretch;
   }
 
   .cv__source {
     display: flex;
-    flex-direction: column;
+    align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-height: 60px;
-    padding: 10px 12px;
+    min-height: 56px;
+    padding: 8px;
     border: 1px solid var(--plate-border-strong);
     background: var(--plate-bg-2);
-    line-height: 1.15;
+    line-height: 1.1;
   }
 
   .cv__source strong {
     color: var(--plate-ink);
-    font-family: var(--font-body);
     font-size: 16px;
-    font-weight: 750;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    letter-spacing: -0.015em;
   }
 
-  .cv__source span {
-    color: var(--plate-muted);
-    font-size: 8.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .cv__route--semantic .cv__source {
+  .cv__source--alt {
     border-color: var(--plate-accent);
     background: color-mix(in srgb, var(--plate-accent) 10%, var(--plate-bg-2));
-  }
-
-  .cv__route--semantic .cv__source span {
-    color: var(--plate-accent);
-  }
-
-  .cv__connector {
-    position: relative;
-    align-self: stretch;
-    min-height: 60px;
-  }
-
-  .cv__connector::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 10px;
-    top: 50%;
-    height: 2px;
-    background: var(--plate-accent);
-    opacity: 0.7;
-  }
-
-  .cv__connector::after {
-    content: "";
-    position: absolute;
-    right: 2px;
-    top: calc(50% - 5px);
-    width: 9px;
-    height: 9px;
-    border-top: 2px solid var(--plate-accent);
-    border-right: 2px solid var(--plate-accent);
-    transform: rotate(45deg);
   }
 
   .cv__targets {
     display: grid;
+    gap: 6px;
+  }
+
+  .cv__targets--four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
   }
 
-  .cv__out {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    min-height: 60px;
-    padding: 8px 10px;
-    border: 1px solid var(--plate-border-strong);
-    background: var(--plate-bg-2);
-    line-height: 1.15;
-  }
-
-  .cv__out strong {
-    color: var(--plate-ink);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
-  }
-
-  .cv__out span {
-    color: var(--plate-muted);
-    font-size: 8px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .cv__route--semantic .cv__targets {
+  .cv__targets--one {
     grid-template-columns: 1fr;
   }
 
-  .cv__route--semantic .cv__out {
+  .cv__target {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    padding: 6px;
+    border: 1px solid var(--plate-border-strong);
+    background: var(--plate-bg-2);
+    color: var(--plate-ink);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .cv__target--alt {
     border-color: var(--plate-accent);
     background: color-mix(in srgb, var(--plate-accent) 10%, var(--plate-bg-2));
-  }
-
-  .cv__route--semantic .cv__out strong {
-    color: var(--plate-accent);
-  }
-
-  .cv__route--semantic .cv__out span {
-    color: var(--plate-muted);
+    color: var(--plate-ink);
   }
 
   @media (max-width: 560px) {
-    .cv--intake {
-      grid-template-columns: minmax(0, 1fr) 28px minmax(104px, auto);
+    .cv--inputs {
+      grid-template-columns: minmax(0, 1fr) 26px minmax(96px, auto);
     }
 
-    .cv__sources {
+    .cv__formats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 5px;
     }
 
-    .cv__format {
-      min-height: 28px;
+    .cv__formats span {
+      min-height: 27px;
       padding: 3px 4px;
-      font-size: 8.5px;
+      font-size: 9.5px;
     }
 
-    .cv__flow {
-      min-height: 86px;
-    }
-
-    .cv__flow::before {
-      right: 8px;
-    }
-
-    .cv__flow::after {
-      right: 1px;
-      width: 7px;
-      height: 7px;
-    }
-
-    .cv__flow-label {
+    .cv__parse-label {
       display: none;
     }
 
-    .cv__product {
-      min-height: 102px;
+    .cv__result {
+      min-height: 92px;
       padding: 10px 11px;
     }
 
-    .cv__product strong {
+    .cv__result strong {
       font-size: 17px;
     }
 
+    .cv__result span {
+      font-size: 11px;
+    }
+
     .cv--math {
-      gap: 12px;
-    }
-
-    .cv__proof {
-      min-height: 136px;
-    }
-
-    .cv__fraction {
-      min-width: 68px;
-      font-size: 31px;
-    }
-
-    .cv__constants {
-      min-width: 106px;
-    }
-
-    .cv__constants div {
-      padding: 7px 0;
-    }
-
-    .cv__constants dd {
-      font-size: 13px;
-    }
-
-    .cv__record-head strong {
-      font-size: 18px;
-    }
-
-    .cv__row {
-      grid-template-columns: 52px minmax(0, 1fr);
-      gap: 8px;
-      padding: 2px 0;
-    }
-
-    .cv__row code {
-      font-size: 9px;
-    }
-
-    .cv__row span {
-      font-size: 8.5px;
-    }
-
-    .cv--routing {
+      grid-template-columns: minmax(0, 1fr) 132px;
       gap: 10px;
     }
 
+    .cv__formula {
+      min-width: 74px;
+      padding: 6px 8px;
+      font-size: 32px;
+    }
+
+    .cv__formula::before {
+      left: -10px;
+      right: -10px;
+    }
+
+    .cv__font {
+      gap: 5px;
+    }
+
+    .cv__font-title {
+      font-size: 11px;
+    }
+
+    .cv__font li {
+      padding: 6px 0;
+      font-size: 11px;
+    }
+
+    .cv--scene {
+      --host-gap: 6px;
+    }
+
+    .cv__scene-hub {
+      min-width: 142px;
+      padding: 8px 18px;
+    }
+
+    .cv__scene-hub strong {
+      font-size: 17px;
+    }
+
+    .cv__scene-hub span {
+      font-size: 11px;
+    }
+
+    .cv__scene-bus {
+      height: 14px;
+    }
+
+    .cv__scene-bus::before {
+      height: 7px;
+    }
+
+    .cv__scene-bus::after {
+      top: 7px;
+    }
+
+    .cv__host {
+      min-height: 48px;
+      padding: 6px 4px;
+      gap: 3px;
+    }
+
+    .cv__host::before {
+      height: 7px;
+    }
+
+    .cv__host strong {
+      font-size: 12px;
+    }
+
+    .cv__host span {
+      font-size: 9.5px;
+    }
+
     .cv__route {
-      grid-template-columns: 84px 20px minmax(0, 1fr);
+      grid-template-columns: 70px 18px minmax(0, 1fr);
     }
 
     .cv__source {
-      min-height: 46px;
-      padding: 8px 9px;
+      min-height: 44px;
+      padding: 6px;
     }
 
     .cv__source strong {
-      font-size: 14px;
-    }
-
-    .cv__connector {
-      min-height: 46px;
-    }
-
-    .cv__connector::before {
-      right: 7px;
-    }
-
-    .cv__connector::after {
-      right: 1px;
-      width: 7px;
-      height: 7px;
-      top: calc(50% - 4px);
+      font-size: 13px;
     }
 
     .cv__targets {
+      gap: 5px;
+    }
+
+    .cv__targets--four {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
     }
 
-    .cv__out {
-      min-height: 40px;
-      padding: 6px 7px;
-    }
-
-    .cv__out strong {
-      font-size: 9px;
-    }
-
-    .cv__out span {
-      display: none;
-    }
-
-    .cv__route--semantic .cv__targets {
-      grid-template-columns: 1fr;
+    .cv__target {
+      min-height: 36px;
+      padding: 4px;
+      font-size: 9.5px;
     }
   }
 </style>
