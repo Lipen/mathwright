@@ -1872,11 +1872,15 @@ main {
 .mw-platform::before {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: 0;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  z-index: 2;
   background: var(--accent);
-  transform: translateY(101%);
-  transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .mw-platform > * {
@@ -1897,7 +1901,14 @@ main {
   transition: color 180ms ease, transform 200ms ease;
 }
 
-.mw-platform__name,
+.mw-platform__name {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 2px;
+  transition: background-size 220ms ease, color 180ms ease;
+}
+
 .mw-platform__group,
 .mw-platform__artifact,
 .mw-platform__body,
@@ -1909,19 +1920,20 @@ main {
 .mw-platform:focus-visible {
   z-index: 1;
   border-color: var(--accent);
-  background: var(--bg);
-  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  color: var(--ink);
   transform: none;
   box-shadow: none;
 }
 
 .mw-platform:hover::before,
 .mw-platform:focus-visible::before {
-  transform: translateY(0);
+  transform: scaleY(1);
 }
 
 .mw-platform:hover::after,
 .mw-platform:focus-visible::after {
+  color: var(--accent);
   transform: translateY(-2px);
 }
 
@@ -1946,40 +1958,32 @@ main {
 
 .mw-platform:hover .mw-platform__icon,
 .mw-platform:focus-visible .mw-platform__icon {
-  border-color: var(--accent-ink);
-  background: var(--accent-ink);
-  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
   transform: rotate(-3deg) scale(1.04);
 }
 
 .mw-platform:hover .mw-platform__name,
-.mw-platform:focus-visible .mw-platform__name,
-.mw-platform:hover .mw-platform__group,
-.mw-platform:focus-visible .mw-platform__group,
-.mw-platform:hover .mw-platform__artifact,
-.mw-platform:focus-visible .mw-platform__artifact,
-.mw-platform:hover .mw-platform__body,
-.mw-platform:focus-visible .mw-platform__body,
-.mw-platform:hover .mw-platform__arrow,
-.mw-platform:focus-visible .mw-platform__arrow {
-  color: var(--accent-ink);
+.mw-platform:focus-visible .mw-platform__name {
+  background-size: 100% 2px;
 }
 
 .mw-platform:hover .mw-platform__group,
-.mw-platform:focus-visible .mw-platform__group,
-.mw-platform:hover .mw-platform__arrow,
-.mw-platform:focus-visible .mw-platform__arrow {
-  color: color-mix(in srgb, var(--accent-ink) 72%, transparent);
+.mw-platform:focus-visible .mw-platform__group {
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+}
+
+.mw-platform:hover .mw-platform__artifact,
+.mw-platform:focus-visible .mw-platform__artifact {
+  color: var(--accent);
 }
 
 .mw-platform:hover .mw-platform__arrow,
 .mw-platform:focus-visible .mw-platform__arrow {
   background: transparent;
+  color: var(--accent);
   transform: translate(3px, -3px);
-}
-
-.mw-platform:hover::after {
-  color: color-mix(in srgb, var(--accent-ink) 62%, transparent);
 }
 
 /* Proof sheet */
