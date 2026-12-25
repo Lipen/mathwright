@@ -53,6 +53,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Source-map validation now enforces an entry for every spanned node, and every built-in frontend populates complete source maps.
 - Math-only font sets now produce valid `fonts/1` reports without treating the implicit math fallback as a text fallback.
 - Canvas draw commands use `stroke_width` and snake_case metadata across all hosts, and browser, Node, WASM, OHOS, JVM, Android, Swift and C++ hosts use the same status codes, limits semantics and font report.
+- Aligned the Android demo and Android documentation examples with the 0.6.0 render API and `RgbaOptions`.
 
 ## [0.5.0] - 2026-12-24
 

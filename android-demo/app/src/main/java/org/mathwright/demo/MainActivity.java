@@ -9,8 +9,8 @@ import org.mathwright.android.BitmapHelper;
 import org.mathwright.android.FontLoader;
 import org.mathwright.android.LayoutOptions;
 import org.mathwright.android.MathwrightEngine;
-import org.mathwright.android.RenderOptions;
 import org.mathwright.android.RgbaImage;
+import org.mathwright.android.RgbaOptions;
 
 /** Minimal demo application that renders one formula from the AAR and assets. */
 public final class MainActivity extends Activity {
@@ -25,7 +25,7 @@ public final class MainActivity extends Activity {
                 RgbaImage image = engine.renderRgba(
                         "\\frac{a+b}{c}",
                         LayoutOptions.DISPLAY,
-                        new RenderOptions(32.0, 0x000000FF));
+                        new RgbaOptions(32.0, 0x000000FF));
                 Bitmap bitmap = BitmapHelper.toBitmap(image);
                 ImageView view = new ImageView(this);
                 view.setImageBitmap(bitmap);

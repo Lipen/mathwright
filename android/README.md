@@ -91,7 +91,7 @@ import android.widget.ImageView
 import org.mathwright.android.FontLoader
 import org.mathwright.android.LayoutOptions
 import org.mathwright.android.MathwrightEngine
-import org.mathwright.android.RenderOptions
+import org.mathwright.android.RgbaOptions
 
 fun renderFormula(activity: Activity, imageView: ImageView) {
     val font = FontLoader.readAsset(activity.assets, "latinmodern-math.otf")
@@ -101,7 +101,7 @@ fun renderFormula(activity: Activity, imageView: ImageView) {
         val bitmap: Bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
-            RenderOptions(32.0, 0x000000FF),
+            RgbaOptions(32.0, 0x000000FF),
         )
         imageView.setImageBitmap(bitmap)
     }
@@ -122,7 +122,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     Bitmap bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
-            new RenderOptions(32.0, 0x000000FF));
+            new RgbaOptions(32.0, 0x000000FF));
 }
 ```
 

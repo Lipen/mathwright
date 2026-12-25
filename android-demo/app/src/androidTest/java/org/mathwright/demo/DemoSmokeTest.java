@@ -17,8 +17,8 @@ import org.mathwright.android.BitmapHelper;
 import org.mathwright.android.FontLoader;
 import org.mathwright.android.LayoutOptions;
 import org.mathwright.android.MathwrightEngine;
-import org.mathwright.android.RenderOptions;
 import org.mathwright.android.RgbaImage;
+import org.mathwright.android.RgbaOptions;
 
 /** Smoke test showing that the demo consumes the built AAR as an external file dependency. */
 @RunWith(AndroidJUnit4.class)
@@ -36,7 +36,7 @@ public final class DemoSmokeTest {
             RgbaImage image = engine.renderRgba(
                     "\\frac{a+b}{c}",
                     LayoutOptions.DISPLAY,
-                    new RenderOptions(24.0, 0x000000FF));
+                    new RgbaOptions(24.0, 0x000000FF));
             assertTrue(image.width() > 0 && image.height() > 0);
             Bitmap bitmap = BitmapHelper.toBitmap(image);
             assertNotNull(bitmap);
