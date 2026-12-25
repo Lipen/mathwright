@@ -42,7 +42,7 @@ const { visual } = Astro.props;
       <dl class="cv__constants">
         <div><dt>axis</dt><dd>0.25 em</dd></div>
         <div><dt>rule</dt><dd>0.04 em</dd></div>
-        <div><dt>script</dt><dd>0.70</dd></div>
+        <div><dt>script</dt><dd>70 %</dd></div>
       </dl>
     </div>
   )
@@ -55,9 +55,10 @@ const { visual } = Astro.props;
         <span>em · y up</span>
       </div>
       <div class="cv__rows">
-        <div class="cv__row"><code>glyphs</code><span>font · glyph · x · y · size</span></div>
-        <div class="cv__row"><code>rules</code><span>x · y · width · thickness</span></div>
-        <div class="cv__row"><code>paths</code><span>typed commands</span></div>
+        <div class="cv__row"><code>items[]</code><span>glyph · rule · path</span></div>
+        <div class="cv__row"><code>glyph</code><span>font · glyph · x · y · size · color</span></div>
+        <div class="cv__row"><code>rule</code><span>x · y_top · width · thickness</span></div>
+        <div class="cv__row"><code>path</code><span>cmds: M · L · Q · C · Z</span></div>
       </div>
       <div class="cv__record-foot">
         <span>baseline y = 0</span>
@@ -360,7 +361,7 @@ const { visual } = Astro.props;
     grid-template-columns: 48px minmax(0, 1fr);
     gap: 8px;
     align-items: baseline;
-    padding: 4px 0;
+    padding: 1px 0;
     border-bottom: 1px solid var(--border);
   }
 
