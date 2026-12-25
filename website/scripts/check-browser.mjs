@@ -175,7 +175,7 @@ try {
     assert.equal(header.cardLinks[1], `${base}docs/explanation/math-fonts-and-layout/`);
     assert.equal(header.cardLinks[2], `${base}docs/explanation/determinism-and-performance/`);
     assert.equal(header.cardLinks[3], `${base}docs/explanation/rendering-targets/`);
-    assert.deepEqual(header.sectionOrder, ["core", "platforms", "specimens", "pipeline", "start"]);
+    assert.deepEqual(header.sectionOrder, ["specimens", "core", "platforms", "start"]);
     assert.deepEqual(header.platformGroups, [
       { title: "Native", count: 6 },
       { title: "Web & Node", count: 3 },
@@ -249,42 +249,7 @@ try {
       await page.locator(".mw-action .mw-action__icon svg, .mw-core-card__action .mw-action__icon svg").count() >= 8,
       "landing action links should use the designed arrow pattern",
     );
-
-    await page.locator("[data-pipeline]").scrollIntoViewIfNeeded();
-    const pipelineInfo = await page.evaluate(() => ({
-      stages: Array.from(document.querySelectorAll("[data-pipeline] .mw-trace__stage")).map((stage) => ({
-        label: stage.querySelector(".mw-trace__label")?.textContent?.trim() ?? "",
-        title: stage.querySelector(".mw-trace__title")?.textContent?.trim() ?? "",
-        body: stage.querySelector(".mw-trace__body")?.textContent?.trim() ?? "",
-        artifacts: stage.querySelectorAll(".mw-trace__artifact, .mw-trace__routes").length,
-      })),
-      preview: document.querySelectorAll("[data-trace-preview] svg").length,
-      metrics: document.querySelectorAll(".mw-trace__metric").length,
-      routes: document.querySelectorAll(".mw-trace__route").length,
-      tabs: document.querySelectorAll("[data-pipeline-step], .mw-flow__step").length,
-      animations: Array.from(document.querySelectorAll("[data-pipeline] *"))
-        .filter((node) => getComputedStyle(node).animationName !== "none").length,
-    }));
-    assert.deepEqual(pipelineInfo.stages.map((stage) => stage.label), ["Parse", "Lay out", "Render"]);
-    assert.ok(pipelineInfo.stages.every((stage) => stage.title.length > 4 && stage.body.length >= 40 && stage.artifacts >= 1), "pipeline stages must expose concise copy and a real artifact");
-    assert.equal(pipelineInfo.preview, 1, "pipeline layout stage should show the rendered formula proof");
-    assert.equal(pipelineInfo.metrics, 3, "pipeline layout stage should show width, height and ascent");
-    assert.equal(pipelineInfo.routes, 5, "pipeline render stage should map outputs to their source artifacts");
-    const traceMetrics = await page.evaluate(() => {
-      const entries = Object.fromEntries(
-        Array.from(document.querySelectorAll(".mw-trace__metric")).map((metric) => [
-          metric.querySelector("dt")?.textContent?.trim() ?? "",
-          metric.querySelector("dd")?.textContent?.trim() ?? "",
-        ]),
-      );
-      return { entries, hero: document.querySelector("[data-hero-metrics]")?.textContent?.trim() ?? "" };
-    });
-    const heroMatch = traceMetrics.hero.match(/([0-9.]+)\s*×\s*([0-9.]+)/);
-    assert.ok(heroMatch, `hero metrics missing: ${traceMetrics.hero}`);
-    assert.equal(traceMetrics.entries.width, `${heroMatch[1]} em`, "pipeline width must match the live hero readout");
-    assert.equal(traceMetrics.entries.height, `${heroMatch[2]} em`, "pipeline height must match the live hero readout");
-    assert.equal(pipelineInfo.tabs, 0, "pipeline should stay visible without tab switching");
-    assert.equal(pipelineInfo.animations, 0, "pipeline should not run looping animations");
+    assert.equal(await page.locator("[data-pipeline]").count(), 0, "pipeline diagram belongs to the architecture docs, not the landing");
 
     await assertNoOverflow(page, "/");
   });
@@ -305,7 +270,7 @@ try {
       quickTabs: Array.from(document.querySelectorAll("#quick-tabs [data-code-tab]")).map((tab) => tab.textContent?.trim()),
     }));
     assert.equal(info.lang, "ru");
-    assert.match(info.h1 ?? "", /Вёрстка формул, байт в байт/);
+    assert.match(info.h1 ?? "", /Наберите формулу один раз/);
     assert.equal(info.current, "RU");
     assert.equal(info.cardLinks[1], `${base}ru/docs/explanation/math-fonts-and-layout/`);
     assert.equal(info.cardLinks[2], `${base}ru/docs/explanation/determinism-and-performance/`);
@@ -476,12 +441,29 @@ try {
     await page.waitForSelector("[data-pipeline] .mw-trace__stage");
     const data = await page.evaluate(() => ({
       steps: document.querySelectorAll("[data-pipeline] .mw-trace__stage").length,
+      stages: Array.from(document.querySelectorAll("[data-pipeline] .mw-trace__stage")).map((stage) => ({
+        label: stage.querySelector(".mw-trace__label")?.textContent?.trim() ?? "",
+        title: stage.querySelector(".mw-trace__title")?.textContent?.trim() ?? "",
+        body: stage.querySelector(".mw-trace__body")?.textContent?.trim() ?? "",
+        artifacts: stage.querySelectorAll(".mw-trace__artifact, .mw-trace__routes").length,
+      })),
       preview: document.querySelectorAll("[data-trace-preview] svg").length,
+      metrics: document.querySelectorAll(".mw-trace__metric").length,
+      routes: document.querySelectorAll(".mw-trace__route").length,
+      tabs: document.querySelectorAll("[data-pipeline-step], .mw-flow__step").length,
+      animations: Array.from(document.querySelectorAll("[data-pipeline] *"))
+        .filter((node) => getComputedStyle(node).animationName !== "none").length,
       mermaid: document.body.innerText.includes("flowchart LR"),
       images: Array.from(document.querySelectorAll("img")).map((img) => img.complete && img.naturalWidth > 0),
     }));
     assert.equal(data.steps, 3);
+    assert.deepEqual(data.stages.map((stage) => stage.label), ["Parse", "Lay out", "Render"]);
+    assert.ok(data.stages.every((stage) => stage.title.length > 4 && stage.body.length >= 40 && stage.artifacts >= 1), "pipeline stages must expose concise copy and a real artifact");
     assert.equal(data.preview, 1);
+    assert.equal(data.metrics, 3, "pipeline layout stage should show width, height and ascent");
+    assert.equal(data.routes, 5, "pipeline render stage should map outputs to their source artifacts");
+    assert.equal(data.tabs, 0, "pipeline should stay visible without tab switching");
+    assert.equal(data.animations, 0, "pipeline should not run looping animations");
     assert.equal(data.mermaid, false);
     assert.ok(data.images.every(Boolean));
     await assertNoOverflow(page, "/docs/explanation/architecture/");

@@ -5,7 +5,6 @@ import path from "node:path";
 import BrandMark from "./BrandMark.astro";
 import SiteHeader from "./SiteHeader.astro";
 import CoreSection from "./landing/CoreSection.astro";
-import PipelineSection from "./landing/PipelineSection.astro";
 import PlatformsSection from "./landing/PlatformsSection.astro";
 import QuickstartSection from "./landing/QuickstartSection.astro";
 import SpecimensSection from "./landing/SpecimensSection.astro";
@@ -43,8 +42,8 @@ const defaults = {
 
 const copy = ru
   ? {
-      heroTitle: "Вёрстка формул, байт в байт.",
-      heroEm: "Браузер не обязателен.",
+      heroTitle: "Наберите формулу один раз.",
+      heroEm: "Отрисуйте её где угодно.",
       lead: "Mathwright верстает формулы на Rust без браузера. На входе TeX, Typst, MathML, UnicodeMath, OMML или JSON и обычный шрифт с таблицей MATH. На выходе SVG, PDF, PNG, Canvas и MathML. Байты совпадают на любой машине.",
       ctaPlayground: "Открыть Playground",
       ctaDocs: "Документация",
@@ -227,8 +226,6 @@ const copy = ru
       ],
       specimensMore: "Все примеры",
       specimensSource: "Исходник",
-      pipelineTitle: "Посмотрите путь формулы.",
-      pipelineLead: "Одна и та же формула на каждом этапе. Наведите или нажмите на шаг, чтобы увидеть дерево, размеры и маршруты вывода.",
       quickTitle: "Начните за минуту.",
       quickBody: "Установите CLI и рендерьте одной командой или выберите свой язык ниже. Во всех вкладках работает один движок.",
       quickDocs: "Первая формула",
@@ -306,8 +303,8 @@ std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
       footerLicense: "MIT OR Apache-2.0",
     }
   : {
-      heroTitle: "Typeset math, byte for byte.",
-      heroEm: "No browser required.",
+      heroTitle: "Typeset once.",
+      heroEm: "Render anywhere.",
       lead: "Mathwright typesets math formulas in Rust without a browser. Feed it TeX, Typst, MathML, UnicodeMath, OMML or JSON, pick a font, and get crisp SVG, PDF, PNG, Canvas or MathML output. The bytes are identical on every machine.",
       ctaPlayground: "Open the Playground",
       ctaDocs: "Read the docs",
@@ -490,8 +487,6 @@ std::string svg = engine.render_svg(R"(\\frac{a+b}{c})", request);`,
       ],
       specimensMore: "All examples",
       specimensSource: "Source",
-      pipelineTitle: "Watch one formula go through.",
-      pipelineLead: "The same formula at every stage. Hover or tap a step to see the real tree, measured geometry and output routes.",
       quickTitle: "Get started in a minute.",
       quickBody: "Install the CLI and render with one command, or pick your language below. Every tab runs the same engine.",
       quickDocs: "First formula",
@@ -647,6 +642,16 @@ const quickLinks = [
     </div>
   </section>
 
+  <SpecimensSection
+    title={copy.specimensTitle}
+    lead={copy.specimensLead}
+    items={copy.specimens}
+    svgs={specimenSvgs}
+    hrefs={specimenHrefs}
+    moreLabel={copy.specimensMore}
+    moreHref={`${docsHref}examples/`}
+    sourceLabel={copy.specimensSource}
+  />
   <CoreSection
     title={copy.coreTitle}
     lead={copy.coreLead}
@@ -661,22 +666,6 @@ const quickLinks = [
     legendLabel={copy.platformLegendLabel}
     groups={copy.platformGroups}
     cards={platformCards}
-  />
-  <SpecimensSection
-    title={copy.specimensTitle}
-    lead={copy.specimensLead}
-    items={copy.specimens}
-    svgs={specimenSvgs}
-    hrefs={specimenHrefs}
-    moreLabel={copy.specimensMore}
-    moreHref={`${docsHref}examples/`}
-    sourceLabel={copy.specimensSource}
-  />
-  <PipelineSection
-    title={copy.pipelineTitle}
-    lead={copy.pipelineLead}
-    locale={locale}
-    previewSvg={specimenSvgs[0]}
   />
   <QuickstartSection
     title={copy.quickTitle}

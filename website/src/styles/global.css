@@ -1992,11 +1992,13 @@ main {
   color: var(--accent-ink);
 }
 
-/* Platform catalogue */
+/* Core section */
 
-#platforms {
+#core {
   background: var(--bg-2);
 }
+
+/* Platform catalogue */
 
 .mw-platform-legend {
   gap: 0;
@@ -2167,12 +2169,6 @@ main {
 .mw-platform:focus-visible .mw-platform__arrow {
   background: transparent;
   transform: translate(3px, -3px);
-}
-
-/* Prove, then build */
-
-#pipeline {
-  background: var(--bg);
 }
 
 #start {
