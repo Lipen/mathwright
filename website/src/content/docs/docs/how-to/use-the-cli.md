@@ -27,7 +27,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 
 All outputs share one parse and layout pass.
 Use `--json` to print width, ascent, descent, item count and diagnostics instead of writing SVG to stdout.
-Losses are warning diagnostics with `details.loss` and optional `details.path`.
+Losses are warning diagnostics with `details.loss` and optional top-level `path`.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />
@@ -37,7 +37,7 @@ Losses are warning diagnostics with `details.loss` and optional `details.path`.
 
 `--format` selects `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or explicit `auto` detection and defaults to `tex`.
 The selected format is recorded in `--json` and `--inspect` output.
-Use `--profile default|untrusted|editor` to choose a limits profile before tightening individual limit flags.
+Use `--profile default|untrusted` to choose a limits profile before tightening individual limit flags.
 `--preamble <FILE>` installs a request-scoped TeX preamble for the current command.
 
 ```sh
@@ -48,7 +48,7 @@ cargo run -p mathwright-cli -- render 'x <= 1' --format unicodemath --json
 cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --inspect
 ```
 
-`--inspect` prints the canonical Math IR, virtual model, font metrics and diagnostics as JSON without rendering.
+`--inspect` prints the canonical Math IR, virtual model, font report and diagnostics as JSON without rendering.
 See [the input formats reference](../../reference/input-formats/) for support tables, the loss matrix and format error codes.
 
 ## Handle primes and quotes

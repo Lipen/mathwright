@@ -22,7 +22,7 @@ mathwright version --json
 mathwright capabilities --json
 ```
 
-`capabilities --json` reports the public schema versions, the `internal` Scene and layout versions, the input format profiles, the three limits profiles and the active limits.
+`capabilities --json` reports the public schema versions, the input format profiles, the two limits profiles and the active limits.
 
 ## Parse and validate first
 
@@ -36,7 +36,7 @@ mathwright parse '\frac{' --json
 ```
 
 A failed parse sets `ok: false` and keeps the process stdout as JSON.
-The diagnostic contains `code`, `stage`, `severity`, `span` and `message`, plus typed fields such as `line`, `column` and `command` when relevant.
+The diagnostic contains `code`, `stage`, `severity`, `span`, `message`, optional `line`, `column`, `format` and `path`, and a `details` object with command or limit data when relevant.
 OMML input uses one standalone `oMath` or `oMathPara` XML fragment with `--format omml`.
 
 ```sh
@@ -45,7 +45,7 @@ mathwright parse '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocu
 
 ## Inspect and measure without rendering
 
-Use `inspect` to read the IR, virtual model, font metrics and coverage.
+Use `inspect` to read the IR, virtual model, font report and coverage.
 Use `measure` for inline layout decisions and pass `--size` to add pixel values.
 
 ```sh
@@ -93,8 +93,8 @@ Request-scoped TeX macros enter with `--preamble <FILE>` for `parse`, `validate`
 mathwright parse 'x+y+z' --json --profile untrusted --max-input-bytes 4
 ```
 
-The rejected call returns `resource_limit` with typed top-level fields `limit_name`, `limit` and `actual`.
-A failed preamble compile returns exit code 1 with `details.source = "preamble"` and a `details.path` for file preambles.
+The rejected call returns `resource_limit` with `details.limit_name`, `details.limit` and `details.actual`.
+A failed preamble compile returns exit code 1 with `details.source = "preamble"` and a top-level `path` for file preambles.
 For untrusted input, run `validate` with the chosen profile and preamble first, then render or lay out with the same policy.
 
 ## Connect an MCP client
@@ -123,7 +123,7 @@ Use this server configuration in an MCP client.
 The host exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
 Tool results contain the same envelope and diagnostics as the CLI.
 Formula tools default to `tex` and the `untrusted` limits profile.
-The `profile` argument selects `default`, `untrusted` or `editor`, and `limits` accepts a partial object merged over that profile for one call.
+The `profile` argument selects `default` or `untrusted`, and `limits` accepts a partial object merged over that profile for one call.
 `inspect` accepts `sections`, `depth`, `limit` and `offset`.
 File arguments resolve only inside `MATHWRIGHT_MCP_ROOT` or the current working directory.
 Formula tools accept `preamble` inline text or `preamble_file` inside the allowed root, and inline `preamble` wins when both are present.

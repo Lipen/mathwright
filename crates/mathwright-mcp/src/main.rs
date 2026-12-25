@@ -125,7 +125,7 @@ fn tool_definitions() -> Value {
             "format": { "type": "string", "description": "Input format; tex is the default, or ast-json, mathml, unicodemath, typst-math, omml or explicit auto" },
             "display": { "type": "boolean", "description": "Use display style at the root" },
             "font": { "type": "string", "description": "Optional OpenType math font path inside the allowed root" },
-            "profile": { "type": "string", "enum": ["default", "untrusted", "editor"], "default": "untrusted", "description": "Named resource-limit profile; formula tools default to untrusted" },
+            "profile": { "type": "string", "enum": ["default", "untrusted"], "default": "untrusted", "description": "Named resource-limit profile; formula tools default to untrusted" },
             "limits": { "type": "object", "description": "Partial resource limits merged over the selected profile for this call" }
         }
     });
@@ -258,7 +258,7 @@ fn tool_definitions() -> Value {
                     "profile".to_string(),
                     json!({
                         "type": "string",
-                        "enum": ["default", "untrusted", "editor"],
+                        "enum": ["default", "untrusted"],
                         "default": "untrusted",
                         "description": "Named resource-limit profile; formula tools default to untrusted"
                     }),
@@ -291,7 +291,7 @@ fn call_tool(name: &str, args: &Map<String, Value>, root: &Path) -> ResponseEnve
         },
         "capabilities" => match make_capabilities_engine(args, root) {
             Ok(engine) => {
-                let capabilities = capabilities_for_host(&engine, "mcp", true);
+                let capabilities = capabilities_for_host(&engine, "mcp");
                 match serde_json::to_value(capabilities) {
                     Ok(value) => ResponseEnvelope::success(value, Vec::new(), Vec::new()),
                     Err(error) => {
@@ -370,17 +370,7 @@ fn mark_preamble_path(diagnostics: &mut [Diagnostic], preamble: Option<&Preamble
         if !is_preamble {
             continue;
         }
-        let mut details = match diagnostic.details.take() {
-            Some(Value::Object(map)) => map,
-            Some(other) => {
-                let mut map = Map::new();
-                map.insert("value".to_string(), other);
-                map
-            }
-            None => Map::new(),
-        };
-        details.insert("path".to_string(), Value::String(file.to_string()));
-        diagnostic.details = Some(Value::Object(details));
+        diagnostic.path = Some(file.to_string());
     }
 }
 
@@ -444,7 +434,7 @@ fn optional_f64(args: &Map<String, Value>, key: &str) -> Result<Option<f64>, Str
 fn profile_limits(args: &Map<String, Value>) -> Result<(Limits, Option<Limits>), String> {
     let profile_name = optional_str(args, "profile")?.unwrap_or("untrusted");
     let profile = LimitsProfile::parse(profile_name).ok_or_else(|| {
-        format!("unknown limits profile {profile_name:?}, expected default, untrusted or editor")
+        format!("unknown limits profile {profile_name:?}, expected default or untrusted")
     })?;
     let base = Limits::for_profile(profile);
     let Some(raw) = args.get("limits") else {
@@ -516,7 +506,7 @@ fn request_options(
 
 fn tex_error(code: &str, stage: DiagnosticStage, message: impl Into<String>) -> Diagnostic {
     let mut diagnostic = Diagnostic::error(code, stage, message);
-    diagnostic.input_format = Some("tex".to_string());
+    diagnostic.format = Some("tex".to_string());
     diagnostic
 }
 

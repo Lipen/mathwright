@@ -232,12 +232,10 @@ fn measurements_expose_explicit_units_and_pixels() {
 #[test]
 fn capabilities_omit_render_without_backend_features() {
     let engine = Engine::new();
-    let capabilities = capabilities_for_host(&engine, "test", false);
+    let capabilities = capabilities_for_host(&engine, "test");
     assert!(capabilities.outputs.contains(&"mathml".to_string()));
     assert!(capabilities.outputs.contains(&"json".to_string()));
     assert!(!capabilities.outputs.contains(&"svg".to_string()));
-    assert!(!capabilities.operations.contains(&"render".to_string()));
-    assert!(capabilities.operations.contains(&"inspect".to_string()));
 }
 
 #[test]
@@ -250,8 +248,18 @@ fn limit_diagnostics_include_limit_and_actual_values() {
     let error = engine.parse("x+y+z", LayoutOptions::default()).unwrap_err();
     let diagnostic = error.to_diagnostic(Some("tex"));
     assert_eq!(diagnostic.code, "resource_limit");
-    assert_eq!(diagnostic.limit_name.as_deref(), Some("input_bytes"));
-    assert_eq!(diagnostic.limit, Some(4));
-    assert_eq!(diagnostic.actual, Some(5));
+    let details = diagnostic.details.as_ref().expect("limit details");
+    assert_eq!(
+        details.get("limit_name").and_then(|value| value.as_str()),
+        Some("input_bytes")
+    );
+    assert_eq!(
+        details.get("limit").and_then(|value| value.as_u64()),
+        Some(4)
+    );
+    assert_eq!(
+        details.get("actual").and_then(|value| value.as_u64()),
+        Some(5)
+    );
     assert!(matches!(error, MathwrightError::ResourceLimit { .. }));
 }

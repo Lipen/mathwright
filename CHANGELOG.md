@@ -25,24 +25,27 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- Added `mathwright-contract` as the single owner of public schema versions, input identifiers, internal reset versions and the canonical host operation matrix, plus `tools/check_versions.py` for schema consistency.
-- Added named limits profiles `default`, `untrusted` and `editor`, per-request limits overrides in `RequestOptions`, CLI `--profile`, and MCP profile selection with `untrusted` as the tool default.
-- Added typed `Diagnostic` and `ErrorInfo` fields for commands, limits, glyphs, context, line and column while keeping `details` for extra data, and published error and warning code registries in capabilities.
-- Added text font roles and an ordered text fallback chain with per-cluster HarfRust shaping, `text_missing_glyph` warnings, the compact `fonts/1` report and font fallback operations across every host.
+- Added `mathwright-contract` as the single owner of public schema versions, input identifiers and internal reset versions, plus `tools/check_versions.py` for schema consistency.
+- Added named limits profiles `default` and `untrusted`, per-request limits overrides in `RequestOptions`, CLI `--profile`, and MCP profile selection with `untrusted` as the tool default.
+- Added structured `Diagnostic` and `ErrorInfo` payloads with line, column, format, path and `details`, with command, resource-limit and glyph data inside `details`.
+- Added text font roles and an ordered text fallback chain with per-cluster HarfRust shaping, `text_missing_glyph` warnings, the compact `fonts/1` report and font fallback support across every host.
 - Added common `ColorMode`, SVG `color_mode` defaulting to `currentColor`, `draw-commands/1` snake_case output with `units: px|em`, `paint: resolved|theme`, viewport translation, opt-in culling and six-decimal deterministic numbers.
 - Added raster output metadata (`row_stride`, `pixel_format`, `color_space`, `premultiplied`), explicit raster sizes, background support and `currentColor` rejection in raster and PDF backends.
 - Added `trace/1` editor geometry with scene-space block and item bounds, `hit_test`, `selection_rects`, C ABI trace/hit/selection functions and JS trace methods.
 - Added C ABI init functions for engine, request, limits, inspection, render, draw and trace options, request-based parse/validate/inspect/measure/layout/MathML operations, filtered inspect, scene warnings and MathML warnings outputs.
-- Added UTF-16 local offsets and spans plus `byte_span`/`byteSpan` on JS, JVM, Android and Swift errors, and OHOS host-local async cancellation with an explicit `async-cancel` capabilities deviation.
+- Added UTF-16 local spans plus `byte_span`/`byteSpan` on JS, JVM, Android and Swift errors, and OHOS host-local async cancellation with status 0, kind `host_cancelled`, code `cancelled` and stage `host`.
 - Added published schemas `draw-commands-1.json`, `trace-1.json`, `fonts-1.json` and `ast-json-1.json` alongside updated contract schemas.
 
 ### Changed
 
 - Reset the contract baseline for 0.6.0: `SCENE_FORMAT_VERSION` and `LAYOUT_VERSION` are `1`, input versions are `tex/1`, `ast-json/1`, `mathml/1`, `unicodemath/1`, `typst-math/1` and `omml/1`, and public JSON fields use snake_case.
-- Scene is now documented and reported as an internal experimental format, with `capabilities.internal` carrying Scene and layout versions while `capabilities.schemas` lists only public contracts.
+- Scene is now documented as an internal experimental format, while `capabilities.schemas` lists only public contracts.
+- Simplified `capabilities/1` to host, engine version, public schemas, inputs, outputs, active limits, `default` and `untrusted` profiles, thread model and determinism, removing operations, features, internal versions, deviations and code registries.
+- Removed the `editor` limits profile and the `font-metrics/1` report, merging metrics, coverage and constants into `fonts/1` and the `fonts` inspection section.
+- Moved diagnostic command, resource-limit and glyph data into `details`, made `path` top-level and removed flattened error fields across schemas and hosts.
 - Top-level `ParsedInput`, `Inspection`, `ValidationReport`, `Measurements`, `PixelMeasurements`, `DrawCommands`, `Trace`, `FontsReport` and `Capabilities` responses carry `schema_version`.
 - `Measurements.baseline` now equals `ascent`, `ink_bounds` is populated from scene ink, `layout_version` is removed, and `VirtualModel` and `ModelBlock` no longer expose `baseline`.
-- `Loss` is no longer a wire field: it is emitted as a warning `Diagnostic` with `details.loss` and `details.path`, and Inspect no longer reports a separate losses section.
+- `Loss` is no longer a wire field: it is emitted as a warning `Diagnostic` with `details.loss` and a top-level `path`, and Inspect no longer reports a separate losses section.
 - `ErrorKind` and `mw_status` no longer include `Cancelled`, and `Io` is status `12`. CLI and MCP default input format is `tex`, with `auto` selected explicitly.
 - Warnings are returned with results and scenes instead of engine-global warning state, and `mw_engine_take_warnings_json` is removed.
 - C ABI 0.6.0 replaces format/display/layout-option arguments with request options, replaces draw options with `mw_draw_options_t`, extends render options, and uses explicit init functions for every option struct.
@@ -55,7 +58,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Virtual-model blocks now report real scene-space ink bounds and trace placements for nested layout constructs.
 - Source-map validation now enforces an entry for every spanned node, and every built-in frontend populates complete source maps.
 - Math-only font sets now produce valid `fonts/1` reports without treating the implicit math fallback as a text fallback.
-- Canvas draw commands use `stroke_width` and snake_case metadata across all hosts, and browser, Node, WASM, OHOS, JVM, Android, Swift and C++ hosts share the 0.6.0 error, limits, warnings and capability contract.
+- Canvas draw commands use `stroke_width` and snake_case metadata across all hosts, and browser, Node, WASM, OHOS, JVM, Android, Swift and C++ hosts use the same status codes, limits semantics and font report.
 
 ## [0.5.0] - 2026-12-24
 

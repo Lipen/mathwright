@@ -187,10 +187,6 @@ impl Loss {
 
     /// Converts this loss into the shared warning diagnostic contract.
     pub fn to_diagnostic(&self, format: InputFormat) -> Diagnostic {
-        let mut details = serde_json::json!({ "loss": self.kind.as_str() });
-        if let Some(path) = &self.path {
-            details["path"] = serde_json::Value::String(path.clone());
-        }
         let mut diagnostic = Diagnostic::warning(
             self.code.clone(),
             DiagnosticStage::Input,
@@ -198,8 +194,9 @@ impl Loss {
         );
         diagnostic.severity = DiagnosticSeverity::Warning;
         diagnostic.span = self.span;
-        diagnostic.input_format = Some(format.as_str().to_string());
-        diagnostic.details = Some(details);
+        diagnostic.format = Some(format.as_str().to_string());
+        diagnostic.path = self.path.clone();
+        diagnostic.details = Some(serde_json::json!({ "loss": self.kind.as_str() }));
         diagnostic
     }
 }

@@ -14,10 +14,7 @@ use serde::{Deserialize, Serialize};
 /// Current schema version of the virtual model.
 pub use mathwright_contract::MODEL_SCHEMA_VERSION;
 
-/// Current schema version of the font metrics report.
-pub use mathwright_contract::FONT_METRICS_SCHEMA_VERSION;
-
-/// Current schema version of the compact font introspection report.
+/// Current schema version of the font report.
 pub use mathwright_contract::FONTS_SCHEMA_VERSION;
 
 /// Stable identifier of a block inside one virtual model.
@@ -405,9 +402,12 @@ impl FontReportRole {
     }
 }
 
-/// Public metrics report for one registered font.
+/// One registered font in the `fonts/1` report.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct FontMetricsEntry {
+#[serde(deny_unknown_fields)]
+pub struct FontDescription {
+    /// Font identifier in registration order.
+    pub id: u32,
     /// Registered font name.
     pub name: String,
     /// Font role.
@@ -417,11 +417,11 @@ pub struct FontMetricsEntry {
     /// Deterministic font fingerprint as lowercase hex.
     pub fingerprint: String,
     /// Units per em.
-    pub units_per_em: f64,
+    pub units_per_em: u64,
     /// Font glyph count.
     pub glyph_count: u32,
     /// Number of Unicode code points in the font cmap.
-    pub code_point_count: usize,
+    pub code_point_count: u64,
     /// Number of `MATH` glyph size variants for math fonts.
     pub variant_count: Option<u64>,
     /// Number of `MATH` glyph assemblies for math fonts.
@@ -430,92 +430,14 @@ pub struct FontMetricsEntry {
     pub math_constants: Option<BTreeMap<String, f64>>,
     /// Coverage results for requested symbols, empty for text fonts.
     pub coverage: Vec<CoverageEntry>,
-}
-
-/// Public metrics report for the registered font set.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct FontMetricsReport {
-    /// Schema version.
-    pub schema_version: String,
-    /// Default math font name.
-    pub default_math_font: Option<String>,
-    /// Default text font name.
-    pub default_text_font: Option<String>,
-    /// Registered fonts in registration order.
-    pub fonts: Vec<FontMetricsEntry>,
-}
-
-impl FontMetricsReport {
-    /// Returns the font entry by registered name.
-    pub fn font(&self, name: &str) -> Option<&FontMetricsEntry> {
-        self.fonts.iter().find(|font| font.name == name)
-    }
-
-    /// Validates report schema and finite values.
-    pub fn validate(&self) -> Result<(), IrError> {
-        if self.schema_version != FONT_METRICS_SCHEMA_VERSION {
-            return Err(IrError::new(format!(
-                "unsupported font metrics schema version: {}",
-                self.schema_version
-            )));
-        }
-        for font in &self.fonts {
-            if font.name.is_empty() {
-                return Err(IrError::new("font metrics entry has an empty name"));
-            }
-            if !(font.units_per_em.is_finite() && font.units_per_em > 0.0) {
-                return Err(IrError::new(format!(
-                    "font {} has invalid units per em",
-                    font.name
-                )));
-            }
-            if let Some(constants) = &font.math_constants
-                && constants.values().any(|value| !value.is_finite())
-            {
-                return Err(IrError::new(format!(
-                    "font {} has non-finite math constants",
-                    font.name
-                )));
-            }
-        }
-        Ok(())
-    }
-
-    /// Serializes the report as pretty JSON after validation.
-    pub fn to_json_pretty(&self) -> Result<String, IrError> {
-        self.validate()?;
-        serde_json::to_string_pretty(self)
-            .map_err(|error| IrError::new(format!("json encode: {error}")))
-    }
-}
-
-/// Compact font introspection entry in `fonts/1`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct FontDescription {
-    /// Font identifier in registration order.
-    pub id: u32,
-    /// Registered font name.
-    pub name: String,
-    /// Font role.
-    pub role: FontReportRole,
-    /// Deterministic font fingerprint as lowercase hex.
-    pub fingerprint: String,
-    /// Units per em.
-    pub units_per_em: u64,
-    /// Font glyph count.
-    pub glyph_count: u32,
-    /// Whether the font contains an OpenType `MATH` table.
-    pub has_math_table: bool,
-    /// Number of Unicode code points in the font cmap.
-    pub code_point_count: u64,
     /// Whether this text font participates in the effective text shaping chain.
     pub in_text_fallback_chain: bool,
     /// Zero-based position in the effective text chain when participating.
     pub fallback_position: Option<u32>,
 }
 
-/// Compact font introspection report for the engine font set.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// Font report for the engine font set.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FontsReport {
     /// Schema version.
@@ -536,7 +458,12 @@ impl FontsReport {
         self.fonts.iter().find(|font| font.id == id)
     }
 
-    /// Validates schema version and fallback references.
+    /// Returns one font entry by registered name.
+    pub fn font_by_name(&self, name: &str) -> Option<&FontDescription> {
+        self.fonts.iter().find(|font| font.name == name)
+    }
+
+    /// Validates schema version, finite values and fallback references.
     pub fn validate(&self) -> Result<(), IrError> {
         if self.schema_version != mathwright_contract::FONTS_SCHEMA_VERSION {
             return Err(IrError::new(format!(
@@ -570,6 +497,14 @@ impl FontsReport {
             {
                 return Err(IrError::new(format!(
                     "font {} has an invalid fallback position",
+                    font.name
+                )));
+            }
+            if let Some(constants) = &font.math_constants
+                && constants.values().any(|value| !value.is_finite())
+            {
+                return Err(IrError::new(format!(
+                    "font {} has non-finite math constants",
                     font.name
                 )));
             }

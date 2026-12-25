@@ -86,24 +86,6 @@ public struct Diagnostic: Decodable, Equatable, Sendable {
     public let inputFormat: String?
     /// Optional structured details.
     public let details: JSONValue?
-    /// Unsupported command name when the diagnostic is about a command.
-    public let command: String?
-    /// Resource limit name when the diagnostic describes a limit.
-    public let limitName: String?
-    /// Configured limit when the diagnostic describes a limit.
-    public let limit: UInt64?
-    /// Observed value when the diagnostic describes a limit.
-    public let actual: UInt64?
-    /// Font identifier when the diagnostic describes a missing glyph.
-    public let glyphFont: UInt32?
-    /// Unicode code point when the diagnostic describes a missing glyph.
-    public let glyphCodePoint: UInt32?
-    /// Glyph identifier when the diagnostic describes a missing glyph.
-    public let glyphId: UInt32?
-    /// Named glyph or resource when the diagnostic describes a missing glyph.
-    public let glyphName: String?
-    /// Layout or font context when available.
-    public let context: String?
 
     private enum CodingKeys: String, CodingKey {
         case code
@@ -113,17 +95,8 @@ public struct Diagnostic: Decodable, Equatable, Sendable {
         case span
         case line
         case column
-        case inputFormat = "input_format"
+        case inputFormat = "format"
         case details
-        case command
-        case limitName = "limit_name"
-        case limit
-        case actual
-        case glyphFont = "glyph_font"
-        case glyphCodePoint = "glyph_code_point"
-        case glyphId = "glyph_id"
-        case glyphName = "glyph_name"
-        case context
     }
 }
 
@@ -198,8 +171,8 @@ public struct Inspection: Decodable, Equatable, Sendable {
     public let document: MathIrDocument
     /// Public virtual model.
     public let model: JSONValue
-    /// Font metrics report.
-    public let fontMetrics: JSONValue
+    /// Font inspection report.
+    public let fonts: JSONValue
     /// Diagnostics produced by all stages.
     public let diagnostics: [Diagnostic]
 
@@ -207,7 +180,7 @@ public struct Inspection: Decodable, Equatable, Sendable {
         case schemaVersion = "schema_version"
         case document
         case model
-        case fontMetrics = "font_metrics"
+        case fonts
         case diagnostics
     }
 }
@@ -338,6 +311,18 @@ public enum FontRole: String, Decodable, Equatable, Sendable {
     case text
 }
 
+/// Coverage result for one requested character and variant.
+public struct FontCoverage: Decodable, Equatable, Sendable {
+    /// Requested character.
+    public let ch: String
+    /// Requested alphabet variant.
+    public let variant: String
+    /// Whether the font covers the request.
+    public let covered: Bool
+    /// Resolved glyph id, when covered.
+    public let glyph: UInt32?
+}
+
 /// One compact entry in the `fonts/1` report.
 public struct FontDescription: Decodable, Equatable, Sendable {
     /// Registered font identifier.
@@ -346,16 +331,24 @@ public struct FontDescription: Decodable, Equatable, Sendable {
     public let name: String
     /// Font role.
     public let role: FontRole
+    /// Whether the font contains an OpenType `MATH` table.
+    public let hasMathTable: Bool
     /// Deterministic lowercase hex fingerprint.
     public let fingerprint: String
     /// Units per em.
     public let unitsPerEm: UInt64
     /// Number of glyphs in the font.
     public let glyphCount: UInt32
-    /// Whether the font contains an OpenType `MATH` table.
-    public let hasMathTable: Bool
     /// Number of Unicode code points in the font cmap.
     public let codePointCount: UInt64
+    /// Number of `MATH` glyph size variants for math fonts.
+    public let variantCount: UInt64?
+    /// Number of `MATH` glyph assemblies for math fonts.
+    public let assemblyCount: UInt64?
+    /// Public `MATH` constants for math fonts.
+    public let mathConstants: [String: Double]?
+    /// Coverage results for requested symbols.
+    public let coverage: [FontCoverage]
     /// Whether this text font participates in the effective fallback chain.
     public let inTextFallbackChain: Bool
     /// Zero-based position in the effective text chain when participating.
@@ -365,11 +358,15 @@ public struct FontDescription: Decodable, Equatable, Sendable {
         case id
         case name
         case role
+        case hasMathTable = "has_math_table"
         case fingerprint
         case unitsPerEm = "units_per_em"
         case glyphCount = "glyph_count"
-        case hasMathTable = "has_math_table"
         case codePointCount = "code_point_count"
+        case variantCount = "variant_count"
+        case assemblyCount = "assembly_count"
+        case mathConstants = "math_constants"
+        case coverage
         case inTextFallbackChain = "in_text_fallback_chain"
         case fallbackPosition = "fallback_position"
     }
@@ -576,8 +573,6 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
     public let mathIR: String
     /// Public virtual model schema.
     public let model: String
-    /// Detailed font metrics schema.
-    public let fontMetrics: String
     /// Compact font introspection schema.
     public let fonts: String
     /// TeX frontend identifier.
@@ -610,7 +605,6 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case mathIR = "math_ir"
         case model
-        case fontMetrics = "font_metrics"
         case fonts
         case tex
         case astJSON = "ast_json"
@@ -626,14 +620,6 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
         case inspection
         case validation
     }
-}
-
-/// Internal format versions reported separately from public contracts.
-public struct InternalVersions: Decodable, Equatable, Sendable {
-    /// Internal Scene wire format version.
-    public let scene: UInt32
-    /// Internal layout algorithm version.
-    public let layout: UInt32
 }
 
 /// One named limits profile reported by capabilities.
@@ -672,18 +658,6 @@ public struct InputCapability: Decodable, Equatable, Sendable {
     }
 }
 
-/// Explicit platform deviation from the shared capability contract.
-public struct CapabilityDeviation: Decodable, Equatable, Sendable {
-    /// Platform or host identifier.
-    public let platform: String
-    /// Affected capability.
-    public let capability: String
-    /// Reason for the deviation.
-    public let reason: String
-    /// Observable impact on results or API.
-    public let impact: String
-}
-
 /// Threading model reported by a host.
 public struct ThreadModel: Decodable, Equatable, Sendable {
     /// Whether independent engines may run in parallel.
@@ -710,47 +684,29 @@ public struct Capabilities: Decodable, Equatable, Sendable {
     public let engineVersion: String
     /// Public schema versions.
     public let schemas: SchemaVersions
-    /// Internal format versions kept separate from public contracts.
-    public let internalVersions: InternalVersions
     /// Supported input frontends.
     public let inputs: [InputCapability]
     /// Supported output formats.
     public let outputs: [String]
-    /// Supported operations.
-    public let operations: [String]
-    /// Compiled host features.
-    public let features: [String]
     /// Active resource limits.
     public let limits: Limits
     /// Named limits profiles available to callers.
     public let limitsProfiles: [LimitsProfileInfo]
-    /// Shared error code vocabulary.
-    public let errorCodes: [String]
-    /// Shared warning and diagnostic code vocabulary.
-    public let warningCodes: [String]
     /// Host threading model.
     public let threadModel: ThreadModel
     /// Whether output is deterministic.
     public let deterministic: Bool
-    /// Explicit platform deviations.
-    public let deviations: [CapabilityDeviation]
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"
         case host
         case engineVersion = "engine_version"
         case schemas
-        case internalVersions = "internal"
         case inputs
         case outputs
-        case operations
-        case features
         case limits
         case limitsProfiles = "limits_profiles"
-        case errorCodes = "error_codes"
-        case warningCodes = "warning_codes"
         case threadModel = "thread_model"
         case deterministic
-        case deviations
     }
 }

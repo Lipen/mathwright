@@ -10,8 +10,8 @@ Public virtual model, block geometry and font metrics contract for Mathwright.
 
 `VirtualModel` describes layout blocks, their geometry in `em`, ink bounds and optional `scene_bindings`/`scene_group_bindings` to Scene items and groups without exposing glyph ids, pixels or the internal Scene.
 Blocks do not carry a separate baseline field because `Measurements.baseline` equals `ascent` and scene-space baselines live in `trace/1`.
-`FontMetricsReport` reports detailed public font capabilities and coverage independently of rendering backends, while `FontsReport` provides the compact `fonts/1` roles and text fallback view.
-Both types validate their invariants and support JSON serialization for inspection and tooling.
+`FontsReport` is the single `fonts/1` font report with roles, metrics, requested coverage and text fallback positions.
+Both `VirtualModel` and `FontsReport` validate their invariants and support JSON serialization for inspection and tooling.
 
 ## Usage
 
@@ -27,6 +27,6 @@ model.validate()?;
 let pretty = model.to_json_pretty()?;
 ```
 
-The model schema version is `math-model/1`, the detailed font metrics report is `font-metrics/1` and the compact font report is `fonts/1`.
+The model schema version is `math-model/1` and the font report schema is `fonts/1`.
 
 See [math fonts and layout](https://lipen.github.io/mathwright/docs/explanation/math-fonts-and-layout/) and the [surfaces reference](https://lipen.github.io/mathwright/docs/reference/surfaces/).

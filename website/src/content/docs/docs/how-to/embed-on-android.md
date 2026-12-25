@@ -154,7 +154,7 @@ An instrumented test checks the red and blue channel order with constant-color p
 
 ## Errors, limits, capabilities and threads
 
-Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, `diagnosticCode`, non-null `stage`, local UTF-16 `offset` and `span`, `byteSpan`, optional `format`, `path`, `detailsJson`, line, column, typed limit and glyph fields and native message.
+Native failures become checked `MathwrightException` values with `status`, `code`, `stage`, spans, optional `format`, `path`, a details map, `line`, `column` and native message.
 The numeric codes run from invalid argument 1 through frontend 11 and io 12, with no shared cancelled code.
 JNI passes structured error fields without message parsing.
 JNI entry points catch Rust panics and translate them to `ErrorCode.INTERNAL`, and zero or closed handles are rejected with clear invalid argument messages.
@@ -167,8 +167,8 @@ engine.setLimits(tight);
 engine.clearCache();
 ```
 
-`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` and `limitsForProfile(LimitsProfile)` expose defaults and named profiles. `capabilities()` returns the [`capabilities/1`](../../reference/schemas/) JSON document with host `android-jni`, outputs, operations, active limits, limits profiles, thread model and explicit deviations.
-Every C ABI operation available to the host is exposed on Android, so no extra deviation is declared.
+`engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` and `limitsForProfile(LimitsProfile)` expose defaults and named profiles. `capabilities()` returns the [`capabilities/1`](../../reference/schemas/) JSON document with host `android-jni`, outputs, active limits, limits profiles, thread model and the determinism flag.
+Every shared C ABI call available to the host is exposed on Android.
 The Android host exposes SVG, RGBA, `draw-commands/1`, trace, fonts, Scene and MathML output.
 The wrappers synchronize calls on one engine handle, independent engines can run in parallel, and the native engine is `Send + Sync`.
 The host makes no network requests and the AAR manifest requests no permissions.

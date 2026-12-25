@@ -68,15 +68,6 @@ public:
           std::optional<std::string> details_json = std::nullopt,
           uint32_t line = 0,
           uint32_t column = 0,
-          std::optional<std::string> command = std::nullopt,
-          std::optional<std::string> limit_name = std::nullopt,
-          uint64_t limit = 0,
-          uint64_t actual = 0,
-          uint64_t glyph_font = UINT64_MAX,
-          int64_t glyph_code_point = -1,
-          uint64_t glyph_id = UINT64_MAX,
-          std::optional<std::string> glyph_name = std::nullopt,
-          std::optional<std::string> context = std::nullopt,
           std::optional<size_t> span_end = std::nullopt)
         : std::runtime_error(message),
           status_(status),
@@ -89,16 +80,7 @@ public:
           path_(std::move(path)),
           details_json_(std::move(details_json)),
           line_(line),
-          column_(column),
-          command_(std::move(command)),
-          limit_name_(std::move(limit_name)),
-          limit_(limit),
-          actual_(actual),
-          glyph_font_(glyph_font),
-          glyph_code_point_(glyph_code_point),
-          glyph_id_(glyph_id),
-          glyph_name_(std::move(glyph_name)),
-          context_(std::move(context)) {}
+          column_(column) {}
 
     /// Returns the numeric Mathwright C ABI status code.
     mw_status status() const noexcept { return status_; }
@@ -133,33 +115,6 @@ public:
     /// Returns the one-based source column, or zero when absent.
     uint32_t column() const noexcept { return column_; }
 
-    /// Returns the unsupported command name when supplied.
-    const std::optional<std::string>& command() const noexcept { return command_; }
-
-    /// Returns the resource limit name when supplied.
-    const std::optional<std::string>& limit_name() const noexcept { return limit_name_; }
-
-    /// Returns the configured resource limit, or zero.
-    uint64_t limit() const noexcept { return limit_; }
-
-    /// Returns the observed value for a resource limit, or zero.
-    uint64_t actual() const noexcept { return actual_; }
-
-    /// Returns the missing glyph font id, or UINT64_MAX when absent.
-    uint64_t glyph_font() const noexcept { return glyph_font_; }
-
-    /// Returns the missing glyph Unicode code point, or -1 when not a char.
-    int64_t glyph_code_point() const noexcept { return glyph_code_point_; }
-
-    /// Returns the missing raw glyph id, or UINT64_MAX when absent.
-    uint64_t glyph_id() const noexcept { return glyph_id_; }
-
-    /// Returns the missing glyph name when supplied.
-    const std::optional<std::string>& glyph_name() const noexcept { return glyph_name_; }
-
-    /// Returns the missing glyph context when supplied.
-    const std::optional<std::string>& context() const noexcept { return context_; }
-
 private:
     mw_status status_;
     std::optional<size_t> offset_;
@@ -172,15 +127,6 @@ private:
     std::optional<std::string> details_json_;
     uint32_t line_ = 0;
     uint32_t column_ = 0;
-    std::optional<std::string> command_;
-    std::optional<std::string> limit_name_;
-    uint64_t limit_ = 0;
-    uint64_t actual_ = 0;
-    uint64_t glyph_font_ = UINT64_MAX;
-    int64_t glyph_code_point_ = -1;
-    uint64_t glyph_id_ = UINT64_MAX;
-    std::optional<std::string> glyph_name_;
-    std::optional<std::string> context_;
 };
 
 /// Options for creating an Engine.
@@ -302,8 +248,6 @@ enum class LimitsProfile {
     Default,
     /// Tighter limits for untrusted model and document input.
     Untrusted,
-    /// Trusted editor limits with a larger cache and font budget.
-    Editor,
 };
 
 /// Returns the wire name of a limits profile.
@@ -313,8 +257,6 @@ inline const char* limits_profile_name(LimitsProfile profile) noexcept {
         return "default";
     case LimitsProfile::Untrusted:
         return "untrusted";
-    case LimitsProfile::Editor:
-        return "editor";
     }
     return "default";
 }
@@ -494,9 +436,7 @@ inline void check(mw_status status, std::string_view input = {}) {
     const std::string stage = info->stage != nullptr ? std::string(info->stage) : std::string();
     throw Error(status, message, offset, code, kind, stage, optional_string(info->format),
                 optional_string(info->path), optional_string(info->details_json), info->line,
-                info->column, optional_string(info->command), optional_string(info->limit_name),
-                info->limit, info->actual, info->glyph_font, info->glyph_code_point, info->glyph_id,
-                optional_string(info->glyph_name), optional_string(info->context), span_end);
+                info->column, span_end);
 }
 
 /// Converts a string view to input bytes without copying.

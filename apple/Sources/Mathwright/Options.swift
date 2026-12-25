@@ -135,8 +135,6 @@ public enum LimitsProfile: String, Equatable, Sendable, CaseIterable {
     case `default` = "default"
     /// Tighter limits for untrusted model and document input.
     case untrusted = "untrusted"
-    /// Trusted editor limits with a larger cache and font budget.
-    case editor = "editor"
 }
 
 /// Resolved render color mode.

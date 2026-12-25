@@ -8,7 +8,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from checklib import ROOT, header_abi_version, read_text
+
 AAR_DIR = ROOT / "android/mathwright/build/outputs/aar"
 CARGO_TOML = ROOT / "Cargo.toml"
 HEADER = ROOT / "include/mathwright.h"
@@ -46,18 +47,10 @@ EXPECTED_SYMBOLS = {
 
 
 def workspace_version() -> str:
-    text = CARGO_TOML.read_text(encoding="utf-8")
+    text = read_text(CARGO_TOML)
     match = re.search(r'(?m)^version\s*=\s*"([^"]+)"', text)
     if not match:
         raise SystemExit("Cannot read workspace version from Cargo.toml")
-    return match.group(1)
-
-
-def header_abi_version() -> str:
-    text = HEADER.read_text(encoding="utf-8")
-    match = re.search(r"(?m)^#define\s+MW_ABI_VERSION\s+(\d+)", text)
-    if not match:
-        raise SystemExit("Cannot read MW_ABI_VERSION from include/mathwright.h")
     return match.group(1)
 
 
@@ -94,7 +87,10 @@ def main() -> int:
         print(f"AAR not found: {aar}", file=sys.stderr)
         return 1
     version = workspace_version()
-    abi_version = header_abi_version()
+    abi_version_number = header_abi_version(read_text(HEADER))
+    if abi_version_number is None:
+        raise SystemExit("Cannot read MW_ABI_VERSION from include/mathwright.h")
+    abi_version = str(abi_version_number)
     problems: list[str] = []
 
     with zipfile.ZipFile(aar) as archive:

@@ -23,22 +23,21 @@ pub use canonical::{
     parse_with_display,
 };
 pub use capabilities::{
-    CAPABILITIES_SCHEMA_VERSION, Capabilities, CapabilityDeviation, CapabilityLimits,
-    InputCapability, SchemaVersions, ThreadModel, ValidationReport, parse_input_format,
-    validate_input,
+    CAPABILITIES_SCHEMA_VERSION, Capabilities, CapabilityLimits, InputCapability, SchemaVersions,
+    ThreadModel, ValidationReport, parse_input_format, validate_input,
 };
 pub use engine::{Engine, LayoutOptions};
 pub use inspect::{
     INSPECTION_SECTIONS, Inspection, InspectionFilter, MEASUREMENTS_SCHEMA_VERSION, Measurements,
-    PixelMeasurements, build_font_metrics_report, build_fonts_report, collect_coverage_requests,
-    filter_inspection, scale_measurements,
+    PixelMeasurements, build_fonts_report, collect_coverage_requests, filter_inspection,
+    scale_measurements,
 };
 pub use layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
 pub use limits::{Limits, LimitsProfile};
 pub use mathml::{to_math_ml_document, to_math_ml_document_with_display, try_to_math_ml_document};
 pub use mathwright_font::{
-    Diagnostic, ErrorInfo, ErrorKind, FontRole, GlyphRef, LimitKind, MathStyle, MathwrightError,
-    TextStyle, styled_code_point,
+    Diagnostic, ErrorGlyph, ErrorInfo, ErrorKind, ErrorLimit, FontRole, GlyphRef, LimitKind,
+    MathStyle, MathwrightError, TextStyle, styled_code_point,
 };
 pub use mathwright_input::{
     AST_JSON_SCHEMA_VERSION, AstJsonFrontend, Frontend, FrontendCapabilities, FrontendId,
@@ -56,10 +55,9 @@ pub use mathwright_ir::{
     SourceSpan, StrikeKind,
 };
 pub use mathwright_model::{
-    BindingOrigin, BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION,
-    FONTS_SCHEMA_VERSION, FontDescription, FontMetricsEntry, FontMetricsReport, FontReportRole,
-    FontsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
-    ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
+    BindingOrigin, BlockRole, CoverageEntry, CoverageRequest, FONTS_SCHEMA_VERSION,
+    FontDescription, FontReportRole, FontsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION,
+    ModelBlock, ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
 };
 pub use request::{InspectOptions, RequestOptions};
 pub use trace::{

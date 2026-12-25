@@ -46,11 +46,11 @@ Always check `mw_version_string()` or the `engine_version` and `schemas` fields 
 static void print_error(void) {
     const mw_error_info_t *info = mw_last_error_info();
     if (info != NULL && info->message != NULL) {
-        fprintf(stderr, "%s (code=%s stage=%s limit=%s)\n",
+        fprintf(stderr, "%s (code=%s stage=%s details=%s)\n",
                 info->message,
                 info->code != NULL ? info->code : "",
                 info->stage != NULL ? info->stage : "",
-                info->limit_name != NULL ? info->limit_name : "");
+                info->details_json != NULL ? info->details_json : "");
     }
 }
 
@@ -144,7 +144,7 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 `MW_ENGINE_AUTO_DEFAULT_FONTS` in `mw_engine_options_t.flags` selects the first registered math and text font automatically.
 `mw_engine_add_text_font_fallback`, `mw_engine_set_text_font_fallbacks` and `mw_engine_clear_text_font_fallbacks` manage the ordered text chain, which accepts only text-role fonts.
 When no text font is registered or selected, `\text{}` falls back to the default math font.
-`mw_engine_fonts_json` writes the compact `fonts/1` report with roles, fallback positions, fingerprints and coverage.
+`mw_engine_fonts_json` writes the `fonts/1` report with roles, fingerprints, metrics, coverage and fallback positions.
 
 ## TeX preamble
 
@@ -169,7 +169,7 @@ if (status != MW_OK) {
 `mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` and `mw_engine_render_mathml` take a non-null `mw_request_options_t`.
 Always call `mw_request_options_init` and set an explicit `format` string such as `"tex"` or `"auto"`.
 `MW_REQUEST_DISPLAY` enables display style, and `MW_REQUEST_LIMITS` applies a complete per-call limits override without modifying engine limits.
-`mw_engine_set_limits_profile` and `mw_limits_for_profile` support `default`, `untrusted` and `editor`.
+`mw_engine_set_limits_profile` and `mw_limits_for_profile` support `default` and `untrusted`.
 `mw_inspection_filter_t` plus `mw_engine_inspect_json_filtered` select sections and limit depth, offset and per-list counts.
 Layout warnings belong to the Scene and are read with `mw_scene_warnings_json`, while MathML warnings return through the optional `out_warnings` buffer of `mw_engine_render_mathml`.
 

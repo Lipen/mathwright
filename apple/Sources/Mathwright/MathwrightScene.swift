@@ -56,7 +56,7 @@ public final class MathwrightScene: @unchecked Sendable {
             }
             guard let pointer else {
                 throw MathwrightError(
-                    code: .internalError,
+                    status: .internalError,
                     message: "native scene serialization returned a null buffer"
                 )
             }
@@ -128,7 +128,7 @@ public final class MathwrightScene: @unchecked Sendable {
     public func selectionRects(spanStart: Int, spanEnd: Int) throws -> [SelectionRect] {
         guard spanStart >= 0, spanEnd >= spanStart else {
             throw MathwrightError(
-                code: .invalidArgument,
+                status: .invalidArgument,
                 message: "selection span must be non-negative and ordered"
             )
         }
@@ -181,7 +181,7 @@ public final class MathwrightScene: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard !isClosed, let handle else {
-            throw MathwrightError(code: .invalidArgument, message: "MathwrightScene is closed")
+            throw MathwrightError(status: .invalidArgument, message: "MathwrightScene is closed")
         }
         return try body(handle)
     }

@@ -1,7 +1,7 @@
 //! Canonical structured error contract shared by every Mathwright layer.
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use crate::diagnostic::{Diagnostic, DiagnosticSeverity, DiagnosticStage};
 use crate::node::SourceSpan;
@@ -93,6 +93,32 @@ impl ErrorKind {
     }
 }
 
+/// Resource limit details decoded from an error payload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ErrorLimit<'a> {
+    /// Limit name such as `input_bytes`.
+    pub name: &'a str,
+    /// Configured limit value.
+    pub limit: Option<u64>,
+    /// Observed value that exceeded the limit.
+    pub actual: Option<u64>,
+}
+
+/// Missing glyph details decoded from an error payload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ErrorGlyph<'a> {
+    /// Font identifier.
+    pub font: Option<u32>,
+    /// Unicode code point.
+    pub code_point: Option<u32>,
+    /// Raw glyph identifier.
+    pub glyph_id: Option<u32>,
+    /// Named glyph or font resource.
+    pub name: Option<&'a str>,
+    /// Layout or font context.
+    pub context: Option<&'a str>,
+}
+
 /// Canonical structured error descriptor across core and host surfaces.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ErrorInfo {
@@ -102,7 +128,7 @@ pub struct ErrorInfo {
     pub code: String,
     /// Processing stage that produced the error.
     pub stage: DiagnosticStage,
-    /// Human-readable error message.
+    /// Concise human-readable error message.
     pub message: String,
     /// Source span in bytes when available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -122,33 +148,6 @@ pub struct ErrorInfo {
     /// Kind-specific structured details.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details: Option<Value>,
-    /// Unsupported command name when the error is about a command.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<String>,
-    /// Resource limit name when the error describes a limit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit_name: Option<String>,
-    /// Configured limit value when the error describes a limit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit: Option<u64>,
-    /// Observed value when the error describes a limit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub actual: Option<u64>,
-    /// Font identifier when the error describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_font: Option<u32>,
-    /// Unicode code point when the error describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_code_point: Option<u32>,
-    /// Glyph identifier when the error describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_id: Option<u32>,
-    /// Named glyph or resource when the error describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_name: Option<String>,
-    /// Layout or font context when available.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub context: Option<String>,
 }
 
 impl ErrorInfo {
@@ -165,15 +164,6 @@ impl ErrorInfo {
             format: None,
             path: None,
             details: None,
-            command: None,
-            limit_name: None,
-            limit: None,
-            actual: None,
-            glyph_font: None,
-            glyph_code_point: None,
-            glyph_id: None,
-            glyph_name: None,
-            context: None,
         }
     }
 
@@ -206,9 +196,64 @@ impl ErrorInfo {
             .unwrap_or(-1)
     }
 
+    /// Reads one string field from the details object.
+    pub fn detail_str(&self, key: &str) -> Option<&str> {
+        self.details
+            .as_ref()
+            .and_then(|details| details.get(key))
+            .and_then(Value::as_str)
+    }
+
+    /// Reads one unsigned integer field from the details object.
+    pub fn detail_u64(&self, key: &str) -> Option<u64> {
+        self.details
+            .as_ref()
+            .and_then(|details| details.get(key))
+            .and_then(Value::as_u64)
+    }
+
+    /// Returns the unsupported command name when present in details.
+    pub fn command(&self) -> Option<&str> {
+        self.detail_str("command")
+    }
+
+    /// Returns resource limit details when present.
+    pub fn limit(&self) -> Option<ErrorLimit<'_>> {
+        let name = self.detail_str("limit_name")?;
+        Some(ErrorLimit {
+            name,
+            limit: self.detail_u64("limit"),
+            actual: self.detail_u64("actual"),
+        })
+    }
+
+    /// Returns missing glyph details when present.
+    pub fn glyph(&self) -> Option<ErrorGlyph<'_>> {
+        let details = self.details.as_ref()?.as_object()?;
+        if !details.contains_key("glyph_font")
+            && !details.contains_key("glyph_code_point")
+            && !details.contains_key("glyph_id")
+            && !details.contains_key("glyph_name")
+        {
+            return None;
+        }
+        Some(ErrorGlyph {
+            font: self
+                .detail_u64("glyph_font")
+                .and_then(|value| u32::try_from(value).ok()),
+            code_point: self
+                .detail_u64("glyph_code_point")
+                .and_then(|value| u32::try_from(value).ok()),
+            glyph_id: self
+                .detail_u64("glyph_id")
+                .and_then(|value| u32::try_from(value).ok()),
+            name: self.detail_str("glyph_name"),
+            context: self.detail_str("context"),
+        })
+    }
+
     /// Converts this descriptor into the shared agent diagnostic contract.
     pub fn to_diagnostic(&self) -> Diagnostic {
-        let details = merge_path(self.details.as_ref(), self.path.as_deref());
         Diagnostic {
             code: self.code.clone(),
             stage: self.stage,
@@ -217,34 +262,9 @@ impl ErrorInfo {
             span: self.span,
             line: self.line,
             column: self.column,
-            input_format: self.format.clone(),
-            details,
-            command: self.command.clone(),
-            limit_name: self.limit_name.clone(),
-            limit: self.limit,
-            actual: self.actual,
-            glyph_font: self.glyph_font,
-            glyph_code_point: self.glyph_code_point,
-            glyph_id: self.glyph_id,
-            glyph_name: self.glyph_name.clone(),
-            context: self.context.clone(),
+            format: self.format.clone(),
+            path: self.path.clone(),
+            details: self.details.clone(),
         }
-    }
-}
-
-fn merge_path(details: Option<&Value>, path: Option<&str>) -> Option<Value> {
-    match (details, path) {
-        (Some(Value::Object(map)), Some(path)) => {
-            let mut merged: Map<String, Value> = map.clone();
-            merged.insert("path".to_string(), Value::String(path.to_string()));
-            Some(Value::Object(merged))
-        }
-        (Some(other), Some(path)) => Some(serde_json::json!({
-            "path": path,
-            "value": other.clone(),
-        })),
-        (Some(other), None) => Some(other.clone()),
-        (None, Some(path)) => Some(serde_json::json!({ "path": path })),
-        (None, None) => None,
     }
 }

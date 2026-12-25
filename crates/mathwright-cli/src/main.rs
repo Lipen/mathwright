@@ -31,7 +31,7 @@ const BUNDLED_LM_MATH: &[u8] = include_bytes!("../fonts/latinmodern-math.otf");
     name = "mathwright",
     version,
     about = "Mathwright math rendering CLI",
-    after_help = "Machine-readable JSON mode uses --json with the agent-response/1 envelope.\nExit codes: 0 success, 1 input or operation failure, 2 usage, I/O or environment failure.\nResource limits apply --profile first (default, untrusted or editor), then tighten individual fields; explicit limits cannot exceed the selected profile."
+    after_help = "Machine-readable JSON mode uses --json with the agent-response/1 envelope.\nExit codes: 0 success, 1 input or operation failure, 2 usage, I/O or environment failure.\nResource limits apply --profile first (default or untrusted), then tighten individual fields; explicit limits cannot exceed the selected profile."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -71,7 +71,7 @@ enum Command {
 /// Resource limit profile and overrides that may only tighten the selected profile.
 #[derive(Args, Debug, Clone, Default)]
 struct LimitArgs {
-    /// Limits profile: default, untrusted or editor (applied before individual flags).
+    /// Limits profile: default or untrusted (applied before individual flags).
     #[arg(long, value_name = "PROFILE")]
     profile: Option<String>,
     /// Maximum input bytes.
@@ -331,7 +331,7 @@ struct InspectArgs {
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
-    /// Sections to retain: document, model, font_metrics or diagnostics.
+    /// Sections to retain: document, model, fonts or diagnostics.
     #[arg(long = "section", value_delimiter = ',')]
     sections: Vec<String>,
     /// Maximum virtual-model tree depth.
@@ -650,20 +650,7 @@ fn mark_preamble_path(diagnostics: &mut [Diagnostic], preamble: Option<&LoadedPr
         if !is_preamble {
             continue;
         }
-        let mut details = match diagnostic.details.take() {
-            Some(serde_json::Value::Object(map)) => map,
-            Some(other) => {
-                let mut map = serde_json::Map::new();
-                map.insert("value".to_string(), other);
-                map
-            }
-            None => serde_json::Map::new(),
-        };
-        details.insert(
-            "path".to_string(),
-            serde_json::Value::String(preamble.path.display().to_string()),
-        );
-        diagnostic.details = Some(serde_json::Value::Object(details));
+        diagnostic.path = Some(preamble.path.display().to_string());
     }
 }
 
@@ -718,9 +705,8 @@ fn verify_request(
 }
 
 fn parse_profile_arg(value: &str) -> Result<LimitsProfile, String> {
-    LimitsProfile::parse(value).ok_or_else(|| {
-        format!("unknown limits profile {value:?}, expected default, untrusted or editor")
-    })
+    LimitsProfile::parse(value)
+        .ok_or_else(|| format!("unknown limits profile {value:?}, expected default or untrusted"))
 }
 
 fn load_font(font: &Option<PathBuf>) -> Result<Arc<[u8]>, SetupError> {
@@ -973,7 +959,6 @@ fn run_version(args: VersionArgs) -> ExitCode {
     println!("build_hash: {}", info.build_hash);
     println!("schema.math_ir: {}", info.schemas.math_ir);
     println!("schema.model: {}", info.schemas.model);
-    println!("schema.font_metrics: {}", info.schemas.font_metrics);
     println!("schema.fonts: {}", info.schemas.fonts);
     println!("schema.tex: {}", info.schemas.tex);
     println!("schema.ast_json: {}", info.schemas.ast_json);
@@ -997,7 +982,7 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
         Ok(engine) => engine,
         Err(error) => return setup_failure(error, args.json),
     };
-    let capabilities = capabilities_for_host(&engine, "cli", cfg!(feature = "bundled-lm-math"));
+    let capabilities = capabilities_for_host(&engine, "cli");
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,

@@ -59,19 +59,18 @@ public final class AndroidHostUnitTest {
             assertTrue(json.contains("\"schema_version\":\"capabilities/1\""));
             assertTrue(json.contains("\"host\":\"android-jni\""));
             assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\"]"));
-            assertTrue(json.contains("\"text-fonts\""));
-            assertTrue(json.contains("\"text-font-fallback\""));
-            assertTrue(json.contains("\"scene-serialization\""));
-            assertTrue(json.contains("\"trace\""));
-            assertTrue(json.contains("\"jni\""));
             assertTrue(json.contains("\"serialized_access\":true"));
-            assertTrue(json.contains("\"deviations\":[]"));
+            assertFalse(json.contains("\"features\""));
+            assertFalse(json.contains("\"operations\""));
+            assertFalse(json.contains("\"deviations\""));
+            assertFalse(json.contains("\"internal\""));
+            assertFalse(json.contains("\"error_codes\""));
+            assertFalse(json.contains("\"warning_codes\""));
+            assertFalse(json.contains("\"font_metrics\""));
             assertTrue(json.contains("\"limits\""));
             assertTrue(json.contains("\"limits_profiles\""));
             assertTrue(json.contains("\"name\":\"untrusted\""));
-            assertTrue(json.contains("\"requestPreamble\""));
-            assertTrue(json.contains("\"sceneWarnings\""));
-            assertTrue(json.contains("\"sceneHitTest\""));
+            assertFalse(json.contains("\"name\":\"editor\""));
         }
         try (MathwrightEngine engine = new MathwrightEngine(new EngineOptions(17))) {
             assertEquals(17L, engine.limits().maxCacheEntries());
@@ -127,7 +126,7 @@ public final class AndroidHostUnitTest {
             String typst = engine.parse("(a+b)/c", InputFormat.TYPST_MATH);
             assertTrue(typst.contains("\"format\":\"typst-math\""));
             String inspected = engine.inspect("x^2", InputFormat.TEX, true);
-            assertTrue(inspected.contains("\"font_metrics\""));
+            assertTrue(inspected.contains("\"fonts\""));
             assertTrue(inspected.contains("\"schema_version\":\"inspection/1\""));
             assertTrue(engine.measure("x^2", InputFormat.TEX, true).contains("\"width\""));
             assertTrue(engine.validate("x+1", InputFormat.TEX).contains("\"valid\":true"));
@@ -140,26 +139,26 @@ public final class AndroidHostUnitTest {
             MathwrightException invalidUtf8 = expectError(
                     "invalid UTF-8",
                     () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}));
-            assertFalse(invalidUtf8.code() == ErrorCode.OK);
-            assertTrue(invalidUtf8.status() != 0);
+            assertFalse(invalidUtf8.status() == ErrorCode.OK);
+            assertFalse(invalidUtf8.code().isEmpty());
 
             MathwrightException empty = expectError(
                     "empty input",
                     () -> engine.parse(new byte[0]));
-            assertEquals(ErrorCode.INVALID_ARGUMENT, empty.code());
+            assertEquals(ErrorCode.INVALID_ARGUMENT, empty.status());
 
             MathwrightException unsupported = expectError(
                     "unsupported command",
                     () -> engine.layout("\\unknowncommand{x}", LayoutOptions.DEFAULT));
-            assertEquals(ErrorCode.UNSUPPORTED, unsupported.code());
+            assertEquals(ErrorCode.UNSUPPORTED, unsupported.status());
 
             MathwrightException parseError = expectError(
                     "parse error",
                     () -> engine.layout("\\frac{a", LayoutOptions.DEFAULT));
-            assertEquals(ErrorCode.PARSE, parseError.code());
+            assertEquals(ErrorCode.PARSE, parseError.status());
+            assertEquals("parse", parseError.code());
             assertEquals("input", parseError.stage());
             assertEquals("tex", parseError.format());
-            assertEquals("parse", parseError.diagnosticCode());
             assertNotNull(parseError.offset());
             assertNotNull(parseError.span());
             assertNotNull(parseError.byteSpan());
@@ -170,14 +169,14 @@ public final class AndroidHostUnitTest {
             MathwrightException missingGlyph = expectError(
                     "missing glyph",
                     () -> engine.measure(astCjk, InputFormat.AST_JSON, false));
-            assertEquals(ErrorCode.MISSING_GLYPH, missingGlyph.code());
-            assertEquals(0x4E2DL, missingGlyph.glyphCodePoint());
-            assertNotNull(missingGlyph.context());
+            assertEquals(ErrorCode.MISSING_GLYPH, missingGlyph.status());
+            assertEquals(0x4E2DL, missingGlyph.details().get("glyph_code_point"));
+            assertNotNull(missingGlyph.details().get("context"));
 
             MathwrightException badFont = expectError(
                     "malformed font",
                     () -> engine.registerFont("broken", new byte[] {0, 1, 2, 3}));
-            assertEquals(ErrorCode.FONT, badFont.code());
+            assertEquals(ErrorCode.FONT, badFont.status());
 
             assertThrows(NullPointerException.class, () -> engine.parse((String) null, InputFormat.TEX));
             assertThrows(NullPointerException.class, () -> engine.registerFont("lm", (byte[]) null));
@@ -277,10 +276,10 @@ public final class AndroidHostUnitTest {
                 MathwrightException limit = expectError(
                         "input limit",
                         () -> engine.parse("x+y+z", InputFormat.TEX));
-                assertEquals(ErrorCode.RESOURCE_LIMIT, limit.code());
-                assertEquals("input_bytes", limit.limitName());
-                assertEquals(4L, limit.limit());
-                assertTrue(limit.actual() > 4);
+                assertEquals(ErrorCode.RESOURCE_LIMIT, limit.status());
+                assertEquals("input_bytes", limit.details().get("limit_name"));
+                assertEquals(4L, limit.details().get("limit"));
+                assertTrue((Long) limit.details().get("actual") > 4);
             } finally {
                 engine.setLimits(original);
             }
@@ -290,8 +289,8 @@ public final class AndroidHostUnitTest {
                 MathwrightException outputLimit = expectError(
                         "output limit",
                         () -> engine.parse("x", InputFormat.TEX));
-                assertEquals(ErrorCode.RESOURCE_LIMIT, outputLimit.code());
-                assertEquals("output_bytes", outputLimit.limitName());
+                assertEquals(ErrorCode.RESOURCE_LIMIT, outputLimit.status());
+                assertEquals("output_bytes", outputLimit.details().get("limit_name"));
             } finally {
                 engine.setLimits(original);
             }
@@ -301,7 +300,7 @@ public final class AndroidHostUnitTest {
                 MathwrightException rasterLimit = expectError(
                         "raster limit",
                         () -> limited.renderRgba(new RgbaOptions(24.0, 0x000000FF)));
-                assertEquals(ErrorCode.RESOURCE_LIMIT, rasterLimit.code());
+                assertEquals(ErrorCode.RESOURCE_LIMIT, rasterLimit.status());
             } finally {
                 engine.setLimits(original);
             }
@@ -309,7 +308,7 @@ public final class AndroidHostUnitTest {
             MathwrightException nulError = expectError(
                     "NUL string",
                     () -> engine.layout("x\0y", LayoutOptions.DEFAULT));
-            assertEquals(ErrorCode.INVALID_ARGUMENT, nulError.code());
+            assertEquals(ErrorCode.INVALID_ARGUMENT, nulError.status());
 
             Limits smallFont = original.withMaxFontBytes(16);
             engine.setLimits(smallFont);
@@ -317,7 +316,7 @@ public final class AndroidHostUnitTest {
                 MathwrightException limit = expectError(
                         "font byte limit",
                         () -> engine.registerFont("too-large", font()));
-                assertEquals(ErrorCode.RESOURCE_LIMIT, limit.code());
+                assertEquals(ErrorCode.RESOURCE_LIMIT, limit.status());
             } finally {
                 engine.setLimits(original);
             }
@@ -349,7 +348,6 @@ public final class AndroidHostUnitTest {
         NativeFailure parsedFailure = new NativeFailure(
                 4,
                 "missing_glyph",
-                "missing_glyph",
                 "font",
                 "missing glyph: U+4E2D",
                 3,
@@ -358,39 +356,25 @@ public final class AndroidHostUnitTest {
                 1,
                 "tex",
                 null,
-                "{\"context\":\"script\"}",
-                null,
-                null,
-                0,
-                0,
-                -1,
-                0x4E2D,
-                -1,
-                "uni4E2D",
-                "math symbol");
+                "{\"context\":\"script\"}");
         MathwrightException parsed = parsedFailure.toException("中x".getBytes(StandardCharsets.UTF_8));
-        assertEquals(ErrorCode.MISSING_GLYPH, parsed.code());
-        assertEquals(4, parsed.status());
+        assertEquals(ErrorCode.MISSING_GLYPH, parsed.status());
+        assertEquals("missing_glyph", parsed.code());
         assertEquals("missing_glyph", parsed.kind());
-        assertEquals("missing_glyph", parsed.diagnosticCode());
         assertEquals("font", parsed.stage());
         assertEquals("tex", parsed.format());
         assertEquals("{\"context\":\"script\"}", parsed.detailsJson());
+        assertEquals("script", parsed.details().get("context"));
         assertEquals(Long.valueOf(1L), parsed.offset());
         assertEquals(Long.valueOf(1L), parsed.span());
         assertEquals(new ByteSpan(3, 4), parsed.byteSpan());
-        assertEquals(0x4E2DL, parsed.glyphCodePoint());
-        assertEquals("uni4E2D", parsed.glyphName());
-        assertEquals("math symbol", parsed.context());
-        assertEquals(Long.MAX_VALUE, parsed.glyphFont());
-        assertEquals(Long.MAX_VALUE, parsed.glyphId());
 
         NativeFailure offsetFailure = new NativeFailure(
-                2, "parse", "parse", "input", "parse error",
-                0, 3, 1, 1, "tex", null, null, null, null,
-                0, 0, -1, -1, -1, null, null);
+                2, "parse", "input", "parse error",
+                0, 3, 1, 1, "tex", null, null);
         MathwrightException offset = offsetFailure.toException("中".getBytes(StandardCharsets.UTF_8));
-        assertEquals(ErrorCode.PARSE, offset.code());
+        assertEquals(ErrorCode.PARSE, offset.status());
+        assertEquals("parse", offset.code());
         assertEquals(Long.valueOf(0L), offset.offset());
         assertEquals(Long.valueOf(1L), offset.span());
         assertEquals(new ByteSpan(0, 3), offset.byteSpan());
@@ -405,8 +389,7 @@ public final class AndroidHostUnitTest {
             Limits untrusted = MathwrightEngine.limitsForProfile(LimitsProfile.UNTRUSTED);
             assertEquals(16L * 1024L, untrusted.maxInputBytes());
             assertEquals(4096L, untrusted.maxNodes());
-            Limits editor = MathwrightEngine.limitsForProfile(LimitsProfile.EDITOR);
-            assertEquals(1024L, editor.maxCacheEntries());
+            assertEquals(2, LimitsProfile.values().length);
             engine.setLimitsProfile(LimitsProfile.UNTRUSTED);
             assertEquals(untrusted.maxInputBytes(), engine.limits().maxInputBytes());
             engine.setLimitsProfile(LimitsProfile.DEFAULT);
@@ -435,8 +418,8 @@ public final class AndroidHostUnitTest {
             MathwrightException limitError = expectError(
                     "request limit override",
                     () -> engine.parse("x+y+z", limited));
-            assertEquals(ErrorCode.RESOURCE_LIMIT, limitError.code());
-            assertEquals(4L, limitError.limit());
+            assertEquals(ErrorCode.RESOURCE_LIMIT, limitError.status());
+            assertEquals(4L, limitError.details().get("limit"));
             assertEquals(4096L, engine.limits().maxInputBytes());
 
             String filtered = engine.inspect(
@@ -444,9 +427,9 @@ public final class AndroidHostUnitTest {
                     RequestOptions.DEFAULT,
                     InspectOptions.DEFAULT.withSections("document").withLimit(1).withOffset(0));
             assertTrue(filtered.contains("\"document\""));
-            assertFalse(filtered.contains("\"font_metrics\""));
+            assertFalse(filtered.contains("\"fonts\""));
             assertTrue(filtered.contains("\"pagination\""));
-            assertTrue(engine.inspect("\\frac{a+b}{c}").contains("\"font_metrics\""));
+            assertTrue(engine.inspect("\\frac{a+b}{c}").contains("\"fonts\""));
         }
     }
 
@@ -468,10 +451,10 @@ public final class AndroidHostUnitTest {
             assertTrue(engine.fonts().contains("\"text_font_fallbacks\":[" + altId + "]"));
             assertEquals(ErrorCode.INVALID_ARGUMENT, expectError(
                     "math font fallback rejected",
-                    () -> engine.setTextFontFallbacks(mathId)).code());
+                    () -> engine.setTextFontFallbacks(mathId)).status());
             assertEquals(ErrorCode.INVALID_ARGUMENT, expectError(
                     "duplicate fallback rejected",
-                    () -> engine.setTextFontFallbacks(altId, altId)).code());
+                    () -> engine.setTextFontFallbacks(altId, altId)).status());
             engine.clearTextFontFallbacks();
             assertTrue(engine.fonts().contains("\"text_font_fallbacks\":[]"));
             try (MathwrightScene scene = engine.layout("\\text{ab}")) {
@@ -523,7 +506,7 @@ public final class AndroidHostUnitTest {
             MathwrightException error = expectError(
                     "utf16 span",
                     () -> engine.layout(source, LayoutOptions.DEFAULT));
-            assertEquals(ErrorCode.PARSE, error.code());
+            assertEquals(ErrorCode.PARSE, error.status());
             assertNotNull(error.byteSpan());
             assertNotNull(error.offset());
             assertNotNull(error.span());
@@ -579,12 +562,12 @@ public final class AndroidHostUnitTest {
             MathwrightException invalid = expectError(
                     "invalid preamble",
                     () -> engine.setPreamble("\\newcommand{\\a}{x}\\newcommand{\\a}{y}"));
-            assertEquals(ErrorCode.FRONTEND, invalid.code());
+            assertEquals(ErrorCode.FRONTEND, invalid.status());
             assertTrue(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":true"));
             MathwrightException nul = expectError(
                     "NUL preamble",
                     () -> engine.setPreamble("x\0y"));
-            assertEquals(ErrorCode.INVALID_ARGUMENT, nul.code());
+            assertEquals(ErrorCode.INVALID_ARGUMENT, nul.status());
             String mathmlBefore;
             try (MathwrightScene scene = engine.layoutInput(
                     InputFormat.MATHML,

@@ -6,9 +6,8 @@ use mathwright_font::{FontRole, FontSet, MathStyle, MathwrightError};
 use mathwright_input::Loss;
 use mathwright_ir::{Diagnostic, IrNode, MathIrDocument, MathVariant, NodeKind};
 use mathwright_model::{
-    CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FONTS_SCHEMA_VERSION,
-    FontDescription, FontMetricsEntry, FontMetricsReport, FontReportRole, FontsReport, InkBounds,
-    VirtualModel,
+    CoverageEntry, CoverageRequest, FONTS_SCHEMA_VERSION, FontDescription, FontReportRole,
+    FontsReport, InkBounds, VirtualModel,
 };
 use serde::{Deserialize, Serialize};
 
@@ -27,8 +26,8 @@ pub struct Inspection {
     pub document: MathIrDocument,
     /// Public virtual model with block geometry.
     pub model: VirtualModel,
-    /// Font metrics and requested coverage.
-    pub font_metrics: FontMetricsReport,
+    /// Font report with roles, metrics and requested coverage.
+    pub fonts: FontsReport,
     /// Diagnostics produced by parsing, IR, font and layout stages.
     pub diagnostics: Vec<Diagnostic>,
     /// Explicit frontend loss report.
@@ -144,7 +143,7 @@ pub struct InspectionFilter {
 }
 
 /// Valid inspection section names in stable output order.
-pub const INSPECTION_SECTIONS: [&str; 4] = ["document", "model", "font_metrics", "diagnostics"];
+pub const INSPECTION_SECTIONS: [&str; 4] = ["document", "model", "fonts", "diagnostics"];
 
 /// Applies section, depth and list pagination filters to one inspection result.
 pub fn filter_inspection(
@@ -343,7 +342,7 @@ fn paginate_lists(value: &mut serde_json::Value, offset: usize, limit: Option<us
         }
     }
     if let Some(fonts) = object
-        .get_mut("font_metrics")
+        .get_mut("fonts")
         .and_then(|report| report.get_mut("fonts"))
         .and_then(serde_json::Value::as_array_mut)
     {
@@ -374,28 +373,27 @@ fn slice_array(array: &mut Vec<serde_json::Value>, offset: usize, limit: Option<
     }
 }
 
-/// Builds a public font metrics report from font-layer primitives.
-pub fn build_font_metrics_report(
-    fonts: &FontSet,
-    requests: &[CoverageRequest],
-) -> FontMetricsReport {
+/// Builds the `fonts/1` report for a font set with optional coverage requests.
+pub fn build_fonts_report(fonts: &FontSet, requests: &[CoverageRequest]) -> FontsReport {
+    let chain = fonts.text_font_chain();
+    let fallbacks = fonts.text_font_fallbacks().to_vec();
     let mut entries = Vec::with_capacity(fonts.len());
     for id in 0..fonts.len() as u32 {
         let Some(name) = fonts.name(id) else {
             continue;
         };
-        let Some(units_per_em) = fonts.units_per_em(id) else {
+        let Some(role) = fonts.font_role(id).map(|role| match role {
+            FontRole::Math => FontReportRole::Math,
+            FontRole::Text => FontReportRole::Text,
+        }) else {
             continue;
-        };
-        let Some(glyph_count) = fonts.glyph_count(id) else {
-            continue;
-        };
-        let role = match fonts.font_role(id) {
-            Some(FontRole::Math) => FontReportRole::Math,
-            Some(FontRole::Text) => FontReportRole::Text,
-            None => continue,
         };
         let is_math = role == FontReportRole::Math;
+        let position = if role == FontReportRole::Text {
+            chain.iter().position(|candidate| *candidate == id)
+        } else {
+            None
+        };
         let math_constants = if is_math {
             let mut constants = BTreeMap::new();
             if let Some(values) = fonts.math_constants(id) {
@@ -431,63 +429,19 @@ pub fn build_font_metrics_report(
         } else {
             Vec::new()
         };
-        entries.push(FontMetricsEntry {
-            name: name.to_string(),
-            role,
-            has_math_table: fonts.has_math_table(id).unwrap_or(false),
-            fingerprint: format!("{:016x}", fonts.font_fingerprint(id).unwrap_or(0)),
-            units_per_em,
-            glyph_count,
-            code_point_count: fonts.code_point_count(id),
-            variant_count,
-            assembly_count,
-            math_constants,
-            coverage,
-        });
-    }
-    FontMetricsReport {
-        schema_version: FONT_METRICS_SCHEMA_VERSION.to_string(),
-        default_math_font: fonts
-            .default_math_id()
-            .and_then(|id| fonts.name(id))
-            .map(str::to_string),
-        default_text_font: fonts
-            .default_text_font_id()
-            .and_then(|id| fonts.name(id))
-            .map(str::to_string),
-        fonts: entries,
-    }
-}
-
-/// Builds the compact `fonts/1` introspection report for a font set.
-pub fn build_fonts_report(fonts: &FontSet) -> FontsReport {
-    let chain = fonts.text_font_chain();
-    let fallbacks = fonts.text_font_fallbacks().to_vec();
-    let mut entries = Vec::with_capacity(fonts.len());
-    for id in 0..fonts.len() as u32 {
-        let Some(name) = fonts.name(id) else {
-            continue;
-        };
-        let Some(role) = fonts.font_role(id).map(|role| match role {
-            FontRole::Math => FontReportRole::Math,
-            FontRole::Text => FontReportRole::Text,
-        }) else {
-            continue;
-        };
-        let position = if role == FontReportRole::Text {
-            chain.iter().position(|candidate| *candidate == id)
-        } else {
-            None
-        };
         entries.push(FontDescription {
             id,
             name: name.to_string(),
             role,
+            has_math_table: fonts.has_math_table(id).unwrap_or(false),
             fingerprint: format!("{:016x}", fonts.font_fingerprint(id).unwrap_or(0)),
             units_per_em: fonts.units_per_em(id).unwrap_or(0.0).round() as u64,
             glyph_count: fonts.glyph_count(id).unwrap_or(0),
-            has_math_table: fonts.has_math_table(id).unwrap_or(false),
             code_point_count: fonts.code_point_count(id) as u64,
+            variant_count,
+            assembly_count,
+            math_constants,
+            coverage,
             in_text_fallback_chain: position.is_some(),
             fallback_position: position.and_then(|position| u32::try_from(position).ok()),
         });

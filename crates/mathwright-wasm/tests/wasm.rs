@@ -120,13 +120,21 @@ fn errors_throw_mathwright_error_properties() {
     assert_eq!(property(&error, "code").as_string().unwrap(), "unsupported");
     assert_eq!(property(&error, "kind").as_string().unwrap(), "unsupported");
     assert_eq!(property(&error, "stage").as_string().unwrap(), "input");
-    assert_eq!(property(&error, "offset").as_f64().unwrap(), 0.0);
-    assert_eq!(property(&error, "line").as_f64().unwrap(), 1.0);
-    assert_eq!(property(&error, "column").as_f64().unwrap(), 1.0);
+    assert!(property(&error, "offset").is_undefined());
+    let span = property(&error, "span");
+    assert_eq!(property(&span, "start").as_f64().unwrap(), 0.0);
     let byte_span = property(&error, "byte_span");
     assert_eq!(property(&byte_span, "start").as_f64().unwrap(), 0.0);
+    assert_eq!(property(&error, "line").as_f64().unwrap(), 1.0);
+    assert_eq!(property(&error, "column").as_f64().unwrap(), 1.0);
+    let format = property(&error, "format");
+    assert!(format.is_null() || format.is_undefined());
+    assert!(property(&error, "path").is_null());
+    assert!(property(&error, "command").is_undefined());
+    assert!(property(&error, "limitName").is_undefined());
+    let details = property(&error, "details");
     assert_eq!(
-        property(&error, "command").as_string().unwrap(),
+        property(&details, "command").as_string().unwrap(),
         "unknowncommand"
     );
 }
@@ -140,15 +148,16 @@ fn utf16_error_offsets_keep_byte_span() {
         .layout(r"\text{é}\unknowncommand{x}", None)
         .unwrap_err();
     // "é" is two UTF-8 bytes but one UTF-16 code unit.
-    assert_eq!(property(&error, "offset").as_f64().unwrap(), 8.0);
+    assert!(property(&error, "offset").is_undefined());
     let span = property(&error, "span");
     assert_eq!(property(&span, "start").as_f64().unwrap(), 8.0);
     let byte_span = property(&error, "byte_span");
     assert_eq!(property(&byte_span, "start").as_f64().unwrap(), 9.0);
     assert_eq!(property(&error, "line").as_f64().unwrap(), 1.0);
     assert_eq!(property(&error, "column").as_f64().unwrap(), 9.0);
+    let details = property(&error, "details");
     assert_eq!(
-        property(&error, "command").as_string().unwrap(),
+        property(&details, "command").as_string().unwrap(),
         "unknowncommand"
     );
 }
@@ -174,14 +183,25 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     assert_eq!(js_sys::Array::from(&inputs).length(), 6);
     let outputs = property(&capabilities, "outputs");
     assert!(js_sys::Array::from(&outputs).length() >= 4);
-    let operations = property(&capabilities, "operations");
-    let operations_text: Vec<String> = js_sys::Array::from(&operations)
-        .iter()
-        .filter_map(|value| value.as_string())
-        .collect();
-    for operation in ["trace", "fonts", "textFontFallbacks", "sceneToCommands"] {
-        assert!(operations_text.iter().any(|item| item == operation));
+    for removed in ["operations", "features", "deviations", "internal"] {
+        assert!(
+            property(&capabilities, removed).is_undefined(),
+            "{removed} must not be serialized"
+        );
     }
+    let schemas = property(&capabilities, "schemas");
+    assert_eq!(property(&schemas, "fonts").as_string().unwrap(), "fonts/1");
+    assert!(property(&schemas, "font_metrics").is_undefined());
+    let profiles = js_sys::Array::from(&property(&capabilities, "limits_profiles"));
+    assert_eq!(profiles.length(), 2);
+    assert_eq!(
+        property(&profiles.get(0), "name").as_string().unwrap(),
+        "default"
+    );
+    assert_eq!(
+        property(&profiles.get(1), "name").as_string().unwrap(),
+        "untrusted"
+    );
 
     let parsed = engine.parse("x^2", Some("tex".to_string()), None).unwrap();
     assert_eq!(property(&parsed, "format").as_string().unwrap(), "tex");
@@ -196,6 +216,23 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     let model = property(&inspected, "model");
     let blocks = property(&model, "blocks");
     assert!(js_sys::Array::from(&blocks).length() > 0);
+    let fonts = property(&inspected, "fonts");
+    assert_eq!(
+        property(&fonts, "schema_version").as_string().unwrap(),
+        "fonts/1"
+    );
+    assert!(js_sys::Array::from(&property(&fonts, "fonts")).length() > 0);
+    assert!(property(&inspected, "font_metrics").is_undefined());
+
+    let fonts_only = engine
+        .inspect(
+            r"\frac{a+b}{c}",
+            None,
+            Some(opts(r#"{"inspect":{"sections":["fonts"]}}"#)),
+        )
+        .unwrap();
+    assert!(property(&fonts_only, "fonts").is_object());
+    assert!(property(&fonts_only, "model").is_undefined());
 
     let filtered = engine
         .inspect(
@@ -278,7 +315,11 @@ fn limits_profiles_request_override_and_reset() {
     );
     let profiles = engine.limits_profiles().unwrap();
     let profiles = js_sys::Array::from(&profiles);
-    assert_eq!(profiles.length(), 3);
+    assert_eq!(profiles.length(), 2);
+    assert_eq!(
+        property(&profiles.get(0), "name").as_string().unwrap(),
+        "default"
+    );
     assert_eq!(
         property(&profiles.get(1), "name").as_string().unwrap(),
         "untrusted"
@@ -293,11 +334,17 @@ fn limits_profiles_request_override_and_reset() {
         .layout("x+1", Some(opts(r#"{"limits":{"maxInputBytes":1}}"#)))
         .unwrap_err();
     assert_eq!(property(&request_error, "status").as_f64().unwrap(), 6.0);
+    assert!(property(&request_error, "limitName").is_undefined());
+    assert!(property(&request_error, "limit").is_undefined());
+    let request_details = property(&request_error, "details");
     assert_eq!(
-        property(&request_error, "limitName").as_string().unwrap(),
+        property(&request_details, "limit_name")
+            .as_string()
+            .unwrap(),
         "input_bytes"
     );
-    assert_eq!(property(&request_error, "limit").as_f64().unwrap(), 1.0);
+    assert_eq!(property(&request_details, "limit").as_f64().unwrap(), 1.0);
+    assert_eq!(property(&request_details, "actual").as_f64().unwrap(), 3.0);
     assert_eq!(
         property(&engine.limits().unwrap(), "maxInputBytes")
             .as_f64()
@@ -316,10 +363,12 @@ fn limits_profiles_request_override_and_reset() {
     let zero_error = engine
         .layout("x", Some(opts(r#"{"limits":{"maxOutputBytes":0}}"#)))
         .unwrap_err();
+    let zero_details = property(&zero_error, "details");
     assert_eq!(
-        property(&zero_error, "limitName").as_string().unwrap(),
+        property(&zero_details, "limit_name").as_string().unwrap(),
         "output_bytes"
     );
+    assert_eq!(property(&zero_details, "limit").as_f64().unwrap(), 0.0);
 }
 
 #[wasm_bindgen_test]
@@ -362,6 +411,33 @@ fn font_fallback_and_fonts_report() {
     assert_eq!(
         property(&report, "default_text_font_id").as_f64().unwrap(),
         f64::from(text_id)
+    );
+    assert!(property(&report, "font_metrics").is_undefined());
+    let entries = js_sys::Array::from(&property(&report, "fonts"));
+    assert_eq!(entries.length(), 3);
+    let math_font = entries.get(0);
+    assert_eq!(property(&math_font, "name").as_string().unwrap(), "lm-math");
+    assert_eq!(property(&math_font, "role").as_string().unwrap(), "math");
+    assert_eq!(property(&math_font, "has_math_table").as_bool(), Some(true));
+    assert!(property(&math_font, "units_per_em").as_f64().unwrap() > 0.0);
+    assert!(property(&math_font, "variant_count").as_f64().is_some());
+    assert!(property(&math_font, "assembly_count").as_f64().is_some());
+    assert!(property(&math_font, "math_constants").is_object());
+    assert!(js_sys::Array::is_array(&property(&math_font, "coverage")));
+    let text_font = entries.get(1);
+    assert_eq!(property(&text_font, "role").as_string().unwrap(), "text");
+    assert_eq!(
+        property(&text_font, "in_text_fallback_chain").as_bool(),
+        Some(true)
+    );
+    assert_eq!(
+        property(&text_font, "fallback_position").as_f64().unwrap(),
+        0.0
+    );
+    let alt_font = entries.get(2);
+    assert_eq!(
+        property(&alt_font, "fallback_position").as_f64().unwrap(),
+        1.0
     );
 
     engine

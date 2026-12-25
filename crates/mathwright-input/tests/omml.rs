@@ -603,14 +603,14 @@ fn omml_reports_loss_codes_paths_and_spans() {
         assert!(loss.path.is_some());
         let diagnostic = loss.to_diagnostic(InputFormat::Omml);
         assert_eq!(diagnostic.stage.as_str(), "input");
-        assert_eq!(diagnostic.input_format.as_deref(), Some("omml"));
+        assert_eq!(diagnostic.format.as_deref(), Some("omml"));
         assert_eq!(diagnostic.code, loss.code);
         assert_eq!(diagnostic.span, loss.span);
     }
     assert!(!parsed.diagnostics.is_empty());
     assert!(parsed.diagnostics.iter().all(|diagnostic| {
         diagnostic.stage.as_str() == "input"
-            && diagnostic.input_format.as_deref() == Some("omml")
+            && diagnostic.format.as_deref() == Some("omml")
             && diagnostic.span.is_some()
     }));
 

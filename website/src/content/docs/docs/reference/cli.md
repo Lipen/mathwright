@@ -24,7 +24,7 @@ See the [agent surface reference](../agent-surface/) for envelope fields, artifa
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--profile <PROFILE>` | `default` | Limits profile: `default`, `untrusted` or `editor`, applied before individual limit flags |
+| `--profile <PROFILE>` | `default` | Limits profile: `default` or `untrusted`, applied before individual limit flags |
 | `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto` |
 | `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
 | `--display` | off | Use display style at the root |
@@ -82,7 +82,7 @@ mathwright capabilities [--json]
 
 Without `--json` the command prints the raw `capabilities/1` host document as pretty JSON.
 With `--json` the document is wrapped in the common envelope.
-It lists schema versions, the internal Scene and layout versions, supported input formats, outputs, operations, features, active limits, limits profiles, thread model and deviations.
+It lists schema versions, supported input formats, outputs, active limits, limits profiles, thread model and the determinism flag.
 
 ## `parse`
 
@@ -93,7 +93,7 @@ mathwright parse [OPTIONS] [INPUT]
 Parses input into canonical Math IR with source map and diagnostics.
 The result is `ParsedInput` with `schema_version`, the `MathIrDocument`, selected format, source map and diagnostics, where losses appear as warning diagnostics with `details.loss`.
 The `--format auto` option uses deterministic detection and fails with `auto_format_ambiguous` when detection is ambiguous.
-Parse failures return `ok: false` and diagnostics with `code`, `stage`, `span`, `message` and typed fields such as `line`, `column`, `limit_name`, `limit` and `actual`.
+Parse failures return `ok: false` and diagnostics with `code`, `stage`, `severity`, `message`, `span`, optional `line`, `column`, `format` and `path`, and `details` holding command or limit data.
 
 ## `validate`
 
@@ -111,11 +111,11 @@ An invalid input returns `ok: false`, keeps the report in `result` and exits wit
 mathwright inspect [OPTIONS] [INPUT]
 ```
 
-Inspects canonical IR, virtual model, font metrics and diagnostics without a render backend.
+Inspects canonical IR, virtual model, the font report and diagnostics without a render backend.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--section <SECTION>` | all | Restrict output to one or more of `document`, `model`, `font_metrics`, `diagnostics` |
+| `--section <SECTION>` | all | Restrict output to one or more of `document`, `model`, `fonts`, `diagnostics` |
 | `--depth <DEPTH>` | unlimited | Limit the virtual-model block tree depth |
 | `--limit <LIMIT>` | unlimited | Slice known lists and add pagination metadata |
 | `--offset <OFFSET>` | `0` | Start offset for list pagination |
@@ -283,13 +283,13 @@ Error cases live in `<dir>/errors` and are expected to fail layout.
 ## Error output
 
 With `--json`, every failure including argument parsing, usage, file I/O, parse, layout, rendering, limit and serialization errors keeps stdout as one `agent-response/1` envelope with `ok: false` and structured diagnostics, while stderr stays free of JSON error payloads.
-Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
+Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, optional `line`, `column`, `format` and `path`, and `details`.
 Host usage errors use `invalid_argument` with stage `host`, and file I/O errors use `io` with stage `host`.
-Preamble diagnostics set `details.source = "preamble"` and include `details.path` for file preambles.
+Preamble diagnostics set `details.source = "preamble"` and include a top-level `path` for file preambles.
 Without `--json`, all commands print structured diagnostic JSON to stderr.
 
-Resource-limit diagnostics include typed `limit_name`, `limit` and `actual` fields.
-Missing-glyph diagnostics include typed `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context` fields.
+Resource-limit diagnostics carry `details.limit_name`, `details.limit` and `details.actual`.
+Missing-glyph diagnostics carry `details.glyph_font`, `details.glyph_code_point` or `details.glyph_id` or `details.glyph_name`, and `details.context`.
 
 ## Exit codes
 

@@ -71,7 +71,7 @@ fn every_explicit_format_supports_parse_inspect_measure_validate_and_layout() {
             .inspect_input(input.as_bytes(), *format, LayoutOptions { display: true })
             .unwrap_or_else(|error| panic!("{format} inspect failed: {error}"));
         inspection.model.validate().unwrap();
-        inspection.font_metrics.validate().unwrap();
+        inspection.fonts.validate().unwrap();
 
         let measurements = engine
             .measure_input(input.as_bytes(), *format, LayoutOptions { display: true })

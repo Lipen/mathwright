@@ -1959,7 +1959,6 @@ dependencies = [
 name = "mathwright-node"
 version = "0.6.0"
 dependencies = [
- "mathwright-contract",
  "mathwright-core",
  "mathwright-ir",
  "mathwright-model",
@@ -1979,7 +1978,6 @@ dependencies = [
 name = "mathwright-ohos"
 version = "0.6.0"
 dependencies = [
- "mathwright-contract",
  "mathwright-core",
  "mathwright-raster",
  "mathwright-render",
@@ -2063,7 +2061,6 @@ name = "mathwright-wasm"
 version = "0.6.0"
 dependencies = [
  "js-sys",
- "mathwright-contract",
  "mathwright-core",
  "mathwright-pdf",
  "mathwright-raster",
@@ -2072,6 +2069,7 @@ dependencies = [
  "mathwright-svg",
  "serde",
  "serde-wasm-bindgen",
+ "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-test",
 ]

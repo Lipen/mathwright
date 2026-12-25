@@ -33,7 +33,7 @@ engine.set_default_math_font(font)?;
 `Engine::layout` returns `LayoutOutput { scene, model, diagnostics, ... }` with warnings on the result.
 Registering a font updates the cache fingerprint and clears stale cache entries.
 A broken file returns `MathwrightError::Font` and leaves the engine unchanged.
-`Engine::fonts_report()` returns the compact `fonts/1` report with roles, fingerprints, coverage and fallback positions.
+`Engine::fonts_report()` returns the `fonts/1` report with roles, fingerprints, metrics, coverage and fallback positions.
 
 ## Add text fonts for `\text{}`
 
@@ -156,7 +156,7 @@ for binding in &output.model.scene_bindings {
 ```
 
 `SourceIndex` counts 1-based lines and Unicode scalar-value columns, and wire spans stay UTF-8 bytes.
-Hosts using UTF-16 offsets convert them at their boundary.
+Hosts using UTF-16 spans convert them at their boundary.
 
 ## Tune limits and caches
 
@@ -173,7 +173,7 @@ engine.set_limits(Limits {
 
 `set_limits`, `set_limits_profile` and `clear_cache` clear the layout cache.
 Every field of `Limits` is literal, including zero.
-The named profiles `default`, `untrusted` and `editor` back the same profiles exposed in capabilities, CLI and MCP.
+The named profiles `default` and `untrusted` back the same profiles exposed in capabilities, CLI and MCP.
 Font registration, fallback chain changes and default font changes bump the fingerprint and invalidate cache entries automatically.
 
 ## Handle errors
@@ -187,5 +187,5 @@ Match on `MathwrightError` to separate caller mistakes from environment problems
 - `Frontend` carries a specific code, message, byte span, path, format and optional line and column.
 - `Font`, `Ir`, `Scene`, `Render` and `Internal` carry a message.
 
-Convert errors with `error.info(Some(format))` for the typed `ErrorInfo` contract or `to_diagnostic()` for `diagnostic/1`.
+Convert errors with `error.info(Some(format))` for the structured `ErrorInfo` contract or `to_diagnostic()` for `diagnostic/1`.
 Format errors with `error.message()` for stable English prefixes.

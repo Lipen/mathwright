@@ -3,7 +3,6 @@
 
 use std::sync::Arc;
 
-use mathwright_contract::HOST_OPERATIONS;
 use mathwright_core::{
     Engine, InputFormat, LayoutOptions, Limits, LimitsProfile, MathwrightError, RequestOptions,
 };
@@ -29,14 +28,11 @@ fn engine_with_lm() -> Engine {
 fn named_profiles_are_distinct_and_available_in_capabilities() {
     let defaults = Limits::for_profile(LimitsProfile::Default);
     let untrusted = Limits::for_profile(LimitsProfile::Untrusted);
-    let editor = Limits::for_profile(LimitsProfile::Editor);
     assert_eq!(defaults, Limits::default());
     assert!(untrusted.max_scene_items < defaults.max_scene_items);
     assert!(untrusted.max_nodes < defaults.max_nodes);
     assert!(untrusted.max_output_bytes < defaults.max_output_bytes);
     assert!(untrusted.max_pixels < defaults.max_pixels);
-    assert!(editor.max_cache_entries > defaults.max_cache_entries);
-    assert!(editor.max_fonts > defaults.max_fonts);
 
     let mut engine = Engine::new();
     engine.set_limits_profile(LimitsProfile::Untrusted);
@@ -46,14 +42,12 @@ fn named_profiles_are_distinct_and_available_in_capabilities() {
 
     let capabilities = engine.capabilities();
     assert_eq!(capabilities.schema_version, "capabilities/1");
-    assert_eq!(capabilities.internal.scene, 1);
-    assert_eq!(capabilities.internal.layout, 1);
     let names: Vec<&str> = capabilities
         .limits_profiles
         .iter()
         .map(|profile| profile.name.as_str())
         .collect();
-    assert_eq!(names, ["default", "untrusted", "editor"]);
+    assert_eq!(names, ["default", "untrusted"]);
     assert_eq!(
         capabilities.schemas.tex,
         mathwright_contract::TEX_INPUT_VERSION
@@ -62,16 +56,6 @@ fn named_profiles_are_distinct_and_available_in_capabilities() {
         capabilities.schemas.draw_commands,
         mathwright_contract::DRAW_COMMANDS_SCHEMA_VERSION
     );
-    for operation in ["fonts", "textFontFallbacks", "requestPreamble"] {
-        assert!(
-            capabilities
-                .operations
-                .iter()
-                .any(|candidate| candidate == operation),
-            "missing operation {operation}"
-        );
-        assert!(HOST_OPERATIONS.contains(&operation));
-    }
 }
 
 #[test]
@@ -87,18 +71,29 @@ fn request_limits_override_is_scoped_and_reports_typed_limit_fields() {
         .unwrap_err();
     let info = error.info(Some("tex"));
     assert_eq!(info.kind, mathwright_core::ErrorKind::ResourceLimit);
-    assert_eq!(info.limit_name.as_deref(), Some("input_bytes"));
-    assert_eq!(info.limit, Some(2));
-    assert_eq!(info.actual, Some(3));
+    let limit = info.limit().expect("limit details");
+    assert_eq!(limit.name, "input_bytes");
+    assert_eq!(limit.limit, Some(2));
+    assert_eq!(limit.actual, Some(3));
     assert_eq!(engine.limits(), &original);
 
     let report = engine.validate_request("x+y".as_bytes(), &strict);
     assert!(!report.valid);
     assert_eq!(report.schema_version, "validation/1");
     let diagnostic = &report.diagnostics[0];
-    assert_eq!(diagnostic.limit_name.as_deref(), Some("input_bytes"));
-    assert_eq!(diagnostic.limit, Some(2));
-    assert_eq!(diagnostic.actual, Some(3));
+    let details = diagnostic.details.as_ref().expect("limit details");
+    assert_eq!(
+        details.get("limit_name").and_then(|value| value.as_str()),
+        Some("input_bytes")
+    );
+    assert_eq!(
+        details.get("limit").and_then(|value| value.as_u64()),
+        Some(2)
+    );
+    assert_eq!(
+        details.get("actual").and_then(|value| value.as_u64()),
+        Some(3)
+    );
 
     let ok = engine
         .layout_request("x+y".as_bytes(), &RequestOptions::new())
@@ -188,7 +183,14 @@ fn validate_first_repair_cycle_reports_code_stage_and_position() {
     assert!(!report.valid);
     let diagnostic = &report.diagnostics[0];
     assert_eq!(diagnostic.code, "unsupported");
-    assert_eq!(diagnostic.command.as_deref(), Some("unknowncommand"));
+    assert_eq!(
+        diagnostic
+            .details
+            .as_ref()
+            .and_then(|details| details.get("command"))
+            .and_then(|value| value.as_str()),
+        Some("unknowncommand")
+    );
     assert_eq!(diagnostic.stage, mathwright_core::DiagnosticStage::Input);
     assert_eq!(diagnostic.span.map(|span| span.start), Some(4));
     assert_eq!(diagnostic.line, Some(1));

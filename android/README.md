@@ -146,10 +146,13 @@ Bundled Latin Modern Math is used as a test and demo asset and is not embedded i
 
 ## Errors, limits, capabilities and threading
 
-Native failures become checked `MathwrightException` values with the shared numeric status, `ErrorCode`, `kind`, `diagnosticCode`, local UTF-16 `offset` and `span`, UTF-8 `byteSpan`, non-null `stage`, optional `format`, `path`, `detailsJson`, `line`, `column`, `command`, `limitName`, `limit`, `actual`, glyph fields, `context` and native message.
+Native failures become checked `MathwrightException` values with the shared `ErrorCode` status, specific `code`, `kind`, local UTF-16 `offset` and `span`, UTF-8 `byteSpan`, non-null `stage`, optional `format`, `path`, `detailsJson`, decoded `details`, `line`, `column` and native message.
 JNI passes structured error fields without message parsing and catches Rust panics as `ErrorCode.INTERNAL`.
 Library load failures and ABI version mismatches throw `MathwrightLoadException` with the expected library name and supported ABIs.
-Zero or closed handles are rejected by the JNI bridge with clear invalid argument messages, while the public wrappers reject use after close with `IllegalStateException`. `limits()`, `setLimits()` and `clearCache()` call the C ABI directly and keep all 16 `mw_limits_t` fields as literal limits, including zero. `capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `mathml`, thread model, active limits, limits profiles, error and warning registries and an empty deviations list because every C ABI operation is available.
+Zero or closed handles are rejected by the JNI bridge with clear invalid argument messages.
+The public wrappers reject use after close with `IllegalStateException`.
+`limits()`, `setLimits()` and `clearCache()` call the C ABI directly and keep all 16 `mw_limits_t` fields as literal limits, including zero.
+`capabilities()` returns the `capabilities/1` JSON document with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `mathml`, schemas, inputs, thread model, active limits and the `default` and `untrusted` limits profiles.
 PDF and PNG output are not exposed because the C ABI does not provide those operations.
 Calls on one engine handle are synchronized by the wrappers, independent engines can run in parallel and the native engine itself is `Send + Sync`.
 Rendering and all host operations make no network requests and the manifest requests no permissions.

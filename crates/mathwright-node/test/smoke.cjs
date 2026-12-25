@@ -40,7 +40,7 @@ try {
     error.kind === 'frontend' &&
     error.code === 'invalid_argument' &&
     error.stage === 'input' &&
-    typeof error.offset === 'number' &&
+    typeof error.span?.start === 'number' &&
     error.line === 1 &&
     typeof error.byte_span?.start === 'number';
 }
@@ -56,16 +56,17 @@ const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'node-napi', 'capabilities host');
 check(capabilities.inputs.length === 6, 'capabilities inputs');
+check(capabilities.schemas.fonts === 'fonts/1', 'capabilities fonts schema');
+check(!('font_metrics' in capabilities.schemas), 'capabilities omits font_metrics schema');
+for (const field of ['operations', 'features', 'deviations', 'internal']) {
+  check(!(field in capabilities), `capabilities omits ${field}`);
+}
+check(capabilities.limits_profiles?.length === 2, 'capabilities limits profile count');
 check(
-  capabilities.deviations.length === 1 &&
-    capabilities.deviations[0].platform === 'node-napi' &&
-    capabilities.deviations[0].capability === 'dispose',
-  'capabilities deviations',
+  capabilities.limits_profiles[0].name === 'default' &&
+    capabilities.limits_profiles[1].name === 'untrusted',
+  'capabilities limits profile names',
 );
-check(capabilities.features.includes('text-font-fallback'), 'capabilities fallback feature');
-check(capabilities.features.includes('trace'), 'capabilities trace feature');
-check(capabilities.operations.includes('fonts'), 'capabilities fonts operation');
-check(capabilities.limits_profiles?.length === 3, 'capabilities limits profiles');
 
 // Defaults: TeX unless auto or another format is explicit.
 const parsedDefault = engine.parse('x^2');
@@ -93,7 +94,8 @@ check(engine.parse('<math><mi>x</mi></math>', 'auto').format === 'mathml', 'expl
 const inspected = engine.inspect('\\frac{a+b}{c}', 'tex', { display: true });
 check(inspected.schema_version === 'inspection/1', 'inspection schema version');
 check(inspected.model.blocks.length > 0, 'inspect blocks');
-check(inspected.font_metrics.fonts.length === 1, 'inspect font metrics');
+check(inspected.fonts?.schema_version === 'fonts/1' && inspected.fonts.fonts.length === 1, 'inspect fonts section');
+check(!('font_metrics' in inspected), 'inspection has no font_metrics section');
 check(!('losses' in inspected), 'inspection has no wire losses');
 
 const filtered = engine.inspect('\\frac{a+b}{c}', null, {
@@ -101,6 +103,13 @@ const filtered = engine.inspect('\\frac{a+b}{c}', null, {
 });
 check(filtered.model && filtered.pagination, 'inspect filter sections and pagination');
 check(filtered.document === undefined, 'inspect filter omits unselected sections');
+const filteredFonts = engine.inspect('\\frac{a+b}{c}', null, {
+  inspect: { sections: ['fonts'] },
+});
+check(
+  filteredFonts.fonts?.schema_version === 'fonts/1' && filteredFonts.model === undefined,
+  'inspect filter selects fonts section',
+);
 
 const measured = engine.measure('x^2', 'tex', null);
 check(measured.schema_version === 'measurements/1', 'measure schema version');
@@ -191,7 +200,10 @@ check(pdf.subarray(0, 5).toString() === '%PDF-', 'pdf render');
 const defaults = engine.defaultLimits();
 check(defaults.maxInputBytes === 4096 && defaults.maxCacheEntries === 256, 'default limits');
 const profiles = engine.limitsProfiles();
-check(profiles.length === 3 && profiles[1].name === 'untrusted', 'limits profiles');
+check(
+  profiles.length === 2 && profiles[0].name === 'default' && profiles[1].name === 'untrusted',
+  'limits profiles',
+);
 check(profiles[1].limits.maxInputBytes === 16384, 'untrusted profile values');
 engine.setLimits({ maxCacheEntries: 7 });
 check(engine.limits().maxCacheEntries === 7 && engine.limits().maxInputBytes === 4096, 'set limits partial merge');
@@ -206,10 +218,13 @@ check(
     requestLimit.name === 'MathwrightError' &&
     requestLimit.status === 6 &&
     requestLimit.kind === 'resource_limit' &&
-    requestLimit.limitName === 'input_bytes' &&
-    requestLimit.limit === 1 &&
-    requestLimit.actual === 3,
-  'request limit error typed fields',
+    requestLimit.details?.limit_name === 'input_bytes' &&
+    requestLimit.details?.limit === 1 &&
+    requestLimit.details?.actual === 3 &&
+    !('limitName' in requestLimit) &&
+    !('limit' in requestLimit) &&
+    !('actual' in requestLimit),
+  'request limit error details',
 );
 check(engine.limits().maxInputBytes === 4096, 'request limits do not mutate engine');
 engine.resetLimits();
@@ -223,8 +238,8 @@ try {
 check(
   zeroOutputError &&
     zeroOutputError.status === 6 &&
-    zeroOutputError.limitName === 'output_bytes' &&
-    zeroOutputError.limit === 0,
+    zeroOutputError.details?.limit_name === 'output_bytes' &&
+    zeroOutputError.details?.limit === 0,
   'zero limit is literal',
 );
 
@@ -243,8 +258,9 @@ check(
     badPreamble.name === 'MathwrightError' &&
     badPreamble.format === 'tex' &&
     badPreamble.details?.source === 'preamble' &&
-    typeof badPreamble.offset === 'number',
-  'request preamble error typed',
+    typeof badPreamble.span?.start === 'number' &&
+    !('offset' in badPreamble),
+  'request preamble error fields',
 );
 
 // UTF-16 offsets with byte_span.
@@ -257,13 +273,14 @@ try {
 check(
   unicodeError &&
     unicodeError.name === 'MathwrightError' &&
-    unicodeError.offset === 8 &&
     unicodeError.span?.start === 8 &&
     unicodeError.byte_span?.start === 9 &&
     unicodeError.line === 1 &&
     unicodeError.column === 9 &&
-    unicodeError.command === 'unknowncommand',
-  'utf16 offsets and byte_span',
+    unicodeError.details?.command === 'unknowncommand' &&
+    !('offset' in unicodeError) &&
+    !('command' in unicodeError),
+  'utf16 span, byte_span and details',
 );
 
 // Text font fallback chain and fonts/1 report.
@@ -283,6 +300,23 @@ check(fontsReport.schema_version === 'fonts/1', 'fonts report schema');
 check(fontsReport.default_text_font_id === textId, 'fonts default text id');
 check(fontsReport.text_font_fallbacks.length === 1, 'fonts fallback chain');
 check(fontsReport.text_font_fallbacks[0] === altTextId, 'fonts fallback id');
+check(
+  fontsReport.fonts.length === 3 &&
+    fontsReport.fonts[0].role === 'math' &&
+    fontsReport.fonts[0].has_math_table === true &&
+    fontsReport.fonts[0].units_per_em > 0 &&
+    typeof fontsReport.fonts[0].variant_count === 'number' &&
+    typeof fontsReport.fonts[0].assembly_count === 'number' &&
+    fontsReport.fonts[0].math_constants !== null &&
+    Array.isArray(fontsReport.fonts[0].coverage),
+  'fonts math entry fields',
+);
+check(
+  fontsReport.fonts[1].in_text_fallback_chain === true &&
+    fontsReport.fonts[1].fallback_position === 0 &&
+    fontsReport.fonts[2].fallback_position === 1,
+  'fonts fallback positions',
+);
 engine.setTextFontFallbacks([altTextId]);
 check(engine.fonts().text_font_fallbacks[0] === altTextId, 'set fallback chain');
 engine.clearTextFontFallbacks();

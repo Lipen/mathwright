@@ -163,7 +163,7 @@ engine.setDefaultMathFont(id);
 Опции запроса принимают request-scoped `preamble` без изменения состояния движка и очистки общего кеша.
 Удобные опции по умолчанию используют `format: tex`, а `auto` нужно передавать явно.
 
-`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` и `engine.limitsProfiles()` выставляют контракт лимитов из 16 полей и профили `default`, `untrusted` и `editor`.
+`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` и `engine.limitsProfiles()` выставляют контракт лимитов из 16 полей и профили `default` и `untrusted`.
 Каждое поле лимитов буквально, включая ноль.
 `engine.fonts()` возвращает отчёт `fonts/1`, а `engine.addTextFontFallback(id)`, `engine.setTextFontFallbacks(ids)` и `engine.clearTextFontFallbacks()` управляют цепочкой текстового fallback для `\text{}`.
 Непокрытый текстовый кластер даёт предупреждение `text_missing_glyph` с `.notdef`, а отсутствующий математический глиф остаётся фатальной ошибкой `MissingGlyph`.
@@ -230,9 +230,9 @@ const result = await engine.renderRgbaAsync(tex, { display: true }, vp2px(24));
 ```
 
 Работа выполняется в рабочем потоке через `Task` из ohos-rs.
-Если набор шрифтов движка меняется до старта поставленной в очередь задачи, задача отклоняется хостовой ошибкой `MathwrightError`, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` и `hostLocal = true`.
+Если набор шрифтов движка меняется до старта поставленной в очередь задачи, задача отклоняется хостовой ошибкой `MathwrightError`, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
 Такая отмена находится вне общей модели `ErrorKind` и `mw_status`.
-OHOS объявляет deviation `platform = "ohos"`, `capability = "async-cancel"` в capabilities, а общий статус 12 остаётся `io`.
+Capabilities OHOS сообщают те же поля, что и другие хосты, а общий статус 12 остаётся `io`.
 
 ## Удобный PNG data URI
 
@@ -244,8 +244,8 @@ const uri = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
 
 ## Ошибки
 
-Нативные ошибки это JS `Error` с именем `MathwrightError` и свойствами `status`, `kind`, `code`, `stage`, `message`, локальными UTF-16 `offset` и `span`, `byte_span`, типизированными полями лимита и глифа и необязательными `format`, `path` и `details`.
-Хостовая ошибка отмены добавляет `hostLocal = true` вне общих видов ошибок.
+Нативные ошибки это JS `Error` с именем `MathwrightError` и свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span`, и необязательными свойствами `format`, `path` и объектом `details`.
+Хостовая ошибка отмены остаётся вне общих видов ошибок.
 Используйте `parseMathwrightError` из точки входа HAR для чтения структурированных полей и нормализации устаревших сообщений `MW:`.
 
 ```ts

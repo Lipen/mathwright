@@ -82,7 +82,7 @@ There is no shared cancellation status or cancellation category.
 | `mw_trace_filter_t` | Append-only struct | `struct_size`, `include_items`, `include_text_runs` |
 | `mw_buffer_t` | Output struct | `struct_size`, `data`, `len` |
 | `mw_image_t` | Output struct | `struct_size`, `data`, `len`, `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` |
-| `mw_error_info_t` | Error snapshot | `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name`, `context` |
+| `mw_error_info_t` | Error snapshot | `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column` |
 
 Option structs are initialized with their init function rather than with zeroed memory.
 Every init function sets `struct_size` and documented defaults.
@@ -130,7 +130,7 @@ JSON, Scene, command, MathML, SVG and warning outputs enforce the snapshot's `ma
 | `mw_engine_add_text_font_fallback` | Append a text font to the fallback chain |
 | `mw_engine_set_text_font_fallbacks` | Replace the text fallback chain with an ordered list |
 | `mw_engine_clear_text_font_fallbacks` | Clear the explicit text fallback chain |
-| `mw_engine_fonts_json` | Write the compact `fonts/1` introspection report |
+| `mw_engine_fonts_json` | Write the `fonts/1` introspection report |
 | `mw_engine_capabilities_json` | Write the host capabilities document as JSON |
 | `mw_engine_parse_json` | Parse input bytes in any format and write JSON |
 | `mw_engine_inspect_json` | Inspect input bytes and write JSON |
@@ -165,7 +165,7 @@ The implicit `\text{}` fallback to the default math font applies only when no te
 `mw_engine_set_preamble(engine, source, len)` accepts binary bytes, compiles and atomically replaces the engine-scoped TeX preamble, while `NULL` with `len == 0` clears it.
 Preamble compilation applies only to TeX input, failures keep the previous preamble and cache, and errors carry `format = "tex"`.
 Request-scoped preambles use `mw_request_options_t.preamble` and `preamble_len` and do not modify engine state or clear the shared cache.
-`mw_engine_set_limits_profile` and `mw_limits_for_profile` accept `default`, `untrusted` or `editor`.
+`mw_engine_set_limits_profile` and `mw_limits_for_profile` accept `default` or `untrusted`.
 An unknown profile name returns `MW_ERR_INVALID_ARGUMENT`.
 
 Every request operation takes a non-null `const mw_request_options_t *`.
@@ -203,7 +203,7 @@ Raster uses `width_px` and `height_px` for explicit sizes, `MW_RENDER_PREMULTIPL
 The pixel viewport uses `viewport_x` and `viewport_y` from the scene top-left corner with positive `viewport_width` and `viewport_height`.
 `mw_render_rgba` fills `mw_image_t` with `width`, `height`, `row_stride`, `pixel_format = MW_PIXEL_FORMAT_RGBA8`, `color_space = MW_COLOR_SPACE_SRGB`, `premultiplied` and `data`.
 PDF is feature-gated outside the C ABI, requires resolved colors where the PDF backend is available, and `capabilities.outputs` reflects the outputs actually available in the host.
-`mw_engine_capabilities_json` reports host `c-abi`, available outputs, operations, features, active limits, named limits profiles, thread model and deviations.
+`mw_engine_capabilities_json` reports host `c-abi`, available outputs, active limits, named limits profiles, thread model and the determinism flag.
 
 Passing `NULL` where a pointer is required returns `MW_ERR_INVALID_ARGUMENT` unless the parameter is explicitly optional.
 Every entry point catches Rust panics and converts them to `MW_ERR_INTERNAL`.
@@ -211,10 +211,10 @@ Every entry point catches Rust panics and converts them to `MW_ERR_INTERNAL`.
 ## Structured errors
 
 `mw_last_error_info()` returns a pointer to the thread-local `mw_error_info_t` snapshot for the last error on the current thread.
-The snapshot carries `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context`.
+The snapshot carries `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line` and `column`.
 The pointer and its strings remain valid until the next Mathwright call on the same thread.
-`span_start` and `span_end` are `-1` when no span exists, `line` and `column` are `0` when absent, `glyph_font` and `glyph_id` are `UINT64_MAX` when absent, `glyph_code_point` is `-1` when absent, and string fields are `NULL` when absent.
-`details_json` keeps the complete structured detail object while the direct typed fields make common diagnostics accessible without a JSON parser.
+`span_start` and `span_end` are `-1` when no span exists, `line` and `column` are `0` when absent, and string fields are `NULL` when absent.
+`details_json` holds the complete structured detail object, including command, resource-limit and missing-glyph data.
 C ABI spans, lines and columns are UTF-8 bytes and Unicode scalar-value columns.
 
 ## Memory ownership

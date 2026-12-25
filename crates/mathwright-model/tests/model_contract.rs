@@ -3,8 +3,8 @@
 
 use mathwright_ir::{MathVariant, SourceSpan};
 use mathwright_model::{
-    BlockRole, CoverageEntry, CoverageRequest, FONT_METRICS_SCHEMA_VERSION, FontMetricsEntry,
-    FontMetricsReport, FontReportRole, Geometry, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
+    BlockRole, CoverageEntry, CoverageRequest, FONTS_SCHEMA_VERSION, FontDescription,
+    FontReportRole, FontsReport, Geometry, MODEL_SCHEMA_VERSION, ModelBlock, ModelBounds,
     ModelSourceSpan, VirtualModel,
 };
 
@@ -92,17 +92,19 @@ fn virtual_model_rejects_missing_children_and_bad_bounds() {
 }
 
 #[test]
-fn font_metrics_report_validates_and_serializes() {
-    let report = FontMetricsReport {
-        schema_version: FONT_METRICS_SCHEMA_VERSION.to_string(),
-        default_math_font: Some("lm-math".to_string()),
-        default_text_font: None,
-        fonts: vec![FontMetricsEntry {
+fn fonts_report_validates_and_serializes() {
+    let report = FontsReport {
+        schema_version: FONTS_SCHEMA_VERSION.to_string(),
+        default_math_font_id: Some(0),
+        default_text_font_id: None,
+        text_font_fallbacks: Vec::new(),
+        fonts: vec![FontDescription {
+            id: 0,
             name: "lm-math".to_string(),
             role: FontReportRole::Math,
             has_math_table: true,
             fingerprint: "2a".to_string(),
-            units_per_em: 1000.0,
+            units_per_em: 1000,
             glyph_count: 100,
             code_point_count: 90,
             variant_count: Some(5),
@@ -114,13 +116,15 @@ fn font_metrics_report_validates_and_serializes() {
                 covered: true,
                 glyph: Some(11),
             }],
+            in_text_fallback_chain: false,
+            fallback_position: None,
         }],
     };
     report.validate().unwrap();
     let json = report.to_json_pretty().unwrap();
-    assert!(json.contains("\"schema_version\": \"font-metrics/1\""));
+    assert!(json.contains("\"schema_version\": \"fonts/1\""));
     assert!(json.contains("AxisHeight"));
-    assert_eq!(report.font("lm-math").unwrap().units_per_em, 1000.0);
+    assert_eq!(report.font_by_name("lm-math").unwrap().units_per_em, 1000);
     let request = CoverageRequest {
         ch: 'a',
         variant: MathVariant::Italic,

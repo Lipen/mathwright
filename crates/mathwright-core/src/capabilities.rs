@@ -6,7 +6,6 @@ use crate::engine::Engine;
 use crate::limits::{Limits, LimitsProfile};
 use mathwright_input::{Frontend, InputFormat, NamedFrontend, frontends};
 use mathwright_ir::Diagnostic;
-use mathwright_model::FONT_METRICS_SCHEMA_VERSION;
 
 /// Schema identifier for the capabilities document itself.
 pub use mathwright_contract::CAPABILITIES_SCHEMA_VERSION;
@@ -22,9 +21,7 @@ pub struct SchemaVersions {
     pub math_ir: String,
     /// Public virtual model schema.
     pub model: String,
-    /// Detailed font metrics report schema.
-    pub font_metrics: String,
-    /// Compact font introspection report schema.
+    /// Font report schema.
     pub fonts: String,
     /// Versioned TeX frontend identifier.
     pub tex: String,
@@ -60,7 +57,6 @@ impl SchemaVersions {
         Self {
             math_ir: mathwright_contract::MATH_IR_SCHEMA_VERSION.to_string(),
             model: mathwright_contract::MODEL_SCHEMA_VERSION.to_string(),
-            font_metrics: FONT_METRICS_SCHEMA_VERSION.to_string(),
             fonts: mathwright_contract::FONTS_SCHEMA_VERSION.to_string(),
             tex: mathwright_contract::TEX_INPUT_VERSION.to_string(),
             ast_json: mathwright_contract::AST_JSON_SCHEMA_VERSION.to_string(),
@@ -75,26 +71,6 @@ impl SchemaVersions {
             parsed_input: mathwright_contract::PARSED_INPUT_SCHEMA_VERSION.to_string(),
             inspection: mathwright_contract::INSPECTION_SCHEMA_VERSION.to_string(),
             validation: mathwright_contract::VALIDATION_SCHEMA_VERSION.to_string(),
-        }
-    }
-}
-
-/// Internal format versions reported separately for diagnostics.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct InternalVersions {
-    /// Internal Scene wire format version.
-    pub scene: u32,
-    /// Internal layout algorithm version.
-    pub layout: u32,
-}
-
-impl InternalVersions {
-    /// Returns current internal versions.
-    pub fn current() -> Self {
-        Self {
-            scene: mathwright_contract::SCENE_FORMAT_VERSION,
-            layout: mathwright_contract::LAYOUT_VERSION,
         }
     }
 }
@@ -247,20 +223,6 @@ pub struct ThreadModel {
     pub notes: String,
 }
 
-/// Explicit platform deviation from the shared implementation.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CapabilityDeviation {
-    /// Platform or host identifier.
-    pub platform: String,
-    /// Affected capability.
-    pub capability: String,
-    /// Reason for the deviation.
-    pub reason: String,
-    /// Observable impact on results or API.
-    pub impact: String,
-}
-
 /// Machine-readable engine and host capabilities document.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -273,30 +235,18 @@ pub struct Capabilities {
     pub engine_version: String,
     /// Public schema versions.
     pub schemas: SchemaVersions,
-    /// Internal format versions kept separate from public contracts.
-    pub internal: InternalVersions,
     /// Supported input frontends with declared limits and policies.
     pub inputs: Vec<InputCapability>,
     /// Supported output formats or commands.
     pub outputs: Vec<String>,
-    /// Supported host operations.
-    pub operations: Vec<String>,
-    /// Feature flags compiled into the host adapter.
-    pub features: Vec<String>,
     /// Active resource limits.
     pub limits: CapabilityLimits,
     /// Named limits profiles available to callers.
     pub limits_profiles: Vec<LimitsProfileInfo>,
-    /// Published stable error codes.
-    pub error_codes: Vec<String>,
-    /// Published stable warning and loss codes.
-    pub warning_codes: Vec<String>,
     /// Threading model of this host.
     pub thread_model: ThreadModel,
     /// Whether output is deterministic for the same engine inputs.
     pub deterministic: bool,
-    /// Explicit platform deviations.
-    pub deviations: Vec<CapabilityDeviation>,
 }
 
 fn capability_strings(items: &[&'static str]) -> Vec<String> {
@@ -311,31 +261,15 @@ impl Capabilities {
             .map(|frontend| InputCapability::from_frontend(*frontend))
             .collect();
         inputs.extend(engine.custom_frontend_capabilities());
-        let mut operations: Vec<String> = mathwright_contract::ENGINE_CORE_OPERATIONS
-            .iter()
-            .map(|operation| (*operation).to_string())
-            .collect();
-        mathwright_contract::sort_operations(&mut operations);
         Self {
             schema_version: CAPABILITIES_SCHEMA_VERSION.to_string(),
             host: host.to_string(),
             engine_version: env!("CARGO_PKG_VERSION").to_string(),
             schemas: SchemaVersions::current(),
-            internal: InternalVersions::current(),
             inputs,
             outputs: vec!["mathml".to_string()],
-            operations,
-            features: Vec::new(),
             limits: CapabilityLimits::from(engine.limits()),
             limits_profiles: LimitsProfileInfo::all(),
-            error_codes: mathwright_contract::ERROR_CODE_REGISTRY
-                .iter()
-                .map(|code| (*code).to_string())
-                .collect(),
-            warning_codes: mathwright_contract::WARNING_CODE_REGISTRY
-                .iter()
-                .map(|code| (*code).to_string())
-                .collect(),
             thread_model: ThreadModel {
                 parallel_calls: true,
                 serialized_access: false,
@@ -343,7 +277,6 @@ impl Capabilities {
                     .to_string(),
             },
             deterministic: true,
-            deviations: Vec::new(),
         }
     }
 
@@ -352,48 +285,6 @@ impl Capabilities {
         if !self.outputs.iter().any(|item| item == output) {
             self.outputs.push(output.to_string());
         }
-        self
-    }
-
-    /// Adds a host operation if it is not present.
-    pub fn with_operation(mut self, operation: &str) -> Self {
-        if !self.operations.iter().any(|item| item == operation) {
-            self.operations.push(operation.to_string());
-            mathwright_contract::sort_operations(&mut self.operations);
-        }
-        self
-    }
-
-    /// Adds a canonical group of host operations.
-    pub fn with_operations(mut self, operations: &[&str]) -> Self {
-        for operation in operations {
-            self = self.with_operation(operation);
-        }
-        self
-    }
-
-    /// Adds a compiled feature name if it is not present.
-    pub fn with_feature(mut self, feature: &str) -> Self {
-        if !self.features.iter().any(|item| item == feature) {
-            self.features.push(feature.to_string());
-        }
-        self
-    }
-
-    /// Records an explicit host deviation.
-    pub fn with_deviation(
-        mut self,
-        platform: &str,
-        capability: &str,
-        reason: &str,
-        impact: &str,
-    ) -> Self {
-        self.deviations.push(CapabilityDeviation {
-            platform: platform.to_string(),
-            capability: capability.to_string(),
-            reason: reason.to_string(),
-            impact: impact.to_string(),
-        });
         self
     }
 

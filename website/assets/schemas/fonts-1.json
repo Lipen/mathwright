@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lipen.github.io/mathwright/reference/schemas/fonts-1.json",
   "title": "Mathwright fonts report",
-  "description": "Compact font introspection report with roles and text fallback chain, schema fonts/1.",
+  "description": "Font introspection report with roles, metrics, coverage and text fallback chain, schema fonts/1.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -29,11 +29,15 @@
           "id",
           "name",
           "role",
+          "has_math_table",
           "fingerprint",
           "units_per_em",
           "glyph_count",
-          "has_math_table",
           "code_point_count",
+          "variant_count",
+          "assembly_count",
+          "math_constants",
+          "coverage",
           "in_text_fallback_chain",
           "fallback_position"
         ],
@@ -41,11 +45,47 @@
           "id": { "type": "integer", "minimum": 0 },
           "name": { "type": "string" },
           "role": { "enum": ["math", "text"] },
+          "has_math_table": { "type": "boolean" },
           "fingerprint": { "type": "string" },
           "units_per_em": { "type": "integer", "minimum": 1 },
           "glyph_count": { "type": "integer", "minimum": 0 },
-          "has_math_table": { "type": "boolean" },
           "code_point_count": { "type": "integer", "minimum": 0 },
+          "variant_count": { "type": ["integer", "null"], "minimum": 0 },
+          "assembly_count": { "type": ["integer", "null"], "minimum": 0 },
+          "math_constants": {
+            "type": ["object", "null"],
+            "additionalProperties": { "type": "number" }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["ch", "variant", "covered", "glyph"],
+              "properties": {
+                "ch": { "type": "string", "minLength": 1, "maxLength": 1 },
+                "variant": {
+                  "enum": [
+                    "normal",
+                    "italic",
+                    "bold",
+                    "bold_italic",
+                    "calligraphic",
+                    "script",
+                    "bold_script",
+                    "fraktur",
+                    "bold_fraktur",
+                    "double_struck",
+                    "sans_serif",
+                    "sans_serif_bold",
+                    "monospace"
+                  ]
+                },
+                "covered": { "type": "boolean" },
+                "glyph": { "type": ["integer", "null"], "minimum": 0 }
+              }
+            }
+          },
           "in_text_fallback_chain": { "type": "boolean" },
           "fallback_position": { "type": ["integer", "null"], "minimum": 0 }
         }

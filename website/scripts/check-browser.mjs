@@ -657,9 +657,8 @@ try {
       } catch (error) {
         requestLimit = {
           kind: error.kind,
-          limitName: error.limitName,
-          limit: error.limit,
-          actual: error.actual,
+          details: error.details,
+          legacyLimitName: "limitName" in error,
         };
       }
       const afterRequest = engine.limits();
@@ -671,9 +670,8 @@ try {
       } catch (error) {
         engineLimit = {
           kind: error.kind,
-          limitName: error.limitName,
-          limit: error.limit,
-          actual: error.actual,
+          details: error.details,
+          legacyLimitName: "limitName" in error,
         };
       }
       engine.resetLimits();
@@ -691,25 +689,37 @@ try {
         warnings: warningsResult.warnings.map((item) => item.code),
         profiles,
         schema: capabilities.schema_version,
-        operations: capabilities.operations,
+        removedFields: ["operations", "features", "deviations", "internal"].filter(
+          (field) => field in capabilities,
+        ),
+        fontsSchema: capabilities.schemas?.fonts,
+        hasFontMetricsSchema: "font_metrics" in (capabilities.schemas ?? {}),
+        profileCount: capabilities.limits_profiles?.length,
       };
     });
     assert.ok(wasmContract.beforeMax > 4, "WASM limits should expose positive maxInputBytes");
     assert.equal(wasmContract.requestLimit?.kind, "resource_limit");
-    assert.equal(wasmContract.requestLimit?.limitName, "input_bytes");
-    assert.equal(wasmContract.requestLimit?.limit, 4);
-    assert.ok(wasmContract.requestLimit?.actual > 4, "limit error should report actual input size");
+    assert.equal(wasmContract.requestLimit?.details?.limit_name, "input_bytes");
+    assert.equal(wasmContract.requestLimit?.details?.limit, 4);
+    assert.ok(
+      wasmContract.requestLimit?.details?.actual > 4,
+      "limit error should report actual input size",
+    );
+    assert.equal(wasmContract.requestLimit?.legacyLimitName, false);
     assert.equal(wasmContract.afterRequestMax, wasmContract.beforeMax, "request limits must not mutate the engine");
     assert.equal(wasmContract.requestOk, true, "layout should succeed after a failed request override");
     assert.equal(wasmContract.engineLimit?.kind, "resource_limit");
-    assert.equal(wasmContract.engineLimit?.limitName, "input_bytes");
-    assert.equal(wasmContract.engineLimit?.limit, 4);
+    assert.equal(wasmContract.engineLimit?.details?.limit_name, "input_bytes");
+    assert.equal(wasmContract.engineLimit?.details?.limit, 4);
+    assert.equal(wasmContract.engineLimit?.legacyLimitName, false);
     assert.equal(wasmContract.afterResetMax, wasmContract.beforeMax, "resetLimits should restore defaults");
     assert.ok(wasmContract.warnings.includes("text_missing_glyph"), "layout warnings should reach the browser host");
-    assert.deepEqual(wasmContract.profiles, ["default", "untrusted", "editor"]);
+    assert.deepEqual(wasmContract.profiles, ["default", "untrusted"]);
     assert.equal(wasmContract.schema, "capabilities/1");
-    assert.ok(wasmContract.operations.includes("layout"));
-    assert.ok(wasmContract.operations.includes("trace"));
+    assert.deepEqual(wasmContract.removedFields, []);
+    assert.equal(wasmContract.fontsSchema, "fonts/1");
+    assert.equal(wasmContract.hasFontMetricsSchema, false);
+    assert.equal(wasmContract.profileCount, 2);
     await assertNoOverflow(page, "/playground/");
   });
 

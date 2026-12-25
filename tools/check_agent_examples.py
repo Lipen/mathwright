@@ -9,8 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from checklib import ROOT, read_text
 
-ROOT = Path(__file__).resolve().parent.parent
 DOCS = [
     ROOT / "website/src/content/docs/docs/how-to/use-mathwright-from-agents.md",
     ROOT / "website/src/content/docs/docs/reference/agent-surface.md",
@@ -63,14 +63,14 @@ def main() -> int:
         fail(f"missing CLI binary at {binary}, run cargo build -p mathwright-cli")
 
     for path in DOCS:
-        text = path.read_text()
+        text = read_text(path)
         for phrase in (
             "agent-response/1",
             "mathwright",
         ):
             if phrase not in text:
                 fail(f"{path} no longer documents {phrase!r}")
-    agent_doc = DOCS[0].read_text()
+    agent_doc = read_text(DOCS[0])
     for command in (
         "mathwright version --json",
         "mathwright capabilities --json",
@@ -108,9 +108,12 @@ def main() -> int:
         expected_code=1,
     )
     diagnostic = limited["diagnostics"][0]
-    if diagnostic.get("actual") != 5 or diagnostic.get("limit") != 4:
+    details = diagnostic.get("details")
+    if not isinstance(details, dict):
+        fail("resource limit diagnostic omitted structured details")
+    if details.get("actual") != 5 or details.get("limit") != 4:
         fail("resource limit diagnostic did not include typed limit and actual")
-    if diagnostic.get("limit_name") != "input_bytes":
+    if details.get("limit_name") != "input_bytes":
         fail("resource limit diagnostic omitted typed limit_name")
 
     run(
@@ -186,7 +189,7 @@ def main() -> int:
     if not schemas:
         fail("no published JSON schemas found")
     for path in schemas:
-        schema = json.loads(path.read_text())
+        schema = json.loads(read_text(path))
         if "$schema" not in schema or "$id" not in schema:
             fail(f"schema {path.name} is missing $schema or $id")
 

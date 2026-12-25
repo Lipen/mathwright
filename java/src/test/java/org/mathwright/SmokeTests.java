@@ -33,10 +33,11 @@ public final class SmokeTests {
             body.run();
         } catch (MathwrightException error) {
             if (code != null) {
-                equal(error.code(), code, message + " code");
+                equal(error.status(), code, message + " status");
             }
             check(error.stage() != null && !error.stage().isEmpty(), message + " stage");
-            check(error.diagnosticCode() != null && !error.diagnosticCode().isEmpty(), message + " diagnosticCode");
+            check(error.code() != null && !error.code().isEmpty(), message + " code");
+            check(error.kind() != null && !error.kind().isEmpty(), message + " kind");
             return error;
         }
         throw new AssertionError(message + ": expected MathwrightException");
@@ -127,11 +128,14 @@ public final class SmokeTests {
                     check(capabilities.contains("\"name\":\"untrusted\""), "capabilities untrusted profile");
                     check(capabilities.contains("\"outputs\""), "capabilities outputs");
                     check(capabilities.contains("\"serialized_access\":true"), "capabilities thread model");
-                    check(capabilities.contains("\"text-font-fallback\""), "capabilities font fallback feature");
-                    check(capabilities.contains("\"trace\""), "capabilities trace feature");
-                    check(capabilities.contains("\"requestPreamble\""), "capabilities request preamble operation");
-                    check(capabilities.contains("\"sceneWarnings\""), "capabilities scene warnings operation");
-                    check(capabilities.contains("\"sceneHitTest\""), "capabilities hit test operation");
+                    check(!capabilities.contains("\"features\""), "capabilities omit features");
+                    check(!capabilities.contains("\"operations\""), "capabilities omit operations");
+                    check(!capabilities.contains("\"deviations\""), "capabilities omit deviations");
+                    check(!capabilities.contains("\"internal\""), "capabilities omit internal versions");
+                    check(!capabilities.contains("\"error_codes\""), "capabilities omit error codes");
+                    check(!capabilities.contains("\"warning_codes\""), "capabilities omit warning codes");
+                    check(!capabilities.contains("\"font_metrics\""), "capabilities omit font_metrics schema");
+                    check(!capabilities.contains("\"name\":\"editor\""), "capabilities omit editor profile");
                 }
                 try (MathwrightEngine engine = new MathwrightEngine(new EngineOptions(17))) {
                     equal(engine.limits().maxCacheEntries(), 17L, "configured cache limit");
@@ -194,7 +198,7 @@ public final class SmokeTests {
                             InputFormat.OMML);
                     check(omml.contains("\"format\":\"omml\""), "omml parse");
                     String inspected = engine.inspect("x^2", InputFormat.TEX, true);
-                    check(inspected.contains("\"font_metrics\""), "inspect JSON");
+                    check(inspected.contains("\"fonts\""), "inspect fonts section");
                     check(inspected.contains("\"schema_version\":\"inspection/1\""), "inspect schema");
                     String measured = engine.measure("x^2", InputFormat.TEX, true);
                     check(measured.contains("\"width\""), "measure JSON");
@@ -306,9 +310,10 @@ public final class SmokeTests {
                                 ErrorCode.RESOURCE_LIMIT,
                                 () -> engine.parse("x+y+z", InputFormat.TEX),
                                 "input limit");
-                        equal(limitError.limitName(), "input_bytes", "limit name");
-                        equal(limitError.limit(), 4L, "limit value");
-                        check(limitError.actual() > 4, "limit actual");
+                        equal(limitError.details().get("limit_name"), "input_bytes", "limit name");
+                        equal(limitError.details().get("limit"), 4L, "limit value");
+                        check(limitError.details().get("actual") instanceof Long actual && actual > 4,
+                                "limit actual");
                     } finally {
                         engine.setLimits(original);
                     }
@@ -319,7 +324,7 @@ public final class SmokeTests {
                                 ErrorCode.RESOURCE_LIMIT,
                                 () -> engine.parse("x", InputFormat.TEX),
                                 "output limit");
-                        equal(outputError.limitName(), "output_bytes", "output limit name");
+                        equal(outputError.details().get("limit_name"), "output_bytes", "output limit name");
                     } finally {
                         engine.setLimits(original);
                     }
@@ -351,7 +356,7 @@ public final class SmokeTests {
                             "parse error");
                     equal(parseError.stage(), "input", "parse stage");
                     equal(parseError.format(), "tex", "parse format");
-                    equal(parseError.diagnosticCode(), "parse", "parse diagnostic code");
+                    equal(parseError.code(), "parse", "parse diagnostic code");
                     check(parseError.offset() != null, "parse offset");
                     check(parseError.span() != null, "parse span");
                     check(parseError.byteSpan() != null, "parse byte span");
@@ -359,7 +364,7 @@ public final class SmokeTests {
                             null,
                             () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}, InputFormat.TEX),
                             "invalid UTF-8");
-                    check(invalidUtf8.code() != ErrorCode.OK, "invalid UTF-8 code");
+                    check(invalidUtf8.status() != ErrorCode.OK, "invalid UTF-8 code");
                     String astCjk = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
                             + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"中\","
                             + "\"variant\":\"normal\",\"role\":\"ordinary\"}}}";
@@ -367,9 +372,9 @@ public final class SmokeTests {
                             ErrorCode.MISSING_GLYPH,
                             () -> engine.measure(astCjk, InputFormat.AST_JSON, false),
                             "missing glyph");
-                    equal(missingGlyph.glyphCodePoint(), 0x4E2DL, "missing glyph code point");
-                    check(missingGlyph.glyphFont() != Long.MAX_VALUE, "missing glyph font id");
-                    check(missingGlyph.context() != null && !missingGlyph.context().isEmpty(),
+                    equal(missingGlyph.details().get("glyph_code_point"), 0x4E2DL, "missing glyph code point");
+                    check(missingGlyph.details().get("glyph_font") instanceof Long, "missing glyph font id");
+                    check(missingGlyph.details().get("context") instanceof String context && !context.isEmpty(),
                             "missing glyph context");
                 }
             }
@@ -400,8 +405,7 @@ public final class SmokeTests {
                     Limits untrusted = MathwrightEngine.limitsForProfile(LimitsProfile.UNTRUSTED);
                     equal(untrusted.maxInputBytes(), 16L * 1024L, "untrusted input bytes");
                     equal(untrusted.maxNodes(), 4096L, "untrusted nodes");
-                    Limits editor = MathwrightEngine.limitsForProfile(LimitsProfile.EDITOR);
-                    equal(editor.maxCacheEntries(), 1024L, "editor cache entries");
+                    equal(LimitsProfile.values().length, 2, "limits profile count");
                     engine.setLimitsProfile(LimitsProfile.UNTRUSTED);
                     equal(engine.limits().maxInputBytes(), untrusted.maxInputBytes(), "profile applied");
                     engine.setLimitsProfile(LimitsProfile.DEFAULT);
@@ -446,7 +450,7 @@ public final class SmokeTests {
                             ErrorCode.RESOURCE_LIMIT,
                             () -> engine.parse("x+y+z", limited),
                             "request limits override");
-                    equal(limitError.limit(), 4L, "request limit value");
+                    equal(limitError.details().get("limit"), 4L, "request limit value");
                     equal(engine.limits().maxInputBytes(), 4096L, "request limits do not change engine");
                     check(engine.parse("x+y+z").contains("\"format\":\"tex\""),
                             "engine limits unchanged after request");
@@ -456,10 +460,10 @@ public final class SmokeTests {
                             RequestOptions.DEFAULT,
                             InspectOptions.DEFAULT.withSections("document").withLimit(1).withOffset(0));
                     check(filtered.contains("\"document\""), "filtered inspect keeps document");
-                    check(!filtered.contains("\"font_metrics\""), "filtered inspect drops font_metrics");
+                    check(!filtered.contains("\"fonts\""), "filtered inspect drops fonts");
                     check(filtered.contains("\"pagination\""), "filtered inspect pagination");
                     String defaultInspect = engine.inspect("\\frac{a+b}{c}");
-                    check(defaultInspect.contains("\"font_metrics\""), "default inspect keeps font_metrics");
+                    check(defaultInspect.contains("\"fonts\""), "default inspect keeps fonts");
                 }
             }
         }, fontData, textFontData);

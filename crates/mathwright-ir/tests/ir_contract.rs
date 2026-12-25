@@ -48,7 +48,7 @@ fn sample_document() -> MathIrDocument {
     expression.presentation.thickness = Some(0.06);
     expression.presentation.display = Some(true);
     let mut document = MathIrDocument::new(expression)
-        .with_input_format("tex")
+        .with_format("tex")
         .with_display(true)
         .with_source_map_entry(SourceMapEntry {
             node_id: 0,
@@ -58,7 +58,7 @@ fn sample_document() -> MathIrDocument {
     document.diagnostics.push(
         Diagnostic::warning("style_fallback", DiagnosticStage::Input, "test warning")
             .with_span(SourceSpan::new(1, 2).unwrap())
-            .with_input_format("tex"),
+            .with_format("tex"),
     );
     document
 }
@@ -313,14 +313,14 @@ fn diagnostic_stage_severity_and_error_formatting_are_exact() {
 
     let warning = Diagnostic::warning("code_w", DiagnosticStage::Layout, "warn body")
         .with_span(SourceSpan::new(7, 9).unwrap())
-        .with_input_format("tex")
+        .with_format("tex")
         .with_details(serde_json::json!({ "k": 1 }));
     assert_eq!(warning.code, "code_w");
     assert_eq!(warning.stage, DiagnosticStage::Layout);
     assert_eq!(warning.severity, DiagnosticSeverity::Warning);
     assert_eq!(warning.message, "warn body");
     assert_eq!(warning.offset(), Some(7));
-    assert_eq!(warning.input_format.as_deref(), Some("tex"));
+    assert_eq!(warning.format.as_deref(), Some("tex"));
     assert_eq!(warning.details, Some(serde_json::json!({ "k": 1 })));
 
     let error = Diagnostic::error("code_e", DiagnosticStage::Render, "error body");

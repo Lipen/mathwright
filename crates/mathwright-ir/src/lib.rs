@@ -17,7 +17,7 @@ pub use diagnostic::{
     SourceMapEntry,
 };
 pub use document::{MATH_IR_SCHEMA_VERSION, MathIrDocument, Metadata, validate_span};
-pub use error::{ErrorInfo, ErrorKind};
+pub use error::{ErrorGlyph, ErrorInfo, ErrorKind, ErrorLimit};
 pub use node::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, Extensions, FencedMiddle, GridKind,
     IrColor, IrNode, LimitsPlacement, MathRole, MathVariant, NodeId, NodeKind, PhantomMode,

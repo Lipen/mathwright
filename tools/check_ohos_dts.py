@@ -5,16 +5,11 @@ from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from checklib import ROOT, read_text, snake_to_camel
+
 RUST = ROOT / "crates/mathwright-ohos/src/lib.rs"
 DTS = ROOT / "ohos/index.d.ts"
-
-
-def camel(name: str) -> str:
-    parts = name.split("_")
-    return parts[0] + "".join(part[:1].upper() + part[1:] for part in parts[1:])
 
 
 def block_after(text: str, marker: str) -> str:
@@ -36,8 +31,8 @@ def block_after(text: str, marker: str) -> str:
 
 
 def main() -> int:
-    rust = RUST.read_text(encoding="utf-8")
-    dts = DTS.read_text(encoding="utf-8")
+    rust = read_text(RUST)
+    dts = read_text(DTS)
     problems: list[str] = []
 
     impl_block = block_after(rust, "#[napi]\nimpl MathwrightEngine")
@@ -49,10 +44,10 @@ def main() -> int:
         impl_block,
     ):
         if name != "new":
-            rust_methods.add(js_name or camel(name))
+            rust_methods.add(js_name or snake_to_camel(name))
     free_block = rust.split("\n#[napi]\n")[-1]
     rust_exports = {
-        camel(name)
+        snake_to_camel(name)
         for name in re.findall(r"pub\s+fn\s+([a-z0-9_]+)\s*\(", free_block)
     }
 

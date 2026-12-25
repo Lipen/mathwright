@@ -46,11 +46,11 @@ Prebuilt-артефакты 0.5.0 были preview и несовместимы �
 static void print_error(void) {
     const mw_error_info_t *info = mw_last_error_info();
     if (info != NULL && info->message != NULL) {
-        fprintf(stderr, "%s (code=%s stage=%s limit=%s)\n",
+        fprintf(stderr, "%s (code=%s stage=%s details=%s)\n",
                 info->message,
                 info->code != NULL ? info->code : "",
                 info->stage != NULL ? info->stage : "",
-                info->limit_name != NULL ? info->limit_name : "");
+                info->details_json != NULL ? info->details_json : "");
     }
 }
 
@@ -144,7 +144,7 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 `MW_ENGINE_AUTO_DEFAULT_FONTS` в `mw_engine_options_t.flags` автоматически выбирает первые зарегистрированные math и text шрифты.
 `mw_engine_add_text_font_fallback`, `mw_engine_set_text_font_fallbacks` и `mw_engine_clear_text_font_fallbacks` управляют упорядоченной текстовой цепочкой, которая принимает только шрифты с ролью text.
 Когда текстовый шрифт не зарегистрирован или не выбран, `\text{}` откатывается к math-шрифту по умолчанию.
-`mw_engine_fonts_json` пишет компактный отчёт `fonts/1` с ролями, позициями fallback, fingerprints и покрытием.
+`mw_engine_fonts_json` пишет отчёт `fonts/1` с ролями, fingerprints, метриками, покрытием и позициями fallback.
 
 ## TeX-преамбула
 
@@ -169,7 +169,7 @@ if (status != MW_OK) {
 `mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` и `mw_engine_render_mathml` принимают ненулевой `mw_request_options_t`.
 Всегда вызывайте `mw_request_options_init` и задавайте явную строку `format` вроде `"tex"` или `"auto"`.
 `MW_REQUEST_DISPLAY` включает display-стиль, а `MW_REQUEST_LIMITS` применяет полное переопределение лимитов на вызов без изменения лимитов движка.
-`mw_engine_set_limits_profile` и `mw_limits_for_profile` поддерживают `default`, `untrusted` и `editor`.
+`mw_engine_set_limits_profile` и `mw_limits_for_profile` поддерживают `default` и `untrusted`.
 `mw_inspection_filter_t` и `mw_engine_inspect_json_filtered` выбирают секции и ограничивают глубину, смещение и число элементов списков.
 Предупреждения вёрстки принадлежат Scene и читаются через `mw_scene_warnings_json`, а предупреждения MathML возвращаются через необязательный буфер `out_warnings` функции `mw_engine_render_mathml`.
 

@@ -78,7 +78,7 @@ impl UnicodeMathFrontend {
         }
         let root = parser.row(root_children, 0, text.len());
         let mut document = MathIrDocument::new(root)
-            .with_input_format(InputFormat::UnicodeMath.as_str())
+            .with_format(InputFormat::UnicodeMath.as_str())
             .with_display(options.display);
         crate::contract::populate_source_map(&mut document, InputFormat::UnicodeMath);
         validate_ir_limits(&document, limits)

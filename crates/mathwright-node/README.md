@@ -48,7 +48,8 @@ The adapter exposes layout with warnings, SVG, MathML, PDF, RGBA with full metad
 All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input. Request options accept a request-scoped `preamble`, a partial `limits` override and `inspect` filters, and never mutate engine state.
 `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, and `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }`.
 `engine.setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
-Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, typed optional fields, UTF-16 `offset`/`span` in the input string and `byte_span` for wire schemas. Status `12` is `io`.
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, UTF-16 `span` in the input string, `byte_span` for wire schemas, `format`, `path` and a `details` object for kind-specific values. Status `12` is `io`.
 The package exports `parseMathwrightError(error)` to read those fields and normalize legacy `MW:` messages.
+Capabilities expose only shared contract fields, `limitsProfiles()` returns the `default` and `untrusted` profiles, and inspection returns `document`, `model`, `fonts` and `diagnostics` sections.
 
 See [platform adapters](https://lipen.github.io/mathwright/docs/explanation/platform-adapters/) for the capability matrix and conformance rules.

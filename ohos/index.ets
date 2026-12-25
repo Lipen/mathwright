@@ -7,24 +7,13 @@ export interface MathwrightNativeError {
   code: string;
   stage: string;
   message: string;
-  line?: number | null;
-  column?: number | null;
-  offset?: number;
-  span?: { start: number; end: number };
-  byte_span?: { start: number; end: number };
-  command?: string;
-  limitName?: string;
-  limit?: number;
-  actual?: number;
-  glyphFont?: number;
-  glyphCodePoint?: number;
-  glyphId?: number;
-  glyphName?: string;
-  context?: string;
-  format?: string;
-  path?: string;
-  details?: Object;
-  hostLocal?: boolean;
+  line: number | null;
+  column: number | null;
+  span: { start: number; end: number } | null;
+  byte_span: { start: number; end: number } | null;
+  format: string | null;
+  path: string | null;
+  details: Object | null;
 }
 
 interface MathwrightErrorLike {
@@ -36,22 +25,11 @@ interface MathwrightErrorLike {
   stage?: string;
   line?: number | null;
   column?: number | null;
-  offset?: number;
-  span?: { start: number; end: number };
-  byte_span?: { start: number; end: number };
-  command?: string;
-  limitName?: string;
-  limit?: number;
-  actual?: number;
-  glyphFont?: number;
-  glyphCodePoint?: number;
-  glyphId?: number;
-  glyphName?: string;
-  context?: string;
-  format?: string;
-  path?: string;
-  details?: Object;
-  hostLocal?: boolean;
+  span?: { start: number; end: number } | null;
+  byte_span?: { start: number; end: number } | null;
+  format?: string | null;
+  path?: string | null;
+  details?: Object | null;
 }
 
 function kindForStatus(status: number): string {
@@ -106,53 +84,22 @@ function copyOptionalFields(candidate: MathwrightErrorLike, result: MathwrightNa
   if (candidate.column !== undefined) {
     result.column = typeof candidate.column === 'number' ? candidate.column : null;
   }
-  if (typeof candidate.offset === 'number') {
-    result.offset = candidate.offset;
-  }
   if (candidate.span !== undefined) {
-    result.span = candidate.span;
+    result.span = candidate.span === null ? null : { start: candidate.span.start, end: candidate.span.end };
   }
   if (candidate.byte_span !== undefined) {
-    result.byte_span = candidate.byte_span;
+    result.byte_span = candidate.byte_span === null
+      ? null
+      : { start: candidate.byte_span.start, end: candidate.byte_span.end };
   }
-  if (typeof candidate.command === 'string') {
-    result.command = candidate.command;
+  if (candidate.format !== undefined) {
+    result.format = typeof candidate.format === 'string' ? candidate.format : null;
   }
-  if (typeof candidate.limitName === 'string') {
-    result.limitName = candidate.limitName;
-  }
-  if (typeof candidate.limit === 'number') {
-    result.limit = candidate.limit;
-  }
-  if (typeof candidate.actual === 'number') {
-    result.actual = candidate.actual;
-  }
-  if (typeof candidate.glyphFont === 'number') {
-    result.glyphFont = candidate.glyphFont;
-  }
-  if (typeof candidate.glyphCodePoint === 'number') {
-    result.glyphCodePoint = candidate.glyphCodePoint;
-  }
-  if (typeof candidate.glyphId === 'number') {
-    result.glyphId = candidate.glyphId;
-  }
-  if (typeof candidate.glyphName === 'string') {
-    result.glyphName = candidate.glyphName;
-  }
-  if (typeof candidate.context === 'string') {
-    result.context = candidate.context;
-  }
-  if (typeof candidate.format === 'string') {
-    result.format = candidate.format;
-  }
-  if (typeof candidate.path === 'string') {
-    result.path = candidate.path;
+  if (candidate.path !== undefined) {
+    result.path = typeof candidate.path === 'string' ? candidate.path : null;
   }
   if (candidate.details !== undefined) {
     result.details = candidate.details;
-  }
-  if (candidate.hostLocal === true) {
-    result.hostLocal = true;
   }
 }
 
@@ -165,22 +112,33 @@ export function parseMathwrightError(error: Error): MathwrightNativeError {
       code: candidate.code ?? kindForStatus(candidate.status),
       stage: candidate.stage ?? stageForStatus(candidate.status),
       message: candidate.message ?? '',
+      line: typeof candidate.line === 'number' ? candidate.line : null,
+      column: typeof candidate.column === 'number' ? candidate.column : null,
+      span: candidate.span ?? null,
+      byte_span: candidate.byte_span ?? null,
+      format: candidate.format ?? null,
+      path: candidate.path ?? null,
+      details: candidate.details ?? null,
     };
     copyOptionalFields(candidate, result);
     return result;
   }
-  if (candidate.code === 'cancelled' || candidate.hostLocal === true) {
+  if (candidate.code === 'cancelled') {
     const result: MathwrightNativeError = {
       status: 0,
       kind: candidate.kind ?? 'host_cancelled',
       code: 'cancelled',
       stage: candidate.stage ?? 'host',
       message: candidate.message ?? 'cancelled',
-      hostLocal: true,
+      line: null,
+      column: null,
+      span: null,
+      byte_span: null,
+      format: null,
+      path: null,
+      details: null,
     };
     copyOptionalFields(candidate, result);
-    result.status = 0;
-    result.hostLocal = true;
     return result;
   }
   const message = candidate.message ?? '';
@@ -192,6 +150,13 @@ export function parseMathwrightError(error: Error): MathwrightNativeError {
       code: 'internal',
       stage: 'host',
       message,
+      line: null,
+      column: null,
+      span: null,
+      byte_span: null,
+      format: null,
+      path: null,
+      details: null,
     };
   }
   const status = Number(match[1]);
@@ -202,9 +167,17 @@ export function parseMathwrightError(error: Error): MathwrightNativeError {
     code: kind,
     stage: stageForStatus(status),
     message: match[3],
+    line: null,
+    column: null,
+    span: null,
+    byte_span: null,
+    format: null,
+    path: null,
+    details: null,
   };
   if (match[2] !== undefined) {
-    result.offset = Number(match[2]);
+    const offset = Number(match[2]);
+    result.span = { start: offset, end: offset };
   }
   return result;
 }

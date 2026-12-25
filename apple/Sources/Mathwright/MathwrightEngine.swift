@@ -20,7 +20,7 @@ public final class MathwrightEngine: @unchecked Sendable {
             throw NativeSupport.makeError(status: status)
         }
         guard let created else {
-            throw MathwrightError(code: .internalError, message: "native engine creation returned a null handle")
+            throw MathwrightError(status: .internalError, message: "native engine creation returned a null handle")
         }
         self.handle = created
     }
@@ -65,17 +65,17 @@ public final class MathwrightEngine: @unchecked Sendable {
     /// afterwards.
     public func registerFont(name: String, data: Data) throws -> UInt32 {
         if name.isEmpty {
-            throw MathwrightError(code: .invalidArgument, message: "font name is empty")
+            throw MathwrightError(status: .invalidArgument, message: "font name is empty")
         }
         if data.isEmpty {
-            throw MathwrightError(code: .invalidArgument, message: "font data is empty")
+            throw MathwrightError(status: .invalidArgument, message: "font data is empty")
         }
         return try withOpenHandle { handle in
             var id: UInt32 = 0
             let status = try NativeSupport.withCString(name, label: "font name") { namePointer in
                 try data.withUnsafeBytes { raw -> mw_status in
                     guard let base = raw.bindMemory(to: UInt8.self).baseAddress else {
-                        throw MathwrightError(code: .invalidArgument, message: "font data is empty")
+                        throw MathwrightError(status: .invalidArgument, message: "font data is empty")
                     }
                     return mw_engine_register_font(handle, namePointer, base, raw.count, &id)
                 }
@@ -106,17 +106,17 @@ public final class MathwrightEngine: @unchecked Sendable {
     /// Registers a text font used by `\text{}` shaping and returns its font id.
     public func registerTextFont(name: String, data: Data) throws -> UInt32 {
         if name.isEmpty {
-            throw MathwrightError(code: .invalidArgument, message: "font name is empty")
+            throw MathwrightError(status: .invalidArgument, message: "font name is empty")
         }
         if data.isEmpty {
-            throw MathwrightError(code: .invalidArgument, message: "font data is empty")
+            throw MathwrightError(status: .invalidArgument, message: "font data is empty")
         }
         return try withOpenHandle { handle in
             var id: UInt32 = 0
             let status = try NativeSupport.withCString(name, label: "font name") { namePointer in
                 try data.withUnsafeBytes { raw -> mw_status in
                     guard let base = raw.bindMemory(to: UInt8.self).baseAddress else {
-                        throw MathwrightError(code: .invalidArgument, message: "font data is empty")
+                        throw MathwrightError(status: .invalidArgument, message: "font data is empty")
                     }
                     return mw_engine_register_text_font(handle, namePointer, base, raw.count, &id)
                 }
@@ -514,7 +514,7 @@ public final class MathwrightEngine: @unchecked Sendable {
                 }
                 guard let scene else {
                     throw MathwrightError(
-                        code: .internalError,
+                        status: .internalError,
                         message: "native deserialize returned a null scene"
                     )
                 }
@@ -716,7 +716,7 @@ public final class MathwrightEngine: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         guard !isClosed, let handle else {
-            throw MathwrightError(code: .invalidArgument, message: "MathwrightEngine is closed")
+            throw MathwrightError(status: .invalidArgument, message: "MathwrightEngine is closed")
         }
         return try body(handle)
     }

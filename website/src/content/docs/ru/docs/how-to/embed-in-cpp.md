@@ -9,7 +9,7 @@ description: "Используйте header-only C++-обёртку с RAII-ти
 
 ## C++ API
 
-Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` со `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()`, необязательным байтовым `offset()` и типизированными полями лимита и глифа из структурированного снимка C ABI.
+Классы `mathwright::Engine` и `mathwright::Scene` владеют нативными дескрипторами, а ошибки выбрасывают `mathwright::Error` со `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()`, данными span, строкой и колонкой из структурированного снимка C ABI.
 Обёртка инициализирует каждую опционную структуру C через её `mw_*_init`, поэтому вызывающим не нужно нулевое заполнение структуры без `struct_size`.
 
 ```cpp
@@ -34,7 +34,7 @@ int main() {
 `Engine::layout` возвращает `Scene`, который можно переиспользовать для нескольких отрисовок, а `Engine::render_svg`, `Engine::render_rgba` и `Engine::to_commands` дают однострочные обёртки над вёрсткой.
 `RequestOptions` несёт `format`, `display`, `preamble` и лимиты на вызов, а `InspectOptions` несёт `sections`, `depth`, `limit` и `offset`.
 `Scene::warnings_json()` возвращает предупреждения вёрстки, `Scene::trace_json()` возвращает `trace/1`, а `Scene::to_commands(options)` возвращает `draw-commands/1`.
-`Engine::limits()` возвращает типизированный снимок `mathwright::Limits`, `Engine::set_limits` принимает ту же структуру, а `set_limits_profile` или `limits_for_profile` выбирают `default`, `untrusted` или `editor`.
+`Engine::limits()` возвращает типизированный снимок `mathwright::Limits`, `Engine::set_limits` принимает ту же структуру, а `set_limits_profile` или `limits_for_profile` выбирают `default` или `untrusted`.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` и `fonts_json` управляют текстовым fallback и отчётом о шрифтах.
 `Engine::set_preamble(std::string_view)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустой view очищает её.
 `mathwright::version()` и `mathwright::abi_version()` выставляют версии пакета и ABI для проверки совместимости с 0.6.0.

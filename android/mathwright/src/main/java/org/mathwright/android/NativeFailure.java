@@ -9,7 +9,6 @@ package org.mathwright.android;
 public final class NativeFailure extends RuntimeException {
     private final int status;
     private final String code;
-    private final String kind;
     private final String stage;
     private final long byteSpanStart;
     private final long byteSpanEnd;
@@ -18,27 +17,16 @@ public final class NativeFailure extends RuntimeException {
     private final String format;
     private final String path;
     private final String detailsJson;
-    private final String command;
-    private final String limitName;
-    private final long limit;
-    private final long actual;
-    private final long glyphFont;
-    private final long glyphCodePoint;
-    private final long glyphId;
-    private final String glyphName;
-    private final String context;
 
     /** Creates a legacy fallback failure from a raw message. */
     public NativeFailure(String message) {
-        this(9, "internal", "internal", "host", message, -1, -1, 0, 0,
-                null, null, null, null, null, 0, 0, -1, -1, -1, null, null);
+        this(9, "internal", "host", message, -1, -1, 0, 0, null, null, null);
     }
 
     /** Creates a failure with typed native error fields and a UTF-8 byte span. */
     public NativeFailure(
             int status,
             String code,
-            String kind,
             String stage,
             String message,
             long byteSpanStart,
@@ -47,20 +35,10 @@ public final class NativeFailure extends RuntimeException {
             int column,
             String format,
             String path,
-            String detailsJson,
-            String command,
-            String limitName,
-            long limit,
-            long actual,
-            long glyphFont,
-            long glyphCodePoint,
-            long glyphId,
-            String glyphName,
-            String context) {
+            String detailsJson) {
         super(message);
         this.status = status;
         this.code = code;
-        this.kind = kind;
         this.stage = stage;
         this.byteSpanStart = byteSpanStart;
         this.byteSpanEnd = byteSpanEnd;
@@ -69,15 +47,6 @@ public final class NativeFailure extends RuntimeException {
         this.format = format;
         this.path = path;
         this.detailsJson = detailsJson;
-        this.command = command;
-        this.limitName = limitName;
-        this.limit = limit;
-        this.actual = actual;
-        this.glyphFont = glyphFont;
-        this.glyphCodePoint = glyphCodePoint;
-        this.glyphId = glyphId;
-        this.glyphName = glyphName;
-        this.context = context;
     }
 
     /** Converts this bridge failure into the public checked exception using optional source bytes. */
@@ -99,30 +68,16 @@ public final class NativeFailure extends RuntimeException {
         }
         return new MathwrightException(
                 errorCode,
-                getMessage(),
-                kind,
                 code,
+                stage,
+                getMessage(),
                 offset,
                 span,
                 byteSpan,
-                stage,
                 format,
                 path,
                 detailsJson,
                 line,
-                column,
-                command,
-                limitName,
-                limit,
-                actual,
-                normalizeAbsent(glyphFont),
-                glyphCodePoint,
-                normalizeAbsent(glyphId),
-                glyphName,
-                context);
-    }
-
-    private static long normalizeAbsent(long value) {
-        return value == -1L ? Long.MAX_VALUE : value;
+                column);
     }
 }

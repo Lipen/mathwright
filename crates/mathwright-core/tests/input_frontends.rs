@@ -123,7 +123,7 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
     assert_eq!(error.stage(), mathwright_core::DiagnosticStage::Input);
     let diagnostic = error.to_diagnostic(None);
     assert_eq!(diagnostic.code, "auto_format_ambiguous");
-    assert_eq!(diagnostic.input_format.as_deref(), Some("auto"));
+    assert_eq!(diagnostic.format.as_deref(), Some("auto"));
 
     let limits = mathwright_core::Limits {
         max_input_bytes: 4,
@@ -170,7 +170,7 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
             .diagnostics
             .iter()
             .any(|diagnostic| diagnostic.code == "approximated_style"
-                && diagnostic.input_format.as_deref() == Some("omml"))
+                && diagnostic.format.as_deref() == Some("omml"))
     );
 }
 

@@ -32,7 +32,8 @@ println!("width = {} em", output.scene.width);
 `Engine::layout` returns a `LayoutOutput` with the Scene, warnings and editor trace placements.
 The cache key includes the input text, format, display flag, font fingerprint, preamble fingerprint, effective limits and layout version, and `set_limits`, `set_limits_profile` and `reset_limits` clear the cache.
 `Engine::compile_preamble` and `Engine::set_preamble` install a bounded TeX preamble, while `RequestOptions` supplies a request-scoped preamble, format, display flag, limits override and inspect filter through `parse_request`, `validate_request`, `inspect_request`, `measure_request` and `layout_request` without mutating the engine.
-Limits profiles are `default`, `untrusted` and `editor`; `set_limits_profile` selects one and zero limit values remain literal.
+Limits profiles are `default` and `untrusted`.
+`set_limits_profile` selects one and zero limit values remain literal.
 Warnings are attached to results and scenes instead of engine-global state.
 `Engine::register_frontend` registers a compile-time `NamedFrontend` plugin under a string `FrontendId`; `parse_with_frontend` and `layout_with_frontend` validate its Math IR and include it in `capabilities().inputs` without changing `InputFormat`.
 For most applications prefer the [`mathwright`](https://crates.io/crates/mathwright) facade crate.

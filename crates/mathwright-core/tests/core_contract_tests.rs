@@ -82,9 +82,9 @@ fn inspect_and_measure_work_without_renderer() {
     let inspection = engine.inspect(r"x_i^2", LayoutOptions::default()).unwrap();
     assert_eq!(inspection.document.schema_version, MATH_IR_SCHEMA_VERSION);
     inspection.model.validate().unwrap();
-    inspection.font_metrics.validate().unwrap();
-    let font = inspection.font_metrics.font("lm-math").unwrap();
-    assert!(font.units_per_em > 0.0);
+    inspection.fonts.validate().unwrap();
+    let font = inspection.fonts.font_by_name("lm-math").unwrap();
+    assert!(font.units_per_em > 0);
     assert_eq!(font.role, mathwright_core::FontReportRole::Math);
     assert!(
         font.math_constants
@@ -148,7 +148,7 @@ fn errors_map_to_canonical_error_info() {
     let info = error.info(Some("tex"));
     assert_eq!(info.kind, mathwright_core::ErrorKind::Unsupported);
     assert_eq!(info.code, "unsupported");
-    assert_eq!(info.command.as_deref(), Some("unknowncommand"));
+    assert_eq!(info.command(), Some("unknowncommand"));
     assert_eq!(info.line, Some(1));
     assert_eq!(info.column, Some(1));
     assert_eq!(info.span_start(), 0);
@@ -165,7 +165,7 @@ fn errors_map_to_canonical_error_info() {
     assert_eq!(info.span, Some(SourceSpan { start: 1, end: 4 }));
     let diagnostic = info.to_diagnostic();
     assert_eq!(diagnostic.code, "mathml_invalid_content");
-    assert_eq!(diagnostic.details.as_ref().unwrap()["path"], "/math/mfrac");
+    assert_eq!(diagnostic.path.as_deref(), Some("/math/mfrac"));
     assert_eq!(diagnostic.details.as_ref().unwrap()["node"], "mfrac");
 
     let frontend_error = InputError::new("typst_invalid_option", "bad option")
@@ -176,12 +176,10 @@ fn errors_map_to_canonical_error_info() {
     let info = mapped.info(Some("typst-math"));
     assert_eq!(info.kind, mathwright_core::ErrorKind::Frontend);
     assert_eq!(info.code, "typst_invalid_option");
+    assert_eq!(info.path.as_deref(), Some("/frac"));
     assert_eq!(info.details.as_ref().unwrap()["token"], "size: nope");
     assert_eq!(info.details.as_ref().unwrap()["construct"], "frac");
-    assert_eq!(
-        info.to_diagnostic().details.as_ref().unwrap()["path"],
-        "/frac"
-    );
+    assert_eq!(info.to_diagnostic().path.as_deref(), Some("/frac"));
 
     let frontend_invalid = InputError::new("invalid_argument", "bad option");
     let frontend_info = frontend_invalid.info();

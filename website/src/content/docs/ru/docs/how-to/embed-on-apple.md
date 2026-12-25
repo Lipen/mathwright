@@ -168,7 +168,7 @@ struct FormulaView: View {
 ## Шрифты, вёрстка и помощники отрисовки
 
 `registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации. `setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`. `setPreamble(_:)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустая строка очищает её и встроенный NUL бросает `MathwrightError` с `.invalidArgument`. `RequestOptions` несёт request-scoped преамбулу и частичное переопределение лимитов.
-`registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` и `clearTextFontFallbacks` управляют цепочкой текстового fallback, а `fonts()` возвращает компактный отчёт `fonts/1`.
+`registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` и `clearTextFontFallbacks` управляют цепочкой текстового fallback, а `fonts()` возвращает отчёт `fonts/1`.
 Mathwright никогда не откатывается к системному шрифту для математических глифов.
 Отсутствующий математический глиф завершается ошибкой `ErrorCode.missingGlyph`, а непокрытый кластер `\text{}` даёт предупреждение `text_missing_glyph` и `.notdef`.
 
@@ -186,11 +186,11 @@ Mathwright никогда не откатывается к системному 
 
 ## Ошибки, лимиты и capabilities
 
-Нативные ошибки превращаются в значения `MathwrightError`, прочитанные из структурированного нативного снимка ошибки: `code`, `kind`, `diagnosticCode`, `stage`, необязательные `format`, локальные `offset` и `span`, `byteSpan`, `path`, `detailsJson`, строку, колонку, типизированные поля лимита и глифа и нативное сообщение.
+Нативные ошибки превращаются в значения `MathwrightError`, прочитанные из структурированного нативного снимка ошибки: `status`, `code`, `stage`, spans, необязательные `format`, `path`, `details` и нативное сообщение.
 Числовые значения `ErrorCode` совпадают с C ABI: неверный аргумент 1, разбор 2, неподдерживаемая конструкция 3, отсутствующий глиф 4, шрифт 5, лимит ресурсов 6, Scene 7, рендеринг 8, внутренняя ошибка 9, IR 10, фронтенд 11 и io 12. Общего кода отмены нет.
 Пустые массивы байтов, пустые имена шрифтов, неположительные или неконечные значения `pxPerEm` и неверные размеры RGBA отклоняются с `invalidArgument` до нативного вызова.
 Нативная проверка остаётся главной для синтаксиса, входных форматов, таблиц шрифтов и лимитов ресурсов.
-Локальные `offset` и `span` используют UTF-16 для входа `String` и UTF-8 байты для входа `Data`, а `byteSpan` всегда использует UTF-8 wire-байты.
+Локальные данные span используют UTF-16 для входа `String` и UTF-8 байты для входа `Data`, а `byteSpan` всегда использует UTF-8 wire-байты.
 
 ```swift
 let active = try engine.limits()
@@ -202,7 +202,7 @@ try engine.clearCache()
 
 `limits()` читает все 16 полей через `mw_engine_get_limits`, `setLimits(_:)` заменяет их и очищает кэш вёрстки, а `defaultLimits()`, `resetLimits()`, `setLimitsProfile(_:)` и `limitsForProfile(_:)` выставляют значения по умолчанию и именованные профили.
 Каждое поле `Limits` буквально, включая ноль, поэтому нулевое поле отклоняет соответствующую работу, а не выбирает значение по умолчанию.
-`capabilities()` декодирует документ [`capabilities/1`](../../reference/schemas/) в `Capabilities` со входами, выходами, операциями, активными лимитами, профилями лимитов, моделью потоков и явными отклонениями.
+`capabilities()` декодирует документ [`capabilities/1`](../../reference/schemas/) в `Capabilities` со входами, выходами, активными лимитами, профилями лимитов, моделью потоков и флагом детерминизма.
 `parse`, `validate`, `inspect` и `measure` декодируют нативный JSON в `ParseResult`, `ValidationReport`, `Inspection` и `Measurements`, а управляемые схемой части используют `JSONValue`.
 `sceneToCommands` возвращает декодированный `DrawCommands` со snake_case полями `stroke_width`.
 

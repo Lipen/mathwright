@@ -18,7 +18,7 @@ SVG, raster and draw commands all need glyph ids, rule rectangles and path geome
 Scaling at render time keeps the layout cache independent of pixel size.
 Color is stored only when an item overrides it, so recoloring a whole formula requires only a render color mode.
 Scene is an internal backend seam at version `1`, while `trace/1` is the public editor geometry contract and `measurements/1` is the public inline measurement contract.
-`LAYOUT_VERSION` is an internal algorithm version reported only in `capabilities.internal`.
+`LAYOUT_VERSION` is an internal algorithm version and is not part of the public schema list.
 A layout is deterministic because it is a pure function of the canonical Math IR, display mode, effective limits, preamble fingerprint and font fingerprint.
 
 ## Font layer
@@ -49,7 +49,7 @@ OMML parses standalone Office Math XML fragments with namespace normalization, D
 `Style`, `SizeMode` and `Color` remain explicit nodes for inherited style.
 Every semantic node with a source position carries a span and a matching source map entry, and each frontend tests source-map completeness.
 Frontends depend only on `mathwright-ir` and serialization libraries, never on fonts, layout, Scene or platforms.
-Losses are warning diagnostics with `details.loss` and `details.path`, not a separate wire format.
+Losses are warning diagnostics with `details.loss` and top-level `path`, not a separate wire format.
 Limits are checked during input parsing and layout to bound input bytes, nesting depth, node count, source map size and Scene item count.
 
 ## Layout
@@ -77,9 +77,9 @@ Its output embeds no fonts, requires resolved colors and keeps formula geometry 
 
 The C ABI, WASM, Node.js N-API, OHOS, JVM, Android and Apple adapters are thin wrappers over the Rust engine.
 They share `tex` defaults, error codes, limits and profiles, Scene semantics, warnings per result, font fallback, trace and a versioned [`capabilities/1`](../../reference/schemas/) document while adapting ownership and memory rules to each host.
-Public `capabilities.schemas` lists only public contracts, and internal Scene and layout versions live in `capabilities.internal`.
-Wire offsets and C ABI offsets use UTF-8 bytes plus 1-based line and column, while JS, OHOS, JVM and Android exceptions expose local UTF-16 offsets with `byte_span`.
-OHOS `renderRgbaAsync` cancellation is a declared host-local deviation outside the shared error kinds.
+Public `capabilities.schemas` lists only public contracts, and internal Scene and layout versions are not part of the public capabilities document.
+Wire offsets and C ABI offsets use UTF-8 bytes plus 1-based line and column, while JavaScript and OHOS errors expose local UTF-16 `span` and UTF-8 `byte_span` objects, and JVM, Android and Swift expose local UTF-16 spans with byte spans.
+OHOS `renderRgbaAsync` cancellation is a host-local error outside the shared error kinds.
 The OHOS adapter adds ArkTS types, rawfile loading and PNG data URI helpers.
 The Node.js adapter ships a native N-API addon with package metadata and TypeScript declarations, and Node WASM reuses the browser package.
 The web playground and desktop viewer exercise the same Scene and backend APIs for manual and automated verification.

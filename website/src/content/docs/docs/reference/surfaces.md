@@ -1,21 +1,21 @@
 ---
 title: "Surfaces reference"
-description: "Mathwright ships one core engine and adapters that share one canonical operation contract."
+description: "Mathwright ships one core engine and adapters that share one canonical contract."
 ---
 
 Mathwright ships one core engine and several adapters.
-Every adapter lays out through `mathwright-core` and implements the same canonical operations, formats, limits, diagnostics and defaults.
+Every adapter lays out through `mathwright-core` and implements the same formats, limits, diagnostics and defaults.
 The internal Scene is a backend seam, while [`trace/1`](../scene-format/) is the public editor geometry contract.
 
 ## Crates
 
 | Crate | Type | Artifact |
 |---|---|---|
-| `mathwright-contract` | Rust library | Shared version constants, public schema identifiers and canonical operation list |
+| `mathwright-contract` | Rust library | Shared version constants and public schema identifiers |
 | `mathwright` | Thin Rust facade | Re-exports core, font, scene and optional render APIs |
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
 | `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, Typst math and OMML adapters |
-| `mathwright-model` | Rust library | Public virtual model, block geometry, font metrics and fonts reports |
+| `mathwright-model` | Rust library | Public virtual model, block geometry and fonts report |
 | `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, trace, verification and MathML |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, text font fallback chain and Harfrust shaping |
@@ -32,10 +32,9 @@ The internal Scene is a backend seam, while [`trace/1`](../scene-format/) is the
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
 | `mathwright-node` | Node.js N-API | npm package `@mathwright/core`, five platform packages and bridge `mathwright` |
 
-## Canonical operation matrix
+## Shared host surface
 
-Every host exposes the operations below or declares an explicit deviation in `capabilities.deviations`.
-`capabilities.operations` is assembled from the same operation registry as the actual surface.
+The table below summarizes the shared surface that every adapter provides through its idiomatic API.
 Convenience methods use `tex` by default, and `auto` is selected only by an explicit value.
 C ABI takes an explicit format string, with `mw_request_options_init` setting `"tex"`.
 All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and return warnings with the operation result.
@@ -44,7 +43,7 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 |---|---|
 | `version` | Report engine version and build identity |
 | `abiVersion` | Report the numeric C ABI version where the host wraps C ABI |
-| `capabilities` | Return `capabilities/1` with schemas, inputs, outputs, operations, features, limits, profiles, thread model and deviations |
+| `capabilities` | Return `capabilities/1` with schemas, inputs, outputs, limits, profiles, thread model and determinism |
 | `registerFont` | Register a math font and return its id |
 | `registerTextFont` | Register a text font for `\text{}` and return its id |
 | `setDefaultMathFont` | Select the default math font id |
@@ -52,14 +51,14 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `addTextFontFallback` | Append a text font to the ordered fallback chain |
 | `setTextFontFallbacks` | Replace the text fallback chain with an ordered id list |
 | `clearTextFontFallbacks` | Clear the explicit text fallback chain |
-| `fonts` | Return the compact `fonts/1` report with roles, chain positions, fingerprints and coverage |
+| `fonts` | Return the `fonts/1` report with roles, chain positions, fingerprints, metrics and coverage |
 | `setPreamble` | Compile and atomically replace or clear the engine-scoped TeX preamble |
 | `requestPreamble` | Pass a request-scoped TeX preamble in request options without changing engine state or clearing the cache |
 | `getLimits`, `setLimits`, `defaultLimits`, `resetLimits` | Read, replace, read defaults and reset the 16-field `Limits` snapshot |
-| `limitsProfiles` | Expose the `default`, `untrusted` and `editor` profiles |
+| `limitsProfiles` | Expose the `default` and `untrusted` profiles |
 | `parse` | Parse any input format to `ParsedInput` with schema version, source map and diagnostics |
 | `validate` | Validate input without layout and return a deterministic diagnostic list |
-| `inspect` | Return IR, virtual model, font metrics and diagnostics with optional section, depth, limit and offset filter |
+| `inspect` | Return IR, virtual model, the font report and diagnostics with optional section, depth, limit and offset filter |
 | `measure` | Return `measurements/1` with `em` units, `baseline`, `ink_bounds` and `layout_fingerprint` |
 | `layout` | Lay out input into an owned Scene and return metrics with warnings |
 | `sceneMetrics`, `sceneWarnings` | Read Scene metrics in `em` and warnings attached to that Scene |
@@ -73,8 +72,8 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `sceneSerialize`, `sceneDeserialize` | Experimental internal Scene helpers with no payload portability |
 | `renderPdf` | Feature-gated vector PDF output where the host compiles the PDF backend |
 
-Host extensions such as OHOS `renderRgbaAsync` and `renderPngDataUri`, Android `BitmapHelper` and `FontLoader`, JVM and Apple path-based font registration and Node `Buffer` PDF output appear in `capabilities.features`.
-Every extension that changes observable behavior is also listed in `capabilities.deviations` with reason and impact.
+Host extensions such as OHOS `renderRgbaAsync` and `renderPngDataUri`, Android `BitmapHelper` and `FontLoader`, JVM and Apple path-based font registration and Node `Buffer` PDF output stay host-local.
+They do not add entries to `capabilities/1`, and they do not change shared artifact bytes for the core operations.
 
 ## CLI commands
 
@@ -96,10 +95,10 @@ Every extension that changes observable behavior is also listed in `capabilities
 
 Agent commands accept `--json` for the [`agent-response/1`](../agent-surface/) envelope and shared limit flags.
 Input commands accept `--format` defaulting to `tex` and `--preamble <FILE>` for bounded TeX macro definitions.
-`--profile default|untrusted|editor` applies a limits profile before individual limit flags.
+`--profile default|untrusted` applies a limits profile before individual limit flags.
 Useful `render` flags are `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag and no `--json` prints SVG to stdout.
-`inspect` accepts `--section`, `--depth`, `--limit` and `--offset` for the `document`, `model`, `font_metrics` and `diagnostics` sections.
+`inspect` accepts `--section`, `--depth`, `--limit` and `--offset` for the `document`, `model`, `fonts` and `diagnostics` sections.
 `verify` accepts `--file`, `--corpus`, `--format`, `--display` and `--expect-error`.
 `golden` accepts `--update`, `--hash`, `--font` and `--dir`.
 `corpus` accepts `--font`, `--dir` and `--parallel`.
@@ -165,7 +164,7 @@ The host checks the native version against the expected engine version and expos
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` and `renderMathml` are convenience methods with shared render options.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
-- Native failures throw checked `MathwrightException` with the shared numeric code, kind, diagnostic code, stage, local UTF-16 `offset` and `span`, `byteSpan`, format, path, details JSON, line, column, typed limit and glyph fields and message.
+- Native failures throw checked `MathwrightException` with `status`, `code`, `stage`, spans, `format`, `path`, a details map, `line`, `column` and message.
 
 The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
 
@@ -183,7 +182,7 @@ The host checks the native version and exposes `version()` and `abiVersion()`.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` and `setPreamble` expose the shared engine state.
 - `DrawCommands` decodes the snake_case `draw-commands/1` schema with `stroke_width`.
 - `RgbaImage` owns straight or premultiplied RGBA8 bytes with pixel format and color space metadata, and `makeCGImage()` builds a sRGB `CGImage`.
-- Native failures throw `MathwrightError` with shared `ErrorCode`, kind, diagnostic code, stage, format, local `offset` and `span`, `byteSpan`, path, details JSON, line, column, typed limit and glyph fields and message.
+- Native failures throw `MathwrightError` with `status`, `code`, `stage`, spans, `format`, `path`, `details` and message.
 
 The supported slices are macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64.
 CI runs `swift test` on macOS arm64 and x86_64 and builds the iOS device and Simulator package targets.
@@ -197,13 +196,13 @@ The version is read from the workspace `Cargo.toml`, and capabilities report hos
 - `new MathwrightEngine()` and `new MathwrightEngine(EngineOptions)` create an engine, and `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`.
 - `registerFont`, `registerTextFont`, `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` configure fonts and reporting.
 - `parse`, `validate`, `inspect` and `measure` accept input, `InputFormat`, `RequestOptions` or `InspectOptions`, default to TeX, and return JSON strings.
-- `capabilities()` returns a `Capabilities` object with the raw `capabilities/1` JSON, host `android-jni`, outputs, operations, limits profiles, thread model and deviations.
+- `capabilities()` returns a `Capabilities` object with the raw `capabilities/1` JSON, host `android-jni`, outputs, limits profiles, thread model and determinism flag.
 - `renderBitmap` renders straight to an `ARGB_8888` Android `Bitmap`.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with metrics, serialization, warnings, trace, hit-testing, selection, SVG, RGBA and draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
 - `RgbaImage` carries RGBA with explicit metadata, `BitmapHelper.toBitmap` returns an `ARGB_8888` bitmap, and `FontLoader` reads assets, files and paths.
-- Native failures throw checked `MathwrightException` with shared code, kind, diagnostic code, stage, local UTF-16 `offset` and `span`, `byteSpan`, format, path, details JSON, line, column, typed limit and glyph fields and message.
+- Native failures throw checked `MathwrightException` with `status`, `code`, `stage`, spans, `format`, `path`, a details map, `line`, `column` and message.
 
 Local JVM unit tests and instrumented emulator smoke tests cover the API, and CI builds and verifies the AAR.
 
@@ -226,7 +225,7 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `trace`, `hitTest` and `selectionRects` expose `trace/1` and editor selection helpers.
 - `clearCache()` clears the layout cache.
 
-The module also exports `version()` and `abiVersion()`, and errors carry local UTF-16 `offset` and `span` plus `byte_span`.
+The module also exports `version()` and `abiVersion()`, and errors carry `span` and `byte_span` objects plus a `details` object.
 Commands items use `d`, `fill`, `stroke` and `stroke_width`.
 
 ## OpenHarmony API
@@ -237,7 +236,7 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `new MathwrightEngine({ cacheEntries? })` creates a native engine, while `limits()`, `setLimits(limits)`, `defaultLimits()`, `resetLimits()` and `limitsProfiles()` expose the full limits contract.
 - `registerFont` and `registerTextFont` register fonts, `setDefaultMathFont` and `setDefaultTextFont` select defaults, and `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage fallback and reporting.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options accept request-scoped `preamble` and partial `limits`.
-- `capabilities()` returns the decoded capabilities document with outputs, operations, features, limits, profiles and deviations.
+- `capabilities()` returns the decoded capabilities document with inputs, outputs, limits, profiles, thread model and determinism.
 - `parse`, `inspect`, `measure` and `validate` expose the shared contract as typed objects with local UTF-16 spans and `byte_span`.
 - `layout` returns metrics with warnings, and `sceneToCommands` returns `draw-commands/1` with `units`, `paint` and `stroke_width`.
 - `renderSvg`, `renderMathMl` and `renderRgba` return results with warnings.
@@ -245,10 +244,10 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `trace`, `hitTest` and `selectionRects` expose `trace/1` and editor selection helpers.
 - `clearCache()` clears the layout cache, and `dispose()` releases the native handle without unloading the library.
 
-OHOS declares deviation `platform = "ohos"`, `capability = "async-cancel"`.
-Cancellation of `renderRgbaAsync` before it starts rejects with a host-local `MathwrightError` where `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` and `hostLocal = true`.
+Cancellation of `renderRgbaAsync` before it starts rejects with a host-local `MathwrightError` where `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
+OHOS capabilities report the same fields as other hosts.
 Common status 12 remains `io`.
-`parseMathwrightError(error)` reads the structured properties `{ status, kind, code, stage, message, offset?, span?, byte_span?, format?, path?, details? }`.
+`parseMathwrightError(error)` reads the structured properties `{ status, kind, code, stage, message, line, column, span?, byte_span?, format?, path?, details? }`.
 `abiVersion()` returns the native ABI version.
 
 ## Node.js N-API API
@@ -257,7 +256,7 @@ The `mathwright-node` crate builds the native addon with `@napi-rs/cli` and publ
 The package ships `index.js`, `index.d.ts`, generated `binding.cjs` and a README, while the native `index.node` binaries live in the five `@mathwright/core-<platform>` packages.
 The unscoped package `mathwright` re-exports the same surface.
 The host checks the native version against the expected engine version.
-It is separate from the OpenHarmony N-API adapter and throws JS `Error` instances named `MathwrightError` with structured fields and local UTF-16 `offset` and `span` plus `byte_span`.
+It is separate from the OpenHarmony N-API adapter and throws JS `Error` instances named `MathwrightError` with shared fields, `span` and `byte_span` objects and a `details` object.
 
 - `new MathwrightEngine({ cacheEntries? })` creates an engine, while `limits()`, `setLimits()`, `defaultLimits()`, `resetLimits()` and `limitsProfiles()` expose limits.
 - `registerFont` and `registerTextFont` accept `Buffer` or `Uint8Array`, and `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage fonts.

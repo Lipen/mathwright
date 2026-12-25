@@ -37,7 +37,6 @@ const LIMIT_COUNT: usize = 16;
 struct Failure {
     status: i32,
     code: String,
-    kind: String,
     stage: String,
     message: String,
     byte_span_start: i64,
@@ -47,15 +46,6 @@ struct Failure {
     format: Option<String>,
     path: Option<String>,
     details_json: Option<String>,
-    command: Option<String>,
-    limit_name: Option<String>,
-    limit: u64,
-    actual: u64,
-    glyph_font: u64,
-    glyph_code_point: i64,
-    glyph_id: u64,
-    glyph_name: Option<String>,
-    context: Option<String>,
 }
 
 impl Failure {
@@ -64,7 +54,6 @@ impl Failure {
         Self {
             status,
             code: kind.as_str().to_string(),
-            kind: kind.as_str().to_string(),
             stage: "host".to_string(),
             message: message.into(),
             byte_span_start: -1,
@@ -74,15 +63,6 @@ impl Failure {
             format: None,
             path: None,
             details_json: None,
-            command: None,
-            limit_name: None,
-            limit: 0,
-            actual: 0,
-            glyph_font: u64::MAX,
-            glyph_code_point: -1,
-            glyph_id: u64::MAX,
-            glyph_name: None,
-            context: None,
         }
     }
 
@@ -102,7 +82,6 @@ impl Failure {
             return Self {
                 status: info.status_code() as i32,
                 code: info.code,
-                kind: info.kind.as_str().to_string(),
                 stage: info.stage.as_str().to_string(),
                 message: info.message,
                 byte_span_start: span_start,
@@ -114,15 +93,6 @@ impl Failure {
                 details_json: info
                     .details
                     .and_then(|value| serde_json::to_string(&value).ok()),
-                command: info.command,
-                limit_name: info.limit_name,
-                limit: info.limit.unwrap_or(0),
-                actual: info.actual.unwrap_or(0),
-                glyph_font: info.glyph_font.map(u64::from).unwrap_or(u64::MAX),
-                glyph_code_point: info.glyph_code_point.map(i64::from).unwrap_or(-1),
-                glyph_id: info.glyph_id.map(u64::from).unwrap_or(u64::MAX),
-                glyph_name: info.glyph_name,
-                context: info.context,
             };
         }
         Self::new(status_code, default_status_message(status_code))
@@ -173,20 +143,14 @@ fn optional_java_string_object<'local>(
 fn throw_failure(env: &mut JNIEnv, failure: &Failure) {
     let constructed = (|| -> jni::errors::Result<()> {
         let code = JObject::from(env.new_string(&failure.code)?);
-        let kind = JObject::from(env.new_string(&failure.kind)?);
         let stage = JObject::from(env.new_string(&failure.stage)?);
         let message = JObject::from(env.new_string(&failure.message)?);
         let format = optional_java_string_object(env, failure.format.as_deref())?;
         let path = optional_java_string_object(env, failure.path.as_deref())?;
         let details = optional_java_string_object(env, failure.details_json.as_deref())?;
-        let command = optional_java_string_object(env, failure.command.as_deref())?;
-        let limit_name = optional_java_string_object(env, failure.limit_name.as_deref())?;
-        let glyph_name = optional_java_string_object(env, failure.glyph_name.as_deref())?;
-        let context = optional_java_string_object(env, failure.context.as_deref())?;
         let args = [
             JValue::Int(failure.status),
             JValue::Object(&code),
-            JValue::Object(&kind),
             JValue::Object(&stage),
             JValue::Object(&message),
             JValue::Long(failure.byte_span_start),
@@ -196,19 +160,10 @@ fn throw_failure(env: &mut JNIEnv, failure: &Failure) {
             JValue::Object(&format),
             JValue::Object(&path),
             JValue::Object(&details),
-            JValue::Object(&command),
-            JValue::Object(&limit_name),
-            JValue::Long(failure.limit as i64),
-            JValue::Long(failure.actual as i64),
-            JValue::Long(failure.glyph_font as i64),
-            JValue::Long(failure.glyph_code_point),
-            JValue::Long(failure.glyph_id as i64),
-            JValue::Object(&glyph_name),
-            JValue::Object(&context),
         ];
         let object = env.new_object(
             NATIVE_FAILURE_CLASS,
-            "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJJJJLjava/lang/String;Ljava/lang/String;)V",
+            "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;JJIILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
             &args,
         )?;
         env.throw(JThrowable::from(object))

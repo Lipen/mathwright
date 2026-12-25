@@ -82,7 +82,7 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 | `mw_trace_filter_t` | Append-only структура | `struct_size`, `include_items`, `include_text_runs` |
 | `mw_buffer_t` | Выходная структура | `struct_size`, `data`, `len` |
 | `mw_image_t` | Выходная структура | `struct_size`, `data`, `len`, `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` |
-| `mw_error_info_t` | Снимок ошибки | `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name`, `context` |
+| `mw_error_info_t` | Снимок ошибки | `struct_size`, `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column` |
 
 Опционные структуры инициализируются своей init-функцией, а не нулевым заполнением.
 Каждая init-функция ставит `struct_size` и документированные значения по умолчанию.
@@ -130,7 +130,7 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 | `mw_engine_add_text_font_fallback` | Добавить текстовый шрифт в конец цепочки fallback |
 | `mw_engine_set_text_font_fallbacks` | Заменить цепочку fallback явным упорядоченным списком |
 | `mw_engine_clear_text_font_fallbacks` | Очистить явную цепочку текстовых fallback-шрифтов |
-| `mw_engine_fonts_json` | Записать компактный отчёт интроспекции `fonts/1` |
+| `mw_engine_fonts_json` | Записать отчёт интроспекции `fonts/1` |
 | `mw_engine_capabilities_json` | Записать документ capabilities хоста как JSON |
 | `mw_engine_parse_json` | Разобрать входные байты любого формата и записать JSON |
 | `mw_engine_inspect_json` | Проинспектировать входные байты и записать JSON |
@@ -165,7 +165,7 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 `mw_engine_set_preamble(engine, source, len)` принимает бинарные байты, компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а `NULL` с `len == 0` очищает её.
 Компиляция преамбулы применяется только к TeX-входу, ошибки сохраняют предыдущую преамбулу и кеш, а ошибки несут `format = "tex"`.
 Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len`, не меняют состояние движка и не очищают общий кеш.
-`mw_engine_set_limits_profile` и `mw_limits_for_profile` принимают `default`, `untrusted` или `editor`.
+`mw_engine_set_limits_profile` и `mw_limits_for_profile` принимают `default` или `untrusted`.
 Неизвестное имя профиля возвращает `MW_ERR_INVALID_ARGUMENT`.
 
 Каждая операция запроса принимает ненулевой `const mw_request_options_t *`.
@@ -203,7 +203,7 @@ SVG использует `precision_digits`, `MW_RENDER_INCLUDE_TITLE`, `MW_REND
 Пиксельный viewport использует `viewport_x` и `viewport_y` от левого верхнего угла сцены с положительными `viewport_width` и `viewport_height`.
 `mw_render_rgba` заполняет `mw_image_t` полями `width`, `height`, `row_stride`, `pixel_format = MW_PIXEL_FORMAT_RGBA8`, `color_space = MW_COLOR_SPACE_SRGB`, `premultiplied` и `data`.
 PDF включается feature-флагом вне C ABI, требует resolved-цветов там, где PDF-бэкенд доступен, а `capabilities.outputs` отражает реально доступные в хосте выходы.
-`mw_engine_capabilities_json` сообщает хост `c-abi`, доступные выходы, операции, features, активные лимиты, именованные профили лимитов, модель потоков и deviations.
+`mw_engine_capabilities_json` сообщает хост `c-abi`, доступные выходы, активные лимиты, именованные профили лимитов, модель потоков и флаг детерминизма.
 
 Передача `NULL` там, где указатель обязателен, возвращает `MW_ERR_INVALID_ARGUMENT`, если параметр не помечен как необязательный.
 Каждая точка входа ловит паники Rust и преобразует их в `MW_ERR_INTERNAL`.
@@ -211,10 +211,10 @@ PDF включается feature-флагом вне C ABI, требует resol
 ## Структурированные ошибки
 
 `mw_last_error_info()` возвращает указатель на thread-local снимок `mw_error_info_t` последней ошибки в текущем потоке.
-Снимок содержит `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` и `context`.
+Снимок содержит `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line` и `column`.
 Указатель и его строки валидны до следующего вызова Mathwright в том же потоке.
-`span_start` и `span_end` равны `-1` при отсутствии span, `line` и `column` равны `0` при отсутствии, `glyph_font` и `glyph_id` равны `UINT64_MAX` при отсутствии, `glyph_code_point` равен `-1` при отсутствии, а строковые поля равны `NULL` при отсутствии.
-`details_json` хранит полный структурированный объект деталей, а прямые типизированные поля дают доступ к частым диагностикам без JSON-парсера.
+`span_start` и `span_end` равны `-1` при отсутствии span, `line` и `column` равны `0` при отсутствии, а строковые поля равны `NULL` при отсутствии.
+`details_json` хранит полный структурированный объект деталей, включая данные команды, лимита ресурса и отсутствующего глифа.
 Spans, строки и колонки C ABI заданы в UTF-8 байтах и колонках по скалярным значениям Unicode.
 
 ## Владение памятью

@@ -45,12 +45,26 @@ final class MathwrightTests: XCTestCase {
             try body()
             XCTFail("expected MathwrightError \(code.kind)", file: file, line: line)
         } catch let error as MathwrightError {
-            XCTAssertEqual(error.code, code, file: file, line: line)
+            XCTAssertEqual(error.status, code, file: file, line: line)
             XCTAssertEqual(error.kind, code.kind, file: file, line: line)
             XCTAssertFalse(error.message.isEmpty, file: file, line: line)
         } catch {
             XCTFail("expected MathwrightError, got \(error)", file: file, line: line)
         }
+    }
+
+    private func detailString(_ value: JSONValue?, _ key: String) -> String? {
+        guard case .object(let object) = value, case .string(let text) = object[key] else {
+            return nil
+        }
+        return text
+    }
+
+    private func detailNumber(_ value: JSONValue?, _ key: String) -> Double? {
+        guard case .object(let object) = value, case .number(let number) = object[key] else {
+            return nil
+        }
+        return number
     }
 
     private func expectFailure(
@@ -61,13 +75,13 @@ final class MathwrightTests: XCTestCase {
         do {
             try body()
             XCTFail("expected MathwrightError", file: file, line: line)
-            return MathwrightError(code: .internalError, message: "missing failure")
+            return MathwrightError(status: .internalError, message: "missing failure")
         } catch let error as MathwrightError {
             XCTAssertFalse(error.message.isEmpty, file: file, line: line)
             return error
         } catch {
             XCTFail("expected MathwrightError, got \(error)", file: file, line: line)
-            return MathwrightError(code: .internalError, message: "\(error)")
+            return MathwrightError(status: .internalError, message: "\(error)")
         }
     }
 
@@ -130,18 +144,11 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(capabilities.schemas.drawCommands, "draw-commands/1")
         XCTAssertEqual(capabilities.schemas.trace, "trace/1")
         XCTAssertEqual(capabilities.schemas.parsedInput, "parsed-input/1")
-        XCTAssertEqual(capabilities.internalVersions.scene, 1)
         XCTAssertFalse(capabilities.outputs.isEmpty)
-        XCTAssertTrue(capabilities.operations.contains("requestPreamble"))
-        XCTAssertTrue(capabilities.operations.contains("textFontFallbacks"))
-        XCTAssertTrue(capabilities.operations.contains("trace"))
-        XCTAssertTrue(capabilities.features.contains("text-font-fallback"))
-        XCTAssertTrue(capabilities.errorCodes.contains("io"))
-        XCTAssertFalse(capabilities.errorCodes.contains("cancelled"))
-        XCTAssertTrue(capabilities.warningCodes.contains("text_missing_glyph"))
         XCTAssertTrue(capabilities.threadModel.serializedAccess)
         XCTAssertEqual(capabilities.limits.maxInputBytes, 4096)
-        XCTAssertEqual(capabilities.limitsProfiles.map(\.name), ["default", "untrusted", "editor"])
+        XCTAssertEqual(capabilities.limitsProfiles.map(\.name), ["default", "untrusted"])
+        XCTAssertEqual(LimitsProfile.allCases.map(\.rawValue), ["default", "untrusted"])
 
         let configured = try MathwrightEngine(options: EngineOptions(autoDefaultFonts: true))
         defer { configured.close() }
@@ -258,8 +265,8 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(typst.format, "typst-math")
         let inspected = try engine.inspect("x^2", format: "tex", display: true)
         XCTAssertEqual(inspected.schemaVersion, "inspection/1")
-        guard case .object = inspected.fontMetrics else {
-            XCTFail("font metrics should decode as a JSON object")
+        guard case .object = inspected.fonts else {
+            XCTFail("fonts should decode as a JSON object")
             return
         }
         let filteredJson = try engine.inspectJson(
@@ -268,7 +275,7 @@ final class MathwrightTests: XCTestCase {
             filter: InspectOptions(sections: ["document"], limit: 1)
         )
         XCTAssertTrue(filteredJson.contains("\"document\""))
-        XCTAssertFalse(filteredJson.contains("\"font_metrics\""))
+        XCTAssertFalse(filteredJson.contains("\"fonts\""))
         XCTAssertTrue(filteredJson.contains("\"pagination\""))
         let measured = try engine.measure("x^2", format: "tex", display: true)
         XCTAssertEqual(measured.schemaVersion, "measurements/1")
@@ -292,7 +299,7 @@ final class MathwrightTests: XCTestCase {
         let invalid = expectFailure {
             try engine.setPreamble("\\newcommand{\\a}{x}\\newcommand{\\a}{y}")
         }
-        XCTAssertEqual(invalid.code, .frontend)
+        XCTAssertEqual(invalid.status, .frontend)
         XCTAssertTrue(try engine.validate("\\R", format: "tex").valid)
         expectError(.invalidArgument) {
             try engine.setPreamble("x\0y")
@@ -322,8 +329,9 @@ final class MathwrightTests: XCTestCase {
         let limited = RequestOptions(limits: tight)
         let report = try engine.validate("x+y+z", options: limited)
         XCTAssertFalse(report.valid)
-        XCTAssertEqual(report.diagnostics.first?.limitName, "input_bytes")
-        XCTAssertEqual(report.diagnostics.first?.limit, 4)
+        let details = report.diagnostics.first?.details
+        XCTAssertEqual(detailString(details, "limit_name"), "input_bytes")
+        XCTAssertEqual(detailNumber(details, "limit"), 4)
         XCTAssertEqual(try engine.limits().maxInputBytes, original.maxInputBytes)
         expectError(.resourceLimit) { _ = try engine.layout("x+y+z", options: limited) }
     }
@@ -449,10 +457,8 @@ final class MathwrightTests: XCTestCase {
 
         let untrusted = try MathwrightEngine.limits(for: .untrusted)
         XCTAssertLessThan(untrusted.maxPixels, original.maxPixels)
-        let editor = try MathwrightEngine.limits(for: .editor)
-        XCTAssertGreaterThan(editor.maxCacheEntries, original.maxCacheEntries)
-        try engine.setLimitsProfile(.editor)
-        XCTAssertEqual(try engine.limits().maxCacheEntries, editor.maxCacheEntries)
+        try engine.setLimitsProfile(.untrusted)
+        XCTAssertEqual(try engine.limits().maxInputBytes, untrusted.maxInputBytes)
         try engine.resetLimits()
         XCTAssertEqual(try engine.limits().maxInputBytes, original.maxInputBytes)
 
@@ -475,27 +481,28 @@ final class MathwrightTests: XCTestCase {
         try engine.setLimits(original)
 
         let nulError = expectFailure { _ = try engine.layout("x\u{0}y") }
-        XCTAssertEqual(nulError.code, .invalidArgument)
+        XCTAssertEqual(nulError.status, .invalidArgument)
 
         let unsupported = expectFailure { _ = try engine.layout("\\unknowncommand{x}") }
-        XCTAssertEqual(unsupported.code, .unsupported)
+        XCTAssertEqual(unsupported.status, .unsupported)
+        XCTAssertEqual(unsupported.code, "unsupported")
         XCTAssertEqual(unsupported.kind, "unsupported")
         XCTAssertEqual(unsupported.stage, "input")
         XCTAssertEqual(unsupported.offset, 0)
         XCTAssertEqual(unsupported.byteSpan?.start, 0)
         XCTAssertEqual(unsupported.span?.start, 0)
-        XCTAssertEqual(unsupported.command, "unknowncommand")
+        XCTAssertEqual(detailString(unsupported.details, "command"), "unknowncommand")
 
         let greek = expectFailure { _ = try engine.layout("\\text{α}\\unknowncommand{x}") }
-        XCTAssertEqual(greek.code, .unsupported)
+        XCTAssertEqual(greek.status, .unsupported)
         XCTAssertEqual(greek.byteSpan?.start, 9)
         XCTAssertEqual(greek.span?.start, 8)
         XCTAssertEqual(greek.offset, 8)
 
         let parseError = expectFailure { _ = try engine.layout("\\frac{a") }
-        XCTAssertEqual(parseError.code, .parse)
+        XCTAssertEqual(parseError.status, .parse)
+        XCTAssertEqual(parseError.code, "parse")
         XCTAssertEqual(parseError.kind, "parse")
-        XCTAssertEqual(parseError.diagnosticCode, "parse")
         XCTAssertEqual(parseError.stage, "input")
         XCTAssertEqual(parseError.format, "tex")
         XCTAssertNotNil(parseError.offset)
@@ -507,7 +514,7 @@ final class MathwrightTests: XCTestCase {
         let utf8Error = expectFailure {
             _ = try engine.parse(Data([0xFF, 0xFE]), format: "tex")
         }
-        XCTAssertNotEqual(utf8Error.code, .ok)
+        XCTAssertNotEqual(utf8Error.status, .ok)
         XCTAssertEqual(utf8Error.format, "tex")
 
         let astCjk =
@@ -517,8 +524,9 @@ final class MathwrightTests: XCTestCase {
         let missing = expectFailure {
             _ = try engine.measure(Data(astCjk.utf8), format: "ast-json", display: false)
         }
-        XCTAssertEqual(missing.code, .missingGlyph)
+        XCTAssertEqual(missing.status, .missingGlyph)
         XCTAssertEqual(missing.stage, "font")
+        XCTAssertEqual(detailNumber(missing.details, "glyph_code_point"), 0x4E2D)
         engine.close()
     }
 
@@ -603,7 +611,7 @@ final class MathwrightTests: XCTestCase {
         expectError(.invalidArgument) { _ = try engine.capabilities() }
         expectError(.invalidArgument) { try engine.setDefaultMathFont(0) }
         expectError(.invalidArgument) { try engine.setLimits(original) }
-        expectError(.invalidArgument) { try engine.setLimitsProfile(.editor) }
+        expectError(.invalidArgument) { try engine.setLimitsProfile(.untrusted) }
         expectError(.invalidArgument) { _ = try engine.limits() }
         expectError(.invalidArgument) { _ = try engine.fonts() }
     }

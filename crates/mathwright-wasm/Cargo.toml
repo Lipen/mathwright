@@ -13,7 +13,6 @@ readme = "README.md"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-mathwright-contract = { workspace = true }
 mathwright-core = { workspace = true }
 mathwright-render = { workspace = true, features = ["serde"] }
 mathwright-pdf = { workspace = true }
@@ -24,6 +23,7 @@ wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 serde-wasm-bindgen = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3"

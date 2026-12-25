@@ -81,14 +81,18 @@ public final class AndroidSmokeTest {
             assertTrue(json.contains("\"schema_version\":\"capabilities/1\""));
             assertTrue(json.contains("\"host\":\"android-jni\""));
             assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\"]"));
-            assertTrue(json.contains("\"text-fonts\""));
-            assertTrue(json.contains("\"text-font-fallback\""));
-            assertTrue(json.contains("\"jni\""));
             assertTrue(json.contains("\"serialized_access\":true"));
-            assertTrue(json.contains("\"deviations\":[]"));
+            assertFalse(json.contains("\"features\""));
+            assertFalse(json.contains("\"operations\""));
+            assertFalse(json.contains("\"deviations\""));
+            assertFalse(json.contains("\"internal\""));
+            assertFalse(json.contains("\"error_codes\""));
+            assertFalse(json.contains("\"warning_codes\""));
+            assertFalse(json.contains("\"font_metrics\""));
             assertTrue(json.contains("\"limits\""));
             assertTrue(json.contains("\"limits_profiles\""));
-            assertTrue(json.contains("\"trace\""));
+            assertTrue(json.contains("\"name\":\"untrusted\""));
+            assertFalse(json.contains("\"name\":\"editor\""));
         }
         try (MathwrightEngine engine = new MathwrightEngine(new EngineOptions(9))) {
             assertEquals(9L, engine.limits().maxCacheEntries());
@@ -132,13 +136,13 @@ public final class AndroidSmokeTest {
             engine.setTextFontFallbacks(altFont);
             assertEquals(ErrorCode.INVALID_ARGUMENT, expectError(
                     "math font fallback rejected",
-                    () -> engine.setTextFontFallbacks(assetFont)).code());
+                    () -> engine.setTextFontFallbacks(assetFont)).status());
             engine.clearTextFontFallbacks();
             assertTrue(cacheFont.delete());
             MathwrightException badFont = expectError(
                     "malformed font",
                     () -> engine.registerFont("broken", new byte[] {0, 1, 2, 3}));
-            assertEquals(ErrorCode.FONT, badFont.code());
+            assertEquals(ErrorCode.FONT, badFont.status());
         }
     }
 
@@ -151,7 +155,7 @@ public final class AndroidSmokeTest {
             assertTrue(parsed.contains("\"schema_version\":\"parsed-input/1\""));
             assertFalse(engine.parse("\\frac{a+b}{c}").isEmpty());
             assertTrue(engine.parse("(a+b)/c", InputFormat.TYPST_MATH).contains("\"format\":\"typst-math\""));
-            assertTrue(engine.inspect("x^2", InputFormat.TEX, true).contains("\"font_metrics\""));
+            assertTrue(engine.inspect("x^2", InputFormat.TEX, true).contains("\"fonts\""));
             assertTrue(engine.measure("x^2", InputFormat.TEX, true).contains("\"width\""));
             assertTrue(engine.validate("x+1", InputFormat.TEX).contains("\"valid\":true"));
             assertTrue(engine.validate("\\frac{", InputFormat.TEX).contains("\"valid\":false"));
@@ -163,18 +167,18 @@ public final class AndroidSmokeTest {
             MathwrightException invalidUtf8 = expectError(
                     "invalid UTF-8",
                     () -> engine.parse(new byte[] {(byte) 0xFF, (byte) 0xFE}, InputFormat.TEX));
-            assertFalse(invalidUtf8.code() == ErrorCode.OK);
-            assertTrue(invalidUtf8.status() != 0);
+            assertFalse(invalidUtf8.status() == ErrorCode.OK);
+            assertFalse(invalidUtf8.code().isEmpty());
 
             MathwrightException unsupported = expectError(
                     "unsupported command",
                     () -> engine.layout("\\unknowncommand{x}", LayoutOptions.DEFAULT));
-            assertEquals(ErrorCode.UNSUPPORTED, unsupported.code());
+            assertEquals(ErrorCode.UNSUPPORTED, unsupported.status());
 
             MathwrightException parseError = expectError(
                     "parse error",
                     () -> engine.layout("\\frac{a", LayoutOptions.DEFAULT));
-            assertEquals(ErrorCode.PARSE, parseError.code());
+            assertEquals(ErrorCode.PARSE, parseError.status());
             assertNotNull(parseError.offset());
             assertNotNull(parseError.span());
             assertNotNull(parseError.byteSpan());
@@ -185,9 +189,9 @@ public final class AndroidSmokeTest {
             MathwrightException missingGlyph = expectError(
                     "missing glyph",
                     () -> engine.measure(astCjk, InputFormat.AST_JSON, false));
-            assertEquals(ErrorCode.MISSING_GLYPH, missingGlyph.code());
-            assertEquals(0x4E2DL, missingGlyph.glyphCodePoint());
-            assertNotNull(missingGlyph.context());
+            assertEquals(ErrorCode.MISSING_GLYPH, missingGlyph.status());
+            assertEquals(0x4E2DL, missingGlyph.details().get("glyph_code_point"));
+            assertNotNull(missingGlyph.details().get("context"));
 
             Limits original = engine.limits();
             engine.setLimits(original.withMaxInputBytes(4));
@@ -195,10 +199,10 @@ public final class AndroidSmokeTest {
                 MathwrightException limit = expectError(
                         "input limit",
                         () -> engine.parse("x+y+z", InputFormat.TEX));
-                assertEquals(ErrorCode.RESOURCE_LIMIT, limit.code());
-                assertEquals("input_bytes", limit.limitName());
-                assertEquals(4L, limit.limit());
-                assertTrue(limit.actual() > 4);
+                assertEquals(ErrorCode.RESOURCE_LIMIT, limit.status());
+                assertEquals("input_bytes", limit.details().get("limit_name"));
+                assertEquals(4L, limit.details().get("limit"));
+                assertTrue((Long) limit.details().get("actual") > 4);
             } finally {
                 engine.setLimits(original);
             }
@@ -219,7 +223,7 @@ public final class AndroidSmokeTest {
             MathwrightException requestLimit = expectError(
                     "request limit override",
                     () -> engine.parse("x+y+z", limited));
-            assertEquals(ErrorCode.RESOURCE_LIMIT, requestLimit.code());
+            assertEquals(ErrorCode.RESOURCE_LIMIT, requestLimit.status());
             assertEquals(4096L, engine.limits().maxInputBytes());
 
             String filtered = engine.inspect(
@@ -227,7 +231,7 @@ public final class AndroidSmokeTest {
                     RequestOptions.DEFAULT,
                     InspectOptions.DEFAULT.withSections("document").withLimit(1).withOffset(0));
             assertTrue(filtered.contains("\"document\""));
-            assertFalse(filtered.contains("\"font_metrics\""));
+            assertFalse(filtered.contains("\"fonts\""));
             assertTrue(filtered.contains("\"pagination\""));
             engine.clearCache();
         }
@@ -373,8 +377,7 @@ public final class AndroidSmokeTest {
             first.setLimits(custom);
             assertEquals(custom, first.limits());
             first.setLimits(original);
-            Limits editor = MathwrightEngine.limitsForProfile(LimitsProfile.EDITOR);
-            assertEquals(1024L, editor.maxCacheEntries());
+            assertEquals(2, LimitsProfile.values().length);
             svgA = first.renderSvg(
                     formula,
                     LayoutOptions.DEFAULT,
@@ -408,12 +411,12 @@ public final class AndroidSmokeTest {
             MathwrightException invalid = expectError(
                     "invalid preamble",
                     () -> engine.setPreamble("\\newcommand{\\a}{x}\\newcommand{\\a}{y}"));
-            assertEquals(ErrorCode.FRONTEND, invalid.code());
+            assertEquals(ErrorCode.FRONTEND, invalid.status());
             assertTrue(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":true"));
             MathwrightException nul = expectError(
                     "NUL preamble",
                     () -> engine.setPreamble("x\0y"));
-            assertEquals(ErrorCode.INVALID_ARGUMENT, nul.code());
+            assertEquals(ErrorCode.INVALID_ARGUMENT, nul.status());
             engine.setPreamble("");
             assertTrue(engine.validate("\\R", InputFormat.TEX).contains("\"valid\":false"));
         }
@@ -427,7 +430,7 @@ public final class AndroidSmokeTest {
             MathwrightException error = expectError(
                     "utf16 span",
                     () -> engine.layout(source, LayoutOptions.DEFAULT));
-            assertEquals(ErrorCode.PARSE, error.code());
+            assertEquals(ErrorCode.PARSE, error.status());
             assertNotNull(error.byteSpan());
             assertNotNull(error.offset());
             assertNotNull(error.span());

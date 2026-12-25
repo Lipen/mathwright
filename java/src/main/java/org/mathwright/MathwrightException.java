@@ -1,10 +1,11 @@
 package org.mathwright;
 
-/** Exception carrying a Mathwright status code, typed diagnostic fields and local UTF-16 spans. */
+import java.util.Map;
+
+/** Exception carrying a Mathwright status, structured fields and local UTF-16 spans. */
 public final class MathwrightException extends Exception {
-    private final ErrorCode code;
-    private final String kind;
-    private final String diagnosticCode;
+    private final ErrorCode status;
+    private final String code;
     private final Long offset;
     private final Long span;
     private final ByteSpan byteSpan;
@@ -12,52 +13,32 @@ public final class MathwrightException extends Exception {
     private final String format;
     private final String path;
     private final String detailsJson;
+    private final Map<String, Object> details;
     private final int line;
     private final int column;
-    private final String command;
-    private final String limitName;
-    private final long limit;
-    private final long actual;
-    private final long glyphFont;
-    private final long glyphCodePoint;
-    private final long glyphId;
-    private final String glyphName;
-    private final String context;
 
     /** Creates an exception from an error code and message with host defaults. */
-    public MathwrightException(ErrorCode code, String message) {
-        this(code, message, code.kind(), code.kind(), null, null, null, "host", null, null, null,
-                0, 0, null, null, 0L, 0L, Long.MAX_VALUE, -1L, Long.MAX_VALUE, null, null);
+    public MathwrightException(ErrorCode status, String message) {
+        this(status, status.kind(), "host", message, null, null, null, null, null, null, 0, 0);
     }
 
-    /** Creates an exception with typed diagnostic fields and local UTF-16 spans. */
+    /** Creates an exception with structured fields and local UTF-16 spans. */
     public MathwrightException(
-            ErrorCode code,
+            ErrorCode status,
+            String code,
+            String stage,
             String message,
-            String kind,
-            String diagnosticCode,
             Long offset,
             Long span,
             ByteSpan byteSpan,
-            String stage,
             String format,
             String path,
             String detailsJson,
             int line,
-            int column,
-            String command,
-            String limitName,
-            long limit,
-            long actual,
-            long glyphFont,
-            long glyphCodePoint,
-            long glyphId,
-            String glyphName,
-            String context) {
-        super(message == null || message.isBlank() ? code.kind() : message);
-        this.code = code;
-        this.kind = kind == null ? code.kind() : kind;
-        this.diagnosticCode = diagnosticCode == null ? this.kind : diagnosticCode;
+            int column) {
+        super(message == null || message.isBlank() ? status.kind() : message);
+        this.status = status;
+        this.code = code == null || code.isBlank() ? status.kind() : code;
         this.offset = offset;
         this.span = span;
         this.byteSpan = byteSpan;
@@ -65,37 +46,24 @@ public final class MathwrightException extends Exception {
         this.format = format;
         this.path = path;
         this.detailsJson = detailsJson;
+        this.details = JsonDetails.parse(detailsJson);
         this.line = line;
         this.column = column;
-        this.command = command;
-        this.limitName = limitName;
-        this.limit = limit;
-        this.actual = actual;
-        this.glyphFont = glyphFont;
-        this.glyphCodePoint = glyphCodePoint;
-        this.glyphId = glyphId;
-        this.glyphName = glyphName;
-        this.context = context;
     }
 
-    /** Returns the stable numeric Mathwright error code. */
-    public ErrorCode code() {
+    /** Returns the stable Mathwright error status. */
+    public ErrorCode status() {
+        return status;
+    }
+
+    /** Returns the specific machine-readable error code. */
+    public String code() {
         return code;
     }
 
-    /** Returns the numeric C ABI status code. */
-    public int status() {
-        return code.code();
-    }
-
-    /** Returns the stable coarse error kind. */
+    /** Returns the stable coarse error kind derived from the status. */
     public String kind() {
-        return kind;
-    }
-
-    /** Returns the specific machine-readable diagnostic code. */
-    public String diagnosticCode() {
-        return diagnosticCode;
+        return status.kind();
     }
 
     /** Returns the local UTF-16 code-unit offset when the native layer supplied a span. */
@@ -133,6 +101,11 @@ public final class MathwrightException extends Exception {
         return detailsJson;
     }
 
+    /** Returns decoded details, or an empty map when absent or invalid. */
+    public Map<String, Object> details() {
+        return details;
+    }
+
     /** Returns the one-based source line, or zero when absent. */
     public int line() {
         return line;
@@ -141,50 +114,5 @@ public final class MathwrightException extends Exception {
     /** Returns the one-based source column, or zero when absent. */
     public int column() {
         return column;
-    }
-
-    /** Returns the unsupported command name when supplied. */
-    public String command() {
-        return command;
-    }
-
-    /** Returns the resource limit name when supplied. */
-    public String limitName() {
-        return limitName;
-    }
-
-    /** Returns the configured resource limit, or zero. */
-    public long limit() {
-        return limit;
-    }
-
-    /** Returns the observed value for a resource limit, or zero. */
-    public long actual() {
-        return actual;
-    }
-
-    /** Returns the missing glyph font id, or Long.MAX_VALUE when absent. */
-    public long glyphFont() {
-        return glyphFont;
-    }
-
-    /** Returns the missing glyph code point, or -1 when absent. */
-    public long glyphCodePoint() {
-        return glyphCodePoint;
-    }
-
-    /** Returns the missing glyph id, or Long.MAX_VALUE when absent. */
-    public long glyphId() {
-        return glyphId;
-    }
-
-    /** Returns the missing glyph name when supplied. */
-    public String glyphName() {
-        return glyphName;
-    }
-
-    /** Returns the missing glyph context when supplied. */
-    public String context() {
-        return context;
     }
 }

@@ -60,21 +60,20 @@ Each scene glyph item stores the selected font id, so text runs, PDF text extrac
 ## Missing glyphs
 
 Math glyphs never fall back to the text chain or to another font.
-A missing math glyph returns a fatal `MissingGlyph` error with typed font, glyph and context fields.
+A missing math glyph returns a fatal `MissingGlyph` error with font, glyph and context in its `details`.
 Smooth cosmetic gaps such as a missing styled letter use a warning and base style.
 `text_missing_glyph` is a layout warning for text and does not weaken the strict math-glyph rule.
 This policy keeps output deterministic across machines and prevents subtle silent substitutions.
 
 ## Font introspection reports
 
-Two versioned reports describe registered fonts without rendering.
+One versioned report describes registered fonts without rendering.
 
-- `fonts/1` is the compact introspection report returned by `fonts()` and `mw_engine_fonts_json`.
-  It contains `default_math_font_id`, `default_text_font_id`, the ordered `text_font_fallbacks` list and one entry per font with `id`, `name`, `role`, `fingerprint`, `units_per_em`, `glyph_count`, `has_math_table`, `code_point_count`, `in_text_fallback_chain` and `fallback_position`.
-- `font-metrics/1` is the detailed metrics report used by `inspect` and `font_metrics`.
-  It includes `role` and only applicable metrics for each font, with `null` for text font fields that do not apply instead of meaningless zero counts and empty math constants.
+- `fonts/1` is the font introspection report returned by `fonts()`, `mw_engine_fonts_json` and the `fonts` section of `inspect`.
+  It contains `default_math_font_id`, `default_text_font_id`, the ordered `text_font_fallbacks` list and one entry per font with `id`, `name`, `role`, `has_math_table`, `fingerprint`, `units_per_em`, `glyph_count`, `code_point_count`, `variant_count`, `assembly_count`, `math_constants`, `coverage`, `in_text_fallback_chain` and `fallback_position`.
+  Fields that do not apply to a font, such as `variant_count`, `assembly_count`, `math_constants` and `fallback_position`, are `null` instead of meaningless zero counts and empty math constants.
 
-Both reports keep deterministic order by font id and expose enough information for a host to verify licenses, coverage and fallback order.
+The report keeps deterministic order by font id and exposes enough information for a host to verify licenses, coverage and fallback order.
 
 ## Boxes and ink
 

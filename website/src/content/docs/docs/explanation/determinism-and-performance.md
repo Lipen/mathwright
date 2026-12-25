@@ -41,7 +41,7 @@ When the budget is exceeded, the least recently used entries are evicted.
 - Rasterization cost scales with pixel area and glyph path length.
 - Text shaping with Harfrust runs only for `\text{}` and styled token runs, and text fallback tries chain fonts only for clusters the current font does not cover.
 - Trace and selection computations run only when an editor requests them and do not change Scene or draw commands.
-- The `untrusted` profile lowers input, node, grid, output and raster budgets, while `editor` raises cache and font budgets for interactive use.
+- The `untrusted` profile lowers input, node, grid, output and raster budgets for formulas from models or external documents.
 
 ## Benchmarks
 

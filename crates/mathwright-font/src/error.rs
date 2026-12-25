@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-pub use mathwright_ir::{Diagnostic, ErrorInfo, ErrorKind};
+pub use mathwright_ir::{Diagnostic, ErrorGlyph, ErrorInfo, ErrorKind, ErrorLimit};
 use mathwright_ir::{DiagnosticStage, SourceIndex, SourceSpan};
 use mathwright_scene::{FontId, SceneError};
 
@@ -356,9 +356,42 @@ impl MathwrightError {
             .format_identifier()
             .or_else(|| input_format.map(str::to_string));
         let details = match self {
-            MathwrightError::MissingGlyph { .. } => Some(serde_json::json!({
-                "required_capability": "math_glyph",
+            MathwrightError::Unsupported { command, .. } => {
+                Some(serde_json::json!({ "command": command }))
+            }
+            MathwrightError::ResourceLimit {
+                kind,
+                limit,
+                actual,
+            } => Some(serde_json::json!({
+                "limit_name": kind.as_str(),
+                "limit": limit,
+                "actual": actual,
             })),
+            MathwrightError::MissingGlyph {
+                font,
+                what,
+                context,
+            } => {
+                let mut map = serde_json::Map::new();
+                map.insert("glyph_font".to_string(), serde_json::json!(font));
+                map.insert("context".to_string(), serde_json::json!(context));
+                match what {
+                    GlyphRef::Char(ch) => {
+                        map.insert(
+                            "glyph_code_point".to_string(),
+                            serde_json::json!(*ch as u32),
+                        );
+                    }
+                    GlyphRef::Glyph(id) => {
+                        map.insert("glyph_id".to_string(), serde_json::json!(id));
+                    }
+                    GlyphRef::Name(name) => {
+                        map.insert("glyph_name".to_string(), serde_json::json!(name));
+                    }
+                }
+                Some(serde_json::Value::Object(map))
+            }
             MathwrightError::Frontend { details, .. } => details.as_deref().cloned(),
             _ => None,
         };
@@ -383,34 +416,6 @@ impl MathwrightError {
         info.format = format;
         info.path = path;
         info.details = details;
-        match self {
-            MathwrightError::Unsupported { command, .. } => {
-                info.command = Some(command.clone());
-            }
-            MathwrightError::ResourceLimit {
-                kind,
-                limit,
-                actual,
-            } => {
-                info.limit_name = Some(kind.as_str().to_string());
-                info.limit = Some(*limit);
-                info.actual = Some(*actual);
-            }
-            MathwrightError::MissingGlyph {
-                font,
-                what,
-                context,
-            } => {
-                info.glyph_font = Some(*font);
-                info.context = Some(context.clone());
-                match what {
-                    GlyphRef::Char(ch) => info.glyph_code_point = Some(*ch as u32),
-                    GlyphRef::Glyph(id) => info.glyph_id = Some(*id),
-                    GlyphRef::Name(name) => info.glyph_name = Some(name.clone()),
-                }
-            }
-            _ => {}
-        }
         info
     }
 

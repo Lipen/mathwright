@@ -29,7 +29,7 @@ description: "Готовые примеры для входных формато
 
 Поддерживаются TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) и AST JSON (`ast-json/1`).
 Неизвестные поля и неподдерживаемые конструкции TeX, Typst или OMML считаются жёсткими ошибками с байтовыми смещениями и стабильными кодами.
-Потери в подсказках MathML, ASCII-алиасах UnicodeMath и визуальных свойствах OMML сообщаются как предупреждающие записи `Diagnostic` с `details.loss` и необязательным `details.path`.
+Потери в подсказках MathML, ASCII-алиасах UnicodeMath и визуальных свойствах OMML сообщаются как предупреждающие записи `Diagnostic` с `details.loss` и необязательным `path` верхнего уровня.
 OMML принимает один отдельный XML-фрагмент `oMath` или `oMathPara` из пространства имён OOXML Math и явно сообщает о неподдерживаемых конструкциях Office.
 
 | Вопрос | Ответ |
@@ -117,7 +117,7 @@ let capabilities = engine.capabilities();
 ```
 
 В результате парсинга получается публичный Math IR.
-Виртуальная модель и метрики шрифта доступны через `Inspection`.
+Виртуальная модель и отчёт о шрифтах доступны через `Inspection`.
 `Measurements` содержит встроенные метрики и отпечатки.
 `Capabilities` сериализуется в JSON `capabilities/1`.
 
@@ -181,8 +181,8 @@ const validation = engine.validate("\\frac{", "tex");
 ```
 
 Асинхронный рендеринг RGBA не блокирует поток ArkUI.
-Ошибки декодируются через `parseMathwrightError` в `{ status, kind, code, stage, message, offset?, span?, byte_span?, format?, path?, details? }` с локальными UTF-16 spans и типизированными полями лимита и глифа.
-Отмена `renderRgbaAsync` является хостовой ошибкой с `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` и `hostLocal = true`.
+Ошибки декодируются через `parseMathwrightError` в `{ status, kind, code, stage, message, line, column, span?, byte_span?, format?, path?, details? }` с локальным UTF-16 `span`, UTF-8 `byte_span` и объектом `details`.
+Отмена `renderRgbaAsync` является хостовой ошибкой с `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
 См. [Встроить в OpenHarmony](../how-to/embed-on-openharmony/) и [Платформенные адаптеры](../explanation/platform-adapters/).
 
 ## Метрики, отладка и агенты
@@ -190,7 +190,7 @@ const validation = engine.validate("\\frac{", "tex");
 ### Метрики без рендеринга
 
 Чтобы получить геометрию без загрузки бэкенда рендеринга, используйте `inspect` или `measure`.
-`Inspection` включает Math IR, блоки виртуальной модели, метрики шрифта, покрытие и диагностику.
+`Inspection` включает Math IR, блоки виртуальной модели, отчёт о шрифтах, покрытие и диагностику.
 `Measurements` содержит `schema_version`, явные `units`, ширину, подъём (ascent), спуск (descent), высоту, `baseline`, `ink_bounds` и `layout_fingerprint`. `measure --size 24` добавляет объект `pixels` с `units: "px"` и масштабированной геометрией.
 
 ### Отладка ошибки
@@ -200,9 +200,9 @@ const validation = engine.validate("\\frac{", "tex");
 | Ошибка | Куда смотреть? |
 |---|---|
 | Синтаксис TeX или неподдерживаемая команда | `code`, `stage`, `span`, `message` в `diagnostics` конверта |
-| Схема формата или неизвестное поле | `code`, `input_format`, `details.path` и `span` в диагностике конверта |
-| Превышение лимита | типизированные поля `limit_name`, `limit` и `actual` в диагностике |
-| Отсутствующий глиф | типизированные поля `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` и `context` в диагностике |
+| Схема формата или неизвестное поле | `code`, `format`, `path` и `span` в диагностике конверта |
+| Превышение лимита | `details.limit_name`, `details.limit` и `details.actual` в диагностике |
+| Отсутствующий глиф | `details.glyph_font`, `details.glyph_code_point` или `details.glyph_id` или `details.glyph_name`, и `details.context` в диагностике |
 | Только валидация | `ValidationReport` с `valid` и диагностикой |
 
 `capabilities` сообщает все активные лимиты и версии схем.

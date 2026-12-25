@@ -790,8 +790,8 @@ function setError(error) {
   if (error?.kind !== undefined) {
     parts.push(String(error.kind));
   }
-  if (error?.offset !== undefined) {
-    parts.push(`${tr("offset")} ${error.offset}`);
+  if (error?.span?.start !== undefined) {
+    parts.push(`${tr("offset")} ${error.span.start}`);
   }
   errorBox.textContent = `${parts.join(", ")}: ${error?.message || String(error)}`;
 }
@@ -1122,7 +1122,7 @@ function renderJsonStage(value, fallback, label) {
 }
 
 function renderFontsStage(inspection) {
-  const report = inspection?.font_metrics;
+  const report = inspection?.fonts;
   if (!report) {
     renderCodeStage(tr("No font metrics available for this input"), tr("Fonts"));
     return;
@@ -1133,10 +1133,10 @@ function renderFontsStage(inspection) {
   wrap.className = "fonts-report";
   const summary = document.createElement("p");
   summary.textContent = isRu
-    ? `схема ${report.schema_version} · математика по умолчанию ${report.default_math_font ?? "нет"} · ` +
-      `текст по умолчанию ${report.default_text_font ?? "нет"} · шрифтов: ${report.fonts.length}`
-    : `schema ${report.schema_version} · default math ${report.default_math_font ?? "none"} · ` +
-      `default text ${report.default_text_font ?? "none"} · ${report.fonts.length} font(s)`;
+    ? `схема ${report.schema_version} · математика по умолчанию ${report.default_math_font_id ?? "нет"} · ` +
+      `текст по умолчанию ${report.default_text_font_id ?? "нет"} · шрифтов: ${report.fonts.length}`
+    : `schema ${report.schema_version} · default math ${report.default_math_font_id ?? "none"} · ` +
+      `default text ${report.default_text_font_id ?? "none"} · ${report.fonts.length} font(s)`;
   const table = document.createElement("table");
   const header = document.createElement("tr");
   for (const label of [

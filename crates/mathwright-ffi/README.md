@@ -65,7 +65,8 @@ Warnings are attached to results: `mw_scene_warnings_json` reads scene warnings,
 Limits profiles are available through `mw_engine_set_limits_profile`, `mw_limits_for_profile` and `capabilities.limits_profiles`.
 Font roles and fallback chains use `mw_engine_add_text_font_fallback`, `mw_engine_set_text_font_fallbacks`, `mw_engine_clear_text_font_fallbacks` and `mw_engine_fonts_json`.
 Editor geometry uses `mw_scene_trace_json`, `mw_scene_hit_test` and `mw_scene_selection_rects`.
-`mw_last_error_info()` returns the structured thread-local `mw_error_info_t` snapshot with typed status, code, kind, stage, message, format, path, details JSON, byte span, line, column, command, limit, glyph and context fields.
+`mw_last_error_info()` returns the thread-local `mw_error_info_t` snapshot with status, code, kind, stage, concise message, format, path, details JSON, byte span, line and column.
+Limit, command and glyph data live in `details_json` rather than duplicate C fields.
 Status codes are shared with every other Mathwright host, including `MW_ERR_PARSE`, `MW_ERR_MISSING_GLYPH`, `MW_ERR_IR`, `MW_ERR_FRONTEND` and `MW_ERR_IO`, where `MW_ERR_IO` is `12` and cancellation is host-local.
 The 0.5.0 prebuilt C ABI archives were a preview. They used ABI version 1 and the same `.so.1` and `@rpath/libmathwright_ffi.dylib` names, so consumers must rebuild against 0.6.0 and verify `mw_version_string()` or capabilities instead of trusting `MW_ABI_VERSION` alone.
 Buffers returned by the library are released with `mw_buf_free`, Scenes with `mw_scene_destroy` and engines with `mw_engine_destroy`.

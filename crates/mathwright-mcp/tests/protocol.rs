@@ -195,7 +195,7 @@ fn mcp_tools_default_to_tex_with_untrusted_profile_and_per_call_limits() {
         ),
         tool_call(8, "parse", json!({ "input": "x+y+z" })),
         tool_call(9, "capabilities", json!({})),
-        tool_call(10, "capabilities", json!({ "profile": "editor" })),
+        tool_call(10, "capabilities", json!({ "profile": "default" })),
         tool_call(
             11,
             "parse",
@@ -243,7 +243,7 @@ fn mcp_tools_default_to_tex_with_untrusted_profile_and_per_call_limits() {
     assert_eq!(diagnostic["stage"], "input");
     assert!(diagnostic["span"]["start"].is_number());
     assert!(
-        diagnostic["command"]
+        diagnostic["details"]["command"]
             .as_str()
             .is_some_and(|command| command.contains("notacommand"))
     );
@@ -257,15 +257,15 @@ fn mcp_tools_default_to_tex_with_untrusted_profile_and_per_call_limits() {
     let diagnostic = &limited_validation["diagnostics"][0];
     assert_eq!(diagnostic["code"], "resource_limit");
     assert_eq!(diagnostic["stage"], "input");
-    assert_eq!(diagnostic["limit_name"], "input_bytes");
-    assert_eq!(diagnostic["limit"], 4);
-    assert_eq!(diagnostic["actual"], 6);
+    assert_eq!(diagnostic["details"]["limit_name"], "input_bytes");
+    assert_eq!(diagnostic["details"]["limit"], 4);
+    assert_eq!(diagnostic["details"]["actual"], 6);
 
     let limited_parse = envelope(6);
     assert_eq!(responses[6]["result"]["isError"], true);
     assert_eq!(limited_parse["diagnostics"][0]["code"], "resource_limit");
-    assert_eq!(limited_parse["diagnostics"][0]["limit"], 4);
-    assert_eq!(limited_parse["diagnostics"][0]["actual"], 5);
+    assert_eq!(limited_parse["diagnostics"][0]["details"]["limit"], 4);
+    assert_eq!(limited_parse["diagnostics"][0]["details"]["actual"], 5);
     let unoverridden = envelope(7);
     assert_eq!(unoverridden["ok"], true);
 
@@ -277,10 +277,10 @@ fn mcp_tools_default_to_tex_with_untrusted_profile_and_per_call_limits() {
         .iter()
         .map(|profile| profile["name"].as_str().unwrap())
         .collect();
-    assert_eq!(profiles, ["default", "untrusted", "editor"]);
+    assert_eq!(profiles, ["default", "untrusted"]);
 
-    let editor = envelope(9);
-    assert_eq!(editor["result"]["limits"]["max_input_bytes"], 65536);
+    let default_profile = envelope(9);
+    assert_eq!(default_profile["result"]["limits"]["max_input_bytes"], 4096);
 
     let exceeds_untrusted = envelope(10);
     assert_eq!(responses[10]["result"]["isError"], true);

@@ -34,7 +34,7 @@ try {
     error.kind === 'frontend' &&
     error.code === 'invalid_argument' &&
     error.stage === 'input' &&
-    typeof error.offset === 'number' &&
+    typeof error.span?.start === 'number' &&
     error.line === 1;
 }
 check(invalidPreamble, 'invalid preamble rejected');
@@ -58,15 +58,16 @@ const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'wasm-browser', 'capabilities host');
 check(capabilities.inputs.length === 6, 'capabilities inputs');
-check(capabilities.features.includes('text-font-fallback'), 'capabilities fallback feature');
-check(capabilities.features.includes('trace'), 'capabilities trace feature');
-check(capabilities.operations.includes('fonts'), 'capabilities fonts operation');
-check(capabilities.limits_profiles.length === 3, 'capabilities limits profiles');
+check(capabilities.schemas.fonts === 'fonts/1', 'capabilities fonts schema');
+check(!('font_metrics' in capabilities.schemas), 'capabilities omits font_metrics schema');
+for (const field of ['operations', 'features', 'deviations', 'internal']) {
+  check(!(field in capabilities), `capabilities omits ${field}`);
+}
+check(capabilities.limits_profiles.length === 2, 'capabilities limits profile count');
 check(
-  capabilities.deviations.length === 1 &&
-    capabilities.deviations[0].platform === 'wasm-browser' &&
-    capabilities.deviations[0].capability === 'dispose',
-  'capabilities deviations',
+  capabilities.limits_profiles[0].name === 'default' &&
+    capabilities.limits_profiles[1].name === 'untrusted',
+  'capabilities limits profile names',
 );
 
 // Defaults: TeX unless explicitly overridden.
@@ -85,11 +86,20 @@ check(engine.parse('root(3, x)', 'auto').format === 'typst-math', 'explicit auto
 const inspected = engine.inspect('\\frac{a+b}{c}', 'tex', { display: true });
 check(inspected.schema_version === 'inspection/1', 'inspection schema');
 check(inspected.model.blocks.length > 0, 'inspect blocks');
+check(inspected.fonts?.schema_version === 'fonts/1' && inspected.fonts.fonts.length > 0, 'inspect fonts section');
+check(!('font_metrics' in inspected), 'inspection has no font_metrics section');
 const filtered = engine.inspect('\\frac{a+b}{c}', null, {
   inspect: { sections: ['model'], limit: 1, offset: 0 },
 });
 check(filtered.model && filtered.pagination, 'inspect filter sections and pagination');
 check(filtered.document === undefined, 'inspect filter omits sections');
+const filteredFonts = engine.inspect('\\frac{a+b}{c}', null, {
+  inspect: { sections: ['fonts'] },
+});
+check(
+  filteredFonts.fonts?.schema_version === 'fonts/1' && filteredFonts.model === undefined,
+  'inspect filter selects fonts section',
+);
 
 const measured = engine.measure('x^2', 'tex', null);
 check(measured.schema_version === 'measurements/1', 'measure schema');
@@ -179,7 +189,10 @@ check(pdf[0] === 0x25 && pdf[1] === 0x50 && pdf[2] === 0x44 && pdf[3] === 0x46, 
 const defaults = engine.defaultLimits();
 check(defaults.maxInputBytes === 4096 && defaults.maxCacheEntries === 256, 'default limits');
 const profiles = engine.limitsProfiles();
-check(profiles.length === 3 && profiles[1].name === 'untrusted', 'limits profiles');
+check(
+  profiles.length === 2 && profiles[0].name === 'default' && profiles[1].name === 'untrusted',
+  'limits profiles',
+);
 engine.setLimits({ maxCacheEntries: 7 });
 check(engine.limits().maxCacheEntries === 7 && engine.limits().maxInputBytes === 4096, 'set limits partial merge');
 let requestLimit = null;
@@ -192,10 +205,13 @@ check(
   requestLimit &&
     requestLimit.status === 6 &&
     requestLimit.kind === 'resource_limit' &&
-    requestLimit.limitName === 'input_bytes' &&
-    requestLimit.limit === 1 &&
-    requestLimit.actual === 3,
-  'request limit error typed fields',
+    requestLimit.details?.limit_name === 'input_bytes' &&
+    requestLimit.details?.limit === 1 &&
+    requestLimit.details?.actual === 3 &&
+    !('limitName' in requestLimit) &&
+    !('limit' in requestLimit) &&
+    !('actual' in requestLimit),
+  'request limit error details',
 );
 check(engine.limits().maxInputBytes === 4096, 'request limits do not mutate engine');
 engine.resetLimits();
@@ -207,7 +223,9 @@ try {
   zeroOutputError = error;
 }
 check(
-  zeroOutputError && zeroOutputError.limitName === 'output_bytes' && zeroOutputError.limit === 0,
+  zeroOutputError &&
+    zeroOutputError.details?.limit_name === 'output_bytes' &&
+    zeroOutputError.details?.limit === 0,
   'zero limit is literal',
 );
 
@@ -225,13 +243,14 @@ try {
 }
 check(
   unicodeError &&
-    unicodeError.offset === 8 &&
-    unicodeError.span.start === 8 &&
-    unicodeError.byte_span.start === 9 &&
+    unicodeError.span?.start === 8 &&
+    unicodeError.byte_span?.start === 9 &&
     unicodeError.line === 1 &&
     unicodeError.column === 9 &&
-    unicodeError.command === 'unknowncommand',
-  'utf16 offsets and byte_span',
+    unicodeError.details?.command === 'unknowncommand' &&
+    !('offset' in unicodeError) &&
+    !('command' in unicodeError),
+  'utf16 span, byte_span and details',
 );
 
 // Font fallback and fonts report.
@@ -250,6 +269,22 @@ const report = engine.fonts();
 check(report.schema_version === 'fonts/1', 'fonts schema');
 check(report.default_text_font_id === textId, 'fonts default text font');
 check(report.text_font_fallbacks.length === 1 && report.text_font_fallbacks[0] === altTextId, 'fonts fallback chain');
+check(report.fonts.length === 3 && report.fonts[0].role === 'math', 'fonts entries roles');
+check(
+  report.fonts[0].has_math_table === true &&
+    report.fonts[0].units_per_em > 0 &&
+    typeof report.fonts[0].variant_count === 'number' &&
+    typeof report.fonts[0].assembly_count === 'number' &&
+    report.fonts[0].math_constants !== null &&
+    Array.isArray(report.fonts[0].coverage),
+  'fonts math entry fields',
+);
+check(
+  report.fonts[1].in_text_fallback_chain === true &&
+    report.fonts[1].fallback_position === 0 &&
+    report.fonts[2].fallback_position === 1,
+  'fonts fallback positions',
+);
 engine.setTextFontFallbacks([altTextId]);
 check(engine.fonts().text_font_fallbacks[0] === altTextId, 'set fallback chain');
 engine.clearTextFontFallbacks();

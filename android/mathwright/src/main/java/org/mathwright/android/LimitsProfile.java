@@ -5,9 +5,7 @@ public enum LimitsProfile {
     /** Default limits for trusted local callers. */
     DEFAULT("default"),
     /** Reduced limits for formulas from models or external documents. */
-    UNTRUSTED("untrusted"),
-    /** Trusted editor profile with a larger cache and font budget. */
-    EDITOR("editor");
+    UNTRUSTED("untrusted");
 
     private final String wireName;
 

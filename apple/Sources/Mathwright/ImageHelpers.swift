@@ -9,10 +9,10 @@ public extension RgbaImage {
     /// `CGImageAlphaInfo.last` and premultiplied images use `CGImageAlphaInfo.premultipliedLast`.
     func makeCGImage() throws -> CGImage {
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else {
-            throw MathwrightError(code: .render, message: "sRGB color space is unavailable")
+            throw MathwrightError(status: .render, message: "sRGB color space is unavailable")
         }
         guard let provider = CGDataProvider(data: rgba as CFData) else {
-            throw MathwrightError(code: .render, message: "failed to create CGDataProvider")
+            throw MathwrightError(status: .render, message: "failed to create CGDataProvider")
         }
         let alphaInfo: CGImageAlphaInfo = premultiplied ? .premultipliedLast : .last
         let bitmapInfo = CGBitmapInfo(rawValue: alphaInfo.rawValue)
@@ -29,7 +29,7 @@ public extension RgbaImage {
             shouldInterpolate: false,
             intent: .defaultIntent
         ) else {
-            throw MathwrightError(code: .render, message: "failed to create CGImage from RGBA bytes")
+            throw MathwrightError(status: .render, message: "failed to create CGImage from RGBA bytes")
         }
         return image
     }

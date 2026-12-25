@@ -4,12 +4,16 @@
 from __future__ import annotations
 
 import json
-import re
 import sys
-from pathlib import Path
 
+from checklib import (
+    ROOT,
+    parse_contract_constants,
+    parse_public_schemas,
+    read_text,
+    resolve_public_schemas,
+)
 
-ROOT = Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "crates/mathwright-contract/src/lib.rs"
 SCHEMAS = ROOT / "website/assets/schemas"
 
@@ -19,52 +23,23 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
-def parse_constants(source: str) -> dict[str, str | int]:
-    constants: dict[str, str | int] = {}
-    for name, value in re.findall(
-        r'pub const ([A-Z0-9_]+): &str = "([^"]+)";', source
-    ):
-        constants[name] = value
-    for name, value in re.findall(r"pub const ([A-Z0-9_]+): u32 = ([0-9]+);", source):
-        constants[name] = int(value)
-    for name, alias in re.findall(
-        r"pub const ([A-Z0-9_]+): &str = ([A-Z0-9_]+);", source
-    ):
-        if alias in constants:
-            constants[name] = constants[alias]
-    return constants
-
-
-def parse_public_schemas(source: str) -> list[tuple[str, str]]:
-    block = re.search(r"pub const PUBLIC_SCHEMAS:.*?= &\[(.*?)\];", source, re.S)
-    if not block:
-        fail("cannot find PUBLIC_SCHEMAS in contract crate")
-    entries: list[tuple[str, str]] = []
-    for first, second in re.findall(r"\(([A-Z0-9_]+), \"([^\"]+)\"\)", block.group(1)):
-        entries.append((first, second))
-    return entries
-
-
 def main() -> int:
-    source = CONTRACT.read_text(encoding="utf-8")
-    constants = parse_constants(source)
-    expected = parse_public_schemas(source)
-    if not expected:
-        fail("PUBLIC_SCHEMAS is empty")
+    source = read_text(CONTRACT)
+    constants = parse_contract_constants(source)
+    try:
+        entries = parse_public_schemas(source)
+        resolved = resolve_public_schemas(constants, entries)
+    except ValueError as error:
+        fail(str(error))
 
     seen_files: set[str] = set()
-    for constant_name, filename in expected:
-        if constant_name not in constants:
-            fail(f"PUBLIC_SCHEMAS references unknown constant {constant_name}")
-        wire = constants[constant_name]
-        if not isinstance(wire, str):
-            fail(f"{constant_name} is not a string")
+    for wire, filename in resolved:
         path = SCHEMAS / filename
         if not path.is_file():
             fail(f"missing schema file {path.relative_to(ROOT)} for {wire}")
         seen_files.add(filename)
         try:
-            schema = json.loads(path.read_text(encoding="utf-8"))
+            schema = json.loads(read_text(path))
         except json.JSONDecodeError as error:
             fail(f"{path.name} is not valid JSON: {error}")
         schema_id = schema.get("$id", "")
@@ -108,7 +83,7 @@ def main() -> int:
     if constants.get("C_ABI_VERSION") != 1:
         fail("C_ABI_VERSION must be 1")
     print(
-        f"check_versions: {len(expected)} schemas and contract constants are consistent"
+        f"check_versions: {len(resolved)} schemas and contract constants are consistent"
     )
     return 0
 

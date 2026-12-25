@@ -192,7 +192,6 @@ pub fn error_diagnostics(error: &MathwrightError, input_format: Option<&str>) ->
 pub fn capabilities_for_host(
     engine: &mathwright_core::Engine,
     host: &str,
-    bundled_lm_math: bool,
 ) -> mathwright_core::Capabilities {
     let mut capabilities = engine.host_capabilities(host);
     #[cfg(feature = "svg")]
@@ -211,18 +210,7 @@ pub fn capabilities_for_host(
     {
         capabilities = capabilities.with_output("canvas-commands");
     }
-    capabilities = capabilities
-        .with_output("mathml")
-        .with_output("json")
-        .with_operations(mathwright_contract::AGENT_OPERATIONS)
-        .with_feature("agent-response/1");
-    #[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
-    {
-        capabilities = capabilities.with_operations(mathwright_contract::AGENT_RENDER_OPERATIONS);
-    }
-    if bundled_lm_math {
-        capabilities = capabilities.with_feature("bundled-lm-math");
-    }
+    capabilities = capabilities.with_output("mathml").with_output("json");
     capabilities
 }
 

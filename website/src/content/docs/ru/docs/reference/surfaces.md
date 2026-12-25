@@ -1,21 +1,21 @@
 ---
 title: "Справочник по поверхностям"
-description: "Mathwright поставляет одно ядро движка и адаптеры, разделяющие единый канонический контракт операций."
+description: "Mathwright поставляет одно ядро движка и адаптеры, разделяющие единый канонический контракт."
 ---
 
 Mathwright поставляет одно ядро движка и несколько адаптеров.
-Каждый адаптер раскладывает формулы через `mathwright-core` и реализует одни и те же канонические операции, форматы, лимиты, диагностики и значения по умолчанию.
+Каждый адаптер раскладывает формулы через `mathwright-core` и реализует одни и те же форматы, лимиты, диагностики и значения по умолчанию.
 Внутренняя Scene является швом между бэкендами, а [`trace/1`](../scene-format/) это публичный контракт геометрии редактора.
 
 ## Крейты
 
 | Крейт | Тип | Артефакт |
 |---|---|---|
-| `mathwright-contract` | Rust-библиотека | Общие константы версий, идентификаторы публичных схем и канонический список операций |
+| `mathwright-contract` | Rust-библиотека | Общие константы версий и идентификаторы публичных схем |
 | `mathwright` | Тонкий Rust-фасад | Реэкспортирует core, font, scene и опциональные render API |
 | `mathwright-ir` | Rust-библиотека | Канонический Math IR, диагностики, source map, валидация и JSON |
 | `mathwright-input` | Rust-библиотека | Контракт плагинов `Frontend` и `NamedFrontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, Typst math и OMML |
-| `mathwright-model` | Rust-библиотека | Публичная виртуальная модель, геометрия блоков, метрики шрифтов и отчёты о шрифтах |
+| `mathwright-model` | Rust-библиотека | Публичная виртуальная модель, геометрия блоков и отчёт о шрифтах |
 | `mathwright-core` | Rust-библиотека | Интеграция frontend-ов, движок вёрстки, профили лимитов, кеш, фильтры инспекции, измерения, trace, проверка и MathML |
 | `mathwright-agent` | Rust-библиотека | Конверты агентов, метаданные артефактов и SHA-256, сборка capabilities и общая операция рендера с опциональными бэкендами |
 | `mathwright-font` | Rust-библиотека | Разбор шрифтов, cmap, таблицы MATH, цепочка текстовых fallback-шрифтов и shaping Harfrust |
@@ -32,10 +32,9 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` и HAR |
 | `mathwright-node` | Node.js N-API | npm-пакет `@mathwright/core`, пять платформенных пакетов и мост `mathwright` |
 
-## Каноническая матрица операций
+## Общая поверхность хостов
 
-Каждый хост выставляет операции ниже или объявляет явный deviation в `capabilities.deviations`.
-`capabilities.operations` собирается из того же реестра операций, что и фактическая поверхность.
+Таблица ниже обобщает общую поверхность, которую каждый адаптер предоставляет через свой идиоматичный API.
 Удобные методы по умолчанию используют `tex`, а `auto` выбирается только явным значением.
 C ABI принимает явную строку формата, при этом `mw_request_options_init` ставит `"tex"`.
 Все хосты принимают UTF-8 строки или байты, применяют одну семантику `Limits` и возвращают предупреждения вместе с результатом операции.
@@ -44,7 +43,7 @@ C ABI принимает явную строку формата, при этом
 |---|---|
 | `version` | Сообщить версию движка и идентичность сборки |
 | `abiVersion` | Сообщить числовую версию C ABI там, где хост оборачивает C ABI |
-| `capabilities` | Вернуть `capabilities/1` со схемами, входами, выходами, операциями, features, лимитами, профилями, моделью потоков и deviations |
+| `capabilities` | Вернуть `capabilities/1` со схемами, входами, выходами, лимитами, профилями, моделью потоков и детерминизмом |
 | `registerFont` | Зарегистрировать math-шрифт и вернуть его id |
 | `registerTextFont` | Зарегистрировать текстовый шрифт для `\text{}` и вернуть его id |
 | `setDefaultMathFont` | Выбрать id math-шрифта по умолчанию |
@@ -52,14 +51,14 @@ C ABI принимает явную строку формата, при этом
 | `addTextFontFallback` | Добавить текстовый шрифт в конец упорядоченной цепочки fallback |
 | `setTextFontFallbacks` | Заменить цепочку текстовых fallback-шрифтов упорядоченным списком id |
 | `clearTextFontFallbacks` | Очистить явную цепочку текстовых fallback-шрифтов |
-| `fonts` | Вернуть компактный отчёт `fonts/1` с ролями, позициями в цепочке, fingerprints и покрытием |
+| `fonts` | Вернуть отчёт `fonts/1` с ролями, позициями в цепочке, fingerprints, метриками и покрытием |
 | `setPreamble` | Скомпилировать и атомарно заменить или очистить engine-scoped TeX-преамбулу |
 | `requestPreamble` | Передать request-scoped TeX-преамбулу в опциях запроса без изменения состояния движка и очистки кеша |
 | `getLimits`, `setLimits`, `defaultLimits`, `resetLimits` | Прочитать, заменить, прочитать значения по умолчанию и сбросить снимок `Limits` из 16 полей |
-| `limitsProfiles` | Выставить профили `default`, `untrusted` и `editor` |
+| `limitsProfiles` | Выставить профили `default` и `untrusted` |
 | `parse` | Разобрать входной формат в `ParsedInput` с версией схемы, source map и диагностиками |
 | `validate` | Провалидировать вход без вёрстки и вернуть детерминированный список диагностик |
-| `inspect` | Вернуть IR, виртуальную модель, метрики шрифтов и диагностики с необязательным фильтром секций, глубины, лимита и смещения |
+| `inspect` | Вернуть IR, виртуальную модель, отчёт о шрифтах и диагностики с необязательным фильтром секций, глубины, лимита и смещения |
 | `measure` | Вернуть `measurements/1` в `em` с `baseline`, `ink_bounds` и `layout_fingerprint` |
 | `layout` | Разложить вход в принадлежащую вызывающему Scene и вернуть метрики с предупреждениями |
 | `sceneMetrics`, `sceneWarnings` | Прочитать метрики Scene в `em` и предупреждения, привязанные к этой Scene |
@@ -73,8 +72,8 @@ C ABI принимает явную строку формата, при этом
 | `sceneSerialize`, `sceneDeserialize` | Экспериментальные внутренние помощники Scene без переносимости payload-ов |
 | `renderPdf` | Векторный PDF за feature-флагом там, где хост собирает PDF-бэкенд |
 
-Хостовые расширения вроде OHOS `renderRgbaAsync` и `renderPngDataUri`, Android `BitmapHelper` и `FontLoader`, регистрации шрифтов по пути в JVM и Apple и вывода PDF как `Buffer` в Node появляются в `capabilities.features`.
-Каждое расширение, меняющее наблюдаемое поведение, также перечислено в `capabilities.deviations` с причиной и влиянием.
+Хостовые расширения вроде OHOS `renderRgbaAsync` и `renderPngDataUri`, Android `BitmapHelper` и `FontLoader`, регистрации шрифтов по пути в JVM и Apple и вывода PDF как `Buffer` в Node остаются локальными для хоста.
+Они не добавляют записи в `capabilities/1` и не меняют байты общих артефактов для основных операций.
 
 ## Команды CLI
 
@@ -96,10 +95,10 @@ C ABI принимает явную строку формата, при этом
 
 Агентские команды принимают `--json` для конверта [`agent-response/1`](../agent-surface/) и общие флаги лимитов.
 Входные команды принимают `--format` со значением по умолчанию `tex` и `--preamble <FILE>` для ограниченных определений TeX-макросов.
-`--profile default|untrusted|editor` применяет профиль лимитов до индивидуальных флагов лимитов.
+`--profile default|untrusted` применяет профиль лимитов до индивидуальных флагов лимитов.
 Полезные флаги `render`: `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
 Без выходного флага и без `--json` команда печатает SVG в stdout.
-`inspect` принимает `--section`, `--depth`, `--limit` и `--offset` для секций `document`, `model`, `font_metrics` и `diagnostics`.
+`inspect` принимает `--section`, `--depth`, `--limit` и `--offset` для секций `document`, `model`, `fonts` и `diagnostics`.
 `verify` принимает `--file`, `--corpus`, `--format`, `--display` и `--expect-error`.
 `golden` принимает `--update`, `--hash`, `--font` и `--dir`.
 `corpus` принимает `--font`, `--dir` и `--parallel`.
@@ -165,7 +164,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` и `renderMathml` это удобные методы с общими опциями рендера.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы.
-- Нативные ошибки бросают проверяемый `MathwrightException` с общим числовым кодом, kind, кодом диагностики, стадией, локальными UTF-16 `offset` и `span`, `byteSpan`, форматом, путём, details JSON, строкой, колонкой, типизированными полями лимита и глифа и сообщением.
+- Нативные ошибки бросают проверяемый `MathwrightException` со `status`, `code`, `stage`, spans, `format`, `path`, картой details, `line`, `column` и сообщением.
 
 Поддерживаемая матрица CI: Linux x64, macOS arm64 и Windows x64.
 
@@ -183,7 +182,7 @@ Apple-хост живёт в `apple/` и является Swift 5.9 пакето
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` и `setPreamble` выставляют общее состояние движка.
 - `DrawCommands` декодирует snake_case схему `draw-commands/1` с полем `stroke_width`.
 - `RgbaImage` владеет прямыми или premultiplied байтами RGBA8 с метаданными формата пикселей и цветового пространства, а `makeCGImage()` строит sRGB `CGImage`.
-- Нативные ошибки бросают `MathwrightError` с общим `ErrorCode`, kind, кодом диагностики, стадией, форматом, локальными `offset` и `span`, `byteSpan`, путём, details JSON, строкой, колонкой, типизированными полями лимита и глифа и сообщением.
+- Нативные ошибки бросают `MathwrightError` со `status`, `code`, `stage`, spans, `format`, `path`, `details` и сообщением.
 
 Поддерживаемые срезы: macOS arm64 и x86_64, iOS device arm64 и iOS Simulator arm64 и x86_64.
 CI запускает `swift test` на macOS arm64 и x86_64 и собирает цели iOS device и Simulator.
@@ -197,13 +196,13 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `new MathwrightEngine()` и `new MathwrightEngine(EngineOptions)` создают движок, а `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`.
 - `registerFont`, `registerTextFont`, `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` настраивают шрифты и отчёты.
 - `parse`, `validate`, `inspect` и `measure` принимают вход, `InputFormat`, `RequestOptions` или `InspectOptions`, по умолчанию используют TeX и возвращают JSON-строки.
-- `capabilities()` возвращает объект `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выходами, операциями, профилями лимитов, моделью потоков и deviations.
+- `capabilities()` возвращает объект `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выходами, профилями лимитов, моделью потоков и флагом детерминизма.
 - `renderBitmap` отрисовывает прямо в Android `Bitmap` формата `ARGB_8888`.
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с метриками, сериализацией, предупреждениями, trace, hit-testing, выделением, SVG, RGBA и draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы.
 - `RgbaImage` несёт RGBA с явными метаданными, `BitmapHelper.toBitmap` возвращает `ARGB_8888` bitmap, а `FontLoader` читает assets, файлы и пути.
-- Нативные ошибки бросают проверяемый `MathwrightException` с общим кодом, kind, кодом диагностики, стадией, локальными UTF-16 `offset` и `span`, `byteSpan`, форматом, путём, details JSON, строкой, колонкой, типизированными полями лимита и глифа и сообщением.
+- Нативные ошибки бросают проверяемый `MathwrightException` со `status`, `code`, `stage`, spans, `format`, `path`, картой details, `line`, `column` и сообщением.
 
 Локальные JVM unit-тесты и инструментированные emulator smoke-тесты покрывают API, а CI собирает и проверяет AAR.
 
@@ -226,7 +225,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `trace`, `hitTest` и `selectionRects` выставляют `trace/1` и помощники выделения редактора.
 - `clearCache()` очищает кеш вёрстки.
 
-Модуль также экспортирует `version()` и `abiVersion()`, а ошибки несут локальные UTF-16 `offset` и `span` плюс `byte_span`.
+Модуль также экспортирует `version()` и `abiVersion()`, а ошибки несут объекты `span` и `byte_span` плюс объект `details`.
 Элементы команд используют `d`, `fill`, `stroke` и `stroke_width`.
 
 ## OpenHarmony API
@@ -237,7 +236,7 @@ ArkTS-точка входа `ohos/index.ets` оборачивает N-API мод
 - `new MathwrightEngine({ cacheEntries? })` создаёт нативный движок, а `limits()`, `setLimits(limits)`, `defaultLimits()`, `resetLimits()` и `limitsProfiles()` выставляют полный контракт лимитов.
 - `registerFont` и `registerTextFont` регистрируют шрифты, `setDefaultMathFont` и `setDefaultTextFont` выбирают значения по умолчанию, а `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют fallback и отчётом.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса принимают request-scoped `preamble` и частичный `limits`.
-- `capabilities()` возвращает декодированный документ capabilities с выходами, операциями, features, лимитами, профилями и deviations.
+- `capabilities()` возвращает декодированный документ capabilities с входами, выходами, лимитами, профилями, моделью потоков и детерминизмом.
 - `parse`, `inspect`, `measure` и `validate` выставляют общий контракт типизированными объектами с локальными UTF-16 spans и `byte_span`.
 - `layout` возвращает метрики с предупреждениями, а `sceneToCommands` возвращает `draw-commands/1` с `units`, `paint` и `stroke_width`.
 - `renderSvg`, `renderMathMl` и `renderRgba` возвращают результаты с предупреждениями.
@@ -245,10 +244,10 @@ ArkTS-точка входа `ohos/index.ets` оборачивает N-API мод
 - `trace`, `hitTest` и `selectionRects` выставляют `trace/1` и помощники выделения редактора.
 - `clearCache()` очищает кеш вёрстки, а `dispose()` освобождает нативный handle без выгрузки библиотеки.
 
-OHOS объявляет deviation `platform = "ohos"`, `capability = "async-cancel"`.
-Отмена `renderRgbaAsync` до её старта отклоняет вызов хостовой ошибкой `MathwrightError`, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` и `hostLocal = true`.
+Отмена `renderRgbaAsync` до её старта отклоняет вызов хостовой ошибкой `MathwrightError`, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
+Capabilities OHOS сообщают те же поля, что и другие хосты.
 Общий статус 12 остаётся `io`.
-`parseMathwrightError(error)` читает структурированные свойства `{ status, kind, code, stage, message, offset?, span?, byte_span?, format?, path?, details? }`.
+`parseMathwrightError(error)` читает структурированные свойства `{ status, kind, code, stage, message, line, column, span?, byte_span?, format?, path?, details? }`.
 `abiVersion()` возвращает нативную версию ABI.
 
 ## Node.js N-API API
@@ -257,7 +256,7 @@ OHOS объявляет deviation `platform = "ohos"`, `capability = "async-canc
 Пакет поставляет `index.js`, `index.d.ts`, сгенерированный `binding.cjs` и README, а нативные бинарники `index.node` лежат в пяти пакетах `@mathwright/core-<platform>`.
 Пакет без области `mathwright` реэкспортирует ту же поверхность.
 Хост проверяет нативную версию против ожидаемой версии движка.
-Он отделён от OpenHarmony N-API адаптера и бросает JS `Error` с именем `MathwrightError` и структурированными полями, локальными UTF-16 `offset` и `span` плюс `byte_span`.
+Он отделён от OpenHarmony N-API адаптера и бросает JS `Error` с именем `MathwrightError`, общими полями, объектами `span` и `byte_span` и объектом `details`.
 
 - `new MathwrightEngine({ cacheEntries? })` создаёт движок, а `limits()`, `setLimits()`, `defaultLimits()`, `resetLimits()` и `limitsProfiles()` выставляют лимиты.
 - `registerFont` и `registerTextFont` принимают `Buffer` или `Uint8Array`, а `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют шрифтами.

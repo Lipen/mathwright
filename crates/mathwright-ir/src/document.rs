@@ -55,7 +55,7 @@ impl MathIrDocument {
     }
 
     /// Sets the input format metadata.
-    pub fn with_input_format(mut self, input_format: impl Into<String>) -> Self {
+    pub fn with_format(mut self, input_format: impl Into<String>) -> Self {
         let format = input_format.into();
         self.metadata.input_format = Some(format);
         self

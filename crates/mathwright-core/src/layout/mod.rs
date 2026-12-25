@@ -724,9 +724,9 @@ impl<'a> Layout<'a> {
                     warning.cluster
                 ),
             );
-            diagnostic.glyph_code_point = warning.code_point;
-            diagnostic.context = Some("\\text{}".to_string());
             diagnostic.details = Some(serde_json::json!({
+                "glyph_code_point": warning.code_point,
+                "context": "\\text{}",
                 "cluster": warning.cluster,
                 "tried_font_ids": warning.tried_font_ids,
             }));

@@ -41,7 +41,7 @@ public struct RgbaImage: Equatable, Sendable {
     ) throws {
         guard width > 0, height > 0 else {
             throw MathwrightError(
-                code: .invalidArgument,
+                status: .invalidArgument,
                 message: "image dimensions must be positive, got \(width)x\(height)"
             )
         }
@@ -49,13 +49,13 @@ public struct RgbaImage: Equatable, Sendable {
         let (expected, bytesOverflow) = pixels.multipliedReportingOverflow(by: 4)
         guard !pixelsOverflow, !bytesOverflow else {
             throw MathwrightError(
-                code: .invalidArgument,
+                status: .invalidArgument,
                 message: "image dimensions are too large: \(width)x\(height)"
             )
         }
         guard rgba.count == expected else {
             throw MathwrightError(
-                code: .invalidArgument,
+                status: .invalidArgument,
                 message: "RGBA buffer has \(rgba.count) bytes, expected \(expected)"
             )
         }

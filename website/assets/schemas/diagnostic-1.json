@@ -5,7 +5,7 @@
   "description": "Structured error, warning and loss diagnostic shared by all Mathwright layers, schema diagnostic/1.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["code", "stage", "severity", "message", "span", "input_format", "details"],
+  "required": ["code", "stage", "severity", "message", "span", "details"],
   "properties": {
     "code": { "type": "string" },
     "stage": { "enum": ["input", "ir", "font", "layout", "scene", "render", "host"] },
@@ -22,16 +22,8 @@
     },
     "line": { "type": ["integer", "null"], "minimum": 1 },
     "column": { "type": ["integer", "null"], "minimum": 1 },
-    "input_format": { "type": ["string", "null"] },
-    "details": { "type": ["object", "null"] },
-    "command": { "type": ["string", "null"] },
-    "limit_name": { "type": ["string", "null"] },
-    "limit": { "type": ["integer", "null"], "minimum": 0 },
-    "actual": { "type": ["integer", "null"], "minimum": 0 },
-    "glyph_font": { "type": ["integer", "null"], "minimum": 0 },
-    "glyph_code_point": { "type": ["integer", "null"], "minimum": 0 },
-    "glyph_id": { "type": ["integer", "null"], "minimum": 0 },
-    "glyph_name": { "type": ["string", "null"] },
-    "context": { "type": ["string", "null"] }
+    "format": { "type": ["string", "null"] },
+    "path": { "type": ["string", "null"] },
+    "details": { "type": ["object", "null"] }
   }
 }

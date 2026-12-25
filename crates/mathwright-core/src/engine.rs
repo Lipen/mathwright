@@ -9,7 +9,7 @@ use mathwright_input::{
     validate_ir_limits,
 };
 use mathwright_ir::MathIrDocument;
-use mathwright_model::{CoverageRequest, FontMetricsReport, FontsReport};
+use mathwright_model::{CoverageRequest, FontsReport};
 use mathwright_scene::FontId;
 
 use crate::canonical::{
@@ -20,7 +20,7 @@ use crate::capabilities::{
 };
 use crate::inspect::{
     INSPECTION_SCHEMA_VERSION, Inspection, MEASUREMENTS_SCHEMA_VERSION, Measurements,
-    build_font_metrics_report, build_fonts_report, collect_coverage_requests, filter_inspection,
+    build_fonts_report, collect_coverage_requests, filter_inspection,
 };
 use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
 use crate::limits::{Limits, LimitsProfile};
@@ -378,7 +378,7 @@ impl Engine {
         Capabilities::for_engine(self, "rust")
     }
 
-    /// Returns a host-specific capabilities document without host outputs or deviations.
+    /// Returns a host-specific capabilities document without host outputs.
     pub fn host_capabilities(&self, host: &str) -> Capabilities {
         Capabilities::for_engine(self, host)
     }
@@ -464,9 +464,14 @@ impl Engine {
         self.sync_cache_fingerprint();
     }
 
-    /// Returns the compact `fonts/1` introspection report.
+    /// Returns the `fonts/1` report for the registered font set.
     pub fn fonts_report(&self) -> FontsReport {
-        build_fonts_report(&self.fonts)
+        build_fonts_report(&self.fonts, &[])
+    }
+
+    /// Returns the `fonts/1` report with coverage for the requested symbols.
+    pub fn fonts_report_with_coverage(&self, requests: &[CoverageRequest]) -> FontsReport {
+        build_fonts_report(&self.fonts, requests)
     }
 
     /// Borrows the font set for rendering or diagnostics.
@@ -952,14 +957,14 @@ impl Engine {
     ) -> Result<Inspection, MathwrightError> {
         let output = layout_ir(document, &self.fonts, limits, options.display)?;
         let requests = collect_coverage_requests(document);
-        let font_metrics = build_font_metrics_report(&self.fonts, &requests);
+        let fonts = build_fonts_report(&self.fonts, &requests);
         let mut diagnostics = document.diagnostics.clone();
         diagnostics.extend(output.diagnostics);
         Ok(Inspection {
             schema_version: INSPECTION_SCHEMA_VERSION.to_string(),
             document: document.clone(),
             model: output.model,
-            font_metrics,
+            fonts,
             diagnostics,
             losses: Vec::new(),
         })
@@ -1017,11 +1022,6 @@ impl Engine {
             ink_bounds: geometry.and_then(|g| g.ink_bounds),
             layout_fingerprint: output.model.layout_fingerprint,
         })
-    }
-
-    /// Returns public font metrics and coverage for the registered font set.
-    pub fn font_metrics(&self, requests: &[CoverageRequest]) -> FontMetricsReport {
-        build_font_metrics_report(&self.fonts, requests)
     }
 
     /// Returns the number of cached layouts (diagnostics helper).

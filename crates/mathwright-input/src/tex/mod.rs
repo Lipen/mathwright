@@ -146,7 +146,7 @@ impl TexFrontend {
         let mut next_id: NodeId = 0;
         let root = convert::expr_to_node(&expr, &mut next_id);
         let mut document = MathIrDocument::new(root)
-            .with_input_format(TEX_INPUT_FORMAT)
+            .with_format(TEX_INPUT_FORMAT)
             .with_display(options.display);
         if let Some(span) = SourceSpan::new(0, tex.len()) {
             document.expression.span = Some(span);

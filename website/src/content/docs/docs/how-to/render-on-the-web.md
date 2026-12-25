@@ -73,12 +73,12 @@ The staged package manifest has name `@mathwright/wasm` and version equal to the
 The WASM build contains no font data, and the host must fetch or bundle an OpenType MATH font and pass its bytes.
 `registerFont` automatically selects the font as default when no default exists.
 `registerTextFont(name, bytes)` registers a text font for `\text{}` shaping.
-`addTextFontFallback(id)`, `setTextFontFallbacks(ids)` and `clearTextFontFallbacks()` manage the ordered text fallback chain, and `fonts()` returns the compact `fonts/1` report.
+`addTextFontFallback(id)`, `setTextFontFallbacks(ids)` and `clearTextFontFallbacks()` manage the ordered text fallback chain, and `fonts()` returns the `fonts/1` report.
 A missing text cluster produces a `text_missing_glyph` warning with `.notdef`, while a missing math glyph remains a fatal `MissingGlyph` error.
 
 ## Limits and profiles
 
-`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` and `engine.limitsProfiles()` expose the 16-field resource limits and the `default`, `untrusted` and `editor` profiles.
+`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` and `engine.limitsProfiles()` expose the 16-field resource limits and the `default` and `untrusted` profiles.
 Every limits field is literal including zero.
 Request options accept a partial `limits` override for one call without modifying engine limits.
 For untrusted input, validate first with the chosen profile and then render with the same policy.
@@ -185,13 +185,13 @@ Multiply by `pxPerEm` to size an inline canvas or image.
 
 ## Errors
 
-Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, local UTF-16 `offset` and `span`, `byte_span` and typed limit and glyph fields plus optional `format`, `path` and `details` properties.
+Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, `span` and `byte_span` objects, and optional `format`, `path` and `details` object properties.
 
 ```js
 try {
   engine.renderSvg("\\unknowncommand{x}", {}, 24);
 } catch (error) {
-  console.error(error.name, error.status, error.kind, error.code, error.stage, error.offset, error.byte_span, error.message);
+  console.error(error.name, error.status, error.kind, error.code, error.stage, error.span, error.byte_span, error.details, error.message);
 }
 ```
 

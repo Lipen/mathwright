@@ -159,9 +159,12 @@ fn version_parse_validate_inspect_and_measure_use_envelopes() {
     let limited = stdout_json(&limited);
     assert_eq!(limited["ok"], false);
     assert_eq!(limited["diagnostics"][0]["code"], "resource_limit");
-    assert_eq!(limited["diagnostics"][0]["limit_name"], "input_bytes");
-    assert_eq!(limited["diagnostics"][0]["limit"], 4);
-    assert_eq!(limited["diagnostics"][0]["actual"], 5);
+    assert_eq!(
+        limited["diagnostics"][0]["details"]["limit_name"],
+        "input_bytes"
+    );
+    assert_eq!(limited["diagnostics"][0]["details"]["limit"], 4);
+    assert_eq!(limited["diagnostics"][0]["details"]["actual"], 5);
 }
 
 #[test]
@@ -384,7 +387,7 @@ fn preamble_flag_loads_macros_and_reports_invalid_definitions() {
     assert_eq!(diagnostic["stage"], "input");
     assert_eq!(diagnostic["details"]["source"], "preamble");
     assert!(
-        diagnostic["details"]["path"]
+        diagnostic["path"]
             .as_str()
             .is_some_and(|path| path.ends_with("malformed.tex"))
     );
@@ -497,17 +500,17 @@ fn render_color_option_resolves_svg_and_commands() {
 
 #[test]
 fn limits_profiles_apply_before_explicit_flags() {
-    let capabilities = run(&["capabilities", "--profile", "editor", "--json"]);
+    let capabilities = run(&["capabilities", "--profile", "untrusted", "--json"]);
     assert!(capabilities.status.success());
     let capabilities = stdout_json(&capabilities);
-    assert_eq!(capabilities["result"]["limits"]["max_input_bytes"], 65536);
+    assert_eq!(capabilities["result"]["limits"]["max_input_bytes"], 16384);
     let profiles: Vec<&str> = capabilities["result"]["limits_profiles"]
         .as_array()
         .unwrap()
         .iter()
         .map(|profile| profile["name"].as_str().unwrap())
         .collect();
-    assert_eq!(profiles, ["default", "untrusted", "editor"]);
+    assert_eq!(profiles, ["default", "untrusted"]);
 
     let without_profile = run(&["parse", "x", "--max-input-bytes", "5000", "--json"]);
     assert_eq!(without_profile.status.code(), Some(2));
@@ -517,19 +520,19 @@ fn limits_profiles_apply_before_explicit_flags() {
         "invalid_argument"
     );
 
-    let with_editor = run(&[
+    let with_untrusted = run(&[
         "parse",
         "x",
         "--profile",
-        "editor",
+        "untrusted",
         "--max-input-bytes",
         "5000",
         "--json",
     ]);
     assert!(
-        with_editor.status.success(),
+        with_untrusted.status.success(),
         "stderr: {}",
-        String::from_utf8_lossy(&with_editor.stderr)
+        String::from_utf8_lossy(&with_untrusted.stderr)
     );
 
     let tightened = run(&[
@@ -545,9 +548,9 @@ fn limits_profiles_apply_before_explicit_flags() {
     let tightened = stdout_json(&tightened);
     let diagnostic = &tightened["diagnostics"][0];
     assert_eq!(diagnostic["code"], "resource_limit");
-    assert_eq!(diagnostic["limit_name"], "input_bytes");
-    assert_eq!(diagnostic["limit"], 5);
-    assert_eq!(diagnostic["actual"], 10);
+    assert_eq!(diagnostic["details"]["limit_name"], "input_bytes");
+    assert_eq!(diagnostic["details"]["limit"], 5);
+    assert_eq!(diagnostic["details"]["actual"], 10);
 
     let bogus = run(&["parse", "x", "--profile", "bogus", "--json"]);
     assert_eq!(bogus.status.code(), Some(2));
@@ -567,7 +570,7 @@ fn validate_first_repair_loop_reports_actionable_diagnostics() {
     assert_eq!(diagnostic["stage"], "input");
     assert!(diagnostic["span"]["start"].is_number());
     assert!(
-        diagnostic["command"]
+        diagnostic["details"]["command"]
             .as_str()
             .is_some_and(|command| command.contains("notacommand"))
     );
@@ -584,9 +587,9 @@ fn validate_first_repair_loop_reports_actionable_diagnostics() {
     let diagnostic = &limited["diagnostics"][0];
     assert_eq!(diagnostic["code"], "resource_limit");
     assert_eq!(diagnostic["stage"], "input");
-    assert_eq!(diagnostic["limit_name"], "input_bytes");
-    assert_eq!(diagnostic["limit"], 4);
-    assert_eq!(diagnostic["actual"], 6);
+    assert_eq!(diagnostic["details"]["limit_name"], "input_bytes");
+    assert_eq!(diagnostic["details"]["limit"], 4);
+    assert_eq!(diagnostic["details"]["actual"], 6);
 }
 
 #[test]

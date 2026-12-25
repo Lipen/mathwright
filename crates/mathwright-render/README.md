@@ -8,7 +8,7 @@ RenderBackend driver for Mathwright internal Scene v1.
   <img src="../../website/assets/readme/limit-light.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1">
 </picture>
 
-`render_scene` validates a Scene, resolves glyph outlines through `FontSet`, transforms glyph coordinates into target pixel units and dispatches glyphs, rules and paths to a `RenderBackend`. `scene_to_commands` converts a Scene into device-pixel Canvas draw commands with y growing down from the top left. Commands carry `schema_version`, `px_per_em`, `ascent`, `descent`, width and height, and honor an optional `em` viewport clip.
+`render_scene` validates a Scene, resolves glyph outlines through `FontSet`, transforms glyph coordinates into target pixel units and dispatches glyphs, rules and paths to a `RenderBackend`. `scene_to_commands` converts a Scene into `draw-commands/1` Canvas commands with y growing down from the top left. Commands carry `schema_version`, `units` (`px` or `em`), `paint` (`resolved` or `theme`), optional `px_per_em`, width, height, ascent and descent, and support viewport translation, clipping and opt-in culling.
 Implement `RenderBackend` to target a custom canvas, or use the ready backends in `mathwright-svg`, `mathwright-raster` and `mathwright-pdf`.
 `RenderBackend` is the static compile-time plugin contract: implement `begin`, `glyph`, `rule`, `path` and `finish`, then pass the backend to `render_scene`.
 The driver validates the Scene and glyph ids before dispatching primitives and transforms glyph outlines into device-pixel units with y pointing up.

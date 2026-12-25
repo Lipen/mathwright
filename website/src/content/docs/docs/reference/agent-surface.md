@@ -32,7 +32,6 @@ Process exit code `0` appears only with `ok: true`, exit code 1 reports engine o
     "schemas": {
       "math_ir": "math-ir/1",
       "model": "math-model/1",
-      "font_metrics": "font-metrics/1",
       "fonts": "fonts/1",
       "tex": "tex/1",
       "ast_json": "ast-json/1",
@@ -52,16 +51,14 @@ Process exit code `0` appears only with `ok: true`, exit code 1 reports engine o
 }
 ```
 
-`capabilities/1` also contains an `internal` block with the internal Scene and layout versions.
-Internal versions are kept out of the public `schemas` list.
+`capabilities/1` lists only public contracts, and internal Scene and layout versions are not part of the public document.
 The `diagnostics` array is shared with the library and every platform adapter.
-Each diagnostic uses `diagnostic/1` with `code`, `stage`, `severity`, `message`, `span`, `input_format` and `details`.
-Typed fields are available directly at the top level: `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context`.
-Resource-limit diagnostics carry `limit_name`, `limit` and `actual` as typed fields.
-Missing-glyph diagnostics carry typed font, glyph and context fields.
-Losses are warning diagnostics with `details.loss` and optional `details.path`, not a separate `losses` wire object.
+Each diagnostic uses `diagnostic/1` with `code`, `stage`, `severity`, `message`, `span`, optional `line`, `column`, `format` and `path`, and `details`.
+Command, resource-limit and missing-glyph data live in the `details` object rather than as flattened fields.
+An unsupported command uses `{"command": "..."}`, a resource limit uses `{"limit_name": "input_bytes", "limit": 4, "actual": 5}`, and a missing glyph uses `glyph_font`, a glyph code point, glyph id or glyph name, and `context`.
+Losses are warning diagnostics with `details.loss` and top-level `path`, not a separate `losses` wire object.
 Host-level usage errors use `code = "invalid_argument"` and `stage = "host"`, while file I/O errors use `code = "io"` and `stage = "host"`.
-Preamble errors set `details.source = "preamble"` and include `details.path` for file preambles.
+Preamble errors set `details.source = "preamble"` and include a top-level `path` for file preambles.
 
 ## Operations
 
@@ -71,7 +68,7 @@ Preamble errors set `details.source = "preamble"` and include `details.path` for
 | `capabilities` | Host contract and limits | `capabilities/1` document, or the envelope with `--json` |
 | `parse` | Input to canonical Math IR | `ParsedInput` with `schema_version`, document, source map and diagnostics |
 | `validate` | Parse check without layout | `ValidationReport` with `schema_version`, validity, format and diagnostics |
-| `inspect` | IR, virtual model, metrics and coverage | `Inspection` with `schema_version`, optionally filtered |
+| `inspect` | IR, virtual model, fonts and diagnostics | `Inspection` with `schema_version`, optionally filtered |
 | `measure` | Inline layout metrics without rendering | `Measurements` in `em` with `baseline`, `ink_bounds`, `layout_fingerprint` and optional pixel payload |
 | `render` | Vector, raster and semantic artifacts | Metrics, diagnostics and artifact metadata |
 | `hash` | Deterministic artifact fingerprint | One `Artifact` record with SHA-256 |
@@ -111,9 +108,9 @@ Other hosts can request `units: "em"` and `paint: "theme"` through their draw op
 
 ## Limits
 
-Resource limits are reported by `mathwright capabilities --json` with active limits and three named profiles in `limits_profiles`.
-The profiles are `default`, `untrusted` and `editor`, with exact values listed in the [errors and limits reference](../errors-and-limits/).
-CLI accepts `--profile <default|untrusted|editor>` before individual limit flags.
+Resource limits are reported by `mathwright capabilities --json` with active limits and two named profiles in `limits_profiles`.
+The profiles are `default` and `untrusted`, with exact values listed in the [errors and limits reference](../errors-and-limits/).
+CLI accepts `--profile <default|untrusted>` before individual limit flags.
 CLI limit flags only tighten the selected profile and never disable protection.
 Rejected values above the selected profile produce a usage error.
 MCP formula tools default to the `untrusted` profile and accept another profile plus a partial `limits` object for one call.
@@ -143,7 +140,7 @@ For untrusted input the recommended flow is `validate` first with the chosen pro
 ## Inspection filters
 
 `inspect` accepts section and size controls for large outputs.
-`--section` selects one or more sections from `document`, `model`, `font_metrics` and `diagnostics`.
+`--section` selects one or more sections from `document`, `model`, `fonts` and `diagnostics`.
 `--depth` limits the virtual-model tree depth.
 `--limit` and `--offset` paginate lists and add a `pagination` object with `offset`, `limit`, `truncated` and optional `depth`.
 The filtered result stays valid JSON and keeps the same field names for selected sections.
@@ -153,7 +150,7 @@ The filtered result stays valid JSON and keeps the same field names for selected
 Artifact comparison is strict byte comparison when hashes must match.
 Semantic Math IR comparison ignores source-map entries and diagnostic ordering while preserving node kinds, roles, presentation hints, styles and text.
 Virtual-model comparison ignores source spans and diagnostic ordering while preserving block roles, geometry, ink bounds and child structure.
-Platform deviations are explicit in `capabilities.deviations` and must never be hidden behind a generic hash claim.
+Shared operations use the same schemas and comparison rules on every host, while host-only helpers stay outside the shared artifact contract.
 
 ## Versioned schemas
 
@@ -168,7 +165,6 @@ Published schemas live next to the documentation in [`schemas/`](/mathwright/doc
 | Diagnostics | [`diagnostic-1.json`](/mathwright/docs/reference/schemas/diagnostic-1.json) | `diagnostic/1` |
 | Capabilities | [`capabilities-1.json`](/mathwright/docs/reference/schemas/capabilities-1.json) | `capabilities/1` |
 | Measurements | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
-| Font metrics | [`font-metrics-1.json`](/mathwright/docs/reference/schemas/font-metrics-1.json) | `font-metrics/1` |
 | Fonts report | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
 | Editor trace | [`trace-1.json`](/mathwright/docs/reference/schemas/trace-1.json) | `trace/1` |
@@ -188,7 +184,7 @@ Each tool returns one `agent-response/1` JSON payload in MCP text content and se
 The host keeps no persistent engine state across calls and performs no network access.
 Relative file arguments resolve inside the current working directory or `MATHWRIGHT_MCP_ROOT`, and other paths are rejected.
 Formula tools default to `tex` and the `untrusted` limits profile.
-`profile` selects `default`, `untrusted` or `editor`, and `limits` is a partial object merged over that profile for one call.
+`profile` selects `default` or `untrusted`, and `limits` is a partial object merged over that profile for one call.
 `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept `preamble` inline text or `preamble_file` inside the allowed root, with inline `preamble` taking precedence when both are present.
 `inspect` accepts `sections`, `depth`, `limit` and `offset`.
 A failed preamble compile returns an error envelope with `ok: false`, `details.source = "preamble"` and leaves the server running.

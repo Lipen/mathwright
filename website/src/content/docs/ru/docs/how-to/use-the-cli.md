@@ -27,7 +27,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 
 Все результаты получаются за один проход разбора и вёрстки.
 Флаг `--json` выводит ширину, подъём, спуск, число элементов и диагностику вместо записи SVG в stdout.
-Потери это предупреждающие диагностики с `details.loss` и необязательным `details.path`.
+Потери это предупреждающие диагностики с `details.loss` и необязательным `path` верхнего уровня.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/quadratic-v2.svg" alt="Отрисованная формула: дробь a плюс b на c равна квадратному корню из x в квадрате плюс y в квадрате" loading="lazy" />
@@ -37,7 +37,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 
 `--format` выбирает `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или явный режим `auto` и по умолчанию равен `tex`.
 Выбранный формат записывается в вывод `--json` и `--inspect`.
-Используйте `--profile default|untrusted|editor`, чтобы выбрать профиль лимитов до ужесточения отдельных флагов лимитов.
+Используйте `--profile default|untrusted`, чтобы выбрать профиль лимитов до ужесточения отдельных флагов лимитов.
 `--preamble <FILE>` устанавливает request-scoped TeX-преамбулу для текущей команды.
 
 ```sh
@@ -48,7 +48,7 @@ cargo run -p mathwright-cli -- render 'x <= 1' --format unicodemath --json
 cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --inspect
 ```
 
-`--inspect` выводит канонический Math IR, виртуальную модель, метрики шрифта и диагностику в JSON без рендеринга.
+`--inspect` выводит канонический Math IR, виртуальную модель, отчёт о шрифтах и диагностику в JSON без рендеринга.
 Таблицы поддержки, матрицу потерь и коды ошибок форматов смотрите в [справочнике по входным форматам](../../reference/input-formats/).
 
 ## Как обрабатывать штрихи и кавычки?

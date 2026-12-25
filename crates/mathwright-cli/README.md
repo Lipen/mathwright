@@ -12,7 +12,7 @@ The `mathwright` binary provides `version`, `capabilities`, `parse`, `validate`,
 Agent commands accept `--json` for the `agent-response/1` envelope with artifacts, hashes and structured diagnostics.
 Input format defaults to `tex`; `--format auto` is explicit.
 Input commands accept `--preamble <FILE>` for request-scoped, bounded TeX macro definitions and operator declarations.
-Resource limits start from `--profile <default|untrusted|editor>` and individual limit flags tighten that profile.
+Resource limits start from `--profile <default|untrusted>` and individual limit flags tighten that profile.
 SVG and Canvas output default to theme-aware colors until an explicit `--color` resolves them.
 The default `bundled-lm-math` feature embeds Latin Modern Math so the first render needs no external font, and `--font` switches to any OpenType math font.
 

@@ -34,7 +34,7 @@ Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple
 - [Agent surface](https://lipen.github.io/mathwright/docs/reference/agent-surface/): `agent-response/1`, capabilities and published schemas.
 - [Scene format](https://lipen.github.io/mathwright/docs/reference/scene-format/): Binary and JSON Scene layout with text runs.
 - [Errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/): Stable error codes, diagnostics and resource limits.
-- [JSON schemas](https://lipen.github.io/mathwright/docs/reference/schemas/): Published `capabilities/1`, `agent-response/1`, `diagnostic/1`, `math-ir/1`, `math-model/1`, `measurements/1` and `font-metrics/1` schemas.
+- [JSON schemas](https://lipen.github.io/mathwright/docs/reference/schemas/): Published `capabilities/1`, `agent-response/1`, `diagnostic/1`, `math-ir/1`, `math-model/1`, `measurements/1`, `fonts/1`, `draw-commands/1`, `trace/1` and `ast-json/1` schemas.
 
 ## Explanation
 

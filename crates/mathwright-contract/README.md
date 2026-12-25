@@ -1,6 +1,6 @@
 # mathwright-contract
 
-Single source of truth for Mathwright contract versions, public schema identifiers and the canonical host operation matrix.
+Single source of truth for Mathwright contract versions and public schema identifiers.
 
 Every crate that exposes or checks a public contract reads its version constants from here.
 The crate has no dependencies and no runtime behavior.
@@ -10,7 +10,7 @@ The crate has no dependencies and no runtime behavior.
 - Input format versions such as `tex/1` and `mathml/1`.
 - Public schema identifiers such as `math-ir/1`, `draw-commands/1`, `trace/1` and `fonts/1`.
 - Internal format versions `SCENE_FORMAT_VERSION = 1` and `LAYOUT_VERSION = 1`.
-- Canonical host operation names and published schema file names for consistency checks.
+- Published schema file names for consistency checks.
 
 ## Example
 

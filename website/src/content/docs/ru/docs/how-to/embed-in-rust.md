@@ -33,7 +33,7 @@ engine.set_default_math_font(font)?;
 `Engine::layout` возвращает `LayoutOutput { scene, model, diagnostics, ... }` с предупреждениями в результате.
 Регистрация шрифта обновляет отпечаток кеша и удаляет устаревшие записи.
 Повреждённый файл возвращает `MathwrightError::Font` и не меняет состояние движка.
-`Engine::fonts_report()` возвращает компактный отчёт `fonts/1` с ролями, fingerprints, покрытием и позициями fallback.
+`Engine::fonts_report()` возвращает отчёт `fonts/1` с ролями, fingerprints, метриками, покрытием и позициями fallback.
 
 ## Добавьте текстовые шрифты для `\text{}`
 
@@ -156,7 +156,7 @@ for binding in &output.model.scene_bindings {
 ```
 
 `SourceIndex` считает строки с 1 и колонки по Unicode scalar values, а wire-spans остаются UTF-8 байтами.
-Хосты с UTF-16 смещениями преобразуют их на своей границе.
+Хосты с UTF-16 spans преобразуют их на своей границе.
 
 ## Настройте лимиты и кеши
 
@@ -173,7 +173,7 @@ engine.set_limits(Limits {
 
 `set_limits`, `set_limits_profile` и `clear_cache` очищают кеш вёрстки.
 Каждое поле `Limits` является буквальным значением, включая ноль.
-Именованные профили `default`, `untrusted` и `editor` обосновывают те же профили, что видны в capabilities, CLI и MCP.
+Именованные профили `default` и `untrusted` обосновывают те же профили, что видны в capabilities, CLI и MCP.
 Регистрация шрифта, изменение цепочки fallback и смена шрифта по умолчанию меняют отпечаток и автоматически сбрасывают записи кеша.
 
 ## Обрабатывайте ошибки
@@ -187,5 +187,5 @@ engine.set_limits(Limits {
 - `Frontend` хранит конкретный код, сообщение, байтовый span, путь, формат и необязательные строку и колонку.
 - `Font`, `Ir`, `Scene`, `Render` и `Internal` содержат сообщение.
 
-Преобразуйте ошибки через `error.info(Some(format))` для типизированного контракта `ErrorInfo` или `to_diagnostic()` для `diagnostic/1`.
+Преобразуйте ошибки через `error.info(Some(format))` для структурированного контракта `ErrorInfo` или `to_diagnostic()` для `diagnostic/1`.
 Форматируйте ошибки через `error.message()`, чтобы получить стабильные английские префиксы.

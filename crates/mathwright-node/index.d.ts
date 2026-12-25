@@ -35,7 +35,7 @@ export type LimitsInput = Partial<Limits>;
 export interface LimitsOptions extends LimitsInput {}
 
 export interface LimitsProfileInfo {
-  name: "default" | "untrusted" | "editor";
+  name: "default" | "untrusted";
   limits: Limits;
 }
 
@@ -179,17 +179,9 @@ export interface Diagnostic {
   span: SourceSpan | null;
   line?: number;
   column?: number;
-  input_format: string | null;
+  format?: string;
+  path?: string;
   details?: unknown;
-  command?: string;
-  limit_name?: string;
-  limit?: number;
-  actual?: number;
-  glyph_font?: number;
-  glyph_code_point?: number;
-  glyph_id?: number;
-  glyph_name?: string;
-  context?: string;
 }
 
 export interface SourceMapEntry {
@@ -226,7 +218,7 @@ export interface Inspection {
   schema_version: string;
   document: MathIrDocument;
   model: Record<string, unknown>;
-  font_metrics: Record<string, unknown>;
+  fonts: FontsReport;
   diagnostics: Diagnostic[];
   pagination?: Record<string, unknown>;
 }
@@ -254,11 +246,20 @@ export interface FontDescription {
   id: number;
   name: string;
   role: "math" | "text";
+  has_math_table: boolean;
   fingerprint: string;
   units_per_em: number;
   glyph_count: number;
-  has_math_table: boolean;
   code_point_count: number;
+  variant_count: number | null;
+  assembly_count: number | null;
+  math_constants: Record<string, number> | null;
+  coverage: Array<{
+    ch: string;
+    variant: string;
+    covered: boolean;
+    glyph: number | null;
+  }>;
   in_text_fallback_chain: boolean;
   fallback_position: number | null;
 }
@@ -330,7 +331,6 @@ export interface SelectionRect {
 export interface SchemaVersions {
   math_ir: string;
   model: string;
-  font_metrics: string;
   fonts: string;
   tex: string;
   ast_json: string;
@@ -357,13 +357,6 @@ export interface InputCapability {
   loss_codes: string[];
 }
 
-export interface CapabilityDeviation {
-  platform: string;
-  capability: string;
-  reason: string;
-  impact: string;
-}
-
 export interface CapabilityLimits {
   max_input_bytes: number;
   max_scene_items: number;
@@ -388,16 +381,12 @@ export interface Capabilities {
   host: string;
   engine_version: string;
   schemas: SchemaVersions;
-  internal: { scene: number; layout: number };
   inputs: InputCapability[];
   outputs: string[];
-  operations: string[];
-  features: string[];
   limits: CapabilityLimits;
-  limits_profiles: Array<{ name: string; limits: CapabilityLimits }>;
+  limits_profiles: Array<{ name: "default" | "untrusted"; limits: CapabilityLimits }>;
   thread_model: { parallel_calls: boolean; serialized_access: boolean; notes: string };
   deterministic: boolean;
-  deviations: CapabilityDeviation[];
 }
 
 export interface MathwrightErrorInfo {
@@ -407,29 +396,25 @@ export interface MathwrightErrorInfo {
   code: string;
   stage: string;
   message: string;
-  line?: number | null;
-  column?: number | null;
-  offset?: number;
-  span?: SourceSpan;
-  byte_span?: SourceSpan;
-  command?: string;
-  limitName?: string;
-  limit?: number;
-  actual?: number;
-  glyphFont?: number;
-  glyphCodePoint?: number;
-  glyphId?: number;
-  glyphName?: string;
-  context?: string;
-  format?: string;
-  path?: string;
-  details?: unknown;
+  line: number | null;
+  column: number | null;
+  span: SourceSpan | null;
+  byte_span: SourceSpan | null;
+  format: string | null;
+  path: string | null;
+  details: unknown | null;
 }
 
 export interface MathwrightError extends Error, MathwrightErrorInfo {
   name: "MathwrightError";
+  message: string;
+  span: SourceSpan | null;
+  byte_span: SourceSpan | null;
   line: number | null;
   column: number | null;
+  format: string | null;
+  path: string | null;
+  details: unknown | null;
 }
 
 export function parseMathwrightError(error: Error): MathwrightErrorInfo;

@@ -68,62 +68,47 @@ fn error_from_info(
         object.set_named_property("stage", info.stage.as_str())?;
         object.set_named_property("line", info.line)?;
         object.set_named_property("column", info.column)?;
-        if let Some(span) = info.span {
-            let span_source = if error_uses_preamble(&info) {
-                preamble.or(source)
-            } else {
-                source
-            };
-            let (start, end) = match span_source {
-                Some(text) => (utf16_offset(text, span.start), utf16_offset(text, span.end)),
-                None => (span.start as u32, span.end as u32),
-            };
-            object.set_named_property("offset", start)?;
-            let mut span_object = Object::new(env)?;
-            span_object.set_named_property("start", start)?;
-            span_object.set_named_property("end", end)?;
-            object.set_named_property("span", span_object)?;
-            let mut byte_span = Object::new(env)?;
-            byte_span.set_named_property("start", span.start as u32)?;
-            byte_span.set_named_property("end", span.end as u32)?;
-            object.set_named_property("byte_span", byte_span)?;
+        match info.span {
+            Some(span) => {
+                let span_source = if error_uses_preamble(&info) {
+                    preamble.or(source)
+                } else {
+                    source
+                };
+                let (start, end) = match span_source {
+                    Some(text) => (utf16_offset(text, span.start), utf16_offset(text, span.end)),
+                    None => (span.start as u32, span.end as u32),
+                };
+                let mut span_object = Object::new(env)?;
+                span_object.set_named_property("start", start)?;
+                span_object.set_named_property("end", end)?;
+                object.set_named_property("span", span_object)?;
+                let mut byte_span = Object::new(env)?;
+                byte_span.set_named_property("start", span.start as u32)?;
+                byte_span.set_named_property("end", span.end as u32)?;
+                object.set_named_property("byte_span", byte_span)?;
+            }
+            None => {
+                object.set_named_property("span", serde_json::Value::Null)?;
+                object.set_named_property("byte_span", serde_json::Value::Null)?;
+            }
         }
-        if let Some(command) = &info.command {
-            object.set_named_property("command", command.clone())?;
-        }
-        if let Some(limit_name) = &info.limit_name {
-            object.set_named_property("limitName", limit_name.clone())?;
-        }
-        if let Some(limit) = info.limit {
-            object.set_named_property("limit", limit as f64)?;
-        }
-        if let Some(actual) = info.actual {
-            object.set_named_property("actual", actual as f64)?;
-        }
-        if let Some(font) = info.glyph_font {
-            object.set_named_property("glyphFont", font)?;
-        }
-        if let Some(code_point) = info.glyph_code_point {
-            object.set_named_property("glyphCodePoint", code_point)?;
-        }
-        if let Some(glyph_id) = info.glyph_id {
-            object.set_named_property("glyphId", glyph_id)?;
-        }
-        if let Some(glyph_name) = &info.glyph_name {
-            object.set_named_property("glyphName", glyph_name.clone())?;
-        }
-        if let Some(context) = &info.context {
-            object.set_named_property("context", context.clone())?;
-        }
-        if let Some(format) = &info.format {
-            object.set_named_property("format", format.clone())?;
-        }
-        if let Some(path) = &info.path {
-            object.set_named_property("path", path.clone())?;
-        }
-        if let Some(details) = &info.details {
-            object.set_named_property("details", details.clone())?;
-        }
+        object.set_named_property(
+            "format",
+            info.format
+                .clone()
+                .map_or(serde_json::Value::Null, serde_json::Value::String),
+        )?;
+        object.set_named_property(
+            "path",
+            info.path
+                .clone()
+                .map_or(serde_json::Value::Null, serde_json::Value::String),
+        )?;
+        object.set_named_property(
+            "details",
+            info.details.clone().unwrap_or(serde_json::Value::Null),
+        )?;
         Ok(object)
     };
     match build().and_then(|object| (&object).into_unknown(env)) {
@@ -143,7 +128,11 @@ fn host_cancelled_error(env: &Env, message: &str) -> Error {
         object.set_named_property("stage", HOST_CANCELLED_STAGE)?;
         object.set_named_property("line", Option::<u32>::None)?;
         object.set_named_property("column", Option::<u32>::None)?;
-        object.set_named_property("hostLocal", true)?;
+        object.set_named_property("span", serde_json::Value::Null)?;
+        object.set_named_property("byte_span", serde_json::Value::Null)?;
+        object.set_named_property("format", serde_json::Value::Null)?;
+        object.set_named_property("path", serde_json::Value::Null)?;
+        object.set_named_property("details", serde_json::Value::Null)?;
         Ok(object)
     };
     match build().and_then(|object| (&object).into_unknown(env)) {
@@ -162,9 +151,11 @@ fn output_limit_error(limit: u64, actual: usize) -> ErrorInfo {
         DiagnosticStage::Render,
         format!("resource limit exceeded: output bytes (limit {limit}, actual {actual})"),
     );
-    info.limit_name = Some("output_bytes".to_string());
-    info.limit = Some(limit);
-    info.actual = Some(actual as u64);
+    info.details = Some(serde_json::json!({
+        "limit_name": "output_bytes",
+        "limit": limit,
+        "actual": actual as u64,
+    }));
     info
 }
 
@@ -1008,21 +999,7 @@ fn build_capabilities(engine: &Engine) -> mathwright_core::Capabilities {
         .with_output("png")
         .with_output("rgba")
         .with_output("canvas-commands")
-        .with_output("mathml")
-        .with_operations(mathwright_contract::JS_HOST_OPERATIONS)
-        .with_operations(mathwright_contract::OHOS_OPERATIONS)
-        .with_feature("ohos-napi")
-        .with_feature("text-fonts")
-        .with_feature("text-font-fallback")
-        .with_feature("trace")
-        .with_feature("render-rgba-async")
-        .with_feature("render-png-data-uri")
-        .with_deviation(
-            "ohos",
-            "async-cancel",
-            "OHOS renderRgbaAsync cancels a queued render when the engine font state changed before it started",
-            "Cancellation rejects with a host-local MathwrightError (status 0, kind \"host_cancelled\", code \"cancelled\", stage \"host\", hostLocal true) instead of the shared status 12/ErrorKind",
-        );
+        .with_output("mathml");
     capabilities.thread_model = mathwright_core::ThreadModel {
         parallel_calls: true,
         serialized_access: true,
@@ -1777,23 +1754,44 @@ mod tests {
     }
 
     #[test]
-    fn capabilities_declare_trace_fonts_and_cancel_deviation() {
+    fn capabilities_declare_shared_schema_and_profiles() {
         let engine = Engine::new();
         let capabilities = build_capabilities(&engine);
         assert_eq!(capabilities.host, "ohos");
-        for feature in ["text-fonts", "text-font-fallback", "trace"] {
-            assert!(capabilities.features.iter().any(|item| item == feature));
-        }
-        for operation in ["trace", "sceneHitTest", "sceneSelectionRects", "dispose"] {
-            assert!(capabilities.operations.iter().any(|item| item == operation));
-        }
+        assert_eq!(capabilities.schema_version, "capabilities/1");
+        assert_eq!(capabilities.schemas.fonts, "fonts/1");
+        assert_eq!(capabilities.limits_profiles.len(), 2);
+        assert_eq!(capabilities.limits_profiles[0].name, "default");
+        assert_eq!(capabilities.limits_profiles[1].name, "untrusted");
         assert!(capabilities.outputs.iter().any(|item| item == "png"));
-        assert!(capabilities.deviations.iter().any(|deviation| {
-            deviation.platform == "ohos" && deviation.capability == "async-cancel"
-        }));
-        assert!(capabilities.deviations.iter().all(|deviation| {
-            !deviation.capability.contains("cancelled") || deviation.capability == "async-cancel"
-        }));
+        assert!(capabilities.outputs.iter().any(|item| item == "trace"));
+        let json = capabilities.to_json().unwrap();
+        assert!(!json.contains("\"operations\""));
+        assert!(!json.contains("\"features\""));
+        assert!(!json.contains("\"deviations\""));
+        assert!(!json.contains("\"internal\""));
+        assert!(!json.contains("font_metrics"));
+    }
+
+    #[test]
+    fn output_limit_error_stores_details_object() {
+        let info = output_limit_error(0, 12);
+        assert_eq!(info.kind, ErrorKind::ResourceLimit);
+        assert_eq!(info.limit().unwrap().name, "output_bytes");
+        assert_eq!(info.detail_u64("limit"), Some(0));
+        assert_eq!(info.detail_u64("actual"), Some(12));
+        let details = info.details.as_ref().unwrap();
+        assert_eq!(details["limit_name"], "output_bytes");
+        assert_eq!(details["limit"], 0);
+        assert_eq!(details["actual"], 12);
+    }
+
+    #[test]
+    fn host_cancelled_constants_stay_host_local() {
+        assert_eq!(HOST_CANCELLED_STATUS, 0);
+        assert_eq!(HOST_CANCELLED_KIND, "host_cancelled");
+        assert_eq!(HOST_CANCELLED_CODE, "cancelled");
+        assert_eq!(HOST_CANCELLED_STAGE, "host");
     }
 
     #[test]

@@ -547,7 +547,7 @@ typedef struct mw_error_info_t {
    */
   const char *stage;
   /**
-   * Full human-readable error message.
+   * Concise human-readable error message.
    */
   const char *message;
   /**
@@ -578,42 +578,6 @@ typedef struct mw_error_info_t {
    * One-based source column in characters, or 0 when absent.
    */
   uint32_t column;
-  /**
-   * Unsupported command name, or NULL.
-   */
-  const char *command;
-  /**
-   * Resource limit name, or NULL.
-   */
-  const char *limit_name;
-  /**
-   * Configured resource limit, or 0.
-   */
-  uint64_t limit;
-  /**
-   * Observed value, or 0.
-   */
-  uint64_t actual;
-  /**
-   * Missing glyph font id, or UINT64_MAX when absent.
-   */
-  uint64_t glyph_font;
-  /**
-   * Missing glyph Unicode code point, or -1 when not a char.
-   */
-  int64_t glyph_code_point;
-  /**
-   * Missing raw glyph id, or UINT64_MAX when absent.
-   */
-  uint64_t glyph_id;
-  /**
-   * Missing glyph name, or NULL.
-   */
-  const char *glyph_name;
-  /**
-   * Missing glyph context, or NULL.
-   */
-  const char *context;
 } mw_error_info_t;
 
 #ifdef __cplusplus

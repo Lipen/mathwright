@@ -131,16 +131,7 @@ final class NativeBinding {
             ValueLayout.JAVA_LONG.withName("span_start"),
             ValueLayout.JAVA_LONG.withName("span_end"),
             ValueLayout.JAVA_INT.withName("line"),
-            ValueLayout.JAVA_INT.withName("column"),
-            ValueLayout.ADDRESS.withName("command"),
-            ValueLayout.ADDRESS.withName("limit_name"),
-            ValueLayout.JAVA_LONG.withName("limit"),
-            ValueLayout.JAVA_LONG.withName("actual"),
-            ValueLayout.JAVA_LONG.withName("glyph_font"),
-            ValueLayout.JAVA_LONG.withName("glyph_code_point"),
-            ValueLayout.JAVA_LONG.withName("glyph_id"),
-            ValueLayout.ADDRESS.withName("glyph_name"),
-            ValueLayout.ADDRESS.withName("context"));
+            ValueLayout.JAVA_INT.withName("column"));
 
     static {
         if (LIMITS_LAYOUT.byteSize() != 136
@@ -150,13 +141,14 @@ final class NativeBinding {
                 || DRAW_OPTIONS_LAYOUT.byteSize() != 72
                 || TRACE_FILTER_LAYOUT.byteSize() != 16
                 || IMAGE_LAYOUT.byteSize() != 48
-                || ERROR_INFO_LAYOUT.byteSize() != 168) {
+                || ERROR_INFO_LAYOUT.byteSize() != 96) {
             throw new ExceptionInInitializerError("Mathwright C ABI struct layout mismatch");
         }
     }
 
     /** Structured native error snapshot copied out of thread-local storage. */
     record ErrorSnapshot(
+            long structSize,
             int status,
             String code,
             String kind,
@@ -168,16 +160,7 @@ final class NativeBinding {
             long spanStart,
             long spanEnd,
             int line,
-            int column,
-            String command,
-            String limitName,
-            long limit,
-            long actual,
-            long glyphFont,
-            long glyphCodePoint,
-            long glyphId,
-            String glyphName,
-            String context) {}
+            int column) {}
 
     private final NativeLibraryLoader.ResolvedLibrary resolved;
     private final Arena arena;
@@ -451,6 +434,7 @@ final class NativeBinding {
         }
         MemorySegment info = pointer.reinterpret(ERROR_INFO_LAYOUT.byteSize());
         return new ErrorSnapshot(
+                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "struct_size")),
                 info.get(ValueLayout.JAVA_INT, fieldOffset(ERROR_INFO_LAYOUT, "status")),
                 readOptionalErrorString(info, "code"),
                 readOptionalErrorString(info, "kind"),
@@ -459,19 +443,10 @@ final class NativeBinding {
                 readOptionalErrorString(info, "format"),
                 readOptionalErrorString(info, "path"),
                 readOptionalErrorString(info, "details_json"),
-                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "span_start")),
-                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "span_end")),
+                info.get(ValueLayout.JAVA_LONG, fieldOffset(ERROR_INFO_LAYOUT, "span_start")),
+                info.get(ValueLayout.JAVA_LONG, fieldOffset(ERROR_INFO_LAYOUT, "span_end")),
                 info.get(ValueLayout.JAVA_INT, fieldOffset(ERROR_INFO_LAYOUT, "line")),
-                info.get(ValueLayout.JAVA_INT, fieldOffset(ERROR_INFO_LAYOUT, "column")),
-                readOptionalErrorString(info, "command"),
-                readOptionalErrorString(info, "limit_name"),
-                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "limit")),
-                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "actual")),
-                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "glyph_font")),
-                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "glyph_code_point")),
-                info.get(SIZE_T, fieldOffset(ERROR_INFO_LAYOUT, "glyph_id")),
-                readOptionalErrorString(info, "glyph_name"),
-                readOptionalErrorString(info, "context"));
+                info.get(ValueLayout.JAVA_INT, fieldOffset(ERROR_INFO_LAYOUT, "column")));
     }
 
     private String readOptionalErrorString(MemorySegment info, String field) {

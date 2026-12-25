@@ -1,7 +1,7 @@
 //! WASM adapter for Mathwright built with wasm-bindgen.
 //!
 //! The JavaScript class [`MathwrightEngine`] wraps the Rust engine for browser and SSR hosts.
-//! Errors are thrown as `Error` instances named `MathwrightError` carrying `status`, `kind`, `code`, `stage`, `message`, typed optional fields, UTF-16 `offset`/`span` and `byte_span`.
+//! Errors are thrown as `Error` instances named `MathwrightError` carrying `status`, `kind`, `code`, `stage`, `message`, UTF-16 `span`, `byte_span` and `details`.
 //! All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect.
 
 #![deny(unsafe_code)]
@@ -75,68 +75,52 @@ fn throw_error_info(info: &ErrorInfo, source: Option<&str>, preamble: Option<&st
             .map(|value| JsValue::from_f64(f64::from(value)))
             .unwrap_or(JsValue::NULL),
     );
-    if let Some(span) = info.span {
-        let span_source = if error_uses_preamble(info) {
-            preamble.or(source)
-        } else {
-            source
-        };
-        let (start, end) = match span_source {
-            Some(text) => (utf16_offset(text, span.start), utf16_offset(text, span.end)),
-            None => (span.start as u32, span.end as u32),
-        };
-        set_property(&base, "offset", JsValue::from_f64(f64::from(start)));
-        let span_object = js_sys::Object::new();
-        set_property(&span_object, "start", JsValue::from_f64(f64::from(start)));
-        set_property(&span_object, "end", JsValue::from_f64(f64::from(end)));
-        set_property(&base, "span", span_object.into());
-        let byte_span = js_sys::Object::new();
-        set_property(&byte_span, "start", JsValue::from_f64(span.start as f64));
-        set_property(&byte_span, "end", JsValue::from_f64(span.end as f64));
-        set_property(&base, "byte_span", byte_span.into());
+    match info.span {
+        Some(span) => {
+            let span_source = if error_uses_preamble(info) {
+                preamble.or(source)
+            } else {
+                source
+            };
+            let (start, end) = match span_source {
+                Some(text) => (utf16_offset(text, span.start), utf16_offset(text, span.end)),
+                None => (span.start as u32, span.end as u32),
+            };
+            let span_object = js_sys::Object::new();
+            set_property(&span_object, "start", JsValue::from_f64(f64::from(start)));
+            set_property(&span_object, "end", JsValue::from_f64(f64::from(end)));
+            set_property(&base, "span", span_object.into());
+            let byte_span = js_sys::Object::new();
+            set_property(&byte_span, "start", JsValue::from_f64(span.start as f64));
+            set_property(&byte_span, "end", JsValue::from_f64(span.end as f64));
+            set_property(&base, "byte_span", byte_span.into());
+        }
+        None => {
+            set_property(&base, "span", JsValue::NULL);
+            set_property(&base, "byte_span", JsValue::NULL);
+        }
     }
-    if let Some(command) = &info.command {
-        set_property(&base, "command", JsValue::from_str(command));
-    }
-    if let Some(limit_name) = &info.limit_name {
-        set_property(&base, "limitName", JsValue::from_str(limit_name));
-    }
-    if let Some(limit) = info.limit {
-        set_property(&base, "limit", JsValue::from_f64(limit as f64));
-    }
-    if let Some(actual) = info.actual {
-        set_property(&base, "actual", JsValue::from_f64(actual as f64));
-    }
-    if let Some(font) = info.glyph_font {
-        set_property(&base, "glyphFont", JsValue::from_f64(f64::from(font)));
-    }
-    if let Some(code_point) = info.glyph_code_point {
-        set_property(
-            &base,
-            "glyphCodePoint",
-            JsValue::from_f64(f64::from(code_point)),
-        );
-    }
-    if let Some(glyph_id) = info.glyph_id {
-        set_property(&base, "glyphId", JsValue::from_f64(f64::from(glyph_id)));
-    }
-    if let Some(glyph_name) = &info.glyph_name {
-        set_property(&base, "glyphName", JsValue::from_str(glyph_name));
-    }
-    if let Some(context) = &info.context {
-        set_property(&base, "context", JsValue::from_str(context));
-    }
-    if let Some(format) = &info.format {
-        set_property(&base, "format", JsValue::from_str(format));
-    }
-    if let Some(path) = &info.path {
-        set_property(&base, "path", JsValue::from_str(path));
-    }
-    if let Some(details) = &info.details
-        && let Ok(value) = to_js_value(details)
-    {
-        set_property(&base, "details", value);
-    }
+    set_property(
+        &base,
+        "format",
+        info.format
+            .as_deref()
+            .map(JsValue::from_str)
+            .unwrap_or(JsValue::NULL),
+    );
+    set_property(
+        &base,
+        "path",
+        info.path
+            .as_deref()
+            .map(JsValue::from_str)
+            .unwrap_or(JsValue::NULL),
+    );
+    let details = match &info.details {
+        Some(details) => to_js_value(details).unwrap_or(JsValue::NULL),
+        None => JsValue::NULL,
+    };
+    set_property(&base, "details", details);
     base
 }
 
@@ -154,9 +138,11 @@ fn output_limit_error(limit: u64, actual: usize) -> ErrorInfo {
         DiagnosticStage::Render,
         format!("resource limit exceeded: output bytes (limit {limit}, actual {actual})"),
     );
-    info.limit_name = Some("output_bytes".to_string());
-    info.limit = Some(limit);
-    info.actual = Some(actual as u64);
+    info.details = Some(serde_json::json!({
+        "limit_name": "output_bytes",
+        "limit": limit,
+        "actual": actual as u64,
+    }));
     info
 }
 
@@ -882,19 +868,7 @@ impl MathwrightEngine {
             .with_output("pdf")
             .with_output("rgba")
             .with_output("canvas-commands")
-            .with_output("mathml")
-            .with_operations(mathwright_contract::JS_HOST_OPERATIONS)
-            .with_feature("wasm-browser")
-            .with_feature("text-fonts")
-            .with_feature("text-font-fallback")
-            .with_feature("trace")
-            .with_feature("pdf")
-            .with_deviation(
-                "wasm-browser",
-                "dispose",
-                "WASM engine objects are managed by JavaScript garbage collection",
-                "call clearCache() to release cached layouts; no explicit dispose method exists",
-            );
+            .with_output("mathml");
         capabilities.thread_model = mathwright_core::ThreadModel {
             parallel_calls: false,
             serialized_access: true,
@@ -923,7 +897,7 @@ impl MathwrightEngine {
         to_js_value_checked(&parsed, limit)
     }
 
-    /// Returns IR, virtual model, font metrics, diagnostics and losses without rendering.
+    /// Returns IR, virtual model, fonts, diagnostics and losses without rendering.
     #[wasm_bindgen(unchecked_return_type = "Inspection")]
     pub fn inspect(
         &self,
@@ -1338,7 +1312,7 @@ export type LimitsInput = Partial<Limits>;
 export interface LimitsOptions extends LimitsInput {}
 
 export interface LimitsProfileInfo {
-  name: "default" | "untrusted" | "editor";
+  name: "default" | "untrusted";
   limits: Limits;
 }
 
@@ -1456,17 +1430,9 @@ export interface Diagnostic {
   span: SourceSpan | null;
   line?: number;
   column?: number;
-  input_format: string | null;
+  format?: string;
+  path?: string;
   details?: unknown;
-  command?: string;
-  limit_name?: string;
-  limit?: number;
-  actual?: number;
-  glyph_font?: number;
-  glyph_code_point?: number;
-  glyph_id?: number;
-  glyph_name?: string;
-  context?: string;
 }
 
 export interface SourceMapEntry {
@@ -1503,7 +1469,7 @@ export interface Inspection {
   schema_version: string;
   document: MathIrDocument;
   model: Record<string, unknown>;
-  font_metrics: Record<string, unknown>;
+  fonts: FontsReport;
   diagnostics: Diagnostic[];
   pagination?: Record<string, unknown>;
 }
@@ -1538,11 +1504,20 @@ export interface FontDescription {
   id: number;
   name: string;
   role: "math" | "text";
+  has_math_table: boolean;
   fingerprint: string;
   units_per_em: number;
   glyph_count: number;
-  has_math_table: boolean;
   code_point_count: number;
+  variant_count: number | null;
+  assembly_count: number | null;
+  math_constants: Record<string, number> | null;
+  coverage: Array<{
+    ch: string;
+    variant: string;
+    covered: boolean;
+    glyph: number | null;
+  }>;
   in_text_fallback_chain: boolean;
   fallback_position: number | null;
 }
@@ -1625,7 +1600,6 @@ export interface RgbaResult {
 export interface SchemaVersions {
   math_ir: string;
   model: string;
-  font_metrics: string;
   fonts: string;
   tex: string;
   ast_json: string;
@@ -1652,13 +1626,6 @@ export interface InputCapability {
   loss_codes: string[];
 }
 
-export interface CapabilityDeviation {
-  platform: string;
-  capability: string;
-  reason: string;
-  impact: string;
-}
-
 export interface CapabilityLimits {
   max_input_bytes: number;
   max_scene_items: number;
@@ -1683,16 +1650,12 @@ export interface Capabilities {
   host: string;
   engine_version: string;
   schemas: SchemaVersions;
-  internal: { scene: number; layout: number };
   inputs: InputCapability[];
   outputs: string[];
-  operations: string[];
-  features: string[];
   limits: CapabilityLimits;
-  limits_profiles: Array<{ name: string; limits: CapabilityLimits }>;
+  limits_profiles: Array<{ name: "default" | "untrusted"; limits: CapabilityLimits }>;
   thread_model: { parallel_calls: boolean; serialized_access: boolean; notes: string };
   deterministic: boolean;
-  deviations: CapabilityDeviation[];
 }
 
 export interface MathwrightError extends Error {
@@ -1703,21 +1666,11 @@ export interface MathwrightError extends Error {
   stage: string;
   line: number | null;
   column: number | null;
-  offset?: number;
-  span?: SourceSpan;
-  byte_span?: SourceSpan;
-  command?: string;
-  limitName?: string;
-  limit?: number;
-  actual?: number;
-  glyphFont?: number;
-  glyphCodePoint?: number;
-  glyphId?: number;
-  glyphName?: string;
-  context?: string;
-  format?: string;
-  path?: string;
-  details?: unknown;
+  span: SourceSpan | null;
+  byte_span: SourceSpan | null;
+  format: string | null;
+  path: string | null;
+  details: unknown | null;
 }
 "#;
 

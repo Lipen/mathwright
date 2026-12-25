@@ -56,7 +56,7 @@ The first matching probe wins, and the result always contains the selected forma
 - `source_map` mirrors every IR node that carries a source span.
 
 The Rust `ParsedInput` also keeps a derived `losses` vector for in-process callers, and that field is not serialized on the wire.
-On the wire, every explicit loss is a warning `Diagnostic` with `details.loss` and optional `details.path`.
+On the wire, every explicit loss is a warning `Diagnostic` with `details.loss` and optional top-level `path`.
 
 Each frontend advertises a `FrontendCapabilities` value with supported versions, a named profile description, supported constructs, known unsupported constructs, unknown attribute policy, loss code vocabulary, default input byte limit and default depth limit.
 These values appear in `capabilities.inputs` alongside the active format version.
@@ -87,8 +87,8 @@ Inherited or synthesized nodes define their span from the parent node explicitly
 
 ## Diagnostic and loss model
 
-All frontend errors use `diagnostic/1` with a stable `code`, `stage`, `severity`, `message`, optional byte `span`, optional 1-based `line` and `column`, optional structured `details` and typed optional fields.
-Typed fields include `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context`.
+All frontend errors use `diagnostic/1` with a stable `code`, `stage`, `severity`, `message`, optional byte `span`, optional 1-based `line` and `column`, optional `format` and `path`, and structured `details`.
+Command, resource-limit and missing-glyph data live in `details`, including `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point` or `glyph_id` or `glyph_name`, and `context`.
 Byte offsets refer to the original input buffer.
 AST JSON, MathML and OMML paths use slash-separated JSON Pointer or element paths.
 
@@ -105,7 +105,7 @@ Loss classes are fixed by the contract.
 
 Unsupported constructs are errors by default.
 A lossy approximation is allowed only with an explicit loss entry and a warning diagnostic.
-The loss becomes a warning `Diagnostic` with stage `input`, severity `warning`, the selected `input_format`, `details.loss` set to the loss class and `details.path` when a structured path exists.
+The loss becomes a warning `Diagnostic` with stage `input`, severity `warning`, the selected `format`, `details.loss` set to the loss class and top-level `path` when a structured path exists.
 
 ## TeX
 
@@ -334,5 +334,5 @@ Fuzz targets `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_
 | `max_grid_rows` | 128 | Grid rows |
 | `max_grid_columns` | 128 | Grid columns |
 
-Limit failures return code `resource_limit` with typed `limit_name`, `limit` and `actual` fields.
-Hosts choose limits through the named profiles `default`, `untrusted` and `editor` or per-call limits overrides described in the [errors and limits reference](../errors-and-limits/).
+Limit failures return code `resource_limit` with `limit_name`, `limit` and `actual` in `details`.
+Hosts choose limits through the named profiles `default` and `untrusted` or per-call limits overrides described in the [errors and limits reference](../errors-and-limits/).

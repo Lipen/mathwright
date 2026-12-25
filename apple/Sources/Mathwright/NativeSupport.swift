@@ -51,10 +51,10 @@ enum NativeSupport {
         source: String? = nil
     ) -> MathwrightError {
         _ = input
-        let fallbackCode = ErrorCode(status: status)
+        let fallbackStatus = ErrorCode(status: status)
         guard let info = mw_last_error_info() else {
             return MathwrightError(
-                code: fallbackCode,
+                status: fallbackStatus,
                 message: "Mathwright operation failed",
                 format: format
             )
@@ -64,7 +64,7 @@ enum NativeSupport {
             guard let pointer else { return nil }
             return String(cString: pointer)
         }
-        let code = ErrorCode(status: fields.status)
+        let errorStatus = ErrorCode(status: fields.status)
         let message = copy(fields.message) ?? "Mathwright operation failed"
         let byteSpan: SourceSpan? = fields.span_start >= 0
             ? SourceSpan(
@@ -75,34 +75,18 @@ enum NativeSupport {
         let span = localSpan(byteSpan: byteSpan, source: source)
         let line: Int? = fields.line > 0 ? Int(fields.line) : nil
         let column: Int? = fields.column > 0 ? Int(fields.column) : nil
-        let limit: UInt64? = fields.limit_name != nil ? fields.limit : nil
-        let actual: UInt64? = fields.limit_name != nil ? fields.actual : nil
-        let glyphFont: UInt64? = fields.glyph_font == UInt64.max ? nil : fields.glyph_font
-        let glyphCodePoint: Int64? = fields.glyph_code_point < 0 ? nil : fields.glyph_code_point
-        let glyphId: UInt64? = fields.glyph_id == UInt64.max ? nil : fields.glyph_id
         return MathwrightError(
-            code: code,
+            status: errorStatus,
+            code: copy(fields.code),
             message: message,
-            offset: span?.start ?? byteSpan?.start,
             stage: copy(fields.stage),
             format: copy(fields.format) ?? format,
-            kind: copy(fields.kind),
-            diagnosticCode: copy(fields.code),
             path: copy(fields.path),
-            detailsJson: copy(fields.details_json),
+            span: span,
+            byteSpan: byteSpan,
             line: line,
             column: column,
-            command: copy(fields.command),
-            limitName: copy(fields.limit_name),
-            limit: limit,
-            actual: actual,
-            glyphFont: glyphFont,
-            glyphCodePoint: glyphCodePoint,
-            glyphId: glyphId,
-            glyphName: copy(fields.glyph_name),
-            context: copy(fields.context),
-            span: span,
-            byteSpan: byteSpan
+            detailsJson: copy(fields.details_json)
         )
     }
 
@@ -123,7 +107,7 @@ enum NativeSupport {
     static func validateCString(_ string: String, label: String = "string") throws {
         if string.utf8.contains(0) {
             throw MathwrightError(
-                code: .invalidArgument,
+                status: .invalidArgument,
                 message: "\(label) must not contain a NUL byte"
             )
         }
@@ -144,7 +128,7 @@ enum NativeSupport {
     ) throws -> T {
         try data.withUnsafeBytes { raw in
             guard let base = raw.bindMemory(to: UInt8.self).baseAddress else {
-                throw MathwrightError(code: .invalidArgument, message: "input is empty")
+                throw MathwrightError(status: .invalidArgument, message: "input is empty")
             }
             return try body(base, raw.count)
         }
@@ -152,7 +136,7 @@ enum NativeSupport {
 
     static func validateInput(_ data: Data) throws {
         if data.isEmpty {
-            throw MathwrightError(code: .invalidArgument, message: "input is empty")
+            throw MathwrightError(status: .invalidArgument, message: "input is empty")
         }
     }
 
@@ -173,7 +157,7 @@ enum NativeSupport {
         }
         guard let pointer else {
             throw MathwrightError(
-                code: .internalError,
+                status: .internalError,
                 message: "native call returned a null JSON buffer",
                 format: format
             )
@@ -205,7 +189,7 @@ enum NativeSupport {
             return try JSONDecoder().decode(type, from: Data(text.utf8))
         } catch {
             throw MathwrightError(
-                code: .internalError,
+                status: .internalError,
                 message: "failed to decode native JSON: \(error)",
                 format: format
             )
@@ -274,7 +258,7 @@ enum NativeSupport {
             try validateCString(section, label: "inspection section")
             guard let copy = section.withCString({ strdup($0) }) else {
                 throw MathwrightError(
-                    code: .invalidArgument,
+                    status: .invalidArgument,
                     message: "failed to allocate inspection section"
                 )
             }
@@ -305,7 +289,7 @@ enum NativeSupport {
     static func validateRenderOptions(_ options: RenderOptions) throws {
         guard options.pxPerEm.isFinite, options.pxPerEm > 0 else {
             throw MathwrightError(
-                code: .invalidArgument,
+                status: .invalidArgument,
                 message: "pxPerEm must be finite and positive, got \(options.pxPerEm)"
             )
         }
@@ -314,7 +298,7 @@ enum NativeSupport {
                   viewport.width.isFinite, viewport.height.isFinite,
                   viewport.width > 0, viewport.height > 0 else {
                 throw MathwrightError(
-                    code: .invalidArgument,
+                    status: .invalidArgument,
                     message: "viewport must be finite with positive size"
                 )
             }
@@ -359,7 +343,7 @@ enum NativeSupport {
     static func validateDrawOptions(_ options: DrawOptions) throws {
         guard options.pxPerEm.isFinite, options.pxPerEm > 0 else {
             throw MathwrightError(
-                code: .invalidArgument,
+                status: .invalidArgument,
                 message: "pxPerEm must be finite and positive, got \(options.pxPerEm)"
             )
         }
@@ -368,7 +352,7 @@ enum NativeSupport {
                   viewport.width.isFinite, viewport.height.isFinite,
                   viewport.width > 0, viewport.height > 0 else {
                 throw MathwrightError(
-                    code: .invalidArgument,
+                    status: .invalidArgument,
                     message: "viewport must be finite with positive size"
                 )
             }
@@ -428,7 +412,7 @@ enum NativeSupport {
         }
         guard let data = image.data else {
             throw MathwrightError(
-                code: .internalError,
+                status: .internalError,
                 message: "native RGBA render returned a null buffer"
             )
         }
@@ -456,7 +440,7 @@ enum NativeSupport {
                 }
                 guard let scene else {
                     throw MathwrightError(
-                        code: .internalError,
+                        status: .internalError,
                         message: "native layout returned a null scene"
                     )
                 }

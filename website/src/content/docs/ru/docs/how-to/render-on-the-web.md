@@ -73,12 +73,12 @@ engine.setDefaultMathFont(id);
 WASM-сборка не содержит данных шрифта, и хост должен получить или включить OpenType MATH шрифт и передать его байты.
 `registerFont` автоматически выбирает шрифт по умолчанию, когда его ещё нет.
 `registerTextFont(name, bytes)` регистрирует текстовый шрифт для `\text{}`.
-`addTextFontFallback(id)`, `setTextFontFallbacks(ids)` и `clearTextFontFallbacks()` управляют упорядоченной цепочкой текстового fallback, а `fonts()` возвращает компактный отчёт `fonts/1`.
+`addTextFontFallback(id)`, `setTextFontFallbacks(ids)` и `clearTextFontFallbacks()` управляют упорядоченной цепочкой текстового fallback, а `fonts()` возвращает отчёт `fonts/1`.
 Непокрытый текстовый кластер даёт предупреждение `text_missing_glyph` с `.notdef`, а отсутствующий математический глиф остаётся фатальной ошибкой `MissingGlyph`.
 
 ## Лимиты и профили
 
-`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` и `engine.limitsProfiles()` выставляют лимиты ресурсов из 16 полей и профили `default`, `untrusted` и `editor`.
+`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` и `engine.limitsProfiles()` выставляют лимиты ресурсов из 16 полей и профили `default` и `untrusted`.
 Каждое поле лимитов буквально, включая ноль.
 Опции запроса принимают частичное переопределение `limits` на один вызов без изменения лимитов движка.
 Для недоверенного входа сначала выполните validate с выбранным профилем, затем отрисовывайте с той же политикой.
@@ -185,13 +185,13 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 
 ## Ошибки
 
-Падения бросают `Error` с именем `MathwrightError`, свойствами `status`, `kind`, `code`, `stage`, `message`, локальными UTF-16 `offset` и `span`, `byte_span`, типизированными полями лимита и глифа и необязательными `format`, `path` и `details`.
+Падения бросают `Error` с именем `MathwrightError`, свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span`, и необязательными свойствами `format`, `path` и объектом `details`.
 
 ```js
 try {
   engine.renderSvg("\\unknowncommand{x}", {}, 24);
 } catch (error) {
-  console.error(error.name, error.status, error.kind, error.code, error.stage, error.offset, error.byte_span, error.message);
+  console.error(error.name, error.status, error.kind, error.code, error.stage, error.span, error.byte_span, error.details, error.message);
 }
 ```
 

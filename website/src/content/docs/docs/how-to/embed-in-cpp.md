@@ -9,7 +9,7 @@ Alternatively build `mathwright-ffi` from source as described in the [C ABI guid
 
 ## C++ API
 
-The `mathwright::Engine` and `mathwright::Scene` classes own native handles, and failures throw `mathwright::Error` with `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()`, optional byte `offset()` and typed limit and glyph fields read from the structured C ABI snapshot.
+The `mathwright::Engine` and `mathwright::Scene` classes own native handles, and failures throw `mathwright::Error` with `status()`, `code()`, `kind()`, `stage()`, `what()`, `format()`, `path()`, `details_json()`, span information, line and column read from the structured C ABI snapshot.
 The wrapper initializes every C option struct with its `mw_*_init` function, so callers never zero-fill an option struct without `struct_size`.
 
 ```cpp
@@ -34,7 +34,7 @@ int main() {
 `Engine::layout` returns a `Scene` that can be reused for several renders, while `Engine::render_svg`, `Engine::render_rgba` and `Engine::to_commands` provide one-call convenience over layout.
 `RequestOptions` carries `format`, `display`, `preamble` and per-call `limits`, and `InspectOptions` carries `sections`, `depth`, `limit` and `offset`.
 `Scene::warnings_json()` returns layout warnings, `Scene::trace_json()` returns `trace/1`, and `Scene::to_commands(options)` returns `draw-commands/1`.
-`Engine::limits()` returns a typed `mathwright::Limits` snapshot, `Engine::set_limits` accepts the same struct, and `set_limits_profile` or `limits_for_profile` select `default`, `untrusted` or `editor`.
+`Engine::limits()` returns a typed `mathwright::Limits` snapshot, `Engine::set_limits` accepts the same struct, and `set_limits_profile` or `limits_for_profile` select `default` or `untrusted`.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_json` manage text fallback and font reporting.
 `Engine::set_preamble(std::string_view)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty view clears it.
 `mathwright::version()` and `mathwright::abi_version()` expose the package and ABI versions for the 0.6.0 compatibility check.

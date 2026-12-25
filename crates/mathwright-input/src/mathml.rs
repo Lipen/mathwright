@@ -66,7 +66,7 @@ impl MathMlFrontend {
             .map_err(|error| error.with_format(InputFormat::MathMl))?;
         let display = root.attr("display") == Some("block") || options.display || display;
         let mut document = MathIrDocument::new(expression)
-            .with_input_format(InputFormat::MathMl.as_str())
+            .with_format(InputFormat::MathMl.as_str())
             .with_display(display);
         document.diagnostics = converter
             .losses

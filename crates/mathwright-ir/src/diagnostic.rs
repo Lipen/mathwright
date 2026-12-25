@@ -75,7 +75,7 @@ pub struct Diagnostic {
     pub stage: DiagnosticStage,
     /// Diagnostic severity.
     pub severity: DiagnosticSeverity,
-    /// Human-readable message.
+    /// Concise human-readable message.
     pub message: String,
     /// Source span in UTF-8 bytes, when available.
     pub span: Option<SourceSpan>,
@@ -86,36 +86,13 @@ pub struct Diagnostic {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub column: Option<u32>,
     /// Input format identifier, when known.
-    pub input_format: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
+    /// Structured path or JSON pointer, when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
     /// Optional structured details.
     pub details: Option<serde_json::Value>,
-    /// Unsupported command name when the diagnostic is about a command.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub command: Option<String>,
-    /// Resource limit name when the diagnostic describes a limit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit_name: Option<String>,
-    /// Configured limit value when the diagnostic describes a limit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub limit: Option<u64>,
-    /// Observed value when the diagnostic describes a limit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub actual: Option<u64>,
-    /// Font identifier when the diagnostic describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_font: Option<u32>,
-    /// Unicode code point when the diagnostic describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_code_point: Option<u32>,
-    /// Glyph identifier when the diagnostic describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_id: Option<u32>,
-    /// Named glyph or resource when the diagnostic describes a missing glyph.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub glyph_name: Option<String>,
-    /// Layout or font context when available.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub context: Option<String>,
 }
 
 impl Diagnostic {
@@ -133,17 +110,9 @@ impl Diagnostic {
             span: None,
             line: None,
             column: None,
-            input_format: None,
+            format: None,
+            path: None,
             details: None,
-            command: None,
-            limit_name: None,
-            limit: None,
-            actual: None,
-            glyph_font: None,
-            glyph_code_point: None,
-            glyph_id: None,
-            glyph_name: None,
-            context: None,
         }
     }
 
@@ -161,17 +130,9 @@ impl Diagnostic {
             span: None,
             line: None,
             column: None,
-            input_format: None,
+            format: None,
+            path: None,
             details: None,
-            command: None,
-            limit_name: None,
-            limit: None,
-            actual: None,
-            glyph_font: None,
-            glyph_code_point: None,
-            glyph_id: None,
-            glyph_name: None,
-            context: None,
         }
     }
 
@@ -195,8 +156,14 @@ impl Diagnostic {
     }
 
     /// Sets the input format.
-    pub fn with_input_format(mut self, input_format: impl Into<String>) -> Self {
-        self.input_format = Some(input_format.into());
+    pub fn with_format(mut self, format: impl Into<String>) -> Self {
+        self.format = Some(format.into());
+        self
+    }
+
+    /// Sets the structured path.
+    pub fn with_path(mut self, path: impl Into<String>) -> Self {
+        self.path = Some(path.into());
         self
     }
 

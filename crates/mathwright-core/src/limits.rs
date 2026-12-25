@@ -72,8 +72,6 @@ pub enum LimitsProfile {
     Default,
     /// Reduced limits for formulas from models and external documents.
     Untrusted,
-    /// Trusted editor profile with a larger cache and font budget.
-    Editor,
 }
 
 impl LimitsProfile {
@@ -82,7 +80,6 @@ impl LimitsProfile {
         match self {
             LimitsProfile::Default => "default",
             LimitsProfile::Untrusted => "untrusted",
-            LimitsProfile::Editor => "editor",
         }
     }
 
@@ -91,17 +88,12 @@ impl LimitsProfile {
         match text.trim().to_ascii_lowercase().as_str() {
             "default" => Some(LimitsProfile::Default),
             "untrusted" => Some(LimitsProfile::Untrusted),
-            "editor" => Some(LimitsProfile::Editor),
             _ => None,
         }
     }
 
     /// All named profiles in stable order.
-    pub const ALL: [LimitsProfile; 3] = [
-        LimitsProfile::Default,
-        LimitsProfile::Untrusted,
-        LimitsProfile::Editor,
-    ];
+    pub const ALL: [LimitsProfile; 2] = [LimitsProfile::Default, LimitsProfile::Untrusted];
 }
 
 impl Limits {
@@ -126,24 +118,6 @@ impl Limits {
                 max_pixels: 4 * 1024 * 1024,
                 max_font_size_px: 512,
                 max_cache_entries: 64,
-            },
-            LimitsProfile::Editor => Self {
-                max_input_bytes: 64 * 1024,
-                max_scene_items: 16384,
-                max_recursion_depth: 128,
-                max_depth: 128,
-                max_nodes: 65536,
-                max_source_map_entries: 16384,
-                max_fonts: 64,
-                max_font_bytes: 32 * 1024 * 1024,
-                max_grid_rows: 256,
-                max_grid_columns: 256,
-                max_output_bytes: 64 * 1024 * 1024,
-                max_assembly_extenders: 128,
-                max_dimension_px: 8192,
-                max_pixels: 32 * 1024 * 1024,
-                max_font_size_px: 1024,
-                max_cache_entries: 1024,
             },
         }
     }

@@ -29,7 +29,7 @@ The npm publishing flow, trusted publishing and release order are documented in 
 
 Supported inputs are TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) and AST JSON (`ast-json/1`).
 Unknown fields and unsupported TeX, Typst or OMML constructs are hard errors with byte offsets and stable codes.
-Lossy MathML hints, UnicodeMath ASCII aliases and OMML visual properties are reported as warning `Diagnostic` entries with `details.loss` and optional `details.path`.
+Lossy MathML hints, UnicodeMath ASCII aliases and OMML visual properties are reported as warning `Diagnostic` entries with `details.loss` and optional top-level `path`.
 OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML Math namespace and reports unsupported Office constructs explicitly.
 
 | Question | Answer |
@@ -117,7 +117,7 @@ let capabilities = engine.capabilities();
 ```
 
 The parsed document is public Math IR.
-The virtual model and font metrics are available through `Inspection`.
+The virtual model and font report are available through `Inspection`.
 `Measurements` carries inline metrics and fingerprints.
 `Capabilities` is serializable as `capabilities/1` JSON.
 
@@ -181,8 +181,8 @@ const validation = engine.validate("\\frac{", "tex");
 ```
 
 Async RGBA rendering keeps the ArkUI thread free.
-Errors are decoded with `parseMathwrightError` into `{ status, kind, code, stage, message, offset?, span?, byte_span?, format?, path?, details? }` with local UTF-16 spans and typed limit and glyph fields.
-Cancellation of `renderRgbaAsync` is a host-local error with `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` and `hostLocal = true`.
+Errors are decoded with `parseMathwrightError` into `{ status, kind, code, stage, message, line, column, span?, byte_span?, format?, path?, details? }` with local UTF-16 `span`, UTF-8 `byte_span` and a `details` object.
+Cancellation of `renderRgbaAsync` is a host-local error with `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
 See [Embed on OpenHarmony](../how-to/embed-on-openharmony/) and [Platform adapters](../explanation/platform-adapters/).
 
 ## Metrics, debugging and agents
@@ -190,7 +190,7 @@ See [Embed on OpenHarmony](../how-to/embed-on-openharmony/) and [Platform adapte
 ### Metrics without rendering
 
 Use `inspect` or `measure` to get geometry without loading a render backend.
-`Inspection` includes Math IR, virtual model blocks, font metrics, coverage and diagnostics.
+`Inspection` includes Math IR, virtual model blocks, the font report, coverage and diagnostics.
 `Measurements` includes `schema_version`, explicit `units`, width, ascent, descent, height, `baseline`, `ink_bounds` and `layout_fingerprint`. `measure --size 24` adds a `pixels` object with `units: "px"` and scaled geometry.
 
 ### Debugging a failure
@@ -200,9 +200,9 @@ A failure returns a structured diagnostic instead of a human-only string.
 | Failure | Where to look? |
 |---|---|
 | TeX syntax or unsupported command | `code`, `stage`, `span`, `message` in envelope `diagnostics` |
-| Format schema or unknown field | `code`, `input_format`, `details.path` and `span` in the diagnostic envelope |
-| Limit exceeded | typed `limit_name`, `limit` and `actual` fields in the diagnostic |
-| Missing glyph | typed `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` and `context` fields in the diagnostic |
+| Format schema or unknown field | `code`, `format`, `path` and `span` in the diagnostic envelope |
+| Limit exceeded | `details.limit_name`, `details.limit` and `details.actual` in the diagnostic |
+| Missing glyph | `details.glyph_font`, `details.glyph_code_point` or `details.glyph_id` or `details.glyph_name`, and `details.context` in the diagnostic |
 | Validation only | `ValidationReport` with `valid` and diagnostics |
 
 `capabilities` reports all active limits and schema versions.

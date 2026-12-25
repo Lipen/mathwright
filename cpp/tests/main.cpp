@@ -42,11 +42,20 @@ void run(const char* font_path) {
     require(capabilities.find("\"engine_version\":\"" + std::string(mathwright::version()) + "\"") !=
                 std::string::npos,
             "capabilities engine version");
-    require(capabilities.find("\"features\":[") != std::string::npos &&
-                capabilities.find("\"text-font-fallback\"") != std::string::npos,
-            "capabilities features");
     require(capabilities.find("\"limits_profiles\":[") != std::string::npos,
             "capabilities limits profiles");
+    require(capabilities.find("\"name\":\"untrusted\"") != std::string::npos &&
+                capabilities.find("\"name\":\"editor\"") == std::string::npos,
+            "capabilities limits profile names");
+    require(capabilities.find("\"features\"") == std::string::npos &&
+                capabilities.find("\"operations\"") == std::string::npos &&
+                capabilities.find("\"deviations\"") == std::string::npos &&
+                capabilities.find("\"internal\"") == std::string::npos &&
+                capabilities.find("\"error_codes\"") == std::string::npos &&
+                capabilities.find("\"warning_codes\"") == std::string::npos,
+            "capabilities omit removed sections");
+    require(capabilities.find("\"font_metrics\"") == std::string::npos,
+            "capabilities omit font metrics schema");
 
     engine.set_preamble("\\newcommand{\\R}{\\mathbb{R}}");
     require(engine.layout("\\R").metrics().width > 0.1, "preamble macro layout");
@@ -212,7 +221,7 @@ void run(const char* font_path) {
     require(parse_json.find("\"format\":\"tex\"") != std::string::npos, "parse json");
     require(parse_json.find("\"schema_version\":\"parsed-input/1\"") != std::string::npos,
             "parse schema version");
-    require(engine.inspect_json("x^2").find("\"font_metrics\"") != std::string::npos,
+    require(engine.inspect_json("x^2").find("\"fonts\"") != std::string::npos,
             "inspect json");
     mathwright::InspectOptions inspect_filter;
     inspect_filter.sections = {"document"};
@@ -221,8 +230,8 @@ void run(const char* font_path) {
                                                        inspect_filter);
     require(filtered_inspect.find("\"document\"") != std::string::npos,
             "filtered inspect includes document");
-    require(filtered_inspect.find("\"font_metrics\"") == std::string::npos,
-            "filtered inspect omits font metrics");
+    require(filtered_inspect.find("\"fonts\"") == std::string::npos,
+            "filtered inspect omits fonts");
     require(filtered_inspect.find("\"pagination\"") != std::string::npos,
             "filtered inspect pagination");
     require(engine.measure_json("x^2").find("\"width\"") != std::string::npos, "measure json");
@@ -252,7 +261,10 @@ void run(const char* font_path) {
     try {
         (void)engine.layout("x+y+z");
     } catch (const mathwright::Error& error) {
-        limit_thrown = error.status() == MW_ERR_RESOURCE_LIMIT;
+        limit_thrown = error.status() == MW_ERR_RESOURCE_LIMIT &&
+                       error.details_json().has_value() &&
+                       error.details_json()->find("\"limit_name\":\"input_bytes\"") !=
+                           std::string::npos;
     }
     require(limit_thrown, "resource limit error");
     engine.set_limits(limits);
@@ -273,12 +285,8 @@ void run(const char* font_path) {
     mathwright::Limits untrusted =
         mathwright::Engine::limits_for_profile(mathwright::LimitsProfile::Untrusted);
     require(untrusted.max_pixels < limits.max_pixels, "untrusted profile tighter");
-    mathwright::Limits editor =
-        mathwright::Engine::limits_for_profile(mathwright::LimitsProfile::Editor);
-    require(editor.max_cache_entries > limits.max_cache_entries, "editor profile larger cache");
-    engine.set_limits_profile(mathwright::LimitsProfile::Editor);
-    require(engine.limits().max_cache_entries == editor.max_cache_entries,
-            "limits profile applied");
+    engine.set_limits_profile(mathwright::LimitsProfile::Untrusted);
+    require(engine.limits().max_pixels == untrusted.max_pixels, "limits profile applied");
     engine.reset_limits();
     require(engine.limits().max_input_bytes == mathwright::Engine::default_limits().max_input_bytes,
             "reset limits restores defaults");
@@ -295,7 +303,9 @@ void run(const char* font_path) {
                        error.offset().has_value() && *error.offset() == 0 &&
                        error.span_end().has_value() && *error.span_end() == 0 &&
                        error.line() == 1 && error.column() == 1 &&
-                       error.command().has_value() && *error.command() == "unknowncommand" &&
+                       error.details_json().has_value() &&
+                       error.details_json()->find("\"command\":\"unknowncommand\"") !=
+                           std::string::npos &&
                        std::string(error.what()).find("unsupported command") != std::string::npos;
     }
     require(error_thrown, "error status, kind, code, stage, format and message");

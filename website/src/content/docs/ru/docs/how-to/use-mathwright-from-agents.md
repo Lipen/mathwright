@@ -22,7 +22,7 @@ mathwright version --json
 mathwright capabilities --json
 ```
 
-`capabilities --json` сообщает публичные версии схем, внутренние версии Scene и вёрстки в `internal`, профили входных форматов, три профиля лимитов и активные лимиты.
+`capabilities --json` сообщает публичные версии схем, профили входных форматов, два профиля лимитов и активные лимиты.
 
 ## Сначала разбор и проверка
 
@@ -36,7 +36,7 @@ mathwright parse '\frac{' --json
 ```
 
 Провал разбора ставит `ok: false` и оставляет stdout процесса валидным JSON.
-Диагностика содержит `code`, `stage`, `severity`, `span` и `message`, а также типизированные поля вроде `line`, `column` и `command`, когда они применимы.
+Диагностика содержит `code`, `stage`, `severity`, `span`, `message`, необязательные `line`, `column`, `format` и `path`, и объект `details` с данными команды или лимита, когда они применимы.
 Вход OMML использует один отдельный XML-фрагмент `oMath` или `oMathPara` с `--format omml`.
 
 ```sh
@@ -45,7 +45,7 @@ mathwright parse '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocu
 
 ## Инспекция и измерение без отрисовки
 
-Используйте `inspect` для чтения IR, виртуальной модели, метрик шрифтов и покрытия.
+Используйте `inspect` для чтения IR, виртуальной модели, отчёта о шрифтах и покрытия.
 Используйте `measure` для inline-решений вёрстки и передайте `--size`, чтобы добавить пиксельные значения.
 
 ```sh
@@ -93,8 +93,8 @@ Request-scoped TeX-макросы входят через `--preamble <FILE>` д
 mathwright parse 'x+y+z' --json --profile untrusted --max-input-bytes 4
 ```
 
-Отклонённый вызов возвращает `resource_limit` с типизированными полями верхнего уровня `limit_name`, `limit` и `actual`.
-Провал компиляции преамбулы возвращает код выхода 1 с `details.source = "preamble"` и `details.path` для файловых преамбул.
+Отклонённый вызов возвращает `resource_limit` с `details.limit_name`, `details.limit` и `details.actual`.
+Провал компиляции преамбулы возвращает код выхода 1 с `details.source = "preamble"` и `path` верхнего уровня для файловых преамбул.
 Для недоверенного входа сначала запустите `validate` с выбранным профилем и преамбулой, затем отрисовывайте или раскладывайте с той же политикой.
 
 ## Подключите MCP-клиент
@@ -123,7 +123,7 @@ cargo build -p mathwright-mcp
 Хост выставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`.
 Результаты инструментов содержат тот же конверт и диагностики, что и CLI.
 Инструменты формул по умолчанию используют `tex` и профиль лимитов `untrusted`.
-Аргумент `profile` выбирает `default`, `untrusted` или `editor`, а `limits` принимает частичный объект, примешиваемый поверх профиля на один вызов.
+Аргумент `profile` выбирает `default` или `untrusted`, а `limits` принимает частичный объект, примешиваемый поверх профиля на один вызов.
 `inspect` принимает `sections`, `depth`, `limit` и `offset`.
 Файловые аргументы разрешаются только внутри `MATHWRIGHT_MCP_ROOT` или текущей рабочей директории.
 Инструменты формул принимают `preamble` инлайн-текстом или `preamble_file` внутри разрешённого корня, и инлайн `preamble` побеждает при наличии обоих.

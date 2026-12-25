@@ -1,13 +1,13 @@
 ---
 title: "Справочник по ошибкам и лимитам"
-description: "Все падающие API разделяют diagnostic/1, типизированные поля ошибок, профили лимитов и поток validate-first."
+description: "Все падающие API разделяют diagnostic/1, структурированные детали ошибок, профили лимитов и поток validate-first."
 ---
 
 ## Модель ошибок
 
 Все падающие Rust API возвращают `MathwrightError`.
 Он живёт в `mathwright-font`, чтобы слой шрифтов, ядро, адаптеры и FFI разделяли один тип.
-`MathwrightError::info(input_format)` преобразует ошибку в канонический дескриптор `ErrorInfo`.
+`MathwrightError::info` преобразует ошибку в канонический дескриптор `ErrorInfo`.
 `InputError::info()` делает то же для ошибок frontend-а.
 `ErrorInfo::to_diagnostic()` создаёт общий payload `Diagnostic`, который используют конверты агентов, поверхности хостов и отчёты.
 
@@ -33,7 +33,7 @@ description: "Все падающие API разделяют diagnostic/1, ти�
 ## Поля Diagnostic и ErrorInfo
 
 `Diagnostic` это единый канонический payload для ошибок, предупреждений и явных потерь со схемой [`diagnostic/1`](../schemas/).
-`ErrorInfo` добавляет грубую категорию `kind` и те же типизированные поля для структурированных ошибок хостов.
+`ErrorInfo` добавляет грубую категорию `kind` и разделяет остальные структурированные поля с ошибками хостов.
 
 | Поле | Значение |
 |---|---|
@@ -44,17 +44,17 @@ description: "Все падающие API разделяют diagnostic/1, ти�
 | `message` | Человекочитаемое английское сообщение |
 | `span` | Необязательный UTF-8 байтовый диапазон исходника с `start` и `end` |
 | `line`, `column` | Необязательные 1-based строка и колонка в скалярных значениях Unicode |
-| `input_format`, `format` | Необязательный идентификатор входного формата |
+| `format` | Необязательный идентификатор входного формата |
 | `path` | Необязательный структурированный путь или JSON Pointer |
 | `details` | Необязательный JSON-объект деталей для вида ошибки |
-| `command` | Необязательное имя неподдерживаемой команды |
-| `limit_name`, `limit`, `actual` | Типизированные поля лимита ресурса |
-| `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` | Типизированные поля отсутствующего глифа |
-| `context` | Необязательный контекст вёрстки, шрифта или исходника |
 
-`ErrorInfo::to_diagnostic()` сохраняет типизированные поля и записывает `path` в `details.path`, не теряя остальные ключи details.
-Хосты читают типизированные поля напрямую, а не разбирают текст сообщений и не извлекают их из `details_json`.
-Ошибки request-scoped преамбулы сохраняют обычную структурированную ошибку с `format = "tex"` и `details.source = "preamble"`.
+Данные для конкретного вида ошибки живут в `details`.
+Неподдерживаемая команда использует `{"command": "..."}`.
+Лимит ресурса использует `{"limit_name": "input_bytes", "limit": 4, "actual": 5}`.
+Отсутствующий глиф использует `{"glyph_font": 1, "glyph_code_point": 965, "context": "..."}`, где `glyph_code_point` может быть заменён на `glyph_id` или `glyph_name`.
+Ошибки frontend-ов несут собственный объект и добавляют `"source": "preamble"`, когда сбой произошёл в преамбуле.
+`ErrorInfo::to_diagnostic()` сохраняет `path` верхнего уровня и копирует `details`, не разворачивая и не теряя ключи.
+Ошибки преамбулы сохраняют обычную структурированную ошибку с `format = "tex"` и `details.source = "preamble"`.
 
 ## Таблица ErrorKind
 
@@ -85,16 +85,15 @@ description: "Все падающие API разделяют diagnostic/1, ти�
 
 Wire-схемы и C ABI всегда сообщают позиции исходника как UTF-8 байтовые spans плюс необязательные 1-based `line` и `column` в скалярных значениях Unicode.
 Поля C ABI `span_start` и `span_end` заданы в байтах, а `line` и `column` равны `0`, когда отсутствуют.
-Исключения JavaScript, OpenHarmony, JVM и Android используют локальные UTF-16 единицы для `offset` и `span`, чтобы редактор применял их прямо к строкам.
-Эти ошибки хостов также отдают `byte_span` в UTF-8 байтах для сверки с wire-схемами и смещениями C ABI.
-Swift отдаёт локальные `offset` и `span`, используя UTF-16 для входа `String` и UTF-8 байты для входа `Data`, плюс `byteSpan` из C ABI.
+Ошибки JavaScript и OpenHarmony отдают объекты `span` и `byte_span`, где `span` использует локальные UTF-16 единицы, а `byte_span` использует UTF-8 байты.
+Исключения JVM и Android отдают локальные UTF-16 spans плюс `byteSpan` в UTF-8 байтах.
+Swift отдаёт локальные данные span, используя UTF-16 для входа `String` и UTF-8 байты для входа `Data`, плюс `byteSpan` из C ABI.
 Одна система координат исходника служит диагностике разбора, spans trace, click-to-edit и прямоугольникам выделения.
 
 ## Потери и предупреждения
 
 Потери не являются отдельным форматом на проводе.
-Каждая потеря это предупреждающий `Diagnostic` со стадией `input`, severity `warning`, выбранным входным форматом и `details.loss` с классом потери.
-`details.path` несёт структурированный путь, когда он есть.
+Каждая потеря это предупреждающий `Diagnostic` со стадией `input`, severity `warning`, выбранным входным `format`, `details.loss` с классом потери и `path` верхнего уровня, когда структурированный путь есть.
 Классы потерь: `unsupported_construct`, `dropped_attribute`, `approximated_hint`, `defaulted_style`, `text_fallback` и `extension_ignored`.
 `validate`, `inspect`, конверты агентов и объекты ошибок хостов используют одни и те же записи `diagnostic/1`.
 Предупреждения возвращаются вместе с результатом операции, а не хранятся в общем состоянии движка.
@@ -103,8 +102,8 @@ Swift отдаёт локальные `offset` и `span`, используя UTF
 Остальные хосты возвращают предупреждения рядом с результатами `layout`, `renderSvg`, `renderRgba` и `renderMathMl`.
 
 `text_missing_glyph` это предупреждение вёрстки для непокрытого кластера `\text{}`, который откатывается к `.notdef` из первого доступного текстового шрифта.
-Оно несёт `glyph_code_point`, `context = "\\text{}"` и details с `cluster` и `tried_font_ids`.
-Отсутствующий математический глиф остаётся фатальной ошибкой `MissingGlyph` с типизированными полями шрифта, глифа и контекста.
+Его объект `details` несёт `glyph_code_point`, `context = "\\text{}"`, `cluster` и `tried_font_ids`.
+Отсутствующий математический глиф остаётся фатальной ошибкой `MissingGlyph` с данными шрифта, глифа и контекста в `details`.
 `layout_warning` покрывает нефатальные приближения вёрстки вроде масштабированного fallback для отсутствующего stretchy-варианта.
 
 ## Реестр стабильных кодов
@@ -136,8 +135,8 @@ Swift отдаёт локальные `offset` и `span`, используя UTF
 | `text_missing_glyph` | предупреждение | Кластер `\text{}` не покрыт цепочкой и использует `.notdef` |
 | `layout_warning` | предупреждение | Нефатальное приближение вёрстки |
 
-Реестр проверяется тестами frontend-ов и ядра, валидацией JSON-схем и проверками паритета capabilities.
-Каждый новый стабильный код требует обновления схемы или реестра, теста и записи в документации.
+Задокументированный словарь проверяется тестами frontend-ов и ядра и валидацией JSON-схем.
+Каждый новый стабильный код требует обновления теста и записи в документации.
 
 ## Лимиты ресурсов
 
@@ -148,33 +147,32 @@ Swift отдаёт локальные `offset` и `span`, используя UTF
 
 ### Именованные профили
 
-Три именованных профиля встроены в ядро и выставляются через `capabilities.limits_profiles`, API хостов, CLI `--profile` и MCP `profile`.
+Два именованных профиля встроены в ядро и выставляются через `capabilities.limits_profiles`, API хостов, CLI `--profile` и MCP `profile`.
 
-| Поле | `default` | `untrusted` | `editor` | `LimitKind` |
-|---|---|---|---|---|
-| `max_input_bytes` | 4096 | 16384 | 65536 | `input_bytes` |
-| `max_scene_items` | 4096 | 2048 | 16384 | `scene_items` |
-| `max_recursion_depth` | 64 | 32 | 128 | `recursion_depth` |
-| `max_depth` | 64 | 32 | 128 | `depth` |
-| `max_nodes` | 16384 | 4096 | 65536 | `nodes` |
-| `max_source_map_entries` | 4096 | 4096 | 16384 | `source_map_entries` |
-| `max_fonts` | 32 | 16 | 64 | `fonts` |
-| `max_font_bytes` | 16777216 | 16777216 | 33554432 | `font_bytes` |
-| `max_grid_rows` | 128 | 64 | 256 | `grid_rows` |
-| `max_grid_columns` | 128 | 64 | 256 | `grid_columns` |
-| `max_output_bytes` | 16777216 | 1048576 | 67108864 | `output_bytes` |
-| `max_assembly_extenders` | 64 | 32 | 128 | `assembly_extenders` |
-| `max_dimension_px` | 8192 | 4096 | 8192 | `dimension` |
-| `max_pixels` | 16777216 | 4194304 | 33554432 | `pixels` |
-| `max_font_size_px` | 512 | 512 | 1024 | `font_size` |
-| `max_cache_entries` | 256 | 64 | 1024 | нет |
+| Поле | `default` | `untrusted` | `LimitKind` |
+|---|---|---|---|
+| `max_input_bytes` | 4096 | 16384 | `input_bytes` |
+| `max_scene_items` | 4096 | 2048 | `scene_items` |
+| `max_recursion_depth` | 64 | 32 | `recursion_depth` |
+| `max_depth` | 64 | 32 | `depth` |
+| `max_nodes` | 16384 | 4096 | `nodes` |
+| `max_source_map_entries` | 4096 | 4096 | `source_map_entries` |
+| `max_fonts` | 32 | 16 | `fonts` |
+| `max_font_bytes` | 16777216 | 16777216 | `font_bytes` |
+| `max_grid_rows` | 128 | 64 | `grid_rows` |
+| `max_grid_columns` | 128 | 64 | `grid_columns` |
+| `max_output_bytes` | 16777216 | 1048576 | `output_bytes` |
+| `max_assembly_extenders` | 64 | 32 | `assembly_extenders` |
+| `max_dimension_px` | 8192 | 4096 | `dimension` |
+| `max_pixels` | 16777216 | 4194304 | `pixels` |
+| `max_font_size_px` | 512 | 512 | `font_size` |
+| `max_cache_entries` | 256 | 64 | нет |
 
 `default` совпадает с `Limits::default()` для доверенных локальных вызовов.
 `untrusted` это пониженный профиль для формул и фрагментов из моделей и внешних документов, охватывающий вход, глубину, узлы, сетку, выход и растровые лимиты.
-`editor` это доверенный профиль редактора с большим кешем, входом и бюджетом шрифтов.
 Профиль является отправной точкой, а не полной политикой безопасности, и хост может ужесточить отдельные поля после его выбора.
 `set_limits` и `reset_limits` обновляют активный снимок и очищают кеш вёрстки.
-Именованный профиль выбирается через `mw_engine_set_limits_profile` или `mw_limits_for_profile` в C ABI, `limitsProfiles` или эквивалентные помощники хостов, CLI `--profile <default|untrusted|editor>` и MCP `profile`.
+Именованный профиль выбирается через `mw_engine_set_limits_profile` или `mw_limits_for_profile` в C ABI, `limitsProfiles` или эквивалентные помощники хостов, CLI `--profile <default|untrusted>` и MCP `profile`.
 
 Инструменты формул MCP по умолчанию используют `untrusted`.
 CLI применяет `--profile` первым, а затем отдельные флаги, и отдельные флаги не могут ослабить выбранный профиль.
@@ -212,7 +210,7 @@ MCP принимает ту же политику на вызов.
 }
 ```
 
-Отклонённый вызов возвращает типизированные поля лимита.
+Отклонённый вызов возвращает структурированный объект `details`.
 
 ```json
 {
@@ -221,22 +219,24 @@ MCP принимает ту же политику на вызов.
   "severity": "error",
   "message": "resource limit exceeded: input bytes (limit 4, actual 5)",
   "span": { "start": 0, "end": 5 },
-  "limit_name": "input_bytes",
-  "limit": 4,
-  "actual": 5
+  "details": {
+    "limit_name": "input_bytes",
+    "limit": 4,
+    "actual": 5
+  }
 }
 ```
 
 Если `validate` вернул ошибки или предупреждения, клиент показывает их и не вызывает вёрстку для некорректного входа.
 Если `validate` прошёл, вёрстка использует те же лимиты и преамбулу, чтобы принятый вход остался принятым.
-Этот цикл даёт модели или редактору repair-поток со стабильным кодом, стадией, смещением, именем лимита и командой без второго парсера.
+Этот цикл даёт модели или редактору repair-поток со стабильным кодом, стадией, span и структурированными деталями команды или лимита без второго парсера.
 
 ## Ошибки шрифтов и глифов
 
 `Font` сообщает об отсутствующих или некорректных таблицах, таких как отсутствие `MATH`, плохие данные cmap, неподдерживаемые контуры или неверные индексы глифов.
 Шрифт без `MATH` отклоняется при регистрации math-шрифта, а текстовым шрифтам таблица `MATH` не нужна.
 Отсутствующий математический глиф никогда не откатывается к системному шрифту или текстовой цепочке.
-Он становится фатальной ошибкой `MissingGlyph` с типизированными полями шрифта, глифа и контекста.
+Он становится фатальной ошибкой `MissingGlyph` с данными шрифта, глифа и контекста в `details`.
 Непокрытый кластер `\text{}` даёт предупреждение `text_missing_glyph` и `.notdef` из первого доступного текстового шрифта.
 Текстовый fallback использует только явно зарегистрированные текстовые шрифты в порядке цепочки, а неявный fallback на math-шрифт для `\text{}` действует только когда не выбран ни один текстовый шрифт.
 
@@ -250,24 +250,25 @@ Raster и PDF отклоняют `currentColor` с `invalid_argument`.
 ## Поверхности ошибок хостов
 
 Ошибки C ABI возвращают `mw_status` и заполняют thread-local снимок `mw_error_info_t`, возвращаемый `mw_last_error_info()`.
-Снимок содержит `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` и `context`.
+Снимок содержит `status`, `code`, `kind`, `stage`, `message`, `format`, `path`, `details_json`, `span_start`, `span_end`, `line` и `column`.
 Указатель и его строки валидны до следующего вызова Mathwright в том же потоке.
-`span_start` и `span_end` равны `-1` при отсутствии, `line` и `column` равны `0` при отсутствии, `glyph_font` и `glyph_id` равны `UINT64_MAX` при отсутствии, `glyph_code_point` равен `-1` при отсутствии, а строковые поля равны `NULL` при отсутствии.
+`span_start` и `span_end` равны `-1` при отсутствии, `line` и `column` равны `0` при отсутствии, а строковые поля равны `NULL` при отсутствии.
 
-C++ `mathwright::Error` выставляет поля C ABI, включая status, code, kind, stage, message, format, path, details JSON, байтовое смещение и типизированные поля.
-JVM и Android `MathwrightException` выставляют `code()`, `status()`, `kind()`, `diagnosticCode()`, `stage()`, локальные UTF-16 `offset()` и `span()`, `byteSpan()`, `format()`, `path()`, `detailsJson()`, `line()`, `column()` и типизированные поля лимита и глифа.
-Apple `MathwrightError` выставляет `code`, `kind`, `diagnosticCode`, `stage`, `format`, локальные `offset` и `span`, `byteSpan`, `path`, `detailsJson`, `line`, `column`, типизированные поля лимита и глифа и `message`.
-WASM, Node и OHOS бросают JS `Error` с `name = "MathwrightError"` и собственными свойствами `status`, `kind`, `code`, `stage`, `message`, локальными UTF-16 `offset` и `span`, `byte_span` и необязательными `format`, `path` и `details`.
+C++ `mathwright::Error` выставляет поля C ABI, включая status, code, kind, stage, message, format, path, `details_json`, байтовый span, строку и колонку.
+JVM и Android `MathwrightException` выставляют `status`, `code`, `stage`, spans, `format`, `path`, карту details, `line` и `column`.
+Apple `MathwrightError` выставляет `status`, `code`, `stage`, spans, `format`, `path`, `details` и `message`.
+WASM, Node и OHOS бросают JS `Error` с `name = "MathwrightError"` и собственными свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span` и необязательными `format`, `path` и объектом `details`.
+JS-ошибки не выставляют развёрнутые `offset` или развёрнутые поля command, limit и glyph.
 Node, WASM и OHOS экспортируют `parseMathwrightError(error)`, который возвращает те же поля.
 
 OHOS оставляет асинхронную отмену политикой хоста вне `ErrorKind` и `mw_status`.
-`renderRgbaAsync` отклоняет поставленную в очередь отрисовку, если состояние шрифтов движка изменилось до её старта, хостовой ошибкой, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` и `hostLocal = true`.
-Capabilities OHOS объявляют deviation `platform = "ohos"`, `capability = "async-cancel"` с таким наблюдаемым влиянием.
+`renderRgbaAsync` отклоняет поставленную в очередь отрисовку, если состояние шрифтов движка изменилось до её старта, хостовой ошибкой, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
+Capabilities OHOS сообщают те же поля, что и другие хосты.
 Общий статус 12 остаётся `io`.
 
 Хосты валидируют только свою границу: null-указатели, длины, UTF-8, встроенные NUL там, где нужна C-строка, числовые опции, значения перечислений и ограничение путей.
 Ядро валидирует синтаксис входа, семантику IR, лимиты, шрифты и инварианты Scene.
-Хосты не переписывают ошибки движка в `invalid_argument` и не разбирают текст сообщений для восстановления структурированных полей.
+Хосты не переписывают ошибки движка в `invalid_argument`, не разбирают текст сообщений для восстановления структурированных полей и не разворачивают `details`.
 
 ## Поведение CLI и MCP
 
@@ -280,7 +281,7 @@ Capabilities OHOS объявляют deviation `platform = "ohos"`, `capability 
 С `--json` любая ошибка, включая разбор аргументов и файловый ввод-вывод, пишет один конверт [`agent-response/1`](../agent-surface/) в stdout с `ok: false`, а stderr свободен от JSON-ошибок.
 Без `--json` ошибки движка печатают структурированный `Diagnostic` JSON в stderr.
 Провал компиляции `--preamble <FILE>` это ошибка движка с кодом выхода 1, а чтение файла это хостовая ошибка `io` с кодом выхода 2.
-Диагностики преамбулы ставят `details.source = "preamble"` и включают `details.path` для файловых преамбул.
+Диагностики преамбулы ставят `details.source = "preamble"` и включают `path` верхнего уровня для файловых преамбул.
 
 MCP всегда возвращает конверт `agent-response/1` с `ok: false` и `isError: true` при ошибке инструмента и продолжает обслуживать запросы.
 Инструменты формул MCP по умолчанию используют профиль `untrusted` и принимают другой профиль плюс частичное переопределение `limits` на один вызов.

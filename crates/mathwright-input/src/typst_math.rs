@@ -333,7 +333,7 @@ impl TypstMathFrontend {
             end: text.len(),
         };
         let mut document = MathIrDocument::new(expression)
-            .with_input_format(InputFormat::TypstMath.as_str())
+            .with_format(InputFormat::TypstMath.as_str())
             .with_display(display);
         crate::contract::populate_source_map(&mut document, InputFormat::TypstMath);
         validate_ir_limits(&document, limits)

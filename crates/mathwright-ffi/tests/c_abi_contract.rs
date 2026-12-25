@@ -344,15 +344,12 @@ fn c_abi_roundtrips_request_fonts_render_trace_and_errors() {
         );
         let capabilities = take_json(capabilities_json, capabilities_len);
         assert_eq!(capabilities["schema_version"], "capabilities/1");
-        assert!(
-            capabilities["operations"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|op| op == "trace")
-        );
-        assert_eq!(capabilities["internal"]["scene"], 1);
-        assert!(capabilities["schemas"].get("scene_internal").is_none());
+        assert_eq!(capabilities["schemas"]["fonts"], "fonts/1");
+        assert!(capabilities["schemas"].get("font_metrics").is_none());
+        assert!(capabilities.get("operations").is_none());
+        assert!(capabilities.get("deviations").is_none());
+        let profiles = capabilities["limits_profiles"].as_array().unwrap();
+        assert_eq!(profiles.len(), 2);
 
         assert_eq!(
             mw_engine_set_limits_profile(engine, c"untrusted".as_ptr()),

@@ -39,39 +39,22 @@ fn engine_capabilities_describe_contract_and_limits() {
     assert_eq!(capabilities.schemas.typst_math, "typst-math/1");
     assert_eq!(capabilities.schemas.omml, "omml/1");
     assert_eq!(capabilities.schemas.mathml, "mathml/1");
-    assert_eq!(capabilities.internal.scene, 1);
-    assert_eq!(capabilities.internal.layout, 1);
+    assert_eq!(capabilities.schemas.fonts, "fonts/1");
     assert_eq!(capabilities.limits.max_input_bytes, 128);
     assert_eq!(capabilities.limits.max_nodes, 64);
     assert_eq!(capabilities.limits.max_pixels, Limits::default().max_pixels);
     assert!(capabilities.deterministic);
     assert!(capabilities.outputs.contains(&"mathml".to_string()));
-    for code in ["parse", "resource_limit", "io"] {
-        assert!(capabilities.error_codes.iter().any(|item| item == code));
-    }
-    assert!(
-        capabilities
-            .warning_codes
-            .iter()
-            .any(|item| item == "text_missing_glyph")
-    );
+    let profiles: Vec<&str> = capabilities
+        .limits_profiles
+        .iter()
+        .map(|profile| profile.name.as_str())
+        .collect();
+    assert_eq!(profiles, ["default", "untrusted"]);
 
-    let host = engine
-        .host_capabilities("wasm-browser")
-        .with_output("svg")
-        .with_operation("render")
-        .with_feature("wasm")
-        .with_deviation(
-            "wasm-browser",
-            "threads",
-            "single JS thread",
-            "no parallel layout",
-        );
+    let host = engine.host_capabilities("wasm-browser").with_output("svg");
     assert_eq!(host.host, "wasm-browser");
     assert_eq!(host.outputs, ["mathml", "svg"]);
-    assert_eq!(host.features, ["wasm"]);
-    assert_eq!(host.deviations.len(), 1);
-    assert_eq!(host.deviations[0].capability, "threads");
 
     let json = host.to_json().unwrap();
     let decoded: mathwright_core::Capabilities = serde_json::from_str(&json).unwrap();

@@ -36,7 +36,7 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 - Export sizes and SHA-256 hashes for SVG, PDF, MathML and Canvas commands in the Exports tab.
 - Font switch between Latin Modern Math and STIX Two Math.
 - Download SVG, PNG and vector PDF from the action row, with PDF generated on demand.
-- Errors show the `MathwrightError` name, code, kind, offset and message.
+- Errors show the `MathwrightError` name, code, kind, UTF-16 span start and message.
 - Failed inputs keep the last valid render visible with an error badge in the stage corner.
 
 The same files are staged into the documentation site by `just docs-build` and shown on the Playground page.

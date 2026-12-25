@@ -317,7 +317,9 @@ int main(int argc, char **argv) {
     CHECK(info->code != NULL && strcmp(info->code, "unsupported") == 0, "unsupported code");
     CHECK(info->stage != NULL && strcmp(info->stage, "input") == 0, "unsupported stage");
     CHECK(info->format != NULL && strcmp(info->format, "tex") == 0, "unsupported format");
-    CHECK(info->command != NULL && strcmp(info->command, "unknowncommand") == 0, "unsupported command");
+    CHECK(info->details_json != NULL &&
+              strstr(info->details_json, "\"command\":\"unknowncommand\"") != NULL,
+          "unsupported command details");
     status = layout_tex(engine, "\\frac{a", NULL, &bad_scene);
     CHECK(status == MW_ERR_PARSE, "parse error status");
     info = mw_last_error_info();
@@ -366,8 +368,6 @@ int main(int argc, char **argv) {
           "capabilities host");
     CHECK(memmem(capabilities, capabilities_len, "\"mathml\"", strlen("\"mathml\"")) != NULL,
           "capabilities mathml");
-    CHECK(memmem(capabilities, capabilities_len, "\"layout\"", strlen("\"layout\"")) != NULL,
-          "capabilities layout");
     CHECK(memmem(capabilities, capabilities_len, "\"limits_profiles\"",
                  strlen("\"limits_profiles\"")) != NULL,
           "capabilities limits profiles");
@@ -427,10 +427,11 @@ int main(int argc, char **argv) {
     CHECK(status == MW_ERR_RESOURCE_LIMIT, "input limit status");
     CHECK(limit_json == NULL, "limit failure leaves output null");
     info = mw_last_error_info();
-    CHECK(info != NULL && info->limit_name != NULL && info->limit == 4, "limit direct fields");
-    CHECK(info->limit_name != NULL && strcmp(info->limit_name, "input_bytes") == 0,
+    CHECK(info != NULL && info->details_json != NULL, "limit details present");
+    CHECK(strstr(info->details_json, "\"limit_name\":\"input_bytes\"") != NULL,
           "limit name");
-    CHECK(info->actual >= strlen(too_long), "limit actual");
+    CHECK(strstr(info->details_json, "\"limit\":4") != NULL, "limit value");
+    CHECK(strstr(info->details_json, "\"actual\":") != NULL, "limit actual");
     CHECK(mw_engine_set_limits(engine, &defaults) == MW_OK, "restore limits");
 
     mw_limits_t raster_tight = defaults;

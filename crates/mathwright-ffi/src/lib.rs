@@ -95,10 +95,6 @@ struct ErrorStrings {
     format: CString,
     path: CString,
     details: CString,
-    command: CString,
-    limit_name: CString,
-    glyph_name: CString,
-    context: CString,
 }
 
 impl ErrorStrings {
@@ -111,10 +107,6 @@ impl ErrorStrings {
             format: c_string_bytes(""),
             path: c_string_bytes(""),
             details: c_string_bytes(""),
-            command: c_string_bytes(""),
-            limit_name: c_string_bytes(""),
-            glyph_name: c_string_bytes(""),
-            context: c_string_bytes(""),
         }
     }
 }
@@ -139,15 +131,6 @@ fn empty_error_table() -> mw_error_info_t {
         span_end: -1,
         line: 0,
         column: 0,
-        command: ptr::null(),
-        limit_name: ptr::null(),
-        limit: 0,
-        actual: 0,
-        glyph_font: u64::MAX,
-        glyph_code_point: -1,
-        glyph_id: u64::MAX,
-        glyph_name: ptr::null(),
-        context: ptr::null(),
     }
 }
 
@@ -172,10 +155,6 @@ fn set_error_info(info: ErrorInfo) {
     let format_present = info.format.is_some();
     let path_present = info.path.is_some();
     let details_present = info.details.is_some();
-    let command_present = info.command.is_some();
-    let limit_name_present = info.limit_name.is_some();
-    let glyph_name_present = info.glyph_name.is_some();
-    let context_present = info.context.is_some();
     let strings = ErrorStrings {
         code: c_string_bytes(&info.code),
         kind: c_string_bytes(info.kind.as_str()),
@@ -190,10 +169,6 @@ fn set_error_info(info: ErrorInfo) {
                 .map(|value| serde_json::to_string(value).unwrap_or_else(|_| "null".to_string()))
                 .unwrap_or_default(),
         ),
-        command: c_string_bytes(info.command.as_deref().unwrap_or("")),
-        limit_name: c_string_bytes(info.limit_name.as_deref().unwrap_or("")),
-        glyph_name: c_string_bytes(info.glyph_name.as_deref().unwrap_or("")),
-        context: c_string_bytes(info.context.as_deref().unwrap_or("")),
     };
     let table = mw_error_info_t {
         struct_size: std::mem::size_of::<mw_error_info_t>(),
@@ -221,31 +196,6 @@ fn set_error_info(info: ErrorInfo) {
         span_end: info.span_end(),
         line: info.line.unwrap_or(0),
         column: info.column.unwrap_or(0),
-        command: if command_present {
-            strings.command.as_ptr()
-        } else {
-            ptr::null()
-        },
-        limit_name: if limit_name_present {
-            strings.limit_name.as_ptr()
-        } else {
-            ptr::null()
-        },
-        limit: info.limit.unwrap_or(0),
-        actual: info.actual.unwrap_or(0),
-        glyph_font: info.glyph_font.map(u64::from).unwrap_or(u64::MAX),
-        glyph_code_point: info.glyph_code_point.map(i64::from).unwrap_or(-1),
-        glyph_id: info.glyph_id.map(u64::from).unwrap_or(u64::MAX),
-        glyph_name: if glyph_name_present {
-            strings.glyph_name.as_ptr()
-        } else {
-            ptr::null()
-        },
-        context: if context_present {
-            strings.context.as_ptr()
-        } else {
-            ptr::null()
-        },
     };
     LAST_INFO.with(|cell| {
         **cell.borrow_mut() = strings;
@@ -260,30 +210,7 @@ fn set_error_info(info: ErrorInfo) {
 
 fn clear_last_error() {
     let strings = ErrorStrings::empty();
-    let table = mw_error_info_t {
-        struct_size: std::mem::size_of::<mw_error_info_t>(),
-        status: mw_status::MW_OK,
-        code: strings.code.as_ptr(),
-        kind: strings.kind.as_ptr(),
-        stage: strings.stage.as_ptr(),
-        message: strings.message.as_ptr(),
-        format: ptr::null(),
-        path: ptr::null(),
-        details_json: ptr::null(),
-        span_start: -1,
-        span_end: -1,
-        line: 0,
-        column: 0,
-        command: ptr::null(),
-        limit_name: ptr::null(),
-        limit: 0,
-        actual: 0,
-        glyph_font: u64::MAX,
-        glyph_code_point: -1,
-        glyph_id: u64::MAX,
-        glyph_name: ptr::null(),
-        context: ptr::null(),
-    };
+    let table = empty_error_table();
     LAST_INFO.with(|cell| {
         **cell.borrow_mut() = strings;
     });
@@ -394,7 +321,7 @@ pub struct mw_error_info_t {
     pub kind: *const c_char,
     /// Processing stage.
     pub stage: *const c_char,
-    /// Full human-readable error message.
+    /// Concise human-readable error message.
     pub message: *const c_char,
     /// Input format identifier, or NULL.
     pub format: *const c_char,
@@ -410,24 +337,6 @@ pub struct mw_error_info_t {
     pub line: u32,
     /// One-based source column in characters, or 0 when absent.
     pub column: u32,
-    /// Unsupported command name, or NULL.
-    pub command: *const c_char,
-    /// Resource limit name, or NULL.
-    pub limit_name: *const c_char,
-    /// Configured resource limit, or 0.
-    pub limit: u64,
-    /// Observed value, or 0.
-    pub actual: u64,
-    /// Missing glyph font id, or UINT64_MAX when absent.
-    pub glyph_font: u64,
-    /// Missing glyph Unicode code point, or -1 when not a char.
-    pub glyph_code_point: i64,
-    /// Missing raw glyph id, or UINT64_MAX when absent.
-    pub glyph_id: u64,
-    /// Missing glyph name, or NULL.
-    pub glyph_name: *const c_char,
-    /// Missing glyph context, or NULL.
-    pub context: *const c_char,
 }
 
 /// Engine options struct, append-only with `struct_size`.
@@ -1700,7 +1609,7 @@ fn parse_limits_profile(profile: *const c_char) -> Result<LimitsProfile, mw_stat
     let text = parse_c_string(profile, "limits profile")?;
     LimitsProfile::parse(&text).ok_or_else(|| {
         invalid_argument(format!(
-            "unknown limits profile {text:?}, expected default, untrusted or editor"
+            "unknown limits profile {text:?}, expected default or untrusted"
         ))
     })
 }
@@ -2043,12 +1952,6 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
     for output in ["svg", "rgba", "canvas-commands", "mathml"] {
         capabilities = capabilities.with_output(output);
     }
-    capabilities = capabilities.with_operations(mathwright_contract::C_ABI_OPERATIONS);
-    capabilities = capabilities
-        .with_feature("text-fonts")
-        .with_feature("text-font-fallback")
-        .with_feature("scene-serialization")
-        .with_feature("trace");
     capabilities.thread_model = ThreadModel {
         parallel_calls: true,
         serialized_access: true,
@@ -2058,9 +1961,6 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
             "One C ABI engine handle serializes calls with an internal mutex; independent engines run in parallel".to_string()
         },
     };
-    if android {
-        capabilities = capabilities.with_feature("jni");
-    }
     capabilities
 }
 
@@ -2070,9 +1970,11 @@ fn resource_limit_output(limit: u64, actual: usize) -> mw_status {
         DiagnosticStage::Render,
         format!("resource limit exceeded: output bytes (limit {limit}, actual {actual})"),
     );
-    info.limit_name = Some("output_bytes".to_string());
-    info.limit = Some(limit);
-    info.actual = Some(actual as u64);
+    info.details = Some(serde_json::json!({
+        "limit_name": "output_bytes",
+        "limit": limit,
+        "actual": actual as u64,
+    }));
     fail_info(info)
 }
 

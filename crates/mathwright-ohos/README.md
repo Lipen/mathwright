@@ -12,8 +12,10 @@ The module name is `mathwright_ohos` and the built shared library is `libmathwri
 `MathwrightEngine` exposes font registration and fallback chains, limits and profiles, layout with warnings, SVG, straight RGBA, PNG data URI, Canvas draw commands, parsing, inspection with filters, measurement, validation, fonts, trace, hit-testing, selection rectangles and capabilities to ArkTS.
 All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input.
 `LayoutOptions` accepts `display`, `format`, request-scoped `preamble`, a partial `limits` override, `inspect` filtering (`sections`, `depth`, `limit`, `offset`) and render/draw/trace options such as `colorMode`, `background`, `units` and `paint`.
-Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, typed optional fields (`command`, `limitName`, `limit`, `actual`, glyph fields, `context`), UTF-16 `offset`/`span` in the input string and `byte_span` for wire comparison, and `parseMathwrightError(error)` reads them with a legacy `MW:` fallback.
-Status `12` is `io`; there is no shared `cancelled` status. Background RGBA cancellation is a host-local error with `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"` and `hostLocal = true`, and `capabilities().deviations` declares the `ohos`/`async-cancel` deviation.
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, UTF-16 `span` in the input string, `byte_span` for wire comparison, `format`, `path` and a `details` object for kind-specific values, and `parseMathwrightError(error)` reads them with a legacy `MW:` fallback.
+Status `12` is `io`.
+There is no shared `cancelled` status, and background RGBA cancellation rejects with a host-local error carrying `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"` and `stage = "host"`.
+Capabilities expose only shared contract fields, `limitsProfiles()` returns the `default` and `untrusted` profiles, and inspection returns `document`, `model`, `fonts` and `diagnostics` sections.
 The module stays loaded for the whole process because OpenHarmony emulated TLS makes `dlclose` of a Rust library crash, and `dispose()` only clears caches.
 
 ## Build the HAR

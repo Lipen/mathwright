@@ -32,7 +32,6 @@ CLI, Rust API и MCP-хост разделяют одни входы, лимит
     "schemas": {
       "math_ir": "math-ir/1",
       "model": "math-model/1",
-      "font_metrics": "font-metrics/1",
       "fonts": "fonts/1",
       "tex": "tex/1",
       "ast_json": "ast-json/1",
@@ -52,16 +51,14 @@ CLI, Rust API и MCP-хост разделяют одни входы, лимит
 }
 ```
 
-`capabilities/1` также содержит блок `internal` с внутренними версиями Scene и вёрстки.
-Внутренние версии держатся вне публичного списка `schemas`.
+`capabilities/1` перечисляет только публичные контракты, а внутренние версии Scene и вёрстки не входят в публичный документ.
 Массив `diagnostics` разделяется с библиотекой и каждым платформенным адаптером.
-Каждая диагностика использует `diagnostic/1` с полями `code`, `stage`, `severity`, `message`, `span`, `input_format` и `details`.
-Типизированные поля доступны прямо на верхнем уровне: `line`, `column`, `command`, `limit_name`, `limit`, `actual`, `glyph_font`, `glyph_code_point`, `glyph_id`, `glyph_name` и `context`.
-Диагностики лимитов ресурсов несут типизированные поля `limit_name`, `limit` и `actual`.
-Диагностики отсутствующего глифа несут типизированные поля шрифта, глифа и контекста.
-Потери это предупреждающие диагностики с `details.loss` и необязательным `details.path`, а не отдельный wire-объект `losses`.
+Каждая диагностика использует `diagnostic/1` с полями `code`, `stage`, `severity`, `message`, `span`, необязательными `line`, `column`, `format` и `path` и `details`.
+Данные команды, лимита ресурса и отсутствующего глифа живут в объекте `details`, а не в развёрнутых полях.
+Неподдерживаемая команда использует `{"command": "..."}`, лимит ресурса использует `{"limit_name": "input_bytes", "limit": 4, "actual": 5}`, а отсутствующий глиф использует `glyph_font`, кодовую точку, id или имя глифа и `context`.
+Потери это предупреждающие диагностики с `details.loss` и `path` верхнего уровня, а не отдельный wire-объект `losses`.
 Ошибки использования хоста используют `code = "invalid_argument"` и `stage = "host"`, а ошибки файлового ввода-вывода используют `code = "io"` и `stage = "host"`.
-Ошибки преамбулы ставят `details.source = "preamble"` и включают `details.path` для файловых преамбул.
+Ошибки преамбулы ставят `details.source = "preamble"` и включают `path` верхнего уровня для файловых преамбул.
 
 ## Операции
 
@@ -71,7 +68,7 @@ CLI, Rust API и MCP-хост разделяют одни входы, лимит
 | `capabilities` | Контракт и лимиты хоста | Документ `capabilities/1` или конверт с `--json` |
 | `parse` | Вход в канонический Math IR | `ParsedInput` с `schema_version`, документом, source map и диагностиками |
 | `validate` | Проверка разбора без вёрстки | `ValidationReport` с `schema_version`, валидностью, форматом и диагностиками |
-| `inspect` | IR, виртуальная модель, метрики и покрытие | `Inspection` с `schema_version` и необязательным фильтром |
+| `inspect` | IR, виртуальная модель, шрифты и диагностики | `Inspection` с `schema_version` и необязательным фильтром |
 | `measure` | Inline-метрики вёрстки без отрисовки | `Measurements` в `em` с `baseline`, `ink_bounds`, `layout_fingerprint` и необязательным пиксельным payload-ом |
 | `render` | Векторные, растровые и семантические артефакты | Метрики, диагностики и метаданные артефактов |
 | `hash` | Детерминированный fingerprint артефакта | Одна запись `Artifact` с SHA-256 |
@@ -111,9 +108,9 @@ SHA-256 считается по точным байтам артефакта.
 
 ## Лимиты
 
-Лимиты ресурсов сообщаются `mathwright capabilities --json` с активными лимитами и тремя именованными профилями в `limits_profiles`.
-Профили это `default`, `untrusted` и `editor` с точными значениями в [справочнике по ошибкам и лимитам](../errors-and-limits/).
-CLI принимает `--profile <default|untrusted|editor>` до индивидуальных флагов лимитов.
+Лимиты ресурсов сообщаются `mathwright capabilities --json` с активными лимитами и двумя именованными профилями в `limits_profiles`.
+Профили это `default` и `untrusted` с точными значениями в [справочнике по ошибкам и лимитам](../errors-and-limits/).
+CLI принимает `--profile <default|untrusted>` до индивидуальных флагов лимитов.
 Флаги лимитов CLI только ужесточают выбранный профиль и никогда не отключают защиту.
 Отклонённые значения выше выбранного профиля дают ошибку использования.
 Инструменты формул MCP по умолчанию используют профиль `untrusted` и принимают другой профиль плюс частичный объект `limits` на один вызов.
@@ -143,7 +140,7 @@ CLI принимает `--profile <default|untrusted|editor>` до индиви�
 ## Фильтры инспекции
 
 `inspect` принимает управление секциями и размером для больших ответов.
-`--section` выбирает одну или несколько секций из `document`, `model`, `font_metrics` и `diagnostics`.
+`--section` выбирает одну или несколько секций из `document`, `model`, `fonts` и `diagnostics`.
 `--depth` ограничивает глубину дерева виртуальной модели.
 `--limit` и `--offset` пагинируют списки и добавляют объект `pagination` с `offset`, `limit`, `truncated` и необязательным `depth`.
 Отфильтрованный результат остаётся валидным JSON и сохраняет те же имена полей для выбранных секций.
@@ -153,7 +150,7 @@ CLI принимает `--profile <default|untrusted|editor>` до индиви�
 Сравнение артефактов это строгое побайтовое сравнение, когда хеши должны совпадать.
 Семантическое сравнение Math IR игнорирует записи source map и порядок диагностик, сохраняя виды узлов, роли, presentation hints, стили и текст.
 Сравнение виртуальной модели игнорирует spans исходника и порядок диагностик, сохраняя роли блоков, геометрию, ink bounds и структуру детей.
-Платформенные deviations явно перечислены в `capabilities.deviations` и никогда не скрываются за общим утверждением о хеше.
+Общие операции используют одни схемы и правила сравнения на всех хостах, а хостовые помощники остаются вне общего контракта артефактов.
 
 ## Версионированные схемы
 
@@ -168,7 +165,6 @@ CLI принимает `--profile <default|untrusted|editor>` до индиви�
 | Диагностики | [`diagnostic-1.json`](/mathwright/docs/reference/schemas/diagnostic-1.json) | `diagnostic/1` |
 | Capabilities | [`capabilities-1.json`](/mathwright/docs/reference/schemas/capabilities-1.json) | `capabilities/1` |
 | Измерения | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
-| Метрики шрифтов | [`font-metrics-1.json`](/mathwright/docs/reference/schemas/font-metrics-1.json) | `font-metrics/1` |
 | Отчёт о шрифтах | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
 | Trace редактора | [`trace-1.json`](/mathwright/docs/reference/schemas/trace-1.json) | `trace/1` |
@@ -188,7 +184,7 @@ Wire-поля используют snake_case.
 Хост не держит постоянного состояния движка между вызовами и не обращается к сети.
 Относительные файловые аргументы разрешаются внутри текущей рабочей директории или `MATHWRIGHT_MCP_ROOT`, а остальные пути отклоняются.
 Инструменты формул по умолчанию используют `tex` и профиль лимитов `untrusted`.
-`profile` выбирает `default`, `untrusted` или `editor`, а `limits` это частичный объект, примешиваемый поверх профиля на один вызов.
+`profile` выбирает `default` или `untrusted`, а `limits` это частичный объект, примешиваемый поверх профиля на один вызов.
 `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` принимают `preamble` инлайн-текстом или `preamble_file` внутри разрешённого корня, при этом инлайн `preamble` имеет приоритет при наличии обоих.
 `inspect` принимает `sections`, `depth`, `limit` и `offset`.
 Провал компиляции преамбулы возвращает конверт ошибки с `ok: false`, `details.source = "preamble"` и не останавливает сервер.

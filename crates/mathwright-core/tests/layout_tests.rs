@@ -511,6 +511,20 @@ fn text_uses_text_font_and_warns_on_missing_glyphs() {
     let missing = layout(&engine, r"\text{中}");
     assert!(!missing.warnings.is_empty(), "missing CJK glyph must warn");
     assert!(missing.warnings[0].message.contains("missing glyph"));
+    let details = missing.warnings[0]
+        .details
+        .as_ref()
+        .expect("warning details");
+    assert_eq!(
+        details
+            .get("glyph_code_point")
+            .and_then(|value| value.as_u64()),
+        Some(0x4E2D)
+    );
+    assert_eq!(
+        details.get("context").and_then(|value| value.as_str()),
+        Some("\\text{}")
+    );
     assert!(missing.scene.glyphs().any(|glyph| glyph.glyph == 0));
 }
 
@@ -629,8 +643,16 @@ fn missing_math_glyph_is_an_error() {
     );
     let document = MathIrDocument::new(node);
     match layout_ir(&document, engine.fonts(), &Limits::default(), false) {
-        Err(MathwrightError::MissingGlyph { what, .. }) => {
+        Err(error @ MathwrightError::MissingGlyph { .. }) => {
+            let MathwrightError::MissingGlyph { what, .. } = &error else {
+                unreachable!();
+            };
             assert_eq!(format!("{what}"), "U+4E2D '中'");
+            let info = error.info(Some("tex"));
+            let glyph = info.glyph().expect("missing glyph details");
+            assert_eq!(glyph.code_point, Some(0x4E2D));
+            assert_eq!(glyph.font, Some(0));
+            assert!(glyph.context.is_some());
         }
         other => panic!("expected missing glyph error, got {other:?}"),
     }
