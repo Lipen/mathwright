@@ -37,7 +37,6 @@
   --fmt-ast: #b29bff;
   --shadow-sm: none;
   --shadow: none;
-  --shadow-pop: 0 24px 70px rgba(0, 0, 0, 0.55);
   --radius: 0px;
   --radius-sm: 0px;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -115,6 +114,11 @@ select {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 0;
+}
+
+select option {
+  background: var(--panel);
+  color: var(--ink);
 }
 
 button {
@@ -637,7 +641,7 @@ kbd {
 
 .source-editor.is-highlighted textarea::selection {
   color: transparent;
-  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
 .input-foot {
@@ -1149,7 +1153,7 @@ kbd {
   border-radius: 0;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: var(--shadow-pop);
+  box-shadow: none;
   overflow: hidden;
   color-scheme: dark;
 }
