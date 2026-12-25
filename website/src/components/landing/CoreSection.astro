@@ -1,5 +1,5 @@
 ---
-import CoreRow from "./CoreRow.astro";
+import CoreCard from "./CoreCard.astro";
 import SectionHead from "./SectionHead.astro";
 
 interface CoreItem {
@@ -17,13 +17,54 @@ interface Props {
 }
 
 const { title, lead, items } = Astro.props;
+const visuals = ["inputs", "math", "scene", "outputs"] as const;
 ---
 
 <section class="mw-section mw-section--first" id="core">
   <div class="mw-wrap">
     <SectionHead title={title} lead={lead} />
-    <div class="mw-columns">
-      {items.map((item) => <CoreRow item={item} />)}
+    <div class="mw-core-board">
+      <div class="mw-core-row mw-core-row--wide-first">
+        {items.slice(0, 2).map((item, index) => (
+          <CoreCard item={item} visual={visuals[index]} />
+        ))}
+      </div>
+      <div class="mw-core-row mw-core-row--narrow-first">
+        {items.slice(2, 4).map((item, index) => (
+          <CoreCard item={item} visual={visuals[index + 2]} />
+        ))}
+      </div>
     </div>
   </div>
 </section>
+
+<style>
+  .mw-core-board {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border: 1px solid var(--border-strong);
+    background: var(--border-strong);
+  }
+
+  .mw-core-row {
+    display: grid;
+    gap: 1px;
+    background: var(--border-strong);
+  }
+
+  .mw-core-row--wide-first {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  }
+
+  .mw-core-row--narrow-first {
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  }
+
+  @media (max-width: 900px) {
+    .mw-core-row--wide-first,
+    .mw-core-row--narrow-first {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

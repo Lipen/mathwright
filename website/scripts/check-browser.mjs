@@ -142,7 +142,7 @@ try {
         .map((el) => ({ cls: el.className, right: Math.round(el.getBoundingClientRect().right) })),
       examplesHref: document.querySelector(".mw-specimens__foot a")?.getAttribute("href"),
       quickLinks: Array.from(document.querySelectorAll(".mw-quick__links a")).map((a) => a.getAttribute("href")),
-      cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
+      cardLinks: Array.from(document.querySelectorAll(".mw-core-card__action")).map((a) => a.getAttribute("href")),
       platformGroups: Array.from(document.querySelectorAll("#platforms [data-platform-legend]")).map((legend) => ({
         title: legend.querySelector(".mw-platform-legend__label")?.textContent?.trim(),
         count: Number(legend.querySelector(".mw-platform-legend__count")?.textContent?.trim()),
@@ -245,7 +245,10 @@ try {
     await page.fill("[data-hero-source]", "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}");
     await page.waitForFunction(() => document.querySelector("[data-hero-metrics]")?.textContent?.trim() === "8.10 × 1.90 em");
 
-    assert.ok(await page.locator(".mw-action .mw-action__icon svg").count() >= 8, "landing action links should use the designed arrow pattern");
+    assert.ok(
+      await page.locator(".mw-action .mw-action__icon svg, .mw-core-card__action .mw-action__icon svg").count() >= 8,
+      "landing action links should use the designed arrow pattern",
+    );
 
     await page.locator("[data-pipeline]").scrollIntoViewIfNeeded();
     const pipelineInfo = await page.evaluate(() => ({
@@ -292,7 +295,7 @@ try {
       lang: document.documentElement.lang,
       h1: document.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim(),
       current: document.querySelector(".mw-tools .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
-      cardLinks: Array.from(document.querySelectorAll(".mw-columns .mw-column")).map((a) => a.getAttribute("href")),
+      cardLinks: Array.from(document.querySelectorAll(".mw-core-card__action")).map((a) => a.getAttribute("href")),
       platformGroups: Array.from(document.querySelectorAll("#platforms [data-platform-legend]")).map((legend) => ({
         title: legend.querySelector(".mw-platform-legend__label")?.textContent?.trim(),
         count: Number(legend.querySelector(".mw-platform-legend__count")?.textContent?.trim()),
