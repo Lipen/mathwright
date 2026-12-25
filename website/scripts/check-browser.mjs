@@ -790,6 +790,24 @@ try {
     assert.equal(platformColumns.split(" ").length, 1, "mobile platform cards should stack in one column");
   });
 
+  await pageCheck(mobile, "/ru/", async (page) => {
+    await page.waitForSelector(".mw-head");
+    const nav = await page.evaluate(() => {
+      const element = document.querySelector(".mw-head:not(.mw-head--docs) .mw-nav");
+      return {
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        labels: Array.from(element.querySelectorAll("a")).map((link) => link.textContent?.trim()),
+      };
+    });
+    assert.deepEqual(nav.labels, ["Главная", "Документация", "Примеры", "Playground"]);
+    assert.ok(
+      nav.scrollWidth <= nav.clientWidth,
+      `mobile RU navigation is clipped: ${nav.scrollWidth}px > ${nav.clientWidth}px`,
+    );
+    await assertNoOverflow(page, "mobile /ru/");
+  });
+
   await pageCheck(mobile, "/docs/", async (page) => {
     await page.waitForSelector(".header");
     const toggle = page.locator("button.sl-menu-button");
