@@ -358,6 +358,14 @@ fn extension_commands_lay_out_and_serialize_to_mathml() {
 #[test]
 fn lap_overhang_is_included_in_root_scene_bounds() {
     let engine = engine_with_lm();
+    let plain = layout_display(&engine, r"\sum_{i=1}^{n}").scene;
+    let trailing_lap = layout_display(&engine, r"\sum_{i=1}^{n} \mathclap{i}").scene;
+    assert!(
+        trailing_lap.width > plain.width + 0.05,
+        "trailing mathclap ink must widen the Scene: {} vs {}",
+        trailing_lap.width,
+        plain.width
+    );
     for tex in [
         r"\sum_{i=1}^{n} \mathclap{i}",
         r"\sum_{\mathclap{1\le i\le n}} a_i",

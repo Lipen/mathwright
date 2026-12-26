@@ -934,21 +934,36 @@ pub(crate) fn layout_scene(
     let ctx = layout.root_ctx(display);
     let boxed = layout.build(expr, &ctx)?;
     let (shift_x, width, ascent, descent) = if layout.has_lap {
-        let (ink_left, ink_right, ink_top, ink_bottom) =
+        let fallback = if boxed.ink_left.is_some()
+            && boxed.ink_right.is_some()
+            && boxed.ink_top.is_some()
+            && boxed.ink_bottom.is_some()
+        {
+            None
+        } else {
             model::scene_ink_bounds(&boxed.items, fonts)
                 .map(|ink| (ink.left, ink.right, ink.top, ink.bottom))
-                .unwrap_or_else(|| {
-                    (
-                        boxed.ink_left.unwrap_or(0.0),
-                        boxed.ink_right.unwrap_or(boxed.width),
-                        boxed.ink_top.unwrap_or(boxed.ascent),
-                        boxed.ink_bottom.unwrap_or(-boxed.descent),
-                    )
-                });
-        let ink_left = ink_left.min(0.0);
-        let ink_right = ink_right.max(boxed.width);
-        let ink_top = ink_top.max(boxed.ascent);
-        let ink_bottom = ink_bottom.min(-boxed.descent);
+        };
+        let ink_left = boxed
+            .ink_left
+            .or_else(|| fallback.map(|ink| ink.0))
+            .unwrap_or(0.0)
+            .min(0.0);
+        let ink_right = boxed
+            .ink_right
+            .or_else(|| fallback.map(|ink| ink.1))
+            .unwrap_or(boxed.width)
+            .max(boxed.width);
+        let ink_top = boxed
+            .ink_top
+            .or_else(|| fallback.map(|ink| ink.2))
+            .unwrap_or(boxed.ascent)
+            .max(boxed.ascent);
+        let ink_bottom = boxed
+            .ink_bottom
+            .or_else(|| fallback.map(|ink| ink.3))
+            .unwrap_or(-boxed.descent)
+            .min(-boxed.descent);
         (
             -ink_left,
             (ink_right - ink_left).max(0.0),

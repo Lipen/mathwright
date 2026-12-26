@@ -54,7 +54,7 @@ fn sample_model() -> VirtualModel {
             span: SourceSpan::new(0, 6).unwrap(),
         }],
         diagnostics: Vec::new(),
-        layout_fingerprint: "layout/1/fonts/0".to_string(),
+        layout_fingerprint: "layout/2/fonts/0".to_string(),
         scene_bindings: Vec::new(),
         scene_group_bindings: Vec::new(),
     }

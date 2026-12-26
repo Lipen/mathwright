@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Include math lap overhangs in Scene viewport bounds so `\mathclap`, `\mathllap` and `\mathrlap` formulas no longer clip, and bump `LAYOUT_VERSION` to 2.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added
