@@ -145,16 +145,25 @@ assert.equal(rgba.data.length, rgba.width * rgba.height * 4);
 assert.equal(Buffer.from(engine.renderPdf('x^2', null, 24)).subarray(0, 5).toString(), '%PDF-');
 engine.clearCache();
 
-const wasmDir = path.dirname(require.resolve('@mathwright/wasm/package.json'));
+const wasmDir = path.join(process.cwd(), 'node_modules', '@mathwright', 'wasm');
 const wasmPkg = JSON.parse(fs.readFileSync(path.join(wasmDir, 'package.json'), 'utf8'));
 assert.equal(wasmPkg.name, '@mathwright/wasm');
 assert.equal(wasmPkg.version, version);
+assert.ok(wasmPkg.exports?.['./element'], 'wasm ./element export');
+assert.ok(wasmPkg.exports?.['./ssr'], 'wasm ./ssr export');
 for (const file of [
   'mathwright_wasm.js',
   'mathwright_wasm_bg.wasm',
   'mathwright_wasm.d.ts',
   'mathwright_wasm_bg.wasm.d.ts',
   'README.md',
+  'element.js',
+  'element.d.ts',
+  'element-shared.js',
+  'ssr.js',
+  'ssr.d.ts',
+  'fonts/latinmodern-math.otf',
+  'fonts/GUST-FONT-LICENSE.txt',
 ]) {
   assert.ok(fs.existsSync(path.join(wasmDir, file)), `wasm file ${file}`);
 }
@@ -174,10 +183,20 @@ EOF
 cat > "$tmp/esm-smoke.mjs" <<'EOF'
 import assert from 'node:assert/strict';
 import { MathwrightEngine, abiVersion, version } from 'mathwright';
+import { defineMathwrightElement } from '@mathwright/wasm/element';
+import { renderFormulaHtml, renderFormulaSvg } from '@mathwright/wasm/ssr';
 
 assert.equal(typeof MathwrightEngine, 'function');
 assert.equal(abiVersion(), 1);
 assert.match(version(), /^\d+\.\d+\.\d+/);
-console.log('verify-npm-published: bridge ESM named imports ok');
+assert.equal(typeof defineMathwrightElement, 'function');
+assert.equal(defineMathwrightElement(), undefined);
+const svg = await renderFormulaSvg('\\frac{a+b}{c}', { display: true });
+assert.ok(svg.svg.startsWith('<svg '));
+assert.ok(svg.mathml.includes('<math'));
+const html = await renderFormulaHtml('x^2', { ariaLabel: 'Square' });
+assert.ok(html.startsWith('<mathwright-formula '));
+assert.ok(html.includes('shadowrootmode="open"'));
+console.log('verify-npm-published: bridge and wasm ESM imports ok');
 EOF
 node "$tmp/esm-smoke.mjs"

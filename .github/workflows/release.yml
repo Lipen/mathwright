@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      promote_version:
+        description: "Promote an already-published npm version from next to latest"
+        required: false
+        type: string
 
 concurrency:
   group: release
@@ -43,7 +48,7 @@ jobs:
 
   c-abi-build:
     name: Build C ABI ${{ matrix.id }}
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -163,7 +168,7 @@ jobs:
 
   c-abi-clean-smoke:
     name: Clean C ABI consumer (${{ matrix.platform }}, no Rust)
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
     needs: c-abi-build
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
@@ -202,7 +207,7 @@ jobs:
 
   android-package:
     name: Package Android AAR
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -249,7 +254,7 @@ jobs:
 
   apple-package:
     name: Package Apple XCFramework
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -286,7 +291,7 @@ jobs:
 
   ohos-package:
     name: Package OpenHarmony HAR
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -633,8 +638,29 @@ jobs:
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
           sh tools/npm-promote.sh "$version"
 
+  npm-promote-manual:
+    name: Promote published npm packages manually
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install npm with dist-tag trusted publishing support
+        run: npm install -g npm@11.21.0
+      - name: Promote to latest
+        env:
+          PROMOTE_VERSION: ${{ inputs.promote_version }}
+        run: sh tools/npm-promote.sh "$PROMOTE_VERSION"
+
   verify-trustpub:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_version == ''
     runs-on: ubuntu-latest
     environment: release
     permissions:
