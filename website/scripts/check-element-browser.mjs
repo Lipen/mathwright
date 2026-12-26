@@ -744,10 +744,15 @@ try {
   assert.match(catalog.cards[0].title ?? "", /Web component/i);
   assert.equal(await catalogPage.locator("[data-status]").isVisible(), false, "catalog loading message hides after load");
   assert.equal(await catalogPage.locator("[data-catalog]").isVisible(), true, "catalog list is visible after load");
-  const initialTheme = await catalogPage.evaluate(() => document.documentElement.dataset.theme ?? "");
-  await catalogPage.locator("#theme-toggle").click();
-  const toggledTheme = await catalogPage.evaluate(() => document.documentElement.dataset.theme ?? "");
-  assert.notEqual(toggledTheme, initialTheme, "catalog theme toggle changes data-theme");
+  assert.equal(await catalogPage.locator(".dd-brand").getAttribute("href"), "./", "catalog logo links home");
+  await catalogPage.selectOption("#theme-select", "dark");
+  assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme), "dark", "theme select applies dark");
+  await catalogPage.reload({ waitUntil: "load" });
+  await catalogPage.waitForSelector("a.card");
+  assert.equal(await catalogPage.locator("#theme-select").inputValue(), "dark", "theme preference persists");
+  assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme), "dark", "stored theme applies before load");
+  await catalogPage.selectOption("#theme-select", "system");
+  assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme ?? ""), "", "system theme clears explicit override");
   ok("internal dev demo catalog");
 
   for (const [name, path, readySelector] of [
@@ -763,13 +768,27 @@ try {
     const probe = await probePage.evaluate((selectors) => ({
       status: document.querySelector("#status")?.textContent,
       hasOutput: selectors.every((selector) => Boolean(document.querySelector(selector))),
-      bodyText: document.body.textContent ?? "",
+      brandHref: document.querySelector(".dd-brand")?.getAttribute("href"),
     }), [readySelector]);
     assert.equal(probe.status, "ready");
     assert.equal(probe.hasOutput, true);
+    assert.equal(probe.brandHref, "../", "subpage logo links back to dev demos");
     await probePage.close();
     ok(name);
   }
+
+  const brandPage = await context.newPage();
+  watch(brandPage);
+  await brandPage.goto(`${origin}/render-targets/`, { waitUntil: "load" });
+  await brandPage.waitForSelector("#svg-preview svg");
+  await Promise.all([
+    brandPage.waitForURL(`${origin}/`),
+    brandPage.locator(".dd-brand").click(),
+  ]);
+  await brandPage.waitForSelector("a.card");
+  assert.equal(new URL(brandPage.url()).pathname, "/");
+  await brandPage.close();
+  ok("dev demo topbar returns home");
 
   const limitsPage = await context.newPage();
   watch(limitsPage);

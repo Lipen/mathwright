@@ -25,7 +25,8 @@ Shared runtime assets are served from `/pkg/` and `/fonts/` in the staged direct
 1. Create `dev-demos/<feature>/index.html`.
 2. Add an entry to `dev-demos/catalog.json` with `title`, `description`, `path` and `tags`.
 3. Keep the page focused on one feature or one narrow behavior.
-4. Use `dev-demos.css` for consistent neutral styling and make the page readable without pretending to be user-facing documentation.
-5. Run `just dev-demos` and verify the page in a browser.
+4. Include the shared `dd-topbar` with its brand link back to `../` and the `#theme-select` control, load `../theme-init.js` in the head and call `setupThemeSelect` from `../theme.js`.
+5. Use `dev-demos.css` for consistent neutral styling and make the page readable without pretending to be user-facing documentation.
+6. Run `just dev-demos` and verify the page in a browser.
 
 The catalog is intentionally build-free: plain HTML, CSS and JavaScript only.

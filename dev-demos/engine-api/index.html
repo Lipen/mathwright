@@ -5,14 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dev probe: engine API</title>
   <link rel="stylesheet" href="../dev-demos.css">
+  <script src="../theme-init.js"></script>
 </head>
-<body class="dd-page">
+<body>
+  <header class="dd-topbar">
+    <a class="dd-brand" href="../" aria-label="Mathwright dev demos home">
+      <svg class="dd-brand__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="var(--dd-accent)"></rect>
+        <path d="M8.8 22.8V10.4L16 17.1L23.2 10.4V22.8" fill="none" stroke="var(--dd-accent-ink)" stroke-width="2.7" stroke-linecap="square" stroke-linejoin="miter"></path>
+      </svg>
+      <span class="dd-brand__name">Mathwright <span>dev demos</span></span>
+    </a>
+    <label class="dd-theme">
+      <span>Theme</span>
+      <select class="dd-theme__select" id="theme-select" aria-label="Color theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </header>
+  <div class="dd-page">
   <header class="dd-head">
-    <p class="dd-eyebrow"><a href="../">← Dev demos</a> / Engine API</p>
+    <p class="dd-eyebrow">Dev demos / Engine API</p>
     <h1>Engine inspection lab</h1>
     <p class="dd-lead">Internal probe for parse, validate, inspect, measure, capabilities and fonts JSON. Not a public example.</p>
     <div class="dd-toolbar">
-      <button type="button" id="theme-toggle">Toggle theme</button>
       <span class="dd-status" id="status">loading WASM...</span>
     </div>
   </header>
@@ -66,10 +84,10 @@
   <p class="dd-foot">Internal JSON inspection. Prefer the Playground data views for a guided UI.</p>
 
   <script type="module">
-    import { setupThemeToggle } from "../theme.js";
+    import { setupThemeSelect } from "../theme.js";
     import init, { MathwrightEngine } from "../pkg/mathwright_wasm.js";
 
-    setupThemeToggle(document.querySelector("#theme-toggle"));
+    setupThemeSelect(document.querySelector("#theme-select"));
     const status = document.querySelector("#status");
     const sourceInput = document.querySelector("#source-input");
     const formatInput = document.querySelector("#format-input");
@@ -136,5 +154,6 @@
       renderError("init", error);
     }
   </script>
+  </div>
 </body>
 </html>

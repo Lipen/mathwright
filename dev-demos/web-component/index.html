@@ -5,15 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dev probe: mathwright-formula</title>
   <link rel="stylesheet" href="../dev-demos.css">
+  <script src="../theme-init.js"></script>
   <script type="module" src="../pkg/element.js"></script>
 </head>
-<body class="dd-page">
+<body>
+  <header class="dd-topbar">
+    <a class="dd-brand" href="../" aria-label="Mathwright dev demos home">
+      <svg class="dd-brand__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="var(--dd-accent)"></rect>
+        <path d="M8.8 22.8V10.4L16 17.1L23.2 10.4V22.8" fill="none" stroke="var(--dd-accent-ink)" stroke-width="2.7" stroke-linecap="square" stroke-linejoin="miter"></path>
+      </svg>
+      <span class="dd-brand__name">Mathwright <span>dev demos</span></span>
+    </a>
+    <label class="dd-theme">
+      <span>Theme</span>
+      <select class="dd-theme__select" id="theme-select" aria-label="Color theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </header>
+  <div class="dd-page">
   <header class="dd-head">
-    <p class="dd-eyebrow"><a href="../">← Dev demos</a> / Web component</p>
+    <p class="dd-eyebrow">Dev demos / Web component</p>
     <h1>&lt;mathwright-formula&gt; lab</h1>
     <p class="dd-lead">Internal workbench for checking attributes, macros, theme inheritance, dynamic updates, error fallbacks, custom fonts and shared loading. Not a public example.</p>
     <div class="dd-toolbar">
-      <button type="button" id="theme-toggle">Toggle theme</button>
       <span class="dd-status" id="summary">waiting for elements...</span>
     </div>
   </header>
@@ -186,7 +204,7 @@
   <p class="dd-foot">Not staged into website/ or playground/. Use <code>just dev-demos</code>.</p>
 
   <script type="module">
-    import { setupThemeToggle } from "../theme.js";
+    import { setupThemeSelect } from "../theme.js";
     const bench = document.querySelector("#bench");
     const log = document.querySelector("#event-log");
     const summary = document.querySelector("#summary");
@@ -249,7 +267,7 @@
       appendLog("burst: 10 source changes in one task");
     });
 
-    setupThemeToggle(document.querySelector("#theme-toggle"));
+    setupThemeSelect(document.querySelector("#theme-select"));
 
     function updateSummary() {
       const elements = Array.from(document.querySelectorAll("mathwright-formula"));
@@ -266,5 +284,6 @@
     setInterval(updateSummary, 500);
     updateSummary();
   </script>
+  </div>
 </body>
 </html>
