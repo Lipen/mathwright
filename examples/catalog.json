@@ -1,9 +1,0 @@
-[
-  {
-    "id": "web-component",
-    "title": "Web component stress bench",
-    "description": "Exercises <mathwright-formula> attributes, properties, methods, events, formats, colors, custom fonts, errors and multiple instances on one page.",
-    "path": "web-component/",
-    "tags": ["web", "element", "internal"]
-  }
-]

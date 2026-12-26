@@ -1,0 +1,9 @@
+[
+  {
+    "id": "web-component",
+    "title": "Web component lab",
+    "description": "Inspect <mathwright-formula> attributes, macros, events, error fallbacks, custom fonts and multiple instances in one development probe.",
+    "path": "web-component/",
+    "tags": ["web", "element", "preamble", "ssr"]
+  }
+]

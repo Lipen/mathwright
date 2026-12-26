@@ -19,7 +19,7 @@ const elementSource = join(repoRoot, "crates", "mathwright-wasm", "element.js");
 const elementTypes = join(repoRoot, "crates", "mathwright-wasm", "element.d.ts");
 const elementShared = join(repoRoot, "crates", "mathwright-wasm", "element-shared.js");
 const ssrSource = join(repoRoot, "crates", "mathwright-wasm", "ssr.js");
-const examplesRoot = join(repoRoot, "examples");
+const devDemosRoot = join(repoRoot, "dev-demos");
 const fontsRoot = join(repoRoot, "fonts");
 
 if (!existsSync(join(pkgRoot, "mathwright_wasm.js"))) {
@@ -80,7 +80,7 @@ function resolveRequest(pathname) {
   }
   let relativePath = clean.replace(/^\/+/, "");
   if (!relativePath || clean.endsWith("/")) relativePath += "index.html";
-  return { kind: "file", path: join(examplesRoot, relativePath) };
+  return { kind: "file", path: join(devDemosRoot, relativePath) };
 }
 
 function serveFile(response, file, baseRoot) {
@@ -111,7 +111,7 @@ const server = createServer((request, response) => {
           ? pkgRoot
           : resolved.path.startsWith(fontsRoot)
             ? fontsRoot
-            : examplesRoot;
+            : devDemosRoot;
     serveFile(response, resolved.path, base);
   } catch (error) {
     response.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
@@ -727,8 +727,8 @@ try {
   assert.equal(exampleState.injectedImages, 0, "error fallback does not inject HTML");
   assert.equal(exampleState.xss, undefined);
   assert.equal(exampleErrors.length, 0, `example page errors: ${exampleErrors.join(", ")}`);
-  await examplePage.screenshot({ path: join(repoRoot, "target", "examples-web-component.png"), fullPage: true });
-  ok("internal example page");
+  await examplePage.screenshot({ path: join(repoRoot, "target", "dev-demos-web-component.png"), fullPage: true });
+  ok("internal dev demo page");
 
   const catalogPage = await context.newPage();
   watch(catalogPage);
@@ -743,7 +743,7 @@ try {
   assert.ok(catalog.cards.length >= 1);
   assert.equal(catalog.cards[0].href, "web-component/");
   assert.match(catalog.cards[0].title ?? "", /Web component/i);
-  ok("internal examples catalog");
+  ok("internal dev demo catalog");
 
   assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
   assert.deepEqual(external, [], `external requests: ${external.join(", ")}`);

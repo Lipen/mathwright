@@ -45,7 +45,6 @@ It forwards positional arguments through quoted shell variables, so TeX containi
 | `just web-build` | Build the browser WASM package and enforce raw and gzip size gates |
 | `just web-stage` | Build WASM and stage the playground into `target/web-demo` with its fonts |
 | `just web-demo [PORT]` | Stage and serve only `target/web-demo` with `python3` on a free loopback port, or an explicit port when given |
-| `just examples [PORT]` | Build WASM, stage the internal feature micro-demo catalog into `target/examples` and serve it on a free loopback port |
 | `just viewer` | Run the desktop viewer |
 
 ## npm

@@ -45,7 +45,6 @@ description: "Justfile репозитория объединяет общие р
 | `just web-build` | Собрать браузерный пакет WASM и проверить ограничения на сырой размер и gzip |
 | `just web-stage` | Собрать WASM и подготовить Playground со шрифтами в `target/web-demo` |
 | `just web-demo [PORT]` | Подготовить и обслужить только `target/web-demo` через `python3` на свободном loopback-порту или на заданном порту |
-| `just examples [PORT]` | Собрать WASM, подготовить каталог внутренних микродемок фич в `target/examples` и обслужить его на свободном loopback-порту |
 | `just viewer` | Запустить настольный просмотрщик |
 
 ## npm

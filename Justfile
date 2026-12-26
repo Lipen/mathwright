@@ -135,13 +135,14 @@ web-stage: web-build
 web-demo port="0": web-stage
     python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
 
-# Stage and serve focused internal feature micro-demos on a free loopback port.
-[group('web')]
-examples port="0": web-build
+# Serve raw internal development feature demos on a free loopback port.
+[private]
+[group('dev')]
+dev-demos port="0": web-build
     #!/usr/bin/env bash
     set -euo pipefail
-    bash tools/stage_examples.sh target/examples
-    exec python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/examples
+    bash tools/stage_dev_demos.sh target/dev-demos
+    exec python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/dev-demos
 
 # Build the Node addon and run all npm checks.
 [group('npm')]
