@@ -869,8 +869,11 @@ try {
       theme: document.querySelectorAll(".mobile-preferences .mw-theme-toggle").length,
       langTabs: document.querySelectorAll(".mobile-preferences .mw-lang-tabs a").length,
       github: document.querySelectorAll(".mobile-preferences .mw-gh-link").length,
+      sidebarToggleVisible: Array.from(document.querySelectorAll("[data-mw-sidebar-toggle]")).filter(
+        (button) => button.getClientRects().length > 0,
+      ).length,
     }));
-    assert.deepEqual(controls, { theme: 1, langTabs: 2, github: 1 });
+    assert.deepEqual(controls, { theme: 1, langTabs: 2, github: 1, sidebarToggleVisible: 0 });
     await assertNoOverflow(page, "mobile /docs/");
   });
 
