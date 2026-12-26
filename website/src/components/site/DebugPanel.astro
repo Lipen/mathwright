@@ -384,12 +384,19 @@ const labels = ru
     if (s.hoverMode === "none") hover = "none";
     if (s.hoverMode === "lift") hover = shadowValue({ ...s, shadowY: s.shadowY + 4, shadowBlur: s.shadowBlur + 6 }, 1.15);
     const tokens: Record<string, string> = {};
-    // Omit "none" values so consumer fallback chains (platform tone glow,
-    // editor lift shadow) stay alive when the shadow is off.
-    if (card !== "none") tokens["--mw-card-shadow"] = card;
-    if (hover !== "none") {
+    // Emit the shadow keys whenever the state differs from the shipped
+    // default, including explicit "none" — otherwise a baked :root default
+    // would keep winning when the user turns the shadow off.
+    const shadowIsDefault =
+      s.shadowX === DEFAULTS.shadowX &&
+      s.shadowY === DEFAULTS.shadowY &&
+      s.shadowBlur === DEFAULTS.shadowBlur &&
+      s.shadowAlpha === DEFAULTS.shadowAlpha &&
+      s.hoverMode === DEFAULTS.hoverMode;
+    if (!shadowIsDefault) {
+      tokens["--mw-card-shadow"] = card;
       tokens["--mw-hover-shadow"] = hover;
-      tokens["--mw-card-lift"] = "-2px";
+      tokens["--mw-card-lift"] = hover !== "none" ? "-2px" : "0px";
     }
     if (s.radius !== 0) tokens["--radius-platform"] = `${s.radius}px`;
     if (s.border !== 100) {

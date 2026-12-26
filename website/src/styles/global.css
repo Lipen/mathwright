@@ -2119,7 +2119,7 @@ main {
   min-height: 196px;
   padding: 18px 18px 20px;
   border: 1px solid var(--border-card);
-  border-radius: 0;
+  border-radius: var(--radius-platform, 0);
   background: var(--panel);
   box-shadow: var(--mw-card-shadow, none);
   transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
