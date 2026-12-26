@@ -20,7 +20,12 @@ Latin Modern Math is embedded, so rendering needs no external font.
 
 ```sh
 cargo build --release -p mathwright-mcp
+realpath target/release/mathwright-mcp
 ```
+
+`realpath` prints the absolute binary path to use as `command`.
+A binary installed with `cargo install --path crates/mathwright-mcp` lives in Cargo's bin directory, for example `/home/you/.cargo/bin/mathwright-mcp`.
+On Windows the binary is `target\release\mathwright-mcp.exe`.
 
 ## Client configuration
 
@@ -28,14 +33,19 @@ cargo build --release -p mathwright-mcp
 {
   "mcpServers": {
     "mathwright": {
-      "command": "/absolute/path/to/mathwright-mcp",
+      "command": "/home/you/src/mathwright/target/release/mathwright-mcp",
       "env": {
-        "MATHWRIGHT_MCP_ROOT": "/absolute/path/to/workdir"
+        "MATHWRIGHT_MCP_ROOT": "/home/you/projects/formulas"
       }
     }
   }
 }
 ```
+
+Replace both example paths with absolute paths on your machine.
+`command` points at the `mathwright-mcp` executable itself, and `MATHWRIGHT_MCP_ROOT` is the directory where formula and output paths are allowed.
+The built binary needs no `args` because it speaks JSON-RPC over stdio.
+To launch the checkout through Cargo instead, set `"command": "cargo"` and `"args": ["run", "--release", "--quiet", "--manifest-path", "/home/you/src/mathwright/Cargo.toml", "-p", "mathwright-mcp"]`.
 
 The host owns only JSON-RPC framing, tool schemas and path confinement.
 Parsing, layout, rendering, validation and envelope construction stay in the shared Mathwright crates.

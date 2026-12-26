@@ -103,26 +103,36 @@ For untrusted input, run `validate` with the chosen profile and preamble first, 
 
 ## Connect an MCP client
 
-Build and launch the thin stdio host.
+Build the thin stdio host and resolve the absolute path to its binary.
 
 ```sh
-cargo build -p mathwright-mcp
+cargo build --release -p mathwright-mcp
+realpath target/release/mathwright-mcp
 ```
 
-Use this server configuration in an MCP client.
+`realpath` prints the exact path to paste into `command`, for example `/home/you/src/mathwright/target/release/mathwright-mcp`.
+A binary installed with `cargo install --path crates/mathwright-mcp` lives in Cargo's bin directory, for example `/home/you/.cargo/bin/mathwright-mcp`.
+On Windows the binary is `target\release\mathwright-mcp.exe`, `(Resolve-Path target\release\mathwright-mcp.exe).Path` prints its absolute path, and JSON strings take doubled backslashes or forward slashes.
+
+Use this server configuration in an MCP client, replacing the two example paths with your own absolute paths.
 
 ```json
 {
   "mcpServers": {
     "mathwright": {
-      "command": "/absolute/path/to/mathwright-mcp",
+      "command": "/home/you/src/mathwright/target/release/mathwright-mcp",
       "env": {
-        "MATHWRIGHT_MCP_ROOT": "/absolute/path/to/workdir"
+        "MATHWRIGHT_MCP_ROOT": "/home/you/projects/formulas"
       }
     }
   }
 }
 ```
+
+- `command` is the absolute path to the `mathwright-mcp` executable itself. `mathwright-cli` is a separate binary.
+- `MATHWRIGHT_MCP_ROOT` is the directory where formula and output paths are allowed. Point it at the agent's project directory, otherwise the process working directory is used.
+- `args` is not needed for the built binary because it already speaks JSON-RPC over stdio.
+- To launch the checkout through Cargo instead, use `"command": "cargo"` and `"args": ["run", "--release", "--quiet", "--manifest-path", "/home/you/src/mathwright/Cargo.toml", "-p", "mathwright-mcp"]` in the same entry.
 
 The host exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
 Tool results contain the same envelope and diagnostics as the CLI.
