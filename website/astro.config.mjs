@@ -182,7 +182,7 @@ export default defineConfig({
               slug: "docs/how-to/use-web-component",
             },
             {
-              label: "Embed in OpenHarmony",
+              label: "Embed on OpenHarmony",
               translations: { ru: "Встроить в OpenHarmony" },
               slug: "docs/how-to/embed-on-openharmony",
             },

@@ -197,6 +197,7 @@ try {
       ariaLabel: svg?.getAttribute("aria-label"),
       viewBox: svg?.getAttribute("viewBox"),
       width: svg?.getAttribute("width"),
+      verticalAlign: svg?.style.verticalAlign ?? "",
       fillCurrentColor: svg?.innerHTML.includes("currentColor") ?? false,
       mathml: element.getMathML(),
       events: window.__events.map((event) => ({ type: event.type, format: event.detail.format, display: event.detail.display, svgLength: event.detail.svg?.length })),
@@ -209,6 +210,7 @@ try {
   assert.ok(basic.ariaLabel?.includes("\\frac{a+b}{c}"), "SVG has a source-derived aria-label");
   assert.ok(basic.viewBox?.startsWith("0 0 "), "SVG has a viewBox");
   assert.ok(basic.width?.endsWith("em"), "SVG width is expressed in em for inherited font-size scaling");
+  assert.match(basic.verticalAlign, /^-[0-9.]+em$/, "inline SVG baseline is offset by the formula descent");
   assert.ok(basic.fillCurrentColor, "default SVG inherits currentColor");
   assert.ok(basic.mathml?.includes("<math"), "getMathML returns MathML after success");
   assert.equal(basic.events.length, 1);
@@ -324,6 +326,43 @@ try {
   assert.ok(coalesced.events <= 1, `rapid attribute updates should coalesce, got ${coalesced.events} events`);
   assert.ok(coalesced.title.includes("\\frac{3}{4}"), "stale renders do not overwrite the latest source");
   ok("coalesced attribute updates");
+
+  const scaling = await page.evaluate(async () => {
+    const wrap = document.createElement("div");
+    wrap.style.width = "120px";
+    document.querySelector("#app").append(wrap);
+    const element = document.createElement("mathwright-formula");
+    element.source = "\\sum_{k=1}^{n}\\frac{k^2+2k+1}{(k+1)(k+2)} + \\int_a^b f(t)\\,dt";
+    const rendered = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("scaling render timed out")), 5000);
+      element.addEventListener("mathwright-render", () => {
+        clearTimeout(timer);
+        resolve();
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+    });
+    wrap.append(element);
+    await rendered;
+    const svg = element.shadowRoot.querySelector("svg");
+    const rect = svg.getBoundingClientRect();
+    const viewBox = svg.viewBox.baseVal;
+    return {
+      width: rect.width,
+      height: rect.height,
+      ratio: rect.width / rect.height,
+      viewBoxRatio: viewBox.width / viewBox.height,
+      hostDisplay: getComputedStyle(element).display,
+      svgMaxWidth: getComputedStyle(svg).maxWidth,
+    };
+  });
+  assert.ok(scaling.width > 0 && scaling.width <= 121, `scaled SVG should fit 120px container, got ${scaling.width}`);
+  assert.ok(Math.abs(scaling.ratio - scaling.viewBoxRatio) < 0.02, "SVG keeps its viewBox aspect ratio when constrained");
+  assert.equal(scaling.hostDisplay, "inline-block", "host defaults to inline-block for CSS width control");
+  assert.equal(scaling.svgMaxWidth, "100%");
+  ok("baseline alignment and CSS scaling");
 
   await page.evaluate(() => {
     const element = window.__element;

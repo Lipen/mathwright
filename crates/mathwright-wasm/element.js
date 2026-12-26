@@ -8,6 +8,23 @@ const DEFAULT_FONT_URL = new URL("./fonts/latinmodern-math.otf", import.meta.url
 const OBSERVED_ATTRIBUTES = ["source", "format", "display", "color", "font-url", "aria-label"];
 
 let realmPromise = null;
+let sharedShadowSheet;
+
+function getShadowSheet() {
+  if (sharedShadowSheet !== undefined) return sharedShadowSheet;
+  sharedShadowSheet = null;
+  if (typeof CSSStyleSheet === "undefined") return null;
+  try {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(
+      ":host { display: inline-block; max-width: 100%; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; }",
+    );
+    sharedShadowSheet = sheet;
+  } catch {
+    sharedShadowSheet = null;
+  }
+  return sharedShadowSheet;
+}
 
 function errorMessage(error) {
   if (error && typeof error === "object" && typeof error.message === "string" && error.message.length > 0) {
@@ -194,7 +211,7 @@ function trimEm(value) {
   return Number(value.toFixed(4)).toString();
 }
 
-function applySvgSizing(svg) {
+function applySvgSizing(svg, descent) {
   const viewBox = svg.getAttribute("viewBox");
   if (viewBox) {
     const parts = viewBox.trim().split(/[ ,]+/).map(Number);
@@ -203,7 +220,11 @@ function applySvgSizing(svg) {
       svg.setAttribute("height", `${trimEm(parts[3] / DEFAULT_PX_PER_EM)}em`);
     }
   }
-  svg.setAttribute("style", "display:inline-block;max-width:100%;height:auto;vertical-align:middle");
+  const baselineOffset = Number.isFinite(descent) && descent > 0 ? -descent : 0;
+  svg.setAttribute(
+    "style",
+    `display:inline-block;max-width:100%;height:auto;vertical-align:${trimEm(baselineOffset)}em`,
+  );
 }
 
 async function renderSnapshot(element, token) {
@@ -234,6 +255,7 @@ async function renderSnapshot(element, token) {
         options.colorMode = "resolved";
       }
       const svg = realm.engine.renderSvg(source, options, DEFAULT_PX_PER_EM);
+      const metrics = realm.engine.layout(source, { format, display });
       const mathml = realm.engine.renderMathMl(source, { format, display });
       return {
         source,
@@ -242,6 +264,7 @@ async function renderSnapshot(element, token) {
         color,
         svg: svg.svg,
         mathml: mathml.mathml,
+        descent: metrics.descent,
       };
     } catch (error) {
       throw normalizeError(error);
@@ -258,7 +281,7 @@ function applyRendered(element, result) {
     svg.setAttribute("aria-label", ariaLabel);
   }
   if (!svg.hasAttribute("role")) svg.setAttribute("role", "img");
-  applySvgSizing(svg);
+  applySvgSizing(svg, result.descent);
   element._mathml = result.mathml;
   element._shadowRoot.replaceChildren(svg);
   if (element._errorAttributeSet) {
@@ -307,6 +330,10 @@ export function defineMathwrightElement() {
     constructor() {
       super();
       this._shadowRoot = this.attachShadow({ mode: "open" });
+      const sheet = getShadowSheet();
+      if (sheet && "adoptedStyleSheets" in this._shadowRoot) {
+        this._shadowRoot.adoptedStyleSheets = [sheet];
+      }
       this._renderGeneration = 0;
       this._scheduled = false;
       this._scheduledToken = 0;
