@@ -743,6 +743,8 @@ try {
   assert.ok(catalog.cards.length >= 1);
   assert.equal(catalog.cards[0].href, "web-component/");
   assert.match(catalog.cards[0].title ?? "", /Web component/i);
+  assert.equal(await catalogPage.locator("[data-status]").isVisible(), false, "catalog loading message hides after load");
+  assert.equal(await catalogPage.locator("[data-catalog]").isVisible(), true, "catalog list is visible after load");
   ok("internal dev demo catalog");
 
   assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
