@@ -356,6 +356,47 @@ fn extension_commands_lay_out_and_serialize_to_mathml() {
 }
 
 #[test]
+fn lap_overhang_is_included_in_root_scene_bounds() {
+    let engine = engine_with_lm();
+    for tex in [
+        r"\sum_{i=1}^{n} \mathclap{i}",
+        r"\sum_{\mathclap{1\le i\le n}} a_i",
+    ] {
+        let output = layout_display(&engine, tex);
+        let scene = &output.scene;
+        let ink = output
+            .model
+            .root_block()
+            .and_then(|block| block.geometry.ink_bounds)
+            .unwrap_or_else(|| panic!("{tex}: missing root ink bounds"));
+        assert!(
+            ink.right <= scene.width + 1e-6,
+            "{tex}: ink right {} exceeds scene width {}",
+            ink.right,
+            scene.width
+        );
+        assert!(
+            ink.left >= -1e-6,
+            "{tex}: ink left {} starts before scene origin",
+            ink.left
+        );
+        assert!(
+            ink.top <= scene.ascent + 1e-6,
+            "{tex}: ink top {} exceeds scene ascent {}",
+            ink.top,
+            scene.ascent
+        );
+        assert!(
+            ink.bottom >= -scene.descent - 1e-6,
+            "{tex}: ink bottom {} exceeds scene descent -{}",
+            ink.bottom,
+            scene.descent
+        );
+        scene.validate().unwrap();
+    }
+}
+
+#[test]
 fn scene_y_axis_points_up_for_superscript_and_radical_rule() {
     let engine = engine_with_lm();
     let scene = layout(&engine, r"\sqrt{x^2 + y^2}").scene;

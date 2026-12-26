@@ -94,6 +94,16 @@ fn union_ink(existing: Option<InkBounds>, other: InkBounds) -> InkBounds {
     }
 }
 
+pub(crate) fn scene_ink_bounds(items: &[SceneItem], fonts: &FontSet) -> Option<InkBounds> {
+    let mut bounds = None;
+    for item in items {
+        if let Some(ink) = scene_item_ink_bounds(item, fonts) {
+            bounds = Some(union_ink(bounds, ink));
+        }
+    }
+    bounds
+}
+
 pub(crate) fn block_ids_by_node(root: &IrNode) -> BTreeMap<NodeId, BlockId> {
     let mut map = BTreeMap::new();
     let mut next = 0;
