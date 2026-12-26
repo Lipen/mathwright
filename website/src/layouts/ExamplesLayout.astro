@@ -17,18 +17,18 @@ const ru = locale === "ru";
 const baseRaw = import.meta.env.BASE_URL;
 const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
 const site = Astro.site ?? new URL("https://lipen.github.io");
-const route = slug ? `examples/${slug}/` : "examples/";
+const route = slug ? `demos/${slug}/` : "demos/";
 const enUrl = new URL(`${base}${route}`, site).href;
 const ruUrl = new URL(`${base}ru/${route}`, site).href;
 const canonical = ru ? ruUrl : enUrl;
 const ogImage = new URL(`${base}og-cover.png`, site).href;
 const elementUrl = `${base}playground/pkg/element.js`;
-const allHref = `${base}${ru ? "ru/" : ""}examples/`;
+const allHref = `${base}${ru ? "ru/" : ""}demos/`;
 const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
 const playgroundHref = `${base}${ru ? "ru/" : ""}playground/`;
 const labels = ru
   ? {
-      all: "← Все примеры",
+      all: "← Все демо",
       live: "Живой пример",
       playground: "Playground",
       docs: "Документация",
@@ -37,7 +37,7 @@ const labels = ru
       ogAlt: "Mathwright: примеры веб-компонента",
     }
   : {
-      all: "← All examples",
+      all: "← All demos",
       live: "Live example",
       playground: "Playground",
       docs: "Docs",

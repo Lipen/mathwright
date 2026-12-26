@@ -19,7 +19,7 @@ The workflow uses the `github-pages` environment and the built-in `GITHUB_TOKEN`
 `website/astro.config.mjs` reads `SITE_BASE`, defaulting to `/mathwright/`, and `SITE_URL`, defaulting to `https://lipen.github.io`.
 The built site uses that base path for pages, Playground assets and generated links.
 Update the defaults when the repository moves or gets a custom domain.
-The same configuration keeps redirects from the pre-migration `/how-to`, `/reference`, `/explanation` and `/tutorials` routes to their `/docs/` locations.
+The same configuration keeps redirects from the pre-migration `/how-to`, `/reference`, `/explanation`, `/tutorials` and `/examples` routes to their `/docs/` locations.
 Staging also keeps JSON schema copies under both `/docs/reference/schemas/` and `/reference/schemas/` for older consumers.
 
 ## Build and check locally

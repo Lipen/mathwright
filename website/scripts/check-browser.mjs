@@ -168,11 +168,11 @@ try {
     assert.equal(header.specimenSpotlights, 0, "specimen gallery must not run an automatic spotlight");
     assert.ok(header.specimenHighlightTokens > 0, "specimen TeX source should be syntax highlighted");
     assert.deepEqual(header.heroFormats, ["TeX", "Typst"]);
-    assert.deepEqual(header.nav, ["Home", "Docs", "Examples", "Playground"]);
+    assert.deepEqual(header.nav, ["Home", "Docs", "Demos", "Playground"]);
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
     assert.equal(header.tabs[0].current, "page");
     assert.equal(rightmost(header.tools).cls, "mw-gh-link", "GitHub must be the rightmost header control");
-    assert.equal(header.examplesHref, `${base}examples/`);
+    assert.equal(header.examplesHref, `${base}demos/`);
     assert.ok(header.quickLinks.includes(`${base}docs/explanation/platform-adapters/`));
     assert.ok(header.quickLinks.includes(`${base}docs/how-to/use-mathwright-from-agents/`));
     assert.equal(header.cardLinks[0], `${base}docs/reference/input-formats/`);
@@ -397,7 +397,7 @@ try {
     assert.deepEqual(header.nav, [
       { text: "Home", current: null },
       { text: "Docs", current: "page" },
-      { text: "Examples", current: null },
+      { text: "Demos", current: null },
       { text: "Playground", current: null },
     ]);
     assert.ok(rightmost(header.tools).cls.includes("mw-gh-link"), "docs GitHub control must be rightmost");
@@ -847,7 +847,7 @@ try {
     assert.deepEqual(info.nav, [
       { text: "Home", current: null },
       { text: "Docs", current: null },
-      { text: "Examples", current: null },
+      { text: "Demos", current: null },
       { text: "Playground", current: "page" },
     ]);
     assert.deepEqual(info.tabs, ["EN", "RU"]);
@@ -1038,7 +1038,7 @@ try {
       formatValue: document.getElementById("format")?.selectedOptions?.[0]?.textContent?.trim(),
     }));
     assert.equal(info.lang, "ru");
-    assert.deepEqual(info.nav, ["Главная", "Документация", "Примеры", "Playground"]);
+    assert.deepEqual(info.nav, ["Главная", "Документация", "Демо", "Playground"]);
     assert.equal(info.active, "RU");
     assert.equal(info.render, "Отрисовать");
     assert.equal(info.sourceHeading, "Исходник");
@@ -1049,14 +1049,14 @@ try {
   });
 
   for (const route of [
-    "/examples/",
-    "/ru/examples/",
-    "/examples/article/",
-    "/ru/examples/article/",
-    "/examples/formulas/",
-    "/ru/examples/formulas/",
-    "/examples/explorer/",
-    "/ru/examples/explorer/",
+    "/demos/",
+    "/ru/demos/",
+    "/demos/article/",
+    "/ru/demos/article/",
+    "/demos/formulas/",
+    "/ru/demos/formulas/",
+    "/demos/explorer/",
+    "/ru/demos/explorer/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1071,14 +1071,14 @@ try {
         ).length,
         formulas: document.querySelectorAll("mathwright-formula").length,
       }));
-      assert.equal(state.active, route.startsWith("/ru/") ? "Примеры" : "Examples");
+      assert.equal(state.active, route.startsWith("/ru/") ? "Демо" : "Demos");
       assert.equal(state.errors, 0, "public examples must render without formula errors");
       assert.ok(state.formulas > 0);
       await assertNoOverflow(page, route);
     });
   }
 
-  await pageCheck(desktop, "/examples/", async (page) => {
+  await pageCheck(desktop, "/demos/", async (page) => {
     await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 3);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
@@ -1090,9 +1090,9 @@ try {
     }));
     assert.match(gallery.heading ?? "", /Small pages/);
     assert.deepEqual(gallery.cards.map((card) => card.href), [
-      `${base}examples/article/`,
-      `${base}examples/formulas/`,
-      `${base}examples/explorer/`,
+      `${base}demos/article/`,
+      `${base}demos/formulas/`,
+      `${base}demos/explorer/`,
     ]);
     assert.deepEqual(gallery.footerLinks, [
       `${base}playground/`,
@@ -1101,13 +1101,13 @@ try {
     ]);
   });
 
-  await pageCheck(desktop, "/ru/examples/", async (page) => {
+  await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Небольшие страницы/);
     assert.equal(await page.locator(".ex-card").count(), 3);
   });
 
-  await pageCheck(desktop, "/examples/article/", async (page) => {
+  await pageCheck(desktop, "/demos/article/", async (page) => {
     await page.waitForFunction(() => document.querySelectorAll(".ex-equation").length === 3);
     const article = await page.evaluate(() => ({
       title: document.querySelector(".ex-paper h1")?.textContent?.trim(),
@@ -1121,7 +1121,7 @@ try {
     assert.ok(article.snippet.includes("<mathwright-formula display"));
   });
 
-  await pageCheck(desktop, "/examples/formulas/", async (page) => {
+  await pageCheck(desktop, "/demos/formulas/", async (page) => {
     await page.waitForFunction(() => document.querySelectorAll(".ex-formula-card").length === 6);
     await page.click('[data-notation-format="typst-math"]');
     await page.waitForFunction(() => {
@@ -1156,7 +1156,7 @@ try {
     assert.ok(gallery.code.startsWith("<math"));
   });
 
-  await pageCheck(desktop, "/examples/explorer/", async (page) => {
+  await pageCheck(desktop, "/demos/explorer/", async (page) => {
     await page.waitForFunction(() => {
       const note = document.querySelector("#quad-roots-note")?.textContent ?? "";
       return note.includes("Two real roots") && document.querySelectorAll("#quad-plot .ex-plot__root").length === 2;
@@ -1203,6 +1203,7 @@ try {
     ["/reference/input-formats/", "/docs/reference/input-formats/"],
     ["/explanation/architecture/", "/docs/explanation/architecture/"],
     ["/tutorials/first-formula/", "/docs/tutorials/first-formula/"],
+    ["/examples/", "/docs/examples/"],
   ]) {
     await pageCheck(desktop, legacy, async (page) => {
       await page.waitForURL(urlFor(destination), { timeout: 5000 });
@@ -1273,7 +1274,7 @@ try {
         labels: Array.from(element.querySelectorAll("a")).map((link) => link.textContent?.trim()),
       };
     });
-    assert.deepEqual(nav.labels, ["Главная", "Документация", "Примеры", "Playground"]);
+    assert.deepEqual(nav.labels, ["Главная", "Документация", "Демо", "Playground"]);
     assert.ok(
       nav.scrollWidth <= nav.clientWidth,
       `mobile RU navigation is clipped: ${nav.scrollWidth}px > ${nav.clientWidth}px`,
@@ -1319,7 +1320,7 @@ try {
     await assertNoOverflow(page, "mobile /playground/ color picker");
   });
 
-  for (const route of ["/examples/", "/ru/examples/", "/examples/article/", "/examples/explorer/"]) {
+  for (const route of ["/demos/", "/ru/demos/", "/demos/article/", "/demos/explorer/"]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
       await page.waitForFunction(() => {

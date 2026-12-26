@@ -22,6 +22,7 @@ const structuredData = JSON.stringify({
 
 const legacyRedirects = Object.fromEntries(
   [
+    ["examples", "docs/examples"],
     ["explanation/architecture", "docs/explanation/architecture"],
     ["explanation/determinism-and-performance", "docs/explanation/determinism-and-performance"],
     ["explanation/math-fonts-and-layout", "docs/explanation/math-fonts-and-layout"],

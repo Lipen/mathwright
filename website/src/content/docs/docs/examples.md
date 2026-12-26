@@ -5,7 +5,7 @@ description: "Runnable examples across inputs, renders, inspection, metrics, deb
 
 Mathwright has one engine and many surfaces.
 This page maps the same operations to the CLI, Rust, C ABI, C++, WASM, Node.js and OpenHarmony without hiding their differences.
-For polished live demos built with `<mathwright-formula>`, open [Live examples](/mathwright/examples/).
+For polished live demos built with `<mathwright-formula>`, open [Live demos](/mathwright/demos/).
 For interactive checks use the [Playground](/mathwright/playground/).
 
 ## Pick a surface

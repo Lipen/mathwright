@@ -22,7 +22,7 @@ const labels = ru
   ? {
       home: "Главная",
       docs: "Документация",
-      examples: "Примеры",
+      examples: "Демо",
       playground: "Playground",
       skip: "Перейти к содержимому",
       mainNav: "Основная навигация",
@@ -31,7 +31,7 @@ const labels = ru
   : {
       home: "Home",
       docs: "Docs",
-      examples: "Examples",
+      examples: "Demos",
       playground: "Playground",
       skip: "Skip to content",
       mainNav: "Primary navigation",
@@ -40,7 +40,7 @@ const labels = ru
 const navItems = [
   { key: "home", label: labels.home, href: prefix },
   { key: "docs", label: labels.docs, href: `${prefix}docs/` },
-  { key: "examples", label: labels.examples, href: `${prefix}examples/` },
+  { key: "examples", label: labels.examples, href: `${prefix}demos/` },
   { key: "playground", label: labels.playground, href: `${prefix}playground/` },
 ];
 const Root = variant === "docs" ? "div" : "header";

@@ -8,7 +8,7 @@ Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple
 
 - [Documentation](https://lipen.github.io/mathwright/docs/): Entry points for tutorials, how-to guides, reference and explanations.
 - [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/): Run a formula from source to SVG with the CLI.
-- [Live examples](https://lipen.github.io/mathwright/examples/): Three live pages built with the Mathwright web component: a scientific note, a formula gallery and an interactive quadratic explorer.
+- [Live demos](https://lipen.github.io/mathwright/demos/): Three live pages built with the Mathwright web component: a scientific note, a formula gallery and an interactive quadratic explorer.
 - [Code examples](https://lipen.github.io/mathwright/docs/examples/): Runnable examples for CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 - [Playground](https://lipen.github.io/mathwright/playground/): Interactive browser workspace with SVG, PNG, PDF, MathML and Scene output.
 
