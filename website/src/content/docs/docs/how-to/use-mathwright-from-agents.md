@@ -103,16 +103,23 @@ For untrusted input, run `validate` with the chosen profile and preamble first, 
 
 ## Connect an MCP client
 
-Build the thin stdio host and resolve the absolute path to its binary.
+The MCP host `mathwright-mcp` is distributed from the Mathwright repository rather than crates.io.
+From a clone, build the binary or install it into Cargo's bin directory.
 
 ```sh
 cargo build --release -p mathwright-mcp
-realpath target/release/mathwright-mcp
+cargo install --path crates/mathwright-mcp --locked
 ```
 
-`realpath` prints the exact path to paste into `command`, for example `/home/you/src/mathwright/target/release/mathwright-mcp`.
-A binary installed with `cargo install --path crates/mathwright-mcp` lives in Cargo's bin directory, for example `/home/you/.cargo/bin/mathwright-mcp`.
-On Windows the binary is `target\release\mathwright-mcp.exe`, `(Resolve-Path target\release\mathwright-mcp.exe).Path` prints its absolute path, and JSON strings take doubled backslashes or forward slashes.
+Install directly from GitHub without cloning.
+
+```sh
+cargo install --git https://github.com/Lipen/mathwright --locked mathwright-mcp
+```
+
+A clone build writes `target/release/mathwright-mcp` inside the repository, for example `/home/you/src/mathwright/target/release/mathwright-mcp`.
+Cargo installs the binary into its bin directory, using `/home/you/.cargo/bin/mathwright-mcp` on Linux, `/Users/you/.cargo/bin/mathwright-mcp` on macOS and `C:\Users\you\.cargo\bin\mathwright-mcp.exe` on Windows.
+Some MCP clients do not expand `~`, so use an absolute path.
 
 Use this server configuration in an MCP client, replacing the two example paths with your own absolute paths.
 
@@ -120,17 +127,25 @@ Use this server configuration in an MCP client, replacing the two example paths 
 {
   "mcpServers": {
     "mathwright": {
-      "command": "/home/you/src/mathwright/target/release/mathwright-mcp",
+      "command": "/home/you/.cargo/bin/mathwright-mcp",
       "env": {
-        "MATHWRIGHT_MCP_ROOT": "/home/you/projects/formulas"
+        "MATHWRIGHT_MCP_ROOT": "/home/you/formulas"
       }
     }
   }
 }
 ```
 
-- `command` is the absolute path to the `mathwright-mcp` executable itself. `mathwright-cli` is a separate binary.
-- `MATHWRIGHT_MCP_ROOT` is the directory where formula and output paths are allowed. Point it at the agent's project directory, otherwise the process working directory is used.
+The `command` value for each platform is below, with Windows escaped for JSON.
+
+| Platform | `command` |
+|---|---|
+| Linux | `/home/you/.cargo/bin/mathwright-mcp` |
+| macOS | `/Users/you/.cargo/bin/mathwright-mcp` |
+| Windows | `C:\\Users\\you\\.cargo\\bin\\mathwright-mcp.exe` |
+
+- `command` is the absolute path to the `mathwright-mcp` executable. `mathwright-cli` is a separate binary.
+- `MATHWRIGHT_MCP_ROOT` is the only directory where formula, preamble, font, artifact and output paths may resolve. Point it at a dedicated project folder such as `/home/you/formulas`. When it is unset, the process working directory is used, which is often unpredictable in MCP clients.
 - `args` is not needed for the built binary because it already speaks JSON-RPC over stdio.
 - To launch the checkout through Cargo instead, use `"command": "cargo"` and `"args": ["run", "--release", "--quiet", "--manifest-path", "/home/you/src/mathwright/Cargo.toml", "-p", "mathwright-mcp"]` in the same entry.
 

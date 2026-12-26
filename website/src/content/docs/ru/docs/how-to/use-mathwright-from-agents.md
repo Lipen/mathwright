@@ -103,16 +103,23 @@ mathwright parse 'x+y+z' --json --profile untrusted --max-input-bytes 4
 
 ## Подключите MCP-клиент
 
-Соберите тонкий stdio-хост и получите абсолютный путь к его бинарнику.
+MCP-хост `mathwright-mcp` поставляется из репозитория Mathwright, а не через crates.io.
+Из клона соберите бинарник или установите его в каталог bin Cargo.
 
 ```sh
 cargo build --release -p mathwright-mcp
-realpath target/release/mathwright-mcp
+cargo install --path crates/mathwright-mcp --locked
 ```
 
-`realpath` печатает точный путь для поля `command`, например `/home/you/src/mathwright/target/release/mathwright-mcp`.
-Бинарник, установленный через `cargo install --path crates/mathwright-mcp`, лежит в каталоге bin Cargo, например `/home/you/.cargo/bin/mathwright-mcp`.
-В Windows бинарник находится в `target\release\mathwright-mcp.exe`, абсолютный путь печатает `(Resolve-Path target\release\mathwright-mcp.exe).Path`, а в JSON-строках обратные слэши нужно удвоить или заменить на прямые.
+Установка напрямую с GitHub без клонирования.
+
+```sh
+cargo install --git https://github.com/Lipen/mathwright --locked mathwright-mcp
+```
+
+Сборка из клона создаёт `target/release/mathwright-mcp` внутри репозитория, например `/home/you/src/mathwright/target/release/mathwright-mcp`.
+Cargo устанавливает бинарник в свой каталог bin: `/home/you/.cargo/bin/mathwright-mcp` в Linux, `/Users/you/.cargo/bin/mathwright-mcp` в macOS и `C:\Users\you\.cargo\bin\mathwright-mcp.exe` в Windows.
+Некоторые MCP-клиенты не раскрывают `~`, поэтому указывайте абсолютный путь.
 
 Используйте эту конфигурацию сервера в MCP-клиенте, заменив оба примера путей на свои абсолютные пути.
 
@@ -120,18 +127,26 @@ realpath target/release/mathwright-mcp
 {
   "mcpServers": {
     "mathwright": {
-      "command": "/home/you/src/mathwright/target/release/mathwright-mcp",
+      "command": "/home/you/.cargo/bin/mathwright-mcp",
       "env": {
-        "MATHWRIGHT_MCP_ROOT": "/home/you/projects/formulas"
+        "MATHWRIGHT_MCP_ROOT": "/home/you/formulas"
       }
     }
   }
 }
 ```
 
-- `command` указывает на сам исполняемый файл `mathwright-mcp`. `mathwright-cli` это отдельный бинарник.
-- `MATHWRIGHT_MCP_ROOT` задаёт каталог, где разрешены пути к формулам и результатам. Укажите каталог проекта агента, иначе используется рабочая директория процесса.
-- `args` для собранного бинарника не нужны, потому что он уже говорит JSON-RPC по stdio.
+Значения `command` для каждой платформы приведены ниже, в Windows с экранированием для JSON.
+
+| Платформа | `command` |
+|---|---|
+| Linux | `/home/you/.cargo/bin/mathwright-mcp` |
+| macOS | `/Users/you/.cargo/bin/mathwright-mcp` |
+| Windows | `C:\\Users\\you\\.cargo\\bin\\mathwright-mcp.exe` |
+
+- `command` задаёт абсолютный путь к исполняемому файлу `mathwright-mcp`. `mathwright-cli` это отдельный бинарник.
+- `MATHWRIGHT_MCP_ROOT` задаёт единственный каталог, внутри которого разрешаются пути к формулам, преамбулам, шрифтам, артефактам и результатам. Укажите выделенный каталог проекта вроде `/home/you/formulas`. Когда переменная не задана, используется рабочая директория процесса, которая в MCP-клиентах часто непредсказуема.
+- `args` для установленного бинарника не нужны, потому что он уже говорит JSON-RPC по stdio.
 - Для запуска из checkout через Cargo укажите `"command": "cargo"` и `"args": ["run", "--release", "--quiet", "--manifest-path", "/home/you/src/mathwright/Cargo.toml", "-p", "mathwright-mcp"]` в той же записи.
 
 Хост выставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`.
