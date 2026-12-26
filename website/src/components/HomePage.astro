@@ -106,19 +106,19 @@ const copy = ru
             {
               name: "Rust",
               artifact: "Rust API",
-              body: "Нативный API с типизированными опциями и доступом к Scene.",
+              body: "Нативный API с типизированными опциями и результатом вёрстки.",
               link: `${base}ru/docs/how-to/embed-in-rust/`,
             },
             {
               name: "C и C++",
               artifact: "C / C++ libraries",
-              body: "C и C++ библиотеки с заголовками и обёрткой C++. Паники не переходят границу библиотеки.",
+              body: "Готовые библиотеки C и C++ с заголовками и обёрткой C++.",
               link: `${base}ru/docs/how-to/embed-via-c-abi/`,
             },
             {
               name: "JVM",
               artifact: "Java / Kotlin library",
-              body: "JDK-библиотека для Java и Kotlin с типизированным API и прямым выводом.",
+              body: "JDK-библиотека для Java и Kotlin с типизированным API.",
               link: `${base}ru/docs/how-to/embed-in-jvm/`,
             },
             {
@@ -146,9 +146,9 @@ const copy = ru
           title: "Web и Node",
           items: [
             {
-              name: "Browser WASM",
-              artifact: "Browser build",
-              body: "WASM с типами TypeScript. Работает в Playground.",
+              name: "Браузер",
+              artifact: "Сборка для браузера",
+              body: "Типизированная сборка для браузера. Работает в Playground.",
               link: `${base}ru/docs/how-to/render-on-the-web/`,
             },
             {
@@ -158,9 +158,9 @@ const copy = ru
               link: `${base}ru/docs/reference/surfaces/`,
             },
             {
-              name: "Node WASM",
-              artifact: "Node build",
-              body: "Переносимая WASM-сборка для пайплайнов Node.js.",
+              name: "Портируемый Node",
+              artifact: "Сборка Node",
+              body: "Переносимая сборка для серверного JavaScript.",
               link: `${base}ru/docs/examples/`,
             },
           ],
@@ -170,8 +170,8 @@ const copy = ru
           title: "Инструменты и агенты",
           items: [
             {
-              name: "CLI и WASI",
-              artifact: "CLI / WASI",
+              name: "CLI",
+              artifact: "CLI-бинарник",
               body: "Один бинарник со встроенным шрифтом и JSON-выводом.",
               link: `${base}ru/docs/how-to/use-the-cli/`,
             },
@@ -184,7 +184,7 @@ const copy = ru
             {
               name: "MCP и агенты",
               artifact: "MCP server",
-              body: "MCP-сервер с ограничением файлового доступа и детерминированными ответами.",
+              body: "MCP-сервер с ограничением файлов и детерминированными ответами.",
               link: `${base}ru/docs/how-to/use-mathwright-from-agents/`,
             },
           ],
@@ -367,13 +367,13 @@ std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
             {
               name: "Rust",
               artifact: "Rust API",
-              body: "Native API with typed options and direct Scene access.",
+              body: "Native API with typed options and direct layout results.",
               link: `${base}docs/how-to/embed-in-rust/`,
             },
             {
               name: "C / C++",
               artifact: "C / C++ libraries",
-              body: "C and C++ libraries with headers and a C++ wrapper. Panics never cross the library boundary.",
+              body: "Ready-made C and C++ libraries with headers and a C++ wrapper.",
               link: `${base}docs/how-to/embed-via-c-abi/`,
             },
             {
@@ -407,9 +407,9 @@ std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
           title: "Web & Node",
           items: [
             {
-              name: "Browser WASM",
+              name: "Browser",
               artifact: "Browser build",
-              body: "WASM with TypeScript types. Powers the Playground.",
+              body: "Typed browser build. Powers the Playground.",
               link: `${base}docs/how-to/render-on-the-web/`,
             },
             {
@@ -419,9 +419,9 @@ std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
               link: `${base}docs/reference/surfaces/`,
             },
             {
-              name: "Node WASM",
+              name: "Portable Node",
               artifact: "Node build",
-              body: "Portable WASM build for Node pipelines.",
+              body: "Portable build for server-side JavaScript.",
               link: `${base}docs/examples/`,
             },
           ],
@@ -431,8 +431,8 @@ std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
           title: "Tools & agents",
           items: [
             {
-              name: "CLI & WASI",
-              artifact: "CLI / WASI",
+              name: "CLI",
+              artifact: "CLI binary",
               body: "One binary with a bundled math font and JSON output.",
               link: `${base}docs/how-to/use-the-cli/`,
             },

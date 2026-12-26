@@ -871,8 +871,8 @@ svg {
 .mw-platform__top {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
-  margin-bottom: 3px;
+  gap: 10px;
+  margin-bottom: 0;
 }
 
 .mw-platform__icon {
@@ -2245,9 +2245,9 @@ main {
   isolation: isolate;
   overflow: hidden;
   counter-increment: mw-platform;
-  gap: 7px;
-  min-height: 196px;
-  padding: 18px 18px 20px;
+  gap: 5px;
+  min-height: 0;
+  padding: 13px 14px 22px;
   border: 1px solid var(--border-card);
   border-radius: var(--radius-platform, 0);
   background: var(--panel);
@@ -2277,18 +2277,20 @@ main {
 .mw-platform::after {
   content: counter(mw-platform, decimal-leading-zero);
   position: absolute;
-  right: 16px;
-  bottom: 13px;
+  right: 13px;
+  bottom: 9px;
   z-index: 1;
   color: var(--faint);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.06em;
   transition: color 180ms ease, transform 200ms ease;
 }
 
 .mw-platform__name {
   align-self: flex-start;
+  font-size: 15px;
+  line-height: 1.2;
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
   background-position: 0 100%;
@@ -2301,6 +2303,11 @@ main {
 .mw-platform__body,
 .mw-platform__arrow {
   transition: color 180ms ease, transform 200ms ease;
+}
+
+.mw-platform__artifact {
+  font-size: 10.5px;
+  line-height: 1.35;
 }
 
 .mw-platform:hover,
@@ -2329,8 +2336,8 @@ main {
 }
 
 .mw-platform__icon {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border-radius: 0;
   border-color: var(--border-strong);
   background: var(--panel-2);
@@ -2338,13 +2345,14 @@ main {
 }
 
 .mw-platform__group {
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.07em;
+  line-height: 1.25;
 }
 
 .mw-platform__body {
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.42;
 }
 
 .mw-platform:hover .mw-platform__icon,
@@ -2586,18 +2594,18 @@ main {
 
   .mw-platform {
     min-height: 0;
-    padding: 14px 16px 27px;
-    gap: 6px;
+    padding: 12px 14px 21px;
+    gap: 5px;
   }
 
   .mw-platform::after {
-    right: 13px;
-    bottom: 10px;
+    right: 12px;
+    bottom: 9px;
   }
 
   .mw-platform__icon {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
 
   .mw-display {
