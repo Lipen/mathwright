@@ -40,13 +40,13 @@ pub use mathwright_font::{
     MathStyle, MathwrightError, TextStyle, styled_code_point,
 };
 pub use mathwright_input::{
-    AST_JSON_SCHEMA_VERSION, AstJsonFrontend, Frontend, FrontendCapabilities, FrontendId,
-    InputError, InputFormat, InputLimitKind, InputLimits, Loss, LossKind, MATHML_INPUT_VERSION,
-    MathMlFrontend, NamedFrontend, NamedFrontendCapabilities, OMML_INPUT_VERSION, OMML_NAMESPACE,
-    OmmlFrontend, ParseOptions, ParsedInput, Preamble, TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION,
-    TexExtensions, TexFrontend, TypstMathFrontend, UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend,
-    frontend, frontends, parse_auto, parse_auto_with_preamble, parse_with_format,
-    parse_with_preamble,
+    ASCIIMATH_INPUT_VERSION, AST_JSON_SCHEMA_VERSION, AsciiMathFrontend, AstJsonFrontend, Frontend,
+    FrontendCapabilities, FrontendId, InputError, InputFormat, InputLimitKind, InputLimits, Loss,
+    LossKind, MATHML_INPUT_VERSION, MathMlFrontend, NamedFrontend, NamedFrontendCapabilities,
+    OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend, ParseOptions, ParsedInput, Preamble,
+    TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend, TypstMathFrontend,
+    UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, frontend, frontends, parse_auto,
+    parse_auto_with_preamble, parse_with_format, parse_with_preamble,
 };
 pub use mathwright_ir::{
     AccentSpec, Alignment, DIAGNOSTIC_SCHEMA_VERSION, DiagnosticSeverity, DiagnosticStage,

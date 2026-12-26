@@ -155,6 +155,7 @@ public final class AndroidSmokeTest {
             assertTrue(parsed.contains("\"schema_version\":\"parsed-input/1\""));
             assertFalse(engine.parse("\\frac{a+b}{c}").isEmpty());
             assertTrue(engine.parse("(a+b)/c", InputFormat.TYPST_MATH).contains("\"format\":\"typst-math\""));
+            assertTrue(engine.parse("(a+b)/c", InputFormat.ASCIIMATH).contains("\"format\":\"asciimath\""));
             assertTrue(engine.inspect("x^2", InputFormat.TEX, true).contains("\"fonts\""));
             assertTrue(engine.measure("x^2", InputFormat.TEX, true).contains("\"width\""));
             assertTrue(engine.validate("x+1", InputFormat.TEX).contains("\"valid\":true"));

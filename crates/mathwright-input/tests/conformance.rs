@@ -473,6 +473,42 @@ fn conformance_corpus_is_equivalent_across_formats() {
 }
 
 #[test]
+fn asciimath_matches_tex_reference_cases() {
+    let cases = [
+        ("sum", "x + 1", "x + 1"),
+        ("fraction", r"\frac{a+b}{c}", "(a+b)/c"),
+        ("scripts", "x_i^2", "x_i^2"),
+        ("radical", r"\sqrt{x^2+1}", "sqrt(x^2 + 1)"),
+        ("degree-radical", r"\sqrt[3]{x}", "root(3)(x)"),
+        ("fenced", r"\left(a+b\right)", "(a + b)"),
+        ("large-operator", r"\sum_{i=1}^{n} i", "sum_(i=1)^n i"),
+        ("operator-name", r"\sin x", "sin x"),
+        (
+            "matrix",
+            r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
+            "((a,b),(c,d))",
+        ),
+        ("binom", r"\binom{n}{k}", "binom(n)(k)"),
+        ("accent", r"\hat{x}", "hat(x)"),
+        ("strike", r"\cancel{x}", "cancel(x)"),
+        ("text", r"\text{if} x > 0", "\"if\" x > 0"),
+    ];
+    for (name, tex, asciimath) in cases {
+        let reference = parse(InputFormat::Tex, tex);
+        let expected = normalize(&reference.document);
+        let parsed = parse(InputFormat::AsciiMath, asciimath);
+        assert_eq!(parsed.format, InputFormat::AsciiMath, "{name}");
+        assert!(parsed.losses.is_empty(), "{name}");
+        assert_eq!(
+            normalize(&parsed.document),
+            expected,
+            "{name} asciimath; parsed: {}",
+            serde_json::to_string(&parsed.document.expression).unwrap_or_default()
+        );
+    }
+}
+
+#[test]
 fn typst_math_matches_tex_reference_cases() {
     let cases = [
         ("sum", "x + 1", "x + 1"),

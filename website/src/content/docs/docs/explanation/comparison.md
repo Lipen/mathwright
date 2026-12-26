@@ -3,7 +3,7 @@ title: "How does Mathwright compare?"
 description: "Compare Mathwright with MathJax, KaTeX, Typst, LaTeX, MathML Core and MathLive."
 ---
 
-Mathwright is a formula engine for deterministic layout and multi-target rendering. It parses six math formats into one canonical Math IR, lays formulas out with OpenType `MATH` data and renders SVG, PDF, PNG, RGBA and Canvas commands, with MathML Core for semantics.
+Mathwright is a formula engine for deterministic layout and multi-target rendering. It parses seven math formats into one canonical Math IR, lays formulas out with OpenType `MATH` data and renders SVG, PDF, PNG, RGBA and Canvas commands, with MathML Core for semantics.
 
 It is not a browser math renderer, a visual formula editor or a document typesetting system.
 

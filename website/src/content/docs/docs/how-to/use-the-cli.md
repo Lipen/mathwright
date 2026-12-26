@@ -35,7 +35,7 @@ Losses are warning diagnostics with `details.loss` and optional top-level `path`
 
 ## Use another input format
 
-`--format` selects `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or explicit `auto` detection and defaults to `tex`.
+`--format` selects `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto` detection and defaults to `tex`.
 The selected format is recorded in `--json` and `--inspect` output.
 Use `--profile default|untrusted` to choose a limits profile before tightening individual limit flags.
 `--preamble <FILE>` installs a request-scoped TeX preamble for the current command.

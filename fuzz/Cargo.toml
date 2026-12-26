@@ -87,6 +87,12 @@ test = false
 doc = false
 
 [[bin]]
+name = "fuzz_parse_asciimath"
+path = "fuzz_targets/fuzz_parse_asciimath.rs"
+test = false
+doc = false
+
+[[bin]]
 name = "fuzz_parse_omml"
 path = "fuzz_targets/fuzz_parse_omml.rs"
 test = false

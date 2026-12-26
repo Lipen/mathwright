@@ -412,6 +412,48 @@ fn builtin_packs() -> Vec<ExtensionPack> {
             },
         },
         ExtensionBinding {
+            format: InputFormat::AsciiMath,
+            name: "coloneqq".to_string(),
+            target: ExtensionTarget::Symbol {
+                id: "mathtools.coloneqq".to_string(),
+            },
+        },
+        ExtensionBinding {
+            format: InputFormat::AsciiMath,
+            name: "eqqcolon".to_string(),
+            target: ExtensionTarget::Symbol {
+                id: "mathtools.eqqcolon".to_string(),
+            },
+        },
+        ExtensionBinding {
+            format: InputFormat::AsciiMath,
+            name: "dblcolon".to_string(),
+            target: ExtensionTarget::Symbol {
+                id: "mathtools.dblcolon".to_string(),
+            },
+        },
+        ExtensionBinding {
+            format: InputFormat::AsciiMath,
+            name: "≔".to_string(),
+            target: ExtensionTarget::Symbol {
+                id: "mathtools.coloneqq".to_string(),
+            },
+        },
+        ExtensionBinding {
+            format: InputFormat::AsciiMath,
+            name: "≕".to_string(),
+            target: ExtensionTarget::Symbol {
+                id: "mathtools.eqqcolon".to_string(),
+            },
+        },
+        ExtensionBinding {
+            format: InputFormat::AsciiMath,
+            name: "∷".to_string(),
+            target: ExtensionTarget::Symbol {
+                id: "mathtools.dblcolon".to_string(),
+            },
+        },
+        ExtensionBinding {
             format: InputFormat::Tex,
             name: "mathclap".to_string(),
             target: ExtensionTarget::Lap {

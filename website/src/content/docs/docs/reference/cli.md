@@ -25,7 +25,7 @@ See the [agent surface reference](../agent-surface/) for envelope fields, artifa
 | Option | Default | Meaning |
 |---|---|---|
 | `--profile <PROFILE>` | `default` | Limits profile: `default` or `untrusted`, applied before individual limit flags |
-| `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto` |
+| `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or `auto` |
 | `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
 | `--display` | off | Use display style at the root |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
@@ -147,7 +147,7 @@ Exports input into deterministic single-line TeX or UnicodeMath text with the sa
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--from`, `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto` |
+| `--from`, `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or `auto` |
 | `--to <FORMAT>` | `tex` | Target text format: `tex` or `unicodemath` |
 | `--display` | off | Use display style for input parsing |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |

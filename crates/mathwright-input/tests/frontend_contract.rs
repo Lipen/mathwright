@@ -21,7 +21,7 @@ fn parse(
 }
 
 #[test]
-fn registry_exposes_six_explicit_frontends_and_capabilities() {
+fn registry_exposes_seven_explicit_frontends_and_capabilities() {
     let entries = frontends();
     let formats: Vec<InputFormat> = entries.iter().map(|frontend| frontend.format()).collect();
     assert_eq!(
@@ -33,6 +33,7 @@ fn registry_exposes_six_explicit_frontends_and_capabilities() {
             InputFormat::UnicodeMath,
             InputFormat::TypstMath,
             InputFormat::Omml,
+            InputFormat::AsciiMath,
         ]
     );
     for frontend in entries {
@@ -53,6 +54,18 @@ fn registry_exposes_six_explicit_frontends_and_capabilities() {
     assert_eq!(InputFormat::parse("omml"), Some(InputFormat::Omml));
     assert_eq!(InputFormat::parse("omml-xml"), Some(InputFormat::Omml));
     assert_eq!(InputFormat::parse("ooxml-math"), Some(InputFormat::Omml));
+    assert_eq!(
+        InputFormat::parse("asciimath"),
+        Some(InputFormat::AsciiMath)
+    );
+    assert_eq!(
+        InputFormat::parse("ascii-math"),
+        Some(InputFormat::AsciiMath)
+    );
+    assert_eq!(
+        InputFormat::parse("ascii_math"),
+        Some(InputFormat::AsciiMath)
+    );
     assert_eq!(InputFormat::parse("MRC"), None);
 }
 
@@ -121,6 +134,13 @@ fn auto_detection_reports_selected_format_and_rejects_ambiguity() {
     let error = parse_auto(b"x+1", &ParseOptions::default(), &InputLimits::default()).unwrap_err();
     assert_eq!(error.code, "auto_format_ambiguous");
     assert_eq!(error.format, Some(InputFormat::Auto));
+    let ascii_error = parse_auto(
+        b"(a+b)/c",
+        &ParseOptions::default(),
+        &InputLimits::default(),
+    )
+    .unwrap_err();
+    assert_eq!(ascii_error.code, "auto_format_ambiguous");
     let attempts = error.details.as_ref().unwrap()["attempts"]
         .as_array()
         .unwrap();
@@ -516,6 +536,7 @@ fn limits_apply_to_all_frontends() {
         (InputFormat::MathMl, "<math><mi>x</mi></math>"),
         (InputFormat::UnicodeMath, "x+y+z"),
         (InputFormat::TypstMath, "x+y+z"),
+        (InputFormat::AsciiMath, "(x+y)/z"),
         (
             InputFormat::Omml,
             r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>"#,
@@ -592,6 +613,7 @@ fn parsed_documents_roundtrip_json() {
         ),
         (InputFormat::UnicodeMath, "a/b"),
         (InputFormat::TypstMath, "(a+b)/c"),
+        (InputFormat::AsciiMath, "(a+b)/c"),
         (
             InputFormat::Omml,
             r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>"#,

@@ -202,7 +202,7 @@ try {
 
 Методы рендера и запросов принимают необязательное поле `format` в опциях.
 Формат по умолчанию `tex`.
-Остальные значения: `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` и явный `auto`.
+Остальные значения: `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` и явный `auto`.
 
 ```js
 const mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
@@ -239,7 +239,7 @@ just playground
 Передайте явный порт через `just playground 8765`, когда нужен стабильный адрес.
 
 Playground загружает Latin Modern Math и STIX Two Math из подготовленного каталога `fonts/`.
-Он предоставляет шесть входных форматов и режимы отрисовки SVG, Canvas, PNG и MathML, а также представления данных Parse, Inspect, Measure, Validate, Capabilities, Fonts и Exports.
+Он предоставляет семь входных форматов и режимы отрисовки SVG, Canvas, PNG и MathML, а также представления данных Parse, Inspect, Measure, Validate, Capabilities, Fonts и Exports.
 Страница Playground на сайте Astro оборачивает то же тело в общий заголовок сайта с переключателями темы и языка.
 Сгруппированные примеры с живыми превью, панорамирование и масштаб Canvas, пресеты фона PNG, частичное выделение, копирование MathML и JSON и загрузка PDF по запросу живут в общем `demo.mjs`.
 Каждое представление и действие использует один и тот же WASM-движок.

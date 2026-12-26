@@ -1,6 +1,6 @@
 ---
 title: "Architecture"
-description: "How Mathwright turns six math inputs into one canonical Math IR, deterministic layout and shared render targets."
+description: "How Mathwright turns seven math inputs into one canonical Math IR, deterministic layout and shared render targets."
 ---
 
 import PipelineDiagram from "../../../../components/PipelineDiagram.astro";
@@ -13,7 +13,7 @@ Mathwright has one pipeline. Input syntax is parsed into canonical Math IR, layo
 
 ## From syntax to Math IR
 
-TeX, Typst math, UnicodeMath, MathML Core, OMML and AST JSON are independent frontends behind one contract. They differ in syntax and diagnostics, and they all produce a `MathIrDocument` with typed nodes, source spans and structured diagnostics. TeX is the reference authoring input and accepts a bounded preamble for reusable macros.
+TeX, Typst math, UnicodeMath, AsciiMath, MathML Core, OMML and AST JSON are independent frontends behind one contract. They differ in syntax and diagnostics, and they all produce a `MathIrDocument` with typed nodes, source spans and structured diagnostics. TeX is the reference authoring input and accepts a bounded preamble for reusable macros.
 
 Math IR separates mathematical meaning from presentation hints. Symbol roles, fraction structure, grids and attachments describe what a formula means, while style, size, color and display hints stay explicit. Source spans and source map entries connect every semantic node back to the input, so diagnostics and inspection can point at exact byte offsets without involving fonts or layout.
 

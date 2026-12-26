@@ -17,7 +17,7 @@ fn engine_capabilities_describe_contract_and_limits() {
     let capabilities = engine.capabilities();
     assert_eq!(capabilities.schema_version, CAPABILITIES_SCHEMA_VERSION);
     assert_eq!(capabilities.host, "rust");
-    assert_eq!(capabilities.inputs.len(), 6);
+    assert_eq!(capabilities.inputs.len(), 7);
     let formats: Vec<&str> = capabilities
         .inputs
         .iter()
@@ -31,13 +31,15 @@ fn engine_capabilities_describe_contract_and_limits() {
             "mathml",
             "unicodemath",
             "typst-math",
-            "omml"
+            "omml",
+            "asciimath"
         ]
     );
     assert_eq!(capabilities.schemas.tex, "tex/1");
     assert_eq!(capabilities.schemas.unicode_math, "unicodemath/1");
     assert_eq!(capabilities.schemas.typst_math, "typst-math/1");
     assert_eq!(capabilities.schemas.omml, "omml/1");
+    assert_eq!(capabilities.schemas.ascii_math, "asciimath/1");
     assert_eq!(capabilities.schemas.mathml, "mathml/1");
     assert_eq!(capabilities.schemas.fonts, "fonts/1");
     assert_eq!(capabilities.limits.max_input_bytes, 128);

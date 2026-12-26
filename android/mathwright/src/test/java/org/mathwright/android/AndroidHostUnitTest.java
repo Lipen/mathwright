@@ -125,6 +125,8 @@ public final class AndroidHostUnitTest {
             assertFalse(engine.parse("\\frac{a+b}{c}").isEmpty());
             String typst = engine.parse("(a+b)/c", InputFormat.TYPST_MATH);
             assertTrue(typst.contains("\"format\":\"typst-math\""));
+            String asciimath = engine.parse("(a+b)/c", InputFormat.ASCIIMATH);
+            assertTrue(asciimath.contains("\"format\":\"asciimath\""));
             String inspected = engine.inspect("x^2", InputFormat.TEX, true);
             assertTrue(inspected.contains("\"fonts\""));
             assertTrue(inspected.contains("\"schema_version\":\"inspection/1\""));

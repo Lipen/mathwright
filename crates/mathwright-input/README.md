@@ -8,7 +8,7 @@ Input frontends and the shared frontend contract for Mathwright.
   <img src="../../website/assets/readme/fraction-root-light.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared">
 </picture>
 
-This crate provides the `Frontend` adapters that lower six syntaxes into one canonical `MathIrDocument`.
+This crate provides the `Frontend` adapters that lower seven syntaxes into one canonical `MathIrDocument`.
 Frontends never read fonts, lay out geometry, touch Scene or depend on platform adapters.
 
 ## Input formats
@@ -19,6 +19,7 @@ Frontends never read fonts, lay out geometry, touch Scene or depend on platform 
 | Typst math | `typst-math/1` | `TypstMathFrontend` |
 | MathML Core | `mathml/1` | `MathMlFrontend` |
 | UnicodeMath | `unicodemath/1` | `UnicodeMathFrontend` |
+| AsciiMath | `asciimath/1` | `AsciiMathFrontend` |
 | OMML | `omml/1` | `OmmlFrontend` |
 | AST JSON | `ast-json/1` | `AstJsonFrontend` |
 
@@ -27,7 +28,7 @@ Frontends never read fonts, lay out geometry, touch Scene or depend on platform 
 - The TeX frontend accepts a separate bounded preamble with `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator` or `\DeclareMathOperator*`.
 - Macros expand deterministically into the supported TeX subset under input byte and recursion limits, and expanded diagnostics map back to original formula spans.
 - Built-in bindings map `\coloneqq`, `\eqqcolon`, `\dblcolon`, `\mathclap`, `\mathllap`, `\mathrlap`, `\xrightarrow` and `\binom` to shared Math IR shapes.
-- The same mathtools relation symbols are available in UnicodeMath and Typst math.
+- The same mathtools relation symbols are available in UnicodeMath, AsciiMath and Typst math.
 - Custom frontends implement `NamedFrontend` and register with `Engine::register_frontend`.
 
 ## Usage
@@ -51,7 +52,7 @@ for diagnostic in &parsed.diagnostics {
 }
 ```
 
-Use `parse_auto` to detect a format in the fixed order `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath`.
+Use `parse_auto` to detect a format in the fixed order `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath`. AsciiMath is explicit only and never participates in auto-detection.
 Every adapter reports source spans, stable diagnostic codes and loss warnings instead of returning partial trees.
 Unsupported syntax returns a structured error with a message and byte offset.
 

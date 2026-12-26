@@ -57,7 +57,7 @@ check(engine.validate('\\R', 'tex', null).valid === false, 'empty preamble clear
 const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'wasm-browser', 'capabilities host');
-check(capabilities.inputs.length === 6, 'capabilities inputs');
+check(capabilities.inputs.length === 7, 'capabilities inputs');
 check(capabilities.schemas.fonts === 'fonts/1', 'capabilities fonts schema');
 check(!('font_metrics' in capabilities.schemas), 'capabilities omits font_metrics schema');
 for (const field of ['operations', 'features', 'deviations', 'internal']) {
@@ -162,6 +162,8 @@ const unicodeMetrics = engine.layout('{a+b}/c', { display: false, format: 'unico
 check(unicodeMetrics.width > 0 && unicodeMetrics.ascent > 0, 'unicodemath format layout');
 const typstMetrics = engine.layout('root(3, x)', { display: false, format: 'typst-math' });
 check(typstMetrics.width > 0 && typstMetrics.ascent > 0, 'typst-math format layout');
+const asciiMetrics = engine.layout('(a+b)/c', { display: false, format: 'asciimath' });
+check(asciiMetrics.width > 0 && asciiMetrics.ascent > 0, 'asciimath format layout');
 const ommlMetrics = engine.layout(
   '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>',
   { display: false, format: 'omml' },

@@ -95,13 +95,14 @@ a \coloneqq b
 
 ### Three syntaxes, one core symbol
 
-The shipped built-in bindings map the same relation from TeX, UnicodeMath and Typst math.
+The shipped built-in bindings map the same relation from TeX, UnicodeMath, AsciiMath and Typst math.
 
 | Frontend | Input | Binding |
 |---|---|---|
 | TeX | `a \coloneqq b` | `tex:coloneqq → mathtools.coloneqq` |
 | UnicodeMath | `a ≔ b` | `unicodemath:≔ → mathtools.coloneqq` |
 | Typst math | `a ≔ b` | `typst-math:≔ → mathtools.coloneqq` |
+| AsciiMath | `a coloneqq b` and `≔` | `asciimath:coloneqq → mathtools.coloneqq` |
 
 All three produce the same `Operator { symbol: "≔", role: "relation" }` and identical MathML Core output. In the parity tests, their `layout_ir` Scenes serialize to identical postcard bytes.
 Source spans remain native to each frontend.
@@ -176,6 +177,6 @@ It also keeps the output honest: a command is either supported with a verified s
 ## Continue reading
 
 - [TeX](../../reference/tex-subset/) shows every supported TeX command and its default profile rules.
-- [Input formats](../../reference/input-formats/) explains how six frontends converge on one Math IR.
+- [Input formats](../../reference/input-formats/) explains how seven frontends converge on one Math IR.
 - [Architecture](../architecture/) shows where parsing, layout, Scene and backends meet.
 - [How Mathwright compares](../comparison/) explains the boundary with MathJax, KaTeX, Typst and LaTeX.

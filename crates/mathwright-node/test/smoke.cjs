@@ -55,7 +55,7 @@ check(engine.validate('\\R', 'tex').valid === false, 'empty preamble clears macr
 const capabilities = engine.capabilities();
 check(capabilities.schema_version === 'capabilities/1', 'capabilities schema');
 check(capabilities.host === 'node-napi', 'capabilities host');
-check(capabilities.inputs.length === 6, 'capabilities inputs');
+check(capabilities.inputs.length === 7, 'capabilities inputs');
 check(capabilities.schemas.fonts === 'fonts/1', 'capabilities fonts schema');
 check(!('font_metrics' in capabilities.schemas), 'capabilities omits font_metrics schema');
 for (const field of ['operations', 'features', 'deviations', 'internal']) {
@@ -82,6 +82,7 @@ check(defaultTexError && defaultTexError.name === 'MathwrightError' && defaultTe
 check(engine.parse('root(3, x)').format === 'tex', 'default tex keeps literal root input');
 check(engine.parse('root(3, x)', 'auto').format === 'typst-math', 'explicit auto detects typst-math');
 check(engine.parse('{a+b}/c', 'unicodemath').format === 'unicodemath', 'explicit format chosen');
+check(engine.parse('(a+b)/c', 'asciimath').format === 'asciimath', 'asciimath explicit format chosen');
 check(engine.parse('root(3, x)', 'typst-math', { display: true }).format === 'typst-math', 'typst parse format');
 const ommlParsed = engine.parse(
   '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x</m:t></m:r></m:oMath>',

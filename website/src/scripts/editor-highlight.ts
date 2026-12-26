@@ -16,6 +16,10 @@ export const HIGHLIGHT_RULES: Record<string, HighlightRule> = {
     pattern: /(%[^\n]*)|(\\(?:[a-zA-Z@]+|.))|(\d+(?:\.\d+)?)|([{}()\[\]^_])|([+\-*/=<>|!&,:;±×÷≤≥≠≈∞∑∏∫√])/g,
     classes: ["tok-comment", "tok-command", "tok-number", "tok-brace", "tok-operator"],
   },
+  asciimath: {
+    pattern: /("(?:[^"\\]|\\.)*")|(\b(?:sqrt|root|frac|binom|text|color|hat|bar|vec|tilde|dot|ddot|ul|overarc|obrace|ubrace|cancel|abs|norm|floor|ceil|bb|bbb|cc|tt|fr|sf|sum|prod|int|iint|iiint|oint|lim|sin|cos|tan|log|ln|exp|max|min|alpha|beta|gamma|delta|theta|lambda|mu|nu|pi|rho|sigma|phi|psi|omega|in|sub|sup|sube|supe|oo|xx)\b)|(\d+(?:\.\d+)?)|([{}()\[\]^_])|([+\-*/=<>|!&,:;@]+)/g,
+    classes: ["tok-string", "tok-command", "tok-number", "tok-brace", "tok-operator"],
+  },
 };
 
 export function appendHighlighted(container: Element, text: string, format: string): void {

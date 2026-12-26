@@ -1,7 +1,7 @@
 # @mathwright/core
 
 Native Node.js addon for [Mathwright](https://lipen.github.io/mathwright/), a deterministic math typesetting and rendering engine written in Rust.
-It works in Node.js, Electron and worker threads and renders TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON to SVG, MathML, RGBA, PDF and Canvas commands.
+It works in Node.js, Electron and worker threads and renders TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON to SVG, MathML, RGBA, PDF and Canvas commands.
 
 [Documentation](https://lipen.github.io/mathwright/docs/) · [Node.js guide](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs) · [Examples](https://lipen.github.io/mathwright/docs/examples/) · [Playground](https://lipen.github.io/mathwright/playground/)
 
@@ -46,7 +46,7 @@ console.log(svg, warnings);
 | Engine | `setPreamble`, `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `limitsProfiles`, `capabilities`, `clearCache` |
 
 Convenience methods default to `tex`.
-Pass `format` to use `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
+Pass `format` to use `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml`, `ast-json` or `auto`.
 Request options support `display`, `preamble`, partial request-scoped `limits`, `inspect` filters and render settings such as `colorMode`, `background`, `units`, `paint` and `viewport`.
 Request overrides do not mutate engine state.
 The module also exports `version()`, `abiVersion()` and `parseMathwrightError(error)`.

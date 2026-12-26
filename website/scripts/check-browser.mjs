@@ -909,6 +909,7 @@ try {
       numbers: document.querySelectorAll("#samples-content .sample-code--tex .tok-number").length,
       braces: document.querySelectorAll("#samples-content .sample-code--tex .tok-brace").length,
       typstCommands: document.querySelectorAll("#samples-content .sample-code--typst-math .tok-command").length,
+      asciimathCommands: document.querySelectorAll("#samples-content .sample-code--asciimath .tok-command").length,
       markupTags: document.querySelectorAll("#samples-content .sample-code--mathml .tok-tag").length,
       jsonKeys: document.querySelectorAll("#samples-content .sample-code--ast-json .tok-attr").length,
     }));
@@ -918,10 +919,10 @@ try {
       badges: document.querySelectorAll("#samples-content .badge").length,
       text: document.querySelector("#samples-content")?.textContent ?? "",
     }));
-    assert.deepEqual(sampleGroups.titles, ["TeX", "Typst math", "UnicodeMath", "MathML", "OMML", "AST JSON"]);
+    assert.deepEqual(sampleGroups.titles, ["TeX", "Typst math", "UnicodeMath", "AsciiMath", "MathML", "OMML", "AST JSON"]);
     assert.equal(sampleGroups.badges, 0, "sample groups should not repeat the format as a badge");
     assert.doesNotMatch(sampleGroups.text, /Primary/, "sample groups should not show a Primary badge");
-    assert.ok(sampleTokens.typstCommands > 0 && sampleTokens.markupTags > 0 && sampleTokens.jsonKeys > 0, "Playground examples should highlight every input format");
+    assert.ok(sampleTokens.typstCommands > 0 && sampleTokens.asciimathCommands > 0 && sampleTokens.markupTags > 0 && sampleTokens.jsonKeys > 0, "Playground examples should highlight every input format");
     await page.waitForFunction(() => {
       const slots = Array.from(document.querySelectorAll("#samples-content .sample-preview"));
       return slots.length > 0 && slots.every((slot) => slot.querySelector("svg") || slot.querySelector(".sample-error"));
@@ -954,8 +955,8 @@ try {
       }
       return { slots: slots.length, rendered, errors, badGeometry };
     });
-    assert.equal(samplePreviews.slots, 39, "Playground should expose all 39 examples");
-    assert.equal(samplePreviews.rendered, 38, "every valid Playground example should render a preview");
+    assert.equal(samplePreviews.slots, 44, "Playground should expose all 44 examples");
+    assert.equal(samplePreviews.rendered, 43, "every valid Playground example should render a preview");
     assert.deepEqual(samplePreviews.badGeometry, [], "every valid sample preview should have a positive-size SVG with geometry");
     assert.deepEqual(samplePreviews.errors.map((error) => error.id), ["tex-error"], "only the intentional invalid TeX example should fail");
     assert.equal(samplePreviews.errors[0].label, "Invalid input");

@@ -143,6 +143,7 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(capabilities.schemas.fonts, "fonts/1")
         XCTAssertEqual(capabilities.schemas.drawCommands, "draw-commands/1")
         XCTAssertEqual(capabilities.schemas.parsedInput, "parsed-input/1")
+        XCTAssertEqual(capabilities.schemas.asciiMath, "asciimath/1")
         XCTAssertFalse(capabilities.outputs.isEmpty)
         XCTAssertTrue(capabilities.threadModel.serializedAccess)
         XCTAssertEqual(capabilities.limits.maxInputBytes, 4096)
@@ -246,6 +247,8 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(autoMathml.format, "mathml")
         let typst = try engine.parse("(a+b)/c", format: "typst-math")
         XCTAssertEqual(typst.format, "typst-math")
+        let asciimath = try engine.parse("(a+b)/c", format: "asciimath")
+        XCTAssertEqual(asciimath.format, "asciimath")
         let inspected = try engine.inspect("x^2", format: "tex", display: true)
         XCTAssertEqual(inspected.schemaVersion, "inspection/1")
         guard case .object = inspected.fonts else {

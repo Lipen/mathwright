@@ -122,7 +122,7 @@ fn tool_definitions() -> Value {
         "properties": {
             "input": { "type": "string", "description": "Formula or document source text" },
             "input_file": { "type": "string", "description": "Input file path inside the allowed root" },
-            "format": { "type": "string", "description": "Input format; tex is the default, or ast-json, mathml, unicodemath, typst-math, omml or explicit auto" },
+            "format": { "type": "string", "description": "Input format; tex is the default, or ast-json, mathml, unicodemath, typst-math, omml, asciimath or explicit auto" },
             "display": { "type": "boolean", "description": "Use display style at the root" },
             "font": { "type": "string", "description": "Optional OpenType math font path inside the allowed root" },
             "profile": { "type": "string", "enum": ["default", "untrusted"], "default": "untrusted", "description": "Named resource-limit profile; formula tools default to untrusted" },
@@ -716,7 +716,7 @@ fn make_capabilities_engine(
 fn parse_format(args: &Map<String, Value>) -> Result<InputFormat, String> {
     let value = optional_str(args, "format")?.unwrap_or("tex");
     InputFormat::parse(value).ok_or_else(|| {
-        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml or auto")
+        format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto")
     })
 }
 

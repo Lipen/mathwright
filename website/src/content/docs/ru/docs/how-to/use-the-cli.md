@@ -35,7 +35,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 
 ## Используйте другой входной формат
 
-`--format` выбирает `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или явный режим `auto` и по умолчанию равен `tex`.
+`--format` выбирает `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный режим `auto` и по умолчанию равен `tex`.
 Выбранный формат записывается в вывод `--json` и `--inspect`.
 Используйте `--profile default|untrusted`, чтобы выбрать профиль лимитов до ужесточения отдельных флагов лимитов.
 `--preamble <FILE>` устанавливает TeX-преамбулу на время выполнения текущей команды.

@@ -14,6 +14,8 @@ public enum InputFormat {
     TYPST_MATH("typst-math"),
     /** OMML input. */
     OMML("omml"),
+    /** AsciiMath input. */
+    ASCIIMATH("asciimath"),
     /** Auto-detect the input format. */
     AUTO("auto");
 

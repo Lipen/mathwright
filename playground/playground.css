@@ -35,6 +35,7 @@
   --fmt-tex: #1b4bc4;
   --fmt-typst: #9a3412;
   --fmt-unicodemath: #0b5a4e;
+  --fmt-asciimath: #0369a1;
   --fmt-mathml: #7c4a06;
   --fmt-omml: #9f1239;
   --fmt-ast: #5b21b6;
@@ -83,6 +84,7 @@
     --fmt-tex: #8da9ff;
     --fmt-typst: #ff9f6e;
     --fmt-unicodemath: #5dd3c1;
+    --fmt-asciimath: #7dd3fc;
     --fmt-mathml: #e7ab4d;
     --fmt-omml: #f492b9;
     --fmt-ast: #b29bff;
@@ -124,6 +126,7 @@
   --fmt-tex: #8da9ff;
   --fmt-typst: #ff9f6e;
   --fmt-unicodemath: #5dd3c1;
+  --fmt-asciimath: #7dd3fc;
   --fmt-mathml: #e7ab4d;
   --fmt-omml: #f492b9;
   --fmt-ast: #b29bff;
@@ -602,6 +605,7 @@ main.app {
 .format-chip[data-format="tex"] { --fmt-color: var(--fmt-tex); }
 .format-chip[data-format="typst-math"] { --fmt-color: var(--fmt-typst); }
 .format-chip[data-format="unicodemath"] { --fmt-color: var(--fmt-unicodemath); }
+.format-chip[data-format="asciimath"] { --fmt-color: var(--fmt-asciimath); }
 .format-chip[data-format="mathml"] { --fmt-color: var(--fmt-mathml); }
 .format-chip[data-format="omml"] { --fmt-color: var(--fmt-omml); }
 .format-chip[data-format="ast-json"] { --fmt-color: var(--fmt-ast); }
@@ -1405,6 +1409,7 @@ kbd {
 .sample-group[data-format="tex"] { --sample-format: var(--fmt-tex); }
 .sample-group[data-format="typst-math"] { --sample-format: var(--fmt-typst); }
 .sample-group[data-format="unicodemath"] { --sample-format: var(--fmt-unicodemath); }
+.sample-group[data-format="asciimath"] { --sample-format: var(--fmt-asciimath); }
 .sample-group[data-format="mathml"] { --sample-format: var(--fmt-mathml); }
 .sample-group[data-format="omml"] { --sample-format: var(--fmt-omml); }
 .sample-group[data-format="ast-json"] { --sample-format: var(--fmt-ast); }

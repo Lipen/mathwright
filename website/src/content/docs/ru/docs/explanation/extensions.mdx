@@ -95,13 +95,14 @@ a \coloneqq b
 
 ### Три синтаксиса, один core-символ
 
-Встроенные bindings связывают одно отношение из TeX, UnicodeMath и Typst math.
+Встроенные bindings связывают одно отношение из TeX, UnicodeMath, AsciiMath и Typst math.
 
 | Frontend | Вход | Binding |
 |---|---|---|
 | TeX | `a \coloneqq b` | `tex:coloneqq → mathtools.coloneqq` |
 | UnicodeMath | `a ≔ b` | `unicodemath:≔ → mathtools.coloneqq` |
 | Typst math | `a ≔ b` | `typst-math:≔ → mathtools.coloneqq` |
+| AsciiMath | `a coloneqq b` и `≔` | `asciimath:coloneqq → mathtools.coloneqq` |
 
 Все три дают один и тот же `Operator { symbol: "≔", role: "relation" }` и одинаковый MathML Core. В тестах паритета их Scene из `layout_ir` сериализуются в побайтово одинаковый postcard.
 Source spans остаются нативными для каждого frontend-а.
@@ -176,6 +177,6 @@ Mathwright служит движком формул, а не компилято�
 ## Что читать дальше?
 
 - [TeX](../../reference/tex-subset/) показывает каждую поддерживаемую команду и правила профиля по умолчанию.
-- [Входные форматы](../../reference/input-formats/) объясняют, как шесть frontend-ов сходятся в один Math IR.
+- [Входные форматы](../../reference/input-formats/) объясняют, как семь frontend-ов сходятся в один Math IR.
 - [Архитектура](../architecture/) показывает, где встречаются парсинг, вёрстка, Scene и бэкенды.
 - [Сравнение с другими](../comparison/) объясняет границу с MathJax, KaTeX, Typst и LaTeX.

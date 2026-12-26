@@ -180,7 +180,7 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
         "wasm-browser"
     );
     let inputs = property(&capabilities, "inputs");
-    assert_eq!(js_sys::Array::from(&inputs).length(), 6);
+    assert_eq!(js_sys::Array::from(&inputs).length(), 7);
     let outputs = property(&capabilities, "outputs");
     assert!(js_sys::Array::from(&outputs).length() >= 4);
     for removed in ["operations", "features", "deviations", "internal"] {
@@ -291,6 +291,13 @@ fn defaults_to_tex_and_auto_is_explicit() {
     assert_eq!(
         property(&typst, "format").as_string().unwrap(),
         "typst-math"
+    );
+    let asciimath = engine
+        .parse("(a+b)/c", Some("asciimath".to_string()), None)
+        .unwrap();
+    assert_eq!(
+        property(&asciimath, "format").as_string().unwrap(),
+        "asciimath"
     );
     let auto = engine
         .parse(
@@ -533,6 +540,10 @@ fn render_methods_accept_format_option() {
 
     let typst_opts = opts(r#"{"display":false,"format":"typst-math"}"#);
     let info = engine.layout("root(3, x)", Some(typst_opts)).unwrap();
+    assert!(property(&info, "width").as_f64().unwrap() > 0.0);
+
+    let ascii_opts = opts(r#"{"display":false,"format":"asciimath"}"#);
+    let info = engine.layout("(a+b)/c", Some(ascii_opts)).unwrap();
     assert!(property(&info, "width").as_f64().unwrap() > 0.0);
 
     let omml_opts = opts(r#"{"display":false,"format":"omml"}"#);

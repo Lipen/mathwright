@@ -1,4 +1,4 @@
-//! Source span and source map coverage across all six input frontends.
+//! Source span and source map coverage across all seven input frontends.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -49,6 +49,7 @@ fn all_frontends_cover_node_spans_and_source_map() {
         (InputFormat::Tex, r"\frac{a+b}{c}".to_string()),
         (InputFormat::TypstMath, "frac(a + b, c)".to_string()),
         (InputFormat::UnicodeMath, "x+y".to_string()),
+        (InputFormat::AsciiMath, "(a+b)/c".to_string()),
         (
             InputFormat::MathMl,
             "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>".to_string(),

@@ -1,6 +1,6 @@
 ---
 title: Playground
-description: Откройте отдельный Playground Mathwright для интерактивного рендеринга математики из TeX, Typst math, MathML, UnicodeMath, OMML и AST JSON в браузере.
+description: Откройте отдельный Playground Mathwright для интерактивного рендеринга математики из TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML и AST JSON в браузере.
 ---
 
 import DocCard from "../../../../components/docs/DocCard.astro";
@@ -8,12 +8,12 @@ import DocCard from "../../../../components/docs/DocCard.astro";
 В Playground работает тот же движок WebAssembly и те же шрифты, что и в документации, но в полноценном отдельном рабочем пространстве без оболочки документации.
 
 <div class="mw-doc-grid">
-  <DocCard title="Открыть Playground" description="Редактируйте формулы TeX, Typst math, MathML, UnicodeMath, OMML или AST JSON, изучайте Scene, переключайте вкладки рендеринга и экспортируйте SVG, PNG или PDF." href={`${import.meta.env.BASE_URL}ru/playground/`} />
+  <DocCard title="Открыть Playground" description="Редактируйте формулы TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON, изучайте Scene, переключайте вкладки рендеринга и экспортируйте SVG, PNG или PDF." href={`${import.meta.env.BASE_URL}ru/playground/`} />
 </div>
 
 ## Что внутри?
 
-- Живой редактор для TeX, Typst math, UnicodeMath, MathML, OMML и AST JSON с реактивной отрисовкой и режимами «Отрисовка» и «Инспекция».
+- Живой редактор для TeX, Typst math, UnicodeMath, AsciiMath, MathML, OMML и AST JSON с реактивной отрисовкой и режимами «Отрисовка» и «Инспекция».
 - Вкладки рендеринга для SVG, Canvas, PNG и MathML и постоянно доступная кнопка скачивания PDF.
 - Панорамирование и масштабирование Canvas, сброс вида и цвета чернил: тема, чёрный, белый или свой.
 - Пресеты фона PNG: белый, прозрачный, тёмный или свой цвет.

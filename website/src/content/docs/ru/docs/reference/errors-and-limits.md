@@ -118,6 +118,7 @@ Swift отдаёт локальные данные span, используя UTF-
 | `mathml` | `mathml_xml`, `mathml_unknown_element`, `mathml_unknown_attribute`, `mathml_unknown_entity`, `mathml_unsupported`, `mathml_ir_invalid` и связанные структурные коды `mathml_*` |
 | `unicodemath` | `unicodemath_ambiguous`, `unicodemath_unexpected_token`, `unicodemath_missing_operand`, `unicodemath_unclosed`, `unicodemath_unsupported`, `unicodemath_unknown_character`, `unicodemath_invalid_matrix`, `unicodemath_duplicate_script`, `unicodemath_ir_invalid` |
 | `typst-math` | `typst_syntax`, `typst_unexpected_token`, `typst_unexpected_dollar`, `typst_unknown_name`, `typst_unknown_symbol`, `typst_unsupported`, `typst_missing_operand`, `typst_invalid_option`, `typst_duplicate_attachment`, `typst_unclosed`, `typst_ir_invalid` |
+| `asciimath` | `asciimath_ambiguous`, `asciimath_unexpected_token`, `asciimath_missing_operand`, `asciimath_unclosed`, `asciimath_unsupported`, `asciimath_unknown_character`, `asciimath_invalid_matrix`, `asciimath_duplicate_script`, `asciimath_invalid_color`, `asciimath_ir_invalid` |
 | `omml` | `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property`, `omml_ir_invalid` |
 | определение | `auto_format_ambiguous`, `input_format_unsupported`, `invalid_utf8` |
 
@@ -126,6 +127,7 @@ Swift отдаёт локальные данные span, используя UTF-
 | Код | Класс | Значение |
 |---|---|---|
 | `approx_hint` | `approximated_hint` | Подсказка или псевдоним заменены нейтральным приближением |
+| `identifier_split` | `approximated_hint` | Неизвестное буквенное слово AsciiMath разбито на односимвольные идентификаторы |
 | `dropped_attribute` | `dropped_attribute` | Распознанный атрибут не представлен в Math IR |
 | `defaulted_style` | `defaulted_style` | Отсутствующий стиль получает детерминированное значение по умолчанию |
 | `extension_ignored` | `extension_ignored` | Неизвестное расширение игнорируется по правилам формата |

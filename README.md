@@ -33,7 +33,7 @@
 </div>
 
 **Mathwright** is a deterministic math typesetting and rendering engine written in Rust.
-It turns TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON into one canonical Math IR, lays formulas out from the OpenType `MATH` tables in the font you provide, and renders SVG, PDF, PNG, RGBA, Canvas commands or MathML Core.
+It turns TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON into one canonical Math IR, lays formulas out from the OpenType `MATH` tables in the font you provide, and renders SVG, PDF, PNG, RGBA, Canvas commands or MathML Core.
 The same formula, font bytes, options and layout version produce byte-identical output on every platform.
 
 ## Quick start
@@ -57,7 +57,7 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 The first command renders the formula above with the bundled Latin Modern Math.
-Use `--format` for `typst-math`, `mathml`, `unicodemath`, `omml` or `ast-json`, `--font` to load another OpenType MATH font and `--preamble` for bounded TeX macros.
+Use `--format` for `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` or `ast-json`, `--font` to load another OpenType MATH font and `--preamble` for bounded TeX macros.
 The [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) covers JSON, agent output and verification commands.
 
 ## Why Mathwright
@@ -89,7 +89,7 @@ Layout is font-driven and format-neutral, and one Scene feeds every renderer and
 </div>
 
 [Open the Playground](https://lipen.github.io/mathwright/playground/) to run the same WASM engine in a browser without installation.
-Edit TeX, Typst math, MathML, UnicodeMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.
+Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.
 [Live demos](https://lipen.github.io/mathwright/demos/) show `<mathwright-formula>` pages, and [code examples](https://lipen.github.io/mathwright/docs/examples/) map common operations across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 
 ### Gallery
@@ -188,6 +188,7 @@ See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rend
 | Typst math | `typst-math/1` | Fractions, roots, scripts, matrices, cases, accents, cancel, text and styles |
 | MathML Core | `mathml/1` | Presentation MathML subset with loss-aware import and export |
 | UnicodeMath | `unicodemath/1` | Compact notation with Unicode math symbols and ASCII-compatible aliases |
+| AsciiMath | `asciimath/1` | MathJax and ASCIIMathML core subset with fractions, roots, scripts, matrices, accents and commands |
 | OMML | `omml/1` | Standalone Word and Office `oMath` and `oMathPara` XML fragments |
 | AST JSON | `ast-json/1` | Strict versioned envelope around canonical Math IR nodes for programmatic inputs |
 

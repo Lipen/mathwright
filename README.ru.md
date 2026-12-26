@@ -33,7 +33,7 @@
 </div>
 
 **Mathwright** это детерминированный движок вёрстки и рендеринга математики на Rust.
-Он превращает TeX, Typst math, MathML Core, UnicodeMath, OMML и AST JSON в один канонический Math IR, верстает формулы по таблицам OpenType `MATH` выбранного вами шрифта и отдаёт результат в SVG, PDF, PNG, RGBA, командах Canvas или MathML Core.
+Он превращает TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML и AST JSON в один канонический Math IR, верстает формулы по таблицам OpenType `MATH` выбранного вами шрифта и отдаёт результат в SVG, PDF, PNG, RGBA, командах Canvas или MathML Core.
 Одна и та же формула, байты шрифта, опции и версия вёрстки дают побайтово идентичный вывод на любой платформе.
 
 ## Быстрый старт
@@ -57,7 +57,7 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 Первая команда рисует формулу выше со встроенным Latin Modern Math.
-Используйте `--format` для `typst-math`, `mathml`, `unicodemath`, `omml` или `ast-json`, `--font` для выбора другого шрифта OpenType MATH и `--preamble` для ограниченных макросов TeX.
+Используйте `--format` для `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` или `ast-json`, `--font` для выбора другого шрифта OpenType MATH и `--preamble` для ограниченных макросов TeX.
 [Руководство по CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) описывает JSON, вывод для агентов и проверочные команды.
 
 ## Почему Mathwright
@@ -89,7 +89,7 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 [Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить тот же WASM-движок в браузере без установки.
-Редактируйте TeX, Typst math, MathML, UnicodeMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
+Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
 [Живые демо](https://lipen.github.io/mathwright/ru/demos/) показывают страницы с `<mathwright-formula>`, а [примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 
 ### Галерея
@@ -188,6 +188,7 @@ Mathwright верстает одну формулу за раз.
 | Typst math | `typst-math/1` | Дроби, корни, индексы, матрицы, cases, акценты, cancel, текст и стили |
 | MathML Core | `mathml/1` | Подмножество presentation MathML с импортом и экспортом и учётом потерь |
 | UnicodeMath | `unicodemath/1` | Компактная запись с символами математики Unicode и ASCII-совместимыми псевдонимами |
+| AsciiMath | `asciimath/1` | Базовое подмножество MathJax и ASCIIMathML: дроби, корни, индексы, матрицы, акценты и команды |
 | OMML | `omml/1` | Отдельные XML-фрагменты Word и Office `oMath` и `oMathPara` |
 | AST JSON | `ast-json/1` | Строгий версионированный конверт вокруг канонических узлов Math IR для программного входа |
 

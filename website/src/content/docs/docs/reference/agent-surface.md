@@ -39,6 +39,7 @@ Process exit code `0` appears only with `ok: true`, exit code 1 reports engine o
       "unicode_math": "unicodemath/1",
       "typst_math": "typst-math/1",
       "omml": "omml/1",
+      "ascii_math": "asciimath/1",
       "diagnostic": "diagnostic/1",
       "measurements": "measurements/1",
       "draw_commands": "draw-commands/1",
@@ -77,7 +78,7 @@ The CLI also provides `export`, which writes deterministic TeX or UnicodeMath te
 
 `parse`, `validate`, `inspect`, `measure`, `hash` and `verify` accept `--input-file` or a positional input where applicable.
 All operations default to `tex`.
-Input format selection uses `--format` with `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or explicit `auto`.
+Input format selection uses `--format` with `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto`.
 `auto` runs only when selected and never overrides an explicit format.
 `inspect` and `measure` work without a render backend.
 Request-scoped TeX preambles enter through `--preamble <FILE>` in CLI and through `preamble` or `preamble_file` in MCP.

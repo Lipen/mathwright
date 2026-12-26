@@ -7,6 +7,7 @@
 #![allow(clippy::result_large_err)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod asciimath;
 pub mod ast_json;
 pub mod contract;
 pub mod error;
@@ -23,6 +24,7 @@ pub mod tex;
 pub mod typst_math;
 pub mod unicodemath;
 
+pub use asciimath::{ASCIIMATH_INPUT_VERSION, AsciiMathFrontend};
 pub use ast_json::{AST_JSON_SCHEMA_VERSION, AstJsonFrontend};
 pub use contract::{
     Frontend, FrontendCapabilities, InputFormat, Loss, LossKind, ParseOptions, ParsedInput,

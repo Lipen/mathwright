@@ -25,7 +25,7 @@ description: "Крейт mathwright-cli собирает бинарник mathwr
 | Опция | По умолчанию | Значение |
 |---|---|---|
 | `--profile <PROFILE>` | `default` | Профиль лимитов: `default` или `untrusted`, применяемый до индивидуальных флагов лимитов |
-| `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или `auto` |
+| `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или `auto` |
 | `--font <FONT>` | встроенный Latin Modern Math | Путь к шрифту с таблицами математики OpenType |
 | `--display` | выключено | Использовать стиль display в корне |
 | `--input-file <FILE>` | нет | Читать входные байты из файла вместо позиционного аргумента |
@@ -147,7 +147,7 @@ mathwright export [OPTIONS] [INPUT]
 
 | Опция | По умолчанию | Значение |
 |---|---|---|
-| `--from`, `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или `auto` |
+| `--from`, `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или `auto` |
 | `--to <FORMAT>` | `tex` | Целевой текстовый формат: `tex` или `unicodemath` |
 | `--display` | выключено | Использовать display-стиль при разборе входа |
 | `--input-file <FILE>` | нет | Прочитать байты входа из файла вместо позиционного аргумента |

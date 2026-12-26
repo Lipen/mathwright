@@ -55,6 +55,9 @@ pub enum InputFormat {
     /// Office Math Markup Language subset.
     #[serde(rename = "omml")]
     Omml,
+    /// MathJax/ASCIIMathML AsciiMath subset.
+    #[serde(rename = "asciimath", alias = "ascii-math", alias = "ascii_math")]
+    AsciiMath,
     /// Explicit auto-detection mode.
     #[serde(rename = "auto")]
     Auto,
@@ -70,6 +73,7 @@ impl InputFormat {
             InputFormat::UnicodeMath => "unicodemath",
             InputFormat::TypstMath => "typst-math",
             InputFormat::Omml => "omml",
+            InputFormat::AsciiMath => "asciimath",
             InputFormat::Auto => "auto",
         }
     }
@@ -83,6 +87,7 @@ impl InputFormat {
             InputFormat::UnicodeMath,
             InputFormat::TypstMath,
             InputFormat::Omml,
+            InputFormat::AsciiMath,
         ]
     }
 
@@ -95,6 +100,7 @@ impl InputFormat {
             "unicodemath" | "unicode-math" | "unicode_math" => Some(InputFormat::UnicodeMath),
             "typst-math" | "typst_math" | "typst" => Some(InputFormat::TypstMath),
             "omml" | "omml-xml" | "ooxml-math" => Some(InputFormat::Omml),
+            "asciimath" | "ascii-math" | "ascii_math" => Some(InputFormat::AsciiMath),
             "auto" => Some(InputFormat::Auto),
             _ => None,
         }

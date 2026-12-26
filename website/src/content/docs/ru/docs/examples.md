@@ -28,9 +28,9 @@ description: "Готовые примеры для входных формато
 
 ## Возможности математики и явные ограничения
 
-Поддерживаются TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) и AST JSON (`ast-json/1`).
-Неизвестные поля и неподдерживаемые конструкции TeX, Typst или OMML считаются жёсткими ошибками с байтовыми смещениями и стабильными кодами.
-Потери в подсказках MathML, ASCII-алиасах UnicodeMath и визуальных свойствах OMML сообщаются как предупреждающие записи `Diagnostic` с `details.loss` и необязательным `path` верхнего уровня.
+Поддерживаются TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), AsciiMath (`asciimath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) и AST JSON (`ast-json/1`).
+Неизвестные поля и неподдерживаемые конструкции TeX, Typst, AsciiMath или OMML считаются жёсткими ошибками с байтовыми смещениями и стабильными кодами.
+Потери в подсказках MathML, ASCII-алиасах UnicodeMath, разбиении слов AsciiMath и визуальных свойствах OMML сообщаются как предупреждающие записи `Diagnostic` с `details.loss` и необязательным `path` верхнего уровня.
 OMML принимает один отдельный XML-фрагмент `oMath` или `oMathPara` из пространства имён OOXML Math и явно сообщает о неподдерживаемых конструкциях Office.
 
 | Вопрос | Ответ |
@@ -85,6 +85,7 @@ cargo run -p mathwright-cli -- hash '\frac{a+b}{c}' --display --artifact svg --j
 cargo run -p mathwright-cli -- verify --corpus --json
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --json
+cargo run -p mathwright-cli -- render 'sum_(i=1)^n i^2' --format asciimath --display --svg asciimath.svg
 cargo run -p mathwright-cli -- render \
   '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>' \
   --format omml --json

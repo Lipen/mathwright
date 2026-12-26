@@ -28,9 +28,9 @@ The npm publishing flow, trusted publishing and release order are documented in 
 
 ## Math capabilities and explicit limits
 
-Supported inputs are TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) and AST JSON (`ast-json/1`).
-Unknown fields and unsupported TeX, Typst or OMML constructs are hard errors with byte offsets and stable codes.
-Lossy MathML hints, UnicodeMath ASCII aliases and OMML visual properties are reported as warning `Diagnostic` entries with `details.loss` and optional top-level `path`.
+Supported inputs are TeX (`tex/1`), Typst math (`typst-math/1`), UnicodeMath (`unicodemath/1`), AsciiMath (`asciimath/1`), presentation MathML Core (`mathml/1`), OMML (`omml/1`) and AST JSON (`ast-json/1`).
+Unknown fields and unsupported TeX, Typst, AsciiMath or OMML constructs are hard errors with byte offsets and stable codes.
+Lossy MathML hints, UnicodeMath ASCII aliases, AsciiMath letter splits and OMML visual properties are reported as warning `Diagnostic` entries with `details.loss` and optional top-level `path`.
 OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML Math namespace and reports unsupported Office constructs explicitly.
 
 | Question | Answer |
@@ -85,6 +85,7 @@ cargo run -p mathwright-cli -- hash '\frac{a+b}{c}' --display --artifact svg --j
 cargo run -p mathwright-cli -- verify --corpus --json
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --json
+cargo run -p mathwright-cli -- render 'sum_(i=1)^n i^2' --format asciimath --display --svg asciimath.svg
 cargo run -p mathwright-cli -- render \
   '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>' \
   --format omml --json

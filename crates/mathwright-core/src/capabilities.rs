@@ -35,6 +35,8 @@ pub struct SchemaVersions {
     pub typst_math: String,
     /// Versioned OMML input identifier.
     pub omml: String,
+    /// Versioned AsciiMath input identifier.
+    pub ascii_math: String,
     /// Shared diagnostic schema.
     pub diagnostic: String,
     /// Inline measurement schema.
@@ -62,6 +64,7 @@ impl SchemaVersions {
             unicode_math: mathwright_contract::UNICODEMATH_INPUT_VERSION.to_string(),
             typst_math: mathwright_contract::TYPST_MATH_INPUT_VERSION.to_string(),
             omml: mathwright_contract::OMML_INPUT_VERSION.to_string(),
+            ascii_math: mathwright_contract::ASCIIMATH_INPUT_VERSION.to_string(),
             diagnostic: mathwright_contract::DIAGNOSTIC_SCHEMA_VERSION.to_string(),
             measurements: mathwright_contract::MEASUREMENTS_SCHEMA_VERSION.to_string(),
             draw_commands: mathwright_contract::DRAW_COMMANDS_SCHEMA_VERSION.to_string(),
@@ -309,7 +312,7 @@ pub struct ValidationReport {
 pub fn parse_input_format(format: &str) -> Result<InputFormat, String> {
     InputFormat::parse(format).ok_or_else(|| {
         format!(
-            "unknown input format {format:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml or auto"
+            "unknown input format {format:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto"
         )
     })
 }

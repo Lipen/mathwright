@@ -1,6 +1,6 @@
 ---
 title: Playground
-description: Open the standalone Mathwright Playground for interactive rendering from TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON in the browser.
+description: Open the standalone Mathwright Playground for interactive rendering from TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML and AST JSON in the browser.
 ---
 
 import DocCard from "../../../components/docs/DocCard.astro";
@@ -8,12 +8,12 @@ import DocCard from "../../../components/docs/DocCard.astro";
 The Playground runs the same WebAssembly engine and fonts as the documentation, but in a full standalone workspace without the docs shell.
 
 <div class="mw-doc-grid">
-  <DocCard title="Open Playground" description="Edit TeX, Typst math, MathML, UnicodeMath, OMML or AST JSON, inspect the Scene, switch render tabs and export SVG, PNG or PDF." href={`${import.meta.env.BASE_URL}playground/`} />
+  <DocCard title="Open Playground" description="Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON, inspect the Scene, switch render tabs and export SVG, PNG or PDF." href={`${import.meta.env.BASE_URL}playground/`} />
 </div>
 
 ## What is inside?
 
-- Live editor for TeX, Typst math, UnicodeMath, MathML, OMML and AST JSON with reactive rendering and Render or Inspect modes.
+- Live editor for TeX, Typst math, UnicodeMath, AsciiMath, MathML, OMML and AST JSON with reactive rendering and Render or Inspect modes.
 - Render views for SVG, Canvas, PNG and MathML, plus a persistent Download PDF button.
 - Canvas panning, zoom controls, reset and theme, black, white or custom ink colors.
 - PNG background presets for white, transparent, dark or custom colors.

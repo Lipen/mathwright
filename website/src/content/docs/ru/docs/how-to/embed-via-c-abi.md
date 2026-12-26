@@ -151,7 +151,7 @@ cc -std=gnu11 -I include ffi-smoke.c \
 `mw_engine_set_preamble(engine, source, len)` компилирует и атомарно заменяет engine-scoped ограниченную TeX-преамбулу.
 Пустой источник или `NULL` с `len == 0` очищает преамбулу, а `NULL` с `len > 0` и некорректный UTF-8 возвращают `MW_ERR_INVALID_ARGUMENT`.
 Провал компиляции сохраняет предыдущую преамбулу и кэш вёрстки, а ошибки преамбулы несут `format = "tex"`.
-Преамбула влияет только на TeX-вход и не меняет разбор MathML, UnicodeMath, Typst math, OMML или AST JSON.
+Преамбула влияет только на TeX-вход и не меняет разбор MathML, UnicodeMath, AsciiMath, Typst math, OMML или AST JSON.
 Повторная установка той же преамбулы сохраняет кэш, а изменённая преамбула очищает кэшированные вёрстки.
 Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len` и не меняют состояние движка и не очищают общий кэш.
 

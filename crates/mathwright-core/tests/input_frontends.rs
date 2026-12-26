@@ -175,6 +175,62 @@ fn engine_accepts_all_frontend_formats_and_reports_limits_and_losses() {
 }
 
 #[test]
+fn asciimath_layout_matches_tex_reference_cases() {
+    let engine = engine_with_lm();
+    let cases = [
+        (
+            "fraction and radical",
+            r"\frac{a+b}{c} + \sqrt{x^2+1}",
+            "(a+b)/c + sqrt(x^2 + 1)",
+        ),
+        (
+            "sum and function",
+            r"\sum_{i=1}^{n} i^2 = \frac{n\left(n+1\right)\left(2n+1\right)}{6}",
+            "sum_(i=1)^n i^2 = (n(n+1)(2n+1))/6",
+        ),
+        (
+            "parenthesized matrix",
+            r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
+            "((a,b),(c,d))",
+        ),
+        ("hat accent", r"\hat{x} + \vec{v}", "hat(x) + vec(v)"),
+    ];
+    for (name, tex, ascii) in cases {
+        let reference = engine
+            .parse_input_text(tex, InputFormat::Tex, ParseOptions::default())
+            .unwrap_or_else(|error| panic!("{name}: TeX parse failed: {error}"));
+        let parsed = engine
+            .parse_input_text(ascii, InputFormat::AsciiMath, ParseOptions::default())
+            .unwrap_or_else(|error| panic!("{name}: AsciiMath parse failed: {error}"));
+        assert_eq!(parsed.format, InputFormat::AsciiMath, "{name}");
+        assert!(parsed.losses.is_empty(), "{name}");
+        assert_eq!(
+            layout_bytes(&engine, &parsed.document),
+            layout_bytes(&engine, &reference.document),
+            "{name}"
+        );
+    }
+
+    for ascii in [
+        "[[a,b,|,c],[d,e,|,f]]",
+        "{(x, x >= 0),(-x, x < 0):}",
+        "obrace(a+b) + ubrace(c)_(d)",
+        "overset(x)(=) + underset(y)(~)",
+        "color(red)(x+1) + cancel(y)",
+        "bb \"Ab\" + text(hello)",
+    ] {
+        let parsed = engine
+            .parse_input_text(ascii, InputFormat::AsciiMath, ParseOptions::default())
+            .unwrap_or_else(|error| panic!("{ascii}: parse failed: {error}"));
+        let output = engine
+            .layout_ir(&parsed.document, LayoutOptions::default())
+            .unwrap_or_else(|error| panic!("{ascii}: layout failed: {error}"));
+        output.scene.validate().unwrap();
+        assert!(output.scene.width.is_finite() && output.scene.width > 0.0);
+    }
+}
+
+#[test]
 fn mathml_exporter_and_parser_preserve_layout_for_supported_constructs() {
     let engine = engine_with_lm();
     let formulas = [

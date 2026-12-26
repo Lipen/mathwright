@@ -428,6 +428,8 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
     public let typstMath: String
     /// OMML frontend identifier.
     public let omml: String
+    /// AsciiMath frontend identifier.
+    public let asciiMath: String
     /// Diagnostic schema identifier.
     public let diagnostic: String
     /// Measurements schema identifier.
@@ -451,6 +453,7 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
         case unicodeMath = "unicode_math"
         case typstMath = "typst_math"
         case omml
+        case asciiMath = "ascii_math"
         case diagnostic
         case measurements
         case drawCommands = "draw_commands"

@@ -38,6 +38,7 @@ fn valid_input(format: InputFormat) -> &'static str {
         InputFormat::Omml => {
             r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a+b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:oMath>"#
         }
+        InputFormat::AsciiMath => "(a+b)/c",
         InputFormat::Auto => "\\frac{a+b}{c}",
     }
 }
@@ -52,6 +53,7 @@ fn invalid_input(format: InputFormat) -> &'static str {
         InputFormat::Omml => {
             r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r>"#
         }
+        InputFormat::AsciiMath => "(",
         InputFormat::Auto => "<math><mi>x</mi>",
     }
 }
@@ -188,6 +190,9 @@ fn format_aliases_and_limits_matrix_are_stable() {
         ("omml", InputFormat::Omml),
         ("omml-xml", InputFormat::Omml),
         ("ooxml-math", InputFormat::Omml),
+        ("asciimath", InputFormat::AsciiMath),
+        ("ascii-math", InputFormat::AsciiMath),
+        ("ascii_math", InputFormat::AsciiMath),
         ("auto", InputFormat::Auto),
     ] {
         assert_eq!(InputFormat::parse(alias), Some(expected), "{alias}");

@@ -1,9 +1,9 @@
 ---
 title: "Справочник по входным форматам"
-description: "Mathwright разбирает шесть версионированных входных форматов в один канонический MathIrDocument."
+description: "Mathwright разбирает семь версионированных входных форматов в один канонический MathIrDocument."
 ---
 
-Mathwright разбирает шесть входных форматов в один канонический [`MathIrDocument`](../schemas/).
+Mathwright разбирает семь входных форматов в один канонический [`MathIrDocument`](../schemas/).
 Каждый frontend реализует трейт `Frontend` из `mathwright-input`.
 Трейт живёт в крейте, который зависит только от `mathwright-ir`, `mathwright-contract` и библиотек сериализации.
 Frontend-ы никогда не читают шрифты, вёрстку, Scene или платформы.
@@ -22,10 +22,11 @@ Frontend-ы никогда не читают шрифты, вёрстку, Scene
 | `unicodemath` | `unicodemath/1` | Поддерживается | `UnicodeMathFrontend` | подмножество UnicodeMath и ASCII-совместимой нотации |
 | `typst-math` | `typst-math/1` | Поддерживается | `TypstMathFrontend` | подмножество Typst math |
 | `omml` | `omml/1` | Поддерживается | `OmmlFrontend` | отдельное подмножество OMML |
+| `asciimath` | `asciimath/1` | Поддерживается | `AsciiMathFrontend` | базовое подмножество MathJax и ASCIIMathML |
 | `auto` | явный режим | Явный режим | `parse_auto` | автоматическое определение |
 
 `omml` также принимает псевдонимы `omml-xml` и `ooxml-math`.
-`mathml` принимает псевдоним `mml`, `unicodemath` принимает `unicode-math`, а `typst-math` принимает `typst`.
+`mathml` принимает псевдоним `mml`, `unicodemath` принимает `unicode-math`, `typst-math` принимает `typst`, а `asciimath` принимает `ascii-math` и `ascii_math`.
 Выбор формата явный в Rust через `InputFormat`, в CLI через `--format` и в опциях запроса хостов.
 Все удобные API и CLI по умолчанию используют `tex`, потому что TeX является эталонным авторским входом.
 `auto` используется только при явном выборе.
@@ -44,6 +45,8 @@ Frontend-ы никогда не читают шрифты, вёрстку, Scene
 | 5 | `typst-math` | Вход это пара `$...$` или начинается с поддерживаемого вызова Typst вроде `sqrt(...)` или `root(...)` |
 | 6 | `unicodemath` | Вход содержит маркеры UnicodeMath, греческие буквы или надстрочные символы |
 | нет | ошибка | Стабильный код `auto_format_ambiguous` со списком проверенных проб |
+
+`asciimath` доступен только явно и никогда не участвует в `auto`, потому что выражения вроде `(a+b)/c` или `x^2` невозможно отличить от обычного текста без неожиданных ложных срабатываний.
 
 ## Контракт frontend-а
 
@@ -271,6 +274,47 @@ TeX control sequences отклоняются с `unicodemath_unsupported` и т�
 Неизвестные символы возвращают `unicodemath_unknown_character` с байтовым смещением.
 Нормализация ASCII-псевдонимов выдаёт предупреждающие диагностики `approx_hint` с `details.loss = "approximated_hint"`.
 
+## Подмножество AsciiMath
+
+AsciiMath принимает версию `asciimath/1` как практическое базовое подмножество MathJax и ASCIIMathML, разбираемое напрямую в канонический Math IR.
+Формат доступен только при явном выборе и никогда не выбирается через `auto`, потому что выражения вроде `(a+b)/c` или `x^2` невозможно отличить от обычного текста.
+Неизвестные буквенные слова разбиваются на односимвольные курсивные идентификаторы с предупреждением `identifier_split`, повторяя поведение переменных в MathJax вместо выдумывания новых имён.
+Подмножество намеренно меньше полного JavaScript-парсера ASCIIMathML, а неподдерживаемые конструкции падают со стабильными кодами `asciimath_*`.
+
+| Конструкция | Синтаксис | Math IR |
+|---|---|---|
+| Идентификаторы и числа | `x`, `ab`, `2.5` | Курсивные односимвольные идентификаторы, разбиение буквенных слов, один узел `Number` на числовой литерал |
+| Греческие имена | `alpha`, `pi`, `Gamma`, `Omega` | Идентификаторы с обычным вариантом |
+| Операторы и отношения | `+`, `-`, `*`, `**`, `***`, `xx`, `-:`, `+-`, `<=`, `>=`, `!=`, `->`, `=>`, `<=>`, `in`, `sub`, `prop` | `Operator` с нейтральной бинарной ролью или ролью отношения |
+| Скобки | `(a+b)`, `[a+b]`, `{a+b}`, `\|x\|`, `\|\|x\|\|`, `(:x:)`, `<<x>>`, `{:(a,b):}` | `Fenced` с видимыми или невидимыми разделителями |
+| Дроби | `(a+b)/c`, `{a+b}/c`, `frac(a+b)(c)`, `binom(n)(k)` | `Fraction` с линией или биномиальный коэффициент в скобках без линии |
+| Радикалы | `sqrt(x^2+1)`, `root(3)(x)` | `Radical` с необязательной степенью |
+| Индексы и штрихи | `x_i^2`, `sum_(i=1)^n`, `f''(x)` | `Scripts` с нижним, верхним индексом или рядом штрихов |
+| Большие операторы | `sum`, `prod`, `coprod`, `int`, `iint`, `iiint`, `oint` | `LargeOperator` с настройками пределов по умолчанию |
+| Имена функций | `sin`, `cos`, `tan`, `log`, `ln`, `lim`, `max`, `min`, `det`, `gcd`, `mod` | `OperatorName` |
+| Матрицы и векторы | `[[a,b],[c,d]]`, `((a,b),(c,d))`, `((a),(b))`, `[[a,b,\|,c],[d,e,\|,f]]` | `Grid`-матрица с необязательным вертикальным разделением |
+| Кусочные случаи | `{(x, x >= 0),(-x, x < 0):}` | `Grid` вида `Cases` |
+| Акценты и скобки | `hat(x)`, `bar(x)`, `vec(v)`, `tilde(x)`, `dot(x)`, `ddot(x)`, `ul(x)`, `overarc(x)`, `obrace(a+b)`, `ubrace(c)` | Узлы `Accent` и `Brace` |
+| Аннотации | `overset(x)(=)`, `underset(y)(~)`, `stackrel(a)(b)` | Узлы `Over` и `Under` |
+| Текст и стили | `text(hello world)`, `"hello"`, `bb "Ab"`, `bbb "R"`, `cc "F"`, `tt "x"`, `fr "g"`, `sf "A"` | Узлы `Text`, `Style` и `Identifier` |
+| Цвет и сокращение | `color(red)(x+1)`, `color(#2563eb)(y)`, `cancel(x)` | Узлы `Color` и `Strike` |
+| Команды разделителей | `abs(x)`, `norm(x)`, `floor(x)`, `ceil(x)` | `Fenced` с разделителями модуля, нормы, пола или потолка |
+| Расширенные отношения | `a coloneqq b`, `a eqqcolon b`, `a dblcolon c`, `≔`, `≕`, `∷` | `Operator` с ролью `Relation` из общего набора mathtools |
+
+Круглые, квадратные и фигурные скобки как операнд дроби, радикала, аннотации, акцента или унарной команды считаются группировкой и удаляются из IR.
+Бинарные команды дробей, радикалов, аннотаций и стилей принимают в качестве каждого операнда группу в скобках или единственный следующий primary.
+Цепочка вроде `a/b/c` требует явной группировки и падает с `asciimath_ambiguous`.
+Неизвестные символы падают с `asciimath_unknown_character`.
+Несбалансированные разделители падают с `asciimath_unclosed`.
+Отсутствующие операнды падают с `asciimath_missing_operand`.
+Повторные индексы падают с `asciimath_duplicate_script`.
+Матрицы с пустыми ячейками или несогласованными разделителями падают с `asciimath_invalid_matrix`.
+Неподдерживаемые помощники MathJax вроде `id()` и `class()` падают с `asciimath_unsupported`.
+Команда цвета принимает базовые именованные цвета CSS и шестнадцатеричные литералы `#RGB`, `#RRGGBB` или `#RRGGBBAA`, иначе падает с `asciimath_invalid_color`.
+Неизвестные буквенные слова разбиваются с предупреждением `identifier_split`, у которого `details.loss` равен `approximated_hint`.
+Все диагностики AsciiMath несут стадию `input`, формат `asciimath` и байтовые диапазоны исходного входа.
+Ошибки лимитов IR или валидации возвращают `resource_limit` с контекстом AsciiMath или `asciimath_ir_invalid`.
+
 ## Подмножество Typst math
 
 Typst math принимает версию `typst-math/1` как закрытое подмножество Typst math mode, разбираемое напрямую в канонический Math IR без вызова компилятора Typst.
@@ -317,6 +361,7 @@ Typst math принимает версию `typst-math/1` как закрыто�
 | `mathml` | `approximated_hint` | `approx_hint` | Именованный `linethickness`, корневой `mathvariant` |
 | `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, несовпадающие или односторонние `numalign` и `denalign`, объединение ячеек, неиспользованные подсказки `<mo>` |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII-псевдонимы `<=`, `>=`, `!=`, `->`, `<-`, `=>` и `*` |
+| `asciimath` | `approximated_hint` | `identifier_split` | Неизвестные буквенные слова разбиваются на односимвольные курсивные идентификаторы |
 | `typst-math` | нет | нет | Неподдерживаемые конструкции и опции являются жёсткими ошибками |
 | `omml` | `dropped_attribute` | `dropped_visual_property` | Непредставленные визуальные свойства Office, атрибуты и подсказки такие как `lin` и `skw` дроби, `grow` n-арного оператора, промежутки матрицы, свойства box и phantom |
 | `omml` | `approximated_hint` | `approximated_style` | Комбинации script и style run без точного варианта Math IR |
@@ -326,13 +371,14 @@ Typst math принимает версию `typst-math/1` как закрыто�
 
 Общий conformance-корпус живёт в `crates/mathwright-input/tests/conformance.rs`.
 Каждый случай связывает входы TeX, AST JSON, MathML, OMML и UnicodeMath, сравнивает нормализованные семантические деревья и проверяет ожидаемые диагностики потерь.
+Случаи AsciiMath проверяются по тем же эталонным формулам TeX и через матрицу frontend-ов ядра.
 Случаи Typst math проверяются против эталонных случаев TeX в том же корпусе.
 Случаи OMML покрывают run, дроби, скрипты, радикалы, разделители, n-арные операторы, функции, матрицы и отношения и проверяют, что чистые входы не дают предупреждений.
 Нормализация сплющивает ряды с одним ребёнком и игнорирует spans исходника, metadata документа и карты расширений.
 Корпус ошибок проверяет стабильные коды, стадии, байтовые смещения и структурированные пути для каждого frontend-а.
 Тесты source map проверяют каждый узел со span для каждого frontend-а.
 Property-тесты подают произвольные байты во все frontend-ы и проверяют, что ошибки никогда не паникуют, а разобранные документы всегда валидируются.
-Fuzz-цели `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` и `fuzz_parse_omml` зеркалируют тот же контракт.
+Fuzz-цели `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math`, `fuzz_parse_asciimath` и `fuzz_parse_omml` зеркалируют тот же контракт.
 
 ## Лимиты
 
@@ -341,7 +387,7 @@ Fuzz-цели `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse
 | `max_input_bytes` | 4096 | Проверка исходного входа до разбора формата |
 | `max_recursion_depth` | 64 | Рекурсия TeX-парсера |
 | `max_nodes` | 16384 | Число узлов IR после разбора плюс бюджеты элементов, атрибутов и текста OMML |
-| `max_depth` | 64 | Глубина дерева IR и вложенности XML, OMML, UnicodeMath или Typst |
+| `max_depth` | 64 | Глубина дерева IR и вложенности XML, OMML, UnicodeMath, AsciiMath или Typst |
 | `max_source_map_entries` | 4096 | Размер source map |
 | `max_grid_rows` | 128 | Строки сетки |
 | `max_grid_columns` | 128 | Столбцы сетки |

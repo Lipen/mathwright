@@ -14,7 +14,7 @@ The internal Scene is a backend seam.
 | `mathwright-contract` | Rust library | Shared version constants and public schema identifiers |
 | `mathwright` | Thin Rust facade | Re-exports core, font, scene and optional render APIs |
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
-| `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, Typst math and OMML adapters |
+| `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, AsciiMath, Typst math and OMML adapters |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and fonts report |
 | `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification, MathML and TeX/UnicodeMath text export |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
@@ -217,7 +217,7 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage font roles, fallback and reporting.
 - `setPreamble(preamble)` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options accept a request-scoped `preamble` and partial `limits`.
 - `capabilities()` returns the decoded `capabilities/1` document.
-- `parse`, `inspect`, `measure` and `validate` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or explicit `auto`, and return typed objects with `schema_version`.
+- `parse`, `inspect`, `measure` and `validate` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto`, and return typed objects with `schema_version`.
 - `layout(input, opts)` returns `{ width, ascent, descent, warnings }` in `em`.
 - `sceneToCommands` returns `draw-commands/1` with `schema_version`, `units`, `paint`, `stroke_width` and optional `px_per_em`.
 - `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, and SVG defaults to `currentColor` unless a resolved color is requested.

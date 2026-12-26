@@ -4,6 +4,7 @@ export type InputFormat =
   | "unicodemath"
   | "mathml"
   | "omml"
+  | "asciimath"
   | "ast-json"
   | "auto";
 
@@ -275,6 +276,7 @@ export interface SchemaVersions {
   unicode_math: string;
   typst_math: string;
   omml: string;
+  ascii_math: string;
   diagnostic: string;
   measurements: string;
   draw_commands: string;

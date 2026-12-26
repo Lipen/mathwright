@@ -151,7 +151,7 @@ When no text font is registered or selected, `\text{}` falls back to the default
 `mw_engine_set_preamble(engine, source, len)` compiles and atomically replaces the engine-scoped bounded TeX preamble.
 An empty source, or `NULL` with `len == 0`, clears the preamble, while `NULL` with `len > 0` and invalid UTF-8 return `MW_ERR_INVALID_ARGUMENT`.
 A failed compile preserves the previous preamble and layout cache, and preamble errors carry `format = "tex"`.
-The preamble affects only TeX input and does not change parsing for MathML, UnicodeMath, Typst math, OMML or AST JSON.
+The preamble affects only TeX input and does not change parsing for MathML, UnicodeMath, AsciiMath, Typst math, OMML or AST JSON.
 Installing the same preamble again preserves the cache, while a changed preamble clears cached layouts.
 Request-scoped preambles use `mw_request_options_t.preamble` and `preamble_len` and do not mutate engine state or clear the shared cache.
 

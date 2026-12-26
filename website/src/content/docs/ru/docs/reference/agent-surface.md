@@ -39,6 +39,7 @@ CLI, Rust API и MCP-хост используют общие входы, лим
       "unicode_math": "unicodemath/1",
       "typst_math": "typst-math/1",
       "omml": "omml/1",
+      "ascii_math": "asciimath/1",
       "diagnostic": "diagnostic/1",
       "measurements": "measurements/1",
       "draw_commands": "draw-commands/1",
@@ -77,7 +78,7 @@ CLI также предоставляет `export`, который пишет д
 
 `parse`, `validate`, `inspect`, `measure`, `hash` и `verify` принимают `--input-file` или позиционный вход там, где это применимо.
 Все операции по умолчанию используют `tex`.
-Выбор входного формата использует `--format` со значениями `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или явный `auto`.
+Выбор входного формата использует `--format` со значениями `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto`.
 `auto` запускается только при явном выборе и никогда не перекрывает явный формат.
 `inspect` и `measure` работают без бэкенда рендера.
 Request-scoped TeX-преамбулы входят через `--preamble <FILE>` в CLI и через `preamble` или `preamble_file` в MCP.

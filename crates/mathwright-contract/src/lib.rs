@@ -67,6 +67,9 @@ pub const TYPST_MATH_INPUT_VERSION: &str = "typst-math/1";
 /// Versioned OMML input identifier.
 pub const OMML_INPUT_VERSION: &str = "omml/1";
 
+/// Versioned AsciiMath input identifier.
+pub const ASCIIMATH_INPUT_VERSION: &str = "asciimath/1";
+
 /// Published public schema entries as `(wire_id, file_name)` pairs.
 pub const PUBLIC_SCHEMAS: &[(&str, &str)] = &[
     (MATH_IR_SCHEMA_VERSION, "math-ir-1.json"),
@@ -89,6 +92,7 @@ pub fn input_version(format: &str) -> Option<&'static str> {
         "unicodemath" => Some(UNICODEMATH_INPUT_VERSION),
         "typst-math" => Some(TYPST_MATH_INPUT_VERSION),
         "omml" => Some(OMML_INPUT_VERSION),
+        "asciimath" => Some(ASCIIMATH_INPUT_VERSION),
         _ => None,
     }
 }
@@ -106,6 +110,7 @@ mod tests {
             ("unicodemath", UNICODEMATH_INPUT_VERSION),
             ("typst-math", TYPST_MATH_INPUT_VERSION),
             ("omml", OMML_INPUT_VERSION),
+            ("asciimath", ASCIIMATH_INPUT_VERSION),
         ] {
             assert_eq!(input_version(format), Some(version));
             assert_eq!(version, format!("{format}/1"));

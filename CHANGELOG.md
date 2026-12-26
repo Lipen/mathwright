@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Added the explicit `asciimath/1` frontend for the MathJax and ASCIIMathML core subset with fractions, radicals, scripts, matrices, cases, accents, text, styles, colors, commands and an `identifier_split` warning for unknown letter words.
+
 ### Fixed
 
 - Include math lap overhangs in Scene viewport bounds so `\mathclap`, `\mathllap` and `\mathrlap` formulas no longer clip, and bump `LAYOUT_VERSION` to 2.

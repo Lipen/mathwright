@@ -14,7 +14,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-contract` | Rust-библиотека | Общие константы версий и идентификаторы публичных схем |
 | `mathwright` | Тонкий Rust-фасад | Реэкспортирует core, font, scene и опциональные render API |
 | `mathwright-ir` | Rust-библиотека | Канонический Math IR, диагностики, source map, валидация и JSON |
-| `mathwright-input` | Rust-библиотека | Контракт плагинов `Frontend` и `NamedFrontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, Typst math и OMML |
+| `mathwright-input` | Rust-библиотека | Контракт плагинов `Frontend` и `NamedFrontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, AsciiMath, Typst math и OMML |
 | `mathwright-model` | Rust-библиотека | Публичная виртуальная модель, геометрия блоков и отчёт о шрифтах |
 | `mathwright-core` | Rust-библиотека | Интеграция frontend-ов, движок вёрстки, профили лимитов, кэш, фильтры инспекции, измерения, проверка, MathML и экспорт текста TeX и UnicodeMath |
 | `mathwright-agent` | Rust-библиотека | Конверты агентов, метаданные артефактов и SHA-256, сборка capabilities и общая операция рендера с опциональными бэкендами |
@@ -217,7 +217,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют ролями шрифтов, fallback и отчётом.
 - `setPreamble(preamble)` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса принимают request-scoped `preamble` и частичный `limits`.
 - `capabilities()` возвращает декодированный документ `capabilities/1`.
-- `parse`, `inspect`, `measure` и `validate` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или явный `auto` и возвращают типизированные объекты с `schema_version`.
+- `parse`, `inspect`, `measure` и `validate` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto` и возвращают типизированные объекты с `schema_version`.
 - `layout(input, opts)` возвращает `{ width, ascent, descent, warnings }` в `em`.
 - `sceneToCommands` возвращает `draw-commands/1` с `schema_version`, `units`, `paint`, `stroke_width` и необязательным `px_per_em`.
 - `renderSvg`, `renderRgba` и `renderMathMl` возвращают результаты с предупреждениями, а SVG по умолчанию использует `currentColor`, если не запрошен resolved-цвет.

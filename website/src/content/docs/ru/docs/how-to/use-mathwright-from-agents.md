@@ -27,7 +27,7 @@ mathwright capabilities --json
 ## Сначала разбор и проверка
 
 `parse` возвращает канонический Math IR с source map и диагностиками. `validate` проверяет вход без вёрстки и отрисовки.
-Обе команды по умолчанию используют `tex`, а `--format` выбирает `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или явный `auto`.
+Обе команды по умолчанию используют `tex`, а `--format` выбирает `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto`.
 
 ```sh
 mathwright parse '\frac{a+b}{c}' --json

@@ -193,6 +193,8 @@ public final class SmokeTests {
                     check(!engine.parse("\\frac{a+b}{c}").isEmpty(), "default TeX parse");
                     String typst = engine.parse("(a+b)/c", InputFormat.TYPST_MATH);
                     check(typst.contains("\"format\":\"typst-math\""), "typst parse");
+                    String asciimath = engine.parse("(a+b)/c", InputFormat.ASCIIMATH);
+                    check(asciimath.contains("\"format\":\"asciimath\""), "asciimath parse");
                     String omml = engine.parse(
                             "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>",
                             InputFormat.OMML);

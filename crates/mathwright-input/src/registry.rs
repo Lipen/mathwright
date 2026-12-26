@@ -1,5 +1,6 @@
 //! Frontend registry and explicit format dispatch.
 
+use crate::asciimath::AsciiMathFrontend;
 use crate::ast_json::AstJsonFrontend;
 use crate::contract::{Frontend, InputFormat, ParseOptions, ParsedInput};
 use crate::error::InputError;
@@ -17,13 +18,15 @@ static MATHML_FRONTEND: MathMlFrontend = MathMlFrontend;
 static UNICODEMATH_FRONTEND: UnicodeMathFrontend = UnicodeMathFrontend;
 static TYPST_MATH_FRONTEND: TypstMathFrontend = TypstMathFrontend;
 static OMML_FRONTEND: OmmlFrontend = OmmlFrontend;
-static FRONTENDS: [&dyn Frontend; 6] = [
+static ASCIIMATH_FRONTEND: AsciiMathFrontend = AsciiMathFrontend;
+static FRONTENDS: [&dyn Frontend; 7] = [
     &TEX_FRONTEND,
     &AST_JSON_FRONTEND,
     &MATHML_FRONTEND,
     &UNICODEMATH_FRONTEND,
     &TYPST_MATH_FRONTEND,
     &OMML_FRONTEND,
+    &ASCIIMATH_FRONTEND,
 ];
 
 /// Returns the frontend for an explicit non-auto format.
@@ -35,6 +38,7 @@ pub fn frontend(format: InputFormat) -> Option<&'static dyn Frontend> {
         InputFormat::UnicodeMath => Some(&UNICODEMATH_FRONTEND),
         InputFormat::TypstMath => Some(&TYPST_MATH_FRONTEND),
         InputFormat::Omml => Some(&OMML_FRONTEND),
+        InputFormat::AsciiMath => Some(&ASCIIMATH_FRONTEND),
         InputFormat::Auto => None,
     }
 }
@@ -193,6 +197,7 @@ fn auto_probe_description(format: InputFormat) -> &'static str {
         InputFormat::UnicodeMath => {
             "input contains UnicodeMath markers or Greek/superscript characters"
         }
+        InputFormat::AsciiMath => "explicit format only; never auto-detected",
         InputFormat::Auto => "auto",
     }
 }
@@ -217,7 +222,7 @@ fn auto_probe(format: InputFormat, trimmed: &str) -> bool {
                 || starts_with_typst_call(trimmed)
         }
         InputFormat::UnicodeMath => trimmed.chars().any(is_unicodemath_marker),
-        InputFormat::Auto => false,
+        InputFormat::AsciiMath | InputFormat::Auto => false,
     }
 }
 

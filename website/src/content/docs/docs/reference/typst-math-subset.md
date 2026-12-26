@@ -168,4 +168,5 @@ The frontend has no loss codes and emits no loss warnings because unsupported co
 The frontend uses the shared `InputLimits` limits for input bytes, recursion depth, IR nodes, IR depth, source map entries and grid rows and columns.
 The `auto` format probes `ast-json`, `mathml`, `omml`, `tex`, `typst-math` and `unicodemath` in that order.
 It detects an outer `$...$` pair or a leading supported Typst function call such as `sqrt(...)` or `root(...)` as `typst-math`.
+AsciiMath is not part of `auto` and is selected only with `--format asciimath`.
 Ambiguous plain expressions still return `auto_format_ambiguous` and should use an explicit format.

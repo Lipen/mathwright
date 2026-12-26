@@ -284,7 +284,7 @@ struct ParseArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Use display style at the root.
@@ -306,7 +306,7 @@ struct ValidateArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Emit the agent response envelope.
@@ -325,7 +325,7 @@ struct InspectArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Use display style at the root.
@@ -362,7 +362,7 @@ struct MeasureArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Use display style at the root.
@@ -390,7 +390,7 @@ struct ExportArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, visible_alias = "from", default_value = "tex")]
     format: String,
     /// Target text format: tex or unicodemath.
@@ -415,7 +415,7 @@ struct HashArgs {
     /// Read input bytes from this file instead of the positional argument.
     #[arg(long, conflicts_with = "input")]
     input_file: Option<PathBuf>,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Artifact to hash: svg, pdf, png, rgba, canvas-commands or mathml.
@@ -480,7 +480,7 @@ struct VerifyArgs {
 struct RenderArgs {
     /// Formula source in the selected input format.
     input: String,
-    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, default_value = "tex")]
     format: String,
     /// Print IR, diagnostics and metrics as JSON without rendering.
@@ -822,7 +822,7 @@ fn parse_format_arg(value: &str) -> Result<InputFormat, SetupError> {
     InputFormat::parse(value).ok_or_else(|| {
         SetupError::host(
             "invalid_argument",
-            format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml or auto"),
+            format!("unsupported input format {value:?}, expected tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto"),
         )
     })
 }
@@ -994,6 +994,7 @@ fn run_version(args: VersionArgs) -> ExitCode {
     println!("schema.unicode_math: {}", info.schemas.unicode_math);
     println!("schema.typst_math: {}", info.schemas.typst_math);
     println!("schema.omml: {}", info.schemas.omml);
+    println!("schema.ascii_math: {}", info.schemas.ascii_math);
     println!("schema.diagnostic: {}", info.schemas.diagnostic);
     println!("schema.measurements: {}", info.schemas.measurements);
     println!("schema.draw_commands: {}", info.schemas.draw_commands);

@@ -27,7 +27,7 @@ mathwright capabilities --json
 ## Parse and validate first
 
 `parse` returns canonical Math IR with source map and diagnostics. `validate` checks input without layout or rendering.
-Both default to `tex`, and `--format` selects `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or an explicit `auto`.
+Both default to `tex`, and `--format` selects `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or an explicit `auto`.
 
 ```sh
 mathwright parse '\frac{a+b}{c}' --json

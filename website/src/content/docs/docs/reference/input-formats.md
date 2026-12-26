@@ -1,9 +1,9 @@
 ---
 title: "Input formats reference"
-description: "Mathwright parses six versioned input formats into one canonical MathIrDocument."
+description: "Mathwright parses seven versioned input formats into one canonical MathIrDocument."
 ---
 
-Mathwright parses six input formats into one canonical [`MathIrDocument`](../schemas/).
+Mathwright parses seven input formats into one canonical [`MathIrDocument`](../schemas/).
 Every frontend implements the `Frontend` trait from `mathwright-input`.
 The trait lives in a crate that depends only on `mathwright-ir`, `mathwright-contract` and serialization libraries.
 Frontends never read fonts, layout, Scene or platforms.
@@ -22,10 +22,11 @@ Adding a command, element or construct without changing existing meaning stays w
 | `unicodemath` | `unicodemath/1` | Supported | `UnicodeMathFrontend` | UnicodeMath and ASCII-compatible notation subset |
 | `typst-math` | `typst-math/1` | Supported | `TypstMathFrontend` | Typst math subset |
 | `omml` | `omml/1` | Supported | `OmmlFrontend` | standalone OMML subset |
+| `asciimath` | `asciimath/1` | Supported | `AsciiMathFrontend` | MathJax and ASCIIMathML core subset |
 | `auto` | explicit mode | Explicit mode | `parse_auto` | automatic detection |
 
 `omml` also accepts the aliases `omml-xml` and `ooxml-math`.
-`mathml` accepts the alias `mml`, `unicodemath` accepts `unicode-math`, and `typst-math` accepts `typst`.
+`mathml` accepts the alias `mml`, `unicodemath` accepts `unicode-math`, `typst-math` accepts `typst`, and `asciimath` accepts `ascii-math` and `ascii_math`.
 Format selection is explicit in Rust through `InputFormat`, in the CLI through `--format` and in host request options.
 Every convenience API and the CLI default to `tex`, because TeX is the reference authoring input.
 `auto` is used only when selected explicitly.
@@ -44,6 +45,8 @@ The first matching probe wins, and the result always contains the selected forma
 | 5 | `typst-math` | Input is a `$...$` pair or starts with a supported Typst call such as `sqrt(...)` or `root(...)` |
 | 6 | `unicodemath` | Input contains UnicodeMath markers, Greek letters or superscript characters |
 | none | failure | Stable code `auto_format_ambiguous` with the list of attempted probes |
+
+`asciimath` is explicit only and never participates in `auto` because expressions such as `(a+b)/c` or `x^2` cannot be distinguished from ordinary text without surprising false positives.
 
 ## Frontend contract
 
@@ -258,7 +261,7 @@ The supported subset is documented below and is intentionally smaller than full 
 | Fractions | `{a+b}/c`, `a/b` | `Fraction` with `Presentation.bar = true`, operands wrapped as rows |
 | Scripts | `x_i^2`, `x^{n+1}`, `x₁²`, `x⁰⁻¹` | `Scripts`, Unicode superscript and subscript digits normalize to ASCII |
 | Radicals | `√x`, `√(x+1)`, `√[3]{x}` | `Radical`, parenthesized radicand consumes grouping parentheses |
-| Fences | `(a+b)`, `[a+b]`, `|x|` | `Fenced` with auto delimiters |
+| Fences | `(a+b)`, `[a+b]`, `\|x\|` | `Fenced` with auto delimiters |
 | Large operators | `∑`, `∏`, `∐`, `∫`, `∬`, `∭`, `∮` | `LargeOperator` |
 | Function and limit words | `sin`, `cos`, `log`, `lim`, `max`, `det` and friends | `OperatorName` |
 | Matrices | `■(a&b@c&d)` | `Grid` with `GridKind::Matrix` |
@@ -270,6 +273,47 @@ Unclosed braces, brackets, parentheses and matrices return `unicodemath_unclosed
 TeX control sequences are rejected with `unicodemath_unsupported` and require explicit `--format tex`.
 Unknown characters return `unicodemath_unknown_character` with a byte offset.
 ASCII alias normalization emits `approx_hint` warning diagnostics with `details.loss = "approximated_hint"`.
+
+## AsciiMath subset
+
+AsciiMath accepts version `asciimath/1` as a practical MathJax and ASCIIMathML core subset parsed directly into canonical Math IR.
+The format is explicit only and is never selected by `auto` because expressions such as `(a+b)/c` or `x^2` cannot be distinguished from ordinary text.
+Unknown alphabetic words split into single-letter italic identifiers with an `identifier_split` warning, matching MathJax variable behavior instead of inventing new names.
+The subset is intentionally smaller than the full JavaScript ASCIIMathML parser and unsupported constructs fail with stable `asciimath_*` codes.
+
+| Construct | Syntax | Math IR |
+|---|---|---|
+| Identifiers and numbers | `x`, `ab`, `2.5` | Italic single-letter identifiers, split letter words, one `Number` node per numeric literal |
+| Greek names | `alpha`, `pi`, `Gamma`, `Omega` | Identifiers with normal variant |
+| Operators and relations | `+`, `-`, `*`, `**`, `***`, `xx`, `-:`, `+-`, `<=`, `>=`, `!=`, `->`, `=>`, `<=>`, `in`, `sub`, `prop` | `Operator` with neutral binary or relation role |
+| Fences | `(a+b)`, `[a+b]`, `{a+b}`, `\|x\|`, `\|\|x\|\|`, `(:x:)`, `<<x>>`, `{:(a,b):}` | `Fenced` with visible or invisible delimiters |
+| Fractions | `(a+b)/c`, `{a+b}/c`, `frac(a+b)(c)`, `binom(n)(k)` | `Fraction` with a bar or fenced barless binomial |
+| Radicals | `sqrt(x^2+1)`, `root(3)(x)` | `Radical` with optional degree |
+| Scripts and primes | `x_i^2`, `sum_(i=1)^n`, `f''(x)` | `Scripts` with subscripts, superscripts or prime rows |
+| Large operators | `sum`, `prod`, `coprod`, `int`, `iint`, `iiint`, `oint` | `LargeOperator` with limits defaults |
+| Function names | `sin`, `cos`, `tan`, `log`, `ln`, `lim`, `max`, `min`, `det`, `gcd`, `mod` | `OperatorName` |
+| Matrices and vectors | `[[a,b],[c,d]]`, `((a,b),(c,d))`, `((a),(b))`, `[[a,b,\|,c],[d,e,\|,f]]` | `Grid` matrix with optional vertical bar augmentation |
+| Cases | `{(x, x >= 0),(-x, x < 0):}` | `Grid` with `Cases` kind |
+| Accents and braces | `hat(x)`, `bar(x)`, `vec(v)`, `tilde(x)`, `dot(x)`, `ddot(x)`, `ul(x)`, `overarc(x)`, `obrace(a+b)`, `ubrace(c)` | `Accent` and `Brace` nodes |
+| Annotations | `overset(x)(=)`, `underset(y)(~)`, `stackrel(a)(b)` | `Over` and `Under` nodes |
+| Text and styling | `text(hello world)`, `"hello"`, `bb "Ab"`, `bbb "R"`, `cc "F"`, `tt "x"`, `fr "g"`, `sf "A"` | `Text`, `Style` and `Identifier` nodes |
+| Color and cancellation | `color(red)(x+1)`, `color(#2563eb)(y)`, `cancel(x)` | `Color` and `Strike` nodes |
+| Delimiter commands | `abs(x)`, `norm(x)`, `floor(x)`, `ceil(x)` | `Fenced` with absolute, norm, floor or ceiling delimiters |
+| Extension relations | `a coloneqq b`, `a eqqcolon b`, `a dblcolon c`, `≔`, `≕`, `∷` | `Operator` with `Relation` role from the shared mathtools battery |
+
+Parentheses, brackets and braces used as an operand of a fraction, radical, annotation, accent or unary command are grouping and are removed from the IR.
+Binary fraction, radical, annotation and style commands accept a parenthesized group or a single following primary as each operand.
+A chain such as `a/b/c` requires explicit grouping and fails with `asciimath_ambiguous`.
+Unknown characters fail with `asciimath_unknown_character`.
+Unbalanced delimiters fail with `asciimath_unclosed`.
+Missing operands fail with `asciimath_missing_operand`.
+Duplicate scripts fail with `asciimath_duplicate_script`.
+Matrices with empty cells or inconsistent augmentation bars fail with `asciimath_invalid_matrix`.
+Unsupported MathJax helpers such as `id()` and `class()` fail with `asciimath_unsupported`.
+Color commands accept the basic CSS named colors and `#RGB`, `#RRGGBB` or `#RRGGBBAA` hex literals and fail with `asciimath_invalid_color` otherwise.
+Unknown alphabetic words split with an `identifier_split` warning diagnostic whose `details.loss` is `approximated_hint`.
+All AsciiMath diagnostics carry stage `input`, format `asciimath` and byte spans in the original input.
+IR limit or validation failures return `resource_limit` with AsciiMath context or `asciimath_ir_invalid`.
 
 ## Typst math subset
 
@@ -317,6 +361,7 @@ Every valid document produces text that parses back through the target frontend,
 | `mathml` | `approximated_hint` | `approx_hint` | Named `linethickness`, root `mathvariant` |
 | `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, mismatched `numalign` or `denalign`, cell spans, unused `<mo>` hints |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII aliases `<=`, `>=`, `!=`, `->`, `<-`, `=>` and `*` |
+| `asciimath` | `approximated_hint` | `identifier_split` | Unknown alphabetic words split into single-letter italic identifiers |
 | `typst-math` | none | none | Unsupported constructs and options are hard errors |
 | `omml` | `dropped_attribute` | `dropped_visual_property` | Unrepresented Office visual properties, attributes and hints such as fraction `lin` and `skw`, nary `grow`, matrix spacing, box and phantom properties |
 | `omml` | `approximated_hint` | `approximated_style` | Run script and style combinations without an exact Math IR variant |
@@ -326,13 +371,14 @@ Every valid document produces text that parses back through the target frontend,
 
 The shared conformance corpus lives in `crates/mathwright-input/tests/conformance.rs`.
 Each case links TeX, AST JSON, MathML, OMML and UnicodeMath inputs, compares normalized semantic trees and checks expected loss diagnostics.
+AsciiMath cases are checked against the same TeX reference formulas and verified through the core frontend matrix.
 Typst math cases are checked against TeX reference cases in the same corpus.
 OMML cases cover runs, fractions, scripts, radicals, delimiters, n-ary operators, functions, matrices and relations and verify that clean inputs have no warnings.
 Normalization flattens single-child rows and ignores source spans, document metadata and extension maps.
 The error corpus checks stable codes, stages, byte offsets and structured paths for every frontend.
 Source-map tests check every span-bearing node for every frontend.
 Property tests feed arbitrary bytes to every frontend and verify that errors never panic and parsed documents always validate.
-Fuzz targets `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math` and `fuzz_parse_omml` mirror the same contract.
+Fuzz targets `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_mathml`, `fuzz_parse_unicodemath`, `fuzz_parse_typst_math`, `fuzz_parse_asciimath` and `fuzz_parse_omml` mirror the same contract.
 
 ## Limits
 
@@ -341,7 +387,7 @@ Fuzz targets `fuzz_parse`, `fuzz_parse_tex`, `fuzz_parse_ast_json`, `fuzz_parse_
 | `max_input_bytes` | 4096 | Raw input check before format parsing |
 | `max_recursion_depth` | 64 | TeX parser recursion |
 | `max_nodes` | 16384 | IR node count after parsing plus OMML element, attribute and text node budgets |
-| `max_depth` | 64 | IR tree depth and XML, OMML, UnicodeMath or Typst nesting |
+| `max_depth` | 64 | IR tree depth and XML, OMML, UnicodeMath, AsciiMath or Typst nesting |
 | `max_source_map_entries` | 4096 | Source map size |
 | `max_grid_rows` | 128 | Grid rows |
 | `max_grid_columns` | 128 | Grid columns |

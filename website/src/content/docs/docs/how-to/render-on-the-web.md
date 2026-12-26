@@ -202,7 +202,7 @@ The module also exports `version()` and `abiVersion()`.
 
 Render and request methods accept an optional `format` field in the options object.
 The default format is `tex`.
-The other values are `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` and explicit `auto`.
+The other values are `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` and explicit `auto`.
 
 ```js
 const mathml = "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>";
@@ -239,7 +239,7 @@ It binds `127.0.0.1` on a free port chosen by the operating system and prints th
 Pass an explicit port with `just playground 8765` when you need a stable address.
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
-It exposes six input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
+It exposes seven input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
 The Astro Playground page wraps the same body in the shared site header with theme and language controls.
 Grouped examples with live previews, Canvas pan and zoom, PNG background presets, partial selection, MathML and JSON copy and on-demand PDF downloads live in the shared `demo.mjs`.
 Every view and action is backed by the same WASM engine.
