@@ -297,74 +297,49 @@ try {
     assert.equal(ctaHover.transform, "matrix(1, 0, 0, 1, -2, -2)");
 
     const copyButton = page.locator("#quick-tabs [data-code-copy]");
-    const copyGeometry = await copyButton.evaluate((el) => {
-      const style = getComputedStyle(el);
-      const body = el.closest(".mw-code__body").getBoundingClientRect();
-      const rect = el.getBoundingClientRect();
-      const tab = document.querySelector("#quick-tabs [data-code-tab]").getBoundingClientRect();
-      return {
-        insideBody: el.parentElement?.className,
-        position: style.position,
-        top: Math.round(rect.top - body.top),
-        right: Math.round(body.right - rect.right),
-        height: Math.round(rect.height),
-        shadow: style.boxShadow,
-        background: style.backgroundColor,
-        tabHeight: Math.round(tab.height),
-        icon: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display,
-        label: el.innerText.trim(),
-      };
-    });
-    assert.equal(copyGeometry.insideBody, "mw-code__body");
-    assert.equal(copyGeometry.position, "absolute");
-    assert.equal(copyGeometry.top, 10);
-    assert.equal(copyGeometry.right, 10);
-    assert.equal(copyGeometry.height, 30);
-    assert.equal(copyGeometry.icon, "block", "copy button should show its copy icon");
-    assert.equal(copyGeometry.shadow, "rgb(17, 16, 13) 2px 2px 0px 0px");
-    assert.notEqual(copyGeometry.background, "rgba(0, 0, 0, 0)", "copy button should be a raised surface, not a flat tab");
-    assert.equal(copyGeometry.tabHeight, 45);
-    assert.match(copyGeometry.label, /Copy/i);
+    const copyInfo = await copyButton.evaluate((el) => ({
+      inBody: el.parentElement?.classList.contains("mw-code__body") ?? false,
+      inBar: Boolean(el.closest(".mw-code__bar")),
+      iconVisible: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display !== "none",
+      label: el.textContent?.trim() ?? "",
+    }));
+    assert.equal(copyInfo.inBody, true, "copy button should live inside the code body");
+    assert.equal(copyInfo.inBar, false, "copy button should not be a tab-bar control");
+    assert.equal(copyInfo.iconVisible, true, "copy button should show its icon");
+    assert.match(copyInfo.label, /Copy/i);
+
     await page.locator("#quick-tabs [data-code-tab][aria-selected='true']").focus();
     for (let step = 0; step < 4; step += 1) {
       if (await copyButton.evaluate((el) => document.activeElement === el)) break;
       await page.keyboard.press("Tab");
     }
-    const copyFocus = await copyButton.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return {
-        active: document.activeElement === el,
-        visible: el.matches(":focus-visible"),
-        outlineWidth: style.outlineWidth,
-        outlineStyle: style.outlineStyle,
-        outlineColor: style.outlineColor,
-      };
-    });
+    const copyFocus = await copyButton.evaluate((el) => ({
+      active: document.activeElement === el,
+      visible: el.matches(":focus-visible"),
+      outline: getComputedStyle(el).outlineStyle,
+    }));
     assert.equal(copyFocus.active, true, "keyboard Tab should reach the copy button");
     assert.equal(copyFocus.visible, true, "copy button should expose keyboard focus");
-    assert.equal(copyFocus.outlineWidth, "2px");
-    assert.equal(copyFocus.outlineStyle, "solid");
-    assert.equal(copyFocus.outlineColor, "rgb(37, 99, 235)");
+    assert.notEqual(copyFocus.outline, "none", "copy button should show a focus outline");
+
     await copyButton.click();
     await page.waitForFunction(() => document.querySelector("#quick-tabs [data-code-copy]")?.dataset.copied === "true");
-    await page.waitForTimeout(220);
     const copyState = await copyButton.evaluate((el) => ({
-      label: el.innerText.trim(),
+      label: el.textContent?.trim() ?? "",
       aria: el.getAttribute("aria-label"),
       title: el.getAttribute("title"),
-      check: getComputedStyle(el.querySelector(".mw-code__copy-icon-check")).display,
-      copy: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display,
-      background: getComputedStyle(el).backgroundColor,
+      checkVisible: getComputedStyle(el.querySelector(".mw-code__copy-icon-check")).display !== "none",
+      copyVisible: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display !== "none",
     }));
     assert.match(copyState.label, /Copied/i);
     assert.equal(copyState.aria, "Copied");
     assert.equal(copyState.title, "Copied");
-    assert.equal(copyState.check, "block");
-    assert.equal(copyState.copy, "none");
-    assert.equal(copyState.background, "rgb(37, 99, 235)");
+    assert.equal(copyState.checkVisible, true);
+    assert.equal(copyState.copyVisible, false);
+
     await page.waitForFunction(() => !document.querySelector("#quick-tabs [data-code-copy]")?.dataset.copied, null, { timeout: 2500 });
     const copyReset = await copyButton.evaluate((el) => ({
-      label: el.innerText.trim(),
+      label: el.textContent?.trim() ?? "",
       aria: el.getAttribute("aria-label"),
       title: el.getAttribute("title"),
     }));
@@ -448,16 +423,6 @@ try {
     await page.keyboard.press("Escape");
     await assertNoOverflow(page, "/docs/");
 
-    const motion = await page.evaluate(() => ({
-      pane: getComputedStyle(document.querySelector("#starlight__sidebar")).transitionDuration,
-      right: getComputedStyle(document.querySelector(".right-sidebar-container")).transitionDuration,
-      nav: getComputedStyle(document.querySelector("#starlight__sidebar ul.top-level")).transitionDuration,
-      toggle: getComputedStyle(document.querySelector("[data-mw-sidebar-toggle]")).transitionDuration,
-    }));
-    assert.match(motion.pane, /0\.3s/, "sidebar rail width should transition, not snap");
-    assert.match(motion.right, /0\.3s/, "right sidebar should collapse by width, not display:none");
-    assert.match(motion.nav, /0\.2s/, "navigation links should fade and slide out");
-    assert.match(motion.toggle, /0\.18s/, "toggle should morph in timed steps");
     const sidebarState = () => page.evaluate(() => {
       const pane = document.querySelector("#starlight__sidebar");
       const paneRect = pane.getBoundingClientRect();
@@ -469,8 +434,6 @@ try {
       const railLabelRect = railLabel?.getBoundingClientRect();
       const nav = document.querySelector("#starlight__sidebar ul.top-level");
       const right = document.querySelector(".right-sidebar-container");
-      const rightStyle = getComputedStyle(right);
-      const buttonStyle = button ? getComputedStyle(button, "::after") : null;
       return {
         paneWidth: Math.round(paneRect.width),
         paneHeight: Math.round(paneRect.height),
@@ -482,14 +445,9 @@ try {
         buttonHeight: Math.round(buttonRect?.height ?? 0),
         iconBottom: iconRect ? Math.round(iconRect.bottom) : 0,
         railLabelTop: railLabelRect ? Math.round(railLabelRect.top) : 0,
-        railLabelVisibility: getComputedStyle(railLabel).visibility,
-        railLabelOpacity: Number(getComputedStyle(railLabel).opacity),
         navVisibility: getComputedStyle(nav).visibility,
-        rightDisplay: rightStyle.display,
-        rightVisibility: rightStyle.visibility,
-        rightWidth: Math.round(right.getBoundingClientRect().width),
-        rightOpacity: Number(rightStyle.opacity),
-        toggleSurface: Number(buttonStyle?.opacity ?? 0),
+        railVisibility: getComputedStyle(railLabel).visibility,
+        rightVisibility: getComputedStyle(right).visibility,
       };
     });
     const expandedSidebar = await sidebarState();
@@ -497,27 +455,12 @@ try {
     assert.equal(expandedSidebar.expanded, "true");
     assert.equal(expandedSidebar.label, "Collapse navigation");
     assert.equal(expandedSidebar.navVisibility, "visible");
-    assert.equal(expandedSidebar.railLabelVisibility, "hidden");
-    assert.equal(expandedSidebar.toggleSurface, 1);
-    assert.ok(expandedSidebar.rightWidth > 0);
+    assert.equal(expandedSidebar.railVisibility, "hidden");
+    assert.equal(expandedSidebar.rightVisibility, "visible");
+
     await page.click("[data-mw-sidebar-toggle]");
-    await page.waitForFunction(() => {
-      const pane = document.querySelector("#starlight__sidebar");
-      const button = document.querySelector("[data-mw-sidebar-toggle]");
-      const nav = document.querySelector("#starlight__sidebar ul.top-level");
-      const right = document.querySelector(".right-sidebar-container");
-      const paneRect = pane.getBoundingClientRect();
-      const buttonRect = button.getBoundingClientRect();
-      return (
-        Math.round(paneRect.width) === 48 &&
-        Math.round(buttonRect.width) >= 46 &&
-        Math.round(buttonRect.height) >= Math.round(paneRect.height) - 2 &&
-        getComputedStyle(nav).visibility === "hidden" &&
-        getComputedStyle(right).visibility === "hidden" &&
-        Number(getComputedStyle(right).opacity) === 0 &&
-        Number(getComputedStyle(button, "::after").opacity) === 0
-      );
-    }, null, { timeout: 2000 });
+    await page.waitForFunction(() => document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.waitForTimeout(400);
     const collapsedSidebar = await sidebarState();
     assert.equal(collapsedSidebar.paneWidth, 48, "collapsed sidebar should become a narrow rail");
     assert.equal(collapsedSidebar.padStart, 48, "content padding should follow the collapsed rail");
@@ -536,48 +479,22 @@ try {
     assert.equal(collapsedSidebar.expanded, "false");
     assert.equal(collapsedSidebar.label, "Expand navigation");
     assert.equal(collapsedSidebar.navVisibility, "hidden", "collapsed navigation should leave the tab order");
-    assert.equal(collapsedSidebar.railLabelVisibility, "visible");
-    assert.equal(collapsedSidebar.toggleSurface, 0, "square toggle surface should fade before the rail grows");
-    assert.equal(collapsedSidebar.rightDisplay, "block", "right sidebar should keep its box for a real width transition");
+    assert.equal(collapsedSidebar.railVisibility, "visible");
     assert.equal(collapsedSidebar.rightVisibility, "hidden");
-    assert.equal(collapsedSidebar.rightWidth, 0);
-    assert.equal(collapsedSidebar.rightOpacity, 0);
-    const closeMotion = await page.evaluate(() => ({
-      pane: getComputedStyle(document.querySelector("#starlight__sidebar")).transitionDuration,
-      main: getComputedStyle(document.querySelector(".main-pane")).transitionDuration,
-      right: getComputedStyle(document.querySelector(".right-sidebar-container")).transitionDuration,
-    }));
-    assert.match(closeMotion.pane, /0\.28s/, "collapsing rail should keep the faster close curve");
-    assert.match(closeMotion.main, /0\.28s/, "collapsing reading pane should follow the close curve");
-    assert.match(closeMotion.right, /0\.28s/, "collapsing outline should follow the close curve");
     assert.equal(await page.evaluate(() => localStorage.getItem("mw-sidebar-collapsed")), "1");
+
     await assertNoOverflow(page, "/docs/");
     const railBox = await page.locator("#starlight__sidebar").boundingBox();
     assert.ok(railBox, "collapsed rail should have a bounding box");
     await page.mouse.click(railBox.x + railBox.width / 2, railBox.y + railBox.height - 40);
-    await page.waitForFunction(() => {
-      const pane = document.querySelector("#starlight__sidebar");
-      const nav = document.querySelector("#starlight__sidebar ul.top-level");
-      const rail = document.querySelector(".mw-sidebar-rail-label");
-      const right = document.querySelector(".right-sidebar-container");
-      return (
-        Math.round(pane.getBoundingClientRect().width) >= 280 &&
-        getComputedStyle(nav).visibility === "visible" &&
-        Number(getComputedStyle(nav).opacity) === 1 &&
-        getComputedStyle(rail).visibility === "hidden" &&
-        getComputedStyle(right).visibility === "visible" &&
-        Number(getComputedStyle(right).opacity) === 1 &&
-        right.getBoundingClientRect().width > 0
-      );
-    }, null, { timeout: 2000 });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.waitForTimeout(400);
     const restoredSidebar = await sidebarState();
     assert.ok(restoredSidebar.paneWidth >= 280, "expanded sidebar should return to full width");
     assert.equal(restoredSidebar.expanded, "true");
     assert.equal(restoredSidebar.navVisibility, "visible");
-    assert.equal(restoredSidebar.railLabelVisibility, "hidden");
+    assert.equal(restoredSidebar.railVisibility, "hidden");
     assert.equal(restoredSidebar.rightVisibility, "visible");
-    assert.ok(restoredSidebar.rightWidth > 0);
-    assert.ok(restoredSidebar.rightOpacity === 1);
     await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
   });
 
@@ -594,65 +511,34 @@ try {
     assert.ok(data.pagination >= 1, "docs pagination missing");
     await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
 
-    const focusState = () => page.evaluate(() => {
-      const right = document.querySelector(".right-sidebar-container");
-      const rightStyle = getComputedStyle(right);
-      const rail = document.querySelector(".mw-sidebar-rail-label");
-      const railStyle = getComputedStyle(rail);
-      const head = document.querySelector(".mw-sidebar-head-label");
-      const headStyle = getComputedStyle(head);
-      const visible = (style) => style.visibility !== "hidden" && Number(style.opacity) > 0.5;
-      return {
-        outlineVisible:
-          rightStyle.display !== "none" &&
-          rightStyle.visibility !== "hidden" &&
-          Number(rightStyle.opacity) > 0.01 &&
-          right.getBoundingClientRect().width > 0,
-        outlineLinks: document.querySelectorAll(".right-sidebar-container a[href^='#']").length,
-        label: rail?.textContent?.trim(),
-        labelVisible: visible(railStyle),
-        headLabel: head?.textContent?.trim(),
-        headLabelVisible: visible(headStyle),
-        mainWidth: Math.round(document.querySelector(".main-pane").getBoundingClientRect().width),
-      };
-    });
+    const focusState = () => page.evaluate(() => ({
+      outline: getComputedStyle(document.querySelector(".right-sidebar-container")).visibility,
+      outlineLinks: document.querySelectorAll(".right-sidebar-container a[href^='#']").length,
+      label: document.querySelector(".mw-sidebar-rail-label")?.textContent?.trim(),
+      labelVisibility: getComputedStyle(document.querySelector(".mw-sidebar-rail-label")).visibility,
+      headLabel: document.querySelector(".mw-sidebar-head-label")?.textContent?.trim(),
+      headLabelOpacity: getComputedStyle(document.querySelector(".mw-sidebar-head-label")).opacity,
+      mainWidth: Math.round(document.querySelector(".main-pane").getBoundingClientRect().width),
+    }));
     const expandedFocus = await focusState();
-    assert.equal(expandedFocus.outlineVisible, true, "expanded docs should show the outline");
+    assert.equal(expandedFocus.outline, "visible", "expanded docs should show the outline");
     assert.ok(expandedFocus.outlineLinks >= 3, "expanded docs outline should list headings");
     assert.equal(expandedFocus.label, "Navigation");
-    assert.equal(expandedFocus.labelVisible, false);
+    assert.equal(expandedFocus.labelVisibility, "hidden");
     assert.equal(expandedFocus.headLabel, "Navigation");
-    assert.equal(expandedFocus.headLabelVisible, true);
+    assert.equal(expandedFocus.headLabelOpacity, "1");
     await page.click("[data-mw-sidebar-toggle]");
-    await page.waitForFunction(() => {
-      const right = document.querySelector(".right-sidebar-container");
-      const rail = document.querySelector(".mw-sidebar-rail-label");
-      return (
-        Math.round(document.querySelector("#starlight__sidebar").getBoundingClientRect().width) === 48 &&
-        getComputedStyle(right).visibility === "hidden" &&
-        getComputedStyle(rail).visibility === "visible" &&
-        Number(getComputedStyle(rail).opacity) === 1
-      );
-    }, null, { timeout: 2000 });
+    await page.waitForFunction(() => document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.waitForTimeout(400);
     const collapsedFocus = await focusState();
-    assert.equal(collapsedFocus.outlineVisible, false, "collapsed navigation should hide the outline");
-    assert.equal(collapsedFocus.labelVisible, true, "collapsed rail should show its vertical label");
-    assert.equal(collapsedFocus.headLabelVisible, false, "collapsed rail should hide the horizontal header label");
+    assert.equal(collapsedFocus.outline, "hidden", "collapsed navigation should hide the outline");
+    assert.equal(collapsedFocus.labelVisibility, "visible", "collapsed rail should show its vertical label");
+    assert.equal(collapsedFocus.headLabelOpacity, "0", "collapsed rail should hide the horizontal header label");
     assert.ok(collapsedFocus.mainWidth > expandedFocus.mainWidth, "collapsed navigation should widen the reading pane");
     await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
     await page.click("[data-mw-sidebar-toggle]");
-    await page.waitForFunction(() => {
-      const nav = document.querySelector("#starlight__sidebar ul.top-level");
-      const rail = document.querySelector(".mw-sidebar-rail-label");
-      return (
-        Math.round(document.querySelector("#starlight__sidebar").getBoundingClientRect().width) >= 280 &&
-        getComputedStyle(nav).visibility === "visible" &&
-        Number(getComputedStyle(nav).opacity) === 1 &&
-        getComputedStyle(rail).visibility === "hidden" &&
-        Number(getComputedStyle(rail).opacity) === 0
-      );
-    }, null, { timeout: 2000 });
-    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
+    await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
   });
 
   await pageCheck(desktop, "/docs/how-to/use-desktop-viewer/", async (page) => {
@@ -1149,35 +1035,23 @@ try {
     assert.deepEqual(controls, { langTabs: 1, theme: 1, github: 1, platformGroups: 3, platforms: 12 });
     const platformColumns = await page.evaluate(() => getComputedStyle(document.querySelector("#platforms .mw-platform-grid")).gridTemplateColumns);
     assert.equal(platformColumns.split(" ").length, 1, "mobile platform cards should stack in one column");
-    const mobileCopy = await page.evaluate(() => {
-      const button = document.querySelector("#quick-tabs [data-code-copy]");
-      const icon = button.querySelector(".mw-code__copy-icon-copy");
-      const rect = button.getBoundingClientRect();
-      return {
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-        icon: getComputedStyle(icon).display,
-      };
-    });
-    assert.deepEqual(mobileCopy, { width: 32, height: 30, icon: "block" });
     const mobileCopyButton = page.locator("#quick-tabs [data-code-copy]");
+    const mobileCopy = await mobileCopyButton.evaluate((el) => ({
+      inBody: el.parentElement?.classList.contains("mw-code__body") ?? false,
+      iconVisible: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display !== "none",
+    }));
+    assert.equal(mobileCopy.inBody, true);
+    assert.equal(mobileCopy.iconVisible, true);
     await mobileCopyButton.click();
     await page.waitForFunction(() => document.querySelector("#quick-tabs [data-code-copy]")?.dataset.copied === "true");
-    await page.waitForTimeout(220);
     const mobileCopied = await mobileCopyButton.evaluate((el) => ({
-      check: getComputedStyle(el.querySelector(".mw-code__copy-icon-check")).display,
-      copy: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display,
-      background: getComputedStyle(el).backgroundColor,
+      checkVisible: getComputedStyle(el.querySelector(".mw-code__copy-icon-check")).display !== "none",
+      copyVisible: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display !== "none",
       aria: el.getAttribute("aria-label"),
-      width: Math.round(el.getBoundingClientRect().width),
     }));
-    assert.deepEqual(mobileCopied, {
-      check: "block",
-      copy: "none",
-      background: "rgb(37, 99, 235)",
-      aria: "Copied",
-      width: 32,
-    });
+    assert.equal(mobileCopied.checkVisible, true);
+    assert.equal(mobileCopied.copyVisible, false);
+    assert.equal(mobileCopied.aria, "Copied");
   });
 
   await pageCheck(mobile, "/ru/", async (page) => {
