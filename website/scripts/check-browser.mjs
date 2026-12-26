@@ -501,8 +501,23 @@ try {
     assert.equal(expandedSidebar.toggleSurface, 1);
     assert.ok(expandedSidebar.rightWidth > 0);
     await page.click("[data-mw-sidebar-toggle]");
-    await page.waitForFunction(() => document.documentElement.classList.contains("mw-sidebar-collapsed"));
-    await page.waitForTimeout(420);
+    await page.waitForFunction(() => {
+      const pane = document.querySelector("#starlight__sidebar");
+      const button = document.querySelector("[data-mw-sidebar-toggle]");
+      const nav = document.querySelector("#starlight__sidebar ul.top-level");
+      const right = document.querySelector(".right-sidebar-container");
+      const paneRect = pane.getBoundingClientRect();
+      const buttonRect = button.getBoundingClientRect();
+      return (
+        Math.round(paneRect.width) === 48 &&
+        Math.round(buttonRect.width) >= 46 &&
+        Math.round(buttonRect.height) >= Math.round(paneRect.height) - 2 &&
+        getComputedStyle(nav).visibility === "hidden" &&
+        getComputedStyle(right).visibility === "hidden" &&
+        Number(getComputedStyle(right).opacity) === 0 &&
+        Number(getComputedStyle(button, "::after").opacity) === 0
+      );
+    }, null, { timeout: 2000 });
     const collapsedSidebar = await sidebarState();
     assert.equal(collapsedSidebar.paneWidth, 48, "collapsed sidebar should become a narrow rail");
     assert.equal(collapsedSidebar.padStart, 48, "content padding should follow the collapsed rail");
@@ -532,8 +547,21 @@ try {
     const railBox = await page.locator("#starlight__sidebar").boundingBox();
     assert.ok(railBox, "collapsed rail should have a bounding box");
     await page.mouse.click(railBox.x + railBox.width / 2, railBox.y + railBox.height - 40);
-    await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
-    await page.waitForTimeout(420);
+    await page.waitForFunction(() => {
+      const pane = document.querySelector("#starlight__sidebar");
+      const nav = document.querySelector("#starlight__sidebar ul.top-level");
+      const rail = document.querySelector(".mw-sidebar-rail-label");
+      const right = document.querySelector(".right-sidebar-container");
+      return (
+        Math.round(pane.getBoundingClientRect().width) >= 280 &&
+        getComputedStyle(nav).visibility === "visible" &&
+        Number(getComputedStyle(nav).opacity) === 1 &&
+        getComputedStyle(rail).visibility === "hidden" &&
+        getComputedStyle(right).visibility === "visible" &&
+        Number(getComputedStyle(right).opacity) === 1 &&
+        right.getBoundingClientRect().width > 0
+      );
+    }, null, { timeout: 2000 });
     const restoredSidebar = await sidebarState();
     assert.ok(restoredSidebar.paneWidth >= 280, "expanded sidebar should return to full width");
     assert.equal(restoredSidebar.expanded, "true");
@@ -588,8 +616,16 @@ try {
     assert.equal(expandedFocus.headLabel, "Navigation");
     assert.equal(expandedFocus.headLabelVisible, true);
     await page.click("[data-mw-sidebar-toggle]");
-    await page.waitForFunction(() => document.documentElement.classList.contains("mw-sidebar-collapsed"));
-    await page.waitForTimeout(420);
+    await page.waitForFunction(() => {
+      const right = document.querySelector(".right-sidebar-container");
+      const rail = document.querySelector(".mw-sidebar-rail-label");
+      return (
+        Math.round(document.querySelector("#starlight__sidebar").getBoundingClientRect().width) === 48 &&
+        getComputedStyle(right).visibility === "hidden" &&
+        getComputedStyle(rail).visibility === "visible" &&
+        Number(getComputedStyle(rail).opacity) === 1
+      );
+    }, null, { timeout: 2000 });
     const collapsedFocus = await focusState();
     assert.equal(collapsedFocus.outlineVisible, false, "collapsed navigation should hide the outline");
     assert.equal(collapsedFocus.labelVisible, true, "collapsed rail should show its vertical label");
@@ -597,8 +633,17 @@ try {
     assert.ok(collapsedFocus.mainWidth > expandedFocus.mainWidth, "collapsed navigation should widen the reading pane");
     await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
     await page.click("[data-mw-sidebar-toggle]");
-    await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
-    await page.waitForTimeout(420);
+    await page.waitForFunction(() => {
+      const nav = document.querySelector("#starlight__sidebar ul.top-level");
+      const rail = document.querySelector(".mw-sidebar-rail-label");
+      return (
+        Math.round(document.querySelector("#starlight__sidebar").getBoundingClientRect().width) >= 280 &&
+        getComputedStyle(nav).visibility === "visible" &&
+        Number(getComputedStyle(nav).opacity) === 1 &&
+        getComputedStyle(rail).visibility === "hidden" &&
+        Number(getComputedStyle(rail).opacity) === 0
+      );
+    }, null, { timeout: 2000 });
     await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
   });
 
