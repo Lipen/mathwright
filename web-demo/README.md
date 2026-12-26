@@ -26,10 +26,10 @@ The page fetches Latin Modern Math and STIX Two Math from the staged `fonts/` di
 - Syntax-highlighted source editor for all input formats with synchronized scrolling, plus matching token colors in the Examples dialog.
 - Top toolbar with input format, font, size, display, live and Right/Below render layout controls.
 - Source format chip beside the editor heading and structured layout metrics beneath the preview.
-- Examples dialog under the editor with live SVG previews grouped by format, format badges and TeX marked as primary.
+- Examples dialog under the editor with live SVG previews grouped by format and a color-coded format heading.
 - Render mode with SVG, Canvas `Path2D`, RGBA PNG and MathML Core views.
 - Canvas pan, zoom controls, reset, keyboard shortcuts and Theme, Black, White and Custom ink colors.
-- PNG background presets (Transparent, White, Dark and Custom) with a color picker and contrast-aware default ink.
+- PNG background presets (Transparent, White, Dark and Custom) with a viewport-clamped color picker and contrast-aware default ink.
 - Partial text selection, Select all and selection-aware Copy for MathML and JSON outputs.
 - Inspect & data mode with Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports tabs.
 - Font metrics and coverage table in the Fonts tab.
