@@ -19,5 +19,12 @@
     "description": "Run parse, validate, inspect, measure, capabilities and fonts directly against the WASM engine and inspect raw JSON contracts and error fields.",
     "path": "engine-api/",
     "tags": ["web", "wasm", "api", "inspect", "limits"]
+  },
+  {
+    "id": "limits-errors",
+    "title": "Limits and error lab",
+    "description": "Tune active WASM InputLimits, switch to the untrusted profile and inspect structured resource-limit errors and successful SVG output.",
+    "path": "limits-errors/",
+    "tags": ["web", "wasm", "limits", "errors"]
   }
 ]

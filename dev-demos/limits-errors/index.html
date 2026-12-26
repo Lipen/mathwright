@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dev probe: limits and errors</title>
+  <link rel="stylesheet" href="../dev-demos.css">
+</head>
+<body class="dd-page">
+  <header class="dd-head">
+    <p class="dd-eyebrow"><a href="../">← Dev demos</a> / Limits and errors</p>
+    <h1>Limits and error lab</h1>
+    <p class="dd-lead">Internal probe for active resource limits and structured failure payloads. Not a public example.</p>
+    <div class="dd-toolbar">
+      <button type="button" id="theme-toggle">Toggle theme</button>
+      <span class="dd-status" id="status">loading WASM...</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="dd-section">
+      <div class="dd-section__head">
+        <h2>Source and limits</h2>
+        <span class="dd-section__tag">request-scoped errors and defaults</span>
+      </div>
+      <div class="bench-grid">
+        <div class="bench-controls">
+          <div class="field">
+            <label for="source-input">source</label>
+            <textarea id="source-input" spellcheck="false">\frac{a+b}{c}</textarea>
+          </div>
+          <div class="field">
+            <label for="format-input">format</label>
+            <select id="format-input">
+              <option value="tex">tex</option>
+              <option value="typst-math">typst-math</option>
+              <option value="unicodemath">unicodemath</option>
+              <option value="mathml">mathml</option>
+              <option value="omml">omml</option>
+              <option value="ast-json">ast-json</option>
+            </select>
+          </div>
+          <label class="field-inline" for="display-input">
+            <input id="display-input" type="checkbox">
+            display
+          </label>
+          <div class="field">
+            <label for="max-input-bytes">maxInputBytes</label>
+            <input id="max-input-bytes" type="number" min="1" step="1">
+          </div>
+          <div class="field">
+            <label for="max-scene-items">maxSceneItems</label>
+            <input id="max-scene-items" type="number" min="1" step="1">
+          </div>
+          <div class="field">
+            <label for="max-depth">maxDepth</label>
+            <input id="max-depth" type="number" min="1" step="1">
+          </div>
+          <div class="field">
+            <label for="max-nodes">maxNodes</label>
+            <input id="max-nodes" type="number" min="1" step="1">
+          </div>
+          <div class="button-row">
+            <button type="button" class="primary" id="render-button">Apply and render</button>
+            <button type="button" id="reset-button">Reset defaults</button>
+            <button type="button" id="untrusted-button">Load untrusted profile</button>
+            <button type="button" id="limit-error-button">Test limit error</button>
+          </div>
+        </div>
+        <div class="bench-preview">
+          <div class="preview-stage" id="svg-preview"></div>
+          <p class="mono-state" id="limits-state">limits: not loaded</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="dd-section">
+      <div class="dd-section__head">
+        <h2>Result</h2>
+        <span class="dd-section__tag">SVG or normalized error</span>
+      </div>
+      <pre id="output">↗ output</pre>
+    </section>
+  </main>
+
+  <p class="dd-foot">Internal limits probe. Use the Playground for guided editing and output tabs.</p>
+
+  <script type="module">
+    import { setupThemeToggle } from "../theme.js";
+    import init, { MathwrightEngine } from "../pkg/mathwright_wasm.js";
+
+    setupThemeToggle(document.querySelector("#theme-toggle"));
+    const status = document.querySelector("#status");
+    const sourceInput = document.querySelector("#source-input");
+    const formatInput = document.querySelector("#format-input");
+    const displayInput = document.querySelector("#display-input");
+    const fields = {
+      maxInputBytes: document.querySelector("#max-input-bytes"),
+      maxSceneItems: document.querySelector("#max-scene-items"),
+      maxDepth: document.querySelector("#max-depth"),
+      maxNodes: document.querySelector("#max-nodes"),
+    };
+    const svgPreview = document.querySelector("#svg-preview");
+    const limitsState = document.querySelector("#limits-state");
+    const output = document.querySelector("#output");
+
+    let engine;
+
+    function errorInfo(error) {
+      return {
+        name: error?.name ?? "Error",
+        code: error?.code ?? null,
+        kind: error?.kind ?? null,
+        stage: error?.stage ?? null,
+        message: error?.message ?? String(error),
+        offset: error?.offset ?? null,
+        line: error?.line ?? null,
+        column: error?.column ?? null,
+        format: error?.format ?? null,
+        path: error?.path ?? null,
+        details: error?.details ?? null,
+      };
+    }
+
+    function fillFields(limits) {
+      for (const [key, input] of Object.entries(fields)) {
+        if (limits[key] !== undefined) input.value = limits[key];
+      }
+      limitsState.textContent = `limits: maxInputBytes=${limits.maxInputBytes} maxSceneItems=${limits.maxSceneItems} maxDepth=${limits.maxDepth} maxNodes=${limits.maxNodes}`;
+    }
+
+    function selectedLimits() {
+      return {
+        maxInputBytes: Number(fields.maxInputBytes.value),
+        maxSceneItems: Number(fields.maxSceneItems.value),
+        maxDepth: Number(fields.maxDepth.value),
+        maxNodes: Number(fields.maxNodes.value),
+      };
+    }
+
+    function render() {
+      try {
+        const options = { format: formatInput.value, display: displayInput.checked };
+        const result = engine.renderSvg(sourceInput.value, options, 32);
+        svgPreview.innerHTML = result.svg;
+        output.textContent = JSON.stringify({ svgBytes: result.svg.length, warnings: result.warnings }, null, 2);
+        status.dataset.error = "";
+        status.textContent = "ready";
+      } catch (error) {
+        const info = errorInfo(error);
+        svgPreview.textContent = `error: ${info.message}`;
+        output.textContent = JSON.stringify(info, null, 2);
+        status.dataset.error = "true";
+        status.textContent = `${info.code ?? info.name}: ${info.message}`;
+      }
+    }
+
+    function applyAndRender() {
+      try {
+        const limits = selectedLimits();
+        engine.setLimits(limits);
+        limitsState.textContent = `limits: maxInputBytes=${limits.maxInputBytes} maxSceneItems=${limits.maxSceneItems} maxDepth=${limits.maxDepth} maxNodes=${limits.maxNodes}`;
+        render();
+      } catch (error) {
+        const info = errorInfo(error);
+        svgPreview.textContent = `error: ${info.message}`;
+        output.textContent = JSON.stringify(info, null, 2);
+        status.dataset.error = "true";
+        status.textContent = `${info.code ?? info.name}: ${info.message}`;
+      }
+    }
+
+    document.querySelector("#render-button").addEventListener("click", applyAndRender);
+    document.querySelector("#reset-button").addEventListener("click", () => {
+      engine.resetLimits();
+      fillFields(engine.limits());
+      render();
+    });
+    document.querySelector("#untrusted-button").addEventListener("click", () => {
+      const profile = engine.limitsProfiles().find((entry) => entry.name === "untrusted");
+      if (!profile) return;
+      engine.setLimits(profile.limits);
+      fillFields(engine.limits());
+      render();
+    });
+    document.querySelector("#limit-error-button").addEventListener("click", () => {
+      fields.maxInputBytes.value = 3;
+      applyAndRender();
+    });
+
+    try {
+      await init();
+      engine = new MathwrightEngine({ cacheEntries: 16 });
+      const fontBytes = new Uint8Array(await (await fetch("../fonts/latinmodern-math.otf")).arrayBuffer());
+      const fontId = engine.registerFont("latinmodern-math", fontBytes);
+      engine.setDefaultMathFont(fontId);
+      fillFields(engine.limits());
+      render();
+    } catch (error) {
+      const info = errorInfo(error);
+      output.textContent = JSON.stringify(info, null, 2);
+      status.dataset.error = "true";
+      status.textContent = `${info.code ?? info.name}: ${info.message}`;
+    }
+  </script>
+</body>
+</html>

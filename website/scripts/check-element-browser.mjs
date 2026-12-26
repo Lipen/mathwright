@@ -740,7 +740,7 @@ try {
       href: card.getAttribute("href"),
     })),
   }));
-  assert.deepEqual(catalog.cards.map((card) => card.href), ["web-component/", "render-targets/", "engine-api/"]);
+  assert.deepEqual(catalog.cards.map((card) => card.href), ["web-component/", "render-targets/", "engine-api/", "limits-errors/"]);
   assert.match(catalog.cards[0].title ?? "", /Web component/i);
   assert.equal(await catalogPage.locator("[data-status]").isVisible(), false, "catalog loading message hides after load");
   assert.equal(await catalogPage.locator("[data-catalog]").isVisible(), true, "catalog list is visible after load");
@@ -753,6 +753,7 @@ try {
   for (const [name, path, readySelector] of [
     ["render targets probe", "render-targets/", "#svg-preview svg"],
     ["engine API probe", "engine-api/", "#output"],
+    ["limits and errors probe", "limits-errors/", "#svg-preview svg"],
   ]) {
     const probePage = await context.newPage();
     watch(probePage);
@@ -769,6 +770,21 @@ try {
     await probePage.close();
     ok(name);
   }
+
+  const limitsPage = await context.newPage();
+  watch(limitsPage);
+  await limitsPage.goto(`${origin}/limits-errors/`, { waitUntil: "load" });
+  await limitsPage.waitForFunction(() => document.querySelector("#status")?.textContent === "ready", { timeout: 20000 });
+  await limitsPage.locator("#limit-error-button").click();
+  await limitsPage.waitForFunction(() => document.querySelector("#status")?.dataset.error === "true", { timeout: 20000 });
+  const limitError = await limitsPage.evaluate(() => ({
+    status: document.querySelector("#status")?.textContent ?? "",
+    output: document.querySelector("#output")?.textContent ?? "",
+  }));
+  assert.match(limitError.status, /resource_limit|limit|input/i);
+  assert.match(limitError.output, /"kind"/);
+  await limitsPage.close();
+  ok("limits error probe");
 
   assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
   assert.deepEqual(external, [], `external requests: ${external.join(", ")}`);
