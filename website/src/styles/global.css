@@ -2824,6 +2824,11 @@ main {
 
 /* Docs shell */
 
+:root {
+  --mw-sidebar-duration: 280ms;
+  --mw-sidebar-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
 .mw-sidebar-head {
   display: flex;
   align-items: center;
@@ -2845,27 +2850,47 @@ main {
 }
 
 .mw-sidebar-toggle {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 0;
-  background: var(--panel);
-  box-shadow: 2px 2px 0 var(--shadow-ink);
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.mw-sidebar-toggle::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  box-shadow: 2px 2px 0 var(--shadow-ink);
+  content: "";
+  pointer-events: none;
+  transition:
+    opacity 140ms ease 70ms,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .mw-sidebar-toggle:hover,
 .mw-sidebar-toggle:focus-visible {
+  color: var(--accent-ink);
+  transform: translate(-1px, -1px);
+}
+
+.mw-sidebar-toggle:hover::after,
+.mw-sidebar-toggle:focus-visible::after {
   border-color: var(--accent);
   background: var(--accent);
   box-shadow: 3px 3px 0 var(--shadow-ink);
-  color: var(--accent-ink);
-  transform: translate(-1px, -1px);
 }
 
 .mw-sidebar-toggle:focus-visible {
@@ -2874,12 +2899,16 @@ main {
 }
 
 .mw-sidebar-toggle:active {
-  box-shadow: 1px 1px 0 var(--shadow-ink);
   transform: translate(0, 0);
+}
+
+.mw-sidebar-toggle:active::after {
+  box-shadow: 1px 1px 0 var(--shadow-ink);
 }
 
 .mw-sidebar-toggle__icon {
   position: relative;
+  z-index: 1;
   display: block;
   width: 14px;
   height: 12px;
@@ -2904,14 +2933,129 @@ main {
 }
 
 @media (min-width: 50rem) {
+  .sidebar-pane {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+  }
+
+  .sidebar-pane::-webkit-scrollbar {
+    display: none;
+  }
+
   .sidebar-pane,
   .main-frame {
-    transition: width 180ms ease, padding-inline-start 180ms ease;
+    transition:
+      width var(--mw-sidebar-duration) var(--mw-sidebar-ease),
+      padding-inline-start var(--mw-sidebar-duration) var(--mw-sidebar-ease);
+  }
+
+  .sidebar-content {
+    position: relative;
+    padding-top: 4rem;
+  }
+
+  .sidebar-content ul.top-level {
+    flex: none;
+    width: calc(var(--sl-sidebar-width) - 2 * var(--sl-sidebar-pad-x) - 1rem);
+    transition:
+      opacity 210ms ease 70ms,
+      transform 260ms var(--mw-sidebar-ease) 60ms,
+      visibility 0s linear 0s;
+  }
+
+  .mw-sidebar-head {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: block;
+    pointer-events: none;
+  }
+
+  .mw-sidebar-head-label {
+    position: absolute;
+    top: 1rem;
+    left: var(--sl-sidebar-pad-x);
+    display: block;
+    transition:
+      opacity 170ms ease 80ms,
+      transform 200ms var(--mw-sidebar-ease) 60ms;
+  }
+
+  .mw-sidebar-toggle {
+    position: absolute;
+    top: 1rem;
+    right: calc(var(--sl-sidebar-pad-x) + 1rem);
+    left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    pointer-events: auto;
+    transition:
+      top 200ms var(--mw-sidebar-ease) 40ms,
+      right 200ms var(--mw-sidebar-ease) 40ms,
+      width 200ms var(--mw-sidebar-ease) 40ms,
+      height 200ms var(--mw-sidebar-ease) 40ms,
+      color 140ms ease 120ms,
+      background-color 150ms ease,
+      transform 150ms ease;
+  }
+
+  .mw-sidebar-toggle__icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    transition:
+      top 200ms var(--mw-sidebar-ease) 40ms,
+      transform 200ms var(--mw-sidebar-ease) 40ms;
+  }
+
+  .mw-sidebar-rail-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    display: block;
+    margin: 0;
+    color: inherit;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    opacity: 0;
+    text-transform: uppercase;
+    white-space: nowrap;
+    visibility: hidden;
+    writing-mode: vertical-rl;
+    transform: translate(-50%, -50%) rotate(180deg) scale(0.92);
+    user-select: none;
+    pointer-events: none;
+    transition:
+      opacity 100ms ease 20ms,
+      transform 160ms var(--mw-sidebar-ease) 40ms,
+      top 180ms var(--mw-sidebar-ease) 40ms,
+      visibility 0s linear 180ms;
+  }
+
+  .right-sidebar-container {
+    overflow: hidden;
+    transition:
+      width var(--mw-sidebar-duration) var(--mw-sidebar-ease),
+      opacity 180ms ease 30ms,
+      visibility 0s linear 0s;
+  }
+
+  .right-sidebar-panel .sl-container {
+    transition:
+      opacity 180ms ease,
+      transform 260ms var(--mw-sidebar-ease) 20ms;
   }
 
   html.mw-sidebar-collapsed .sidebar-pane {
     overflow: hidden;
-    scrollbar-gutter: auto;
     width: 3rem;
   }
 
@@ -2920,46 +3064,58 @@ main {
   }
 
   html.mw-sidebar-collapsed .sidebar-content {
-    align-items: center;
-    gap: 0;
-    padding: 0;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
   }
 
-  html.mw-sidebar-collapsed .sidebar-content > :not(.mw-sidebar-head) {
-    display: none;
-  }
-
-  html.mw-sidebar-collapsed .mw-sidebar-head {
-    position: absolute;
-    inset: 0;
-    align-items: stretch;
-    justify-content: center;
+  html.mw-sidebar-collapsed .sidebar-content ul.top-level {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-12px);
+    pointer-events: none;
+    transition:
+      opacity 130ms ease,
+      transform 180ms ease,
+      visibility 0s linear 180ms;
   }
 
   html.mw-sidebar-collapsed .mw-sidebar-head-label {
-    display: none;
+    opacity: 0;
+    transform: translateX(-10px);
+    transition:
+      opacity 120ms ease,
+      transform 160ms ease;
   }
 
   html.mw-sidebar-collapsed .mw-sidebar-toggle {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
+    top: 0;
+    right: 0;
     width: 100%;
     height: 100%;
-    padding: 1rem 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
     color: var(--muted);
+    transition:
+      top 200ms var(--mw-sidebar-ease) 120ms,
+      right 200ms var(--mw-sidebar-ease) 120ms,
+      width 200ms var(--mw-sidebar-ease) 120ms,
+      height 200ms var(--mw-sidebar-ease) 120ms,
+      color 140ms ease 80ms,
+      background-color 150ms ease,
+      transform 150ms ease;
+  }
+
+  html.mw-sidebar-collapsed .mw-sidebar-toggle::after {
+    opacity: 0;
+    transition:
+      opacity 90ms ease,
+      border-color 90ms ease,
+      background-color 90ms ease,
+      box-shadow 90ms ease;
   }
 
   html.mw-sidebar-collapsed .mw-sidebar-toggle:hover,
   html.mw-sidebar-collapsed .mw-sidebar-toggle:focus-visible {
-    border: 0;
     background: var(--accent-wash);
-    box-shadow: none;
     color: var(--accent-text);
     transform: none;
   }
@@ -2971,28 +3127,43 @@ main {
 
   html.mw-sidebar-collapsed .mw-sidebar-toggle:active {
     background: var(--accent-soft);
-    box-shadow: none;
     transform: none;
   }
 
+  html.mw-sidebar-collapsed .mw-sidebar-toggle__icon {
+    top: calc(50% - 54px);
+    transform: translate(-50%, 0);
+    transition:
+      top 200ms var(--mw-sidebar-ease) 120ms,
+      transform 200ms var(--mw-sidebar-ease) 120ms;
+  }
+
   html.mw-sidebar-collapsed .mw-sidebar-rail-label {
-    display: block;
-    margin: 0;
-    color: inherit;
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    user-select: none;
-    pointer-events: none;
+    top: calc(50% - 24px);
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0) rotate(180deg) scale(1);
+    transition:
+      opacity 150ms ease 180ms,
+      transform 160ms var(--mw-sidebar-ease) 180ms,
+      top 160ms var(--mw-sidebar-ease) 180ms,
+      visibility 0s linear 180ms;
   }
 
   html.mw-sidebar-collapsed .right-sidebar-container {
-    display: none;
+    width: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      width var(--mw-sidebar-duration) var(--mw-sidebar-ease),
+      opacity 180ms ease,
+      visibility 0s linear var(--mw-sidebar-duration);
+  }
+
+  html.mw-sidebar-collapsed .right-sidebar-panel .sl-container {
+    opacity: 0;
+    transform: translateX(18px);
   }
 
   html.mw-sidebar-collapsed .content-panel .sl-container {
@@ -3002,7 +3173,7 @@ main {
 
 @media (min-width: 72rem) {
   .main-pane {
-    transition: width 180ms ease;
+    transition: width var(--mw-sidebar-duration) var(--mw-sidebar-ease);
   }
 
   html.mw-sidebar-collapsed .main-pane {
@@ -3014,13 +3185,19 @@ main {
 
 @media (prefers-reduced-motion: reduce) {
   .mw-sidebar-toggle,
+  .mw-sidebar-toggle::after,
+  .mw-sidebar-toggle__icon,
+  .mw-sidebar-head-label,
+  .mw-sidebar-rail-label,
+  .sidebar-content ul.top-level,
   .sidebar-pane,
   .main-frame,
-  .main-pane {
-    transition: none;
+  .main-pane,
+  .right-sidebar-container,
+  .right-sidebar-panel .sl-container {
+    transition: none !important;
   }
 }
-
 
 .page > header.header {
   padding: 0;
