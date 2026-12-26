@@ -226,6 +226,7 @@ A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 
 ## Try the playground
 
+For a drop-in HTML tag see [Use the web component](../use-web-component/).
 Open the [live Playground](/mathwright/playground/) on the documentation site for a zero-install WASM demo.
 For local development run the same playground from the repository.
 

@@ -52,7 +52,24 @@ const WASM_FILES = [
   "mathwright_wasm.d.ts",
   "mathwright_wasm_bg.wasm.d.ts",
   "README.md",
+  "element.js",
+  "element.d.ts",
+  "fonts/latinmodern-math.otf",
+  "fonts/GUST-FONT-LICENSE.txt",
 ];
+
+function wasmSourceFile(file, pkgDir) {
+  if (file === "README.md") {
+    return path.join(root, "crates", "mathwright-wasm", "README.md");
+  }
+  if (file === "element.js" || file === "element.d.ts") {
+    return path.join(root, "crates", "mathwright-wasm", file);
+  }
+  if (file.startsWith("fonts/")) {
+    return path.join(root, file);
+  }
+  return path.join(pkgDir, file);
+}
 
 function usage() {
   console.error("usage: stage-npm.mjs core <dest> [--release]");
@@ -192,20 +209,14 @@ function stageWasm(args) {
   const pkgDir = path.resolve(pkgDirArg);
   const dest = path.resolve(destArg);
   for (const file of WASM_FILES) {
-    const source =
-      file === "README.md"
-        ? path.join(root, "crates", "mathwright-wasm", "README.md")
-        : path.join(pkgDir, file);
+    const source = wasmSourceFile(file, pkgDir);
     if (!fs.existsSync(source)) {
       throw new Error(`@mathwright/wasm is missing required file ${file} from ${pkgDir}`);
     }
   }
   resetDirectory(dest);
   for (const file of WASM_FILES) {
-    const source =
-      file === "README.md"
-        ? path.join(root, "crates", "mathwright-wasm", "README.md")
-        : path.join(pkgDir, file);
+    const source = wasmSourceFile(file, pkgDir);
     if (file === "README.md") {
       copyReadme(source, path.join(dest, file));
     } else {
@@ -231,10 +242,24 @@ function stageWasm(args) {
       "mathwright_wasm.d.ts",
       "mathwright_wasm_bg.wasm.d.ts",
       "README.md",
+      "element.js",
+      "element.d.ts",
+      "fonts/latinmodern-math.otf",
+      "fonts/GUST-FONT-LICENSE.txt",
     ],
     main: "mathwright_wasm.js",
     types: "mathwright_wasm.d.ts",
-    sideEffects: ["./snippets/*"],
+    exports: {
+      ".": {
+        types: "./mathwright_wasm.d.ts",
+        import: "./mathwright_wasm.js",
+      },
+      "./element": {
+        types: "./element.d.ts",
+        import: "./element.js",
+      },
+    },
+    sideEffects: ["./snippets/*", "./element.js"],
     publishConfig: { access: "public" },
   };
   writeJson(path.join(dest, "package.json"), manifest);

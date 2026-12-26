@@ -120,6 +120,9 @@ web-build:
         echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 1048576)" >&2
         exit 1
     fi
+    cp crates/mathwright-wasm/element.js crates/mathwright-wasm/element.d.ts crates/mathwright-wasm/pkg/
+    mkdir -p crates/mathwright-wasm/pkg/fonts
+    cp fonts/latinmodern-math.otf fonts/GUST-FONT-LICENSE.txt crates/mathwright-wasm/pkg/fonts/
 
 # Stage the playground with its WASM package and fonts under target/web-demo.
 [group('web')]
@@ -130,6 +133,14 @@ web-stage: web-build
 [group('web')]
 web-demo port="0": web-stage
     python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
+
+# Stage and serve focused internal feature micro-demos on a free loopback port.
+[group('web')]
+examples port="0": web-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bash tools/stage_examples.sh target/examples
+    exec python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/examples
 
 # Build the Node addon and run all npm checks.
 [group('npm')]

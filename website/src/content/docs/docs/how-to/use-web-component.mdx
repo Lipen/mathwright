@@ -1,0 +1,97 @@
+---
+title: "Use the web component"
+description: "Render formulas in plain HTML with the declarative <mathwright-formula> custom element from @mathwright/wasm."
+---
+
+import ElementDemo from "../../../../components/docs/ElementDemo.astro";
+
+`@mathwright/wasm/element` provides a framework-agnostic `<mathwright-formula>` custom element backed by the same WebAssembly engine as the Playground.
+A page imports the module once and writes a tag for each formula.
+No JavaScript call is needed for a formula, and no external CDN is required.
+
+<ElementDemo locale="en" />
+
+## Install and import
+
+Install the existing WASM package.
+
+```sh
+npm install @mathwright/wasm
+```
+
+Import the element module once at the entry point of your site or bundler.
+
+```js
+import "@mathwright/wasm/element";
+```
+
+For a plain HTML page without a bundler, serve the installed package files yourself and import the element module directly.
+The module loads `mathwright_wasm.js`, `mathwright_wasm_bg.wasm` and `fonts/latinmodern-math.otf` from the same package directory.
+
+```html
+<script type="module" src="/vendor/mathwright/element.js"></script>
+
+<p>
+  Inline formula:
+  <mathwright-formula source="\frac{a+b}{c}"></mathwright-formula>
+</p>
+
+<mathwright-formula display>
+  \sum_{n=1}^{\infty}\frac{1}{n^2} = \frac{\pi^2}{6}
+</mathwright-formula>
+```
+
+The module can also be imported explicitly through `defineMathwrightElement()`.
+Auto-definition registers `<mathwright-formula>` when `customElements` exists, and you can disable it before importing the module by setting `globalThis.MATHWRIGHT_ELEMENT_AUTO_DEFINE = false`.
+
+## Attributes and properties
+
+| Attribute | Property | Meaning |
+|---|---|---|
+| `source` | `source` | Input formula text. When omitted, the element uses its text content. |
+| `format` | `format` | Input format with default `tex`. Use `auto` explicitly for detection. |
+| `display` | `display` | Boolean document style mode, off by default. |
+| `color` | `color` | Optional CSS color. Without it the SVG inherits `currentColor`. |
+| `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
+| `aria-label` | | Optional accessible name for the rendered SVG. |
+
+All listed attributes are observed and changes re-render the element in a coalesced microtask.
+Text content is used only when `source` is absent.
+The bundled Latin Modern Math font is fetched lazily on the first render of any element and shared across the whole page.
+
+## Methods, events and errors
+
+- `render()` returns a Promise that resolves after a successful update or rejects with a normalized `MathwrightError` object.
+- `getMathML()` returns the current MathML Core string or `null` before the first successful render.
+- `mathwright-render` fires after a successful update with `{ format, svg, display }` in `detail`.
+- `mathwright-error` fires after a failed update with a normalized error containing `code`, `kind`, `offset` and `message`.
+- Both events bubble and cross the shadow boundary.
+
+On an error the element keeps a safe text fallback in its shadow root and sets `data-error` on the host.
+The fallback shows the source as text, so HTML-looking input cannot execute.
+
+## Theme, scaling and SSR
+
+The rendered SVG uses `currentColor` by default, so light and dark site themes work without extra CSS.
+The element sets SVG dimensions in `em` from the formula viewBox and preserves its aspect ratio when the host or container scales.
+Shadow DOM isolates the SVG from site styles and allows the host to be styled with normal CSS.
+
+The module is safe to import during server-side rendering because top-level code never touches `window`, `document` or `customElements`.
+Formula layout still happens in the browser through WASM, and no server-side layout fallback is provided.
+
+## Local preview
+
+Run the documentation site to open the live demo on this page.
+
+```sh
+just docs
+```
+
+The internal stress bench for the element lives in `examples/web-component/` and runs through the separate internal examples catalog.
+
+```sh
+just examples
+```
+
+The catalog is not part of the published documentation or Playground.
+It collects raw feature probes that exercise attributes, properties, events, formats, custom fonts, errors and multiple instances on one page.

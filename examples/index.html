@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mathwright internal examples</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    body {
+      max-width: 860px;
+      margin: 2rem auto;
+      padding: 0 1rem 3rem;
+    }
+    h1 {
+      margin-bottom: 0.25rem;
+    }
+    .lead {
+      opacity: 0.75;
+      margin-top: 0;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: 1rem;
+    }
+    a.card {
+      display: block;
+      border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+      border-radius: 8px;
+      padding: 1rem;
+      color: inherit;
+      text-decoration: none;
+    }
+    a.card:hover,
+    a.card:focus-visible {
+      border-color: currentColor;
+    }
+    .card h2 {
+      margin: 0 0 0.25rem;
+      font-size: 1.1rem;
+    }
+    .card p {
+      margin: 0 0 0.5rem;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .tag {
+      font-size: 0.75rem;
+      border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+      border-radius: 999px;
+      padding: 0.05rem 0.5rem;
+      opacity: 0.8;
+    }
+    .status {
+      opacity: 0.75;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Mathwright internal examples</h1>
+  <p class="lead">Focused, raw feature micro-demos. Not the public docs or Playground.</p>
+  <p class="status" data-status>Loading catalog...</p>
+  <ul data-catalog hidden></ul>
+  <script type="module">
+    const status = document.querySelector("[data-status]");
+    const list = document.querySelector("[data-catalog]");
+    try {
+      const response = await fetch("./catalog.json");
+      if (!response.ok) throw new Error(`catalog request failed: HTTP ${response.status}`);
+      const entries = await response.json();
+      list.replaceChildren(...entries.map((entry) => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.className = "card";
+        link.href = entry.path;
+        const heading = document.createElement("h2");
+        heading.textContent = entry.title;
+        const description = document.createElement("p");
+        description.textContent = entry.description;
+        const tags = document.createElement("div");
+        tags.className = "tags";
+        for (const tag of entry.tags ?? []) {
+          const badge = document.createElement("span");
+          badge.className = "tag";
+          badge.textContent = tag;
+          tags.append(badge);
+        }
+        link.append(heading, description, tags);
+        item.append(link);
+        return item;
+      }));
+      status.hidden = true;
+      list.hidden = false;
+    } catch (error) {
+      status.textContent = `Failed to load catalog: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  </script>
+</body>
+</html>

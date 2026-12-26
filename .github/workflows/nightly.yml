@@ -311,11 +311,13 @@ jobs:
         run: cargo install wasm-pack --locked
       - name: Build web package
         run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+      - name: Element SSR import
+        run: node --input-type=module -e "import { defineMathwrightElement } from './crates/mathwright-wasm/element.js'; if (typeof defineMathwrightElement !== 'function' || defineMathwrightElement() !== undefined) process.exit(1);"
       - name: Stage npm wasm package
         run: |
           node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
           node tools/check-npm-stage.mjs --wasm target/npm/wasm
-          node tools/check-npm-pack.mjs target/npm/wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,package.json
+          node tools/check-npm-pack.mjs target/npm/wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,element.js,element.d.ts,fonts/latinmodern-math.otf,fonts/GUST-FONT-LICENSE.txt,package.json
       - name: Size gate
         run: |
           raw=$(stat -c%s crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm)

@@ -23,6 +23,13 @@ for (const file of ["demo.mjs", "playground.css"]) {
   cpSync(join(repoRoot, "web-demo", file), join(playgroundRoot, file));
 }
 cpSync(wasmSource, join(playgroundRoot, "pkg"), { recursive: true });
+for (const file of ["element.js", "element.d.ts"]) {
+  cpSync(join(repoRoot, "crates", "mathwright-wasm", file), join(playgroundRoot, "pkg", file));
+}
+mkdirSync(join(playgroundRoot, "pkg", "fonts"), { recursive: true });
+for (const file of ["latinmodern-math.otf", "GUST-FONT-LICENSE.txt"]) {
+  cpSync(join(repoRoot, "fonts", file), join(playgroundRoot, "pkg", "fonts", file));
+}
 for (const font of ["latinmodern-math.otf", "STIXTwoMath-Regular.otf"]) {
   cpSync(join(repoRoot, "fonts", font), join(playgroundRoot, "fonts", font));
 }

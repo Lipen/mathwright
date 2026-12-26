@@ -569,7 +569,7 @@ jobs:
             --platform darwin-arm64=target/npm/npm-darwin-arm64 \
             --platform win32-x64-msvc=target/npm/npm-win32-x64-msvc
           node tools/check-npm-pack.mjs target/npm/core index.js,index.d.ts,binding.cjs,README.md,package.json
-          node tools/check-npm-pack.mjs target/npm/npm-wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,package.json
+          node tools/check-npm-pack.mjs target/npm/npm-wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,element.js,element.d.ts,fonts/latinmodern-math.otf,fonts/GUST-FONT-LICENSE.txt,package.json
           node tools/check-npm-pack.mjs target/npm/npm-linux-x64-gnu index.node,package.json
           node tools/check-npm-pack.mjs packaging/npm-bridge index.js,index.d.ts,README.md,package.json
       - name: Publish platform packages under next

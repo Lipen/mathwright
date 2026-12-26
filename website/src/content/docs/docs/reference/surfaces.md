@@ -28,7 +28,7 @@ The internal Scene is a backend seam.
 | `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP host | Thin JSON-RPC adapter exposing the same agent operations over stdio |
 | `mathwright-ffi` | C ABI and optional Android JNI | `libmathwright_ffi`, `include/mathwright.h` and JNI exports behind `--features jni` |
-| `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers and npm package `@mathwright/wasm` |
+| `mathwright-wasm` | WebAssembly | `MathwrightEngine`, npm package `@mathwright/wasm` and the `<mathwright-formula>` element at `@mathwright/wasm/element` |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
 | `mathwright-node` | Node.js N-API | npm package `@mathwright/core`, five platform packages and bridge `mathwright` |
 

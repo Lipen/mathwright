@@ -1,0 +1,104 @@
+---
+const { locale = "en" } = Astro.props;
+const elementUrl = `${import.meta.env.BASE_URL}playground/pkg/element.js`;
+const copy =
+  locale === "ru"
+    ? {
+        inline: "Строчная формула",
+        textContent: "Исходник из textContent",
+        display: "Выключная формула",
+        colored: "Явный цвет",
+        typst: "Другой входной формат",
+        inlineText: String.raw`\frac{a+b}{c}`,
+        integral: String.raw`\int_0^1 x^2\,dx`,
+        displayTex: String.raw`\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}`,
+        coloredTex: String.raw`\sqrt{x^2+y^2}`,
+        typstTex: "frac(a, b)",
+      }
+    : {
+        inline: "Inline formula",
+        textContent: "Text content fallback",
+        display: "Display formula",
+        colored: "Explicit color",
+        typst: "Different input format",
+        inlineText: String.raw`\frac{a+b}{c}`,
+        integral: String.raw`\int_0^1 x^2\,dx`,
+        displayTex: String.raw`\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}`,
+        coloredTex: String.raw`\sqrt{x^2+y^2}`,
+        typstTex: "frac(a, b)",
+      };
+---
+
+<div class="mw-element-demo" data-locale={locale}>
+  <div class="mw-element-demo__row">
+    <span class="mw-element-demo__label">{copy.inline}</span>
+    <mathwright-formula source={copy.inlineText}></mathwright-formula>
+  </div>
+  <div class="mw-element-demo__row">
+    <span class="mw-element-demo__label">{copy.textContent}</span>
+    <div class="mw-element-demo__line">
+      <mathwright-formula>{copy.integral}</mathwright-formula>
+    </div>
+  </div>
+  <div class="mw-element-demo__row">
+    <span class="mw-element-demo__label">{copy.display}</span>
+    <mathwright-formula display="" source={copy.displayTex}></mathwright-formula>
+  </div>
+  <div class="mw-element-demo__row">
+    <span class="mw-element-demo__label">{copy.colored}</span>
+    <mathwright-formula color="#2563eb" source={copy.coloredTex}></mathwright-formula>
+  </div>
+  <div class="mw-element-demo__row">
+    <span class="mw-element-demo__label">{copy.typst}</span>
+    <mathwright-formula format="typst-math" source={copy.typstTex}></mathwright-formula>
+  </div>
+  <script is:inline define:vars={{ elementUrl }}>
+    import(elementUrl);
+  </script>
+</div>
+
+<style>
+  .mw-element-demo {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border: 1px solid var(--sl-color-hairline, #cbd5e1);
+    border-radius: 8px;
+    background: var(--sl-color-bg, transparent);
+  }
+  .mw-element-demo__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--sl-color-hairline, #cbd5e1);
+  }
+  .mw-element-demo__row:last-of-type {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .mw-element-demo__label {
+    min-width: 11rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3, #64748b);
+  }
+  .mw-element-demo__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .mw-element-demo__muted {
+    font-size: 0.75rem;
+    color: var(--sl-color-gray-3, #64748b);
+  }
+  .mw-element-demo mathwright-formula {
+    font-size: 1.15em;
+  }
+  .mw-element-demo mathwright-formula[display] {
+    display: block;
+    font-size: 1.45em;
+  }
+</style>

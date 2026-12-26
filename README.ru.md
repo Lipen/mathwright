@@ -179,6 +179,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Возможности `svg` и `pdf` включены по умолчанию, а `raster` добавляет PNG и RGBA.
 Установите JavaScript-пакеты через `npm install @mathwright/core` для Node.js или `npm install @mathwright/wasm` для браузеров.
+Подпуть `@mathwright/wasm/element` добавляет декларативный custom element `<mathwright-formula>` для обычного HTML и страниц без фреймворка.
 Готовые архивы shared-библиотек C и C++ публикуются в GitHub Releases для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64.
 В GitHub Releases также входят Android AAR, архив Swift-пакета с Apple XCFramework и OpenHarmony HAR.
 
@@ -239,7 +240,7 @@ Mathwright верстает одну формулу за раз.
 | Попробовать формулы в браузере | [Playground](https://lipen.github.io/mathwright/ru/playground/) |
 | Отрендерить первую формулу | [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) |
 | Использовать CLI или API агента | [CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) · [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) |
-| Встроить в хост | [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/) · [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) |
+| Встроить в хост | [Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/) · [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/) · [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/) · [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/) · [Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) · [Веб-компонент](https://lipen.github.io/mathwright/ru/docs/how-to/use-web-component/) |
 | Проверить поддерживаемый синтаксис | [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) |
 | Сравнить подходы | [Сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) |
 | Проверить вывод и детерминизм | [Проверка рендеринга](https://lipen.github.io/mathwright/ru/docs/how-to/verify-rendering/) · [Детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/) |
