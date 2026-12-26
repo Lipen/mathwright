@@ -41,6 +41,7 @@
   --accent-ink: #ffffff;
   --accent: var(--accent-base);
   --accent-hover: #1b4bc4;
+  --accent-text: #1b4bc4;
   --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
   --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
   --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
@@ -99,6 +100,7 @@
   --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
   --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
   --accent-ink: #071018;
+  --accent-text: var(--accent);
   --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
   --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
   --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
@@ -149,6 +151,7 @@
     --accent: color-mix(in srgb, var(--accent-base) 58%, #ffffff);
     --accent-hover: color-mix(in srgb, var(--accent-base) 42%, #ffffff);
     --accent-ink: #071018;
+    --accent-text: var(--accent);
     --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
     --accent-wash: color-mix(in srgb, var(--accent) 8%, var(--panel));
     --accent-wash-strong: color-mix(in srgb, var(--accent) 14%, var(--panel));
@@ -188,7 +191,7 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-underline-offset: 0.16em;
   text-decoration-thickness: 1px;
 }
@@ -505,7 +508,7 @@ svg {
 }
 
 .mw-editor__field .tok-command {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -566,7 +569,7 @@ svg {
 
 .mw-editor__link {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -650,7 +653,7 @@ svg {
 }
 
 .mw-column__num {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -703,7 +706,7 @@ svg {
   height: 26px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   transition: background-color 180ms ease, color 180ms ease;
 }
 
@@ -748,7 +751,7 @@ svg {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 14px;
   box-shadow: none;
 }
@@ -1076,18 +1079,18 @@ svg {
 .mw-specimen:focus-visible .mw-specimen__top {
   border-bottom-color: var(--accent);
   background: var(--accent-wash);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .mw-specimen:hover .mw-specimen__index,
 .mw-specimen:focus-visible .mw-specimen__index {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .mw-specimen:hover .mw-specimen__tag,
 .mw-specimen:focus-visible .mw-specimen__tag {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .mw-specimen:hover .mw-specimen__open,
@@ -1214,8 +1217,8 @@ svg {
 
 .mw-specimen__badge {
   padding: 3px 7px;
-  border: 1px solid var(--accent);
-  color: var(--accent);
+  border: 1px solid var(--accent-text);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
@@ -1231,7 +1234,7 @@ svg {
 
 .mw-specimen:hover .mw-specimen__source-label,
 .mw-specimen:focus-visible .mw-specimen__source-label {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .mw-specimen__source code {
@@ -1586,7 +1589,7 @@ svg {
 }
 
 .mw-foot__links a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Responsive */
@@ -1848,10 +1851,10 @@ main {
 .mw-actions .mw-btn:not(.mw-btn--primary):hover,
 .mw-actions .mw-btn:not(.mw-btn--primary):focus-visible {
   border-color: var(--ink);
-  background: transparent;
+  background: var(--ink);
   color: var(--bg);
-  transform: translate(-1px, -1px);
-  box-shadow: none;
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--shadow-ink);
 }
 
 .mw-actions .mw-btn--primary:active {
@@ -1861,6 +1864,7 @@ main {
 
 .mw-actions .mw-btn:not(.mw-btn--primary):active {
   transform: translate(0, 0);
+  box-shadow: none;
 }
 
 .mw-editor {
@@ -2604,7 +2608,7 @@ main {
   --sl-color-hairline: var(--border);
   --sl-color-hairline-light: var(--border);
   --sl-color-text: var(--ink);
-  --sl-color-text-accent: var(--accent);
+  --sl-color-text-accent: var(--accent-text);
   --sl-color-text-invert: var(--accent-ink);
   --sl-color-accent: var(--accent);
   --sl-color-accent-low: var(--accent-soft);

@@ -21,6 +21,7 @@
   --border-card: #7e715a;
   --accent: #2563eb;
   --accent-hover: #1b4bc4;
+  --accent-text: #1b4bc4;
   --accent-contrast: #ffffff;
   --accent-soft: color-mix(in srgb, #2563eb 14%, transparent);
   --accent-wash: color-mix(in srgb, #2563eb 6%, var(--panel));
@@ -31,12 +32,12 @@
   --warning-soft: #f7ead8;
   --stage: #f3ebd8;
   --stage-grid: #c9bb9d;
-  --fmt-tex: #2563eb;
-  --fmt-typst: #c2410c;
-  --fmt-unicodemath: #0d6b5c;
-  --fmt-mathml: #a16207;
-  --fmt-omml: #be185d;
-  --fmt-ast: #6d28d9;
+  --fmt-tex: #1b4bc4;
+  --fmt-typst: #9a3412;
+  --fmt-unicodemath: #0b5a4e;
+  --fmt-mathml: #7c4a06;
+  --fmt-omml: #9f1239;
+  --fmt-ast: #5b21b6;
   --shadow-sm: none;
   --shadow: none;
   --radius: 0px;
@@ -68,6 +69,7 @@
     --border-card: #7e7159;
     --accent: #8da9ff;
     --accent-hover: #b3c4ff;
+    --accent-text: #8da9ff;
     --accent-contrast: #071018;
     --accent-soft: color-mix(in srgb, #8da9ff 16%, transparent);
     --accent-wash: color-mix(in srgb, #8da9ff 9%, var(--panel));
@@ -108,6 +110,7 @@
   --border-card: #7e7159;
   --accent: #8da9ff;
   --accent-hover: #b3c4ff;
+  --accent-text: #8da9ff;
   --accent-contrast: #071018;
   --accent-soft: color-mix(in srgb, #8da9ff 16%, transparent);
   --accent-wash: color-mix(in srgb, #8da9ff 9%, var(--panel));
@@ -411,7 +414,7 @@ main.app {
 .check:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .check input[type="checkbox"] {
@@ -602,7 +605,7 @@ main.app {
 .format-chip[data-format="mathml"] { --fmt-color: var(--fmt-mathml); }
 .format-chip[data-format="omml"] { --fmt-color: var(--fmt-omml); }
 .format-chip[data-format="ast-json"] { --fmt-color: var(--fmt-ast); }
-.format-chip[data-format="auto"] { --fmt-color: var(--accent); }
+.format-chip[data-format="auto"] { --fmt-color: var(--accent-text); }
 
 .hint {
   display: inline-flex;
@@ -1318,7 +1321,7 @@ kbd {
 .badge[data-format="ast-json"] { --badge-color: var(--fmt-ast); }
 
 .badge--primary {
-  --badge-color: var(--accent);
+  --badge-color: var(--accent-text);
 }
 
 .sample-grid {
