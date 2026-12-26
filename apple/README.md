@@ -2,28 +2,25 @@
 
 Thin Swift package for macOS 12+ and iOS 15+ over the Mathwright C ABI.
 
-The package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`.
-The Swift wrapper owns native engine and Scene handles, validates empty arguments and invalid sizes before native calls, and converts `mw_status` values into `MathwrightError` without losing shared numeric codes.
-The C header and module map are taken from the workspace `include/mathwright.h` and `crates/mathwright-ffi/include/mathwright.h`.
-The package version is synchronized with the workspace `Cargo.toml` by the XCFramework and packaging scripts.
+The package combines a binary XCFramework target `CMathwrightFFI` with the Swift wrapper target `Mathwright`.
+The Swift wrapper owns native engine and Scene handles, validates empty arguments and invalid sizes before native calls, and maps `mw_status` values into `MathwrightError` with the shared numeric codes.
+The C header and module map come from `include/mathwright.h` and `crates/mathwright-ffi/include/mathwright.h`.
+
+[Apple host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/)
 
 ## Requirements and slices
 
 - macOS 12 or newer, Swift 5.9 and Xcode 15 or newer.
-- iOS 15 or newer for device and simulator builds.
+- iOS 15 or newer for device and Simulator builds.
 - Rust targets `aarch64-apple-darwin`, `x86_64-apple-darwin`, `aarch64-apple-ios`, `aarch64-apple-ios-sim` and `x86_64-apple-ios`.
 
-The XCFramework contains these slices:
-
-| Slice | Platforms |
+| XCFramework slice | Platforms |
 |---|---|
 | `macos-arm64_x86_64` | macOS arm64 and x86_64 |
 | `ios-arm64` | iOS device arm64 |
 | `ios-arm64_x86_64-simulator` | iOS Simulator arm64 and x86_64 |
 
-The XCFramework ships the slices listed above, and CI builds and checks each one.
-
-## Build and test
+## Build and package
 
 From the repository root on macOS:
 
@@ -34,32 +31,28 @@ cd apple
 swift test
 ```
 
-`build-xcframework.sh` builds `mathwright-ffi` as a static library for each target, combines macOS and Simulator arch pairs with `lipo`, copies `mathwright.h` and `Support/module.modulemap`, and runs `xcodebuild -create-xcframework`.
-The output is `apple/Artifacts/MathwrightFFI.xcframework`.
-`swift test` runs the XCTest smoke suite against the macOS slice.
+`build-xcframework.sh` builds `mathwright-ffi` as a static library for each target, combines macOS and Simulator arch pairs with `lipo`, copies the header and module map, and creates `apple/Artifacts/MathwrightFFI.xcframework`.
 
-Build the iOS slices from the same directory with Xcode:
+Build the iOS slices in Xcode:
 
 ```sh
+cd apple
 xcodebuild -scheme Mathwright -destination 'generic/platform=iOS' -derivedDataPath .build/ios-device build
 xcodebuild -scheme Mathwright -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-simulator build
 ```
 
-Create the distributable package zip with:
+Create the package archive:
 
 ```sh
 bash apple/scripts/package.sh
 ```
 
-The archive `dist/mathwright-apple-<version>.zip` contains `Package.swift`, `Sources`, `Tests`, `Artifacts/MathwrightFFI.xcframework`, `fonts/latinmodern-math.otf`, the font license, `LICENSE-MIT`, `LICENSE-APACHE`, `README.md` and `VERSION`.
-The artifact is local and CI-built.
-It is not published to the Swift Package Index or another registry.
+The archive `dist/mathwright-apple-<version>.zip` contains `Package.swift`, `Sources`, `Tests`, the XCFramework, the bundled Latin Modern Math font, licenses, `README.md` and `VERSION`.
 
 ## Use from an app
 
-Extract `dist/mathwright-apple-<version>.zip`.
-In Xcode choose **File > Add Package Dependencies > Add Local**, select the extracted directory or `apple/`, add the `Mathwright` product to the app target and add `fonts/latinmodern-math.otf` to Copy Bundle Resources.
-For a `Package.swift` consumer, put the package in a directory named `Mathwright` and add:
+Extract the archive and add the package locally in Xcode with **File > Add Package Dependencies > Add Local**, then add the `Mathwright` product and `fonts/latinmodern-math.otf` to Copy Bundle Resources.
+For a `Package.swift` consumer, place the package in a directory named `Mathwright` and add:
 
 ```swift
 dependencies: [
@@ -75,7 +68,7 @@ targets: [
 ]
 ```
 
-Import `Mathwright` and render from Swift.
+## Usage
 
 ```swift
 import Foundation
@@ -103,76 +96,48 @@ let image = try scene.renderRgba(
     options: RgbaOptions(pxPerEm: 32.0, widthPx: 160, heightPx: 96)
 )
 let cgImage = try image.makeCGImage()
-let perRequest = try engine.validate("\\R", options: request)
+let validated = try engine.validate("\\R", options: request)
 let inspected = try engine.inspect("\\frac{a+b}{c}", options: request)
-let filteredJson = try engine.inspectJson(
-    "\\frac{a+b}{c}",
-    filter: InspectOptions(sections: ["document"], limit: 1)
-)
 let measured = try engine.measure("\\frac{a+b}{c}", options: request)
 let mathml = try engine.renderMathml("\\frac{a+b}{c}", options: request)
 let commands = try scene.sceneToCommands(options: DrawOptions(units: .em, paint: .theme))
 let capabilities = try engine.capabilities()
-print(perRequest.valid, measured.width, mathml.warnings.count, commands.items.count, capabilities.host)
+print(validated.valid, measured.width, mathml.warnings.count, commands.items.count, capabilities.host)
 ```
 
-`registerFont` and `registerTextFont` copy font bytes into the native engine, so the source `Data` can be released after the call.
-There is no system font fallback for math glyphs, and a missing math glyph returns `ErrorCode.missingGlyph`.
-`\text{}` uses the ordered text fallback chain configured with `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` and `clearTextFontFallbacks`.
-`engine.fonts()` returns the typed `fonts/1` report with roles, variants, constants, coverage, fallback positions and fingerprints.
-`RgbaImage` stores row-major RGBA bytes with four bytes per pixel in `R`, `G`, `B`, `A` order and records `pixelFormat`, `colorSpace` and `premultiplied`.
-`makeCGImage()` uses CoreGraphics only and does not require UIKit.
+Show the returned image in SwiftUI with `Image(decorative: cgImage, scale: 1.0)`.
 
-Show the returned image directly in SwiftUI with `Image(decorative: cgImage, scale: 1.0)`.
-The full SwiftUI view example and Xcode resource steps are in the [Apple host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/).
+## API overview
 
-## Errors, limits, capabilities and threading
+| Area | Surface |
+|---|---|
+| Engine | `MathwrightEngine`, `MathwrightScene`, font registration and fallback chains, `fonts()`, `setPreamble`, limits and profiles, `capabilities()` |
+| Inputs | `parse`, `validate`, `inspect`, `inspectJson`, `measure` with `format` defaulting to TeX and explicit `"auto"` detection |
+| Rendering | `renderSvg`, `renderRgba`, `renderMathml`, `sceneToCommands`, `makeCGImage()` |
+| Types and options | Typed result structs, `JSONValue` for schema-driven payloads, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `RequestOptions`, `InspectOptions` |
 
-`MathwrightEngine` and `MathwrightScene` are `@unchecked Sendable` and synchronize handle access with a lock, matching the C ABI thread model.
-One engine handle serializes calls with an internal mutex.
-Independent engines run in parallel.
-A `MathwrightScene` owns its immutable handle and font data and can outlive the engine that created it.
-Methods after `close()` throw `MathwrightError` with `invalidArgument`, and repeated `close()` calls are safe.
-`deinit` also releases native handles.
+- `registerFont` and `registerTextFont` copy font bytes into the native engine, so the source `Data` can be released after the call.
+- Math glyphs have no system fallback and a missing math glyph returns `ErrorCode.missingGlyph`.
+- `\text{}` uses the ordered text fallback chain from `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` and `clearTextFontFallbacks`.
+- `RgbaImage` stores row-major RGBA bytes in `R`, `G`, `B`, `A` order and records `pixelFormat`, `colorSpace` and `premultiplied`.
+- `MathwrightEngine` and `MathwrightScene` are `@unchecked Sendable` and synchronize handle access with a lock.
+- A Scene owns its immutable handle and font data and can outlive the engine that created it.
+- Methods after `close()` throw `MathwrightError` with `invalidArgument`, repeated `close()` calls are safe, and `deinit` releases native handles.
 
-`MathwrightError` carries `status`, `code`, `kind`, `message`, `stage`, optional `format`, `path`, local `span`, `byteSpan`, `line`, `column`, `detailsJson` and decoded `details`.
-Shared numeric codes match the C ABI: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, Scene 7, render 8, internal 9, IR 10, frontend 11 and io 12.
-Cancellation is a host policy and is not part of the shared status list.
+- `MathwrightError` carries `status`, `code`, `kind`, `message`, `stage`, optional `format` and `path`, local `span`, `byteSpan`, `line`, `column`, `detailsJson` and decoded `details`.
+- `span` uses local units: UTF-16 code units for Swift `String` input or UTF-8 bytes for `Data` input, while `byteSpan` mirrors the wire UTF-8 span.
+- Empty byte inputs, empty font names, NUL characters in format or preamble strings, non-positive or non-finite `pxPerEm` values and invalid RGBA dimensions are rejected with `invalidArgument` before the native call.
+- Native validation remains authoritative for syntax, formats, fonts and resource limits.
+- `MathmlResult` returns markup and parsed `Diagnostic` values; Scenes expose warnings through `warnings()` and `warningsJson()`.
 
-Source locations are reported in two coordinate systems.
-`span` uses local units: UTF-16 code units when the input came from a Swift `String`, or UTF-8 bytes when the input came from `Data`.
-`offset` is the start of `span`, and `byteSpan` always mirrors the wire UTF-8 byte span from the C ABI.
-Empty byte inputs, empty font names, NUL characters in format or preamble strings, non-positive or non-finite `pxPerEm` values and invalid RGBA dimensions are rejected with `invalidArgument` before the native call.
-Native validation remains authoritative for syntax, formats, fonts and resource limits.
+- `engine.limits()` reads the 16-field snapshot, `setLimits(_:)` replaces it and clears the layout cache, and `defaultLimits()` and `resetLimits()` expose defaults.
+- `limits(for:)` and `setLimitsProfile(_:)` select the `default` and `untrusted` profiles.
+- `RequestOptions` carries request-scoped format, display, preamble and complete limits overrides without mutating the engine.
+- `engine.capabilities()` decodes `capabilities/1` with schemas, inputs, outputs, limits profiles, active limits, thread model and determinism.
+- Compare `engine.version()` with `capabilities.engineVersion` when validating a native library.
 
-Format defaults to canonical TeX in every `String` and `Data` overload.
-Pass `format: "auto"` explicitly to request detection.
-`RequestOptions` carries request-scoped `format`, `display`, `preamble` and complete `limits` overrides without changing engine state or clearing its cache.
-`LayoutOptions` remains available as a convenience for `layout(_:options:)`, `layoutInput(_:format:options:)` and the render helpers.
-`MathmlResult` returns MathML markup together with parsed `Diagnostic` warnings.
-Laid-out scenes expose the same warnings through `scene.warnings()` and `scene.warningsJson()`.
-
-`engine.limits()` reads the full 16-field `mw_limits_t` snapshot, `setLimits(_:)` replaces it and clears the layout cache, `defaultLimits()` and `resetLimits()` expose defaults, and `limits(for:)`/`setLimitsProfile(_:)` select the `default` and `untrusted` profiles.
-Every `Limits` field is a literal limit including zero.
-`engine.setPreamble(_:)` compiles and atomically replaces or clears the active TeX preamble, and an invalid preamble keeps the previous state.
-`engine.capabilities()` decodes `capabilities/1` with public schemas, inputs, outputs, limits profiles, active limits, thread model and determinism.
-`engine.version()` and `capabilities.engineVersion` should match before relying on the 0.6.0 ABI, because `MW_ABI_VERSION` remains `1`.
-
-`parse`, `inspect`, `measure` and `validate` return decoded Swift structs.
-`inspectJson(...)` returns raw JSON optionally filtered by sections, depth, limit and offset.
-`sceneToCommands` returns snake_case `draw-commands/1` with `px`/`em` units and `resolved`/`theme` paint.
-Schema-driven payloads such as IR expression nodes and model blocks decode into the `JSONValue` enum.
-
-## Tests and CI
-
-The XCTest suite in `Tests/MathwrightTests` covers version and capabilities, font registration and the `fonts/1` fallback report, layout and scene lifecycle, Scene metrics, serialization, warnings, parse/inspect/filter/measure/validate, request-scoped preamble and limits, limits profiles, SVG, RGBA and Canvas commands, MathML warnings, invalid UTF-8, unsupported commands, parse errors with local and byte spans, missing glyphs, repeated close and closed-engine errors, multiple engines, determinism, RGBA channel order and the `CGImage` helper.
-CI builds and tests on macOS x86_64 and arm64 and builds the package for iOS device and iOS Simulator.
-`tools/check_swift_surface.py` keeps the Swift error codes, C ABI calls, module map and package manifest aligned with `include/mathwright.h`.
-Tests make no external network requests.
-
-## Output and packaging
-
-The host exposes SVG, RGBA, Canvas commands, Scene serialization, MathML, font introspection, format-aware layout, parse, inspect, measure and validate operations.
-The library is statically linked through the XCFramework, so a missing slice fails at package resolution or link time.
+The XCTest suite covers version, capabilities, fonts, layout and Scene lifecycle, serialization, warnings, parse, inspect, measure, validate, request options, limits and every renderer.
+`tools/check_swift_surface.py` keeps error codes, C ABI calls, module map and manifest aligned with `include/mathwright.h`.
+CI builds and tests macOS x86_64 and arm64 plus the iOS device and Simulator builds, with no external network requests in tests.
 
 See the [Apple host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/) for the full API, build and CI reference.

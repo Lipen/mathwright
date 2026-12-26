@@ -2,32 +2,19 @@
 
 Header-only C++17 RAII wrapper for the Mathwright C ABI.
 
-## Layout
+Include `include/mathwright.hpp` to use `mathwright::Engine`, `mathwright::Scene`, `mathwright::Error`, option types and rendering helpers.
+The wrapper fills option structs through the C ABI init functions, so callers never set `struct_size` or flag bits by hand.
 
-- `include/mathwright.hpp`: `mathwright::Engine`, `mathwright::Scene`, `mathwright::Error`, options and result types.
+[C ABI and C++ how-to](https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/)
+
+## Package layout
+
+- `include/mathwright.hpp`: C++17 RAII wrapper and result types.
 - `cmake/MathwrightConfig.cmake`: `find_package(Mathwright CONFIG REQUIRED)` and `Mathwright::mathwright`.
 - `pkgconfig/mathwright.pc.in`: installed `pkg-config` metadata.
 - `tests/`: CMake and Meson smoke projects.
 
-## 0.6.0 ABI notes
-
-The wrapper fills every option struct through its C ABI init function (`mw_engine_options_init`, `mw_request_options_init`, `mw_render_options_init`, `mw_draw_options_init`, `mw_inspection_filter_init`), so callers never set `struct_size` or flag bits by hand.
-
-- `RequestOptions` carries `format` (TeX by default, `"auto"` only when explicit), `display`, request-scoped `preamble` and request-scoped `limits`.
-- `RenderOptions` covers color mode, background, precision, explicit raster size, premultiplied alpha and viewport.
-- SVG defaults to `currentColor`.
-- Raster output requires `ColorMode::Resolved`.
-- `DrawOptions` covers pixel/em units, resolved/theme paint, viewport, culling and precision.
-- `InspectOptions` adds section, depth and pagination filtering.
-- `LimitsProfile` selects the `default` and `untrusted` profiles, and `Limits` still exposes get/set/default/reset snapshots.
-- `Scene` exposes `warnings_json()`.
-- `Engine` exposes text font fallback operations, `fonts_json()`, MathML markup with warnings (`MathmlOutput`) and request-based parse, validate, inspect, measure, layout and MathML calls.
-- `Error` carries `status()`, `code()`, `kind()`, `stage()`, `offset()`, `span_end()`, `format()`, `path()`, `details_json()`, `line()` and `column()`.
-- `mw_engine_take_warnings_json` and `mw_layout_options_t` were removed in 0.6.0.
-- Warnings are returned with scenes and MathML results.
-
-`MW_ABI_VERSION` stays at `1` for the 0.6.0 contract reset.
-Because 0.5.0 prebuilt libraries used the same version number and SONAME, host code should verify the linked library through `mathwright::version()` or `capabilities_json()` (`engine_version`) instead of trusting the ABI number alone.
+## Usage
 
 ```cpp
 #include <mathwright.hpp>
@@ -55,18 +42,28 @@ int main() {
 }
 ```
 
-## Prebuilt archive
+| Area | Wrapper support |
+|---|---|
+| Requests | `format` defaulting to TeX, `display`, `preamble`, limits override and `InspectOptions` filters |
+| Rendering | `RenderOptions`, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `Scene` render helpers and `warnings_json()` |
+| Engine | Font registration, text fallback chains, `fonts_json()`, limits and profiles, capabilities, MathML output and request-based parse, validate, inspect, measure, layout and MathML calls |
+| Errors | `Error` exposes `status()`, `code()`, `kind()`, `stage()`, `offset()`, `span_end()`, `format()`, `path()`, `details_json()`, `line()` and `column()` |
 
-Release archives unpack to a prefix with headers, shared libraries, CMake package, `mathwright.pc`
-and bundled Latin Modern fonts.
+SVG defaults to `currentColor`, while raster output requires `ColorMode::Resolved`.
+Warnings return with Scenes and MathML results instead of engine-global state.
 
-Linux x64 and arm64 ship `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses
-`@rpath/libmathwright_ffi.dylib`, and OHOS uses unversioned `libmathwright_ffi.so`.
+## Prebuilt archives
+
+GitHub Releases provide archives for Linux x64 and arm64, Windows x64, macOS x64 and arm64, and OpenHarmony arm64 and x64.
+Each archive contains headers, shared libraries, the CMake package, `mathwright.pc` and bundled Latin Modern fonts.
+Linux ships `libmathwright_ffi.so.1` with a `libmathwright_ffi.so` symlink, macOS uses `@rpath/libmathwright_ffi.dylib`, Windows ships its import library, and OpenHarmony uses `libmathwright_ffi.so`.
 
 ```cmake
-find_package(Mathwright 0.4 CONFIG REQUIRED)
+find_package(Mathwright CONFIG REQUIRED)
 target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 ```
+
+Extract and build a consumer against a Linux archive:
 
 ```sh
 tar -xzf mathwright-0.7.0-linux-x64.tar.gz
@@ -77,16 +74,16 @@ cmake --build build
 ```
 
 `MathwrightConfig.cmake` also exports `Mathwright_FONTS_DIR`.
-Packages ship only shared libraries and Windows import libraries.
-The first release supports Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
 
-## Build the native library from source
+## Build or test from source
+
+Build the native library:
 
 ```sh
 cargo build --release -p mathwright-ffi
 ```
 
-## Source-tree CMake consumer
+Build a consumer against the source tree:
 
 ```sh
 MATHWRIGHT=/path/to/mathwright
@@ -96,7 +93,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build
 ```
 
-## Run the smoke project
+Run the CMake and Meson smoke projects against an installed prefix:
 
 ```sh
 cmake -S cpp/tests -B build/cpp-smoke \
@@ -113,4 +110,4 @@ meson compile -C build/cpp-meson
 ./build/cpp-meson/mathwright_cpp_smoke "$PREFIX/share/mathwright/fonts/latinmodern-math.otf"
 ```
 
-See the [C ABI and C++ how-to](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) for error codes, memory rules and Meson consumer setup.
+See the [C ABI and C++ how-to](https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/) for error codes, memory rules and Meson consumer setup.

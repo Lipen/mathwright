@@ -1,11 +1,13 @@
 # Mathwright OpenHarmony demo and integration guide
 
-Mathwright ships an N-API module (`libmathwright_ohos.so`) inside an OHOS HAR package.
+Mathwright ships the N-API module `libmathwright_ohos.so` inside an OpenHarmony HAR package.
 The module wraps the same Rust engine as the C ABI and WASM adapters.
+
+[OpenHarmony host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/)
 
 ## Build the library and HAR
 
-Install `cargo-ohos` and point the SDK environment at the OpenHarmony native SDK.
+Install `cargo-ohos` and point the environment at the OpenHarmony native SDK.
 
 ```sh
 cargo install cargo-ohos --locked
@@ -18,7 +20,7 @@ When `ohpm` and `hvigorw` are available it also assembles the demo HAP.
 
 ## Add the HAR to an app
 
-Add the HAR to the module `oh-package.json5` dependencies and run `ohpm install`.
+Add the HAR to `oh-package.json5` dependencies and run `ohpm install`.
 
 ```json5
 {
@@ -32,12 +34,9 @@ Add the HAR to the module `oh-package.json5` dependencies and run `ohpm install`
 ohpm install
 ```
 
-The full minimal ArkTS page, `build-profile.json5` ABI filter and PixelMap/ImageSpan examples live in the [OpenHarmony host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/).
+## Load the font and render
 
-## Load fonts from rawfile
-
-Place math fonts under `entry/src/main/resources/rawfile/fonts`.
-Read them once at startup and register them on the engine.
+Place the OpenType MATH font under `entry/src/main/resources/rawfile/fonts` and register it once at startup.
 
 ```ts
 const context = getContext(this) as common.UIAbilityContext;
@@ -47,45 +46,24 @@ const id = engine.registerFont('lm-math', font);
 engine.setDefaultMathFont(id);
 ```
 
-## Render with PixelMap and ImageSpan
+- `renderRgba(tex, opts, pxPerEm)` returns straight RGBA bytes.
+- Create a PixelMap with `PixelMapPixelFormat.RGBA_8888` so ArkUI does not swap the red and blue channels.
+- Create a fresh PixelMap on every rerender because ArkUI Image does not observe in-place mutation.
+- Inline formulas work inside `Text` with an `ImageSpan`: scale `layout()` metrics in `em` by `pxPerEm` and lift the ImageSpan by `descent` pixels.
+- `sceneToCommands(tex, opts, pxPerEm)` returns device-pixel path data with y growing down for `Path2D` fill and stroke.
 
-`renderRgba(tex, opts, pxPerEm)` returns straight RGBA bytes.
-Create a PixelMap with `PixelMapPixelFormat.RGBA_8888` so ArkUI does not swap red and blue channels.
-Create a fresh PixelMap on every rerender because ArkUI Image does not observe in-place PixelMap mutation.
-Inline formulas work best inside `Text` with an `ImageSpan`.
-Use `layout()` metrics in `em` multiplied by `pxPerEm` to align the formula baseline.
-The demo lifts the ImageSpan by `descent` pixels with `baselineOffset` so the formula baseline meets the text baseline.
-
-## Vector path for canvas hosts
-
-`sceneToCommands(tex, opts, pxPerEm)` returns path data strings in device pixels with y growing down.
-Pass each `d` to `Path2D` and fill or stroke with the returned colors.
-
-## Async rendering and cancellation
+## Async rendering and errors
 
 `renderRgbaAsync` runs layout and rasterization on a worker thread and resolves a Promise.
-Changing the font set invalidates the generation token so stale tasks reject with message `MW:6:cancelled`.
+Changing the font set invalidates the generation token, and cancelled tasks reject with a host-local error carrying `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"` and `stage = "host"`.
 
-## Errors
+N-API failures throw structured JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, UTF-16 `span`, `byte_span`, `format`, `path` and `details`.
+`parseMathwrightError(error)` reads those fields and keeps a legacy `MW:` fallback for older messages.
+Status `12` is `io`.
 
-N-API errors carry a message prefix `MW:<code>:` or `MW:<code>@<offset>:`.
-The HAR entry point exports `parseMathwrightError(error)` which turns the prefix into `{ code, offset, message }`.
+## Toolchain notes
 
-| Code | Meaning |
-|---|---|
-| 1 | invalid argument |
-| 2 | parse error |
-| 3 | unsupported command or environment |
-| 4 | missing math glyph |
-| 5 | font error |
-| 6 | resource limit or cancelled |
-| 7 | scene error |
-| 8 | render error |
-| 9 | internal error |
-
-## Toolchain limits
-
-The Rust `.so` is never unloaded because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears caches only.
+The Rust `.so` stays loaded for the whole process because OpenHarmony emulated TLS crashes on `dlclose`; `dispose()` clears caches only.
+The module name `libmathwright_ohos.so` matches N-API name `mathwright_ohos`.
 The demo excludes `armeabi-v7a` prebuilt libraries through `buildOption.nativeLib.filter.excludes`.
 On x86_64 emulators that require weak intrinsics, build with `-Z build-std-features=compiler-builtins-weak-intrinsics`.
-The module name `libmathwright_ohos.so` matches the N-API module name `mathwright_ohos`.
