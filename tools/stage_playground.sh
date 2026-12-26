@@ -14,7 +14,7 @@ rm -rf "$dest"
 mkdir -p "$dest/pkg" "$dest/fonts"
 cp web-demo/index.html web-demo/demo.mjs web-demo/playground.css "$dest/"
 cp -R "$pkg/." "$dest/pkg/"
-cp crates/mathwright-wasm/element.js crates/mathwright-wasm/element.d.ts "$dest/pkg/"
+cp crates/mathwright-wasm/element.js crates/mathwright-wasm/element.d.ts crates/mathwright-wasm/element-shared.js "$dest/pkg/"
 mkdir -p "$dest/pkg/fonts"
 cp fonts/latinmodern-math.otf fonts/GUST-FONT-LICENSE.txt "$dest/pkg/fonts/"
 cp fonts/latinmodern-math.otf fonts/STIXTwoMath-Regular.otf \

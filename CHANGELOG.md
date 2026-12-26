@@ -12,6 +12,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added deterministic TeX and UnicodeMath text export from canonical Math IR through `to_tex_document` and `to_unicode_math_document`, facade re-exports, explicit loss entries and the CLI `mathwright export` command with `--to`, `--from`, `--display` and `--json`.
 - Added the declarative `<mathwright-formula>` custom element in `@mathwright/wasm/element` with shadow DOM SVG rendering, shared WASM engine and bundled Latin Modern Math font, lazy loading, normalized errors, events and a live documentation demo.
 - Added the `examples/` internal micro-demo catalog and `just examples` recipe for focused feature stress pages.
+- Added a request-scoped `preamble` attribute and property to `<mathwright-formula>` for bounded TeX macros without mutating the shared engine.
+- Added the Node-only `@mathwright/wasm/ssr` subpath with `renderFormulaSvg` and `renderFormulaHtml`, shared pure formatting helpers and declarative shadow DOM hydration that skips the initial WASM and font fetch.
 
 ## [0.6.0] - 2026-12-25
 

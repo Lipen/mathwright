@@ -585,7 +585,7 @@ try {
   await pageCheck(desktop, "/docs/how-to/use-web-component/", async (page) => {
     await page.waitForFunction(() => {
       const elements = Array.from(document.querySelectorAll(".mw-element-demo mathwright-formula"));
-      return elements.length === 5 && elements.every((element) => element.shadowRoot?.querySelector("svg"));
+      return elements.length === 6 && elements.every((element) => element.shadowRoot?.querySelector("svg"));
     });
     const demo = await page.evaluate(() => {
       const elements = Array.from(document.querySelectorAll(".mw-element-demo mathwright-formula"));
@@ -597,8 +597,8 @@ try {
         hasCurrentColor: elements.some((element) => element.shadowRoot?.querySelector("svg")?.innerHTML.includes("currentColor")),
       };
     });
-    assert.equal(demo.count, 5, "web component docs page should show five element examples");
-    assert.equal(demo.rendered, 5, "every docs element example should render an SVG");
+    assert.equal(demo.count, 6, "web component docs page should show six element examples");
+    assert.equal(demo.rendered, 6, "every docs element example should render an SVG");
     assert.equal(demo.displaySvgCount, 1, "display example should contain one SVG");
     assert.equal(demo.hasCurrentColor, true, "docs component demo should inherit theme color");
     await assertNoOverflow(page, "/docs/how-to/use-web-component/");
@@ -607,7 +607,7 @@ try {
   await pageCheck(desktop, "/ru/docs/how-to/use-web-component/", async (page) => {
     await page.waitForFunction(() => {
       const elements = Array.from(document.querySelectorAll(".mw-element-demo mathwright-formula"));
-      return elements.length === 5 && elements.every((element) => element.shadowRoot?.querySelector("svg"));
+      return elements.length === 6 && elements.every((element) => element.shadowRoot?.querySelector("svg"));
     });
     await assertNoOverflow(page, "/ru/docs/how-to/use-web-component/");
   });

@@ -1,0 +1,23 @@
+import type { Diagnostic } from "./mathwright_wasm.js";
+
+export interface SsrOptions {
+  format?: string;
+  display?: boolean;
+  color?: string;
+  ariaLabel?: string;
+  preamble?: string;
+  font?: Uint8Array;
+  fontUrl?: string;
+}
+
+export interface FormulaSvgResult {
+  svg: string;
+  mathml: string;
+  warnings: Diagnostic[];
+}
+
+export function renderFormulaSvg(input: string, options?: SsrOptions): Promise<FormulaSvgResult>;
+
+export function renderFormulaHtml(input: string, options?: SsrOptions): Promise<string>;
+
+export const SSR_SCHEMA: number;

@@ -9,6 +9,9 @@ const copy =
         display: "Выключная формула",
         colored: "Явный цвет",
         typst: "Другой входной формат",
+        preamble: "TeX-преамбула",
+        macroTex: String.raw`\newcommand{\R}{\mathbb{R}}`,
+        macroSource: String.raw`\R^n`,
         inlineText: String.raw`\frac{a+b}{c}`,
         integral: String.raw`\int_0^1 x^2\,dx`,
         displayTex: String.raw`\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}`,
@@ -21,6 +24,9 @@ const copy =
         display: "Display formula",
         colored: "Explicit color",
         typst: "Different input format",
+        preamble: "TeX preamble",
+        macroTex: String.raw`\newcommand{\R}{\mathbb{R}}`,
+        macroSource: String.raw`\R^n`,
         inlineText: String.raw`\frac{a+b}{c}`,
         integral: String.raw`\int_0^1 x^2\,dx`,
         displayTex: String.raw`\sum_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}`,
@@ -51,6 +57,10 @@ const copy =
   <div class="mw-element-demo__row">
     <span class="mw-element-demo__label">{copy.typst}</span>
     <mathwright-formula format="typst-math" source={copy.typstTex}></mathwright-formula>
+  </div>
+  <div class="mw-element-demo__row">
+    <span class="mw-element-demo__label">{copy.preamble}</span>
+    <mathwright-formula preamble={copy.macroTex} source={copy.macroSource}></mathwright-formula>
   </div>
   <script is:inline define:vars={{ elementUrl }}>
     import(elementUrl);

@@ -213,6 +213,10 @@
         <mathwright-formula format="typst-math" source="frac(a, b)"></mathwright-formula>
       </div>
       <div class="row">
+        <span class="label">TeX preamble macro</span>
+        <mathwright-formula preamble="\newcommand{\R}{\mathbb{R}}" source="\R^n"></mathwright-formula>
+      </div>
+      <div class="row">
         <span class="label">UnicodeMath format</span>
         <mathwright-formula format="unicodemath" source="a^2+b^2=c^2"></mathwright-formula>
       </div>
@@ -263,6 +267,10 @@
         <div class="field">
           <label for="font-input">font-url (empty for bundled Latin Modern Math)</label>
           <input id="font-input" type="text" placeholder="../fonts/STIXTwoMath-Regular.otf">
+        </div>
+        <div class="field">
+          <label for="preamble-input">preamble (empty for no macros)</label>
+          <input id="preamble-input" type="text" placeholder="\newcommand{\R}{\mathbb{R}}">
         </div>
         <div class="field inline">
           <input id="display-input" type="checkbox">
@@ -354,6 +362,8 @@
     bench.color = color.length > 0 ? color : null;
     const font = document.querySelector("#font-input").value.trim();
     bench.fontUrl = font.length > 0 ? font : null;
+    const preamble = document.querySelector("#preamble-input").value.trim();
+    bench.preamble = preamble.length > 0 ? preamble : null;
     bench.display = document.querySelector("#display-input").checked;
     appendLog("applied attributes");
   });

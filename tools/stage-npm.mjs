@@ -54,6 +54,9 @@ const WASM_FILES = [
   "README.md",
   "element.js",
   "element.d.ts",
+  "element-shared.js",
+  "ssr.js",
+  "ssr.d.ts",
   "fonts/latinmodern-math.otf",
   "fonts/GUST-FONT-LICENSE.txt",
 ];
@@ -62,7 +65,7 @@ function wasmSourceFile(file, pkgDir) {
   if (file === "README.md") {
     return path.join(root, "crates", "mathwright-wasm", "README.md");
   }
-  if (file === "element.js" || file === "element.d.ts") {
+  if (["element.js", "element.d.ts", "element-shared.js", "ssr.js", "ssr.d.ts"].includes(file)) {
     return path.join(root, "crates", "mathwright-wasm", file);
   }
   if (file.startsWith("fonts/")) {
@@ -244,6 +247,9 @@ function stageWasm(args) {
       "README.md",
       "element.js",
       "element.d.ts",
+      "element-shared.js",
+      "ssr.js",
+      "ssr.d.ts",
       "fonts/latinmodern-math.otf",
       "fonts/GUST-FONT-LICENSE.txt",
     ],
@@ -257,6 +263,10 @@ function stageWasm(args) {
       "./element": {
         types: "./element.d.ts",
         import: "./element.js",
+      },
+      "./ssr": {
+        types: "./ssr.d.ts",
+        import: "./ssr.js",
       },
     },
     sideEffects: ["./snippets/*", "./element.js"],

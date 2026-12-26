@@ -180,6 +180,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 The `svg` and `pdf` features are enabled by default, and `raster` adds PNG and RGBA output.
 Install the JavaScript packages with `npm install @mathwright/core` for Node.js or `npm install @mathwright/wasm` for browsers.
 The `@mathwright/wasm/element` subpath adds a declarative `<mathwright-formula>` custom element for plain HTML and framework-agnostic pages.
+The element accepts a request-scoped `preamble` attribute for bounded TeX macros. The `@mathwright/wasm/ssr` subpath renders SVG and declarative shadow DOM markup in Node, and the browser element hydrates it without an initial WASM request.
 Prebuilt C and C++ shared-library archives are published on GitHub Releases for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64.
 GitHub Releases also include the Android AAR, the Apple Swift XCFramework package zip and the OpenHarmony HAR.
 

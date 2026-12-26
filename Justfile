@@ -120,7 +120,8 @@ web-build:
         echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 1048576)" >&2
         exit 1
     fi
-    cp crates/mathwright-wasm/element.js crates/mathwright-wasm/element.d.ts crates/mathwright-wasm/pkg/
+    cp crates/mathwright-wasm/element.js crates/mathwright-wasm/element.d.ts crates/mathwright-wasm/element-shared.js \
+        crates/mathwright-wasm/ssr.js crates/mathwright-wasm/ssr.d.ts crates/mathwright-wasm/pkg/
     mkdir -p crates/mathwright-wasm/pkg/fonts
     cp fonts/latinmodern-math.otf fonts/GUST-FONT-LICENSE.txt crates/mathwright-wasm/pkg/fonts/
 

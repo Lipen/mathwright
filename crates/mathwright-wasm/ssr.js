@@ -1,0 +1,217 @@
+// Node-only server rendering helper for Mathwright formulas.
+// The module uses the same WASM binary, bundled font and pure formatting helpers as the browser element.
+
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import {
+  DEFAULT_FORMAT,
+  DEFAULT_PX_PER_EM,
+  SSR_SCHEMA,
+  assetError,
+  computeSsrKey,
+  escapeHtmlAttribute,
+  escapeHtmlText,
+  formatSvgMarkup,
+  invalidArgumentError,
+  normalizeColor,
+  normalizeError,
+} from "./element-shared.js";
+
+const WASM_PATH = new URL("./mathwright_wasm_bg.wasm", import.meta.url);
+const DEFAULT_FONT_PATH = new URL("./fonts/latinmodern-math.otf", import.meta.url);
+
+let realmPromise = null;
+
+async function ensureRealm() {
+  if (!realmPromise) {
+    realmPromise = (async () => {
+      let module;
+      try {
+        module = await import("./mathwright_wasm.js");
+        const wasmBytes = new Uint8Array(readFileSync(WASM_PATH));
+        await module.default({ module_or_path: wasmBytes });
+      } catch (error) {
+        throw assetError(`failed to initialize Mathwright WASM in Node: ${String(error?.message ?? error)}`, error);
+      }
+      let engine;
+      try {
+        engine = new module.MathwrightEngine({ cacheEntries: 16 });
+      } catch (error) {
+        throw assetError(`failed to create Mathwright engine in Node: ${String(error?.message ?? error)}`, error);
+      }
+      return {
+        engine,
+        fontIds: new Map(),
+        fontLoads: new Map(),
+        queue: Promise.resolve(),
+      };
+    })();
+    realmPromise = realmPromise.catch((error) => {
+      realmPromise = null;
+      throw error;
+    });
+  }
+  return realmPromise;
+}
+
+function enqueueRender(realm, task) {
+  const run = realm.queue.then(task, task);
+  realm.queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+function fontBytes(value) {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) {
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  }
+  throw invalidArgumentError("font must be a Uint8Array");
+}
+
+function defaultFontId(realm) {
+  const key = "bundled:latinmodern-math";
+  if (realm.fontIds.has(key)) return realm.fontIds.get(key);
+  if (!realm.fontLoads.has(key)) {
+    const load = (async () => {
+      let bytes;
+      try {
+        bytes = new Uint8Array(readFileSync(DEFAULT_FONT_PATH));
+      } catch (error) {
+        throw assetError(`failed to read bundled math font: ${String(error?.message ?? error)}`, error);
+      }
+      let id;
+      try {
+        id = realm.engine.registerFont("latinmodern-math", bytes);
+      } catch (error) {
+        throw normalizeError(error);
+      }
+      realm.fontIds.set(key, id);
+      return id;
+    })();
+    realm.fontLoads.set(key, load);
+    load.catch(() => realm.fontLoads.delete(key));
+  }
+  return realm.fontLoads.get(key);
+}
+
+function customFontId(realm, bytes) {
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  const key = `custom:${hash}`;
+  if (realm.fontIds.has(key)) return realm.fontIds.get(key);
+  if (!realm.fontLoads.has(key)) {
+    const load = (async () => {
+      let id;
+      try {
+        id = realm.engine.registerFont(`font-${hash.slice(0, 12)}`, bytes);
+      } catch (error) {
+        throw normalizeError(error);
+      }
+      realm.fontIds.set(key, id);
+      return id;
+    })();
+    realm.fontLoads.set(key, load);
+    load.catch(() => realm.fontLoads.delete(key));
+  }
+  return realm.fontLoads.get(key);
+}
+
+function normalizeOptions(options, { html }) {
+  if (options === null || typeof options !== "object") {
+    throw invalidArgumentError("options must be an object");
+  }
+  const format = options.format === undefined || options.format === null ? DEFAULT_FORMAT : options.format;
+  if (typeof format !== "string" || format.length === 0) {
+    throw invalidArgumentError("format must be a non-empty string");
+  }
+  const display = Boolean(options.display);
+  const color = normalizeColor(options.color ?? null);
+  const preamble = options.preamble === undefined || options.preamble === null ? "" : String(options.preamble);
+  if (preamble.length > 0 && format !== "tex") {
+    throw invalidArgumentError(`preamble is only supported with tex format, got ${JSON.stringify(format)}`);
+  }
+  const ariaLabel = options.ariaLabel === undefined || options.ariaLabel === null ? null : String(options.ariaLabel);
+  const fontUrl = options.fontUrl === undefined || options.fontUrl === null ? "" : String(options.fontUrl);
+  const font = options.font === undefined || options.font === null ? null : fontBytes(options.font);
+  if (fontUrl.length > 0 && font === null) {
+    throw invalidArgumentError("fontUrl requires font bytes for server rendering");
+  }
+  if (html && font !== null && fontUrl.length === 0) {
+    throw invalidArgumentError("fontUrl is required with font for renderFormulaHtml");
+  }
+  return { format, display, color, preamble, ariaLabel, fontUrl, font };
+}
+
+async function renderInternal(input, normalized) {
+  if (typeof input !== "string") {
+    throw invalidArgumentError("input must be a string");
+  }
+  const realm = await ensureRealm();
+  const fontId = normalized.font === null ? await defaultFontId(realm) : await customFontId(realm, normalized.font);
+  return enqueueRender(realm, () => {
+    try {
+      realm.engine.setDefaultMathFont(fontId);
+      const options = { format: normalized.format, display: normalized.display };
+      if (normalized.color !== null) {
+        options.color = normalized.color;
+        options.colorMode = "resolved";
+      }
+      if (normalized.preamble.length > 0) options.preamble = normalized.preamble;
+      const svgResult = realm.engine.renderSvg(input, options, DEFAULT_PX_PER_EM);
+      const extraOptions = { format: normalized.format, display: normalized.display };
+      if (normalized.preamble.length > 0) extraOptions.preamble = normalized.preamble;
+      const metrics = realm.engine.layout(input, extraOptions);
+      const mathmlResult = realm.engine.renderMathMl(input, extraOptions);
+      const svg = formatSvgMarkup(svgResult.svg, {
+        descent: metrics.descent,
+        ariaLabel: normalized.ariaLabel,
+        markSsr: true,
+      });
+      return {
+        svg,
+        mathml: mathmlResult.mathml,
+        warnings: svgResult.warnings ?? [],
+      };
+    } catch (error) {
+      throw normalizeError(error);
+    }
+  });
+}
+
+export async function renderFormulaSvg(input, options = {}) {
+  const normalized = normalizeOptions(options, { html: false });
+  return renderInternal(input, normalized);
+}
+
+export async function renderFormulaHtml(input, options = {}) {
+  const normalized = normalizeOptions(options, { html: true });
+  if (typeof input !== "string") {
+    throw invalidArgumentError("input must be a string");
+  }
+  const result = await renderInternal(input, normalized);
+  const key = computeSsrKey({
+    source: input,
+    format: normalized.format,
+    display: normalized.display,
+    color: normalized.color,
+    fontUrl: normalized.fontUrl,
+    preamble: normalized.preamble,
+    ariaLabel: normalized.ariaLabel ?? "",
+  });
+  const attributes = [
+    `source="${escapeHtmlAttribute(input)}"`,
+    `format="${escapeHtmlAttribute(normalized.format)}"`,
+  ];
+  if (normalized.display) attributes.push('display=""');
+  if (normalized.color !== null) attributes.push(`color="${escapeHtmlAttribute(normalized.color)}"`);
+  if (normalized.fontUrl.length > 0) attributes.push(`font-url="${escapeHtmlAttribute(normalized.fontUrl)}"`);
+  if (normalized.preamble.length > 0) attributes.push(`preamble="${escapeHtmlAttribute(normalized.preamble)}"`);
+  if (normalized.ariaLabel !== null) attributes.push(`aria-label="${escapeHtmlAttribute(normalized.ariaLabel)}"`);
+  attributes.push(`data-mathwright-ssr="${escapeHtmlAttribute(key)}"`);
+  return `<mathwright-formula ${attributes.join(" ")}><template shadowrootmode="open">${result.svg}</template>${escapeHtmlText(input)}</mathwright-formula>`;
+}
+
+export { SSR_SCHEMA };

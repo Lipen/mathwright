@@ -89,6 +89,9 @@ if (wasmDir) {
     "README.md",
     "element.js",
     "element.d.ts",
+    "element-shared.js",
+    "ssr.js",
+    "ssr.d.ts",
     "fonts",
     "package.json",
   ];
@@ -100,6 +103,7 @@ if (wasmDir) {
     if (!fs.existsSync(path.join(wasmDir, file))) fail(`staged wasm package missing ${file}`);
   }
   if (!wasm.exports?.["./element"]) fail("staged wasm package missing ./element export");
+  if (!wasm.exports?.["./ssr"]) fail("staged wasm package missing ./ssr export");
   if (wasm.optionalDependencies) fail("staged @mathwright/wasm must not declare optionalDependencies");
 }
 

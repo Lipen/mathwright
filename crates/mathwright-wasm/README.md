@@ -45,8 +45,9 @@ import "@mathwright/wasm/element";
 <mathwright-formula display>\int_0^1 x^2\,dx</mathwright-formula>
 ```
 
-The element accepts `source`, `format`, `display`, `color`, `font-url` and `aria-label`.
+The element accepts `source`, `format`, `display`, `color`, `font-url`, `preamble` and `aria-label`.
 `format` defaults to `tex`, and `source` falls back to the element text content.
+`preamble` accepts the bounded TeX preamble grammar as a request-scoped option for the `tex` format, so macros do not mutate the shared engine or affect other elements.
 It renders one SVG with `role="img"` inside shadow DOM and inherits `currentColor` unless `color` is set.
 The bundled Latin Modern Math font is included in the package and fetched lazily once per page.
 All elements on a page share one WASM module, one engine and one font cache.
@@ -59,5 +60,30 @@ Formula layout still happens in the browser through WASM.
 
 `render()` returns a Promise, `getMathML()` returns the current MathML Core string or `null`, and `mathwright-render` and `mathwright-error` events bubble and cross the shadow boundary.
 Errors are normalized objects with `code`, `kind`, `offset` and `message`, and failed renders show a safe text fallback with `data-error`.
-The package includes `element.js`, `element.d.ts`, `fonts/latinmodern-math.otf` and the font license file.
+The package includes `element.js`, `element.d.ts`, `element-shared.js`, `ssr.js`, `ssr.d.ts`, `fonts/latinmodern-math.otf` and the font license file.
 See [use the web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) for attributes, events and browser examples.
+
+## Server-side rendering
+
+The Node-only subpath `@mathwright/wasm/ssr` renders with the same WASM binary, bundled font and formatting helpers as the browser element.
+
+```js
+import { renderFormulaSvg, renderFormulaHtml } from "@mathwright/wasm/ssr";
+
+const { svg, mathml, warnings } = await renderFormulaSvg("\\frac{a+b}{c}", {
+  display: true,
+  preamble: "\\newcommand{\\R}{\\mathbb{R}}",
+});
+
+const html = await renderFormulaHtml("\\R^n", {
+  preamble: "\\newcommand{\\R}{\\mathbb{R}}",
+  ariaLabel: "R to the n",
+});
+```
+
+`renderFormulaSvg` returns deterministic SVG, MathML Core and warnings without a DOM or network fetch.
+`renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and a source text fallback.
+The browser element hydrates matching declarative shadow DOM without an initial WASM or font request and loads the engine only after a mutation or `render()` call.
+Custom server fonts are passed as `Uint8Array` bytes. `renderFormulaHtml` also needs `fontUrl` when custom font bytes are used.
+The server helper never fetches external font URLs.
+See the SSR section of the [web component guide](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) for progressive enhancement details.

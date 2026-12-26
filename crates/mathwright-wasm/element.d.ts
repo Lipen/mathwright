@@ -42,6 +42,7 @@ export interface MathwrightFormulaElement extends HTMLElement {
   display: boolean;
   color: string | null;
   fontUrl: string | null;
+  preamble: string | null;
   render(): Promise<void>;
   getMathML(): string | null;
   addEventListener<K extends keyof MathwrightFormulaElementEventMap>(

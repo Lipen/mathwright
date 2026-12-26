@@ -23,7 +23,7 @@ for (const file of ["demo.mjs", "playground.css"]) {
   cpSync(join(repoRoot, "web-demo", file), join(playgroundRoot, file));
 }
 cpSync(wasmSource, join(playgroundRoot, "pkg"), { recursive: true });
-for (const file of ["element.js", "element.d.ts"]) {
+for (const file of ["element.js", "element.d.ts", "element-shared.js"]) {
   cpSync(join(repoRoot, "crates", "mathwright-wasm", file), join(playgroundRoot, "pkg", file));
 }
 mkdirSync(join(playgroundRoot, "pkg", "fonts"), { recursive: true });

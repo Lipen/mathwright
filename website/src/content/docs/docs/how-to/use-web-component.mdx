@@ -53,11 +53,29 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `display` | `display` | Boolean document style mode, off by default. |
 | `color` | `color` | Optional CSS color. Without it the SVG inherits `currentColor`. |
 | `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
+| `preamble` | `preamble` | Optional request-scoped TeX preamble with bounded macros. Supported with the `tex` format only. |
 | `aria-label` | | Optional accessible name for the rendered SVG. |
 
 All listed attributes are observed and changes re-render the element in a coalesced microtask.
 Text content is used only when `source` is absent.
 The bundled Latin Modern Math font is fetched lazily on the first render of any element and shared across the whole page.
+
+## TeX preamble and macros
+
+Use the `preamble` attribute or property for bounded TeX macros and operators.
+The value is passed as a request-scoped preamble to every render of that element.
+It does not mutate the shared engine or leak into other elements on the page.
+
+```html
+<mathwright-formula
+  preamble="\newcommand{\R}{\mathbb{R}}"
+  source="\R^n"
+></mathwright-formula>
+```
+
+The existing bounded preamble grammar supports `\newcommand`, `\renewcommand`, `\providecommand`, `\def` and `\DeclareMathOperator`.
+Invalid or oversized preambles produce a normalized error and the usual safe fallback.
+Non-empty `preamble` on a non-TeX format is rejected with an explicit error.
 
 ## Methods, events and errors
 
@@ -77,7 +95,32 @@ The element sets SVG dimensions in `em` from the formula viewBox and preserves i
 Shadow DOM isolates the SVG from site styles and allows the host to be styled with normal CSS.
 
 The module is safe to import during server-side rendering because top-level code never touches `window`, `document` or `customElements`.
-Formula layout still happens in the browser through WASM, and no server-side layout fallback is provided.
+Formula layout still happens in the browser through WASM when only the browser element is used.
+
+## Server-side rendering and static HTML
+
+The Node-only subpath `@mathwright/wasm/ssr` renders with the same WASM binary, bundled font and visual rules as the browser element.
+It does not need a DOM, a browser or a native add-on.
+
+```js
+import { renderFormulaSvg, renderFormulaHtml } from "@mathwright/wasm/ssr";
+
+const { svg, mathml, warnings } = await renderFormulaSvg("\\frac{a+b}{c}", {
+  display: true,
+});
+
+const html = await renderFormulaHtml("\\R^n", {
+  preamble: "\\newcommand{\\R}{\\mathbb{R}}",
+  ariaLabel: "R to the n",
+});
+```
+
+`renderFormulaSvg` returns deterministic SVG, MathML Core and warnings.
+`renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and the source text as fallback.
+The element recognizes this pre-rendered markup and skips the initial WASM and font requests.
+Its first mutation or `render()` call loads the client engine lazily and replaces the server SVG.
+Without JavaScript modern browsers render the declarative shadow DOM SVG while older browsers show the source text.
+Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, and the server never fetches external URLs.
 
 ## Local preview
 

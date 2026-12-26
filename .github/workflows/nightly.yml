@@ -317,7 +317,7 @@ jobs:
         run: |
           node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
           node tools/check-npm-stage.mjs --wasm target/npm/wasm
-          node tools/check-npm-pack.mjs target/npm/wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,element.js,element.d.ts,fonts/latinmodern-math.otf,fonts/GUST-FONT-LICENSE.txt,package.json
+          node tools/check-npm-pack.mjs target/npm/wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,element.js,element.d.ts,element-shared.js,ssr.js,ssr.d.ts,fonts/latinmodern-math.otf,fonts/GUST-FONT-LICENSE.txt,package.json
       - name: Size gate
         run: |
           raw=$(stat -c%s crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm)

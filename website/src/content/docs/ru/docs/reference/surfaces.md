@@ -28,7 +28,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP-хост | Тонкий JSON-RPC адаптер, выставляющий те же агентские операции по stdio |
 | `mathwright-ffi` | C ABI и опциональный Android JNI | `libmathwright_ffi`, `include/mathwright.h` и JNI-экспорты за `--features jni` |
-| `mathwright-wasm` | WebAssembly | `MathwrightEngine`, npm-пакет `@mathwright/wasm` и элемент `<mathwright-formula>` по подпути `@mathwright/wasm/element` |
+| `mathwright-wasm` | WebAssembly | `MathwrightEngine`, npm-пакет `@mathwright/wasm`, элемент `<mathwright-formula>` по подпути `@mathwright/wasm/element` и Node SSR-помощник по подпути `@mathwright/wasm/ssr` |
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` и HAR |
 | `mathwright-node` | Node.js N-API | npm-пакет `@mathwright/core`, пять платформенных пакетов и мост `mathwright` |
 
