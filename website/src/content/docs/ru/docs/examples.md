@@ -101,43 +101,35 @@ cargo run -p mathwright-cli -- golden --hash
 ```rust
 use std::sync::Arc;
 use mathwright::{
-    Engine, InputFormat, LayoutOptions, ParseOptions, RenderOptions, SvgBackend, SvgOptions,
-    render_scene,
+    Engine, InputFormat, LayoutOptions, MathwrightError, ParseOptions, RenderOptions, SvgBackend,
+    SvgOptions, render_scene,
 };
 
-let mut engine = Engine::new();
-let font = engine
-    .register_math_font(
+fn main() -> Result<(), MathwrightError> {
+    let mut engine = Engine::new();
+    let font = engine.register_math_font(
         "lm-math",
         Arc::from(std::fs::read("fonts/latinmodern-math.otf").expect("read Latin Modern Math")),
-    )
-    .expect("register Latin Modern Math");
-engine.set_default_math_font(font).expect("select default math font");
+    )?;
+    engine.set_default_math_font(font)?;
 
-let parsed = engine
-    .parse_input_text(
+    let parsed = engine.parse_input_text(
         r"\frac{a+b}{c}",
         InputFormat::Tex,
         ParseOptions { display: true },
-    )
-    .expect("parse formula");
-let inspected = engine
-    .inspect_ir(&parsed.document, LayoutOptions { display: true })
-    .expect("inspect IR");
-let measured = engine
-    .measure_ir(&parsed.document, LayoutOptions { display: true })
-    .expect("measure IR");
-let output = engine
-    .layout_ir(&parsed.document, LayoutOptions { display: true })
-    .expect("layout IR");
-let svg = render_scene(
-    &output.scene,
-    engine.fonts(),
-    SvgBackend::new(SvgOptions::default()),
-    &RenderOptions { px_per_em: 24.0, ..RenderOptions::default() },
-)
-.expect("render SVG");
-let capabilities = engine.capabilities();
+    )?;
+    let inspected = engine.inspect_ir(&parsed.document, LayoutOptions { display: true })?;
+    let measured = engine.measure_ir(&parsed.document, LayoutOptions { display: true })?;
+    let output = engine.layout_ir(&parsed.document, LayoutOptions { display: true })?;
+    let svg = render_scene(
+        &output.scene,
+        engine.fonts(),
+        SvgBackend::new(SvgOptions::default()),
+        &RenderOptions { px_per_em: 24.0, ..RenderOptions::default() },
+    )?;
+    let capabilities = engine.capabilities();
+    Ok(())
+}
 ```
 
 Результат разбора: публичный Math IR.
