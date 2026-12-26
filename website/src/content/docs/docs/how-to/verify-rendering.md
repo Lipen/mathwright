@@ -111,16 +111,11 @@ Fuzz targets must never panic and must return structured errors for invalid inpu
 ## Check the documentation site
 
 ```sh
-just docs-check
+just check-docs
 ```
 
-The recipe verifies the committed formula assets, builds the Astro site, runs Astro type checks, validates internal links, anchors and README publication URLs, and checks English and Russian page parity.
-Run the Playwright site scenarios separately:
-
-```sh
-cd website
-npm run check:browser
-```
+The recipe verifies the committed formula assets, builds the Astro site, runs Astro type checks, validates internal links, anchors and README publication URLs, checks English and Russian page parity and runs the Playwright site scenarios.
+It needs the website dependencies and Playwright Chromium installed locally.
 
 Open the site locally with `just docs` or `cd website && npm run dev`.
 `just docs` builds the WASM package first, while `npm run dev` requires a prior `just web-build`.
@@ -151,8 +146,7 @@ Use `just viewer` on a desktop session and export SVG, PNG and PDF from the view
 ## Check the web playground
 
 ```sh
-just web-build
-just web-demo
+just playground
 ```
 
 Open the printed loopback URL and switch between SVG, Canvas, PNG and MathML views.

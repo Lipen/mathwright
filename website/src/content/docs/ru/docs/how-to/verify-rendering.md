@@ -111,16 +111,11 @@ cargo fuzz run fuzz_scene
 ## Проверить сайт документации
 
 ```sh
-just docs-check
+just check-docs
 ```
 
-Рецепт проверяет закоммиченные ассеты формул, собирает сайт на Astro, запускает проверку типов, валидирует внутренние ссылки, якоря и URL публикаций из README, а также паритет английских и русских страниц.
-Браузерные сценарии Playwright запускаются отдельно:
-
-```sh
-cd website
-npm run check:browser
-```
+Рецепт проверяет закоммиченные ассеты формул, собирает сайт на Astro, запускает проверку типов, валидирует внутренние ссылки, якоря и URL публикаций из README, проверяет паритет английских и русских страниц и запускает браузерные сценарии Playwright.
+Локально нужны зависимости сайта и Playwright Chromium.
 
 Откройте сайт локально через `just docs` или `cd website && npm run dev`.
 `just docs` сначала собирает WASM-пакет, а `npm run dev` требует предварительного `just web-build`.
@@ -151,8 +146,7 @@ cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
 ## Проверить веб-плейграунд
 
 ```sh
-just web-build
-just web-demo
+just playground
 ```
 
 Откройте напечатанный loopback-URL и переключайтесь между представлениями SVG, Canvas, PNG и MathML.

@@ -95,7 +95,7 @@ PNG encoding is an optional feature so the WASM build can hand raw pixels to `ca
 The WASM adapter exposes SVG, RGBA pixels, PDF bytes, MathML and `draw-commands/1`.
 Canvas and `Path2D` hosts use the command list, while static pages can embed the SVG string directly.
 SVG defaults to `currentColor` when no resolved color is requested.
-The interactive playground in `web-demo/` exercises all targets from one layout.
+The interactive playground in `playground/` exercises all targets from one layout.
 
 ## Desktop and native hosts
 

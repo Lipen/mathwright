@@ -23,11 +23,11 @@ The workspace version in `Cargo.toml` is the single source of truth for every np
 Run the local metadata and staging gates before a release.
 
 ```sh
-just node-check
-just npm-check
+just check-node
+just check-npm
 ```
 
-`just node-check` runs `npm ci`, builds the N-API addon with `@napi-rs/cli`, checks `binding.d.ts` against `index.d.ts`, runs the Node smoke test, verifies the bridge surface and validates npm metadata. `just npm-check` checks the bridge exporter names, exact dependency pins and lockfile version without downloading dependencies.
+`just check-node` runs `npm ci`, builds the N-API addon with `@napi-rs/cli`, checks `binding.d.ts` against `index.d.ts`, runs the Node smoke test, verifies the bridge surface and validates npm metadata. `just check-npm` checks the bridge exporter names, exact dependency pins and lockfile version without downloading dependencies.
 The nightly workflow runs the same checks plus staged `npm pack --dry-run` checks for `@mathwright/core`, the Linux x64 platform package, the bridge and `@mathwright/wasm`.
 The release workflow also builds all five platform packages and validates the full staged set before publishing.
 

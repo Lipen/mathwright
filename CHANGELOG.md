@@ -15,6 +15,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added a request-scoped `preamble` attribute and property to `<mathwright-formula>` for bounded TeX macros without mutating the shared engine.
 - Added the Node-only `@mathwright/wasm/ssr` subpath with `renderFormulaSvg` and `renderFormulaHtml`, shared pure formatting helpers and declarative shadow DOM hydration that skips the initial WASM and font fetch.
 
+### Changed
+
+- Consolidated developer recipes around `check-*` names, folded Playground staging into `just playground` and moved the standalone Playground source to `playground/`.
+- Renamed the internal probe recipe to private `just dev-demos` under `dev-demos/`.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

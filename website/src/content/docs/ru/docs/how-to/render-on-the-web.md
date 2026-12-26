@@ -231,18 +231,12 @@ Node.js предоставляет те же типизированные фор
 Для локальной разработки запустите тот же playground из репозитория.
 
 ```sh
-just web-demo
+just playground
 ```
 
-Рецепт собирает WASM-пакет, готовит `web-demo/` с `pkg/` и `fonts/` в `target/web-demo` и раздаёт только этот каталог через `python3`.
+Рецепт собирает WASM-пакет, готовит `playground/` с `pkg/` и `fonts/` в `target/playground` и раздаёт только этот каталог через `python3`.
 Он слушает `127.0.0.1` на свободном порту, выбранном операционной системой, и печатает URL для открытия.
-Передайте явный порт через `just web-demo 8765`, когда нужен стабильный адрес.
-Ручной сервер работает так же после `just web-stage`.
-
-```sh
-just web-stage
-python3 -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
-```
+Передайте явный порт через `just playground 8765`, когда нужен стабильный адрес.
 
 Playground загружает Latin Modern Math и STIX Two Math из подготовленного каталога `fonts/`.
 Он предоставляет шесть входных форматов и режимы отрисовки SVG, Canvas, PNG и MathML, а также представления данных Parse, Inspect, Measure, Validate, Capabilities, Fonts и Exports.

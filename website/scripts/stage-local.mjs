@@ -20,7 +20,7 @@ mkdirSync(join(playgroundRoot, "pkg"), { recursive: true });
 mkdirSync(join(playgroundRoot, "fonts"), { recursive: true });
 
 for (const file of ["demo.mjs", "playground.css"]) {
-  cpSync(join(repoRoot, "web-demo", file), join(playgroundRoot, file));
+  cpSync(join(repoRoot, "playground", file), join(playgroundRoot, file));
 }
 cpSync(wasmSource, join(playgroundRoot, "pkg"), { recursive: true });
 for (const file of ["element.js", "element.d.ts", "element-shared.js"]) {

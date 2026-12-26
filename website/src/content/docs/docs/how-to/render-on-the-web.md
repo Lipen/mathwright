@@ -231,18 +231,12 @@ Open the [live Playground](/mathwright/playground/) on the documentation site fo
 For local development run the same playground from the repository.
 
 ```sh
-just web-demo
+just playground
 ```
 
-The recipe builds the WASM package, stages `web-demo/` with `pkg/` and `fonts/` into `target/web-demo` and serves only that directory with `python3`.
+The recipe builds the WASM package, stages `playground/` with `pkg/` and `fonts/` into `target/playground` and serves only that directory with `python3`.
 It binds `127.0.0.1` on a free port chosen by the operating system and prints the URL to open directly.
-Pass an explicit port with `just web-demo 8765` when you need a stable address.
-A manual server works the same way after `just web-stage`.
-
-```sh
-just web-stage
-python3 -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
-```
+Pass an explicit port with `just playground 8765` when you need a stable address.
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
 It exposes six input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.

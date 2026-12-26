@@ -48,7 +48,7 @@ With a fixed page size the formula is aligned to the top-left margin given by `p
 
 ## From the web playground
 
-Run `just web-demo` to build and serve the staged playground.
+Run `just playground` to build and serve the staged playground.
 The Download PDF button in the action row saves a path-only document produced by `engine.renderPdf(tex, opts, ptPerEm)` and generates it on demand.
 
 ## From the desktop viewer

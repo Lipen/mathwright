@@ -12,7 +12,7 @@ default:
 fmt:
     cargo fmt --all
 
-# Run the standard non-GUI checks.
+# Run fast Rust and static checks.
 [group('check')]
 check:
     cargo fmt --all -- --check
@@ -28,21 +28,21 @@ check:
     python3 tools/publish_readmes.py --check
     bash tools/check-fuzz-targets.sh
 
-# Run static determinism and unsafe-boundary guards.
+# Check layout determinism, unsafe boundaries and README links.
 [group('check')]
-static-guards:
+check-static:
     python3 tools/check-layout-determinism.py
     python3 tools/check-unsafe-boundaries.py
     python3 tools/publish_readmes.py --check
 
 # Compile all cargo-fuzz targets without running libFuzzer.
 [group('check')]
-fuzz-check:
+check-fuzz:
     bash tools/check-fuzz-targets.sh
 
 # Run the explicit-state engine lifecycle and cache model checker.
 [group('check')]
-model-check:
+check-model:
     cargo test --locked -p mathwright-core --test handle_model
 
 # Run the quick cargo-mutants baseline.
@@ -67,7 +67,7 @@ kani:
     cargo kani -p mathwright-input
     cargo kani --manifest-path verification/kani/Cargo.toml
 
-# Run the release preflight: standard checks, viewer clippy and PDF smoke.
+# Run the release preflight: standard checks, viewer lint and PDF smoke.
 [group('check')]
 check-all: check
     cargo clippy --locked -p mathwright-viewer --all-targets -- -D warnings
@@ -125,19 +125,17 @@ web-build:
     mkdir -p crates/mathwright-wasm/pkg/fonts
     cp fonts/latinmodern-math.otf fonts/GUST-FONT-LICENSE.txt crates/mathwright-wasm/pkg/fonts/
 
-# Stage the playground with its WASM package and fonts under target/web-demo.
+# Build WASM, stage and serve the standalone Playground on a free loopback port.
 [group('web')]
-web-stage: web-build
-    bash tools/stage_playground.sh target/web-demo
-
-# Stage and serve only target/web-demo on a free loopback port.
-[group('web')]
-web-demo port="0": web-stage
-    python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/web-demo
+playground port="0": web-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bash tools/stage_playground.sh target/playground
+    exec python3 -u -m http.server {{ port }} --bind 127.0.0.1 --directory target/playground
 
 # Serve raw internal development feature demos on a free loopback port.
-[private]
 [group('dev')]
+[private]
 dev-demos port="0": web-build
     #!/usr/bin/env bash
     set -euo pipefail
@@ -146,12 +144,12 @@ dev-demos port="0": web-build
 
 # Build the Node addon and run all npm checks.
 [group('npm')]
-node-check:
+check-node:
     bash tools/check-node.sh
 
 # Check npm versions and the bridge surface without building.
 [group('npm')]
-npm-check:
+check-npm:
     sh tools/check-bridge-surface.sh
     node tools/check-npm.mjs
 
@@ -163,7 +161,7 @@ package-c-abi:
 
 # Check the packaged C ABI consumer through CMake and Meson.
 [group('c-abi')]
-check-c-abi-package:
+check-c-abi:
     #!/usr/bin/env bash
     set -euo pipefail
     archive=$(ls -t dist/c-abi/mathwright-*-linux-x64.tar.gz | head -n1)
@@ -202,8 +200,8 @@ docs-render-assets:
     python3 tools/render_readme_badges.py
 
 # Verify the committed README and landing renders match the current layout.
-[group('docs')]
-docs-check-assets:
+[group('check')]
+check-docs-assets:
     bash tools/render_docs_assets.sh --check
     python3 tools/render_readme_badges.py --check
 
@@ -212,18 +210,24 @@ docs-check-assets:
 docs-build: web-build
     cd website && npm run build
 
-# Build the documentation site and check types, assets, internal links and README URLs.
-[group('docs')]
-docs-check: docs-check-assets docs-build
+# Build the documentation site and check assets, types, links, guards and browser pages.
+[group('check')]
+check-docs: check-docs-assets docs-build
     cd website && npm run check
     python3 tools/publish_readmes.py --check
     python3 tools/check_docs_versions.py
     python3 tools/check_llms.py
     python3 tools/check_site_links.py website/dist
     python3 tools/check_i18n.py
+    cd website && npm run check:browser
 
-# Run the documented agent workflow examples and validate published schemas.
-[group('docs')]
+# Build WASM and run the web component and SSR browser contract.
+[group('check')]
+check-element: web-build
+    cd website && npm run check:element
+
+# Run documented agent CLI examples and validate published schemas.
+[group('check')]
 check-agent-examples:
     cargo build --locked -q -p mathwright-cli
     python3 tools/check_agent_examples.py target/debug/mathwright

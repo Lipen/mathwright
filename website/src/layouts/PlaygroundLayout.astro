@@ -15,7 +15,7 @@ const ru = locale === "ru";
 const baseRaw = import.meta.env.BASE_URL;
 const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
 const repoRoot = path.resolve(process.cwd(), "..");
-const demoSource = fs.readFileSync(path.join(repoRoot, "web-demo", "index.html"), "utf8");
+const demoSource = fs.readFileSync(path.join(repoRoot, "playground", "index.html"), "utf8");
 const bodyMatch = demoSource.match(/<body>([\s\S]*?)<\/body>/);
 const body = (bodyMatch?.[1] ?? "")
   .replace(/<script\b[\s\S]*?<\/script>/g, "")

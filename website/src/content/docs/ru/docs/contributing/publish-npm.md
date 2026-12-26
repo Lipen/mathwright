@@ -23,11 +23,11 @@ Mathwright публикует восемь npm-пакетов.
 Перед релизом запустите локальные проверки метаданных и подготовки.
 
 ```sh
-just node-check
-just npm-check
+just check-node
+just check-npm
 ```
 
-`just node-check` запускает `npm ci`, собирает аддон N-API через `@napi-rs/cli`, сверяет `binding.d.ts` с `index.d.ts`, запускает дымовой тест Node, проверяет поверхность bridge и валидирует метаданные npm. `just npm-check` проверяет имена экспортов bridge, точные пины зависимостей и версию lockfile без загрузки зависимостей.
+`just check-node` запускает `npm ci`, собирает аддон N-API через `@napi-rs/cli`, сверяет `binding.d.ts` с `index.d.ts`, запускает дымовой тест Node, проверяет поверхность bridge и валидирует метаданные npm. `just check-npm` проверяет имена экспортов bridge, точные пины зависимостей и версию lockfile без загрузки зависимостей.
 Nightly-процесс запускает те же проверки, а также проверки `npm pack --dry-run` для подготовленных `@mathwright/core`, платформенного пакета Linux x64, bridge и `@mathwright/wasm`.
 Релизный workflow также собирает все пять платформенных пакетов и проверяет весь подготовленный набор перед публикацией.
 

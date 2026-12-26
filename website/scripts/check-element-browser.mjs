@@ -1,8 +1,8 @@
 // @ts-nocheck
 // Browser and SSR contract checks for the <mathwright-formula> custom element.
 //
-// Run after `just web-build`:
-//   cd website && npm run check:element
+// Run with:
+//   just check-element
 
 import assert from "node:assert/strict";
 import { createServer } from "node:http";

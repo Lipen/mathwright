@@ -13,9 +13,10 @@ Run `just --list` to see all recipes with descriptions and groups.
 | `just fmt` | `cargo fmt --all` |
 | `just check` | Format check, clippy, facade checks, tests, rustdoc, `cargo deny`, static guards and fuzz target compilation |
 | `just check-all` | Release preflight: `check`, desktop viewer clippy and PDF smoke validation |
-| `just static-guards` | Reject libm calls in layout, `unsafe` outside allowed crates and invalid README publication links |
-| `just fuzz-check` | Compile every fuzz target without running libFuzzer |
-| `just model-check` | Run the Stateright lifecycle, cache and Scene snapshot model |
+| `just check-static` | Reject libm calls in layout, `unsafe` outside allowed crates and invalid README publication links |
+| `just check-fuzz` | Compile every fuzz target without running libFuzzer |
+| `just check-model` | Run the Stateright lifecycle, cache and Scene snapshot model |
+| `just check-element` | Build WASM and run the web component and SSR browser contract |
 | `just mutation-quick` | Run the fast `mathwright-ir` diagnostics mutation baseline |
 | `just mutation-full` | Run the manual scoped input, IR and core mutation audit |
 | `just miri` | Run selected pure contract tests under Miri |
@@ -43,16 +44,15 @@ It forwards positional arguments through quoted shell variables, so TeX containi
 | Recipe | Purpose |
 |---|---|
 | `just web-build` | Build the browser WASM package and enforce raw and gzip size gates |
-| `just web-stage` | Build WASM and stage the playground into `target/web-demo` with its fonts |
-| `just web-demo [PORT]` | Stage and serve only `target/web-demo` with `python3` on a free loopback port, or an explicit port when given |
+| `just playground [PORT]` | Build WASM, stage the Playground into `target/playground` and serve it with `python3` on a free loopback port, or an explicit port when given |
 | `just viewer` | Run the desktop viewer |
 
 ## npm
 
 | Recipe | Purpose |
 |---|---|
-| `just node-check` | Install dependencies, build the N-API addon and run declaration, smoke, metadata, staging and pack checks |
-| `just npm-check` | Check the npm manifests, workspace versions and bridge surface without building |
+| `just check-node` | Install dependencies, build the N-API addon and run declaration, smoke, metadata, staging and pack checks |
+| `just check-npm` | Check the npm manifests, workspace versions and bridge surface without building |
 
 ## Publishing
 
@@ -80,9 +80,9 @@ Use `gh workflow run`, `gh run list` and `gh run watch` directly for other refs 
 | Recipe | Purpose |
 |---|---|
 | `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs from `website/assets/formulas.tsv` |
-| `just docs-check-assets` | Verify committed README and landing renders match the current layout |
+| `just check-docs-assets` | Verify committed README and landing renders match the current layout |
 | `just docs-build` | Build the Astro and Starlight site into `website/dist/` |
-| `just docs-check` | Check assets, types, build output, documented versions, LLM links, internal links, anchors, all README publication URLs, schema `$id` targets and bilingual page parity |
+| `just check-docs` | Check assets, types, build output, documented versions, LLM links, internal links, anchors, all README publication URLs, schema `$id` targets, bilingual page parity and browser pages |
 | `just check-agent-examples` | Run documented agent CLI examples and validate published JSON schemas |
 | `just docs` | Serve the Astro documentation site on a free loopback port, replacing a background dev server |
 

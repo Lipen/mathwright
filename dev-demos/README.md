@@ -3,7 +3,7 @@
 This directory holds raw, focused development probes for individual Mathwright features.
 They are internal workbenches for inspecting behavior in a browser during development.
 They are not public examples, documentation pages, or Playground pages.
-They are intentionally kept out of `website/` and `web-demo/`.
+They are intentionally kept out of `website/` and `playground/`.
 
 ## Run the catalog
 

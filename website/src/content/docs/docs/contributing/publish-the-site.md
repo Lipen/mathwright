@@ -71,7 +71,7 @@ python3 tools/check_i18n.py
 
 The link checker reads `SITE_BASE` or `website/astro.config.mjs`, scans every HTML page, resolves relative and base-relative links, verifies fragments and README publication URLs, and skips external schemes.
 The bilingual checker verifies that every English documentation page has a matching Russian page with title and description metadata.
-Browser checks run separately with `cd website && npm run check:browser` and cover desktop and mobile layouts, theme and language controls, Playground header and localization, redirects and legacy schema URLs.
+`just check-docs` runs the Playwright browser checks and covers desktop and mobile layouts, theme and language controls, Playground header and localization, redirects and legacy schema URLs. Install Chromium once with `npx playwright install chromium` inside `website/`.
 
 ## Manual deployment
 
