@@ -353,12 +353,19 @@ try {
       const pane = document.querySelector("#starlight__sidebar").getBoundingClientRect();
       const button = document.querySelector("[data-mw-sidebar-toggle]");
       const frame = document.querySelector(".main-frame");
+      const buttonRect = button?.getBoundingClientRect();
+      const iconRect = document.querySelector(".mw-sidebar-toggle__icon")?.getBoundingClientRect();
+      const railLabelRect = document.querySelector(".mw-sidebar-rail-label")?.getBoundingClientRect();
       return {
         paneWidth: Math.round(pane.width),
         padStart: Number.parseFloat(getComputedStyle(frame).paddingInlineStart),
         expanded: button?.getAttribute("aria-expanded"),
         label: button?.getAttribute("aria-label"),
         listed: document.querySelectorAll("#starlight__sidebar .sidebar-content a").length,
+        buttonWidth: Math.round(buttonRect?.width ?? 0),
+        buttonHeight: Math.round(buttonRect?.height ?? 0),
+        iconBottom: iconRect ? Math.round(iconRect.bottom) : 0,
+        railLabelTop: railLabelRect ? Math.round(railLabelRect.top) : 0,
       };
     });
     const expandedSidebar = await sidebarState();
@@ -371,6 +378,15 @@ try {
     const collapsedSidebar = await sidebarState();
     assert.equal(collapsedSidebar.paneWidth, 48, "collapsed sidebar should become a narrow rail");
     assert.equal(collapsedSidebar.padStart, 48, "content padding should follow the collapsed rail");
+    assert.ok(
+      collapsedSidebar.buttonWidth >= collapsedSidebar.paneWidth - 2,
+      "the whole collapsed rail should be the expand button",
+    );
+    assert.ok(collapsedSidebar.buttonHeight >= 500, "collapsed expand button should fill the rail height");
+    assert.ok(
+      collapsedSidebar.railLabelTop > collapsedSidebar.iconBottom,
+      "collapsed rail label must sit below the icon without overlapping it",
+    );
     assert.equal(collapsedSidebar.expanded, "false");
     assert.equal(collapsedSidebar.label, "Expand navigation");
     assert.equal(await page.evaluate(() => localStorage.getItem("mw-sidebar-collapsed")), "1");
