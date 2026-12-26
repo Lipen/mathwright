@@ -8,7 +8,7 @@ Command-line interface for Mathwright.
   <img src="../../website/assets/readme/integral-light.svg" alt="Rendered formula: integral from 0 to infinity of e to the minus x squared dx equals square root of pi over 2">
 </picture>
 
-The `mathwright` binary provides `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `corpus`, `verify-font` and `report`.
+The `mathwright` binary provides `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `verify`, `hash`, `golden`, `corpus`, `verify-font` and `report`.
 Agent commands accept `--json` for the `agent-response/1` envelope with artifacts, hashes and structured diagnostics.
 Input format defaults to `tex`; `--format auto` is explicit.
 Input commands accept `--preamble <FILE>` for request-scoped, bounded TeX macro definitions and operator declarations.
@@ -28,6 +28,8 @@ cargo install mathwright-cli --locked
 mathwright render '\frac{a+b}{c}' --display --svg out.svg
 mathwright render '\sum_{i=1}^{n} i^2' --display --pdf out.pdf
 mathwright render '\int_0^1 x^2\,dx' --display --png out.png
+mathwright export '\frac{a+b}{c}' --to tex
+mathwright export '(x+y)' --to unicodemath --json
 mathwright render 'E = mc^2' --mathml out.mml
 mathwright parse '\frac{a+b}{c}' --json
 mathwright render '\R' --preamble preamble.tex --svg out.svg

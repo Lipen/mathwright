@@ -4,7 +4,7 @@ description: "This guide shows the deterministic agent loop from formula input t
 ---
 
 This guide shows the deterministic agent loop from formula input to verified output.
-The `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` commands return the same [`agent-response/1`](../../reference/agent-surface/) JSON envelope when `--json` is passed.
+The `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `hash` and `verify` commands return the same [`agent-response/1`](../../reference/agent-surface/) JSON envelope when `--json` is passed.
 
 ## Build the CLI
 
@@ -75,6 +75,18 @@ mathwright hash '\frac{a+b}{c}' --display --size 32 --artifact svg --json
 Use `--pdf`, `--rgba` and `--commands` for vector PDF, raw straight RGBA bytes and `draw-commands/1` JSON.
 The optional `--mathml` flag writes accessibility MathML Core.
 SVG uses `currentColor` unless `--color` supplies an explicit resolved color.
+
+## Export editable text
+
+Use `export` to convert parsed input into deterministic TeX or UnicodeMath text for editing, diffs and model prompts.
+`--from` is an alias of `--format`, and the `--json` envelope returns `text`, `format` and `losses`.
+
+```sh
+mathwright export '\frac{a+b}{c}' --to tex --json
+mathwright export '(x+y)' --to unicodemath --json
+```
+
+TeX export covers the default `tex/1` subset, while UnicodeMath export reports every approximation in `losses` with a `code`, `node_id` and `message`.
 
 ## Verify the result
 

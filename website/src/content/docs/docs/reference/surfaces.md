@@ -16,7 +16,7 @@ The internal Scene is a backend seam.
 | `mathwright-ir` | Rust library | Canonical Math IR, diagnostics, source map, validation and JSON |
 | `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, Typst math and OMML adapters |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and fonts report |
-| `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification and MathML |
+| `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification, MathML and TeX/UnicodeMath text export |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, text font fallback chain and HarfRust shaping |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
@@ -25,7 +25,7 @@ The internal Scene is a backend seam.
 | `mathwright-svg` | Rust library | Path-only SVG backend |
 | `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |
 | `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
-| `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP host | Thin JSON-RPC adapter exposing the same agent operations over stdio |
 | `mathwright-ffi` | C ABI and optional Android JNI | `libmathwright_ffi`, `include/mathwright.h` and JNI exports behind `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine` for browsers and npm package `@mathwright/wasm` |
@@ -85,6 +85,7 @@ They do not add entries to `capabilities/1`, and they do not change shared artif
 | `inspect` | Inspect IR, virtual model, metrics, coverage and diagnostics with filters |
 | `measure` | Measure layout geometry without rendering |
 | `render` | Render to SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML or internal Scene serialization |
+| `export` | Export parsed input to deterministic TeX or UnicodeMath text with explicit losses |
 | `verify` | Verify a file or corpus for expected errors and deterministic output |
 | `hash` | Hash one standard artifact with SHA-256 |
 | `golden` | Assert Scene JSON and SVG snapshots with insta, or print a scene hash |
@@ -94,6 +95,7 @@ They do not add entries to `capabilities/1`, and they do not change shared artif
 
 Agent commands accept `--json` for the [`agent-response/1`](../agent-surface/) envelope and shared limit flags.
 Input commands accept `--format` defaulting to `tex` and `--preamble <FILE>` for bounded TeX macro definitions.
+`export` accepts `--from` as an alias of `--format`, `--to tex|unicodemath`, `--display` and `--json` with `text`, `format` and `losses` in the result.
 `--profile default|untrusted` applies a limits profile before individual limit flags.
 Useful `render` flags are `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag and no `--json` prints SVG to stdout.
@@ -145,6 +147,7 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_report` manage text fallback and the `fonts/1` report.
 `LimitsProfile` and `Limits::for_profile` provide the named profiles, and `set_limits_profile` updates engine limits and clears the cache.
 `LayoutOutput` exposes warnings per result instead of an engine-wide warning queue.
+`to_tex_document` and `to_unicode_math_document` export `MathIrDocument` to deterministic `TextExport` values with `text`, `format` and explicit `losses`. The facade re-exports both writers and the `TextExport`, `TextExportFormat`, `TextExportOptions` and `TextExportLoss` types.
 
 ## JVM API
 

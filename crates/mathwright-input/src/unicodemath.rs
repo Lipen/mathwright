@@ -36,6 +36,21 @@ const UNSUPPORTED: &[&str] = &[
 
 const LOSS_CODES: &[&str] = &["approx_hint"];
 
+/// Returns whether a single character is accepted as an operator token.
+pub fn is_operator_character(ch: char) -> bool {
+    is_operator_char(ch)
+}
+
+/// Recognizes a bare operator word and returns its canonical name and limits default.
+pub fn recognized_operator_word(word: &str) -> Option<(String, bool)> {
+    recognize_operator(word)
+}
+
+/// Returns the default semantic role of a UnicodeMath operator character.
+pub fn operator_character_role(ch: char) -> MathRole {
+    role_for_char(ch)
+}
+
 /// UnicodeMath subset frontend.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct UnicodeMathFrontend;

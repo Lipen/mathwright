@@ -13,6 +13,7 @@ pub mod layout;
 pub mod limits;
 pub mod mathml;
 pub mod request;
+pub mod text_export;
 pub mod verify;
 
 pub use canonical::{
@@ -59,4 +60,8 @@ pub use mathwright_model::{
     ModelBlock, ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
 };
 pub use request::{InspectOptions, RequestOptions};
+pub use text_export::{
+    TextExport, TextExportFormat, TextExportLoss, TextExportOptions, to_tex_document,
+    to_unicode_math_document,
+};
 pub use verify::{VerifyReport, verify_bytes};

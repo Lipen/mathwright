@@ -45,6 +45,12 @@ test = false
 doc = false
 
 [[bin]]
+name = "fuzz_text_export"
+path = "fuzz_targets/fuzz_text_export.rs"
+test = false
+doc = false
+
+[[bin]]
 name = "fuzz_font"
 path = "fuzz_targets/fuzz_font.rs"
 test = false

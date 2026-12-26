@@ -4,7 +4,7 @@ description: "Это руководство показывает детерми�
 ---
 
 Это руководство показывает детерминированный цикл агента от входной формулы до проверенного результата.
-Команды `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` возвращают один и тот же JSON-конверт [`agent-response/1`](../../reference/agent-surface/) при передаче `--json`.
+Команды `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `hash` и `verify` возвращают один и тот же JSON-конверт [`agent-response/1`](../../reference/agent-surface/) при передаче `--json`.
 
 ## Соберите CLI
 
@@ -75,6 +75,18 @@ mathwright hash '\frac{a+b}{c}' --display --size 32 --artifact svg --json
 Используйте `--pdf`, `--rgba` и `--commands` для векторного PDF, прямых байтов RGBA и JSON `draw-commands/1`.
 Опциональный флаг `--mathml` пишет MathML Core для доступности.
 SVG использует `currentColor`, если `--color` не задаёт явный разрешённый цвет.
+
+## Экспорт редактируемого текста
+
+Используйте `export`, чтобы превратить разобранный вход в детерминированный текст TeX или UnicodeMath для редактирования, сравнений и подсказок моделям.
+`--from` это псевдоним `--format`, а обёртка `--json` возвращает `text`, `format` и `losses`.
+
+```sh
+mathwright export '\frac{a+b}{c}' --to tex --json
+mathwright export '(x+y)' --to unicodemath --json
+```
+
+Экспорт TeX покрывает подмножество `tex/1` по умолчанию, а экспорт UnicodeMath сообщает каждое приближение в `losses` с `code`, `node_id` и `message`.
 
 ## Проверьте результат
 

@@ -15,6 +15,8 @@ use crate::extension::builtin_registry;
 use crate::limits::{InputLimits, validate_ir_limits};
 use crate::preamble::Preamble;
 
+pub use vocabulary::{delimiter_glyph, delimiter_source, glyph_role, symbol_command};
+
 /// Stable format identifier for TeX.
 pub const TEX_INPUT_FORMAT: &str = "tex";
 /// Input schema version reported by the TeX frontend.

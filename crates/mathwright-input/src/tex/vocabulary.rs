@@ -1,6 +1,6 @@
 //! TeX command vocabulary: symbol table, atom classes, accent glyphs and color names.
 
-use mathwright_ir::IrColor as Color;
+use mathwright_ir::{IrColor as Color, MathRole};
 
 use super::ir::AtomClass;
 
@@ -27,6 +27,89 @@ pub fn char_class(ch: char) -> AtomClass {
         _ if OPEN_CHARS.contains(ch) => AtomClass::Open,
         _ if CLOSE_CHARS.contains(ch) => AtomClass::Close,
         _ => AtomClass::Ord,
+    }
+}
+
+/// Returns the neutral spacing role for one rendered TeX glyph.
+pub fn glyph_role(glyph: char) -> MathRole {
+    match char_class(glyph) {
+        AtomClass::Ord => MathRole::Ordinary,
+        AtomClass::Op => MathRole::Operator,
+        AtomClass::Bin => MathRole::Binary,
+        AtomClass::Rel => MathRole::Relation,
+        AtomClass::Open => MathRole::Opening,
+        AtomClass::Close => MathRole::Closing,
+        AtomClass::Punct => MathRole::Punctuation,
+        AtomClass::Inner => MathRole::Inner,
+    }
+}
+
+/// Returns one canonical TeX command name that renders a single glyph.
+///
+/// The table is sorted by command name, so the result is deterministic.
+pub fn symbol_command(glyph: char) -> Option<&'static str> {
+    SYMBOLS_TABLE.iter().find_map(|(name, value)| {
+        let mut chars = value.chars();
+        (chars.next() == Some(glyph) && chars.next().is_none()).then_some(*name)
+    })
+}
+
+/// Returns a canonical TeX delimiter token for a single delimiter glyph.
+///
+/// The returned token is accepted after `\left`, `\right`, `\middle` and
+/// the `\big` command family.
+pub fn delimiter_source(glyph: char) -> Option<&'static str> {
+    match glyph {
+        '(' => Some("("),
+        ')' => Some(")"),
+        '[' => Some("["),
+        ']' => Some("]"),
+        '|' => Some("|"),
+        '/' => Some("/"),
+        '<' => Some("<"),
+        '>' => Some(">"),
+        '{' => Some("\\{"),
+        '}' => Some("\\}"),
+        '‖' => Some("\\Vert"),
+        '⟨' => Some("\\langle"),
+        '⟩' => Some("\\rangle"),
+        '⌊' => Some("\\lfloor"),
+        '⌋' => Some("\\rfloor"),
+        '⌈' => Some("\\lceil"),
+        '⌉' => Some("\\rceil"),
+        '\\' => Some("\\backslash"),
+        '∖' => Some("\\setminus"),
+        '↑' => Some("\\uparrow"),
+        '↓' => Some("\\downarrow"),
+        '↕' => Some("\\updownarrow"),
+        '⇑' => Some("\\Uparrow"),
+        '⇓' => Some("\\Downarrow"),
+        _ => None,
+    }
+}
+
+/// Maps a TeX delimiter command name to its rendered glyph.
+pub fn delimiter_glyph(name: &str) -> Option<char> {
+    match name {
+        "{" | "lbrace" => Some('{'),
+        "}" | "rbrace" => Some('}'),
+        "|" => Some('‖'),
+        "vert" | "lvert" | "rvert" => Some('|'),
+        "Vert" | "lVert" | "rVert" => Some('‖'),
+        "langle" | "lang" => Some('⟨'),
+        "rangle" | "rang" => Some('⟩'),
+        "lfloor" => Some('⌊'),
+        "rfloor" => Some('⌋'),
+        "lceil" => Some('⌈'),
+        "rceil" => Some('⌉'),
+        "backslash" => Some('\\'),
+        "setminus" => Some('∖'),
+        "uparrow" => Some('↑'),
+        "downarrow" => Some('↓'),
+        "updownarrow" => Some('↕'),
+        "Uparrow" => Some('⇑'),
+        "Downarrow" => Some('⇓'),
+        _ => None,
     }
 }
 

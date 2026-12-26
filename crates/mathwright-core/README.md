@@ -9,7 +9,7 @@ Input frontend integration, layout engine and `Engine` facade for Mathwright.
 </picture>
 
 This crate parses input into canonical Math IR, lays it out with OpenType MATH through `mathwright-font` and produces a Scene in `em`.
-It also owns resource limits, the layout cache, inspection, measurements, verification, capabilities and MathML Core export.
+It also owns resource limits, the layout cache, inspection, measurements, verification, capabilities, MathML Core export and deterministic TeX and UnicodeMath text export.
 
 ## Usage
 
@@ -36,6 +36,7 @@ Limits profiles are `default` and `untrusted`.
 `set_limits_profile` selects one and zero limit values remain literal.
 Warnings are attached to results and scenes instead of engine-global state.
 `Engine::register_frontend` registers a compile-time `NamedFrontend` plugin under a string `FrontendId`; `parse_with_frontend` and `layout_with_frontend` validate its Math IR and include it in `capabilities().inputs` without changing `InputFormat`.
+`to_tex_document` and `to_unicode_math_document` export any valid `MathIrDocument` to deterministic single-line text, returning `TextExport` with `text`, `format` and explicit `losses`.
 For most applications prefer the [`mathwright`](https://crates.io/crates/mathwright) facade crate.
 
 See [embed in Rust](https://lipen.github.io/mathwright/docs/how-to/embed-in-rust/) and the [architecture notes](https://lipen.github.io/mathwright/docs/explanation/architecture/).

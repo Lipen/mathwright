@@ -280,6 +280,34 @@ Typst math принимает версию `typst-math/1` как закрыто�
 Неподдерживаемые конструкции Typst падают со стабильными кодами `typst_*` вместо молчаливой потери.
 Полные таблицы функций, опций, символов и ошибок смотрите в [справочнике по подмножеству Typst math](../typst-math-subset/).
 
+
+## Экспорт в текст
+
+`mathwright-core` экспортирует любой валидный `MathIrDocument` в детерминированный однострочный текст TeX или UnicodeMath без шрифтов, файлов, сети и вёрстки.
+`to_tex_document(document, &TextExportOptions { display })` и `to_unicode_math_document(document, &TextExportOptions { display })` возвращают `TextExport` с `text`, `format` и упорядоченным `losses`, а каждая потеря содержит стабильный `code`, `node_id` исходного узла и сообщение.
+Фасад реэкспортирует writer-ы и типы, а CLI предоставляет их как `mathwright export --to tex|unicodemath`, где `--from` это псевдоним `--format`.
+`TextExportOptions.display` это подсказка документного режима, которая не добавляет обёртки и не меняет порядок узлов.
+Вывод TeX использует только команды, принимаемые профилем `tex/1` по умолчанию, а вывод UnicodeMath использует только синтаксис `unicodemath/1` и заменяет неподдерживаемые конструкции явными читаемыми fallback-ами.
+Любой валидный документ даёт текст, который разбирается обратно целевым frontend-ом, а одинаковый IR с одинаковыми опциями даёт побайтово одинаковый текст и потери.
+
+| Группа | Коды | Значение |
+|---|---|---|
+| Представление и структура | `extensions_ignored`, `cramped_ignored`, `scale_ignored`, `variant_approx`, `root_row_wrapped`, `argument_grouped`, `group_flattened` | Расширения, cramped-стиль, произвольный масштаб и названия вариантов не имеют точной записи в TeX. Корневой ряд или аргумент получает дополнительную группировку, если она нужна TeX. |
+| Классы и имена операторов | `role_wrapped`, `role_fence_approx`, `role_operator_unsupported`, `operator_name_role_wrapped`, `over_role_wrapped`, `under_role_wrapped` | Нестандартные роли используют команду класса TeX или сообщают об отсутствии класса `\mathop`. Роли-разделители используют `\mathopen`. |
+| Токены | `identifier_split`, `identifier_as_number`, `identifier_as_symbol`, `identifier_as_text`, `number_split`, `minus_normalized`, `operator_split`, `operator_as_text`, `symbol_as_text` | Многосимвольные и неподдерживаемые токены делятся, нормализуются к глифам TeX или выводятся текстом со стабильным именем. |
+| Дроби | `fraction_align_forces_display`, `fraction_align_dropped`, `fraction_thickness_normalized`, `fraction_bar_approx` | Выравнивание, толщина и наличие линии отображаются в `\cfrac` или `\genfrac` с ближайшим совместимым представлением. |
+| Скобки и сетки | `fenced_delimiter_size_ignored`, `middle_delimiter_dropped`, `matrix_delimiters_wrapped`, `grid_augment_ignored`, `grid_gap_ignored`, `grid_columns_ignored`, `grid_columns_defaulted`, `grid_columns_padded`, `cases_reverse_ignored`, `alignedat_columns_approx`, `delimiter_as_operator`, `delimiter_horizontal_ignored`, `delimiter_role_ignored`, `delimiter_size_approx` | Размеры разделителей, промежутки, выравнивания столбцов, линии дополнения и обратные `cases` используют ближайшее окружение TeX или явный fallback. |
+| Украшения и пробелы | `accent_approx`, `accent_below_approx`, `accent_scale_ignored`, `brace_annotation_as_script`, `strike_geometry_ignored`, `frame_dropped`, `frame_padding_ignored`, `frame_split`, `space_approx`, `space_decomposed`, `stretchy_arrow_approx`, `attach_as_over_under`, `attach_corners_approximated`, `limits_default_approx`, `large_operator_approx`, `text_style_partial` | Оформление, отступы, геометрия зачёркивания, произвольные пробелы, угловые вложения и составные текстовые стили падают в поддерживаемые команды с явными пометками. |
+
+| Группа | Коды | Значение |
+|---|---|---|
+| Представление и структура | `extensions_ignored`, `cramped_ignored`, `color_ignored`, `presentation_size_ignored`, `presentation_variant_ignored`, `style_ignored`, `size_mode_ignored`, `role_ignored`, `role_override_ignored`, `group_ignored`, `root_row_wrapped` | В UnicodeMath нет синтаксиса цвета, переключения стиля, размера, класса и семантической группировки, поэтому обёртка снимается с записью потери. |
+| Токены и текст | `identifier_split`, `identifier_as_name`, `identifier_as_number`, `identifier_as_operator`, `identifier_variant_ignored`, `number_split`, `number_variant_ignored`, `minus_normalized`, `operator_split`, `operator_as_identifier`, `operator_role_ignored`, `operator_variant_ignored`, `symbol_as_name`, `text_flattened`, `text_style_ignored`, `text_symbol_as_name` | Символы и форматирование вне алфавита, цифр и набора операторов UnicodeMath становятся документированными именами или уплощёнными текстовыми токенами. |
+| Дроби, радикалы и скрипты | `fraction_bar_ignored`, `fraction_layout_ignored`, `fraction_row_wrapped`, `radical_row_wrapped`, `radical_degree_row`, `script_argument_grouped`, `script_base_grouped`, `limits_ignored` | Дроби UnicodeMath всегда рисуют линию, операнды радикала и аргументы скриптов имеют фиксированную группировку рядами, а размещение пределов выводится парсером. |
+| Скобки и сетки | `delimiter_as_name`, `delimiter_as_operator`, `delimiter_size_ignored`, `fenced_body_row`, `fenced_delimiter_approx`, `fenced_delimiter_size_ignored`, `fenced_delimiters_dropped`, `fenced_middle_as_operator`, `grid_augment_ignored`, `grid_cell_row`, `grid_columns_ignored`, `grid_gap_ignored`, `grid_kind_approx`, `grid_reverse_ignored`, `grid_trailing_empty_row` | В подмножестве есть только скобки `()`, `[]` и `||` и матрица в круглых скобках. Остальные разделители, средние черты и виды сеток используют fallback-токены. |
+| Операторы и скобки-операторы | `large_operator_as_name`, `limits_default_ignored`, `operator_name_as_identifiers`, `operator_name_role_ignored`, `operator_parens_fenced` | Голые слова-операторы ограничены распознаваемым списком функций и пределов, а парные литеральные скобки становятся fenced-группой. |
+| Оформление и нотация | `accent_as_notation`, `accent_scale_ignored`, `attach_as_notation`, `brace_as_notation`, `frame_ignored`, `lap_ignored`, `middle_delimiter_dropped`, `over_as_script`, `phantom_as_notation`, `smash_as_notation`, `space_ignored`, `stretchy_arrow_as_script`, `strike_as_notation`, `under_as_script` | Акценты, вложения, скобки, рамки, phantom и smash получают читаемую нотацию `{имя}{...}`, верхний или нижний индекс либо ближайший поддерживаемый скрипт. |
+
 ## Матрица потерь
 
 | Формат | Класс потери | Код | Триггер |

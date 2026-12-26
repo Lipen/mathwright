@@ -16,7 +16,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-ir` | Rust-библиотека | Канонический Math IR, диагностики, source map, валидация и JSON |
 | `mathwright-input` | Rust-библиотека | Контракт плагинов `Frontend` и `NamedFrontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, Typst math и OMML |
 | `mathwright-model` | Rust-библиотека | Публичная виртуальная модель, геометрия блоков и отчёт о шрифтах |
-| `mathwright-core` | Rust-библиотека | Интеграция frontend-ов, движок вёрстки, профили лимитов, кэш, фильтры инспекции, измерения, проверка и MathML |
+| `mathwright-core` | Rust-библиотека | Интеграция frontend-ов, движок вёрстки, профили лимитов, кэш, фильтры инспекции, измерения, проверка, MathML и экспорт текста TeX и UnicodeMath |
 | `mathwright-agent` | Rust-библиотека | Конверты агентов, метаданные артефактов и SHA-256, сборка capabilities и общая операция рендера с опциональными бэкендами |
 | `mathwright-font` | Rust-библиотека | Разбор шрифтов, cmap, таблицы MATH, цепочка текстовых fallback-шрифтов и shaping HarfRust |
 | `mathwright-fontgen` | Инструментальный крейт | Независимый JSON oracle-генератор |
@@ -25,7 +25,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-svg` | Rust-библиотека | Path-only SVG-бэкенд |
 | `mathwright-raster` | Rust-библиотека | Растровый бэкенд tiny-skia и вывод PNG |
 | `mathwright-viewer` | Десктопный бинарник | Просмотрщик `eframe` с экспортом SVG, PNG и PDF |
-| `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP-хост | Тонкий JSON-RPC адаптер, выставляющий те же агентские операции по stdio |
 | `mathwright-ffi` | C ABI и опциональный Android JNI | `libmathwright_ffi`, `include/mathwright.h` и JNI-экспорты за `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine` для браузеров и npm-пакет `@mathwright/wasm` |
@@ -85,6 +85,7 @@ C ABI принимает явную строку формата, при этом
 | `inspect` | Проинспектировать IR, виртуальную модель, метрики, покрытие и диагностики с фильтрами |
 | `measure` | Измерить геометрию вёрстки без отрисовки |
 | `render` | Отрисовать в SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML или внутреннюю сериализацию Scene |
+| `export` | Экспортировать разобранный вход в детерминированный текст TeX или UnicodeMath с явными потерями |
 | `verify` | Проверить файл или корпус на ожидаемые ошибки и детерминированный вывод |
 | `hash` | Посчитать SHA-256 одного стандартного артефакта |
 | `golden` | Проверить Scene JSON и SVG снимки через insta или напечатать хеш сцены |
@@ -94,6 +95,7 @@ C ABI принимает явную строку формата, при этом
 
 Агентские команды принимают `--json` для конверта [`agent-response/1`](../agent-surface/) и общие флаги лимитов.
 Входные команды принимают `--format` со значением по умолчанию `tex` и `--preamble <FILE>` для ограниченных определений TeX-макросов.
+`export` принимает `--from` как псевдоним `--format`, `--to tex|unicodemath`, `--display` и `--json` с `text`, `format` и `losses` в результате.
 `--profile default|untrusted` применяет профиль лимитов до индивидуальных флагов лимитов.
 Полезные флаги `render`: `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
 Без выходного флага и без `--json` команда печатает SVG в stdout.
@@ -145,6 +147,7 @@ PDF требует resolved-цветов и не принимает `currentColo
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` и `fonts_report` управляют текстовым fallback и отчётом `fonts/1`.
 `LimitsProfile` и `Limits::for_profile` обеспечивают именованные профили, а `set_limits_profile` обновляет лимиты движка и очищает кэш.
 `LayoutOutput` выставляет предупреждения на результат вместо общей очереди предупреждений движка.
+`to_tex_document` и `to_unicode_math_document` экспортируют `MathIrDocument` в детерминированные значения `TextExport` с `text`, `format` и явными `losses`. Фасад реэкспортирует оба writer-а и типы `TextExport`, `TextExportFormat`, `TextExportOptions` и `TextExportLoss`.
 
 ## JVM API
 

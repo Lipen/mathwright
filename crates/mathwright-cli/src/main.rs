@@ -11,7 +11,8 @@ use clap::{Args, Parser, Subcommand};
 use mathwright::{
     Diagnostic, DiagnosticStage, Engine, GlyphChoice, InputFormat, InspectionFilter, Limits,
     MathConstant, MathFontProvider, MathStyle, MathwrightError, RenderOptions, SvgBackend,
-    SvgOptions, VerifyReport, filter_inspection, render_scene, scale_measurements,
+    SvgOptions, TextExportFormat, TextExportOptions, VerifyReport, filter_inspection, render_scene,
+    scale_measurements, to_tex_document, to_unicode_math_document,
 };
 use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
@@ -54,6 +55,8 @@ enum Command {
     Measure(MeasureArgs),
     /// Render an expression to SVG, PNG, PDF, RGBA, Canvas commands or MathML.
     Render(RenderArgs),
+    /// Export an input expression to TeX or UnicodeMath text.
+    Export(ExportArgs),
     /// Verify a corpus or a single input file.
     Verify(VerifyArgs),
     /// Compute the deterministic SHA-256 of a standard rendered artifact.
@@ -371,6 +374,31 @@ struct MeasureArgs {
     /// Optional pixel scale for an additional pixel-space measurement payload.
     #[arg(long)]
     size: Option<f64>,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+    #[command(flatten)]
+    preamble: PreambleArgs,
+}
+
+#[derive(Parser, Debug)]
+struct ExportArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml or auto.
+    #[arg(long, visible_alias = "from", default_value = "tex")]
+    format: String,
+    /// Target text format: tex or unicodemath.
+    #[arg(long = "to", default_value = "tex")]
+    target: String,
+    /// Use display style for input parsing.
+    #[arg(long)]
+    display: bool,
     /// Emit the agent response envelope.
     #[arg(long)]
     json: bool,
@@ -981,7 +1009,9 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
         Ok(engine) => engine,
         Err(error) => return setup_failure(error, args.json),
     };
-    let capabilities = capabilities_for_host(&engine, "cli");
+    let capabilities = capabilities_for_host(&engine, "cli")
+        .with_output("tex")
+        .with_output("unicodemath");
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,
@@ -1168,6 +1198,69 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
         }
     }
     emit_success(result, Vec::new(), Vec::new(), args.json)
+}
+
+fn parse_export_format_arg(value: &str) -> Result<TextExportFormat, SetupError> {
+    TextExportFormat::parse(value).ok_or_else(|| {
+        SetupError::host(
+            "invalid_argument",
+            format!("unsupported export format {value:?}, expected tex or unicodemath"),
+        )
+    })
+}
+
+fn run_export(args: ExportArgs) -> ExitCode {
+    let engine = match empty_engine_with_limits(&args.limits) {
+        Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let target = match parse_export_format_arg(&args.target) {
+        Ok(target) => target,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let request = request_options(format, args.display, preamble.as_ref(), None);
+    let parsed = match engine.parse_request(&bytes, &request) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return fail_agent_with_preamble(
+                &error,
+                Some(format.as_str()),
+                args.json,
+                preamble.as_ref(),
+            );
+        }
+    };
+    let options = TextExportOptions {
+        display: args.display,
+    };
+    let export = match target {
+        TextExportFormat::Tex => to_tex_document(&parsed.document, &options),
+        TextExportFormat::UnicodeMath => to_unicode_math_document(&parsed.document, &options),
+    };
+    if args.json {
+        let result = serde_json::json!({
+            "text": export.text,
+            "format": export.format.as_str(),
+            "losses": export.losses,
+        });
+        let envelope = ResponseEnvelope::success(result, parsed.diagnostics, Vec::new());
+        print_json_stdout(&envelope)
+    } else {
+        println!("{}", export.text);
+        ExitCode::SUCCESS
+    }
 }
 
 fn run_hash(args: HashArgs) -> ExitCode {
@@ -2285,6 +2378,7 @@ fn main() -> ExitCode {
         Command::Inspect(args) => run_inspect(args),
         Command::Measure(args) => run_measure(args),
         Command::Render(args) => run_render(args),
+        Command::Export(args) => run_export(args),
         Command::Verify(args) => run_verify(args),
         Command::Hash(args) => run_hash(args),
         Command::Golden(args) => run_golden(args),

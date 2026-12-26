@@ -79,6 +79,7 @@ def main() -> int:
         "mathwright inspect",
         "mathwright measure",
         "mathwright render",
+        "mathwright export",
         "mathwright hash",
         "mathwright verify",
         "mathwright-mcp",
@@ -133,6 +134,17 @@ def main() -> int:
     measured = run(binary, ["measure", r"\frac{a+b}{c}", "--json", "--size", "24"])
     if measured["result"]["units"] != "em" or measured["result"]["pixels"]["units"] != "px":
         fail("measure output omitted explicit em and px units")
+
+    exported = run(binary, ["export", r"\frac{a+b}{c}", "--to", "tex", "--json"])
+    if exported["result"]["format"] != "tex" or not exported["result"]["text"]:
+        fail("export did not return TeX text")
+    exported_unicode = run(
+        binary, ["export", "(x+y)", "--from", "tex", "--to", "unicodemath", "--json"]
+    )
+    if exported_unicode["result"]["format"] != "unicodemath":
+        fail("export did not return UnicodeMath text")
+    if not exported_unicode["result"]["losses"]:
+        fail("UnicodeMath export did not report explicit losses")
 
     demo = ROOT / "target/agent-demo"
     if demo.exists():

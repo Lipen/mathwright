@@ -280,6 +280,34 @@ Option literals use the Typst `#` form such as `#true`, `#none`, `#left`, `#("["
 Unsupported Typst constructs fail with stable `typst_*` codes instead of silent loss.
 See the [Typst math subset reference](../typst-math-subset/) for the complete function, option, symbol and error tables.
 
+
+## Text export
+
+`mathwright-core` exports any valid `MathIrDocument` to deterministic single-line TeX or UnicodeMath text without fonts, files, network access or layout.
+`to_tex_document(document, &TextExportOptions { display })` and `to_unicode_math_document(document, &TextExportOptions { display })` return `TextExport` with `text`, `format` and ordered `losses`, and each loss contains a stable `code`, the originating `node_id` and a message.
+The facade re-exports the writers and types, and the CLI exposes them as `mathwright export --to tex|unicodemath` where `--from` is an alias of `--format`.
+`TextExportOptions.display` is a document-mode hint and does not add wrappers or change node order.
+TeX output uses only commands accepted by the default `tex/1` profile, while UnicodeMath output uses only syntax accepted by `unicodemath/1` and replaces unsupported constructs with explicit readable fallbacks.
+Every valid document produces text that parses back through the target frontend, and equal IR with equal options produces byte-identical text and losses.
+
+| Group | Codes | Meaning |
+|---|---|---|
+| Presentation and structure | `extensions_ignored`, `cramped_ignored`, `scale_ignored`, `variant_approx`, `root_row_wrapped`, `argument_grouped`, `group_flattened` | Extensions, cramped style, arbitrary scale and variant names have no exact TeX spelling. A root or argument row gains grouping where TeX requires it. |
+| Class and operator names | `role_wrapped`, `role_fence_approx`, `role_operator_unsupported`, `operator_name_role_wrapped`, `over_role_wrapped`, `under_role_wrapped` | Non-default roles use a TeX class command or report the missing `\mathop` class. Fence roles use `\mathopen`. |
+| Tokens | `identifier_split`, `identifier_as_number`, `identifier_as_symbol`, `identifier_as_text`, `number_split`, `minus_normalized`, `operator_split`, `operator_as_text`, `symbol_as_text` | Multi-character or unsupported tokens are split, normalized to TeX glyph classes or emitted as text with a stable name. |
+| Fractions | `fraction_align_forces_display`, `fraction_align_dropped`, `fraction_thickness_normalized`, `fraction_bar_approx` | Alignment, thickness and rule visibility map to `\cfrac` or `\genfrac` with the closest compatible presentation. |
+| Fences and grids | `fenced_delimiter_size_ignored`, `middle_delimiter_dropped`, `matrix_delimiters_wrapped`, `grid_augment_ignored`, `grid_gap_ignored`, `grid_columns_ignored`, `grid_columns_defaulted`, `grid_columns_padded`, `cases_reverse_ignored`, `alignedat_columns_approx`, `delimiter_as_operator`, `delimiter_horizontal_ignored`, `delimiter_role_ignored`, `delimiter_size_approx` | Delimiter sizes, middle gaps, column alignments, augmentation lines and reversed cases use the nearest TeX environment or explicit fallback. |
+| Ornaments and spacing | `accent_approx`, `accent_below_approx`, `accent_scale_ignored`, `brace_annotation_as_script`, `strike_geometry_ignored`, `frame_dropped`, `frame_padding_ignored`, `frame_split`, `space_approx`, `space_decomposed`, `stretchy_arrow_approx`, `attach_as_over_under`, `attach_corners_approximated`, `limits_default_approx`, `large_operator_approx`, `text_style_partial` | Visual decoration, padding, diagonal geometry, arbitrary spacing, corner attachments and combined text styles fall back to supported commands with explicit notes. |
+
+| Group | Codes | Meaning |
+|---|---|---|
+| Presentation and structure | `extensions_ignored`, `cramped_ignored`, `color_ignored`, `presentation_size_ignored`, `presentation_variant_ignored`, `style_ignored`, `size_mode_ignored`, `role_ignored`, `role_override_ignored`, `group_ignored`, `root_row_wrapped` | UnicodeMath has no color, style switch, size, class or semantic grouping syntax, so the wrapper is removed and noted. |
+| Tokens and text | `identifier_split`, `identifier_as_name`, `identifier_as_number`, `identifier_as_operator`, `identifier_variant_ignored`, `number_split`, `number_variant_ignored`, `minus_normalized`, `operator_split`, `operator_as_identifier`, `operator_role_ignored`, `operator_variant_ignored`, `symbol_as_name`, `text_flattened`, `text_style_ignored`, `text_symbol_as_name` | Characters and formatting outside the UnicodeMath alphabet, digits and operator set become documented names or flattened text tokens. |
+| Fractions, radicals and scripts | `fraction_bar_ignored`, `fraction_layout_ignored`, `fraction_row_wrapped`, `radical_row_wrapped`, `radical_degree_row`, `script_argument_grouped`, `script_base_grouped`, `limits_ignored` | UnicodeMath fractions always draw a bar, radical operands and script arguments have fixed row grouping, and limits placement is deduced by the parser. |
+| Fences and grids | `delimiter_as_name`, `delimiter_as_operator`, `delimiter_size_ignored`, `fenced_body_row`, `fenced_delimiter_approx`, `fenced_delimiter_size_ignored`, `fenced_delimiters_dropped`, `fenced_middle_as_operator`, `grid_augment_ignored`, `grid_cell_row`, `grid_columns_ignored`, `grid_gap_ignored`, `grid_kind_approx`, `grid_reverse_ignored`, `grid_trailing_empty_row` | Only `()`, `[]` and `||` fences and a parenthesized matrix exist. Other delimiters, middle bars and grid variants use fallback tokens. |
+| Operators and callbacks | `large_operator_as_name`, `limits_default_ignored`, `operator_name_as_identifiers`, `operator_name_role_ignored`, `operator_parens_fenced` | Bare operator words are limited to the recognized function and limit list, and paired literal parentheses become a fenced group. |
+| Decoration and notation | `accent_as_notation`, `accent_scale_ignored`, `attach_as_notation`, `brace_as_notation`, `frame_ignored`, `lap_ignored`, `middle_delimiter_dropped`, `over_as_script`, `phantom_as_notation`, `smash_as_notation`, `space_ignored`, `stretchy_arrow_as_script`, `strike_as_notation`, `under_as_script` | Accents, attachments, braces, frames, phantom and smash use readable `{name}{...}` notation, superscript or subscript fallback, or the nearest supported script. |
+
 ## Loss matrix
 
 | Format | Loss class | Code | Trigger |

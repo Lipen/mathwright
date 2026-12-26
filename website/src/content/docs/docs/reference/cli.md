@@ -135,6 +135,29 @@ Measures inline layout geometry without rendering.
 The result contains `schema_version`, explicit `units: "em"`, width, ascent, descent, height, `baseline`, `ink_bounds` and `layout_fingerprint`.
 With `--size <SIZE>` the result also contains `pixels` with `units: "px"`, `px_per_em` and scaled geometry.
 
+## `export`
+
+```text
+mathwright export [OPTIONS] [INPUT]
+```
+
+Exports input into deterministic single-line TeX or UnicodeMath text with the same input formats as `parse`.
+`--from` is an alias of `--format`, and `--to` accepts `tex` or `unicodemath` and defaults to `tex`.
+`--display` passes the display style hint for input parsing and `--preamble <FILE>` applies the same bounded TeX preamble to TeX input.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--from`, `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or `auto` |
+| `--to <FORMAT>` | `tex` | Target text format: `tex` or `unicodemath` |
+| `--display` | off | Use display style for input parsing |
+| `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
+| `--json` | off | Emit the agent response envelope |
+
+Without `--json` the command prints the exported formula text to stdout.
+With `--json` the envelope result contains `text`, `format` and `losses`.
+Each loss contains a stable `code`, the originating `node_id` and a `message`. Loss codes are listed in the [input formats reference](../input-formats/).
+Input errors return the same numeric status codes and byte offsets as `parse`.
+
 ## `render`
 
 ```text

@@ -659,7 +659,7 @@ impl<'a> Parser<'a> {
         if ch == '\\' {
             let start = self.at;
             let name = self.read_command()?;
-            let Some(glyph) = delimiter_glyph(&name) else {
+            let Some(glyph) = vocabulary::delimiter_glyph(&name) else {
                 return Err(self.err(format!("unknown delimiter \\{name}"), start));
             };
             return Ok(Some(glyph));
@@ -1655,7 +1655,7 @@ impl<'a> Parser<'a> {
         }
         if let Some(name) = text.strip_prefix('\\') {
             let name = name.trim();
-            let Some(glyph) = delimiter_glyph(name) else {
+            let Some(glyph) = vocabulary::delimiter_glyph(name) else {
                 return Err(self.invalid_argument(
                     command,
                     argument,
@@ -2137,30 +2137,6 @@ fn atom_class_from_role(role: MathRole) -> AtomClass {
         MathRole::Closing => AtomClass::Close,
         MathRole::Punctuation => AtomClass::Punct,
         MathRole::Fence | MathRole::Inner => AtomClass::Inner,
-    }
-}
-
-fn delimiter_glyph(name: &str) -> Option<char> {
-    match name {
-        "{" | "lbrace" => Some('{'),
-        "}" | "rbrace" => Some('}'),
-        "|" => Some('‖'),
-        "vert" | "lvert" | "rvert" => Some('|'),
-        "Vert" | "lVert" | "rVert" => Some('‖'),
-        "langle" | "lang" => Some('⟨'),
-        "rangle" | "rang" => Some('⟩'),
-        "lfloor" => Some('⌊'),
-        "rfloor" => Some('⌋'),
-        "lceil" => Some('⌈'),
-        "rceil" => Some('⌉'),
-        "backslash" => Some('\\'),
-        "setminus" => Some('∖'),
-        "uparrow" => Some('↑'),
-        "downarrow" => Some('↓'),
-        "updownarrow" => Some('↕'),
-        "Uparrow" => Some('⇑'),
-        "Downarrow" => Some('⇓'),
-        _ => None,
     }
 }
 

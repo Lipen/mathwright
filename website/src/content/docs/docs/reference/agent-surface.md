@@ -73,6 +73,8 @@ Preamble errors set `details.source = "preamble"` and include a top-level `path`
 | `hash` | Deterministic artifact fingerprint | One `Artifact` record with SHA-256 |
 | `verify` | Corpus or file property check | Formula, error and determinism report |
 
+The CLI also provides `export`, which writes deterministic TeX or UnicodeMath text for parsed input and returns `text`, `format` and `losses` in the same envelope.
+
 `parse`, `validate`, `inspect`, `measure`, `hash` and `verify` accept `--input-file` or a positional input where applicable.
 All operations default to `tex`.
 Input format selection uses `--format` with `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` or explicit `auto`.

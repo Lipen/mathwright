@@ -220,6 +220,7 @@ Line breaking, paragraph layout, equation numbering and document classes stay wi
 
 - SVG and PDF outputs are path-only by default, with no embedded fonts or tagged PDF structure; opt-in `--pdf-text` adds a Type3 text layer with ToUnicode and ActualText for PDF extraction.
 - MathML Core is serialized from Math IR for accessibility and semantic search.
+- Deterministic TeX and UnicodeMath text export supports copy-as-TeX, diffs and agent workflows with explicit loss entries for approximated syntax.
 - Text font fallback chains shape `\text{}` per cluster while math glyphs remain strict.
 - Inline `measurements/1` exposes baseline and ink bounds in `em` for host layout.
 - Draw commands support `px` and `em` units plus resolved and theme-aware paint for scalable, recolourable UI rendering.

@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Added deterministic TeX and UnicodeMath text export from canonical Math IR through `to_tex_document` and `to_unicode_math_document`, facade re-exports, explicit loss entries and the CLI `mathwright export` command with `--to`, `--from`, `--display` and `--json`.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
