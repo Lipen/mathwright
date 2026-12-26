@@ -2745,7 +2745,18 @@ main {
 
 .mw-sidebar-head {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mw-sidebar-head-label {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .mw-sidebar-rail-label {
@@ -2839,6 +2850,10 @@ main {
 
   html.mw-sidebar-collapsed .mw-sidebar-head {
     justify-content: center;
+  }
+
+  html.mw-sidebar-collapsed .mw-sidebar-head-label {
+    display: none;
   }
 
   html.mw-sidebar-collapsed .mw-sidebar-rail-label {

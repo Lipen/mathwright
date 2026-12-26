@@ -402,6 +402,8 @@ try {
       outlineLinks: document.querySelectorAll(".right-sidebar-container a[href^='#']").length,
       label: document.querySelector(".mw-sidebar-rail-label")?.textContent?.trim(),
       labelDisplay: getComputedStyle(document.querySelector(".mw-sidebar-rail-label")).display,
+      headLabel: document.querySelector(".mw-sidebar-head-label")?.textContent?.trim(),
+      headLabelDisplay: getComputedStyle(document.querySelector(".mw-sidebar-head-label")).display,
       mainWidth: Math.round(document.querySelector(".main-pane").getBoundingClientRect().width),
     }));
     const expandedFocus = await focusState();
@@ -409,12 +411,15 @@ try {
     assert.ok(expandedFocus.outlineLinks >= 3, "expanded docs outline should list headings");
     assert.equal(expandedFocus.label, "Navigation");
     assert.equal(expandedFocus.labelDisplay, "none");
+    assert.equal(expandedFocus.headLabel, "Navigation");
+    assert.notEqual(expandedFocus.headLabelDisplay, "none");
     await page.click("[data-mw-sidebar-toggle]");
     await page.waitForFunction(() => document.documentElement.classList.contains("mw-sidebar-collapsed"));
     await page.waitForTimeout(300);
     const collapsedFocus = await focusState();
     assert.equal(collapsedFocus.outline, "none", "collapsed navigation should hide the outline");
     assert.equal(collapsedFocus.labelDisplay, "block", "collapsed rail should show its vertical label");
+    assert.equal(collapsedFocus.headLabelDisplay, "none", "collapsed rail should hide the horizontal header label");
     assert.ok(collapsedFocus.mainWidth > expandedFocus.mainWidth, "collapsed navigation should widen the reading pane");
     await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
     await page.click("[data-mw-sidebar-toggle]");
