@@ -203,6 +203,28 @@ fn asciimath_parses_greek_symbols_and_unknown_word_split() {
 }
 
 #[test]
+fn asciimath_maps_sup_and_sub_words_to_relations() {
+    let parsed = parse("a sup b sub c");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    assert_eq!(children.len(), 5);
+    for (index, symbol) in [(1, "⊃"), (3, "⊂")] {
+        assert!(
+            matches!(
+                &children[index].kind,
+                NodeKind::Operator {
+                    symbol: actual,
+                    role: MathRole::Relation,
+                    ..
+                } if actual == symbol
+            ),
+            "expected relation {symbol} at child {index}, got {:?}",
+            children[index].kind
+        );
+    }
+}
+
+#[test]
 fn asciimath_parses_fences_matrices_and_cases() {
     let parsed = parse("[[a,b,|,c],[d,e,|,f]]");
     let children = root_children(&parsed.document.expression);

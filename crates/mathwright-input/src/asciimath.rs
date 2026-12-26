@@ -197,7 +197,6 @@ const OPERATOR_NAMES: &[(&str, &str, bool)] = &[
     ("sin", "sin", false),
     ("sinc", "sinc", false),
     ("sinh", "sinh", false),
-    ("sup", "sup", true),
     ("tan", "tan", false),
     ("tanh", "tanh", false),
     ("tr", "tr", false),
