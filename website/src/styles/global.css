@@ -1364,6 +1364,12 @@ svg {
   color: var(--accent-ink);
 }
 
+.mw-code__copy[data-copied="error"],
+.mw-code__copy[data-copied="error"]:hover {
+  background: var(--danger);
+  color: var(--accent-ink);
+}
+
 .mw-code__copy:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -3px;

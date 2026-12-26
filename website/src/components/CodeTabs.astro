@@ -165,24 +165,51 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       });
     });
 
+    const copyText = async (text: string): Promise<boolean> => {
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {
+        // Fall back to the legacy selection copy below.
+      }
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.top = "0";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try {
+        const legacy = document as unknown as { execCommand(commandId: string): boolean };
+        ok = legacy.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      area.remove();
+      return ok;
+    };
+
+    const flashCopy = (state: "true" | "error") => {
+      if (copyButton) copyButton.dataset.copied = state;
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        if (copyLabelNode) copyLabelNode.textContent = copyLabel;
+        if (copyButton) delete copyButton.dataset.copied;
+      }, 1600);
+    };
+
     copyButton?.addEventListener("click", async () => {
       const selectedId = tabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.codeTab;
       const panel = panels.find((item) => item.dataset.codePanel === selectedId);
       const pre = panel?.querySelector("pre");
       if (!pre) return;
-      try {
-        await navigator.clipboard.writeText(pre.innerText);
-        if (copyLabelNode) copyLabelNode.textContent = copiedLabel;
-        if (copyButton) copyButton.dataset.copied = "true";
-        window.clearTimeout(copyTimer);
-        copyTimer = window.setTimeout(() => {
-          if (copyLabelNode) copyLabelNode.textContent = copyLabel;
-          if (copyButton) delete copyButton.dataset.copied;
-        }, 1600);
-      } catch {
-        if (copyLabelNode) copyLabelNode.textContent = copyLabel;
-        if (copyButton) delete copyButton.dataset.copied;
-      }
+      const ok = await copyText(pre.innerText);
+      if (copyLabelNode) copyLabelNode.textContent = ok ? copiedLabel : copyLabel;
+      flashCopy(ok ? "true" : "error");
     });
 
     syncPlayback();
