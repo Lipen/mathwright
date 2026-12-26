@@ -168,25 +168,25 @@ struct FormulaView: View {
 ```
 
 Use the view from SwiftUI as `FormulaView(tex: "\\frac{a+b}{c}")`.
-The `CGImage` uses straight alpha and can also be wrapped in `UIImage` on iOS or `NSImage` on macOS.
+The `CGImage` keeps straight alpha for straight images and premultiplied alpha for premultiplied images, and can be wrapped in `UIImage` on iOS or `NSImage` on macOS.
 
 ## Fonts, layout and render helpers
 
-`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id. `setPreamble(_:)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty string clears it and embedded NUL bytes throw `MathwrightError` with `.invalidArgument`. `RequestOptions` carries a request-scoped preamble and partial limits override.
+`registerFont(name:data:)` and `registerFont(name:url:)` copy OpenType math font bytes into the native engine, so the caller may free the source `Data` or file buffer after registration. `setDefaultMathFont(_:)` selects the math font by the returned `UInt32` id. `setPreamble(_:)` compiles and atomically replaces the engine-scoped TeX preamble, while an empty string clears it and embedded NUL bytes throw `MathwrightError` with `.invalidArgument`. `RequestOptions` carries a request-scoped preamble and a complete request-scoped limits override.
 `registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` and `clearTextFontFallbacks` manage the text fallback chain, and `fonts()` returns the `fonts/1` report.
 Mathwright never falls back to a system font for math glyphs.
 A missing math glyph fails with `ErrorCode.missingGlyph`, while an uncovered `\text{}` cluster produces a `text_missing_glyph` warning and `.notdef`.
 
 `layout(_:options:)` returns an owned `MathwrightScene` with `metrics()`, `itemCount()`, `serialize(format:)`, `warningsJson()`, `warnings()`, `renderSvg(options:)`, `renderRgba(options:)` and `sceneToCommands(options:)`. `deserializeScene(_:)` reads a postcard or JSON Scene through `mw_scene_deserialize`.
 Convenience methods `renderSvg`, `renderRgba` and `sceneToCommands` lay out TeX and render it in one call, and `renderMathml` returns MathML with warnings.
-The format-neutral `parse`, `validate`, `inspect` and `measure` methods default to `tex` and accept `RequestOptions` or `InspectOptions`.
+The format-neutral `parse`, `validate`, `inspect` and `measure` methods default to `tex` and accept `RequestOptions`. `inspectJson(..., filter: InspectOptions?)` supplies the inspection filter.
 
 ## RGBA and CGImage helper
 
 `RgbaImage` owns row-major straight RGBA8 bytes with four bytes per pixel in `R`, `G`, `B`, `A` order.
 It records `width`, `height`, `rgba`, `bytesPerRow`, `pixelFormat == .straightRGBA8`, `colorSpace == .sRGB` and validates positive dimensions and the exact byte count.
 The `makeCGImage()` helper lives behind `#if canImport(CoreGraphics)` and does not import UIKit.
-It creates a straight-alpha sRGB `CGImage` with `CGImageAlphaInfo.last` from the owned bytes.
+It creates an sRGB `CGImage` with `CGImageAlphaInfo.last` for straight images and `CGImageAlphaInfo.premultipliedLast` for premultiplied images.
 The test suite renders `\textcolor{red}{x}` and checks that red pixels stay red, which guards against channel swaps.
 
 ## Errors, limits and capabilities

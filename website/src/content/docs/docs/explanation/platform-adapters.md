@@ -87,7 +87,7 @@ Public `schemas` lists only public contracts. Internal Scene and layout versions
 
 - **Defaults and formats:** Convenience APIs default to `tex`, and `auto` is used only when selected explicitly. Results report the selected format.
 - **Diagnostics and offsets:** Errors and warnings share `code`, `stage`, `severity`, `message`, `span`, `line`, `column`, `format`, `path` and `details`. Wire and C ABI offsets are UTF-8 bytes. JavaScript and OpenHarmony expose local UTF-16 `span` and UTF-8 `byte_span`, while JVM, Android and Swift expose local spans plus `byteSpan`.
-- **Warnings and fonts:** Warnings return with the operation result. Fonts have explicit `math` and `text` roles. `\text{}` uses an ordered text fallback chain per Harfrust cluster, while math glyphs are strict. `fonts/1` describes roles, metrics, coverage and fallback positions.
+- **Warnings and fonts:** Warnings return with the operation result. Fonts have explicit `math` and `text` roles. `\text{}` uses an ordered text fallback chain per HarfRust cluster, while math glyphs are strict. `fonts/1` describes roles, metrics, coverage and fallback positions.
 - **Ownership and threading:** Engines own registered font bytes and return owned buffers or typed arrays. One handle serializes calls internally while independent engines run in parallel. Panics never cross C ABI, N-API or JNI boundaries.
 - **Errors and limits:** All hosts use the same numeric error codes, limits fields and profiles, and zero is a literal limit. Request overrides are validated per call and never mutate engine state.
 - **Preamble:** Every host exposes engine-scoped `setPreamble` and request-scoped preamble options. Preambles affect only TeX input, and request-scoped preambles do not clear the cache.

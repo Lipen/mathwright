@@ -168,25 +168,25 @@ struct FormulaView: View {
 ```
 
 Используйте представление в SwiftUI как `FormulaView(tex: "\\frac{a+b}{c}")`.
-`CGImage` использует straight alpha и также оборачивается в `UIImage` на iOS или `NSImage` на macOS.
+`CGImage` сохраняет прямой alpha для прямых изображений и premultiplied alpha для premultiplied-изображений, и его можно обернуть в `UIImage` на iOS или `NSImage` на macOS.
 
-## Шрифты, вёрстка и помощники отрисовки
+## Шрифты, вёрстка и вспомогательные методы отрисовки
 
-`registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации. `setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`. `setPreamble(_:)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустая строка очищает её и встроенный NUL бросает `MathwrightError` с `.invalidArgument`. `RequestOptions` несёт request-scoped преамбулу и частичное переопределение лимитов.
+`registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации. `setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`. `setPreamble(_:)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустая строка очищает её и встроенный NUL бросает `MathwrightError` с `.invalidArgument`. `RequestOptions` несёт request-scoped преамбулу и полное переопределение лимитов на время одного запроса.
 `registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` и `clearTextFontFallbacks` управляют цепочкой текстового fallback, а `fonts()` возвращает отчёт `fonts/1`.
 Mathwright никогда не откатывается к системному шрифту для математических глифов.
 Отсутствующий математический глиф завершается ошибкой `ErrorCode.missingGlyph`, а непокрытый кластер `\text{}` даёт предупреждение `text_missing_glyph` и `.notdef`.
 
 `layout(_:options:)` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics()`, `itemCount()`, `serialize(format:)`, `warningsJson()`, `warnings()`, `renderSvg(options:)`, `renderRgba(options:)` и `sceneToCommands(options:)`. `deserializeScene(_:)` читает postcard или JSON Scene через `mw_scene_deserialize`.
 Удобные методы `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX и отрисовывают его одним вызовом, а `renderMathml` возвращает MathML с предупреждениями.
-Нейтральные к формату `parse`, `validate`, `inspect` и `measure` по умолчанию используют `tex` и принимают `RequestOptions` или `InspectOptions`.
+Не зависящие от формата `parse`, `validate`, `inspect` и `measure` по умолчанию используют `tex` и принимают `RequestOptions`. Фильтр инспекции передаётся через `inspectJson(..., filter: InspectOptions?)`.
 
-## RGBA и помощник CGImage
+## RGBA и вспомогательный метод CGImage
 
 `RgbaImage` владеет построчными байтами прямого RGBA8 с четырьмя байтами на пиксель в порядке `R`, `G`, `B`, `A`.
 Он записывает `width`, `height`, `rgba`, `bytesPerRow`, `pixelFormat == .straightRGBA8`, `colorSpace == .sRGB` и проверяет положительные размеры и точное число байтов.
-Помощник `makeCGImage()` живёт под `#if canImport(CoreGraphics)` и не импортирует UIKit.
-Он создаёт `CGImage` с прямым альфа-каналом sRGB и `CGImageAlphaInfo.last` из принадлежащих изображению байтов.
+Вспомогательный метод `makeCGImage()` живёт под `#if canImport(CoreGraphics)` и не импортирует UIKit.
+Метод создаёт sRGB `CGImage` с `CGImageAlphaInfo.last` для прямых изображений и `CGImageAlphaInfo.premultipliedLast` для premultiplied-изображений.
 Набор тестов рендерит `\textcolor{red}{x}` и проверяет, что красные пиксели остаются красными, что защищает от перепутанных каналов.
 
 ## Ошибки, лимиты и capabilities
@@ -218,7 +218,7 @@ Scene владеет данными шрифта и может пережить 
 
 ## Тесты и CI
 
-Набор XCTest покрывает версию и capabilities, регистрацию шрифта из `Data` и по URL, вёрстку, метрики и сериализацию Scene, parse/inspect/measure/validate, SVG, RGBA и команды Canvas, лимиты, очистку кэша, некорректный UTF-8, неподдерживаемые команды, ошибки разбора, отсутствующие глифы, повторное закрытие, закрытые дескрипторы, несколько движков, детерминизм, порядок каналов RGBA и помощник `CGImage`.
+Набор XCTest покрывает версию и capabilities, регистрацию шрифта из `Data` и по URL, вёрстку, метрики и сериализацию Scene, parse/inspect/measure/validate, SVG, RGBA и команды Canvas, лимиты, очистку кэша, некорректный UTF-8, неподдерживаемые команды, ошибки разбора, отсутствующие глифы, повторное закрытие, закрытые дескрипторы, несколько движков, детерминизм, порядок каналов RGBA и вспомогательный метод `CGImage`.
 Тесты не делают внешних сетевых запросов. `tools/check_swift_surface.py` держит коды ошибок Swift, вызовы C ABI, module map и `Package.swift` в соответствии с `include/mathwright.h`.
 
 Хост предоставляет SVG, RGBA, команды Canvas, Scene, MathML и format-aware операции layout, parse, inspect, measure и validate.

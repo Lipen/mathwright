@@ -37,7 +37,7 @@ The input is read as bytes, so non-UTF-8 input fails with a structured diagnosti
 ## Preamble
 
 `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept `--preamble <FILE>`.
-The file is read as TeX on the host boundary, compiled with `Engine::compile_preamble`, and installed with `Engine::set_preamble`; the core never reads files.
+The file is read as TeX on the host boundary, compiled with `Engine::compile_preamble`, and installed with `Engine::set_preamble`. The core never reads files.
 The preamble supports `\newcommand`, `\renewcommand`, `\providecommand`, sequential `\def` parameters and `\DeclareMathOperator`/`\DeclareMathOperator*`.
 Macro expansion is bounded by the active input limits and maps diagnostics back to the original formula spans.
 Invalid preamble definitions and unsupported TeX programming exit with code 1 and structured engine diagnostics, while a missing or unreadable file exits with code 2 as an `io` host error.
@@ -153,7 +153,7 @@ Shell quoting protects backslashes and primes.
 | `--svg <SVG>` | none | Write a self-contained SVG file |
 | `--png <PNG>` | none | Write an RGBA PNG file through tiny-skia |
 | `--pdf <PDF>` | none | Write a vector PDF document (path-only by default) |
-| `--pdf-text` | off | Add a Type3 text layer with ToUnicode and ActualText to PDF output; requires `--pdf` |
+| `--pdf-text` | off | Add a Type3 text layer with ToUnicode and ActualText to PDF output. Requires `--pdf` |
 | `--rgba <RGBA>` | none | Write raw straight RGBA bytes |
 | `--commands <COMMANDS>` | none | Write Canvas and Path2D draw commands as JSON |
 | `--mathml <MATHML>` | none | Write a MathML Core element |
@@ -286,7 +286,7 @@ With `--json`, every failure including argument parsing, usage, file I/O, parse,
 Diagnostics carry `code`, `stage`, `severity`, `message`, `span`, optional `line`, `column`, `format` and `path`, and `details`.
 Host usage errors use `invalid_argument` with stage `host`, and file I/O errors use `io` with stage `host`.
 Preamble diagnostics set `details.source = "preamble"` and include a top-level `path` for file preambles.
-Without `--json`, all commands print structured diagnostic JSON to stderr.
+Without `--json`, engine errors print structured `Diagnostic` JSON to stderr and host or usage errors print a plain `mathwright: ...` line.
 
 Resource-limit diagnostics carry `details.limit_name`, `details.limit` and `details.actual`.
 Missing-glyph diagnostics carry `details.glyph_font`, `details.glyph_code_point` or `details.glyph_id` or `details.glyph_name`, and `details.context`.

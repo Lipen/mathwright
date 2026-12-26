@@ -103,7 +103,7 @@ The shipped built-in bindings map the same relation from TeX, UnicodeMath and Ty
 | UnicodeMath | `a ≔ b` | `unicodemath:≔ → mathtools.coloneqq` |
 | Typst math | `a ≔ b` | `typst-math:≔ → mathtools.coloneqq` |
 
-All three produce the same `Operator { symbol: "≔", role: "relation" }`, byte-identical postcard Scene and identical MathML Core output.
+All three produce the same `Operator { symbol: "≔", role: "relation" }` and identical MathML Core output. In the parity tests, their `layout_ir` Scenes serialize to identical postcard bytes.
 Source spans remain native to each frontend.
 The same binding table maps `≕` and `∷` across all three formats.
 

@@ -28,7 +28,7 @@ description: "Все падающие API разделяют diagnostic/1, ст�
 `error.message()` возвращает стабильный английский префикс, а `Display` делегирует ему.
 `MathwrightError::span()` и `offset()` раскрывают байтовый диапазон исходника, когда он есть.
 `GlyphRef` это `Char(char)`, `Glyph(u32)` или `Name(String)`, и его `Display` печатает `U+XXXX 'c'`, `glyph #id` или имя.
-Файловые и средовые ошибки хостов используют `ErrorInfo` с `kind = io` и `stage = host`, включая ошибки файлов CLI и MCP.
+Файловые ошибки и ошибки окружения хостов используют `ErrorInfo` с `kind = io` и `stage = host`, включая ошибки файлов CLI и MCP.
 
 ## Поля Diagnostic и ErrorInfo
 
@@ -99,7 +99,7 @@ Swift отдаёт локальные данные span, используя UTF-
 Предупреждения возвращаются вместе с результатом операции, а не хранятся в общем состоянии движка.
 Предупреждения вёрстки C ABI принадлежат Scene и читаются через `mw_scene_warnings_json`.
 Предупреждения MathML в C ABI возвращаются через необязательный буфер `out_warnings` функции `mw_engine_render_mathml`.
-Остальные хосты возвращают предупреждения рядом с результатами `layout`, `renderSvg`, `renderRgba` и `renderMathMl`.
+Остальные хосты возвращают предупреждения рядом с результатами `layout`, `renderSvg`, `renderRgba` и MathML, используя `renderMathMl` в JavaScript-хостах и `renderMathml` в JVM, Android и Apple.
 
 `text_missing_glyph` это предупреждение вёрстки для непокрытого кластера `\text{}`, который откатывается к `.notdef` из первого доступного текстового шрифта.
 Его объект `details` несёт `glyph_code_point`, `context = "\\text{}"`, `cluster` и `tried_font_ids`.
@@ -116,7 +116,7 @@ Swift отдаёт локальные данные span, используя UTF-
 | `tex` | `parse`, `invalid_argument`, `unsupported` с `kind = frontend`, когда их поднял frontend |
 | `ast-json` | `ast_json_syntax`, `ast_json_schema`, `ast_json_unknown_field`, `ast_json_unknown_node`, `ast_json_unsupported_version`, `ast_json_ir_invalid` |
 | `mathml` | `mathml_xml`, `mathml_unknown_element`, `mathml_unknown_attribute`, `mathml_unknown_entity`, `mathml_unsupported`, `mathml_ir_invalid` и связанные структурные коды `mathml_*` |
-| `unicodemath` | `unicodemath_ambiguous`, `unicodemath_missing_operand`, `unicodemath_unclosed`, `unicodemath_unsupported`, `unicodemath_unknown_character`, `unicodemath_invalid_matrix`, `unicodemath_duplicate_script`, `unicodemath_ir_invalid` |
+| `unicodemath` | `unicodemath_ambiguous`, `unicodemath_unexpected_token`, `unicodemath_missing_operand`, `unicodemath_unclosed`, `unicodemath_unsupported`, `unicodemath_unknown_character`, `unicodemath_invalid_matrix`, `unicodemath_duplicate_script`, `unicodemath_ir_invalid` |
 | `typst-math` | `typst_syntax`, `typst_unexpected_token`, `typst_unexpected_dollar`, `typst_unknown_name`, `typst_unknown_symbol`, `typst_unsupported`, `typst_missing_operand`, `typst_invalid_option`, `typst_duplicate_attachment`, `typst_unclosed`, `typst_ir_invalid` |
 | `omml` | `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property`, `omml_ir_invalid` |
 | определение | `auto_format_ambiguous`, `input_format_unsupported`, `invalid_utf8` |
@@ -171,7 +171,7 @@ Swift отдаёт локальные данные span, используя UTF-
 `default` совпадает с `Limits::default()` для доверенных локальных вызовов.
 `untrusted` это пониженный профиль для формул и фрагментов из моделей и внешних документов, охватывающий вход, глубину, узлы, сетку, выход и растровые лимиты.
 Профиль является отправной точкой, а не полной политикой безопасности, и хост может ужесточить отдельные поля после его выбора.
-`set_limits` и `reset_limits` обновляют активный снимок и очищают кеш вёрстки.
+`set_limits` и `reset_limits` обновляют активный снимок и очищают кэш вёрстки.
 Именованный профиль выбирается через `mw_engine_set_limits_profile` или `mw_limits_for_profile` в C ABI, `limitsProfiles` или эквивалентные помощники хостов, CLI `--profile <default|untrusted>` и MCP `profile`.
 
 Инструменты формул MCP по умолчанию используют `untrusted`.
@@ -217,7 +217,7 @@ MCP принимает ту же политику на вызов.
   "code": "resource_limit",
   "stage": "input",
   "severity": "error",
-  "message": "resource limit exceeded: input bytes (limit 4, actual 5)",
+  "message": "resource limit exceeded: input_bytes (limit 4, actual 5)",
   "span": { "start": 0, "end": 5 },
   "details": {
     "limit_name": "input_bytes",
@@ -257,9 +257,9 @@ Raster и PDF отклоняют `currentColor` с `invalid_argument`.
 C++ `mathwright::Error` выставляет поля C ABI, включая status, code, kind, stage, message, format, path, `details_json`, байтовый span, строку и колонку.
 JVM и Android `MathwrightException` выставляют `status`, `code`, `stage`, spans, `format`, `path`, карту details, `line` и `column`.
 Apple `MathwrightError` выставляет `status`, `code`, `stage`, spans, `format`, `path`, `details` и `message`.
-WASM, Node и OHOS бросают JS `Error` с `name = "MathwrightError"` и собственными свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span` и необязательными `format`, `path` и объектом `details`.
+WASM, Node и OHOS бросают JS `Error` с `name = "MathwrightError"` и собственными свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span`, а также свойствами `format`, `path` и `details`, допускающими `null`.
 JS-ошибки не выставляют развёрнутые `offset` или развёрнутые поля command, limit и glyph.
-Node, WASM и OHOS экспортируют `parseMathwrightError(error)`, который возвращает те же поля.
+Node и OHOS экспортируют `parseMathwrightError(error)`, который возвращает те же поля.
 
 OHOS оставляет асинхронную отмену политикой хоста вне `ErrorKind` и `mw_status`.
 `renderRgbaAsync` отклоняет поставленную в очередь отрисовку, если состояние шрифтов движка изменилось до её старта, хостовой ошибкой, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.

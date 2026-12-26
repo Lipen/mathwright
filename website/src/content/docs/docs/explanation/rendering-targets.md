@@ -86,7 +86,7 @@ It also avoids font subsetting, CID mapping and document-version-specific font e
 The raster backend paints the same glyph outlines, rules and paths with tiny-skia.
 It requires resolved colors and rejects `currentColor`.
 Output carries full metadata on every host: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` and `data`.
-The default is straight sRGB RGBA8, and `premultiplied` output is available for host APIs such as OHOS `PixelMap`.
+The default is straight sRGB RGBA8, and `premultiplied` output is available for host APIs such as Android `Bitmap`.
 Explicit raster dimensions, premultiplied alpha and raster limits are available across hosts.
 PNG encoding is an optional feature so the WASM build can hand raw pixels to `canvas` and let the browser encode PNG.
 

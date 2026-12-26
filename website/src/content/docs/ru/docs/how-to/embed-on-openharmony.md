@@ -12,7 +12,7 @@ description: "Крейт mathwright-ohos представляет собой N-A
 ## Собрать HAR
 
 Установите `cargo-ohos` и укажите каталог SDK native.
-Вспомогательный скрипт собирает обе цели, готовит пакет и упаковывает его в архив `dist/har/mathwright-ohos.har`.
+Вспомогательный скрипт собирает обе цели, готовит пакет и упаковывает его в архив `dist/mathwright-ohos.har`.
 
 ```sh
 cargo install cargo-ohos --locked
@@ -26,7 +26,7 @@ bash ohos-demo/tools/build-ohos.sh
 package/
   oh-package.json5
   index.ets
-  index.d.ts
+  libs/index.d.ts
   libs/arm64-v8a/libmathwright_ohos.so
   libs/x86_64/libmathwright_ohos.so
 ```
@@ -160,7 +160,7 @@ engine.setDefaultMathFont(id);
 `engine.setPreamble(text)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу одного движка.
 Пустая строка очищает её, некорректная преамбула сохраняет предыдущее состояние, а встроенный NUL становится обычной ошибкой разбора.
 Преамбула влияет только на TeX-вход.
-Опции запроса принимают request-scoped `preamble` без изменения состояния движка и очистки общего кеша.
+Опции запроса принимают request-scoped `preamble` без изменения состояния движка и очистки общего кэша.
 Удобные опции по умолчанию используют `format: tex`, а `auto` нужно передавать явно.
 
 `engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` и `engine.limitsProfiles()` выставляют контракт лимитов из 16 полей и профили `default` и `untrusted`.
@@ -236,10 +236,10 @@ Capabilities OHOS сообщают те же поля, что и другие х
 ## Удобный PNG data URI
 
 ```ts
-const uri = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
+const { dataUri } = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
 ```
 
-Метод возвращает `data:image/png;base64,...` для источников `Image` или `ImageSpan`.
+Метод возвращает `{ dataUri, warnings }`, где `dataUri` это строка `data:image/png;base64,...` для источников `Image` или `ImageSpan`.
 
 ## Ошибки
 
@@ -260,7 +260,7 @@ try {
 
 ## Замечания о жизненном цикле и наборе инструментов
 
-Не рассчитывайте на выгрузку Rust-библиотеки `.so`: эмулированный TLS в OHOS приводит к падению при `dlclose`. `dispose()` очищает кэши и освобождает нативный дескриптор, не выгружая библиотеку.
+Не рассчитывайте на выгрузку Rust-библиотеки `.so`: эмулированный TLS в OHOS приводит к падению при `dlclose`. `dispose()` очищает кэш вёрстки, а нативный дескриптор и библиотека остаются загруженными на всё время процесса.
 Исключите предсобранные библиотеки `armeabi-v7a` через `buildOption.nativeLib.filter.excludes`, если поставляете только две архитектуры.
 Укажите в `DEVECO_SDK_HOME` корень SDK, который содержит каталоги версий вроде `20/`.
 Демонстрационный проект находится в `ohos-demo/` и содержит полный пример интеграции.

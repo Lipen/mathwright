@@ -123,7 +123,8 @@ npm run check:browser
 ```
 
 Open the site locally with `just docs` or `cd website && npm run dev`.
-Both commands bind a free loopback port and stage local Playground and formula assets before starting Astro.
+`just docs` builds the WASM package first, while `npm run dev` requires a prior `just web-build`.
+Both bind a free loopback port and stage local Playground and formula assets before starting Astro.
 
 ## Check the C ABI smoke
 

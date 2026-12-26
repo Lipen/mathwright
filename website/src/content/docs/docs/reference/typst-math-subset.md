@@ -44,7 +44,7 @@ Comments `//` and `/* ... */` are ignored outside strings.
 | `binom(n, k)` | Two positional arguments | Barless `Fraction` with round delimiters |
 | `mat(...)` | Rows separated by `;`, cells by `,`, options `delim`, `align`, `augment`, `gap`, `row-gap` and `column-gap` | `Matrix` grid |
 | `vec(...)` | Elements separated by `,`, options `delim`, `align` and `gap` | One-column `Matrix` grid |
-| `cases(...)` | Branches separated by `,`, cells inside a branch separated by `&`, options `delim`, `reverse` and `gap` | `Cases` grid; custom delimiters or reversed direction use a left-aligned `Matrix` grid when needed |
+| `cases(...)` | Branches separated by `,`, cells inside a branch separated by `&`, options `delim`, `reverse` and `gap` | `Cases` grid. Custom delimiters or reversed direction use a left-aligned `Matrix` grid when needed |
 | `lr(body, size: #150%)` | One parenthesized, bracketed, braced or bar-delimited body and optional relative `size` | `Fenced` with automatic or relative delimiters |
 | `abs(x)`, `norm(x)`, `floor(x)`, `ceil(x)` | One positional argument and optional relative `size` | `Fenced` with matching delimiters |
 | `hat(x)`, `tilde(x)`, `grave(x)`, `acute(x)`, `macron(x)`, `breve(x)`, `caron(x)`, `diaer(x)` | One positional argument, optional relative `size` and `dotless: #false` | `Accent` with matching combining accent |
@@ -72,7 +72,7 @@ Comments `//` and `/* ... */` are ignored outside strings.
 Typst option values use the `#` prefix exactly as in Typst math.
 Supported option literals are `#true`, `#false`, `#none`, `#left`, `#center`, `#right`, `#("[", "]")`, relative lengths `#150%` and `#0.5em`, angles `#45deg` and `#45°`, named colors such as `#red`, and hex colors such as `#ff0000`.
 A relative length is evaluated as `percent / 100 + em` where applicable, so `#150%` and `#1.5em` both give a factor of 1.5.
-Arbitrary code expressions are rejected. `mat` and `vec` support `delim` with `#none`, one delimiter string or a two-string pair. `mat` and `vec` support `align` with `#left`, `#center` or `#right`. `cases` uses a left brace by default and rejects custom delimiter options in this subset. `class` supports roles `normal`, `punctuation`, `opening`, `closing`, `fence`, `relation` and `binary`.
+Arbitrary code expressions are rejected. `mat` and `vec` support `delim` with `#none`, one delimiter string or a two-string pair. `mat` and `vec` support `align` with `#left`, `#center` or `#right`. `cases` accepts `delim`, `reverse` and `gap`. `class` supports roles `normal`, `punctuation`, `opening`, `closing`, `fence`, `relation` and `binary`.
 
 ## Accents, attachments and stretch
 
@@ -105,7 +105,7 @@ Other styles such as `"skewed"` and `"horizontal"` return `typst_invalid_option`
 
 `augment` accepts `#none` or an integer after which a vertical augmentation line is drawn.
 Positive values count columns from the left and negative values count from the right. `gap` sets both row and column gaps and explicit `row-gap` or `column-gap` overrides it.
-Gaps accept relative lengths and are converted to `em` for layout. `cases` accepts `delim` and `reverse`: normal cases draw the opening delimiter on the left, while `reverse: #true` moves the delimiter to the right and keeps branch and cell order unchanged. `mat` accepts `augment`, `align`, `delim`, `gap`, `row-gap` and `column-gap`; `vec` accepts `delim`, `align` and `gap`. `augment`, `gap`, `align`, `delim` and `reverse` are validated for types, ranges, duplicates and the function that supports them.
+Gaps accept relative lengths and are converted to `em` for layout. `cases` accepts `delim` and `reverse`. Normal cases draw the opening delimiter on the left, while `reverse: #true` moves the delimiter to the right and keeps branch and cell order unchanged. `mat` accepts `augment`, `align`, `delim`, `gap`, `row-gap` and `column-gap`. `vec` accepts `delim`, `align` and `gap`. `augment`, `gap`, `align`, `delim` and `reverse` are validated for types, ranges, duplicates and the function that supports them.
 
 ## Symbols and names
 

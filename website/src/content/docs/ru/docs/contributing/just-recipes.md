@@ -13,10 +13,10 @@ description: "Justfile репозитория объединяет общие р
 | `just fmt` | `cargo fmt --all` |
 | `just check` | Проверка форматирования, clippy, проверки фасада, тесты, rustdoc, `cargo deny`, статические защитные проверки и компиляция fuzz-целей |
 | `just check-all` | Предрелизная проверка: `check`, clippy просмотрщика и дымовая проверка PDF |
-| `just static-guards` | Запретить вызовы libm в layout и `unsafe` вне разрешённых крейтов |
+| `just static-guards` | Запретить вызовы libm в вёрстке, `unsafe` вне разрешённых крейтов и неверные публикационные ссылки в README |
 | `just fuzz-check` | Скомпилировать все fuzz-цели без запуска libFuzzer |
 | `just model-check` | Запустить Stateright-модель жизненного цикла, кэша и снимков Scene |
-| `just mutation-quick` | Быстрый mutation-базис для диагностик `mathwright-ir` |
+| `just mutation-quick` | Быстрый базовый прогон мутационного тестирования диагностик `mathwright-ir` |
 | `just mutation-full` | Ручной ограниченный mutation-аудит input, IR и core |
 | `just miri` | Запустить выбранные чистые контрактные тесты под Miri |
 | `just kani` | Запустить Kani-доказательства для spans IR, лимита входных байтов и FFI limit probing |
@@ -43,7 +43,7 @@ description: "Justfile репозитория объединяет общие р
 | Рецепт | Назначение |
 |---|---|
 | `just web-build` | Собрать браузерный пакет WASM и проверить ограничения на сырой размер и gzip |
-| `just web-stage` | Собрать WASM и подготовить плейграунд со шрифтами в `target/web-demo` |
+| `just web-stage` | Собрать WASM и подготовить Playground со шрифтами в `target/web-demo` |
 | `just web-demo [PORT]` | Подготовить и обслужить только `target/web-demo` через `python3` на свободном loopback-порту или на заданном порту |
 | `just viewer` | Запустить настольный просмотрщик |
 
@@ -58,7 +58,7 @@ description: "Justfile репозитория объединяет общие р
 
 | Рецепт | Назначение |
 |---|---|
-| `just bump X.Y.Z` | Обновить версии рабочего пространства, внутренние зависимости, версии пакетов OHOS, манифесты npm, зависимость bridge и `Cargo.lock` |
+| `just bump X.Y.Z` | Обновить версии рабочего пространства, версии внутренних зависимостей, версии пакетов OHOS, манифесты npm, зависимость bridge и `Cargo.lock` |
 | `just release --yes [VERSION]` | Запустить полный процесс релиза, по умолчанию выбирая следующую минорную версию, если `VERSION` не указан |
 | `just publish-dry-run` | Запустить `cargo publish --dry-run` для каждого публикуемого крейта рабочего пространства |
 
@@ -82,7 +82,7 @@ description: "Justfile репозитория объединяет общие р
 | `just docs-render-assets` | Перегенерировать пары для показа в README и примеры для лендинга в виде SVG из `website/assets/formulas.tsv` |
 | `just docs-check-assets` | Проверить, что закоммиченные отрисовки для README и лендинга соответствуют текущей вёрстке |
 | `just docs-build` | Собрать сайт Astro и Starlight в `website/dist/` |
-| `just docs-check` | Проверить ассеты, типы, результат сборки, внутренние ссылки, якоря, URL всех README, цели `$id` схем и двуязычный паритет |
+| `just docs-check` | Проверить ассеты, типы, результат сборки, документированные версии, ссылки llms, внутренние ссылки, якоря, URL всех README, цели `$id` схем и двуязычный паритет |
 | `just check-agent-examples` | Запустить документированные примеры агентского CLI и проверить опубликованные JSON-схемы |
 | `just docs` | Обслужить сайт документации Astro на свободном loopback-порту, заменив фоновый dev-сервер |
 

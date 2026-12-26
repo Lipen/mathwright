@@ -69,7 +69,7 @@ This policy keeps output deterministic across machines and prevents subtle silen
 
 One versioned report describes registered fonts without rendering.
 
-- `fonts/1` is the font introspection report returned by `fonts()`, `mw_engine_fonts_json` and the `fonts` section of `inspect`.
+- `fonts/1` is the font introspection report returned by `Engine::fonts_report()`, host `fonts()`, `mw_engine_fonts_json` and the `fonts` section of `inspect`.
   It contains `default_math_font_id`, `default_text_font_id`, the ordered `text_font_fallbacks` list and one entry per font with `id`, `name`, `role`, `has_math_table`, `fingerprint`, `units_per_em`, `glyph_count`, `code_point_count`, `variant_count`, `assembly_count`, `math_constants`, `coverage`, `in_text_fallback_chain` and `fallback_position`.
   Fields that do not apply to a font, such as `variant_count`, `assembly_count`, `math_constants` and `fallback_position`, are `null` instead of meaningless zero counts and empty math constants.
 
@@ -88,7 +88,7 @@ Public `measurements/1` exposes `baseline` equal to `ascent` and populated `ink_
 
 Inter-atom spacing follows the TeX atom classes and the standard thin, medium and thick math units.
 Unary and trailing binary operators are demoted to ordinary atoms before spacing is applied.
-The table lives in `crates/mathwright-core/src/layout/mod.rs` and matches KaTeX `spacingData`.
+The table lives in `crates/mathwright-core/src/layout/mod.rs` and matches the standard TeX atom-spacing table.
 
 ## Line breaking
 

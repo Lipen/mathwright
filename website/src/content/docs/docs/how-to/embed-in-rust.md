@@ -41,8 +41,8 @@ Register a text font when you need prose coverage such as Cyrillic, Greek or CJK
 Text fonts have role `text` and do not need a `MATH` table.
 
 ```rust
-let text_bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/NotoSans-Regular.ttf").unwrap());
-let text_font = engine.register_text_font("noto-sans", text_bytes)?;
+let text_bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/lmroman10-regular.otf").unwrap());
+let text_font = engine.register_text_font("lmroman", text_bytes)?;
 engine.set_default_text_font(text_font)?;
 ```
 
@@ -171,7 +171,7 @@ engine.set_limits(Limits {
 
 `set_limits`, `set_limits_profile` and `clear_cache` clear the layout cache.
 Every field of `Limits` is literal, including zero.
-The named profiles `default` and `untrusted` back the same profiles exposed in capabilities, CLI and MCP.
+The named profiles `default` and `untrusted` provide the same profiles exposed in capabilities, CLI and MCP.
 Font registration, fallback chain changes and default font changes bump the fingerprint and invalidate cache entries automatically.
 
 ## Handle errors
@@ -185,5 +185,5 @@ Match on `MathwrightError` to separate caller mistakes from environment problems
 - `Frontend` carries a specific code, message, byte span, path, format and optional line and column.
 - `Font`, `Ir`, `Scene`, `Render` and `Internal` carry a message.
 
-Convert errors with `error.info(Some(format))` for the structured `ErrorInfo` contract or `to_diagnostic()` for `diagnostic/1`.
+Convert errors with `error.info(Some(format))` for the structured `ErrorInfo` contract or `error.to_diagnostic(Some(format))` for `diagnostic/1`.
 Format errors with `error.message()` for stable English prefixes.

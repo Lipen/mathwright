@@ -4,7 +4,7 @@ description: "CLI отрисовывает формулы TeX, проверяе�
 ---
 
 CLI отрисовывает формулы TeX, проверяет шрифты, сверяет эталонный корпус и собирает визуальные отчёты.
-Запускайте команды из корня репозитория либо установите бинарник и используйте те же аргументы в любом каталоге.
+Запускайте зависящие от корпуса команды из корня репозитория либо явно передавайте пути `--dir`, `--file` и `--font` при запуске установленного бинарника из другого каталога.
 
 ## Установка
 
@@ -25,9 +25,9 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
   --svg out.svg --png out.png --pdf out.pdf --mathml out.mml --scene out.json
 ```
 
-Все результаты получаются за один проход разбора и вёрстки.
+Выходы SVG, PNG, PDF, RGBA, Canvas и MathML используют один проход разбора и вёрстки. `--scene` раскладывается отдельным проходом.
 Флаг `--json` выводит ширину, подъём, спуск, число элементов и диагностику вместо записи SVG в stdout.
-Потери это предупреждающие диагностики с `details.loss` и необязательным `path` верхнего уровня.
+Потери описываются как предупреждающие диагностики с `details.loss` и необязательным `path` верхнего уровня.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Отрисованная формула: дробь a плюс b на c равна квадратному корню из x в квадрате плюс y в квадрате" loading="lazy" />
@@ -38,7 +38,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 `--format` выбирает `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `omml` или явный режим `auto` и по умолчанию равен `tex`.
 Выбранный формат записывается в вывод `--json` и `--inspect`.
 Используйте `--profile default|untrusted`, чтобы выбрать профиль лимитов до ужесточения отдельных флагов лимитов.
-`--preamble <FILE>` устанавливает request-scoped TeX-преамбулу для текущей команды.
+`--preamble <FILE>` устанавливает TeX-преамбулу на время выполнения текущей команды.
 
 ```sh
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --svg fraction.svg
@@ -63,7 +63,7 @@ cargo run -p mathwright-cli -- render \
 cargo run -p mathwright-cli -- render "f'(x) = f''(x)" --display --pdf prime.pdf
 ```
 
-Обёртка `render` в Justfile по той же причине передаёт аргументы оболочки позиционно.
+Обёртка `render` в Justfile по той же причине использует позиционные аргументы shell-скрипта.
 
 ```sh
 just render "f'(x) = f''(x)" /tmp/prime.pdf --display --size 32
@@ -77,7 +77,7 @@ cargo run -p mathwright-cli -- render '\mathbb{R}^n' \
 ```
 
 Без `--font` используется встроенный шрифт Latin Modern Math.
-Без `--color` пути SVG получают `currentColor`, а остальные бэкенды рисуют чёрным.
+Без `--color` пути SVG и команды Canvas используют `currentColor` темы, а PNG, RGBA и PDF рисуют чёрным.
 
 ## Запишите данные Scene
 

@@ -15,7 +15,7 @@ The `default`, `strict` and `all` profiles are described in `capabilities.inputs
 | Greek letters `\alpha` to `\omega`, `\Gamma` to `\Omega` | Greek Unicode symbols |
 | Decimal literals such as `3.14` | Single number token when integral to valid math |
 | Escaped characters `\{ \} \% \$ \& \# \_` | Literal symbols |
-| `\ ` and `\,` `\;` `\:` `\!` | Spacing from `thinmuskip`, `medmuskip`, `thickmuskip` scaled by font constants |
+| `\ ` and `\,` `\;` `\:` `\!` | Spacing as fixed em multiples: `\,` is `3/18`, `\:` is `4/18`, `\;` is `5/18`, `\!` is `-3/18` and `\ ` is `1/3` |
 | `\quad` `\qquad` | `1em` and `2em` hard spaces |
 
 ## Fractions and roots
@@ -92,7 +92,7 @@ The default TeX profile enables selected math-mode extensions from `amsmath` and
 ## Text
 
 - `\text{...}`, `\textrm{...}`, `\textbf{...}`, `\textit{...}` and `\mbox{...}`.
-- Text is shaped with Harfrust using the default text font or the active math font when no text font is registered.
+- Text is shaped with HarfRust using the default text font or the active math font when no text font is registered.
 - Spaces inside text are preserved and ligatures are enabled.
 
 ## Colors and sizing
@@ -106,12 +106,12 @@ The default TeX profile enables selected math-mode extensions from `amsmath` and
 ## Explicitly unsupported
 
 - `multline`, equation numbering and automatic tag placement.
-- `\newcommand` and `\def` inside formula bodies; bounded preamble definitions are supported separately, while `\csname`, conditionals and arbitrary macro programming are not.
+- `\newcommand` and `\def` inside formula bodies. Bounded preamble definitions are supported separately, while `\csname`, conditionals and arbitrary macro programming are not.
 - TikZ, `\begin{picture}` and arbitrary drawing commands.
 - `\includegraphics`, `\href` and file or URL commands.
 - `\mathchoice` and dynamic TeX programming primitives.
 - Direct Unicode math input outside `\text{}`, including Unicode delimiters such as `⟦` and `⟧` and sub- or superscript characters such as `₂` and `²`.
-- TeX has no `\llbracket` or `\rrbracket` command; use MathML or AST JSON when the exact `⟦` and `⟧` symbols are required.
+- TeX has no `\llbracket` or `\rrbracket` command. Use MathML or AST JSON when the exact `⟦` and `⟧` symbols are required.
 
 Unsupported commands produce `MathwrightError::Unsupported` with the command name and byte offset, and the message `unsupported command: \name`.
 New command diagnostics report byte spans, the command or argument name and the `input` stage.

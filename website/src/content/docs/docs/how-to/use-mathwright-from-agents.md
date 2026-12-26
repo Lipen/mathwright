@@ -4,7 +4,7 @@ description: "This guide shows the deterministic agent loop from formula input t
 ---
 
 This guide shows the deterministic agent loop from formula input to verified output.
-Every command returns the same [`agent-response/1`](../../reference/agent-surface/) JSON envelope when `--json` is passed.
+The `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` commands return the same [`agent-response/1`](../../reference/agent-surface/) JSON envelope when `--json` is passed.
 
 ## Build the CLI
 
@@ -91,7 +91,7 @@ A mismatch exits with code `1` and returns `ok: false` with diagnostics.
 
 Use `--profile untrusted` for input from models or external documents, then tighten individual limits as needed.
 A profile is applied first and individual flags cannot loosen it.
-Request-scoped TeX macros enter with `--preamble <FILE>` for `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
+Request-scoped TeX macros are supplied with `--preamble <FILE>` for `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
 
 ```sh
 mathwright parse 'x+y+z' --json --profile untrusted --max-input-bytes 4
@@ -154,13 +154,13 @@ Tool results contain the same envelope and diagnostics as the CLI.
 Formula tools default to `tex` and the `untrusted` limits profile.
 The `profile` argument selects `default` or `untrusted`, and `limits` accepts a partial object merged over that profile for one call.
 `inspect` accepts `sections`, `depth`, `limit` and `offset`.
-File arguments resolve only inside `MATHWRIGHT_MCP_ROOT` or the current working directory.
+File arguments resolve only inside `MATHWRIGHT_MCP_ROOT`, or inside the current working directory when that variable is unset. Paths outside that root are rejected.
 Formula tools accept `preamble` inline text or `preamble_file` inside the allowed root, and inline `preamble` wins when both are present.
 An invalid preamble returns an error envelope with `details.source = "preamble"` without stopping the MCP server, while the CLI loads the same bounded macros through `--preamble <FILE>` and reports compile errors with exit code 1.
 
 ## Check the documented examples
 
-Run the same examples locally before committing documentation changes.
+Run the core agent examples locally before committing documentation changes.
 
 ```sh
 just check-agent-examples

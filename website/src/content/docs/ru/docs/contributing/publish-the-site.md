@@ -42,7 +42,7 @@ npm run preview
 
 `npm run check` проверяет исходники Astro и TypeScript. `npm run build` подготавливает локальные ассеты, собирает все английские и русские маршруты в `website/dist/` и генерирует поисковый индекс Pagefind. `npm run preview` локально обслуживает продакшен-сборку.
 
-## Шаги задачи deploy
+## Шаги задач docs и deploy
 
 Задача `docs` ждёт лёгкую сборку `wasm-pkg` и затем:
 
@@ -50,14 +50,14 @@ npm run preview
 2. Скачивает артефакт `wasm-pkg`, созданный задачей `wasm-pkg`, в `crates/mathwright-wasm/pkg`.
 3. Устанавливает зависимости сайта и Playwright Chromium.
 4. Проставляет `SITE_URL` и `SITE_BASE` из `GITHUB_REPOSITORY`.
-5. Запускает `npm run check`, `npm run build`, `tools/check_site_links.py` и браузерные проверки.
+5. Запускает `npm run check`, `npm run build`, проверки README, схем, llms, ссылок, двуязычного паритета и браузерные проверки.
 6. Загружает `website/dist/` как артефакт `mathwright-docs`.
 
 Задача `deploy` ждёт быстрые задачи `lint`, `test`, `golden` и `docs`, скачивает `mathwright-docs`, загружает его через `actions/upload-pages-artifact` и разворачивает через `actions/deploy-pages` в окружении `github-pages`.
 
 CI на push и pull request остаётся быстрым: форматирование, clippy, Linux-тесты, golden-проверки, лёгкий WASM-пакет, проверка документации и развёртывание на `master`.
 Кросс-платформенные тесты, C ABI smoke, JVM, Apple, Android-сборка, PDF, viewer, OpenHarmony, Node, полный WASM smoke, быстрый mutation, fuzz smoke, Miri и Kani вынесены в `.github/workflows/nightly.yml`, который запускается по расписанию и вручную.
-Еженедельный и ручной Android-эмулятор вынесен в `.github/workflows/android-emulator.yml`, а ручной полный mutation-аудит в `.github/workflows/mutation-full.yml`.
+Еженедельная и ручная smoke-проверка на Android-эмуляторе вынесена в `.github/workflows/android-emulator.yml`, а ручной полный mutation-аудит в `.github/workflows/mutation-full.yml`.
 Rust-задачи используют общий `.github/actions/rust-cache`: `Swatinem/rust-cache@v2` с `cache-on-failure: true`, сохранением кэша только с `master` и sccache для нативных задач, чтобы PR переиспользовали кэш `master` и не переполняли общий лимит кэша репозитория.
 
 Группа параллелизма `pages` выстраивает развёртывания в очередь, а группа параллелизма уровня workflow отменяет устаревшие запуски на той же ветке.

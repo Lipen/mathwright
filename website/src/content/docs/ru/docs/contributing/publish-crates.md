@@ -1,9 +1,9 @@
 ---
 title: "Как публиковать крейты?"
-description: "Рабочее пространство публикует семнадцать пакетов: корневой крейт mathwright и шестнадцать крейтов рабочего пространства, кроме mathwright-viewer, mathwright-node и mathwright-mcp, у которых стоит publish = false и которые поставляются через собственные хосты."
+description: "Рабочее пространство публикует восемнадцать пакетов: корневой крейт mathwright и семнадцать крейтов рабочего пространства, кроме mathwright-viewer, mathwright-node и mathwright-mcp, у которых стоит publish = false и которые поставляются через собственные хосты."
 ---
 
-Рабочее пространство публикует семнадцать пакетов: корневой крейт `mathwright` и шестнадцать крейтов рабочего пространства.
+Рабочее пространство публикует восемнадцать пакетов: корневой крейт `mathwright` и семнадцать крейтов рабочего пространства.
 Исключение составляют `mathwright-viewer`, `mathwright-node` и `mathwright-mcp`: у них стоит `publish = false`, и они поставляются через собственные хосты.
 
 ## Пробный запуск
@@ -14,13 +14,13 @@ description: "Рабочее пространство публикует сем�
 just publish-dry-run
 ```
 
-Рецепт переписывает относительные пути к медиа в README на публикационные URL через `tools/publish_readmes.py --exec`, запускает `cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp --allow-dirty` и затем восстанавливает исходные README.
-Он упаковывает и проверяет все семнадцать публикуемых пакетов, ничего не загружая.
+Рецепт переписывает относительные пути к медиа в README на публикационные URL через `tools/publish_readmes.py --exec`, запускает `cargo publish --workspace --dry-run --locked --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp --allow-dirty` и затем восстанавливает исходные README.
+Он упаковывает и проверяет все восемнадцать публикуемых пакетов, ничего не загружая.
 Релизный workflow и `tools/publish-crates.sh` используют ту же обёртку вокруг реальных вызовов `cargo publish`, поэтому crates.io получает README с абсолютными URL ассетов, а репозиторий сохраняет относительные пути.
 
 ## Реальный релиз
 
-Запустите полный релизный процесс из чистого клонирования `master` с аутентификацией `gh` и настроенным Trusted Publishing для каждого крейта:
+Запустите полный релизный процесс из чистого рабочего дерева ветки `master` с аутентификацией `gh` и настроенным Trusted Publishing для каждого крейта:
 
 ```sh
 just release --yes

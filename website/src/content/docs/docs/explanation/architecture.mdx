@@ -23,7 +23,7 @@ Layout reads the OpenType `MATH` table of the registered math font at runtime in
 
 A layout is pure: canonical Math IR, display mode, effective limits, preamble fingerprint and font fingerprint decide the result. The same input therefore gives byte-identical geometry on every host, and a cached Scene can be placed anywhere without repeating layout.
 
-Fonts have explicit `math` and `text` roles. `mathwright-font` reads tables and outlines through `read-fonts` and `skrifa`, and shapes `\text{}` with Harfrust. Text runs fall back cluster by cluster through an ordered text font chain, while math glyphs remain strict and never fall back to system fonts. Missing math glyphs are fatal errors, and a missing stretchy variant falls back to a scaled base glyph from the same font with a warning. A `fonts/1` report describes roles, metrics, coverage and fallback positions.
+Fonts have explicit `math` and `text` roles. `mathwright-font` reads tables and outlines through `read-fonts` and `skrifa`, and shapes `\text{}` with HarfRust. Text runs fall back cluster by cluster through an ordered text font chain, while math glyphs remain strict and never fall back to system fonts. Missing math glyphs are fatal errors, and a missing stretchy variant falls back to a scaled base glyph from the same font with a warning. A `fonts/1` report describes roles, metrics, coverage and fallback positions.
 
 ## Scene and backends
 

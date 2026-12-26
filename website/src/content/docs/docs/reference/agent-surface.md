@@ -180,7 +180,7 @@ It owns only JSON-RPC framing, tool schemas and path confinement.
 It exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`.
 Each tool returns one `agent-response/1` JSON payload in MCP text content and sets MCP `isError` from `ok`.
 The host keeps no persistent engine state across calls and performs no network access.
-Relative file arguments resolve inside the current working directory or `MATHWRIGHT_MCP_ROOT`, and other paths are rejected.
+File arguments resolve only inside `MATHWRIGHT_MCP_ROOT`, or inside the current working directory when that variable is unset. Paths outside that root are rejected.
 Formula tools default to `tex` and the `untrusted` limits profile.
 `profile` selects `default` or `untrusted`, and `limits` is a partial object merged over that profile for one call.
 `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` accept `preamble` inline text or `preamble_file` inside the allowed root, with inline `preamble` taking precedence when both are present.

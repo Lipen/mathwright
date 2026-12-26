@@ -5,7 +5,7 @@ description: "Использование Android AAR Mathwright из Kotlin ил
 
 Android-хост это тонкая Kotlin/Java-обёртка над C ABI Mathwright.
 Он упаковывает `libmathwright_ffi.so` под Android ABI и предоставляет публичный API из пакета `org.mathwright.android`.
-JNI-экспорты живут в `crates/mathwright-ffi/src/android_jni.rs` за функцией `jni`, поэтому хост переиспользует существующий крейт с разрешённым `unsafe` и не меняет символы C ABI.
+JNI-экспорты живут в `crates/mathwright-ffi/src/android_jni.rs` за возможностью `jni`, поэтому хост переиспользует существующий крейт с разрешённым `unsafe` и не меняет символы C ABI.
 В Kotlin или Java нет парсера, движка вёрстки или рендерера.
 См. [нативные хосты и веб-рендерер](../../explanation/platform-adapters/) для мобильных макетов и границы нативного встраивания.
 
@@ -36,8 +36,8 @@ ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
 ```
 
 Gradle-сборка компилирует `mathwright-ffi` с `--locked --release --features jni` через clang-линкеры NDK и тот же `Cargo.lock`, что и остальные FFI-сборки.
-Архив пишется в `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` и занимает около 3.2 MiB (3 343 785 байт для сборки 0.2.0 с обоими ABI).
-Он содержит `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` и `META-INF/mathwright-version.properties`.
+Архив пишется в `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` и включает оба ABI.
+Он содержит `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, правила ProGuard для потребителей, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` и `META-INF/mathwright-version.properties`.
 Release AAR прикладываются к GitHub Releases и также собираются локально. `tools/check_android_aar.py` проверяет записи архива, список классов, типы машин ELF, символы JNI, версию и отсутствие запросов разрешений. `tools/check_android_surface.py` держит `ErrorCode`, `NativeBridge` и Rust JNI-экспорты согласованными с `include/mathwright.h`.
 
 `android-demo/` это минимальное приложение, которое использует release AAR как внешнюю файловую зависимость и рисует одну формулу из шрифта в assets:
@@ -120,7 +120,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     String svg = engine.renderSvg(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
-            new RenderOptions(32.0, 0x000000FF));
+            new SvgOptions(32.0, 0x000000FF));
     Bitmap bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
@@ -138,7 +138,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
 Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
 `setPreamble(String)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы. Пустая строка очищает её, а встроенный NUL завершается ошибкой `ErrorCode.INVALID_ARGUMENT`.
-Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions` и `InspectOptions`, по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
+Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions`, у `inspect` есть перегрузка с `InspectOptions` для фильтрации, все по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`.
 К публичным типам также относятся `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
 
@@ -146,11 +146,11 @@ Scene держит собственные нативные шрифты, поэ�
 
 `FontLoader.readAsset(AssetManager, String)` читает шрифт из assets приложения, `FontLoader.readFile(File)` и `FontLoader.readPath(String)` читают файлы приложения, а `registerFont` также принимает массивы байтов.
 Движок копирует байты шрифта при регистрации, поэтому вызывающий может освободить буферы после вызова.
-Отсутствующий или повреждённый шрифт возвращает `ErrorCode.FONT`, а отсутствующий математический глиф возвращает `ErrorCode.MISSING_GLYPH`.
+Отсутствующий asset или файл завершается `IOException`, а неизвестный идентификатор шрифта или повреждённая таблица шрифта возвращает `ErrorCode.FONT`. Отсутствующий математический глиф возвращает `ErrorCode.MISSING_GLYPH`.
 Latin Modern Math лежит в assets инструментальных тестов и демо-приложения, но не внутри AAR.
 
 Растровый вывод Mathwright хранится как прямой RGBA в `RgbaImage` с положительными шириной и высотой и точной длиной `width * height * 4` байт.
-`BitmapHelper.toBitmap` создаёт `ARGB_8888` bitmap и упаковывает каждый пиксель как `(alpha << 24) | (red << 16) | (green << 8) | blue`.
+`BitmapHelper.toBitmap` создаёт `ARGB_8888` bitmap и упаковывает каждый пиксель как `(alpha << 24) | (red << 16) | (green << 8) | blue`, а `renderBitmap` вызывает его напрямую.
 Инструментальный тест проверяет порядок красного и синего каналов на однотонных пикселях и на отрисованной красной формуле.
 
 ## Ошибки, лимиты, capabilities и потоки
@@ -158,7 +158,7 @@ Latin Modern Math лежит в assets инструментальных тест
 Нативные ошибки превращаются в проверяемый `MathwrightException` со `status`, `code`, `stage`, spans, необязательными `format`, `path`, картой details, `line`, `column` и нативным сообщением.
 Числовые коды идут от неверного аргумента 1 до фронтенда 11 и io 12, без общего кода отмены.
 JNI передаёт структурированные поля ошибки без разбора текста сообщения.
-Точки входа JNI перехватывают паники Rust и переводят их в `ErrorCode.INTERNAL`, а нулевые и закрытые ручки отклоняются понятными сообщениями о неверном аргументе.
+Точки входа JNI перехватывают паники Rust и переводят их в `ErrorCode.INTERNAL`, а нулевые и закрытые дескрипторы отклоняются понятными сообщениями о неверном аргументе.
 Ошибки загрузки библиотеки, несовпадение версии и несовпадение ABI бросают `MathwrightLoadException` с ожидаемым именем библиотеки и поддерживаемыми ABI.
 
 ```java
@@ -171,12 +171,12 @@ engine.clearCache();
 `engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль. `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` и `limitsForProfile(LimitsProfile)` выставляют значения по умолчанию и именованные профили. `capabilities()` возвращает JSON-документ [`capabilities/1`](../../reference/schemas/) с хостом `android-jni`, выводами, активными лимитами, профилями лимитов, моделью потоков и флагом детерминизма.
 Все общие вызовы C ABI, доступные хосту, выставлены на Android.
 Android-хост предоставляет SVG, RGBA, `draw-commands/1`, fonts, Scene и MathML.
-Обёртки синхронизируют вызовы одной ручки движка, независимые движки работают параллельно, а нативный движок реализует `Send + Sync`.
+Обёртки синхронизируют вызовы одного дескриптора движка, независимые движки работают параллельно, а нативный движок реализует `Send + Sync`.
 Хост не делает сетевых запросов, а манифест AAR не запрашивает разрешения.
 
 ## Тесты и CI
 
-Локальные unit-тесты JVM покрывают capabilities, шрифты, вёрстку, сериализацию и жизненный цикл Scene, parse/inspect/measure/validate, SVG, RGBA, команды Canvas, лимиты, управление кэшем, неверные ручки, некорректный UTF-8, неподдерживаемые команды, отсутствующие глифы, несколько движков и детерминизм.
+Локальные unit-тесты JVM покрывают capabilities, шрифты, вёрстку, сериализацию и жизненный цикл Scene, parse/inspect/measure/validate, SVG, RGBA, команды Canvas, лимиты, управление кэшем, неверные дескрипторы, некорректный UTF-8, неподдерживаемые команды, отсутствующие глифы, несколько движков и детерминизм.
 Для этих тестов собирается host-библиотека JNI командой `cargo build --locked -p mathwright-ffi --features jni`.
 Инструментальные тесты на эмуляторе Android покрывают загрузку AAR и нативной библиотеки, шрифты из байтов, `AssetManager` и файлов, порядок каналов Bitmap, отсутствие сетевого разрешения, жизненный цикл, ошибки и детерминированные результаты.
 Ночной CI запускает unit-тесты, сборку release AAR, проверки AAR и поверхности и сборку демо.

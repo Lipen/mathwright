@@ -49,7 +49,7 @@ std::fs::write("formula.pdf", pdf)?;
 ## Из веб-плейграунда
 
 Запустите `just web-demo`, чтобы собрать и обслужить подготовленную версию плейграунда.
-Кнопка Download PDF в строке действий сохраняет документ только из путей, который создаётся по требованию вызовом `engine.renderPdf(tex, opts, ptPerEm)`.
+Кнопка Download PDF в строке действий сохраняет PDF-документ, состоящий только из путей, который создаётся по требованию вызовом `engine.renderPdf(tex, opts, ptPerEm)`.
 
 ## Из настольного просмотрщика
 
@@ -71,5 +71,5 @@ pdfinfo formula.pdf
 
 Этот бэкенд рассчитан на одну формулу на страницу и выдаёт детерминированный векторный PDF.
 Вывод только из путей сохраняет визуальную точность формул, а `PdfTextMode::Text` добавляет выделяемый текстовый слой.
-Опция `PdfTextMode::Text` выводит ToUnicode из `Scene.text_runs` и root TeX ActualText, но поведение экстракторов различается: `pdftotext` уважает ActualText, legacy PDF.js опирается на ToUnicode и игнорирует ActualText, а PyMuPDF обрабатывает ActualText нестабильно.
+Опция `PdfTextMode::Text` выводит ToUnicode из `Scene.text_runs` с запасным отображением из обратной cmap шрифта для непокрытых глифов и добавляет root TeX ActualText, но поведение экстракторов различается: `pdftotext` уважает ActualText, legacy PDF.js опирается на ToUnicode и игнорирует ActualText, а PyMuPDF обрабатывает ActualText нестабильно.
 Для доступных формул используйте вывод MathML Core вместе с PDF и встраивайте его в документ хоста.

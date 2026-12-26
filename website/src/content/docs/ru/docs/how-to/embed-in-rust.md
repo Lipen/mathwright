@@ -31,7 +31,7 @@ engine.set_default_math_font(font)?;
 ```
 
 `Engine::layout` возвращает `LayoutOutput { scene, model, diagnostics, ... }` с предупреждениями в результате.
-Регистрация шрифта обновляет отпечаток кеша и удаляет устаревшие записи.
+Регистрация шрифта обновляет отпечаток кэша и удаляет устаревшие записи.
 Повреждённый файл возвращает `MathwrightError::Font` и не меняет состояние движка.
 `Engine::fonts_report()` возвращает отчёт `fonts/1` с ролями, fingerprints, метриками, покрытием и позициями fallback.
 
@@ -41,8 +41,8 @@ engine.set_default_math_font(font)?;
 Текстовые шрифты имеют роль `text` и не требуют таблицы `MATH`.
 
 ```rust
-let text_bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/NotoSans-Regular.ttf").unwrap());
-let text_font = engine.register_text_font("noto-sans", text_bytes)?;
+let text_bytes: Arc<[u8]> = Arc::from(std::fs::read("fonts/lmroman10-regular.otf").unwrap());
+let text_font = engine.register_text_font("lmroman", text_bytes)?;
 engine.set_default_text_font(text_font)?;
 ```
 
@@ -54,7 +54,7 @@ engine.set_text_font_fallbacks(&[greek_font, symbol_font])?;
 ```
 
 Fallback работает по кластерам HarfRust вдоль упорядоченной цепочки.
-Кластер, не покрытый ни одним текстовым шрифтом, использует `.notdef` и выдаёт предупреждение `text_missing_glyph` с кластером и испробованными font id.
+Кластер, не покрытый ни одним текстовым шрифтом, использует `.notdef` и выдаёт предупреждение `text_missing_glyph` с кластером и списком проверенных идентификаторов шрифтов.
 Математические глифы никогда не используют эту цепочку и по-прежнему возвращают фатальный `MissingGlyph`.
 Когда текстовый шрифт не выбран, `\text{}` откатывается к math-шрифту по умолчанию.
 
@@ -82,9 +82,9 @@ let request = RequestOptions {
 let output = engine.layout_request(r"\R".as_bytes(), &request)?;
 ```
 
-Ключ кеша включает байты входа, формат, флаг display, fingerprint преамбулы, эффективные лимиты, версию вёрстки и fingerprint шрифтов.
+Ключ кэша включает байты входа, формат, флаг display, fingerprint преамбулы, эффективные лимиты, версию вёрстки и fingerprint шрифтов.
 Масштаб и цвет применяются во время рендеринга и не входят в ключ вёрстки.
-Request-scoped преамбулы не меняют состояние движка и не очищают общий кеш.
+Request-scoped преамбулы не меняют состояние движка и не очищают общий кэш.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/limit-v2.svg" alt="Отрисованная формула: предел при x, стремящемся к 0, отношения sin x к x равен 1" loading="lazy" />
@@ -156,7 +156,7 @@ for binding in &output.model.scene_bindings {
 `SourceIndex` считает строки с 1 и колонки по Unicode scalar values, а wire-spans остаются UTF-8 байтами.
 Хосты с UTF-16 spans преобразуют их на своей границе.
 
-## Настройте лимиты и кеши
+## Настройте лимиты и кэши
 
 ```rust
 use mathwright::{Limits, LimitsProfile};
@@ -169,10 +169,10 @@ engine.set_limits(Limits {
 });
 ```
 
-`set_limits`, `set_limits_profile` и `clear_cache` очищают кеш вёрстки.
+`set_limits`, `set_limits_profile` и `clear_cache` очищают кэш вёрстки.
 Каждое поле `Limits` является буквальным значением, включая ноль.
-Именованные профили `default` и `untrusted` обосновывают те же профили, что видны в capabilities, CLI и MCP.
-Регистрация шрифта, изменение цепочки fallback и смена шрифта по умолчанию меняют отпечаток и автоматически сбрасывают записи кеша.
+Именованные профили `default` и `untrusted` соответствуют тем же профилям, что видны в capabilities, CLI и MCP.
+Регистрация шрифта, изменение цепочки fallback и смена шрифта по умолчанию меняют отпечаток и автоматически сбрасывают записи кэша.
 
 ## Обрабатывайте ошибки
 
@@ -181,9 +181,9 @@ engine.set_limits(Limits {
 - `Parse` хранит `message`, байтовый `offset`, `line` и `col`.
 - `Unsupported` хранит имя команды и байтовое смещение.
 - `MissingGlyph` хранит идентификатор шрифта, `GlyphRef` и контекст вёрстки.
-- `ResourceLimit` хранит `LimitKind`, настроенный лимит и наблюдённое фактическое значение.
+- `ResourceLimit` хранит `LimitKind`, настроенный лимит и фактическое значение.
 - `Frontend` хранит конкретный код, сообщение, байтовый span, путь, формат и необязательные строку и колонку.
 - `Font`, `Ir`, `Scene`, `Render` и `Internal` содержат сообщение.
 
-Преобразуйте ошибки через `error.info(Some(format))` для структурированного контракта `ErrorInfo` или `to_diagnostic()` для `diagnostic/1`.
+Преобразуйте ошибки через `error.info(Some(format))` для структурированного контракта `ErrorInfo` или `error.to_diagnostic(Some(format))` для `diagnostic/1`.
 Форматируйте ошибки через `error.message()`, чтобы получить стабильные английские префиксы.

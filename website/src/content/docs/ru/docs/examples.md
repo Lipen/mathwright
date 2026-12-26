@@ -18,7 +18,7 @@ description: "Готовые примеры для входных формато
 | Apple Swift | пакет `Mathwright` в `apple/` | Приложения macOS и iOS | [Встроить на Apple](../how-to/embed-on-apple/) |
 | Browser WASM | npm-пакет `@mathwright/wasm` | Веб-страницы и сборщики | [Рендеринг в браузере](../how-to/render-on-the-web/) |
 | Node.js WASM | цель `nodejs` у `mathwright-wasm` | Серверный JavaScript без нативных бинарников | [Проверка Node](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
-| Node.js N-API | npm-пакеты `@mathwright/core` и `mathwright` | Нативный Node.js, Electron и worker threads | [Публикация в npm](../contributing/publish-npm/) |
+| Node.js N-API | npm-пакеты `@mathwright/core` и `mathwright` | Нативный Node.js, Electron и worker threads | [Node.js N-API API](../reference/surfaces/#nodejs-n-api-api) |
 | OpenHarmony | `mathwright-ohos` и HAR | Приложения на ArkTS и рендеринг в PixelMap | [Встроить в OpenHarmony](../how-to/embed-on-openharmony/) |
 | Desktop | `mathwright-viewer` | Локальный предпросмотр и эксперименты с экспортом | [Десктопный просмотрщик](../how-to/use-desktop-viewer/) |
 
@@ -42,10 +42,10 @@ OMML принимает один отдельный XML-фрагмент `oMath`
 | Какие ограничения действуют? | [Ошибки и лимиты](../reference/errors-and-limits/) |
 | Какие коды ошибок стабильны? | [Контракт ошибок](../reference/errors-and-limits/) |
 
-## Новые возможности TeX
+## Команды расширений TeX
 
 Фронтенд TeX поддерживает рамки и цветной фон, варианты зачёркивания, средние разделители, жирный курсив, продолженные и обобщённые дроби и псевдонимы угловых скобок.
-Примеры ниже показывают новые команды через CLI и Playground.
+Примеры ниже отрисовывают эти команды через CLI.
 
 ```sh
 cargo run -p mathwright-cli -- render \
@@ -108,7 +108,7 @@ use mathwright::{
 let mut engine = Engine::new();
 let font = engine.register_math_font(
     "lm-math",
-    Arc::from(std::fs::read("fonts/latinmodern-math.otf")?),
+    Arc::from(std::fs::read("fonts/latinmodern-math.otf").expect("read Latin Modern Math")),
 )?;
 engine.set_default_math_font(font)?;
 
@@ -129,9 +129,9 @@ let svg = render_scene(
 let capabilities = engine.capabilities();
 ```
 
-В результате парсинга получается публичный Math IR.
+Результат разбора: публичный Math IR.
 Виртуальная модель и отчёт о шрифтах доступны через `Inspection`.
-`Measurements` содержит встроенные метрики и отпечатки.
+`Measurements` содержит inline-метрики и отпечатки.
 `Capabilities` сериализуется в JSON `capabilities/1`.
 
 ### Browser WASM
@@ -179,7 +179,7 @@ mw_engine_inspect_json(
 mw_buf_free(inspection, inspection_len);
 ```
 
-`mw_engine_parse_json`, `mw_engine_measure_json` и `mw_engine_validate_json` разделяют `mw_request_options_t`, который также несёт request-scoped преамбулу и необязательное переопределение лимитов.
+`mw_engine_parse_json`, `mw_engine_measure_json` и `mw_engine_validate_json` используют общую структуру `mw_request_options_t`, которая также несёт request-scoped преамбулу и необязательное переопределение лимитов.
 Каждая точка входа FFI перехватывает панику и сообщает `MW_ERR_INTERNAL`.
 Подробности в разделах [Встроить через C ABI](../how-to/embed-via-c-abi/), [Встроить в C++](../how-to/embed-in-cpp/) и [Справочник C API](../reference/c-api/).
 
@@ -195,7 +195,7 @@ const validation = engine.validate("\\frac{", "tex");
 
 Асинхронный рендеринг RGBA не блокирует поток ArkUI.
 Ошибки декодируются через `parseMathwrightError` в `{ status, kind, code, stage, message, line, column, span?, byte_span?, format?, path?, details? }` с локальным UTF-16 `span`, UTF-8 `byte_span` и объектом `details`.
-Отмена `renderRgbaAsync` является хостовой ошибкой с `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
+Отмена `renderRgbaAsync` является ошибкой хоста с `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
 См. [Встроить в OpenHarmony](../how-to/embed-on-openharmony/) и [Платформенные адаптеры](../explanation/platform-adapters/).
 
 ## Метрики, отладка и агенты
@@ -223,6 +223,6 @@ const validation = engine.validate("\\frac{", "tex");
 
 ### Рабочий процесс для агентов
 
-Каждая операция принимает `--json` и возвращает конверт `agent-response/1` с полями `ok`, `result`, `diagnostics`, `artifacts` и `engine`.
+Операции `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` принимают `--json` и возвращают конверт `agent-response/1` с полями `ok`, `result`, `diagnostics`, `artifacts` и `engine`. Команды `golden`, `corpus`, `report` и `verify-font` печатают собственные форматы.
 Агент может разобрать, проверить, проинспектировать, измерить, отрисовать, получить хеш и выполнить проверку без интерактивных вопросов. `verify` проверяет файл или весь корпус на ожидаемые ошибки и детерминированный вывод. `mathwright-mcp` это тонкий stdio-хост MCP поверх тех же операций и схем.
 См. [Использование Mathwright из агентов](../how-to/use-mathwright-from-agents/) и [справочник поверхности для агентов](../reference/agent-surface/).

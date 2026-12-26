@@ -18,11 +18,11 @@ The internal Scene is a backend seam.
 | `mathwright-model` | Rust library | Public virtual model, block geometry and fonts report |
 | `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification and MathML |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
-| `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, text font fallback chain and Harfrust shaping |
+| `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, text font fallback chain and HarfRust shaping |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
 | `mathwright-render` | Rust library | `RenderBackend` plugin contract, color modes, driver and `draw-commands/1` |
 | `mathwright-pdf` | Rust library | Path-only and optional text-layer PDF backend |
-| `mathwright-svg` | Rust library and CLI binary | Path-only SVG backend |
+| `mathwright-svg` | Rust library | Path-only SVG backend |
 | `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |
 | `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
 | `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
@@ -68,7 +68,7 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `renderMathMl` | Render input to MathML Core with warnings |
 | `clearCache` | Clear cached layouts |
 | `dispose` | Release a host handle where the runtime needs explicit disposal |
-| `sceneSerialize`, `sceneDeserialize` | Experimental internal Scene helpers with no payload portability |
+| `sceneSerialize`, `sceneDeserialize` | Internal Scene helpers with no payload portability |
 | `renderPdf` | Feature-gated vector PDF output where the host compiles the PDF backend |
 
 Host extensions such as OHOS `renderRgbaAsync` and `renderPngDataUri`, Android `BitmapHelper` and `FontLoader`, JVM and Apple path-based font registration and Node `Buffer` PDF output stay host-local.
@@ -84,7 +84,7 @@ They do not add entries to `capabilities/1`, and they do not change shared artif
 | `validate` | Validate input without layout |
 | `inspect` | Inspect IR, virtual model, metrics, coverage and diagnostics with filters |
 | `measure` | Measure layout geometry without rendering |
-| `render` | Render to SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML or experimental Scene |
+| `render` | Render to SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML or internal Scene serialization |
 | `verify` | Verify a file or corpus for expected errors and deterministic output |
 | `hash` | Hash one standard artifact with SHA-256 |
 | `golden` | Assert Scene JSON and SVG snapshots with insta, or print a scene hash |
@@ -111,7 +111,7 @@ Its `svg`, `pdf`, `raster` and `render` features enable only the requested rende
 The thin `mathwright` facade re-exports backend-independent helpers from `mathwright-core`: `InspectionFilter`, `filter_inspection`, `PixelMeasurements`, `scale_measurements`, `VerifyReport` and `verify_bytes`.
 Those helpers require no render backend and remain available under `mathwright` with `default-features = false`.
 The CLI and `mathwright-mcp` call the same agent operations and emit the same JSON envelope.
-The MCP host speaks JSON-RPC over stdio, exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`, defaults formula tools to `tex` and the `untrusted` limits profile, and confines file paths to the working directory or `MATHWRIGHT_MCP_ROOT`.
+The MCP host speaks JSON-RPC over stdio, exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify`, defaults formula tools to `tex` and the `untrusted` limits profile, and confines file paths to `MATHWRIGHT_MCP_ROOT`, or to the process working directory when that variable is unset.
 Published JSON schemas live in `website/assets/schemas/` and are staged to `/docs/reference/schemas/`, and are listed in the [agent surface reference](../agent-surface/).
 
 ## C ABI
@@ -124,7 +124,7 @@ The C ABI exposes explicit operations with append-only option structs and init f
 Requests use `mw_request_options_t` with explicit format, optional request-scoped preamble and optional complete limits override.
 There is no engine-wide warning queue, layout warnings belong to the Scene through `mw_scene_warnings_json`, and MathML warnings return through `mw_engine_render_mathml`'s optional warnings buffer.
 Font fallback chain operations, `mw_engine_fonts_json`, limits profiles, filtered inspect and `mw_draw_options_t` are part of the 0.6.0 surface.
-`mw_scene_serialize` and `mw_scene_deserialize` remain experimental with no payload portability.
+`mw_scene_serialize` and `mw_scene_deserialize` remain internal helpers with no payload portability.
 `mw_render_options_init` defaults to SVG `currentColor`, while raster requires resolved colors and returns full RGBA metadata.
 PDF is absent from C ABI and capabilities reflects compiled outputs truthfully.
 
@@ -141,9 +141,9 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 
 `Engine` owns font registration, limits, preamble, layout cache and request operations.
 `Engine::layout` and `Engine::layout_request` return `LayoutOutput` with Scene, virtual model, diagnostics and warnings attached to the layout result.
-`Engine::parse_request`, `validate_request`, `inspect_request`, `measure_request` and `render_mathml_request` share shared request options with format, display, request-scoped preamble and optional limits override.
+`Engine::parse_request`, `validate_request`, `inspect_request` and `measure_request` share request options with format, display, request-scoped preamble and optional limits override.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_report` manage text fallback and the `fonts/1` report.
-`LimitsProfile` and `Limits::for_profile` back the named profiles, and `set_limits_profile` updates engine limits and clears the cache.
+`LimitsProfile` and `Limits::for_profile` provide the named profiles, and `set_limits_profile` updates engine limits and clears the cache.
 `LayoutOutput` exposes warnings per result instead of an engine-wide warning queue.
 
 ## JVM API
@@ -228,7 +228,7 @@ Commands items use `d`, `fill`, `stroke` and `stroke_width`.
 ## OpenHarmony API
 
 The ArkTS entry point `ohos/index.ets` wraps the N-API module `mathwright_ohos`.
-Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a default export.
+Exports are `MathwrightEngine`, `parseMathwrightError`, `version`, `abiVersion` and a default export.
 
 - `new MathwrightEngine({ cacheEntries? })` creates a native engine, while `limits()`, `setLimits(limits)`, `defaultLimits()`, `resetLimits()` and `limitsProfiles()` expose the full limits contract.
 - `registerFont` and `registerTextFont` register fonts, `setDefaultMathFont` and `setDefaultTextFont` select defaults, and `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage fallback and reporting.
@@ -237,8 +237,8 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `abiVersion` and a defau
 - `parse`, `inspect`, `measure` and `validate` expose the shared contract as typed objects with local UTF-16 spans and `byte_span`.
 - `layout` returns metrics with warnings, and `sceneToCommands` returns `draw-commands/1` with `units`, `paint` and `stroke_width`.
 - `renderSvg`, `renderMathMl` and `renderRgba` return results with warnings.
-- `renderRgbaAsync` runs rendering on a worker thread, and `renderPngDataUri` returns a base64 PNG data URI.
-- `clearCache()` clears the layout cache, and `dispose()` releases the native handle without unloading the library.
+- `renderRgbaAsync` runs rendering on a worker thread, and `renderPngDataUri` returns `{ dataUri, warnings }` with a base64 PNG data URI.
+- `clearCache()` clears the layout cache, and `dispose()` clears caches while the native library stays loaded for the process.
 
 Cancellation of `renderRgbaAsync` before it starts rejects with a host-local `MathwrightError` where `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
 OHOS capabilities report the same fields as other hosts.
@@ -260,7 +260,7 @@ It is separate from the OpenHarmony N-API adapter and throws JS `Error` instance
 - `capabilities()` returns the host capabilities document.
 - `parse`, `inspect`, `measure` and `validate` default to `tex` and return typed values with `schema_version`.
 - `layout` returns metrics with warnings, while `sceneToCommands` emits `draw-commands/1` snake_case fields.
-- `renderSvg`, `renderRgba`, `renderMathMl` and `renderPdf` return results with warnings, and SVG defaults to `currentColor`.
+- `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, `renderPdf` returns PDF bytes, and SVG defaults to `currentColor`.
 - `index.d.ts` declares typed interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts and draw commands.
 - `clearCache()` clears the layout cache.
 

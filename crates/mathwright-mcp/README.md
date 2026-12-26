@@ -9,7 +9,7 @@ Thin MCP stdio host for Mathwright.
 </picture>
 
 The binary speaks JSON-RPC over stdio and exposes `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` as MCP tools.
-Tool results use the same `agent-response/1` envelope and diagnostics as the CLI, and file arguments resolve only inside `MATHWRIGHT_MCP_ROOT` or the current working directory.
+Tool results use the same `agent-response/1` envelope and diagnostics as the CLI. File arguments resolve only inside `MATHWRIGHT_MCP_ROOT`, or inside the current working directory when that variable is unset.
 Input format defaults to `tex`; `auto` must be requested explicitly.
 Formula tools use the `untrusted` limits profile by default, accept `profile` (`default` or `untrusted`) and a per-call partial `limits` override merged over that profile without persisting it on the engine.
 Formula tools accept request-scoped `preamble` inline text or `preamble_file` inside the allowed root, with inline `preamble` taking precedence.

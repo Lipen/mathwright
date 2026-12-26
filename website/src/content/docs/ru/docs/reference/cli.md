@@ -37,7 +37,7 @@ description: "Крейт mathwright-cli собирает бинарник mathwr
 ## Преамбула
 
 `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` принимают `--preamble <FILE>`.
-Файл читается как TeX на границе хоста, компилируется через `Engine::compile_preamble` и устанавливается через `Engine::set_preamble`; ядро никогда не читает файлы.
+Файл читается как TeX на границе хоста, компилируется через `Engine::compile_preamble` и устанавливается через `Engine::set_preamble`. Ядро никогда не читает файлы.
 Преамбула поддерживает `\newcommand`, `\renewcommand`, `\providecommand`, последовательные параметры `\def` и `\DeclareMathOperator`/`\DeclareMathOperator*`.
 Раскрытие макросов ограничено активными input-лимитами и сопоставляет диагностики с исходными span'ами формулы.
 Невалидные определения и неподдерживаемое TeX-программирование завершаются кодом 1 со структурированной диагностикой движка, а отсутствующий или нечитаемый файл завершается кодом 2 как ошибка хоста `io`.
@@ -153,7 +153,7 @@ mathwright render [OPTIONS] <INPUT>
 | `--svg <SVG>` | нет | Записать самодостаточный файл SVG |
 | `--png <PNG>` | нет | Записать файл PNG RGBA через tiny-skia |
 | `--pdf <PDF>` | нет | Записать векторный PDF-документ (по умолчанию только из контуров) |
-| `--pdf-text` | выкл | Добавить в PDF слой Type3 с ToUnicode и ActualText; требует `--pdf` |
+| `--pdf-text` | выкл | Добавить в PDF слой Type3 с ToUnicode и ActualText. Требует `--pdf` |
 | `--rgba <RGBA>` | нет | Записать сырые байты прямого RGBA |
 | `--commands <COMMANDS>` | нет | Записать команды отрисовки Canvas и Path2D как JSON |
 | `--mathml <MATHML>` | нет | Записать элемент MathML Core |
@@ -286,7 +286,7 @@ mathwright report [OPTIONS]
 Диагностики содержат `code`, `stage`, `severity`, `message`, `span`, необязательные `line`, `column`, `format` и `path`, и `details`.
 Ошибки использования хоста используют `invalid_argument` со стадией `host`, а ошибки файлового ввода-вывода используют `io` со стадией `host`.
 Диагностика преамбулы ставит `details.source = "preamble"` и включает `path` верхнего уровня для файловых преамбул.
-Без `--json` все команды печатают структурированный JSON диагностик в stderr.
+Без `--json` ошибки движка печатают структурированный `Diagnostic` JSON в stderr, а ошибки хоста или использования печатают простую строку `mathwright: ...`.
 
 Диагностики лимитов ресурсов несут `details.limit_name`, `details.limit` и `details.actual`.
 Диагностики отсутствующих глифов несут `details.glyph_font`, `details.glyph_code_point` или `details.glyph_id` или `details.glyph_name`, и `details.context`.

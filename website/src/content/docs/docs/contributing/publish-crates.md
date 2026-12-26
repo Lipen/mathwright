@@ -1,9 +1,9 @@
 ---
 title: "How to publish crates"
-description: "The workspace publishes seventeen packages: the root mathwright crate plus sixteen workspace crates, except mathwright-viewer, mathwright-node and mathwright-mcp, whic…"
+description: "The workspace publishes eighteen packages: the root mathwright crate plus seventeen workspace crates, except mathwright-viewer, mathwright-node and mathwright-mcp, which set publish = false and ship through their own hosts."
 ---
 
-The workspace publishes seventeen packages: the root `mathwright` crate plus sixteen workspace crates, except `mathwright-viewer`, `mathwright-node` and `mathwright-mcp`, which set `publish = false` and ship through their own hosts.
+The workspace publishes eighteen packages: the root `mathwright` crate plus seventeen workspace crates, except `mathwright-viewer`, `mathwright-node` and `mathwright-mcp`, which set `publish = false` and ship through their own hosts.
 
 ## Dry run
 
@@ -13,8 +13,8 @@ Run the publish dry run from a clean worktree before any release.
 just publish-dry-run
 ```
 
-The recipe rewrites relative README media paths to publication URLs through `tools/publish_readmes.py --exec`, runs `cargo publish --workspace --dry-run --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp --allow-dirty`, and restores the source READMEs afterwards.
-It packages and verifies all seventeen publishable packages without uploading anything.
+The recipe rewrites relative README media paths to publication URLs through `tools/publish_readmes.py --exec`, runs `cargo publish --workspace --dry-run --locked --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp --allow-dirty`, and restores the source READMEs afterwards.
+It packages and verifies all eighteen publishable packages without uploading anything.
 The release workflow and `tools/publish-crates.sh` use the same wrapper around actual `cargo publish` calls, so crates.io receives READMEs with absolute asset URLs while the repository keeps relative paths.
 
 ## Real release
@@ -39,7 +39,7 @@ The script publishes workspace crates in dependency order, skips versions alread
 
 The initial publish of every crate still requires an API token because crates.io allows Trusted Publishing only after a crate exists.
 New crates added after the initial release need one local first publish with a scoped token, or a temporary repository token, before Trusted Publishing settings appear for them.
-Configure Trusted Publishing for owner `Lipen`, repository `mathwright`, workflow `release.yml` and environment `release` on every crate; `tools/configure-trustpub.sh` automates the configuration through the crates.io API when the token has the `trusted-publishing` scope.
+Configure Trusted Publishing for owner `Lipen`, repository `mathwright`, workflow `release.yml` and environment `release` on every crate. `tools/configure-trustpub.sh` automates the configuration through the crates.io API when the token has the `trusted-publishing` scope.
 After configuration, the release workflow needs no `CARGO_REGISTRY_TOKEN` repository secret.
 Run the `Release` workflow manually once to verify OIDC token exchange before removing the old secret.
 

@@ -18,7 +18,7 @@ It is not a browser math renderer, a visual formula editor or a document typeset
 | MathML Core | Web standard for semantic math markup | Standard semantics, accessibility hooks, native browser styling, copy and paste | Browser layout and font metrics vary by platform, and MathML alone does not produce deterministic SVG, PDF or PNG files. |
 | MathLive | Interactive web math editor | Visual editing, virtual keyboard, LaTeX and MathML workflows | It is an editor UI rather than a layout or rendering backend. |
 
-## Where Mathwright differs?
+## How does Mathwright differ?
 
 Mathwright makes three guarantees that the projects above do not set as their primary contract. The same input, options, font bytes and layout version produce byte-identical geometry on every supported host. Math glyphs come only from registered OpenType `MATH` fonts, so output never depends on system fonts. Unsupported syntax returns a structured error with a stable code and byte offset, and every host shares the same limits and error codes.
 
@@ -30,7 +30,7 @@ Mathwright ships one core behind several small surfaces. Rust applications use t
 
 ## Honest boundaries
 
-Mathwright lays out one formula at a time. Line breaking, paragraph composition, equation numbering and document references belong to the host. The TeX backend parses a practical math-mode subset and a bounded preamble, not arbitrary TeX programming. PDF output is path-only and deterministic by default, with an opt-in text layer for search and copy. Mathwright has no CSS or HTML renderer, visual formula editor or speech rule engine.
+Mathwright lays out one formula at a time. Line breaking, paragraph composition, equation numbering and document references belong to the host. The TeX frontend parses a practical math-mode subset and a bounded preamble, not arbitrary TeX programming. PDF output is path-only and deterministic by default, with an opt-in text layer for search and copy. Mathwright has no CSS or HTML renderer, visual formula editor or speech rule engine.
 
 ## Which tool fits your task?
 

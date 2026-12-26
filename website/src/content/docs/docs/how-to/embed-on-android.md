@@ -36,8 +36,8 @@ ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
 ```
 
 The Gradle build compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.
-The archive is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` and measures about 3.2 MiB (3,343,785 bytes for the 0.2.0 build with both ABIs).
-It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
+The archive is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar` with both ABIs.
+It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, consumer ProGuard rules, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
 Release AARs are attached to GitHub Releases and can also be built locally. `tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests. `tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
 
 `android-demo/` is a minimal application that consumes the release AAR as an external file dependency and renders one formula from an asset font:
@@ -120,7 +120,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     String svg = engine.renderSvg(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
-            new RenderOptions(32.0, 0x000000FF));
+            new SvgOptions(32.0, 0x000000FF));
     Bitmap bitmap = engine.renderBitmap(
             "\\frac{a+b}{c}",
             LayoutOptions.DISPLAY,
@@ -138,7 +138,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
 `setPreamble(String)` compiles and atomically replaces the engine-scoped TeX preamble, while request options carry request-scoped preambles. An empty string clears it and embedded NUL bytes fail with `ErrorCode.INVALID_ARGUMENT`.
-A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `RequestOptions` and `InspectOptions`, default to `InputFormat.TEX`, and `InputFormat.AUTO` selects auto-detection.
+A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `RequestOptions`, `inspect` has an `InspectOptions` overload for filtering, all default to `InputFormat.TEX`, and `InputFormat.AUTO` selects auto-detection.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage text fallback and the `fonts/1` report.
 The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
 
@@ -146,7 +146,7 @@ The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `Reque
 
 `FontLoader.readAsset(AssetManager, String)` reads a font from application assets, `FontLoader.readFile(File)` and `FontLoader.readPath(String)` read application files, and `registerFont` also accepts byte arrays.
 The engine copies font bytes during registration, so callers can release their buffers afterwards.
-A missing font or malformed font table returns `ErrorCode.FONT`, and a missing math glyph returns `ErrorCode.MISSING_GLYPH`.
+A missing asset or file path fails with `IOException`, while an unknown font id or malformed font table returns `ErrorCode.FONT`. A missing math glyph returns `ErrorCode.MISSING_GLYPH`.
 Latin Modern Math is packaged as an asset in the instrumented tests and the demo application, not inside the AAR.
 
 Mathwright raster output is straight RGBA in `RgbaImage`, with positive width and height and exact `width * height * 4` bytes.

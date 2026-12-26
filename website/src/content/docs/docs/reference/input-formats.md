@@ -5,7 +5,7 @@ description: "Mathwright parses six versioned input formats into one canonical M
 
 Mathwright parses six input formats into one canonical [`MathIrDocument`](../schemas/).
 Every frontend implements the `Frontend` trait from `mathwright-input`.
-The trait lives in a crate that depends only on `mathwright-ir` and serialization libraries.
+The trait lives in a crate that depends only on `mathwright-ir`, `mathwright-contract` and serialization libraries.
 Frontends never read fonts, layout, Scene or platforms.
 
 ## Input identifiers and versions
@@ -25,12 +25,12 @@ Adding a command, element or construct without changing existing meaning stays w
 | `auto` | explicit mode | Explicit mode | `parse_auto` | automatic detection |
 
 `omml` also accepts the aliases `omml-xml` and `ooxml-math`.
-`mathml` accepts the aliases `math-ml` and `mml`, `unicodemath` accepts `unicode-math`, and `typst-math` accepts `typst`.
+`mathml` accepts the alias `mml`, `unicodemath` accepts `unicode-math`, and `typst-math` accepts `typst`.
 Format selection is explicit in Rust through `InputFormat`, in the CLI through `--format` and in host request options.
 Every convenience API and the CLI default to `tex`, because TeX is the reference authoring input.
 `auto` is used only when selected explicitly.
 An explicit `format` never triggers auto-detection, and every parse result reports the selected format.
-Requests with an unsupported version such as `tex/2` or `typst-math/3` return an explicit version error instead of a partial parse.
+Format strings with suffixes such as `tex/2` or `typst-math/3` are rejected as unknown input formats. AST JSON reports version mismatches with `ast_json_unsupported_version`.
 
 Auto detection probes formats in the fixed contract order `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath`.
 The first matching probe wins, and the result always contains the selected format.
@@ -288,8 +288,6 @@ See the [Typst math subset reference](../typst-math-subset/) for the complete fu
 | `ast-json` | none | none | Unknown fields are hard errors outside extensions |
 | `mathml` | `approximated_hint` | `approx_hint` | Named `linethickness`, root `mathvariant` |
 | `mathml` | `dropped_attribute` | `dropped_attribute` | `rowalign`, mismatched `numalign` or `denalign`, cell spans, unused `<mo>` hints |
-| `mathml` | `defaulted_style` | `defaulted_style` | Missing style receives a deterministic default |
-| `mathml` | `extension_ignored` | `extension_ignored` | Unknown extension ignored according to format rules |
 | `unicodemath` | `approximated_hint` | `approx_hint` | ASCII aliases `<=`, `>=`, `!=`, `->`, `<-`, `=>` and `*` |
 | `typst-math` | none | none | Unsupported constructs and options are hard errors |
 | `omml` | `dropped_attribute` | `dropped_visual_property` | Unrepresented Office visual properties, attributes and hints such as fraction `lin` and `skw`, nary `grow`, matrix spacing, box and phantom properties |

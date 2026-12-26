@@ -5,7 +5,7 @@ description: "Соберите staticlib или cdylib Mathwright и вызыв�
 
 Крейт `mathwright-ffi` собирает `staticlib` и `cdylib` и генерирует `include/mathwright.h` через cbindgen.
 Заголовок закоммичен и проверяется в CI.
-Для header-only C++ wrapper с RAII-типами и поддержкой CMake и Meson смотрите [Встраивание в C++](../embed-in-cpp/).
+Для заголовочной C++-обёртки с RAII-типами и поддержкой CMake и Meson смотрите [Встраивание в C++](../embed-in-cpp/).
 
 ## Сборка библиотеки
 
@@ -128,11 +128,11 @@ int main(void) {
 }
 ```
 
-Скомпилируйте и запустите её против собранной библиотеки.
+Сохраните программу выше в `ffi-smoke.c`, затем скомпилируйте и запустите её против release-библиотеки.
 
 ```sh
-cc -std=gnu11 -I include ffi-tests/main.c \
-  -L target/debug -lmathwright_ffi -Wl,-rpath,"$PWD/target/debug" \
+cc -std=gnu11 -I include ffi-smoke.c \
+  -L target/release -lmathwright_ffi -Wl,-rpath,"$PWD/target/release" \
   -lm -ldl -lpthread -o ffi-smoke
 ./ffi-smoke
 ```
@@ -150,10 +150,10 @@ cc -std=gnu11 -I include ffi-tests/main.c \
 
 `mw_engine_set_preamble(engine, source, len)` компилирует и атомарно заменяет engine-scoped ограниченную TeX-преамбулу.
 Пустой источник или `NULL` с `len == 0` очищает преамбулу, а `NULL` с `len > 0` и некорректный UTF-8 возвращают `MW_ERR_INVALID_ARGUMENT`.
-Провал компиляции сохраняет предыдущую преамбулу и кеш вёрстки, а ошибки преамбулы несут `format = "tex"`.
+Провал компиляции сохраняет предыдущую преамбулу и кэш вёрстки, а ошибки преамбулы несут `format = "tex"`.
 Преамбула влияет только на TeX-вход и не меняет разбор MathML, UnicodeMath, Typst math, OMML или AST JSON.
-Повторная установка той же преамбулы сохраняет кеш, а изменённая преамбула очищает закешированные вёрстки.
-Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len` и не меняют состояние движка и не очищают общий кеш.
+Повторная установка той же преамбулы сохраняет кэш, а изменённая преамбула очищает закэшированные вёрстки.
+Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len` и не меняют состояние движка и не очищают общий кэш.
 
 ```c
 const char *preamble = "\\newcommand{\\R}{\\mathbb{R}}";
@@ -195,7 +195,7 @@ Init-функции: `mw_limits_init`, `mw_engine_options_init`, `mw_request_opt
 ## Потоки и паники
 
 `mw_engine_t` может разделяться между потоками, потому что доступ сериализуется внутри. `mw_scene_t` неизменяем и может отрисовываться из нескольких потоков одновременно.
-`mw_last_error_info()` возвращает структурированный thread-local снимок `mw_error_info_t` со status, code, kind, stage, полным сообщением, format, path, details JSON, байтовым span, строкой, колонкой, полями command, limit и glyph, валидный до следующего вызова в том же потоке.
+`mw_last_error_info()` возвращает структурированный thread-local снимок `mw_error_info_t` с `status`, `code`, `kind`, `stage`, кратким `message`, `format`, `path`, `details_json`, байтовым span (`span_start`/`span_end`), `line` и `column`, валидный до следующего вызова в том же потоке. Поля вроде command, limit и glyph живут внутри `details_json`.
 Каждая точка входа ловит паники Rust и возвращает `MW_ERR_INTERNAL` со структурированным снимком ошибки.
 
 ## Статусы
@@ -214,4 +214,4 @@ Init-функции: `mw_limits_init`, `mw_engine_options_init`, `mw_request_opt
 | `MW_ERR_INTERNAL` | Внутренняя ошибка или пойманная паника |
 | `MW_ERR_IR` | Ошибка валидации или преобразования Math IR |
 | `MW_ERR_FRONTEND` | Ошибка формата или схемы входного frontend-а |
-| `MW_ERR_IO` | Файловая или средовая ошибка хоста |
+| `MW_ERR_IO` | Ошибка файловой системы или окружения хоста |

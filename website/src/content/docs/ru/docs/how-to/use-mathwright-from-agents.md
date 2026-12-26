@@ -4,7 +4,7 @@ description: "Это руководство показывает детерми�
 ---
 
 Это руководство показывает детерминированный цикл агента от входной формулы до проверенного результата.
-Каждая команда возвращает один и тот же JSON-конверт [`agent-response/1`](../../reference/agent-surface/) при передаче `--json`.
+Команды `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify` возвращают один и тот же JSON-конверт [`agent-response/1`](../../reference/agent-surface/) при передаче `--json`.
 
 ## Соберите CLI
 
@@ -15,7 +15,7 @@ alias mathwright="$PWD/target/debug/mathwright"
 
 ## Проверьте движок
 
-Проинспектируйте точные версии движка и схем перед использованием машинного конвейера.
+Проверьте точные версии движка и схем перед использованием машинного конвейера.
 
 ```sh
 mathwright version --json
@@ -85,13 +85,13 @@ mathwright verify --file tests/corpus/002_fraction_sqrt.tex --json
 mathwright verify --corpus --json
 ```
 
-Несовпадение выходит с кодом `1` и возвращает `ok: false` с диагностиками.
+При несовпадении команда завершается с кодом `1` и возвращает `ok: false` с диагностиками.
 
 ## Лимиты и преамбулы
 
 Используйте `--profile untrusted` для входа из моделей и внешних документов, затем ужесточайте отдельные лимиты по необходимости.
 Профиль применяется первым, и отдельные флаги не могут его ослабить.
-Request-scoped TeX-макросы входят через `--preamble <FILE>` для `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`.
+TeX-макросы, действующие в пределах одного запроса, передаются через `--preamble <FILE>` для `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`.
 
 ```sh
 mathwright parse 'x+y+z' --json --profile untrusted --max-input-bytes 4
@@ -111,7 +111,7 @@ cargo build --release -p mathwright-mcp
 cargo install --path crates/mathwright-mcp --locked
 ```
 
-Установка напрямую с GitHub без клонирования.
+Установите напрямую с GitHub без клонирования.
 
 ```sh
 cargo install --git https://github.com/Lipen/mathwright --tag v0.6.0 --locked mathwright-mcp
@@ -149,23 +149,23 @@ Cargo устанавливает бинарник в свой каталог bin
 - `args` для установленного бинарника не нужны, потому что он уже говорит JSON-RPC по stdio.
 - Для запуска из checkout через Cargo укажите `"command": "cargo"` и `"args": ["run", "--release", "--quiet", "--manifest-path", "/home/you/src/mathwright/Cargo.toml", "-p", "mathwright-mcp"]` в той же записи.
 
-Хост выставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`.
+Хост предоставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`.
 Результаты инструментов содержат тот же конверт и диагностики, что и CLI.
 Инструменты формул по умолчанию используют `tex` и профиль лимитов `untrusted`.
-Аргумент `profile` выбирает `default` или `untrusted`, а `limits` принимает частичный объект, примешиваемый поверх профиля на один вызов.
+Аргумент `profile` выбирает `default` или `untrusted`, а `limits` принимает частичный объект, который на один вызов переопределяет выбранный профиль.
 `inspect` принимает `sections`, `depth`, `limit` и `offset`.
-Файловые аргументы разрешаются только внутри `MATHWRIGHT_MCP_ROOT` или текущей рабочей директории.
+Файловые аргументы разрешаются только внутри `MATHWRIGHT_MCP_ROOT`, или внутри текущей рабочей директории, когда эта переменная не задана. Пути вне этого корня отклоняются.
 Инструменты формул принимают `preamble` инлайн-текстом или `preamble_file` внутри разрешённого корня, и инлайн `preamble` побеждает при наличии обоих.
 Некорректная преамбула возвращает конверт ошибки с `details.source = "preamble"` без остановки MCP-сервера, а CLI загружает те же ограниченные макросы через `--preamble <FILE>` и сообщает ошибки компиляции с кодом выхода 1.
 
 ## Проверьте документированные примеры
 
-Запустите те же примеры локально перед коммитом изменений документации.
+Запустите основные примеры агента локально перед коммитом изменений документации.
 
 ```sh
 just check-agent-examples
 ```
 
-CI запускает ту же проверку в golden-job.
+CI запускает ту же проверку в задании golden.
 
-Смотрите [справочник по поверхности агентов](../../reference/agent-surface/) для всех полей и [ошибки и лимиты](../../reference/errors-and-limits/) для кодов диагностик и значений профилей.
+Все поля смотрите в [справочнике по поверхности агентов](../../reference/agent-surface/), а коды диагностик и значения профилей в разделе [ошибки и лимиты](../../reference/errors-and-limits/).

@@ -1,9 +1,9 @@
 ---
 title: "Publish npm packages"
-description: "Mathwright publishes eight npm packages for the first slice."
+description: "Mathwright publishes eight npm packages."
 ---
 
-Mathwright publishes eight npm packages for the first slice.
+Mathwright publishes eight npm packages.
 - `@mathwright/core`
 - `@mathwright/core-linux-x64-gnu`
 - `@mathwright/core-linux-arm64-gnu`
@@ -28,7 +28,7 @@ just npm-check
 ```
 
 `just node-check` runs `npm ci`, builds the N-API addon with `@napi-rs/cli`, checks `binding.d.ts` against `index.d.ts`, runs the Node smoke test, verifies the bridge surface and validates npm metadata. `just npm-check` checks the bridge exporter names, exact dependency pins and lockfile version without downloading dependencies.
-CI runs the same checks plus staged `npm pack --dry-run` checks for `@mathwright/core`, the Linux x64 platform package, the bridge and `@mathwright/wasm`.
+The nightly workflow runs the same checks plus staged `npm pack --dry-run` checks for `@mathwright/core`, the Linux x64 platform package, the bridge and `@mathwright/wasm`.
 The release workflow also builds all five platform packages and validates the full staged set before publishing.
 
 ## Configure trusted publishing
@@ -50,13 +50,13 @@ Use these values for each package.
 The first `npm trust` call prompts for 2FA in the browser.
 The npm website may offer a five-minute skip option so the remaining trust commands can finish without another prompt.
 After the trust relationships exist, open every package's settings in the npm website and enable **Allow npm dist-tag**.
-The npm CLI does not expose that separate permission yet, and the promotion from `next` to `latest` through OIDC fails without it.
+The npm website owns that separate permission, and the promotion from `next` to `latest` through OIDC requires it.
 The release workflows use Node 24.0 and install npm 11.21.0 for dist-tag trusted publishing.
 The publish jobs must not use `actions/setup-node` with `registry-url`, because that writes an auth token and prevents the OIDC exchange.
 
 ## Releases
 
-Future releases run the normal `release.yml` workflow from the version tag.
+Releases run the normal `release.yml` workflow from the version tag.
 The npm jobs build all five native targets, stage `@mathwright/core` with exact optional dependency versions, stage `@mathwright/wasm`, validate every package, and publish in this order.
 1. Platform packages.
 2. `@mathwright/core`.

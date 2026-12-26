@@ -4,7 +4,7 @@ description: "Java 22+ хост Mathwright для Java и Kotlin поверх C 
 ---
 
 JVM-хост это тонкая Java 22+ обёртка над C ABI Mathwright.
-Он использует Java Foreign Function and Memory API (`java.lang.foreign`) напрямую и не добавляет JNI-прослойку, зависимость JNA или парсер и layout на Java.
+Он использует Java Foreign Function and Memory API (`java.lang.foreign`) напрямую и не добавляет JNI-прослойку, зависимость JNA или парсер и движок вёрстки на Java.
 Публичный API состоит из обычных Java-классов, поэтому Kotlin/JVM-приложения используют тот же jar и классы напрямую без отдельной обёртки.
 
 ## Требования и поддерживаемые платформы
@@ -28,7 +28,6 @@ cd java
 ```
 
 `./gradlew check` запускает smoke-набор без внешних зависимостей против настоящей нативной библиотеки. `./gradlew jar` создаёт `java/build/libs/mathwright-jvm-<version>.jar` с Java-классами, платформенной нативной библиотекой, лицензиями и `java/README.md`.
-Первый срез распространяется как локальный или CI-артефакт и не публикуется в Maven Central.
 
 Если нативная библиотека собрана вне `target/debug`, передайте её каталог явно:
 
@@ -131,16 +130,16 @@ tasks.named<JavaExec>("run") {
 
 Загрузчик ищет библиотеку в таком порядке:
 
-1. системное свойство `mathwright.native.library`;
-2. переменная окружения `MATHWRIGHT_NATIVE_LIBRARY`;
+1. системное свойство `mathwright.native.library`.
+2. переменная окружения `MATHWRIGHT_NATIVE_LIBRARY`.
 3. ресурс classpath `org/mathwright/native/<platform>/<library>`, который упаковывает Gradle.
 
 Идентификатор платформы использует нормализованные имена ОС и архитектуры, например `linux-x86_64`, `macos-aarch64` и `windows-x86_64`.
-Имя библиотеки — `libmathwright_ffi.so`, `libmathwright_ffi.dylib` или `mathwright_ffi.dll`.
+Имя библиотеки: `libmathwright_ffi.so`, `libmathwright_ffi.dylib` или `mathwright_ffi.dll`.
 При ошибке загрузки `MathwrightLoadException` сообщает платформу, все проверенные пути и причину.
 Неподдерживаемая ОС или архитектура, отсутствующий явный путь или отсутствующий ресурс classpath никогда не маскируются под ошибку разбора.
 
-Java 24 и новее может требовать флаг JVM `--enable-native-access=ALL-UNNAMED`, чтобы убрать предупреждение restricted native access.
+На Java 24 и новее может потребоваться флаг JVM `--enable-native-access=ALL-UNNAMED`, чтобы убрать предупреждение restricted native access.
 Gradle-задача smoke уже передаёт этот флаг.
 
 ## Использование API
@@ -206,7 +205,7 @@ fun main() {
 Kotlin не требует объявлять checked-исключения для `MathwrightException`.
 Перехватывайте его явно, когда нужны структурированные status, code, stage, spans, format, path, карта details, line или column.
 
-`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `registerFont(name, Path)` читает файлы шрифтов напрямую. `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через C ABI. Нейтральные к формату `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions` и `InspectOptions` и по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `setPreamble(String)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы. Пустая строка очищает engine-преамбулу, а некорректная преамбула сохраняет прежнее состояние и бросает `MathwrightException` с `ErrorCode.FRONTEND`.
+`MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`. `registerFont` копирует байты шрифта в нативный движок, а `setDefaultMathFont` выбирает математический шрифт по умолчанию. `registerFont(name, Path)` читает файлы шрифтов напрямую. `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`. `renderSvg`, `renderRgba` и `sceneToCommands` верстают TeX через C ABI. Не зависящие от формата `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions`, у `inspect` есть перегрузка с `InspectOptions` для фильтрации, все по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `setPreamble(String)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы. Пустая строка очищает engine-преамбулу, а некорректная преамбула сохраняет прежнее состояние и бросает `MathwrightException` с `ErrorCode.FRONTEND`.
 Scene держит нативную библиотеку открытой до `close()`, даже если движок закрыт раньше.
 
 ## Ошибки, лимиты и capabilities
@@ -225,7 +224,7 @@ engine.clearCache();
 `engine.limits()` читает активные лимиты из C ABI, а `engine.setLimits()` заменяет их и очищает кэш вёрстки.
 `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` и `limitsForProfile(LimitsProfile)` выставляют те же значения по умолчанию и именованные профили, что и остальные хосты.
 Каждое поле `mw_limits_t` буквально, включая ноль, поэтому нулевое поле запрещает соответствующую работу, а не выбирает значение по умолчанию.
-`Limits.max_cache_entries` управляет размером кэша вёрстки.
+`Limits.maxCacheEntries()` управляет размером кэша вёрстки.
 
 `capabilities()` возвращает сырой JSON-документ [`capabilities/1`](../../reference/schemas/) от хоста `c-abi`, включая входные форматы, выводы, активные лимиты, профили лимитов, модель потоков и флаг детерминизма.
 C ABI предоставляет format-aware вёрстку, SVG, RGBA, `draw-commands/1`, fonts, MathML и операции Scene.

@@ -26,8 +26,8 @@ The cache is bounded by entry count and approximate Scene byte size. `Engine::cl
 - Parsing and layout scale with input tokens and Scene items.
 - Outline conversion is cached by font, glyph id and style.
 - SVG string building scales with glyph count and outline complexity, while rasterization scales with pixel area and path length.
-- Harfrust shaping runs only for `\text{}` and styled token runs. Text fallback tries chain fonts only for clusters the current font does not cover.
-- The `untrusted` profile lowers input, node, grid, output and raster budgets for external input.
+- HarfRust shaping runs only for `\text{}` and styled token runs. Text fallback tries chain fonts only for clusters the current font does not cover.
+- The `untrusted` profile uses a larger input byte budget and lowers node, grid, output, raster and cache budgets for external input.
 
 ## Benchmarks
 
@@ -41,7 +41,7 @@ Recorded sample baselines live in `crates/mathwright-core/benches/baselines.md`.
 
 ## Regression checks
 
-CI runs unit tests, corpus warnings, golden snapshots, pixel goldens, fuzz smoke, C ABI smoke, the WASM size gate and `cargo deny`. Golden snapshots cover Scene JSON and SVG. Any layout change that alters geometry updates the snapshots and public measurement or draw-command examples intentionally.
+CI and nightly workflows run unit tests, corpus warnings, golden snapshots and pixel goldens. The nightly workflow also runs fuzz smoke, C ABI smoke and the WASM size gate. Local `just check` runs `cargo deny`. Golden snapshots cover Scene JSON and SVG. Any layout change that alters geometry updates the snapshots and public measurement or draw-command examples intentionally.
 
 ## Subset fonts and determinism
 

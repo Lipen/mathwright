@@ -173,7 +173,7 @@ Read those warnings with `mw_scene_warnings_json`, which writes a JSON array of 
 `mw_engine_render_mathml` returns MathML Core through `out` and, when `out_warnings` is non-null, writes the parse and loss warnings as JSON into that buffer.
 There is no engine-wide warning queue and no warning-take operation.
 
-`mw_scene_serialize` and `mw_scene_deserialize` are experimental internal Scene helpers with no payload portability between package versions.
+`mw_scene_serialize` and `mw_scene_deserialize` are internal Scene helpers with no payload portability between package versions.
 
 `mw_scene_to_commands` takes `mw_draw_options_t` and writes `draw-commands/1` JSON with `schema_version`, `units`, `paint`, optional `px_per_em`, `width`, `height`, `ascent`, `descent` and `items` using `d`, `fill`, `stroke` and `stroke_width`.
 `units` selects `px` or `em`.

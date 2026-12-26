@@ -14,7 +14,7 @@ Coordinates above the baseline are positive and coordinates below the baseline a
 
 `SCENE_FORMAT_VERSION` is `1` and is stored in `Scene.version`.
 `LAYOUT_VERSION` is also `1` and is an internal algorithm version.
-Both internal versions appear only in the `internal` block of `capabilities/1`.
+Both internal versions stay internal and are not exposed in `capabilities/1`.
 Internal versions are not listed in `capabilities.schemas` and are not public contracts.
 
 Serialized Scenes exist for tests, debugging and IPC inside the Mathwright ecosystem.
@@ -22,9 +22,9 @@ Do not store a serialized Scene as the long-term source of a document in a noteb
 Store the source text and input format, then rebuild the Scene deterministically when needed.
 Payloads from other Scene versions are rejected without converters or migration shims.
 
-`mw_scene_serialize` and `mw_scene_deserialize` remain in the C ABI as experimental functions.
+`mw_scene_serialize` and `mw_scene_deserialize` remain in the C ABI as internal Scene helpers.
 They do not promise payload portability between package versions.
-Hosts may expose Scene serialization behind an explicit feature or operation, and capabilities mark it as experimental.
+Hosts may expose Scene serialization behind an explicit feature or operation. It stays outside the public capabilities contract.
 
 ## Structs and enums
 
@@ -84,13 +84,13 @@ A glyph item keeps the selected font id, including fonts selected through the te
 - Rule `width` and `thickness` are finite and non-negative.
 - Group ranges have `start <= end <= items.len()`.
 - Text run ranges are non-empty, sorted, non-overlapping and contain only glyph items, and `text` is non-empty.
-- Every `Stroke.width` is finite and positive.
+- Every `Stroke.width` is finite.
 
 Glyph ids are validated by each backend against the active font set.
 
 ## Binary encoding
 
-`SceneFormat::Postcard` writes the 4-byte magic `MWSC` followed by a postcard-encoded `Scene` at internal version `1`.
+`SceneFormat::Postcard` writes the 4-byte magic `MWSC`, a 4-byte little-endian version field `1` and a postcard-encoded `Scene`.
 `deserialize` accepts both magic-prefixed postcard and JSON bytes in the internal format.
 JSON serialization includes `text_runs` in declaration order.
 Because postcard is deterministic, equal Scenes always produce equal bytes.

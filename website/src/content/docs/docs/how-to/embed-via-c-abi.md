@@ -128,11 +128,11 @@ int main(void) {
 }
 ```
 
-Compile and run it against the built library.
+Save the program above as `ffi-smoke.c`, then compile and run it against the release library.
 
 ```sh
-cc -std=gnu11 -I include ffi-tests/main.c \
-  -L target/debug -lmathwright_ffi -Wl,-rpath,"$PWD/target/debug" \
+cc -std=gnu11 -I include ffi-smoke.c \
+  -L target/release -lmathwright_ffi -Wl,-rpath,"$PWD/target/release" \
   -lm -ldl -lpthread -o ffi-smoke
 ./ffi-smoke
 ```
@@ -195,7 +195,7 @@ Fields beyond `struct_size` are ignored, so older callers keep working after an 
 ## Threading and panics
 
 `mw_engine_t` may be shared across threads because access is serialized internally. `mw_scene_t` is immutable and can be rendered from many threads at once.
-`mw_last_error_info()` returns a structured thread-local `mw_error_info_t` snapshot with status, code, kind, stage, full message, format, path, details JSON, byte span, line, column, command, limit and glyph fields, valid until the next call on the same thread.
+`mw_last_error_info()` returns a structured thread-local `mw_error_info_t` snapshot with `status`, `code`, `kind`, `stage`, a concise `message`, `format`, `path`, `details_json`, the byte span (`span_start`/`span_end`), `line` and `column`, valid until the next call on the same thread. Kind-specific values such as command, limit and glyph details live inside `details_json`.
 Every entry point catches Rust panics and returns `MW_ERR_INTERNAL` with a structured error snapshot.
 
 ## Status codes

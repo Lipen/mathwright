@@ -78,7 +78,7 @@ A missing text cluster produces a `text_missing_glyph` warning with `.notdef`, w
 
 ## Limits and profiles
 
-`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` and `engine.limitsProfiles()` expose the 16-field resource limits and the `default` and `untrusted` profiles.
+`engine.limits()` returns the active 16-field resource limits, `defaultLimits()` returns the compiled defaults, `limitsProfiles()` returns the `default` and `untrusted` profiles, `setLimits(limits)` merges a partial override into the active limits, and `resetLimits()` restores the defaults.
 Every limits field is literal including zero.
 Request options accept a partial `limits` override for one call without modifying engine limits.
 For untrusted input, validate first with the chosen profile and then render with the same policy.
@@ -128,7 +128,7 @@ for (const item of commands.items) {
 }
 ```
 
-`sceneToCommands` returns canonical `draw-commands/1` with snake_case fields `schema_version`, `units`, `paint`, `px_per_em`, `width`, `height`, `ascent`, `descent` and `items` containing `d`, `fill`, `stroke` and `stroke_width`.
+`sceneToCommands` returns canonical `draw-commands/1` with snake_case fields `schema_version`, `units`, `paint`, `width`, `height`, `ascent`, `descent` and `items` containing `d`, `fill`, `stroke` and `stroke_width`. `px_per_em` is present in `px` mode and omitted in `em` mode.
 By default it emits pixel coordinates with y growing down from the top left and resolved colors.
 Pass `units: "em"` and `paint: "theme"` to reuse one layout across scales and themes, with default ink as `currentColor`.
 Pass `cull: true` with a viewport to drop items outside the visible region.
@@ -184,7 +184,7 @@ Multiply by `pxPerEm` to size an inline canvas or image.
 
 ## Errors
 
-Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, `span` and `byte_span` objects, and optional `format`, `path` and `details` object properties.
+Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, `span` and `byte_span` objects, and nullable `format`, `path` and `details` properties.
 
 ```js
 try {
@@ -221,7 +221,7 @@ These methods return typed objects with `schema_version` without rendering and u
 `validate` returns `{ valid, format, diagnostics }` with schema version instead of throwing for invalid input.
 `new MathwrightEngine({ cacheEntries })` configures the layout cache, and `clearCache()` resets it.
 The generated declaration file includes interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts and draw commands.
-Node.js uses the same typed result objects and accepts `format`, `color` and the shared request options.
+Node.js exposes the same typed result shapes and request options, with host-native buffer types such as `Uint8Array` RGBA data and `Buffer` PDF bytes.
 A Node.js build of the same WASM package is checked by `node-smoke.cjs` in CI.
 
 ## Try the playground
@@ -245,6 +245,7 @@ python3 -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 
 The playground fetches Latin Modern Math and STIX Two Math from the staged `fonts/` directory.
 It exposes six input formats and SVG, Canvas, PNG and MathML render views plus Parse, Inspect, Measure, Validate, Capabilities, Fonts and Exports data views.
-The Playground also provides a shared header with theme and language controls, grouped examples with live previews, Canvas pan and zoom, PNG background presets, partial selection and copy in MathML and JSON outputs, and on-demand PDF downloads.
+The Astro Playground page wraps the same body in the shared site header with theme and language controls.
+Grouped examples with live previews, Canvas pan and zoom, PNG background presets, partial selection, MathML and JSON copy and on-demand PDF downloads live in the shared `demo.mjs`.
 Every view and action is backed by the same WASM engine.
-The Astro documentation build stages the identical playground into `website/public/playground/` through `website/scripts/stage-local.mjs`.
+The Astro build stages `demo.mjs`, `playground.css`, the WASM package and fonts into `website/public/playground/` through `website/scripts/stage-local.mjs`.

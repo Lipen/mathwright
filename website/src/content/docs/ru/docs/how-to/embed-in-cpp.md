@@ -1,6 +1,6 @@
 ---
 title: "Как встроить Mathwright в C++?"
-description: "Используйте header-only C++-обёртку с RAII-типами и исключениями и подключайте её через CMake или Meson."
+description: "Используйте заголовочную C++-обёртку с RAII-типами и исключениями и подключайте её через CMake или Meson."
 ---
 
 Заголовочный файл `cpp/include/mathwright.hpp` является RAII-обёрткой над [C ABI 0.6.0](../embed-via-c-abi/).

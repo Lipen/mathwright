@@ -18,7 +18,7 @@ For interactive checks use the [Playground](/mathwright/playground/).
 | Apple Swift | `Mathwright` package in `apple/` | macOS and iOS applications | [Embed on Apple](../how-to/embed-on-apple/) |
 | Browser WASM | npm `@mathwright/wasm` | Web pages and bundlers | [Render on the web](../how-to/render-on-the-web/) |
 | Node.js WASM | `mathwright-wasm` nodejs target | Server-side JavaScript without native binaries | [Node smoke](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) |
-| Node.js N-API | npm `@mathwright/core` and `mathwright` | Native Node.js, Electron and worker threads | [Publish npm](../contributing/publish-npm/) |
+| Node.js N-API | npm `@mathwright/core` and `mathwright` | Native Node.js, Electron and worker threads | [Node.js N-API API](../reference/surfaces/#nodejs-n-api-api) |
 | OpenHarmony | `mathwright-ohos` and HAR | ArkTS applications and PixelMap rendering | [Embed on OpenHarmony](../how-to/embed-on-openharmony/) |
 | Desktop | `mathwright-viewer` | Local preview and export experiments | [Use the desktop viewer](../how-to/use-desktop-viewer/) |
 
@@ -45,7 +45,7 @@ OMML accepts one standalone `oMath` or `oMathPara` XML fragment from the OOXML M
 ## TeX additions
 
 The TeX frontend supports framed backgrounds, cancel variants, middle delimiters, bold italic math, continued and generic fractions and angle bracket aliases.
-The examples below show the new commands through the CLI and Playground.
+The examples below render these commands through the CLI.
 
 ```sh
 cargo run -p mathwright-cli -- render \
@@ -108,7 +108,7 @@ use mathwright::{
 let mut engine = Engine::new();
 let font = engine.register_math_font(
     "lm-math",
-    Arc::from(std::fs::read("fonts/latinmodern-math.otf")?),
+    Arc::from(std::fs::read("fonts/latinmodern-math.otf").expect("read Latin Modern Math")),
 )?;
 engine.set_default_math_font(font)?;
 
@@ -223,6 +223,6 @@ Add `--format auto` only when automatic detection is acceptable because ambiguou
 
 ### Agent-ready workflow
 
-Every operation accepts `--json` and returns one `agent-response/1` envelope with `ok`, `result`, `diagnostics`, `artifacts` and `engine`.
+The `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` and `verify` operations accept `--json` and return one `agent-response/1` envelope with `ok`, `result`, `diagnostics`, `artifacts` and `engine`. The `golden`, `corpus`, `report` and `verify-font` commands print their own formats.
 An agent can parse, validate, inspect, measure, render, hash and verify without interactive questions. `verify` checks a file or the full corpus for expected errors and deterministic output. `mathwright-mcp` is a thin stdio MCP host over the same operations and schemas.
 See [Use Mathwright from agents](../how-to/use-mathwright-from-agents/) and the [agent surface reference](../reference/agent-surface/).

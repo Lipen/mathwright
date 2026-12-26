@@ -9,7 +9,7 @@ Hosts that want a smaller payload can subset a font with FontTools and verify th
 ## License rule first
 
 Latin Modern Math uses the GUST Font License and STIX Two Math uses the SIL Open Font License with Reserved Font Name "TM Math".
-A modified font must not keep a Reserved Font Name.
+For STIX Two Math, the Open Font License forbids using the Reserved Font Name "TM Math" in a modified font. For Latin Modern Math, the GUST Font License requests renaming a modified font but does not legally require it, so use a distinct name such as `MathwrightLM-Subset`.
 Rename the font family and full name in the `name` table using the reserved-name rule of the license.
 Use a name such as `MathwrightLM-Subset`.
 The verification step below checks layout behavior, not licensing.

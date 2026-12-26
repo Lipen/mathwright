@@ -22,7 +22,7 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 
 ## Константы
 
-| Имя | Значение | Значение флага |
+| Имя | Значение | Описание |
 |---|---|---|
 | `MW_ABI_VERSION` | `1` | Текущая версия C ABI |
 | `MW_ENGINE_AUTO_DEFAULT_FONTS` | `1` | Выбрать первые зарегистрированные math и text шрифты как шрифты по умолчанию |
@@ -48,7 +48,7 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 
 ## Статусы
 
-| Имя | Значение | Значение |
+| Имя | Значение | Описание |
 |---|---|---|
 | `MW_OK` | 0 | Успех |
 | `MW_ERR_INVALID_ARGUMENT` | 1 | Неверный указатель, опция или некорректный вход |
@@ -62,7 +62,7 @@ Prebuilt-архивы общих библиотек 0.5.0 были preview и н
 | `MW_ERR_INTERNAL` | 9 | Внутренняя ошибка или пойманная паника |
 | `MW_ERR_IR` | 10 | Ошибка валидации или преобразования Math IR |
 | `MW_ERR_FRONTEND` | 11 | Ошибка формата или схемы входного frontend-а |
-| `MW_ERR_IO` | 12 | Файловая или средовая ошибка хоста |
+| `MW_ERR_IO` | 12 | Ошибка файловой системы или окружения хоста |
 
 Статусы непрерывны от 0 до 12, и статус 12 это `MW_ERR_IO`.
 Общего статуса отмены и общей категории отмены нет.
@@ -112,12 +112,12 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 | `mw_draw_options_init` | Инициализировать `mw_draw_options_t` пиксельными resolved-значениями |
 | `mw_engine_create` | Создать handle движка через статус и out-указатель |
 | `mw_engine_destroy` | Уничтожить handle движка |
-| `mw_engine_clear_cache` | Очистить все закешированные вёрстки движка |
+| `mw_engine_clear_cache` | Очистить все закэшированные вёрстки движка |
 | `mw_engine_get_limits` | Записать активный снимок лимитов ресурсов |
-| `mw_engine_set_limits` | Заменить лимиты и очистить кеш вёрстки |
+| `mw_engine_set_limits` | Заменить лимиты и очистить кэш вёрстки |
 | `mw_engine_default_limits` | Записать скомпилированные лимиты по умолчанию |
-| `mw_engine_reset_limits` | Сбросить движок к скомпилированным лимитам и очистить кеш |
-| `mw_engine_set_limits_profile` | Применить именованный профиль лимитов и очистить кеш вёрстки |
+| `mw_engine_reset_limits` | Сбросить движок к скомпилированным лимитам и очистить кэш |
+| `mw_engine_set_limits_profile` | Применить именованный профиль лимитов и очистить кэш вёрстки |
 | `mw_limits_for_profile` | Записать лимиты именованного профиля |
 | `mw_engine_set_preamble` | Скомпилировать и заменить или очистить преамбулу движка |
 | `mw_engine_register_font` | Скопировать байты шрифта, зарегистрировать math-шрифт и вернуть id |
@@ -157,15 +157,15 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 `mw_engine_fonts_json` сообщает id, имена, роли, fingerprints, покрытие и позиции fallback шрифтов.
 
 `mw_engine_set_preamble(engine, source, len)` принимает бинарные байты, компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а `NULL` с `len == 0` очищает её.
-Компиляция преамбулы применяется только к TeX-входу, ошибки сохраняют предыдущую преамбулу и кеш, а ошибки несут `format = "tex"`.
-Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len`, не меняют состояние движка и не очищают общий кеш.
+Компиляция преамбулы применяется только к TeX-входу, ошибки сохраняют предыдущую преамбулу и кэш, а ошибки несут `format = "tex"`.
+Request-scoped преамбулы используют `mw_request_options_t.preamble` и `preamble_len`, не меняют состояние движка и не очищают общий кэш.
 `mw_engine_set_limits_profile` и `mw_limits_for_profile` принимают `default` или `untrusted`.
 Неизвестное имя профиля возвращает `MW_ERR_INVALID_ARGUMENT`.
 
 Каждая операция запроса принимает ненулевой `const mw_request_options_t *`.
 Формат это явная строка и никогда не `NULL`.
 Используйте `mw_request_options_init` для формата `"tex"` по умолчанию или задайте `"auto"` явно.
-`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` и `mw_engine_render_mathml` разделяют одни опции запроса.
+`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` и `mw_engine_render_mathml` используют общие опции запроса.
 `MW_REQUEST_DISPLAY` включает display-стиль, `preamble` задаёт request-scoped TeX-преамбулу, а `MW_REQUEST_LIMITS` применяет полное переопределение `limits` только для этого вызова.
 `mw_engine_inspect_json_filtered` принимает `mw_inspection_filter_t` с `sections`, `depth`, `limit` и `offset`, а флаги `MW_INSPECT_DEPTH` и `MW_INSPECT_LIMIT` отмечают включённые поля.
 `mw_engine_layout_input` возвращает принадлежащую вызывающему Scene, которая несёт предупреждения вёрстки.
@@ -173,7 +173,7 @@ Request-scoped преамбулы используют `mw_request_options_t.pre
 `mw_engine_render_mathml` возвращает MathML Core через `out` и, когда `out_warnings` не `NULL`, записывает предупреждения разбора и потерь как JSON в этот буфер.
 Общей очереди предупреждений движка и операции забора предупреждений нет.
 
-`mw_scene_serialize` и `mw_scene_deserialize` это экспериментальные внутренние помощники Scene без переносимости payload-ов между версиями пакета.
+`mw_scene_serialize` и `mw_scene_deserialize` это внутренние помощники Scene без переносимости полезной нагрузки между версиями пакета.
 
 `mw_scene_to_commands` принимает `mw_draw_options_t` и записывает JSON `draw-commands/1` с `schema_version`, `units`, `paint`, необязательным `px_per_em`, `width`, `height`, `ascent`, `descent` и `items` с полями `d`, `fill`, `stroke` и `stroke_width`.
 `units` выбирает `px` или `em`.
@@ -218,8 +218,8 @@ Scene принадлежат вызывающему и должны освобо
 `mw_engine_t` сериализует внутренний доступ и может разделяться между потоками.
 `mw_scene_t` неизменяем после создания и может отрисовываться или опрашиваться из нескольких потоков.
 `mw_last_error_info()` является thread-local и остаётся валидным до следующего вызова FFI в том же потоке.
-Независимые движки работают параллельно и владеют отдельными кешами.
+Независимые движки работают параллельно и владеют отдельными кэшами.
 
 ## Пример
 
-Смотрите [руководство по C ABI](../../how-to/embed-via-c-abi/) для полного примера компиляции и запуска на C и [руководство по C++](../../how-to/embed-in-cpp/) для header-only wrapper в `cpp/include/mathwright.hpp`.
+Смотрите [руководство по C ABI](../../how-to/embed-via-c-abi/) для полного примера компиляции и запуска на C и [руководство по C++](../../how-to/embed-in-cpp/) для заголовочной обёртки в `cpp/include/mathwright.hpp`.

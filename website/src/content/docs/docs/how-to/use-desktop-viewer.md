@@ -24,7 +24,7 @@ It registers Latin Modern Math and STIX Two Math from the bundled `fonts/` direc
 - The top bar switches `System`, `Light` and `Dark` themes.
 - Preview math follows the effective theme: light ink on dark backgrounds and black ink on light backgrounds.
 - The Examples row loads ready TeX presets for fractions, quadratics, matrices, integrals, sums, cases, aligned equations and limits.
-- The TeX source editor supports syntax highlighting for commands, numbers, braces, operators and comments, and shows character and line counts.
+- The TeX source editor supports syntax highlighting for commands, numbers, braces and comments, and shows character and line counts.
 - Display style toggles `LayoutOptions.display`.
 - The size slider sets pixels per `em` for the preview and export scale.
 - The math font selector switches between Latin Modern Math and STIX Two Math.

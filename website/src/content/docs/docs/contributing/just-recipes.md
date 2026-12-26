@@ -13,7 +13,7 @@ Run `just --list` to see all recipes with descriptions and groups.
 | `just fmt` | `cargo fmt --all` |
 | `just check` | Format check, clippy, facade checks, tests, rustdoc, `cargo deny`, static guards and fuzz target compilation |
 | `just check-all` | Release preflight: `check`, desktop viewer clippy and PDF smoke validation |
-| `just static-guards` | Reject libm calls in layout and `unsafe` outside allowed crates |
+| `just static-guards` | Reject libm calls in layout, `unsafe` outside allowed crates and invalid README publication links |
 | `just fuzz-check` | Compile every fuzz target without running libFuzzer |
 | `just model-check` | Run the Stateright lifecycle, cache and Scene snapshot model |
 | `just mutation-quick` | Run the fast `mathwright-ir` diagnostics mutation baseline |
@@ -82,7 +82,7 @@ Use `gh workflow run`, `gh run list` and `gh run watch` directly for other refs 
 | `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs from `website/assets/formulas.tsv` |
 | `just docs-check-assets` | Verify committed README and landing renders match the current layout |
 | `just docs-build` | Build the Astro and Starlight site into `website/dist/` |
-| `just docs-check` | Check assets, types, build output, internal links, anchors, all README publication URLs, schema `$id` targets and bilingual page parity |
+| `just docs-check` | Check assets, types, build output, documented versions, LLM links, internal links, anchors, all README publication URLs, schema `$id` targets and bilingual page parity |
 | `just check-agent-examples` | Run documented agent CLI examples and validate published JSON schemas |
 | `just docs` | Serve the Astro documentation site on a free loopback port, replacing a background dev server |
 

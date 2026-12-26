@@ -4,7 +4,7 @@ description: "Крейт mathwright-wasm собирает браузерный �
 ---
 
 Крейт `mathwright-wasm` собирает браузерный пакет через wasm-bindgen и публикует его как `@mathwright/wasm`.
-Он выставляет path draw commands для Canvas, самодостаточный SVG, прямые пиксели RGBA, байты PDF, MathML, отчёт о шрифтах и лимиты.
+Он предоставляет path draw commands для Canvas, самодостаточный SVG, прямые пиксели RGBA, байты PDF, MathML, отчёт о шрифтах и лимиты.
 
 <figure class="mw-shot">
   <img src="/mathwright/assets/docs/playground.png" alt="Веб-Playground Mathwright, отрисовывающий формулу браузерным WASM-пакетом" />
@@ -54,7 +54,7 @@ console.log(engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32).svg);
 ```
 
 `@mathwright/core` выбирает преднастроенный платформенный пакет для Linux x64, Linux arm64, macOS x64, macOS arm64 или Windows x64.
-Пакет без области `mathwright` реэкспортирует тот же API.
+Пакет с именем без пространства имён (`mathwright`) реэкспортирует тот же API.
 
 ## Инициализация и регистрация шрифтов
 
@@ -69,7 +69,7 @@ engine.setDefaultMathFont(id);
 ```
 
 Пакет содержит `mathwright_wasm.js`, `mathwright_wasm_bg.wasm`, оба файла деклараций и README.
-Манифест подготовленного пакета имеет имя `@mathwright/wasm` и версию, равную версии workspace.
+Манифест подготовленного пакета имеет имя `@mathwright/wasm` и версию, равную версии рабочего пространства.
 WASM-сборка не содержит данных шрифта, и хост должен получить или включить OpenType MATH шрифт и передать его байты.
 `registerFont` автоматически выбирает шрифт по умолчанию, когда его ещё нет.
 `registerTextFont(name, bytes)` регистрирует текстовый шрифт для `\text{}`.
@@ -78,17 +78,17 @@ WASM-сборка не содержит данных шрифта, и хост �
 
 ## Лимиты и профили
 
-`engine.limits()`, `engine.setLimits(limits)`, `engine.defaultLimits()`, `engine.resetLimits()` и `engine.limitsProfiles()` выставляют лимиты ресурсов из 16 полей и профили `default` и `untrusted`.
+`engine.limits()` возвращает активные лимиты ресурсов из 16 полей, `defaultLimits()` возвращает скомпилированные значения по умолчанию, `limitsProfiles()` возвращает профили `default` и `untrusted`, `setLimits(limits)` примешивает частичное переопределение к активным лимитам, а `resetLimits()` восстанавливает значения по умолчанию.
 Каждое поле лимитов буквально, включая ноль.
 Опции запроса принимают частичное переопределение `limits` на один вызов без изменения лимитов движка.
 Для недоверенного входа сначала выполните validate с выбранным профилем, затем отрисовывайте с той же политикой.
 
 ## Установка TeX-преамбулы
 
-`engine.setPreamble(text)` компилирует и атомарно заменяет engine-scoped ограниченную TeX-преамбулу одного движка.
+`engine.setPreamble(text)` компилирует и атомарно заменяет ограниченную TeX-преамбулу, область действия которой ограничена одним движком.
 Пустая строка очищает её, некорректная преамбула сохраняет предыдущее состояние, а провал компиляции бросает `MathwrightError` со смещением разбора внутри текста преамбулы.
-Преамбула влияет только на TeX-вход, а повторная установка той же преамбулы сохраняет кеш вёрстки.
-Опции запроса принимают поле `preamble` на один вызов без изменения состояния движка и очистки общего кеша.
+Преамбула влияет только на TeX-вход, а повторная установка той же преамбулы сохраняет кэш вёрстки.
+Опции запроса принимают поле `preamble` на один вызов без изменения состояния движка и очистки общего кэша.
 
 ```js
 engine.setPreamble("\\newcommand{\\R}{\\mathbb{R}}");
@@ -107,7 +107,7 @@ document.getElementById("preview").innerHTML = result.svg;
 Строка SVG является полным элементом `<svg>` с `<title>` и `role="img"`.
 Она работает внутри `<img>`, Shadow DOM и политик санитайзера, разрешающих только пути и прямоугольники.
 SVG по умолчанию использует `currentColor`, когда цвет не задан.
-Передайте `colorMode: "resolved"` с hex-строкой `color`, чтобы запечь явные цвета.
+Передайте `colorMode: "resolved"` с hex-строкой `color`, чтобы зафиксировать явные цвета.
 
 ## Рисование на Canvas через Path2D
 
@@ -128,7 +128,7 @@ for (const item of commands.items) {
 }
 ```
 
-`sceneToCommands` возвращает канонический `draw-commands/1` со snake_case полями `schema_version`, `units`, `paint`, `px_per_em`, `width`, `height`, `ascent`, `descent` и `items` с полями `d`, `fill`, `stroke` и `stroke_width`.
+`sceneToCommands` возвращает канонический `draw-commands/1` со snake_case полями `schema_version`, `units`, `paint`, `width`, `height`, `ascent`, `descent` и `items` с полями `d`, `fill`, `stroke` и `stroke_width`. `px_per_em` присутствует в режиме `px` и опускается в режиме `em`.
 По умолчанию он выдаёт пиксельные координаты с осью y вниз от левого верхнего угла и resolved-цвета.
 Передайте `units: "em"` и `paint: "theme"`, чтобы переиспользовать одну вёрстку при разных масштабах и темах, где цвет по умолчанию равен `currentColor`.
 Передайте `cull: true` с viewport, чтобы отбросить элементы вне видимой области.
@@ -184,7 +184,7 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 
 ## Ошибки
 
-Падения бросают `Error` с именем `MathwrightError`, свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span`, и необязательными свойствами `format`, `path` и объектом `details`.
+При сбое бросается `Error` с именем `MathwrightError`, свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span`, а также свойствами `format`, `path` и `details`, допускающими значение `null`.
 
 ```js
 try {
@@ -215,13 +215,13 @@ const report = engine.inspect("{a+b}/c", "unicodemath", { display: false });
 
 ## Инспекция, измерение и проверка без отрисовки
 
-Класс `MathwrightEngine` выставляет `capabilities()`, `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` и `validate(input, format?, opts?)`.
+Класс `MathwrightEngine` предоставляет `capabilities()`, `parse(input, format?, opts?)`, `inspect(input, format?, opts?)`, `measure(input, format?, opts?)` и `validate(input, format?, opts?)`.
 Эти методы возвращают типизированные объекты с `schema_version` без отрисовки и используют те же лимиты и коды ошибок, что и остальные хосты.
 `inspect` принимает `sections`, `depth`, `limit` и `offset` через `opts` или вложенное поле `inspect`.
 `validate` возвращает `{ valid, format, diagnostics }` с версией схемы вместо исключения для некорректного входа.
-`new MathwrightEngine({ cacheEntries })` настраивает кеш вёрстки, а `clearCache()` сбрасывает его.
+`new MathwrightEngine({ cacheEntries })` настраивает кэш вёрстки, а `clearCache()` сбрасывает его.
 Сгенерированный файл деклараций включает интерфейсы capabilities, диагностик, Math IR, измерений, валидации, шрифтов и draw commands.
-Node.js использует те же типизированные объекты результатов и принимает `format`, `color` и общие опции запроса.
+Node.js предоставляет те же типизированные формы результатов и опции запроса, но использует нативные буферы хоста, например `Uint8Array` для RGBA и `Buffer` для PDF.
 Сборка того же WASM-пакета под Node.js проверяется `node-smoke.cjs` в CI.
 
 ## Попробуйте playground
@@ -244,7 +244,8 @@ python3 -u -m http.server 8765 --bind 127.0.0.1 --directory target/web-demo
 ```
 
 Playground загружает Latin Modern Math и STIX Two Math из подготовленного каталога `fonts/`.
-Он выставляет шесть входных форматов и режимы отрисовки SVG, Canvas, PNG и MathML, а также представления данных Parse, Inspect, Measure, Validate, Capabilities, Fonts и Exports.
-Playground также предоставляет общий заголовок с переключателями темы и языка, сгруппированные примеры с живыми превью, панорамирование и масштаб Canvas, пресеты фона PNG, частичное выделение и копирование выводов MathML и JSON, а также загрузку PDF по запросу.
+Он предоставляет шесть входных форматов и режимы отрисовки SVG, Canvas, PNG и MathML, а также представления данных Parse, Inspect, Measure, Validate, Capabilities, Fonts и Exports.
+Страница Playground на сайте Astro оборачивает то же тело в общий заголовок сайта с переключателями темы и языка.
+Сгруппированные примеры с живыми превью, панорамирование и масштаб Canvas, пресеты фона PNG, частичное выделение, копирование MathML и JSON и загрузка PDF по запросу живут в общем `demo.mjs`.
 Каждое представление и действие использует один и тот же WASM-движок.
-Сборка документации Astro готовит тот же playground в `website/public/playground/` через `website/scripts/stage-local.mjs`.
+Сборка Astro готовит `demo.mjs`, `playground.css`, WASM-пакет и шрифты в `website/public/playground/` через `website/scripts/stage-local.mjs`.

@@ -12,7 +12,7 @@ See [native hosts versus the web renderer](../../explanation/platform-adapters/)
 ## Build the HAR
 
 Install `cargo-ohos` and set the SDK native directory.
-The helper script builds both targets, stages the package and zips `dist/har/mathwright-ohos.har`.
+The helper script builds both targets, stages the package and zips `dist/mathwright-ohos.har`.
 
 ```sh
 cargo install cargo-ohos --locked
@@ -26,7 +26,7 @@ The package layout is:
 package/
   oh-package.json5
   index.ets
-  index.d.ts
+  libs/index.d.ts
   libs/arm64-v8a/libmathwright_ohos.so
   libs/x86_64/libmathwright_ohos.so
 ```
@@ -236,10 +236,10 @@ OHOS capabilities report the same fields as other hosts, and common status 12 re
 ## PNG data URI convenience
 
 ```ts
-const uri = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
+const { dataUri } = engine.renderPngDataUri(tex, { display: false }, vp2px(20));
 ```
 
-This method returns `data:image/png;base64,...` for `Image` or `ImageSpan` sources.
+This method returns `{ dataUri, warnings }` where `dataUri` is a `data:image/png;base64,...` string for `Image` or `ImageSpan` sources.
 
 ## Errors
 
@@ -260,7 +260,7 @@ try {
 
 ## Lifecycle and toolchain notes
 
-Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears caches and releases the native handle without unloading the library.
+Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears the layout cache while the native handle and shared library stay loaded for the process.
 Exclude `armeabi-v7a` prebuilt libraries with `buildOption.nativeLib.filter.excludes` when shipping only two architectures.
 Set `DEVECO_SDK_HOME` to the SDK root that contains version directories such as `20/`.
 The demo project lives in `ohos-demo/` and carries the full integration example.

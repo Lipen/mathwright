@@ -21,7 +21,7 @@ cargo run -p mathwright-cli -- render \
   --display --size 32 --svg /tmp/formula.svg
 ```
 
-Open `/tmp/formula.svg` in a browser. The file is self-contained and uses only `<path>` and `<rect>` elements. It never emits `<text>`, so viewer fonts cannot change the layout.
+Open `/tmp/formula.svg` in a browser. The file is self-contained and uses only `<path>` and `<rect>` geometry elements plus `<title>` and optional ARIA attributes. It never emits `<text>`, so viewer fonts cannot change the layout.
 
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/fraction-root-v2.svg" alt="Rendered formula: fraction a plus b over c equals square root of x squared plus y squared" loading="lazy" />

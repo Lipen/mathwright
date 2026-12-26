@@ -16,13 +16,13 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-ir` | Rust-библиотека | Канонический Math IR, диагностики, source map, валидация и JSON |
 | `mathwright-input` | Rust-библиотека | Контракт плагинов `Frontend` и `NamedFrontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, Typst math и OMML |
 | `mathwright-model` | Rust-библиотека | Публичная виртуальная модель, геометрия блоков и отчёт о шрифтах |
-| `mathwright-core` | Rust-библиотека | Интеграция frontend-ов, движок вёрстки, профили лимитов, кеш, фильтры инспекции, измерения, проверка и MathML |
+| `mathwright-core` | Rust-библиотека | Интеграция frontend-ов, движок вёрстки, профили лимитов, кэш, фильтры инспекции, измерения, проверка и MathML |
 | `mathwright-agent` | Rust-библиотека | Конверты агентов, метаданные артефактов и SHA-256, сборка capabilities и общая операция рендера с опциональными бэкендами |
-| `mathwright-font` | Rust-библиотека | Разбор шрифтов, cmap, таблицы MATH, цепочка текстовых fallback-шрифтов и shaping Harfrust |
+| `mathwright-font` | Rust-библиотека | Разбор шрифтов, cmap, таблицы MATH, цепочка текстовых fallback-шрифтов и shaping HarfRust |
 | `mathwright-fontgen` | Инструментальный крейт | Независимый JSON oracle-генератор |
 | `mathwright-render` | Rust-библиотека | Контракт плагина `RenderBackend`, режимы цвета, драйвер и `draw-commands/1` |
 | `mathwright-pdf` | Rust-библиотека | Path-only PDF-бэкенд с опциональным текстовым слоем |
-| `mathwright-svg` | Rust-библиотека и CLI-бинарник | Path-only SVG-бэкенд |
+| `mathwright-svg` | Rust-библиотека | Path-only SVG-бэкенд |
 | `mathwright-raster` | Rust-библиотека | Растровый бэкенд tiny-skia и вывод PNG |
 | `mathwright-viewer` | Десктопный бинарник | Просмотрщик `eframe` с экспортом SVG, PNG и PDF |
 | `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
@@ -53,7 +53,7 @@ C ABI принимает явную строку формата, при этом
 | `clearTextFontFallbacks` | Очистить явную цепочку текстовых fallback-шрифтов |
 | `fonts` | Вернуть отчёт `fonts/1` с ролями, позициями в цепочке, fingerprints, метриками и покрытием |
 | `setPreamble` | Скомпилировать и атомарно заменить или очистить engine-scoped TeX-преамбулу |
-| `requestPreamble` | Передать request-scoped TeX-преамбулу в опциях запроса без изменения состояния движка и очистки кеша |
+| `requestPreamble` | Передать request-scoped TeX-преамбулу в опциях запроса без изменения состояния движка и очистки кэша |
 | `getLimits`, `setLimits`, `defaultLimits`, `resetLimits` | Прочитать, заменить, прочитать значения по умолчанию и сбросить снимок `Limits` из 16 полей |
 | `limitsProfiles` | Выставить профили `default` и `untrusted` |
 | `parse` | Разобрать входной формат в `ParsedInput` с версией схемы, source map и диагностиками |
@@ -66,9 +66,9 @@ C ABI принимает явную строку формата, при этом
 | `renderSvg` | Отрисовать Scene в SVG с режимом `currentColor` или resolved-цветов |
 | `renderRgba` | Отрисовать Scene в RGBA с полными метаданными растра и resolved-цветами |
 | `renderMathMl` | Отрисовать вход в MathML Core с предупреждениями |
-| `clearCache` | Очистить закешированные вёрстки |
+| `clearCache` | Очистить закэшированные вёрстки |
 | `dispose` | Освободить handle хоста там, где рантайму нужно явное освобождение |
-| `sceneSerialize`, `sceneDeserialize` | Экспериментальные внутренние помощники Scene без переносимости payload-ов |
+| `sceneSerialize`, `sceneDeserialize` | Внутренние помощники Scene без переносимости полезной нагрузки |
 | `renderPdf` | Векторный PDF за feature-флагом там, где хост собирает PDF-бэкенд |
 
 Хостовые расширения вроде OHOS `renderRgbaAsync` и `renderPngDataUri`, Android `BitmapHelper` и `FontLoader`, регистрации шрифтов по пути в JVM и Apple и вывода PDF как `Buffer` в Node остаются локальными для хоста.
@@ -84,7 +84,7 @@ C ABI принимает явную строку формата, при этом
 | `validate` | Провалидировать вход без вёрстки |
 | `inspect` | Проинспектировать IR, виртуальную модель, метрики, покрытие и диагностики с фильтрами |
 | `measure` | Измерить геометрию вёрстки без отрисовки |
-| `render` | Отрисовать в SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML или экспериментальную Scene |
+| `render` | Отрисовать в SVG, PNG, PDF, RGBA, `draw-commands/1`, MathML или внутреннюю сериализацию Scene |
 | `verify` | Проверить файл или корпус на ожидаемые ошибки и детерминированный вывод |
 | `hash` | Посчитать SHA-256 одного стандартного артефакта |
 | `golden` | Проверить Scene JSON и SVG снимки через insta или напечатать хеш сцены |
@@ -111,7 +111,7 @@ C ABI принимает явную строку формата, при этом
 Тонкий фасад `mathwright` реэкспортирует независимые от бэкенда помощники из `mathwright-core`: `InspectionFilter`, `filter_inspection`, `PixelMeasurements`, `scale_measurements`, `VerifyReport` и `verify_bytes`.
 Эти помощники не требуют бэкенда рендера и остаются доступны в `mathwright` с `default-features = false`.
 CLI и `mathwright-mcp` вызывают одни и те же агентские операции и выдают один JSON-конверт.
-MCP-хост говорит по JSON-RPC через stdio, выставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`, по умолчанию использует `tex` и профиль лимитов `untrusted` для инструментов формул и ограничивает файловые пути рабочей директорией или `MATHWRIGHT_MCP_ROOT`.
+MCP-хост говорит по JSON-RPC через stdio, предоставляет `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `hash` и `verify`, по умолчанию использует `tex` и профиль лимитов `untrusted` для инструментов формул и ограничивает файловые пути корнем `MATHWRIGHT_MCP_ROOT`, или рабочей директорией процесса, когда эта переменная не задана.
 Опубликованные JSON-схемы лежат в `website/assets/schemas/` и раздаются из `/docs/reference/schemas/`, а их список находится в [справочнике по поверхности агентов](../agent-surface/).
 
 ## C ABI
@@ -124,7 +124,7 @@ C ABI выставляет явные операции с append-only опцио
 Запросы используют `mw_request_options_t` с явным форматом, необязательной request-scoped преамбулой и необязательным полным переопределением лимитов.
 Общей очереди предупреждений движка нет, предупреждения вёрстки принадлежат Scene через `mw_scene_warnings_json`, а предупреждения MathML возвращаются через необязательный буфер предупреждений `mw_engine_render_mathml`.
 Операции цепочки текстовых fallback-шрифтов, `mw_engine_fonts_json`, профили лимитов, фильтрованный inspect и `mw_draw_options_t` входят в поверхность 0.6.0.
-`mw_scene_serialize` и `mw_scene_deserialize` остаются экспериментальными без переносимости payload-ов.
+`mw_scene_serialize` и `mw_scene_deserialize` остаются внутренними помощниками без переносимости полезной нагрузки.
 `mw_render_options_init` по умолчанию использует SVG `currentColor`, а растр требует resolved-цветов и возвращает полные метаданные RGBA.
 PDF отсутствует в C ABI, и capabilities правдиво отражают скомпилированные выходы.
 
@@ -139,11 +139,11 @@ PDF требует resolved-цветов и не принимает `currentColo
 
 ## Rust API
 
-`Engine` владеет регистрацией шрифтов, лимитами, преамбулой, кешем вёрстки и операциями запросов.
+`Engine` владеет регистрацией шрифтов, лимитами, преамбулой, кэшем вёрстки и операциями запросов.
 `Engine::layout` и `Engine::layout_request` возвращают `LayoutOutput` со Scene, виртуальной моделью, диагностиками и предупреждениями, привязанными к результату вёрстки.
-`Engine::parse_request`, `validate_request`, `inspect_request`, `measure_request` и `render_mathml_request` разделяют общие опции запроса с форматом, display, request-scoped преамбулой и необязательным переопределением лимитов.
+`Engine::parse_request`, `validate_request`, `inspect_request` и `measure_request` используют общие опции запроса с форматом, display, request-scoped преамбулой и необязательным переопределением лимитов.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` и `fonts_report` управляют текстовым fallback и отчётом `fonts/1`.
-`LimitsProfile` и `Limits::for_profile` обосновывают именованные профили, а `set_limits_profile` обновляет лимиты движка и очищает кеш.
+`LimitsProfile` и `Limits::for_profile` обеспечивают именованные профили, а `set_limits_profile` обновляет лимиты движка и очищает кэш.
 `LayoutOutput` выставляет предупреждения на результат вместо общей очереди предупреждений движка.
 
 ## JVM API
@@ -220,7 +220,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `renderSvg`, `renderRgba` и `renderMathMl` возвращают результаты с предупреждениями, а SVG по умолчанию использует `currentColor`, если не запрошен resolved-цвет.
 - `renderRgba` возвращает полные метаданные: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` и `data`.
 - `renderPdf` возвращает `Uint8Array` с векторным PDF-документом.
-- `clearCache()` очищает кеш вёрстки.
+- `clearCache()` очищает кэш вёрстки.
 
 Модуль также экспортирует `version()` и `abiVersion()`, а ошибки несут объекты `span` и `byte_span` плюс объект `details`.
 Элементы команд используют `d`, `fill`, `stroke` и `stroke_width`.
@@ -228,7 +228,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 ## OpenHarmony API
 
 ArkTS-точка входа `ohos/index.ets` оборачивает N-API модуль `mathwright_ohos`.
-Экспорты: `MathwrightEngine`, `parseMathwrightError`, `abiVersion` и экспорт по умолчанию.
+Экспорты: `MathwrightEngine`, `parseMathwrightError`, `version`, `abiVersion` и экспорт по умолчанию.
 
 - `new MathwrightEngine({ cacheEntries? })` создаёт нативный движок, а `limits()`, `setLimits(limits)`, `defaultLimits()`, `resetLimits()` и `limitsProfiles()` выставляют полный контракт лимитов.
 - `registerFont` и `registerTextFont` регистрируют шрифты, `setDefaultMathFont` и `setDefaultTextFont` выбирают значения по умолчанию, а `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют fallback и отчётом.
@@ -237,8 +237,8 @@ ArkTS-точка входа `ohos/index.ets` оборачивает N-API мод
 - `parse`, `inspect`, `measure` и `validate` выставляют общий контракт типизированными объектами с локальными UTF-16 spans и `byte_span`.
 - `layout` возвращает метрики с предупреждениями, а `sceneToCommands` возвращает `draw-commands/1` с `units`, `paint` и `stroke_width`.
 - `renderSvg`, `renderMathMl` и `renderRgba` возвращают результаты с предупреждениями.
-- `renderRgbaAsync` выполняет отрисовку в worker-потоке, а `renderPngDataUri` возвращает base64 PNG data URI.
-- `clearCache()` очищает кеш вёрстки, а `dispose()` освобождает нативный handle без выгрузки библиотеки.
+- `renderRgbaAsync` выполняет отрисовку в worker-потоке, а `renderPngDataUri` возвращает `{ dataUri, warnings }` с base64 PNG data URI.
+- `clearCache()` очищает кэш вёрстки, а `dispose()` очищает кэши, оставляя нативную библиотеку загруженной на всё время процесса.
 
 Отмена `renderRgbaAsync` до её старта отклоняет вызов хостовой ошибкой `MathwrightError`, где `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
 Capabilities OHOS сообщают те же поля, что и другие хосты.
@@ -250,7 +250,7 @@ Capabilities OHOS сообщают те же поля, что и другие х
 
 Крейт `mathwright-node` собирает нативный аддон через `@napi-rs/cli` и публикует его как `@mathwright/core`.
 Пакет поставляет `index.js`, `index.d.ts`, сгенерированный `binding.cjs` и README, а нативные бинарники `index.node` лежат в пяти пакетах `@mathwright/core-<platform>`.
-Пакет без области `mathwright` реэкспортирует ту же поверхность.
+Нескоупный пакет `mathwright` реэкспортирует ту же поверхность.
 Хост проверяет нативную версию против ожидаемой версии движка.
 Он отделён от OpenHarmony N-API адаптера и бросает JS `Error` с именем `MathwrightError`, общими полями, объектами `span` и `byte_span` и объектом `details`.
 
@@ -260,9 +260,9 @@ Capabilities OHOS сообщают те же поля, что и другие х
 - `capabilities()` возвращает документ capabilities хоста.
 - `parse`, `inspect`, `measure` и `validate` по умолчанию используют `tex` и возвращают типизированные значения с `schema_version`.
 - `layout` возвращает метрики с предупреждениями, а `sceneToCommands` выдаёт snake_case поля `draw-commands/1`.
-- `renderSvg`, `renderRgba`, `renderMathMl` и `renderPdf` возвращают результаты с предупреждениями, а SVG по умолчанию использует `currentColor`.
+- `renderSvg`, `renderRgba` и `renderMathMl` возвращают результаты с предупреждениями, `renderPdf` возвращает байты PDF, а SVG по умолчанию использует `currentColor`.
 - `index.d.ts` объявляет типизированные интерфейсы capabilities, диагностик, Math IR, измерений, валидации, шрифтов и draw commands.
-- `clearCache()` очищает кеш вёрстки.
+- `clearCache()` очищает кэш вёрстки.
 
 Модуль также экспортирует `version()`, `abiVersion()` и `parseMathwrightError(error)`.
 

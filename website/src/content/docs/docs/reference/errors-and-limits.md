@@ -99,7 +99,7 @@ Loss classes are `unsupported_construct`, `dropped_attribute`, `approximated_hin
 Warnings are returned with the operation result rather than stored in shared engine state.
 C ABI layout warnings belong to the Scene and are read with `mw_scene_warnings_json`.
 C ABI MathML warnings are returned through the optional `out_warnings` buffer of `mw_engine_render_mathml`.
-Other hosts return warnings alongside `layout`, `renderSvg`, `renderRgba` and `renderMathMl` results.
+Other hosts return warnings alongside `layout`, `renderSvg`, `renderRgba` and MathML results, using `renderMathMl` on JavaScript hosts and `renderMathml` on JVM, Android and Apple.
 
 `text_missing_glyph` is a layout warning for an uncovered `\text{}` cluster that falls back to `.notdef` from the first available text font.
 Its `details` object carries `glyph_code_point`, `context = "\\text{}"`, `cluster` and `tried_font_ids`.
@@ -116,7 +116,7 @@ Stable frontend error codes use format prefixes.
 | `tex` | `parse`, `invalid_argument`, `unsupported` with `kind = frontend` when raised by the frontend |
 | `ast-json` | `ast_json_syntax`, `ast_json_schema`, `ast_json_unknown_field`, `ast_json_unknown_node`, `ast_json_unsupported_version`, `ast_json_ir_invalid` |
 | `mathml` | `mathml_xml`, `mathml_unknown_element`, `mathml_unknown_attribute`, `mathml_unknown_entity`, `mathml_unsupported`, `mathml_ir_invalid` and related `mathml_*` structural codes |
-| `unicodemath` | `unicodemath_ambiguous`, `unicodemath_missing_operand`, `unicodemath_unclosed`, `unicodemath_unsupported`, `unicodemath_unknown_character`, `unicodemath_invalid_matrix`, `unicodemath_duplicate_script`, `unicodemath_ir_invalid` |
+| `unicodemath` | `unicodemath_ambiguous`, `unicodemath_unexpected_token`, `unicodemath_missing_operand`, `unicodemath_unclosed`, `unicodemath_unsupported`, `unicodemath_unknown_character`, `unicodemath_invalid_matrix`, `unicodemath_duplicate_script`, `unicodemath_ir_invalid` |
 | `typst-math` | `typst_syntax`, `typst_unexpected_token`, `typst_unexpected_dollar`, `typst_unknown_name`, `typst_unknown_symbol`, `typst_unsupported`, `typst_missing_operand`, `typst_invalid_option`, `typst_duplicate_attachment`, `typst_unclosed`, `typst_ir_invalid` |
 | `omml` | `omml_syntax`, `omml_invalid_structure`, `omml_unsupported`, `omml_invalid_property`, `omml_ir_invalid` |
 | detection | `auto_format_ambiguous`, `input_format_unsupported`, `invalid_utf8` |
@@ -217,7 +217,7 @@ A rejected call returns a structured `details` object.
   "code": "resource_limit",
   "stage": "input",
   "severity": "error",
-  "message": "resource limit exceeded: input bytes (limit 4, actual 5)",
+  "message": "resource limit exceeded: input_bytes (limit 4, actual 5)",
   "span": { "start": 0, "end": 5 },
   "details": {
     "limit_name": "input_bytes",
@@ -257,9 +257,9 @@ The pointer and its strings are valid until the next Mathwright call on the same
 C++ `mathwright::Error` exposes the C ABI fields including status, code, kind, stage, message, format, path, `details_json`, byte span, line and column.
 JVM and Android `MathwrightException` expose `status`, `code`, `stage`, spans, `format`, `path`, a details map, `line` and `column`.
 Apple `MathwrightError` exposes `status`, `code`, `stage`, spans, `format`, `path`, `details` and `message`.
-WASM, Node and OHOS throw JS `Error` instances with `name = "MathwrightError"` and own properties `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, `span` and `byte_span` objects, and optional `format`, `path` and `details` object.
+WASM, Node and OHOS throw JS `Error` instances with `name = "MathwrightError"` and own properties `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, `span` and `byte_span` objects, and nullable `format`, `path` and `details` properties.
 JS errors do not expose a flattened `offset` or flattened command, limit or glyph fields.
-Node, WASM and OHOS export `parseMathwrightError(error)` which returns the same fields.
+Node and OHOS export `parseMathwrightError(error)` which returns the same fields.
 
 OHOS keeps async cancellation as a host-local policy outside `ErrorKind` and `mw_status`.
 `renderRgbaAsync` rejects a queued render when the engine font state changed before it started with a host-local error where `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.

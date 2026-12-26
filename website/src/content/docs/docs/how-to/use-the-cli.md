@@ -4,7 +4,7 @@ description: "The CLI renders TeX formulas, inspects fonts, checks the golden co
 ---
 
 The CLI renders TeX formulas, inspects fonts, checks the golden corpus and builds visual reports.
-Run commands from the repository root or install the binary and use the same arguments anywhere.
+Run corpus-dependent commands from the repository root, or pass explicit `--dir`, `--file` and `--font` paths when using the installed binary elsewhere.
 
 ## Install
 
@@ -25,7 +25,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
   --svg out.svg --png out.png --pdf out.pdf --mathml out.mml --scene out.json
 ```
 
-All outputs share one parse and layout pass.
+SVG, PNG, PDF, RGBA, Canvas and MathML outputs share one parse and layout pass. `--scene` is laid out in a separate pass.
 Use `--json` to print width, ascent, descent, item count and diagnostics instead of writing SVG to stdout.
 Losses are warning diagnostics with `details.loss` and optional top-level `path`.
 
@@ -77,7 +77,7 @@ cargo run -p mathwright-cli -- render '\mathbb{R}^n' \
 ```
 
 Without `--font` the embedded Latin Modern Math font is used.
-Without `--color` SVG paths use `currentColor` and other backends use black.
+Without `--color`, SVG paths and Canvas commands use theme-aware `currentColor`, while PNG, RGBA and PDF use black.
 
 ## Write Scene data
 

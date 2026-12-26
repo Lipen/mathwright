@@ -42,7 +42,7 @@ npm run preview
 
 `npm run check` validates Astro and TypeScript sources. `npm run build` stages local assets, builds every English and Russian route into `website/dist/` and generates the Pagefind search index. `npm run preview` serves the production build locally.
 
-## Deploy job steps
+## Docs and deploy job steps
 
 The `docs` job waits for the lightweight `wasm-pkg` build and then:
 
@@ -50,7 +50,7 @@ The `docs` job waits for the lightweight `wasm-pkg` build and then:
 2. Downloads the `wasm-pkg` artifact produced by the `wasm-pkg` job into `crates/mathwright-wasm/pkg`.
 3. Installs website dependencies and Playwright Chromium.
 4. Stamps `SITE_URL` and `SITE_BASE` from `GITHUB_REPOSITORY`.
-5. Runs `npm run check`, `npm run build`, `tools/check_site_links.py` and browser checks.
+5. Runs `npm run check`, `npm run build`, README/schema/llms/link checks, bilingual parity checks and browser checks.
 6. Uploads `website/dist/` as the `mathwright-docs` artifact.
 
 The `deploy` job waits for the fast `lint`, `test`, `golden` and `docs` jobs, downloads `mathwright-docs`, uploads it with `actions/upload-pages-artifact` and deploys with `actions/deploy-pages` inside the `github-pages` environment.
