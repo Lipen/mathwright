@@ -40,7 +40,9 @@ The diagnostic contains `code`, `stage`, `severity`, `span`, `message`, optional
 OMML input uses one standalone `oMath` or `oMathPara` XML fragment with `--format omml`.
 
 ```sh
-mathwright parse '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --json
+mathwright parse \
+  '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' \
+  --format omml --json
 ```
 
 ## Inspect and measure without rendering
@@ -64,7 +66,9 @@ Canvas commands use `draw-commands/1` with snake_case fields, including `stroke_
 
 ```sh
 mkdir -p target/agent-demo
-mathwright render '\frac{a+b}{c}' --display --size 32 --json --svg target/agent-demo/formula.svg --png target/agent-demo/formula.png
+mathwright render '\frac{a+b}{c}' \
+  --display --size 32 --json --svg target/agent-demo/formula.svg \
+  --png target/agent-demo/formula.png
 mathwright hash '\frac{a+b}{c}' --display --size 32 --artifact svg --json
 ```
 

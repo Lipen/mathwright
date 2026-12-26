@@ -30,7 +30,8 @@ CI собирает полный XCFramework на macOS x86_64 и macOS arm64, �
 Из корня репозитория на macOS:
 
 ```sh
-rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+rustup target add aarch64-apple-darwin x86_64-apple-darwin \
+  aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 bash apple/scripts/build-xcframework.sh
 cd apple
 swift test
@@ -42,8 +43,12 @@ swift test
 Соберите слайсы iOS из каталога `apple/` через Xcode:
 
 ```sh
-xcodebuild -scheme Mathwright -destination 'generic/platform=iOS' -derivedDataPath .build/ios-device build
-xcodebuild -scheme Mathwright -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-simulator build
+xcodebuild -scheme Mathwright \
+  -destination 'generic/platform=iOS' \
+  -derivedDataPath .build/ios-device build
+xcodebuild -scheme Mathwright \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath .build/ios-simulator build
 ```
 
 Соберите распространяемый пакет командой:

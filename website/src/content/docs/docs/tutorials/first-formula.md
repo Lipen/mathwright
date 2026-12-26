@@ -16,7 +16,9 @@ The CLI binary is `target/release/mathwright`. It embeds Latin Modern Math by de
 ## 2. Render your first SVG
 
 ```sh
-cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --display --size 32 --svg /tmp/formula.svg
+cargo run -p mathwright-cli -- render \
+  '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
+  --display --size 32 --svg /tmp/formula.svg
 ```
 
 Open `/tmp/formula.svg` in a browser. The file is self-contained and uses only `<path>` and `<rect>` elements. It never emits `<text>`, so viewer fonts cannot change the layout.
@@ -28,7 +30,9 @@ Open `/tmp/formula.svg` in a browser. The file is self-contained and uses only `
 ## 3. Render a raster image
 
 ```sh
-cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' --display --size 40 --png /tmp/formula.png
+cargo run -p mathwright-cli -- render \
+  '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' \
+  --display --size 40 --png /tmp/formula.png
 ```
 
 The PNG is produced by tiny-skia through the raster backend. The same Scene can be rendered at any size without repeating layout.
@@ -40,7 +44,9 @@ The PNG is produced by tiny-skia through the raster backend. The same Scene can 
 ## 4. Export MathML, PDF and Scene data
 
 ```sh
-cargo run -p mathwright-cli -- render 'E = mc^2' --mathml /tmp/formula.mml --pdf /tmp/formula.pdf --scene /tmp/formula.json
+cargo run -p mathwright-cli -- render 'E = mc^2' \
+  --mathml /tmp/formula.mml --pdf /tmp/formula.pdf \
+  --scene /tmp/formula.json
 ```
 
 The Scene JSON holds glyph ids, rules and paths in `em` and is intended for diagnostics and tests. The MathML file is a MathML Core `<math>` element for accessibility. The PDF is a self-contained vector document whose paths match the Scene geometry. Validate it with `qpdf --check /tmp/formula.pdf`.

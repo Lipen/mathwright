@@ -37,7 +37,8 @@ After the eight packages exist on npm, configure a trusted publisher for every o
 The npm CLI command for one package is:
 
 ```sh
-npm trust github PACKAGE --repo Lipen/mathwright --file release.yml --env release --allow-publish --yes
+npm trust github PACKAGE --repo Lipen/mathwright --file release.yml \
+  --env release --allow-publish --yes
 ```
 
 Use these values for each package.

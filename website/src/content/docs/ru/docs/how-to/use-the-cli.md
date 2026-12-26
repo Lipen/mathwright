@@ -42,10 +42,14 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
 
 ```sh
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --svg fraction.svg
-cargo run -p mathwright-cli -- render '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' --format mathml --inspect
+cargo run -p mathwright-cli -- render \
+  '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>' \
+  --format mathml --inspect
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --inspect
 cargo run -p mathwright-cli -- render 'x <= 1' --format unicodemath --json
-cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --inspect
+cargo run -p mathwright-cli -- render \
+  '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' \
+  --format omml --inspect
 ```
 
 `--inspect` выводит канонический Math IR, виртуальную модель, отчёт о шрифтах и диагностику в JSON без рендеринга.

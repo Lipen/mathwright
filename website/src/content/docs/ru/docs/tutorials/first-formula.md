@@ -16,7 +16,9 @@ cargo build --release
 ## 2. Отрисуйте первую формулу в SVG
 
 ```sh
-cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --display --size 32 --svg /tmp/formula.svg
+cargo run -p mathwright-cli -- render \
+  '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
+  --display --size 32 --svg /tmp/formula.svg
 ```
 
 Откройте `/tmp/formula.svg` в браузере. Файл самодостаточен и использует только элементы `<path>` и `<rect>`. В нём нет `<text>`, поэтому шрифты просмотрщика не могут изменить вёрстку.
@@ -28,7 +30,9 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' --displ
 ## 3. Отрисуйте растровое изображение
 
 ```sh
-cargo run -p mathwright-cli -- render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' --display --size 40 --png /tmp/formula.png
+cargo run -p mathwright-cli -- render \
+  '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' \
+  --display --size 40 --png /tmp/formula.png
 ```
 
 PNG создаёт tiny-skia через растровый бэкенд. Одну и ту же Scene можно отрисовать в любом размере без повторного расчёта вёрстки.
@@ -40,7 +44,9 @@ PNG создаёт tiny-skia через растровый бэкенд. Одн�
 ## 4. Экспортируйте MathML, PDF и данные Scene
 
 ```sh
-cargo run -p mathwright-cli -- render 'E = mc^2' --mathml /tmp/formula.mml --pdf /tmp/formula.pdf --scene /tmp/formula.json
+cargo run -p mathwright-cli -- render 'E = mc^2' \
+  --mathml /tmp/formula.mml --pdf /tmp/formula.pdf \
+  --scene /tmp/formula.json
 ```
 
 JSON Scene хранит идентификаторы глифов, линейки и пути в `em` и предназначен для диагностики и тестов. Файл MathML представляет собой элемент MathML Core `<math>` для доступности. PDF представляет собой самодостаточный векторный документ, пути которого совпадают с геометрией Scene. Проверьте его командой `qpdf --check /tmp/formula.pdf`.

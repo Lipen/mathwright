@@ -62,7 +62,9 @@ Native, qemu-aarch64 and WASI builds must print the same value in CI.
 ## Validate PDF documents
 
 ```sh
-cargo run --locked -q -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2}' --display --size 32 --pdf target/pdf-smoke.pdf
+cargo run --locked -q -p mathwright-cli -- render \
+  '\frac{a+b}{c} = \sqrt{x^2}' \
+  --display --size 32 --pdf target/pdf-smoke.pdf
 qpdf --check target/pdf-smoke.pdf
 pdfinfo target/pdf-smoke.pdf
 ```
@@ -87,7 +89,9 @@ Exercise `renderSvg`, `renderRgba`, `renderPdf` and `renderMathMl` against a fon
 ## Verify custom font subsets
 
 ```sh
-cargo run --locked -q -p mathwright-cli -- verify-font /tmp/mathwrightlm-Subset.otf --corpus tests/corpus --reference fonts/latinmodern-math.otf
+cargo run --locked -q -p mathwright-cli -- verify-font \
+  /tmp/mathwrightlm-Subset.otf --corpus tests/corpus \
+  --reference fonts/latinmodern-math.otf
 ```
 
 The command lays out every corpus formula with the candidate and reference fonts and compares postcard bytes.

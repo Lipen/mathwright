@@ -48,9 +48,15 @@ The TeX frontend supports framed backgrounds, cancel variants, middle delimiters
 The examples below show the new commands through the CLI and Playground.
 
 ```sh
-cargo run -p mathwright-cli -- render '\fbox{x+1} \quad \colorbox{#fff3bf}{\boldsymbol{x^2+y^2}}' --display --svg out.svg
-cargo run -p mathwright-cli -- render '\left\lang \frac{a}{b} \middle| \cfrac[l]{c}{d} \right\rang' --display --svg out.svg
-cargo run -p mathwright-cli -- render '\genfrac{(}{)}{0pt}{}{n}{k} + \bcancel{x} + \xcancel{y}' --display --svg out.svg
+cargo run -p mathwright-cli -- render \
+  '\fbox{x+1} \quad \colorbox{#fff3bf}{\boldsymbol{x^2+y^2}}' \
+  --display --svg out.svg
+cargo run -p mathwright-cli -- render \
+  '\left\lang \frac{a}{b} \middle| \cfrac[l]{c}{d} \right\rang' \
+  --display --svg out.svg
+cargo run -p mathwright-cli -- render \
+  '\genfrac{(}{)}{0pt}{}{n}{k} + \bcancel{x} + \xcancel{y}' \
+  --display --svg out.svg
 ```
 
 Use `\cfrac[l|c|r]` to align a continued fraction and `\genfrac{left}{right}{thickness}{style}{num}{den}` to control delimiters, rule thickness and display style.
@@ -65,18 +71,25 @@ Each operation is deterministic for the same input, font and limits.
 ### CLI
 
 ```sh
-cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --svg out.svg --png out.png --pdf out.pdf --mathml out.mml
+cargo run -p mathwright-cli -- render '\frac{a+b}{c}' \
+  --display --svg out.svg --png out.png --pdf out.pdf \
+  --mathml out.mml
 cargo run -p mathwright-cli -- render '\frac{a+b}{c}' --display --json
 cargo run -p mathwright-cli -- parse '\frac{a+b}{c}' --json
 cargo run -p mathwright-cli -- validate '\frac{a+b}{c}' --json
-cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' --json --section model,diagnostics --depth 2 --limit 20
+cargo run -p mathwright-cli -- inspect '\frac{a+b}{c}' \
+  --json --section model,diagnostics --depth 2 --limit 20
 cargo run -p mathwright-cli -- measure '\frac{a+b}{c}' --json --size 24
 cargo run -p mathwright-cli -- hash '\frac{a+b}{c}' --display --artifact svg --json
 cargo run -p mathwright-cli -- verify --corpus --json
 cargo run -p mathwright-cli -- render '{a+b}/c' --format unicodemath --json
 cargo run -p mathwright-cli -- render 'root(3, x^3 + y^3)' --format typst-math --json
-cargo run -p mathwright-cli -- render '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>' --format omml --json
-cargo run -p mathwright-cli -- render 'overbracket(a+b) + cancel(x, cross: #true, stroke: #dc2626) + attach(y, t: 1, b: 2)' --format typst-math --display --svg typst.svg
+cargo run -p mathwright-cli -- render \
+  '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>x+1</m:t></m:r></m:oMath>' \
+  --format omml --json
+cargo run -p mathwright-cli -- render \
+  'overbracket(a+b) + cancel(x, cross: #true, stroke: #dc2626) + attach(y, t: 1, b: 2)' \
+  --format typst-math --display --svg typst.svg
 cargo run -p mathwright-cli -- capabilities --json
 cargo run -p mathwright-cli -- golden --hash
 ```

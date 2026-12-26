@@ -37,7 +37,8 @@ CI запускает те же проверки, а также проверки
 Команда npm CLI для одного пакета:
 
 ```sh
-npm trust github PACKAGE --repo Lipen/mathwright --file release.yml --env release --allow-publish --yes
+npm trust github PACKAGE --repo Lipen/mathwright --file release.yml \
+  --env release --allow-publish --yes
 ```
 
 Используйте эти значения для каждого пакета.

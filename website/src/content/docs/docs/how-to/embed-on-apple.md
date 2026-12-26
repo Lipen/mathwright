@@ -30,7 +30,8 @@ Every shipped slice is built and checked in CI.
 From the repository root on macOS:
 
 ```sh
-rustup target add aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+rustup target add aarch64-apple-darwin x86_64-apple-darwin \
+  aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 bash apple/scripts/build-xcframework.sh
 cd apple
 swift test
@@ -42,8 +43,12 @@ The output is `apple/Artifacts/MathwrightFFI.xcframework`. `swift test` runs the
 Build the iOS package slices from `apple/` with Xcode:
 
 ```sh
-xcodebuild -scheme Mathwright -destination 'generic/platform=iOS' -derivedDataPath .build/ios-device build
-xcodebuild -scheme Mathwright -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/ios-simulator build
+xcodebuild -scheme Mathwright \
+  -destination 'generic/platform=iOS' \
+  -derivedDataPath .build/ios-device build
+xcodebuild -scheme Mathwright \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath .build/ios-simulator build
 ```
 
 Stage the distributable package with:

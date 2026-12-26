@@ -40,7 +40,9 @@ mathwright parse '\frac{' --json
 Вход OMML использует один отдельный XML-фрагмент `oMath` или `oMathPara` с `--format omml`.
 
 ```sh
-mathwright parse '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' --format omml --json
+mathwright parse \
+  '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>' \
+  --format omml --json
 ```
 
 ## Инспекция и измерение без отрисовки
@@ -64,7 +66,9 @@ Canvas-команды используют `draw-commands/1` с snake_case по�
 
 ```sh
 mkdir -p target/agent-demo
-mathwright render '\frac{a+b}{c}' --display --size 32 --json --svg target/agent-demo/formula.svg --png target/agent-demo/formula.png
+mathwright render '\frac{a+b}{c}' \
+  --display --size 32 --json --svg target/agent-demo/formula.svg \
+  --png target/agent-demo/formula.png
 mathwright hash '\frac{a+b}{c}' --display --size 32 --artifact svg --json
 ```
 

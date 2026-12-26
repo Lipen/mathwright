@@ -53,7 +53,8 @@ cd ../android-demo && ./gradlew assembleDebug
 
 ```sh
 mkdir -p app/libs
-cp android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar app/libs/mathwright-android.aar
+cp android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar \
+  app/libs/mathwright-android.aar
 ```
 
 Подключите его как файловую зависимость и оставьте `minSdk` 24 или выше.

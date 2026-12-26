@@ -62,7 +62,9 @@ cargo run --locked -q -p mathwright-cli -- golden --hash
 ## Проверить PDF-документы
 
 ```sh
-cargo run --locked -q -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2}' --display --size 32 --pdf target/pdf-smoke.pdf
+cargo run --locked -q -p mathwright-cli -- render \
+  '\frac{a+b}{c} = \sqrt{x^2}' \
+  --display --size 32 --pdf target/pdf-smoke.pdf
 qpdf --check target/pdf-smoke.pdf
 pdfinfo target/pdf-smoke.pdf
 ```
@@ -87,7 +89,9 @@ wasm-pack build crates/mathwright-wasm --target nodejs --release --out-dir pkg-n
 ## Проверить собственные урезанные шрифты
 
 ```sh
-cargo run --locked -q -p mathwright-cli -- verify-font /tmp/mathwrightlm-Subset.otf --corpus tests/corpus --reference fonts/latinmodern-math.otf
+cargo run --locked -q -p mathwright-cli -- verify-font \
+  /tmp/mathwrightlm-Subset.otf --corpus tests/corpus \
+  --reference fonts/latinmodern-math.otf
 ```
 
 Команда верстает каждую формулу корпуса кандидатом и эталонным шрифтом и сравнивает байты postcard.

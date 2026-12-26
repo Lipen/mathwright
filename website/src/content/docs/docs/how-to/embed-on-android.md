@@ -53,7 +53,8 @@ Copy the release AAR into your app module's `libs/` directory.
 
 ```sh
 mkdir -p app/libs
-cp android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar app/libs/mathwright-android.aar
+cp android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar \
+  app/libs/mathwright-android.aar
 ```
 
 Add it as a file dependency and keep `minSdk` at 24 or newer.
