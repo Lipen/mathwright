@@ -100,7 +100,7 @@ The interactive playground in `web-demo/` exercises all targets from one layout.
 ## Desktop and native hosts
 
 Rust hosts call the facade directly and can choose any backend.
-C hosts use the C ABI and receive owned buffers for SVG, RGBA, `draw-commands/1` JSON and experimental Scene serialization.
+C hosts use the C ABI and receive owned buffers for SVG, RGBA, `draw-commands/1` JSON and internal Scene serialization.
 The C ABI render options default to SVG `currentColor` through `mw_render_options_init`, while raster callers select resolved colors.
 The desktop viewer uses the raster backend for preview and writes SVG, PNG and PDF exports.
 

@@ -1,0 +1,103 @@
+---
+const route = Astro.locals.starlightRoute;
+const title = route.entry.data.title;
+const locale = route.locale === "ru" ? "ru" : "en";
+const clean = Astro.url.pathname
+  .replace(/^\/mathwright\//, "")
+  .replace(/^ru\//, "")
+  .replace(/\/$/, "");
+
+type KickerKey =
+  | "tutorial"
+  | "howto"
+  | "reference"
+  | "explanation"
+  | "contributing"
+  | "overview"
+  | "examples"
+  | "playground";
+
+const labels: Record<"en" | "ru", Record<KickerKey, string>> = {
+  en: {
+    tutorial: "Tutorial",
+    howto: "How-to",
+    reference: "Reference",
+    explanation: "Explanation",
+    contributing: "Contributing",
+    overview: "Documentation",
+    examples: "Examples",
+    playground: "Playground",
+  },
+  ru: {
+    tutorial: "Руководство",
+    howto: "Как сделать",
+    reference: "Справочник",
+    explanation: "Устройство",
+    contributing: "Сопровождение",
+    overview: "Документация",
+    examples: "Примеры",
+    playground: "Playground",
+  },
+};
+
+let key: KickerKey = "overview";
+if (clean === "docs" || clean === "") key = "overview";
+else if (clean === "docs/examples") key = "examples";
+else if (clean === "docs/playground") key = "playground";
+else if (clean.startsWith("docs/tutorials/")) key = "tutorial";
+else if (clean.startsWith("docs/how-to/")) key = "howto";
+else if (clean.startsWith("docs/reference/")) key = "reference";
+else if (clean.startsWith("docs/explanation/")) key = "explanation";
+else if (clean.startsWith("docs/contributing/")) key = "contributing";
+---
+
+<header class="mw-doc-head">
+  <span class="mw-doc-kicker">{labels[locale][key]}</span>
+  <h1 id="_top">{title}</h1>
+</header>
+
+<style>
+  .mw-doc-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding-top: 4px;
+  }
+
+  .mw-doc-kicker {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border: 1px solid var(--accent-text);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.4vw, 2.65rem);
+    font-weight: 720;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  @media (max-width: 720px) {
+    .mw-doc-head {
+      gap: 11px;
+    }
+
+    h1 {
+      font-size: clamp(1.75rem, 8vw, 2.15rem);
+    }
+  }
+</style>

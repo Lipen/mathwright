@@ -65,25 +65,11 @@ TeX profiles `default`, `strict` and `all` are profiles of the single format ver
 `InputLimits` enforces input bytes, parser recursion depth, IR node count, IR depth, source map entries and grid dimensions.
 Frontends never allocate unbounded structures beyond these limits.
 
-## NodeKind semantics and presentation hints
+## Semantic nodes and presentation
 
-`NodeKind` describes mathematical meaning, `Presentation` describes shared display hints and layout geometry lives in layout primitives.
-This split keeps semantic IR independent of TeX-specific field names.
-`Fraction` carries only numerator and denominator semantics.
-Rule visibility, thickness and display style live in `Presentation.bar`, `Presentation.thickness` and `Presentation.display`.
-Binomial coefficients are expressed as `Fenced(Fraction)` with `Presentation.bar = false` during frontend lowering, and `Fraction` no longer stores left or right delimiters.
-`Grid` keeps semantic `kind`, `columns`, `rows` and `augment`, while row gap, column gap and cases direction live in `Presentation.row_gap`, `Presentation.column_gap` and `Presentation.reverse`.
-`Strike` keeps the semantic struck body, while diagonal length, inversion, cross, angle, width and color live in `Presentation`.
-`Fenced` and `Delimiter` keep delimiter structure, while stretch and size hints live in `Presentation.stretch`, `Presentation.delimiter_size`, `Presentation.size` and `Presentation.horizontal`.
-`Text` keeps the text content, while shaping style lives in `Presentation.text_style` and optional text style nodes.
-`Accent`, `Brace`, `Over`, `Under`, `Attach` keep their attachments, while geometry and scale hints live in `Presentation`.
-`Style`, `SizeMode` and `Color` remain explicit nodes for TeX-compatible style inheritance, and other node kinds do not duplicate those hints in their semantic fields.
-`extensions` holds only rare frontend- or layout-specific data that is not shared across two or more frontends, and each namespace is documented.
-No new `NodeKind` is added when composition, presentation hints, layout primitives or an extension namespace can express the construct.
+Math IR separates what a formula means from how it is displayed. `NodeKind` holds mathematical structure such as fractions, grids, fences, strikes, scripts, accents and text, while `Presentation` carries shared hints such as rule visibility and thickness, display style, gaps, stretch and shaping style. Style, size and color stay explicit nodes so inherited TeX style reaches layout in order.
 
-Every semantic node whose source format provides a position carries a `span` and a matching `source_map` entry.
-Inherited or synthesized nodes define their span from the parent node explicitly, and each frontend has tests for source-map completeness.
-`SourceIndex` maps a UTF-8 byte offset to a one-based line and a Unicode scalar-value column.
+Every semantic node with a source position carries a `span` and a matching `source_map` entry. `SourceIndex` converts a UTF-8 byte offset into a one-based line and Unicode scalar-value column.
 
 ## Diagnostic and loss model
 

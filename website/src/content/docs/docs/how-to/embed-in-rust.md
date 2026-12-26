@@ -83,7 +83,7 @@ let output = engine.layout_request(r"\R".as_bytes(), &request)?;
 ```
 
 The cache key includes input bytes, format, display flag, preamble fingerprint, effective limits, layout version and font fingerprint.
-Scale and color are not part of the key because Scene coordinates are in `em`.
+Scale and color apply at render time, so they stay out of the layout key.
 Request-scoped preambles do not change engine state or clear the shared cache.
 
 <figure class="mw-formula">

@@ -50,7 +50,7 @@ Process exit code `0` appears only with `ok: true`, exit code 1 reports engine o
 }
 ```
 
-`capabilities/1` lists only public contracts, and internal Scene and layout versions are not part of the public document.
+`capabilities/1` lists the public contracts, while internal Scene and layout versions stay internal.
 The `diagnostics` array is shared with the library and every platform adapter.
 Each diagnostic uses `diagnostic/1` with `code`, `stage`, `severity`, `message`, `span`, optional `line`, `column`, `format` and `path`, and `details`.
 Command, resource-limit and missing-glyph data live in the `details` object rather than as flattened fields.

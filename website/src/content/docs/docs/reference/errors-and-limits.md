@@ -59,8 +59,8 @@ Preamble failures keep the normal structured error with `format = "tex"` and `de
 ## ErrorKind table
 
 `ErrorKind` and `mw_status` are continuous from 1 to 12.
-`Cancelled` is not part of the shared error model, and cancellation of async host wrappers is host policy.
-`Io` occupies status 12, which also means OHOS `renderRgbaAsync` no longer uses status 12 for cancellation.
+Cancellation is host-local: async host wrappers report it themselves, while the shared error statuses cover 1 through 12.
+`Io` occupies status 12, while OHOS async cancellation is reported locally by the host.
 
 | Kind | Code | C ABI status | Offsets | Stage |
 |---|---|---|---|---|

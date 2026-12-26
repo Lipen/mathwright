@@ -25,4 +25,4 @@ Output decoders in hosts ignore unknown optional fields when their strict test d
 String enums in public schemas are closed within `/1`, and a new value requires `/N+1`.
 Extension data belongs in `details` or `extensions`.
 Wire fields use snake_case, and top-level response schemas carry `schema_version`.
-The internal Scene format and `LAYOUT_VERSION` are not public schemas and are not part of the public capabilities document.
+The internal Scene format and `LAYOUT_VERSION` stay internal and do not appear in the public capabilities document.

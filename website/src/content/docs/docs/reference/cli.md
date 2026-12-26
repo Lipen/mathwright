@@ -175,7 +175,7 @@ Loss entries carry a class such as `approximated_hint` or `dropped_attribute`, a
 
 The `.json` extension selects pretty JSON for `--scene`.
 Other extensions write the deterministic postcard wire format with the `MWSC` magic prefix.
-Scene output remains a legacy debugging path and is not part of the agent artifact contract.
+`--scene` writes the internal Scene format for diagnostics, golden comparisons and tests. Agent render artifacts are SVG, PDF, PNG, RGBA, Canvas commands and MathML.
 
 ## `hash`
 

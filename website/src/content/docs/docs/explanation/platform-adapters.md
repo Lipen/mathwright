@@ -1,18 +1,11 @@
 ---
-title: "Platform adapters and extensions"
-description: "Mathwright keeps layout, Math IR and fonts in the shared core and places platform concerns in thin adapters."
+title: "Platform adapters"
+description: "One core engine behind thin adapters: the shared contract every Mathwright host exposes."
 ---
 
-Mathwright keeps layout, Math IR and fonts in the shared core and places platform concerns in thin adapters.
-The contract is the same for every host: version, capabilities, fonts, preamble, limits, parse, validate, inspect, measure, layout and render.
-Implementations may differ when a shared build would be lossy, heavy or awkward on a platform, but they must converge on the same formats, error codes, limits and defaults.
-Every host reports its outputs, active limits, limits profiles, thread model and determinism flag in `capabilities/1`.
+Mathwright keeps parsing, layout, fonts and rendering in one core. Every adapter wraps that core and exposes the same formats, defaults, limits and error codes, even when the host API differs.
 
-## Native hosts versus the web renderer
-
-The browser WASM package is one Mathwright host, not the whole product.
-Android, Apple and OpenHarmony applications link the same Rust core as a native library and call it without a WebView or JavaScript bridge.
-The phone mockups below show how native APIs expose rendered formulas inside platform UI.
+The browser is one host, not a separate engine. Android, Apple and OpenHarmony applications link the core as a native library, web pages use the WASM package, and servers embed the Rust facade, C ABI or CLI.
 
 <div class="mw-native-showcase">
   <article class="mw-native-card">
@@ -59,175 +52,63 @@ The phone mockups below show how native APIs expose rendered formulas inside pla
 <div class="mw-native-notes">
   <div class="mw-native-note">
     <h3>Native application path</h3>
-    <p>Android, Apple and OpenHarmony hosts link the Rust core into the app, bundle an OpenType MATH font and expose platform image APIs such as Bitmap, CGImage, PixelMap and ImageSpan. They do not start a WebView and keep the same Math IR, limits and numeric error codes as the CLI and browser host.</p>
+    <p>Android, Apple and OpenHarmony hosts link the Rust core into the app, bundle an OpenType MATH font and expose platform image APIs such as Bitmap, CGImage, PixelMap and ImageSpan. They keep the same Math IR, limits and numeric error codes as the CLI and browser host.</p>
   </div>
   <div class="mw-native-note">
-    <h3>Why not just KaTeX in a WebView?</h3>
-    <p>A web renderer such as KaTeX or MathJax needs an HTML, CSS and JavaScript runtime plus a bridge to return pixels or accessibility data. A WebView can be the right choice for a web-first app, but it is not a native embedding path. Mathwright keeps <code>@mathwright/wasm</code> as one host and lets native apps use the same engine without a browser runtime.</p>
+    <h3>Browser option</h3>
+    <p>For web-first apps, <code>@mathwright/wasm</code> runs the same engine inside the browser. Native apps can avoid a WebView and JavaScript bridge without giving up shared formats, limits or errors.</p>
   </div>
 </div>
 
 ## Host matrix
 
-| Host | Transport | Status | Outputs and surface | CI |
-|---|---|---|---|---|
-| Rust API | Facade crate | shipped | SVG, PDF, PNG, RGBA, `draw-commands/1`, MathML, fonts, full limits and request options | workspace tests |
-| CLI | Native binary and WASI | shipped | SVG, PDF, PNG, RGBA, `draw-commands/1`, JSON, MathML, profiles, preamble | golden, corpus, wasmtime hash, agent CLI tests |
-| MCP host | `mathwright-mcp` stdio JSON-RPC | shipped | Shared agent operations, `untrusted` default profile and envelopes | protocol tests |
-| C ABI | `mathwright-ffi` | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits profiles, JSON parse, validate, inspect, measure and layout | C smoke, header check |
-| WASM browser | `@mathwright/wasm` from `mathwright-wasm` web target | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | headless Chrome, size gate, npm staging |
-| Node.js WASM | `mathwright-wasm` nodejs target | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Node smoke |
-| Node.js N-API | `@mathwright/core` from `mathwright-node` | shipped | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Node smoke, npm staging, consumer verification |
-| OpenHarmony | `mathwright-ohos` N-API and HAR | shipped | SVG, PNG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations, plus async and data-URI helpers | cross build, symbol check, HAR |
-| JVM | Java 22+ FFM over C ABI for Java and Kotlin clients | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Linux x64, macOS arm64, Windows x64 JVM smoke |
-| Apple | Swift package over C ABI with XCFramework | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | macOS arm64 and x86_64 Swift tests, iOS device and simulator builds |
-| Android | JNI over C ABI and AAR | shipped | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | unit tests, AAR checks, emulator smoke on x86_64 |
-| GPU | Consumer of `draw-commands/1` | research | Host GPU canvas | prototype first |
-| no_std and MCU | Lightweight Scene player | research | Baked glyphs and Scene commands | prototype first |
+| Host | Transport | Outputs and surface | CI |
+|---|---|---|---|
+| Rust API | Facade crate | SVG, PDF, PNG, RGBA, `draw-commands/1`, MathML, fonts, limits, profiles and request options | workspace tests |
+| CLI | Native binary and WASI | SVG, PDF, PNG, RGBA, `draw-commands/1`, JSON, MathML, profiles and preamble | golden corpus, wasmtime hash, agent CLI tests |
+| MCP host | `mathwright-mcp` stdio JSON-RPC | Shared agent operations, `untrusted` default profile and envelopes | protocol tests |
+| C ABI | `mathwright-ffi` | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits, profiles and JSON operations | C smoke and header check |
+| C++ | Header-only wrapper over C ABI | RAII types and exceptions over the same operations | CMake and Meson smoke projects |
+| WASM browser | `@mathwright/wasm` from `mathwright-wasm` | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | headless Chrome and size gate |
+| Node.js WASM | `mathwright-wasm` nodejs target | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Node smoke |
+| Node.js N-API | `@mathwright/core` from `mathwright-node` | SVG, PDF, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Node smoke and package checks |
+| OpenHarmony | `mathwright-ohos` N-API and HAR | SVG, PNG, RGBA, `draw-commands/1`, MathML, fonts, limits, async and data-URI helpers | cross build, symbol check and HAR |
+| JVM | Java 22+ FFM over C ABI | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | JVM smoke on Linux, macOS and Windows |
+| Apple | Swift package over C ABI | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | Swift tests and iOS builds |
+| Android | JNI over C ABI and AAR | SVG, RGBA, `draw-commands/1`, MathML, fonts, limits and JSON operations | unit tests, AAR checks and emulator smoke |
 
 ## Capabilities contract
 
-Every host exposes `capabilities` and returns a versioned JSON document with schema [`capabilities/1`](../../reference/schemas/).
-The document contains:
+Every host exposes `capabilities` and returns a versioned JSON document with schema [`capabilities/1`](../../reference/schemas/). The document contains the host identifier, engine version, public schema versions, input formats with `<format>/1` versions and profiles, available outputs, active limits, the `default` and `untrusted` profiles, thread model and determinism flag.
 
-- host identifier, engine version and public schema versions.
-- supported input formats with `<format>/1` versions, profile description, supported constructs, unsupported constructs, unknown-attribute policy and loss codes.
-- available outputs.
-- active resource limits and the `default` and `untrusted` profiles in `limits_profiles`.
-- thread model and the determinism flag.
+Public `schemas` lists only public contracts. Internal Scene and layout versions stay internal. Host-specific helpers such as OHOS async rendering or Android Bitmap conversion remain host-local and do not change this document.
 
-Public `schemas` lists only public contracts such as Math IR, model, fonts, input formats, diagnostics, measurements, draw commands, parsed input, inspection and validation.
-Internal Scene and layout versions are not part of the public capabilities document.
-The document stays focused on host identity, schemas, inputs, outputs, limits, profiles, thread model and determinism without operation registries, feature lists or code registries.
-Byte-identical output is verified by golden tests and scene hashes for the shared artifacts.
+## Shared semantics
 
-## Defaults, formats and warnings
+- **Defaults and formats:** Convenience APIs default to `tex`, and `auto` is used only when selected explicitly. Results report the selected format.
+- **Diagnostics and offsets:** Errors and warnings share `code`, `stage`, `severity`, `message`, `span`, `line`, `column`, `format`, `path` and `details`. Wire and C ABI offsets are UTF-8 bytes. JavaScript and OpenHarmony expose local UTF-16 `span` and UTF-8 `byte_span`, while JVM, Android and Swift expose local spans plus `byteSpan`.
+- **Warnings and fonts:** Warnings return with the operation result. Fonts have explicit `math` and `text` roles. `\text{}` uses an ordered text fallback chain per Harfrust cluster, while math glyphs are strict. `fonts/1` describes roles, metrics, coverage and fallback positions.
+- **Ownership and threading:** Engines own registered font bytes and return owned buffers or typed arrays. One handle serializes calls internally while independent engines run in parallel. Panics never cross C ABI, N-API or JNI boundaries.
+- **Errors and limits:** All hosts use the same numeric error codes, limits fields and profiles, and zero is a literal limit. Request overrides are validated per call and never mutate engine state.
+- **Preamble:** Every host exposes engine-scoped `setPreamble` and request-scoped preamble options. Preambles affect only TeX input, and request-scoped preambles do not clear the cache.
 
-Convenience APIs on every host default to `tex`, because TeX is the reference authoring input.
-`auto` is selected only by an explicit `auto` value and never overrides an explicit format.
-C ABI takes an explicit format string in `mw_request_options_t`, with `mw_request_options_init` setting `"tex"`.
-Every host returns the selected format in parse and validation results.
-Byte offsets on the wire and in C ABI are UTF-8 bytes with optional 1-based `line` and `column` in Unicode scalar values.
-JavaScript and OpenHarmony errors expose `span` and `byte_span` objects, where `span` uses local UTF-16 code units and `byte_span` uses UTF-8 bytes.
-JVM and Android exceptions expose local UTF-16 spans and `byteSpan`.
-Swift exposes local span data using UTF-16 units for `String` input and UTF-8 bytes for `Data` input, plus `byteSpan`.
-
-Warnings are returned with the operation result rather than stored in shared engine state.
-Layout returns warnings with its result, Scene carries layout warnings for C ABI access, MathML returns parse and loss warnings, and render calls expose warnings explicitly.
-No host relies on whether another thread already consumed warnings from a shared engine.
-
-Fonts have explicit `math` and `text` roles.
-`\text{}` shapes with the primary text font and then an ordered text fallback chain per HarfRust cluster.
-A missing text cluster uses `.notdef` and a `text_missing_glyph` warning, while a missing math glyph remains a fatal `MissingGlyph` error and never uses the text chain.
-`fonts()` and `mw_engine_fonts_json` return the `fonts/1` report with ids, roles, fingerprints, coverage and fallback positions.
-The implicit fallback of `\text{}` to the math font applies only when no text font is selected.
-
-## Ownership and threading
-
-Engines own the registered font bytes after registration, and hosts do not need to keep source buffers alive.
-Render results are returned as owned buffers or JavaScript typed arrays.
-C ABI handles are released with `mw_engine_destroy`, `mw_scene_destroy` and `mw_buf_free`.
-One engine is safe to share across threads because calls are serialized by an internal mutex.
-Independent engines run in parallel and own separate caches for throughput.
-`capabilities.thread_model` describes serialized access to one handle and parallel calls on independent engines.
-There is no synchronous cancellation token in core, and async wrapper cancellation is host policy.
-Panics never cross the C ABI, N-API or JNI boundary.
-FFI entry points catch panics and return `MW_ERR_INTERNAL`.
-
-## Shared error and limit model
-
-All hosts use the same numeric error codes: invalid argument 1, parse 2, unsupported 3, missing glyph 4, font 5, resource limit 6, scene 7, render 8, internal 9, IR 10, frontend 11 and io 12.
-There is no shared `Cancelled` code, and status 12 means `io`.
-C ABI returns `mw_status` plus a structured thread-local snapshot from `mw_last_error_info()` with status, code, kind, stage, message, format, path, details JSON, byte span, line and column.
-C++ exposes `details_json`, JVM and Android expose a details map, and Apple exposes `details`. WASM, Node and OHOS throw JS `Error` objects named `MathwrightError` with shared fields, `span` and `byte_span` objects and a `details` object.
-OHOS `renderRgbaAsync` cancellation is a host-local error outside `ErrorKind` and `mw_status` with `status = 0`, `kind = "host_cancelled"`, `code = "cancelled"`, `stage = "host"`.
-OHOS capabilities report the same fields as other hosts.
-
-Every host exposes `getLimits`, `setLimits`, `defaultLimits` and `resetLimits` with identical 16-field semantics.
-Zero is a literal limit on every host.
-`default` and `untrusted` profiles are available through core, hosts, CLI `--profile` and MCP `profile`, and MCP formula tools default to `untrusted`.
-Request options accept a per-call limits override that is validated before state changes and never modifies engine limits.
-MCP accepts a partial `limits` object merged over the selected profile for one call.
-CLI limit flags tighten the selected profile and cannot loosen it.
-
-Every host also exposes an engine-scoped `setPreamble` operation that compiles and atomically replaces or clears the bounded TeX preamble.
-Request-scoped preambles enter through shared request options and do not change engine state or clear the shared cache.
-The preamble affects only TeX input.
-Input parse errors use the `input` diagnostic stage and structured diagnostic records with a `details` object.
-
-## JVM host
-
-The JVM host lives in `java/` and targets Java 22+ with the Foreign Function and Memory API over the C ABI.
-The public API is plain Java classes, so Kotlin/JVM applications use the same jar directly.
-It has no JNI or JNA bridge and no runtime dependencies, and the native `mathwright-ffi` library is packaged as a classpath resource per platform.
-The loader checks `mathwright.native.library`, `MATHWRIGHT_NATIVE_LIBRARY` and then the packaged resource, and reports every searched location and the detected platform on failure.
-The supported CI matrix is Linux x64, macOS arm64 and Windows x64.
-Native failures map to checked `MathwrightException` values with status, code, stage, local UTF-16 spans, `byteSpan`, format, path, a details map, line and column, while library loading failures use a separate `MathwrightLoadException`.
-The host has engine `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile` and `limitsForProfile`, plus `fonts`, text fallback chain operations, `RequestOptions` with format, preamble and limits override, and `InspectOptions`.
-Scene objects expose warnings, render options and draw commands over `mw_engine_*` and `mw_scene_*` C ABI operations.
-See [Embed in JVM](../../how-to/embed-in-jvm/) for the API and build steps.
-
-## Apple host
-
-The Apple host lives in `apple/` and targets macOS 12+ and iOS 15+ with Swift 5.9 and Xcode 15.
-The Swift package combines a binary XCFramework target `CMathwrightFFI` with a Swift wrapper target `Mathwright`. `apple/scripts/build-xcframework.sh` builds macOS arm64 and x86_64, iOS device arm64 and iOS Simulator arm64 and x86_64 slices from `mathwright-ffi` with a reproducible `xcodebuild -create-xcframework` step.
-`MathwrightEngine` and `MathwrightScene` own their native handles and release them in `deinit` and `close()`.
-Native failures map to `MathwrightError` values with status, code, stage, spans, format, path, `details` and the native message.
-`Limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` and `capabilities` use the shared C ABI contract.
-`parse`, `inspect`, `measure`, `validate`, `layout`, `renderSvg`, `renderRgba`, `sceneToCommands` and `renderMathml` return typed Swift values, while `fonts()` and text fallback methods expose font inspection.
-The supported CI matrix is macOS x86_64 and arm64 Swift tests plus iOS device and Simulator builds.
-See [Embed on Apple](../../how-to/embed-on-apple/) for API examples and build steps.
-
-## Android host
-
-The Android host lives in `android/` and packages an AAR with Kotlin/Java API package `org.mathwright.android`.
-The JNI exports live in `crates/mathwright-ffi` behind the `jni` feature, so `unsafe` stays inside the existing allowed FFI crate and C ABI symbols remain unchanged.
-The AAR supports `arm64-v8a` and `x86_64` and contains classes, JNI libraries, manifest, README, licenses, consumer ProGuard rules and version metadata.
-The build reads the AAR version and ABI version from the workspace `Cargo.toml` and generated C header, and cross-compiles with the pinned Android NDK and the shared `Cargo.lock`.
-Native Android libraries are linked with 16 KB page alignment for Android 15+ devices, and the AAR checker verifies the ELF `PT_LOAD` alignment.
-The API exposes `MathwrightEngine`, `MathwrightScene`, `MathwrightException`, `MathwrightLoadException`, `ErrorCode`, `Capabilities`, `RenderOptions`, `RgbaImage`, `FontLoader` and `BitmapHelper`.
-`RgbaImage` carries RGBA with explicit metadata and `BitmapHelper` converts it to `ARGB_8888` with verified channel order, while `renderBitmap` returns the `Bitmap` directly.
-Format-neutral methods take an `InputFormat` enum and default to `InputFormat.TEX`.
-`capabilities()` reports host `android-jni`, outputs, limits profiles, serialized per-handle access and the determinism flag.
-The Android host exposes SVG, RGBA, Canvas commands, fonts, MathML and format-aware calls, and its exceptions expose local UTF-16 spans, `byteSpan`, format, path, a details map, line and column.
-The nightly CI job builds the AAR, runs host JVM unit tests and checks both ABI libraries.
-The weekly and manual Android emulator workflow runs instrumented smoke on `x86_64` using API 30 `default` images in software TCG mode.
-See [Embed on Android](../../how-to/embed-on-android/) for the API and build steps.
-
-## Node.js adapters
-
-The Node.js N-API adapter lives in `crates/mathwright-node` and uses `@napi-rs/cli`.
-The published package is `@mathwright/core` with five platform packages under `@mathwright/core-<platform>`.
-The first slice supports `linux-x64-gnu`, `linux-arm64-gnu`, `darwin-x64`, `darwin-arm64` and `win32-x64-msvc`.
-The unscoped package `mathwright` is a thin bridge that re-exports every `@mathwright/core` export.
-The package has a manually maintained `index.d.ts` with typed result interfaces checked against the generated `binding.d.ts` in CI.
-The loader selects a local build first and then the matching platform package, and it reports an error with the current platform when none is available.
-The adapter is independent from the OpenHarmony N-API crate and must not pull OHOS code.
-Node.js hosts expose full limits and profiles, warnings on results, text font fallback, `fonts()`, request-scoped preambles, filtered inspect and JS errors with `span` and `byte_span` objects plus a `details` object.
-The browser package `@mathwright/wasm` is built from `crates/mathwright-wasm` with `--target web` and never falls back to another renderer.
-The Node.js WASM path with `--target nodejs` is exercised by CI smoke tests.
-See [Publish npm packages](../../contributing/publish-npm/) for package layout and trusted publishing.
-
-## Web fallback policy
-
-The core and `mathwright-wasm` never silently fall back to KaTeX, MathJax or another renderer.
-Unsupported input or a missing math glyph returns a structured error code.
-A web application may implement an explicit opt-in fallback at the page or framework level and must record which renderer produced each result.
-
-## Extensions and static Rust plugins
+## Static plugins
 
 Extensions are linked at compile time through narrow Rust traits.
 
-- **Frontend plugin:** implement `NamedFrontend` from `mathwright-input` with `id()`, optional `capabilities()` and `parse()` returning `MathIrDocument`. Register it with `Engine::register_frontend(Arc::new(frontend))`. `Engine::parse_with_frontend` and `Engine::layout_with_frontend` take the string `FrontendId` without changing the built-in `InputFormat` enum, validate the returned IR, enforce input limits, set `metadata.input_format` and preserve the custom format in `MathwrightError::Frontend`. Registered frontends appear in `capabilities().inputs`.
-- **Render backend plugin:** implement `RenderBackend` from `mathwright-render` with `begin`, `glyph`, `rule`, `path` and `finish`, then call `render_scene` with the Scene, `FontSet` and `RenderOptions`. The driver validates the Scene and glyph ids before dispatching primitives and honors resolved and current-color modes.
-- **Built-in frontends:** continue to implement the `Frontend` trait with a fixed `InputFormat` and publish version, profile and capability metadata.
-- **Font providers:** `MathFontProvider` defines metrics, coverage and outlines for custom font sources.
-- **Host bindings:** wrap the facade or C ABI for a language or runtime and report real outputs, limits, profiles and schemas in `capabilities/1`.
+- **Frontend plugin:** implement `NamedFrontend` from `mathwright-input` and register it with `Engine::register_frontend`. Custom format ids appear in `capabilities().inputs`, while built-in format names stay reserved.
+- **Render backend plugin:** implement `RenderBackend` from `mathwright-render` and call `render_scene` with the Scene, font set and render options.
+- **Font provider:** `MathFontProvider` supplies metrics, coverage and outlines for custom font sources.
+- **Host binding:** wrap the facade or C ABI and report real outputs, limits, profiles and schemas in `capabilities/1`.
 
-Static plugins are trusted compile-time code.
-They must be deterministic, respect `InputLimits`, map custom syntax into existing canonical Math IR and fill source map entries for every span-bearing node.
+Static plugins are trusted code, must be deterministic, must respect `InputLimits` and must provide source map entries for every span-bearing node.
+
+## Host guides
+
+- **Native apps:** [Android](../../how-to/embed-on-android/), [Apple](../../how-to/embed-on-apple/), [OpenHarmony](../../how-to/embed-on-openharmony/).
+- **Services and desktops:** [Rust](../../how-to/embed-in-rust/), [C ABI](../../how-to/embed-via-c-abi/), [C++](../../how-to/embed-in-cpp/), [JVM](../../how-to/embed-in-jvm/), [Desktop viewer](../../how-to/use-desktop-viewer/).
+- **Web and Node.js:** [Render on the web](../../how-to/render-on-the-web/).
 
 ## Verification
 
-The shared conformance corpus checks cross-frontend equivalence, Scene determinism, renderer goldens and host smoke tests.
-Adding a host requires a passing build, a smoke test that exercises version check, layout, inspection, limits and render, documented capabilities and entries in CI and the host matrix.
+The shared corpus checks cross-frontend equivalence, Scene determinism, renderer goldens and host smoke tests. Adding a host requires a passing build, smoke coverage of version, layout, inspection, limits and rendering, documented capabilities and entries in the host matrix and CI.

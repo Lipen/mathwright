@@ -417,7 +417,7 @@ try {
       buttons: document.querySelectorAll(".mw-ext-demo__preset").length,
       text: document.querySelector(".sl-markdown-content")?.textContent ?? "",
     }));
-    assert.equal(data.concepts, 7, "extensions page should show current concept cards");
+    assert.equal(data.concepts, 5, "extensions page should show the five shared concept cards");
     assert.ok(data.presets >= 4, "extensions page should show inline playground presets");
     assert.match(data.text, /\\coloneqq/);
     assert.match(data.text, /\\mathclap/);

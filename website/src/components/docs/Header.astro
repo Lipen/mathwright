@@ -27,3 +27,16 @@ const active = neutral.startsWith("/docs/examples/") || neutral === "/docs/examp
 >
   <Search slot="search" />
 </SiteHeader>
+
+<script>
+  const wrapTables = () => {
+    document.querySelectorAll<HTMLElement>(".sl-markdown-content table").forEach((table) => {
+      if (table.parentElement?.classList.contains("mw-table-wrap")) return;
+      const wrap = document.createElement("div");
+      wrap.className = "mw-table-wrap";
+      table.parentElement?.insertBefore(wrap, table);
+      wrap.append(table);
+    });
+  };
+  wrapTables();
+</script>

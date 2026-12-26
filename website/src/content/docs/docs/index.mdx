@@ -5,38 +5,23 @@ description: Guides, references and explanations for the Mathwright math layout 
 
 import DocCard from "../../../components/docs/DocCard.astro";
 
-<div class="mw-doc-intro">
-  <p>Run a formula with the CLI, embed the Rust facade or open the browser Playground. Every surface shares the same parser, layout and error codes.</p>
-</div>
+Mathwright turns one formula into deterministic SVG, PDF, PNG, Canvas commands and MathML across Rust, C, the web, JVM, Android, Apple and OpenHarmony. Pick a path below, or open the Playground to try the engine without installing anything.
 
 <div class="mw-doc-grid">
-  <DocCard title="First formula" description="Take a formula from source text to SVG in a few minutes." href="tutorials/first-formula/" />
-  <DocCard title="Use the CLI" description="Render SVG, PNG, PDF, Canvas commands, MathML and Scene files from one command." href="how-to/use-the-cli/" />
-  <DocCard title="Input formats" description="Compare TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON." href="reference/input-formats/" />
-  <DocCard title="Embed in Rust" description="Register a font, lay out Math IR and render the resulting Scene." href="how-to/embed-in-rust/" />
-  <DocCard title="Examples" description="Runnable examples across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony." href="examples/" />
-  <DocCard title="Open Playground" description="Explore TeX, Typst math, MathML, UnicodeMath, OMML and AST JSON in a standalone browser workspace without installing anything." href={`${import.meta.env.BASE_URL}playground/`} />
+  <DocCard title="First formula" description="Build the CLI, render TeX, inspect output and embed in Rust." href="tutorials/first-formula/" />
+  <DocCard title="Use the CLI" description="Render SVG, PNG, PDF, Canvas and MathML from one command." href="how-to/use-the-cli/" />
+  <DocCard title="Input formats" description="Compare six inputs and see what each format supports." href="reference/input-formats/" />
+  <DocCard title="Embed in Rust" description="Register a font, lay out Math IR and paint the Scene." href="how-to/embed-in-rust/" />
+  <DocCard title="Examples" description="Runnable examples across the CLI, Rust, C ABI, WASM and Node.js." href="examples/" />
+  <DocCard title="Open Playground" description="Try every input format in a browser workspace." href={`${import.meta.env.BASE_URL}playground/`} />
 </div>
 
-## Common tasks
+## Choose by task
 
-- **Understand the engine:** [Architecture](explanation/architecture/), [Extensions](explanation/extensions/), [How it compares](explanation/comparison/).
-- **Web and browsers:** [Render on the web](how-to/render-on-the-web/), [Playground](playground/), [Examples](examples/).
-- **Native hosts:** [Embed in Rust](how-to/embed-in-rust/), [C ABI](how-to/embed-via-c-abi/), [C++](how-to/embed-in-cpp/), [JVM](how-to/embed-in-jvm/), [Android](how-to/embed-on-android/), [Apple/Swift](how-to/embed-on-apple/), [OpenHarmony](how-to/embed-on-openharmony/), [desktop viewer](how-to/use-desktop-viewer/), [platform adapters](explanation/platform-adapters/).
-- **Files and accessibility:** [Export PDF](how-to/export-pdf/), [Input formats](reference/input-formats/), [Surfaces](reference/surfaces/).
-- **Automation and verification:** [Use from agents](how-to/use-mathwright-from-agents/), [Verify rendering](how-to/verify-rendering/), [Verify font subsets](how-to/verify-font-subsets/), [Errors and limits](reference/errors-and-limits/).
+**Run and verify:** [First formula](tutorials/first-formula/), [Use the CLI](how-to/use-the-cli/), [Examples](examples/), [Verify rendering](how-to/verify-rendering/), [Verify font subsets](how-to/verify-font-subsets/).
 
-## Reference at a glance
+**Embed in an application:** [Rust](how-to/embed-in-rust/), [C ABI](how-to/embed-via-c-abi/), [C++](how-to/embed-in-cpp/), [JVM](how-to/embed-in-jvm/), [Android](how-to/embed-on-android/), [Apple](how-to/embed-on-apple/), [OpenHarmony](how-to/embed-on-openharmony/), [Web and WASM](how-to/render-on-the-web/), [PDF](how-to/export-pdf/), [Desktop viewer](how-to/use-desktop-viewer/).
 
-- [Input formats](reference/input-formats/) documents the TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON subsets.
-- [Errors and limits](reference/errors-and-limits/) lists stable frontend codes, diagnostics and resource limits.
-- [CLI reference](reference/cli/) and [agent surface](reference/agent-surface/) describe the scriptable interfaces.
-- [Scene format](reference/scene-format/) and [surfaces reference](reference/surfaces/) cover the data contracts between core and hosts.
+**Automate and integrate:** [Use from agents](how-to/use-mathwright-from-agents/), [Agent surface](reference/agent-surface/), [CLI reference](reference/cli/), [Errors and limits](reference/errors-and-limits/).
 
-## How is this documentation organized?
-
-- **Tutorials** walk through one complete task from start to finish.
-- **How-to guides** solve a specific integration or verification problem.
-- **Reference** lists exact flags, fields, schemas and error codes.
-- **Explanation** covers architecture, OpenType MATH layout, rendering targets and determinism.
-- **Contributing** keeps maintainer workflows, publishing and release recipes out of the user guides.
+**Read the contracts:** [Architecture](explanation/architecture/), [Extensions](explanation/extensions/), [How it compares](explanation/comparison/), [Platform adapters](explanation/platform-adapters/), [Input formats](reference/input-formats/), [Scene format](reference/scene-format/), [API and adapters](reference/surfaces/).

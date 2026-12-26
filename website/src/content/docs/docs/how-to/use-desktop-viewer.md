@@ -16,7 +16,7 @@ description: "mathwright-viewer is a desktop eframe/egui workbench for editing T
 cargo run -p mathwright-viewer
 ```
 
-The crate is a workspace member but is not part of `default-members`, so core `cargo test` runs do not pull GUI dependencies.
+The crate is a separate workspace member, so core `cargo test` runs do not pull GUI dependencies.
 It registers Latin Modern Math and STIX Two Math from the bundled `fonts/` directory.
 
 ## Controls

@@ -66,7 +66,7 @@ The default TeX profile enables selected math-mode extensions from `amsmath` and
 - `\coloneqq` (`≔`), `\eqqcolon` (`≕`), `\dblcolon` (`∷`) and `\vcentcolon` (`:`) are relation atoms.
 - `\mathclap{body}` centers a zero-advance body at the insertion point, `\mathllap{body}` puts its right edge at the insertion point and `\mathrlap{body}` puts its left edge at the insertion point.
 - `\xrightarrow[below]{above}`, `\xleftarrow[below]{above}` and `\xleftrightarrow[below]{above}` lay out a stretchy arrow with a required label above and an optional label below.
-- Disabled extensions and future opt-in `tex-declarations` commands return `unsupported`.
+- Disabled extensions and opt-in declaration commands return `unsupported`.
 
 ## Accents, braces and decorations
 
