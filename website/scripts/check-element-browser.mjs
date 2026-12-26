@@ -751,8 +751,10 @@ try {
   await catalogPage.waitForSelector("a.card");
   assert.equal(await catalogPage.locator("#theme-select").inputValue(), "dark", "theme preference persists");
   assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme), "dark", "stored theme applies before load");
+  assert.equal(await catalogPage.evaluate(() => localStorage.getItem("starlight-theme")), "dark", "theme uses shared site storage key");
   await catalogPage.selectOption("#theme-select", "system");
   assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme ?? ""), "", "system theme clears explicit override");
+  assert.equal(await catalogPage.evaluate(() => localStorage.getItem("starlight-theme")), null, "system theme clears stored preference");
   ok("internal dev demo catalog");
 
   for (const [name, path, readySelector] of [

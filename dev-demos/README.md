@@ -25,7 +25,7 @@ Shared runtime assets are served from `/pkg/` and `/fonts/` in the staged direct
 1. Create `dev-demos/<feature>/index.html`.
 2. Add an entry to `dev-demos/catalog.json` with `title`, `description`, `path` and `tags`.
 3. Keep the page focused on one feature or one narrow behavior.
-4. Include the shared `dd-topbar` with its brand link back to `../` and the `#theme-select` control, load `../theme-init.js` in the head and call `setupThemeSelect` from `../theme.js`.
+4. Add `<div data-dev-header data-home="../"></div>` at the top of the body, load `../theme-init.js` in the head and call `setupDevHeader()` from `../header.js`; the shared header handles the home link and theme select.
 5. Use `dev-demos.css` for consistent neutral styling and make the page readable without pretending to be user-facing documentation.
 6. Run `just dev-demos` and verify the page in a browser.
 

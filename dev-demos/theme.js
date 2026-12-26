@@ -1,9 +1,9 @@
-const STORAGE_KEY = "mathwright-dev-theme";
+const STORAGE_KEY = "starlight-theme";
 
 function getStored() {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
-    return value === "light" || value === "dark" || value === "system" ? value : "system";
+    return value === "light" || value === "dark" ? value : "system";
   } catch {
     return "system";
   }
@@ -27,7 +27,11 @@ export function setupThemeSelect(select) {
     const preference = select.value;
     applyPreference(preference);
     try {
-      localStorage.setItem(STORAGE_KEY, preference);
+      if (preference === "system") {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        localStorage.setItem(STORAGE_KEY, preference);
+      }
     } catch {
       // Storage can be disabled by privacy settings.
     }
