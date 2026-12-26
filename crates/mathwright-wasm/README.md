@@ -86,4 +86,5 @@ const html = await renderFormulaHtml("\\R^n", {
 The browser element hydrates matching declarative shadow DOM without an initial WASM or font request and loads the engine only after a mutation or `render()` call.
 Custom server fonts are passed as `Uint8Array` bytes. `renderFormulaHtml` also needs `fontUrl` when custom font bytes are used.
 The server helper never fetches external font URLs.
+Invalid options, alpha colors, non-TeX preambles and resource-limit failures reject with normalized `MathwrightError` objects containing `code`, `kind`, `offset`, `details` and the common diagnostic fields.
 See the SSR section of the [web component guide](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) for progressive enhancement details.

@@ -145,6 +145,8 @@ mkdirSync(join(ssrDir, "fonts"), { recursive: true });
 cpSync(join(fontsRoot, "latinmodern-math.otf"), join(ssrDir, "fonts", "latinmodern-math.otf"));
 const ssr = await import(pathToFileURL(join(ssrDir, "ssr.js")).href);
 const preambleMacro = "\\newcommand{\\R}{\\mathbb{R}}";
+const operatorPreamble = String.raw`\DeclareMathOperator{\R}{rank}\DeclareMathOperator*{\argmax}{arg\,max}`;
+const oversizedPreamble = " ".repeat(5000);
 const ssrBasic = await ssr.renderFormulaSvg("\\frac{a+b}{c}");
 assert.ok(ssrBasic.svg.startsWith("<svg "), "SSR returns SVG markup");
 assert.ok(ssrBasic.svg.includes('role="img"'), "SSR SVG has img role");
@@ -203,6 +205,7 @@ await assert.rejects(
   "SSR HTML requires font bytes with fontUrl",
 );
 const fontBytes = new Uint8Array(readFileSync(join(fontsRoot, "latinmodern-math.otf")));
+const stixFontBytes = new Uint8Array(readFileSync(join(fontsRoot, "STIXTwoMath-Regular.otf")));
 const ssrFontSvg = await ssr.renderFormulaSvg("x^2", { font: fontBytes });
 assert.ok(ssrFontSvg.svg.startsWith("<svg "), "SSR accepts custom font bytes");
 await assert.rejects(
@@ -212,6 +215,56 @@ await assert.rejects(
 );
 const ssrFontHtml = await ssr.renderFormulaHtml("x^2", { font: fontBytes, fontUrl: "/fonts/custom.otf" });
 assert.ok(ssrFontHtml.includes('font-url="/fonts/custom.otf"'), "SSR HTML emits font-url for client hydration");
+const ssrStixHtml = await ssr.renderFormulaHtml("\\mathcal{ABC}", {
+  font: stixFontBytes,
+  fontUrl: "/fonts/STIXTwoMath-Regular.otf",
+});
+assert.ok(ssrStixHtml.includes('font-url="/fonts/STIXTwoMath-Regular.otf"'), "SSR HTML keeps custom font URL");
+const ssrTypst = await ssr.renderFormulaSvg("frac(a, b)", { format: "typst-math", display: true });
+assert.ok(ssrTypst.svg.startsWith("<svg "), "SSR renders Typst math");
+assert.ok(ssrTypst.mathml.includes("<math"), "SSR returns MathML for Typst math");
+assert.ok(Array.isArray(ssrTypst.warnings), "SSR returns warnings for Typst math");
+const ssrMathmlInput = await ssr.renderFormulaSvg("<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>", { format: "mathml" });
+assert.ok(ssrMathmlInput.svg.startsWith("<svg "), "SSR renders MathML input");
+assert.ok(ssrMathmlInput.mathml.includes("<math"), "SSR returns MathML for MathML input");
+const ssrColorHtml = await ssr.renderFormulaHtml("\\sqrt{x}", { color: "crimson" });
+assert.ok(ssrColorHtml.includes('color="#dc143c"'), "SSR HTML normalizes named colors");
+assert.ok(ssrColorHtml.includes("data-mathwright-ssr=\"1-"), "SSR HTML color markup has hydration key");
+const ssrHsl = await ssr.renderFormulaSvg("x", { color: "hsl(100grad 50% 50%)" });
+assert.ok(ssrHsl.svg.includes("#80bf40"), "SSR accepts hsl grad hue");
+const ssrRgb = await ssr.renderFormulaSvg("x", { color: "rgb(100% 0% 0%)" });
+assert.ok(ssrRgb.svg.includes("#ff0000"), "SSR accepts space-separated rgb percentage");
+const ssrFontUrlXss = await ssr.renderFormulaHtml("x", { font: fontBytes, fontUrl: '/f.otf"><script>alert(1)</script>' });
+assert.ok(!ssrFontUrlXss.includes("<script>"), "SSR HTML escapes font-url");
+assert.ok(ssrFontUrlXss.includes('font-url="/f.otf&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'), "SSR HTML escapes font-url quotes and brackets");
+const normalizedErrorFields = ["name", "status", "kind", "code", "stage", "message", "offset", "span", "byte_span", "line", "column", "format", "path", "details"];
+for (const [label, fn] of [
+  ["invalid options", () => ssr.renderFormulaSvg("x", null)],
+  ["invalid color", () => ssr.renderFormulaSvg("x", { color: "lab(1 2 3)" })],
+  ["invalid font", () => ssr.renderFormulaSvg("x", { font: "not-bytes" })],
+  ["invalid input", () => ssr.renderFormulaSvg(123)],
+]) {
+  await assert.rejects(
+    fn,
+    (error) => {
+      assert.equal(error.name, "MathwrightError", `${label} keeps error name`);
+      for (const field of normalizedErrorFields) {
+        assert.ok(Object.hasOwn(error, field), `${label} error exposes ${field}`);
+      }
+      assert.equal(error.offset, null, `${label} error exposes null offset`);
+      assert.equal(error.details, null, `${label} error exposes null details`);
+      return true;
+    },
+    `${label} error is normalized`,
+  );
+}
+await assert.rejects(
+  () => ssr.renderFormulaSvg("x", { preamble: oversizedPreamble }),
+  (error) => error.code === "resource_limit" && error.details?.limit_name === "input_bytes",
+  "SSR reports resource-limit preamble errors",
+);
+const ssrHtmlRepeat = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { ariaLabel: "Fraction" });
+assert.equal(ssrHtml, ssrHtmlRepeat, "SSR HTML is deterministic");
 ok("SSR helper");
 
 const ssrHydrationMarkup = await ssr.renderFormulaHtml("\\R^n", { preamble: preambleMacro, ariaLabel: "Macro formula" });
@@ -222,6 +275,28 @@ dynamicRoutes.set(
 dynamicRoutes.set(
   "/ssr-nojs.html",
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR static</title></head><body>${ssrHydrationMarkup}</body></html>`,
+);
+dynamicRoutes.set(
+  "/ssr-events.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR events</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrHydrationMarkup}</body></html>`,
+);
+dynamicRoutes.set(
+  "/ssr-color.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR color</title><script type="module" src="/pkg/element.js"></script></head><body>${ssrColorHtml}</body></html>`,
+);
+dynamicRoutes.set(
+  "/ssr-font.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR custom font</title><script type="module" src="/pkg/element.js"></script></head><body>${ssrStixHtml}</body></html>`,
+);
+const ssrMismatchMarkup = ssrHydrationMarkup.replace(/source="[^"]*"/, 'source="x^2"');
+dynamicRoutes.set(
+  "/ssr-mismatch.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR mismatch</title><script type="module" src="/pkg/element.js"></script></head><body>${ssrMismatchMarkup}</body></html>`,
+);
+const ssrClosedMarkup = ssrHydrationMarkup.replace('shadowrootmode="open"', 'shadowrootmode="closed"');
+dynamicRoutes.set(
+  "/ssr-closed.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR closed shadow root</title><script>window.__ssrErrors=[];document.addEventListener("mathwright-error", (event) => window.__ssrErrors.push({ code: event.detail.code, kind: event.detail.kind, message: event.detail.message }));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrClosedMarkup}</body></html>`,
 );
 
 const browser = await chromium.launch({ headless: true });
@@ -400,6 +475,57 @@ try {
   assert.equal(propertyResult.hasCurrentColor, true);
   ok("property reflection and Typst format");
 
+  const propertyClearing = await page.evaluate(() => {
+    const element = document.createElement("mathwright-formula");
+    element.source = "x";
+    element.preamble = "\\newcommand{\\R}{\\mathbb{R}}";
+    element.fontUrl = "/fonts/STIXTwoMath-Regular.otf";
+    element.color = "teal";
+    element.display = true;
+    const withValues = {
+      source: element.source,
+      preamble: element.preamble,
+      fontUrl: element.fontUrl,
+      color: element.color,
+      display: element.display,
+    };
+    element.source = null;
+    element.format = null;
+    element.preamble = null;
+    element.fontUrl = null;
+    element.color = null;
+    element.display = false;
+    return {
+      withValues,
+      cleared: {
+        source: element.getAttribute("source"),
+        format: element.getAttribute("format"),
+        formatValue: element.format,
+        preamble: element.getAttribute("preamble"),
+        fontUrl: element.getAttribute("font-url"),
+        color: element.getAttribute("color"),
+        display: element.hasAttribute("display"),
+      },
+    };
+  });
+  assert.deepEqual(propertyClearing.withValues, {
+    source: "x",
+    preamble: "\\newcommand{\\R}{\\mathbb{R}}",
+    fontUrl: "/fonts/STIXTwoMath-Regular.otf",
+    color: "teal",
+    display: true,
+  });
+  assert.deepEqual(propertyClearing.cleared, {
+    source: null,
+    format: null,
+    formatValue: "tex",
+    preamble: null,
+    fontUrl: null,
+    color: null,
+    display: false,
+  });
+  ok("property reflection for preamble, fontUrl and clearing");
+
   await page.evaluate(() => {
     const element = window.__element;
     window.__events = [];
@@ -426,6 +552,39 @@ try {
   assert.ok(coalesced.events <= 1, `rapid attribute updates should coalesce, got ${coalesced.events} events`);
   assert.ok(coalesced.title.includes("\\frac{3}{4}"), "stale renders do not overwrite the latest source");
   ok("coalesced attribute updates");
+
+  const detachedState = await page.evaluate(async () => {
+    const element = document.createElement("mathwright-formula");
+    element.source = "x^2";
+    let events = 0;
+    element.addEventListener("mathwright-render", () => {
+      events += 1;
+    });
+    const app = document.querySelector("#app");
+    app.append(element);
+    element.remove();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    const afterDetach = events;
+    const rendered = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("reconnected render timed out")), 5000);
+      element.addEventListener("mathwright-render", (event) => {
+        clearTimeout(timer);
+        resolve(event.detail);
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+    });
+    app.append(element);
+    const detail = await rendered;
+    return { afterDetach, afterReconnect: events, svg: detail.svg };
+  });
+  assert.equal(detachedState.afterDetach, 0, "disconnected element cancels pending render");
+  assert.ok(detachedState.afterReconnect >= 1, "reconnected element renders again");
+  assert.ok(detachedState.svg.startsWith("<svg "));
+  await page.evaluate(() => document.querySelector("#app").lastElementChild?.remove());
+  ok("disconnect cancels and reconnect renders");
 
   const scaling = await page.evaluate(async () => {
     const wrap = document.createElement("div");
@@ -464,7 +623,7 @@ try {
   assert.equal(scaling.svgMaxWidth, "100%");
   ok("baseline alignment and CSS scaling");
 
-  const preambleState = await page.evaluate(async () => {
+  const preambleState = await page.evaluate(async ({ operatorPreamble, oversizedPreamble }) => {
     const waitRender = (element) => new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("preamble render timed out")), 5000);
       element.addEventListener("mathwright-render", (event) => {
@@ -524,6 +683,35 @@ try {
     document.querySelector("#app").append(e);
     const eError = await eErrorPromise;
 
+    const dRejected = await d.render().then(
+      () => ({ rejected: false }),
+      (error) => ({ rejected: true, code: error.code, detailsSource: error.details?.source ?? null }),
+    );
+
+    const f = document.createElement("mathwright-formula");
+    f.preamble = operatorPreamble;
+    f.source = "\\R(A)+\\argmax_{x} f(x)";
+    const fRendered = waitRender(f);
+    document.querySelector("#app").append(f);
+    const fDetail = await fRendered;
+
+    const g = document.createElement("mathwright-formula");
+    g.preamble = oversizedPreamble;
+    g.source = "x";
+    const gErrorPromise = waitError(g);
+    document.querySelector("#app").append(g);
+    const gError = await gErrorPromise;
+
+    const live = document.createElement("mathwright-formula");
+    live.source = "x";
+    const liveFirst = waitRender(live);
+    document.querySelector("#app").append(live);
+    await liveFirst;
+    const liveSecond = waitRender(live);
+    live.preamble = "\\newcommand{\\R}{\\mathbb{R}}";
+    live.source = "\\R^n";
+    const liveDetail = await liveSecond;
+
     return {
       aPreamble: a.preamble,
       aAttr: a.getAttribute("preamble"),
@@ -531,10 +719,21 @@ try {
       bSvg: bDetail.svg,
       cCode: cError.code,
       cOffset: cError.offset,
+      cFallback: c.shadowRoot.querySelector("[data-error]")?.textContent ?? "",
+      cDataError: c.getAttribute("data-error"),
       dCode: dError.code,
+      dRejected,
       eCode: eError.code,
+      fSvg: fDetail.svg,
+      fPreamble: f.preamble,
+      gCode: gError.code,
+      gLimitName: gError.details?.limit_name ?? null,
+      gHasFallback: (g.shadowRoot.querySelector("[data-error]")?.textContent ?? "").includes("resource limit"),
+      liveSvg: liveDetail.svg,
+      livePreamble: live.preamble,
+      liveMathml: live.getMathML(),
     };
-  });
+  }, { operatorPreamble, oversizedPreamble });
   assert.equal(preambleState.aPreamble, "\\newcommand{\\R}{\\mathbb{R}}", "preamble property reflects attribute");
   assert.equal(preambleState.aAttr, preambleState.aPreamble);
   assert.ok(preambleState.aSvg.startsWith("<svg "), "preamble macro renders formula");
@@ -544,6 +743,18 @@ try {
   assert.ok(Object.hasOwn(preambleState, "cOffset"), "preamble errors keep normalized offset field");
   assert.equal(typeof preambleState.dCode, "string", "invalid preamble reports an error");
   assert.equal(preambleState.eCode, "invalid_argument", "preamble on non-TeX format is rejected");
+  assert.ok(preambleState.cFallback.includes("\\R^n"), "missing macro error keeps source fallback");
+  assert.equal(preambleState.cDataError, preambleState.cCode, "preamble error marks host data-error");
+  assert.equal(preambleState.dRejected.rejected, true, "render() rejects invalid preamble");
+  assert.equal(typeof preambleState.dRejected.code, "string");
+  assert.equal(preambleState.dRejected.detailsSource, "preamble", "preamble error keeps details.source");
+  assert.ok(preambleState.fSvg.startsWith("<svg "), "DeclareMathOperator and starred operator render");
+  assert.ok(preambleState.fPreamble.includes("DeclareMathOperator"));
+  assert.equal(preambleState.gCode, "resource_limit", "oversized preamble reports resource_limit");
+  assert.equal(preambleState.gLimitName, "input_bytes", "oversized preamble reports input_bytes limit");
+  assert.ok(preambleState.gHasFallback, "oversized preamble keeps safe fallback");
+  assert.ok(preambleState.liveSvg.startsWith("<svg "), "live preamble change renders");
+  assert.ok(preambleState.liveMathml?.includes("<math"), "live preamble change updates MathML");
   ok("request-scoped preamble");
 
   await page.evaluate(() => {
@@ -641,7 +852,7 @@ try {
   const hydrationRequests = [];
   watch(hydrationPage);
   hydrationPage.on("request", (request) => hydrationRequests.push(new URL(request.url()).pathname));
-  await hydrationPage.goto(`${origin}/ssr.html`, { waitUntil: "load" });
+  await hydrationPage.goto(`${origin}/ssr-events.html`, { waitUntil: "load" });
   await hydrationPage.waitForFunction(() => Boolean(customElements.get("mathwright-formula")));
   await hydrationPage.waitForTimeout(80);
   const hydrated = await hydrationPage.evaluate(() => {
@@ -654,6 +865,7 @@ try {
       ariaLabel: svg?.getAttribute("aria-label"),
       mathml: element.getMathML(),
       preamble: element.preamble,
+      ssrEvents: window.__ssrEvents,
     };
   });
   assert.equal(hydrated.shadowChildren, 1, "SSR hydration leaves one SVG in shadow root");
@@ -662,6 +874,7 @@ try {
   assert.equal(hydrated.ariaLabel, "Macro formula");
   assert.equal(hydrated.mathml, null, "getMathML is null until client engine render");
   assert.equal(hydrated.preamble, preambleMacro);
+  assert.deepEqual(hydrated.ssrEvents, [], "hydration emits no render or error events");
   assert.equal(
     hydrationRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("latinmodern-math.otf")).length,
     0,
@@ -691,6 +904,138 @@ try {
   assert.ok(hydrationRequests.some((path) => path.endsWith("latinmodern-math.otf")), "mutation loads font lazily");
   ok("SSR declarative shadow DOM hydration");
 
+  const colorPage = await context.newPage();
+  const colorRequests = [];
+  watch(colorPage);
+  colorPage.on("request", (request) => colorRequests.push(new URL(request.url()).pathname));
+  await colorPage.goto(`${origin}/ssr-color.html`, { waitUntil: "load" });
+  await colorPage.waitForFunction(() => Boolean(customElements.get("mathwright-formula")));
+  await colorPage.waitForTimeout(80);
+  const colorHydrated = await colorPage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    const svg = element.shadowRoot?.querySelector("svg");
+    return {
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      svg: svg?.innerHTML ?? "",
+      mathml: element.getMathML(),
+    };
+  });
+  assert.ok(colorHydrated.hostMarker?.startsWith("1-"), "colored SSR host marker stays before mutation");
+  assert.ok(colorHydrated.svg.includes("#dc143c"), "colored SSR SVG keeps resolved color");
+  assert.equal(colorHydrated.mathml, null);
+  assert.equal(
+    colorRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("latinmodern-math.otf")).length,
+    0,
+    "colored SSR hydration does not fetch WASM or font before mutation",
+  );
+  await colorPage.close();
+  ok("SSR color hydration");
+
+  const fontPage = await context.newPage();
+  const fontRequests = [];
+  watch(fontPage);
+  fontPage.on("request", (request) => fontRequests.push(new URL(request.url()).pathname));
+  await fontPage.goto(`${origin}/ssr-font.html`, { waitUntil: "load" });
+  await fontPage.waitForFunction(() => Boolean(customElements.get("mathwright-formula")));
+  await fontPage.waitForTimeout(80);
+  const fontHydrated = await fontPage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    return {
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      fontUrl: element.getAttribute("font-url"),
+      mathml: element.getMathML(),
+    };
+  });
+  assert.ok(fontHydrated.hostMarker?.startsWith("1-"));
+  assert.equal(fontHydrated.fontUrl, "/fonts/STIXTwoMath-Regular.otf");
+  assert.equal(fontHydrated.mathml, null);
+  assert.equal(
+    fontRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("STIXTwoMath-Regular.otf")).length,
+    0,
+    "custom-font SSR hydration does not fetch WASM or font before mutation",
+  );
+  const fontUpdated = await fontPage.evaluate(async () => {
+    const element = document.querySelector("mathwright-formula");
+    element.source = "\\mathcal{XYZ}";
+    await element.render();
+    const svg = element.shadowRoot?.querySelector("svg");
+    return {
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      svgMarker: svg?.getAttribute("data-mathwright-ssr") ?? null,
+      mathml: element.getMathML(),
+    };
+  });
+  await fontPage.waitForFunction(() => performance.getEntriesByType("resource").some((entry) => entry.name.endsWith("STIXTwoMath-Regular.otf")));
+  assert.equal(fontUpdated.hostMarker, null);
+  assert.equal(fontUpdated.svgMarker, null);
+  assert.ok(fontUpdated.mathml?.includes("<math"));
+  assert.ok(fontRequests.some((path) => path.endsWith("mathwright_wasm_bg.wasm")), "custom-font mutation loads WASM");
+  assert.ok(fontRequests.some((path) => path.endsWith("STIXTwoMath-Regular.otf")), "custom-font mutation loads font");
+  await fontPage.close();
+  ok("SSR custom font hydration");
+
+  const mismatchPage = await context.newPage();
+  const mismatchRequests = [];
+  watch(mismatchPage);
+  mismatchPage.on("request", (request) => mismatchRequests.push(new URL(request.url()).pathname));
+  await mismatchPage.goto(`${origin}/ssr-mismatch.html`, { waitUntil: "load" });
+  await mismatchPage.waitForFunction(() => {
+    const element = document.querySelector("mathwright-formula");
+    return Boolean(customElements.get("mathwright-formula")) && !element.hasAttribute("data-mathwright-ssr") && Boolean(element.getMathML());
+  }, { timeout: 20000 });
+  const mismatchHydrated = await mismatchPage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    const svg = element.shadowRoot?.querySelector("svg");
+    return {
+      source: element.source,
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      svgMarker: svg?.getAttribute("data-mathwright-ssr") ?? null,
+      mathml: element.getMathML(),
+      dataError: element.getAttribute("data-error"),
+    };
+  });
+  assert.equal(mismatchHydrated.source, "x^2");
+  assert.equal(mismatchHydrated.hostMarker, null, "mismatched SSR marker is removed after client render");
+  assert.equal(mismatchHydrated.svgMarker, null, "mismatched SSR SVG marker is replaced");
+  assert.ok(mismatchHydrated.mathml?.includes("<math"));
+  assert.equal(mismatchHydrated.dataError, null);
+  assert.ok(mismatchRequests.some((path) => path.endsWith("mathwright_wasm_bg.wasm")), "mismatched SSR loads WASM");
+  assert.ok(mismatchRequests.some((path) => path.endsWith("latinmodern-math.otf")), "mismatched SSR loads font");
+  await mismatchPage.close();
+  ok("SSR mismatch re-renders");
+
+  const closedPage = await context.newPage();
+  const closedRequests = [];
+  watch(closedPage);
+  closedPage.on("request", (request) => closedRequests.push(new URL(request.url()).pathname));
+  await closedPage.goto(`${origin}/ssr-closed.html`, { waitUntil: "load" });
+  await closedPage.waitForFunction(() => document.querySelector("mathwright-formula")?.hasAttribute("data-error"), { timeout: 20000 });
+  const closedState = await closedPage.evaluate(async () => {
+    const element = document.querySelector("mathwright-formula");
+    let rendered;
+    try {
+      await element.render();
+      rendered = { rejected: false };
+    } catch (error) {
+      rendered = { rejected: true, code: error.code, details: error.details };
+    }
+    return {
+      dataError: element.getAttribute("data-error"),
+      errors: window.__ssrErrors,
+      render: rendered,
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+    };
+  });
+  assert.equal(closedState.dataError, "unsupported");
+  assert.equal(closedState.errors.length, 1);
+  assert.equal(closedState.errors[0].code, "unsupported");
+  assert.equal(closedState.render.rejected, true);
+  assert.equal(closedState.render.code, "unsupported");
+  assert.equal(closedState.hostMarker, null);
+  assert.equal(closedRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("latinmodern-math.otf")).length, 0);
+  await closedPage.close();
+  ok("SSR closed shadow root reports unsupported fallback");
+
   const noJsContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 900, height: 600 } });
   const noJsPage = await noJsContext.newPage();
   await noJsPage.goto(`${origin}/ssr-nojs.html`, { waitUntil: "load" });
@@ -699,6 +1044,8 @@ try {
   assert.equal(await noJsSvg.count(), 1, "no-JS SSR renders one SVG through declarative shadow DOM");
   const noJsBox = await noJsSvg.boundingBox();
   assert.ok(noJsBox && noJsBox.width > 0 && noJsBox.height > 0);
+  const noJsHostText = await noJsPage.locator("mathwright-formula").innerText();
+  assert.equal(noJsHostText, "", "no-JS source fallback is not shown over declarative shadow SVG");
   await noJsContext.close();
   ok("SSR without JavaScript");
 

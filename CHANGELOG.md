@@ -20,6 +20,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Consolidated developer recipes around `check-*` names, folded Playground staging into `just playground` and moved the standalone Playground source to `playground/`.
 - Renamed the internal probe recipe to private `just dev-demos` under `dev-demos/`.
 
+### Fixed
+
+- Normalized SSR option validation errors to include the complete `MathwrightError` field set, added `grad` HSL hue support and made closed declarative shadow roots report an unsupported fallback instead of staying silent.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

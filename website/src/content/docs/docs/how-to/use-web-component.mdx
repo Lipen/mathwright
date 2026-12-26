@@ -122,6 +122,19 @@ Its first mutation or `render()` call loads the client engine lazily and replace
 Without JavaScript modern browsers render the declarative shadow DOM SVG while older browsers show the source text.
 Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, and the server never fetches external URLs.
 
+| Option | Meaning |
+|---|---|
+| `format` | Input format, defaulting to `tex` |
+| `display` | Boolean display-style mode, off by default |
+| `color` | Opaque CSS color, or `currentColor` when omitted |
+| `ariaLabel` | Optional accessible name for SVG and SSR HTML |
+| `preamble` | Optional request-scoped TeX preamble, rejected for non-TeX formats |
+| `font` | Optional math font bytes for server rendering |
+| `fontUrl` | Optional `font-url` attribute for SSR HTML, required with custom `font` bytes |
+
+Invalid options, alpha colors, non-TeX preambles and resource-limit failures produce normalized `MathwrightError` objects with `code`, `kind`, `offset`, `details` and the common diagnostic fields.
+`renderFormulaHtml` emits escaped deterministic markup, and `renderFormulaSvg` returns deterministic SVG and MathML for the same input and options.
+
 ## Local preview
 
 Run the documentation site to open the live demo on this page.

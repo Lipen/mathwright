@@ -69,6 +69,13 @@ export function elementError(message, { code = "internal", kind = "internal", st
   error.stage = stage;
   error.status = status;
   error.offset = null;
+  error.span = null;
+  error.byte_span = null;
+  error.line = null;
+  error.column = null;
+  error.format = null;
+  error.path = null;
+  error.details = null;
   return error;
 }
 
@@ -185,6 +192,8 @@ function parseHslAngle(value) {
     number = Number(text.slice(0, -3));
   } else if (text.endsWith("turn")) {
     number = Number(text.slice(0, -4)) * 360;
+  } else if (text.endsWith("grad")) {
+    number = Number(text.slice(0, -4)) * 0.9;
   } else if (text.endsWith("rad")) {
     number = (Number(text.slice(0, -3)) * 180) / Math.PI;
   } else {

@@ -285,6 +285,21 @@ function applyError(element, source, error) {
   );
 }
 
+function shadowRootUnavailableError() {
+  return normalizeError(
+    elementError("element shadow root is unavailable", {
+      code: "unsupported",
+      kind: "unsupported",
+      stage: "render",
+      status: 3,
+    }),
+  );
+}
+
+function reportShadowRootUnavailable(element) {
+  applyError(element, snapshotSource(element), shadowRootUnavailableError());
+}
+
 export function defineMathwrightElement() {
   if (typeof customElements === "undefined" || typeof HTMLElement === "undefined") {
     return undefined;
@@ -367,7 +382,10 @@ export function defineMathwrightElement() {
 
     connectedCallback() {
       this._connected = true;
-      if (!ensureShadowRoot(this)) return;
+      if (!ensureShadowRoot(this)) {
+        reportShadowRootUnavailable(this);
+        return;
+      }
       if (!this._observer) {
         this._observer = new MutationObserver(() => {
           if (!this.hasAttribute("source") && this.isConnected) this._scheduleRender();
@@ -434,15 +452,7 @@ export function defineMathwrightElement() {
 
     render() {
       if (!ensureShadowRoot(this)) {
-        const error = normalizeError(
-          elementError("element shadow root is unavailable", {
-            code: "unsupported",
-            kind: "unsupported",
-            stage: "render",
-            status: 3,
-          }),
-        );
-        return Promise.reject(error);
+        return Promise.reject(shadowRootUnavailableError());
       }
       this._renderGeneration += 1;
       this._scheduled = false;
