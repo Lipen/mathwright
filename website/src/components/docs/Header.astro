@@ -28,6 +28,14 @@ const active = neutral.startsWith("/docs/examples/") || neutral === "/docs/examp
   <Search slot="search" />
 </SiteHeader>
 
+<script is:inline>
+  try {
+    if (localStorage.getItem("mw-sidebar-collapsed") === "1") {
+      document.documentElement.classList.add("mw-sidebar-collapsed");
+    }
+  } catch {}
+</script>
+
 <script>
   const wrapTables = () => {
     document.querySelectorAll<HTMLElement>(".sl-markdown-content table").forEach((table) => {

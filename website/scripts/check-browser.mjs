@@ -348,6 +348,40 @@ try {
     await page.waitForFunction(() => document.querySelector("site-search dialog")?.open);
     await page.keyboard.press("Escape");
     await assertNoOverflow(page, "/docs/");
+
+    const sidebarState = () => page.evaluate(() => {
+      const pane = document.querySelector("#starlight__sidebar").getBoundingClientRect();
+      const button = document.querySelector("[data-mw-sidebar-toggle]");
+      const frame = document.querySelector(".main-frame");
+      return {
+        paneWidth: Math.round(pane.width),
+        padStart: Number.parseFloat(getComputedStyle(frame).paddingInlineStart),
+        expanded: button?.getAttribute("aria-expanded"),
+        label: button?.getAttribute("aria-label"),
+        listed: document.querySelectorAll("#starlight__sidebar .sidebar-content a").length,
+      };
+    });
+    const expandedSidebar = await sidebarState();
+    assert.ok(expandedSidebar.paneWidth >= 280, "desktop sidebar should start expanded");
+    assert.equal(expandedSidebar.expanded, "true");
+    assert.equal(expandedSidebar.label, "Collapse navigation");
+    await page.click("[data-mw-sidebar-toggle]");
+    await page.waitForFunction(() => document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.waitForTimeout(250);
+    const collapsedSidebar = await sidebarState();
+    assert.equal(collapsedSidebar.paneWidth, 48, "collapsed sidebar should become a narrow rail");
+    assert.equal(collapsedSidebar.padStart, 48, "content padding should follow the collapsed rail");
+    assert.equal(collapsedSidebar.expanded, "false");
+    assert.equal(collapsedSidebar.label, "Expand navigation");
+    assert.equal(await page.evaluate(() => localStorage.getItem("mw-sidebar-collapsed")), "1");
+    await assertNoOverflow(page, "/docs/");
+    await page.click("[data-mw-sidebar-toggle]");
+    await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.waitForTimeout(250);
+    const restoredSidebar = await sidebarState();
+    assert.ok(restoredSidebar.paneWidth >= 280, "expanded sidebar should return to full width");
+    assert.equal(restoredSidebar.expanded, "true");
+    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
   });
 
   await pageCheck(desktop, "/docs/how-to/use-the-cli/", async (page) => {

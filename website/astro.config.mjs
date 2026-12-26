@@ -92,6 +92,7 @@ export default defineConfig({
       },
       components: {
         Header: "./src/components/docs/Header.astro",
+        Sidebar: "./src/components/docs/Sidebar.astro",
         PageTitle: "./src/components/docs/PageTitle.astro",
         ThemeSelect: "./src/components/docs/ThemeSelect.astro",
         LanguageSelect: "./src/components/docs/LanguageSelect.astro",

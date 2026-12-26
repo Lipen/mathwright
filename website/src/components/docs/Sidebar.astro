@@ -1,0 +1,51 @@
+---
+import StarlightSidebar from "@astrojs/starlight/components/Sidebar.astro";
+
+const isRu = Astro.locals.starlightRoute.locale === "ru";
+const collapseLabel = isRu ? "Свернуть навигацию" : "Collapse navigation";
+const expandLabel = isRu ? "Развернуть навигацию" : "Expand navigation";
+---
+
+<div class="mw-sidebar-head">
+  <button
+    type="button"
+    class="mw-sidebar-toggle"
+    data-mw-sidebar-toggle
+    data-label-collapse={collapseLabel}
+    data-label-expand={expandLabel}
+    aria-controls="starlight__sidebar"
+    aria-expanded="true"
+    aria-label={collapseLabel}
+    title={collapseLabel}
+  >
+    <span class="mw-sidebar-toggle__icon" aria-hidden="true"></span>
+  </button>
+</div>
+<StarlightSidebar />
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>("[data-mw-sidebar-toggle]");
+  if (button) {
+    const root = document.documentElement;
+    const storageKey = "mw-sidebar-collapsed";
+    const sync = () => {
+      const collapsed = root.classList.contains("mw-sidebar-collapsed");
+      const label = collapsed ? button.dataset.labelExpand : button.dataset.labelCollapse;
+      if (label) {
+        button.setAttribute("aria-label", label);
+        button.setAttribute("title", label);
+      }
+      button.setAttribute("aria-expanded", String(!collapsed));
+    };
+    sync();
+    button.addEventListener("click", () => {
+      const collapsed = root.classList.toggle("mw-sidebar-collapsed");
+      try {
+        localStorage.setItem(storageKey, collapsed ? "1" : "0");
+      } catch {
+        // Storage can be blocked in privacy modes; the toggle still works for the page.
+      }
+      sync();
+    });
+  }
+</script>
