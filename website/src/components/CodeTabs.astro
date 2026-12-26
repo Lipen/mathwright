@@ -41,29 +41,51 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       </button>
       ))}
     </div>
-    <button type="button" class="mw-code__copy" data-code-copy data-code-copied={copiedLabel} aria-label={copyLabel}>
+  </div>
+  <div class="mw-code__body">
+    <div class="mw-code__panels">
+    {items.map((item, index) => (
+      <div
+        class="mw-code__panel"
+        role="tabpanel"
+        id={`${id}-panel-${item.id}`}
+        aria-labelledby={`${id}-tab-${item.id}`}
+        data-code-panel={item.id}
+        hidden={index !== 0}
+      >
+        <Code
+          code={item.code}
+          lang={(item.lang ?? "text") as CodeLanguage}
+          themes={{ light: "github-light", dark: "github-dark" }}
+          defaultColor={false}
+        />
+        {item.note && <div class="mw-code__note">{item.note}</div>}
+      </div>
+    ))}
+    </div>
+    <button
+      type="button"
+      class="mw-code__copy"
+      data-code-copy
+      data-code-copied={copiedLabel}
+      aria-label={copyLabel}
+      title={copyLabel}
+    >
+      <span class="mw-code__copy-icon" aria-hidden="true">
+        <svg class="mw-code__copy-icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="10" height="10"></rect>
+          <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
+        </svg>
+        <svg class="mw-code__copy-icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m5 12 4 4L19 6"></path>
+        </svg>
+        <svg class="mw-code__copy-icon-error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 7v6"></path>
+          <path d="M12 17h.01"></path>
+        </svg>
+      </span>
       <span data-code-copy-label>{copyLabel}</span>
     </button>
-  </div>
-  <div class="mw-code__panels">
-  {items.map((item, index) => (
-    <div
-      class="mw-code__panel"
-      role="tabpanel"
-      id={`${id}-panel-${item.id}`}
-      aria-labelledby={`${id}-tab-${item.id}`}
-      data-code-panel={item.id}
-      hidden={index !== 0}
-    >
-      <Code
-        code={item.code}
-        lang={(item.lang ?? "text") as CodeLanguage}
-        themes={{ light: "github-light", dark: "github-dark" }}
-        defaultColor={false}
-      />
-      {item.note && <div class="mw-code__note">{item.note}</div>}
-    </div>
-  ))}
   </div>
   {note && <div class="mw-code__note">{note}</div>}
 </div>
@@ -193,11 +215,17 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       return ok;
     };
 
+    const setCopyLabel = (text: string) => {
+      if (copyLabelNode) copyLabelNode.textContent = text;
+      copyButton?.setAttribute("aria-label", text);
+      if (copyButton) copyButton.title = text;
+    };
+
     const flashCopy = (state: "true" | "error") => {
       if (copyButton) copyButton.dataset.copied = state;
       window.clearTimeout(copyTimer);
       copyTimer = window.setTimeout(() => {
-        if (copyLabelNode) copyLabelNode.textContent = copyLabel;
+        setCopyLabel(copyLabel);
         if (copyButton) delete copyButton.dataset.copied;
       }, 1600);
     };
@@ -208,7 +236,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       const pre = panel?.querySelector("pre");
       if (!pre) return;
       const ok = await copyText(pre.innerText);
-      if (copyLabelNode) copyLabelNode.textContent = ok ? copiedLabel : copyLabel;
+      setCopyLabel(ok ? copiedLabel : copyLabel);
       flashCopy(ok ? "true" : "error");
     });
 

@@ -296,6 +296,51 @@ try {
     assert.equal(ctaHover.shadow, "rgb(17, 16, 13) 6px 6px 0px 0px", "hover shadow should step up to 6px ink");
     assert.equal(ctaHover.transform, "matrix(1, 0, 0, 1, -2, -2)");
 
+    const copyButton = page.locator("#quick-tabs [data-code-copy]");
+    const copyGeometry = await copyButton.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const body = el.closest(".mw-code__body").getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      const tab = document.querySelector("#quick-tabs [data-code-tab]").getBoundingClientRect();
+      return {
+        insideBody: el.parentElement?.className,
+        position: style.position,
+        top: Math.round(rect.top - body.top),
+        right: Math.round(body.right - rect.right),
+        height: Math.round(rect.height),
+        shadow: style.boxShadow,
+        background: style.backgroundColor,
+        tabHeight: Math.round(tab.height),
+        icon: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display,
+        label: el.innerText.trim(),
+      };
+    });
+    assert.equal(copyGeometry.insideBody, "mw-code__body");
+    assert.equal(copyGeometry.position, "absolute");
+    assert.equal(copyGeometry.top, 10);
+    assert.equal(copyGeometry.right, 10);
+    assert.equal(copyGeometry.height, 30);
+    assert.equal(copyGeometry.icon, "block", "copy button should show its copy icon");
+    assert.equal(copyGeometry.shadow, "rgb(17, 16, 13) 2px 2px 0px 0px");
+    assert.notEqual(copyGeometry.background, "rgba(0, 0, 0, 0)", "copy button should be a raised surface, not a flat tab");
+    assert.equal(copyGeometry.tabHeight, 45);
+    assert.match(copyGeometry.label, /Copy/i);
+    await copyButton.click();
+    await page.waitForFunction(() => document.querySelector("#quick-tabs [data-code-copy]")?.dataset.copied === "true");
+    await page.waitForTimeout(220);
+    const copyState = await copyButton.evaluate((el) => ({
+      label: el.innerText.trim(),
+      aria: el.getAttribute("aria-label"),
+      check: getComputedStyle(el.querySelector(".mw-code__copy-icon-check")).display,
+      copy: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display,
+      background: getComputedStyle(el).backgroundColor,
+    }));
+    assert.match(copyState.label, /Copied/i);
+    assert.equal(copyState.aria, "Copied");
+    assert.equal(copyState.check, "block");
+    assert.equal(copyState.copy, "none");
+    assert.equal(copyState.background, "rgb(37, 99, 235)");
+
     await assertNoOverflow(page, "/");
   });
 
@@ -966,6 +1011,17 @@ try {
     assert.deepEqual(controls, { langTabs: 1, theme: 1, github: 1, platformGroups: 3, platforms: 12 });
     const platformColumns = await page.evaluate(() => getComputedStyle(document.querySelector("#platforms .mw-platform-grid")).gridTemplateColumns);
     assert.equal(platformColumns.split(" ").length, 1, "mobile platform cards should stack in one column");
+    const mobileCopy = await page.evaluate(() => {
+      const button = document.querySelector("#quick-tabs [data-code-copy]");
+      const icon = button.querySelector(".mw-code__copy-icon-copy");
+      const rect = button.getBoundingClientRect();
+      return {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        icon: getComputedStyle(icon).display,
+      };
+    });
+    assert.deepEqual(mobileCopy, { width: 32, height: 30, icon: "block" });
   });
 
   await pageCheck(mobile, "/ru/", async (page) => {
