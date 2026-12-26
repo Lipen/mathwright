@@ -273,6 +273,29 @@ try {
     await page.click("#specimens [data-specimen-tab='tex']");
     assert.equal(await page.locator("[data-pipeline]").count(), 0, "pipeline diagram belongs to the architecture docs, not the landing");
 
+    const cta = page.locator(".mw-actions .mw-btn--primary");
+    assert.equal(await cta.count(), 1, "landing should expose one primary Playground CTA");
+    await cta.hover();
+    await page.waitForTimeout(260);
+    const ctaHover = await cta.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const before = getComputedStyle(el, "::before");
+      return {
+        fill: before.backgroundColor,
+        background: style.backgroundColor,
+        color: style.color,
+        border: style.borderColor,
+        shadow: style.boxShadow,
+        transform: style.transform,
+      };
+    });
+    assert.equal(ctaHover.fill, "rgb(27, 75, 196)", "primary CTA hover should wipe with the darker cobalt accent");
+    assert.equal(ctaHover.background, "rgb(27, 75, 196)");
+    assert.equal(ctaHover.color, "rgb(255, 255, 255)", "primary CTA should keep white text on hover");
+    assert.equal(ctaHover.border, "rgb(27, 75, 196)");
+    assert.equal(ctaHover.shadow, "rgb(17, 16, 13) 6px 6px 0px 0px", "hover shadow should step up to 6px ink");
+    assert.equal(ctaHover.transform, "matrix(1, 0, 0, 1, -2, -2)");
+
     await assertNoOverflow(page, "/");
   });
 
