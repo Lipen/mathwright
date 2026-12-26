@@ -45,6 +45,10 @@ VERSION="$version" perl -pi -e 's/("\@mathwright\/core"\s*:\s*")[0-9]+\.[0-9]+\.
     packaging/npm-bridge/package.json
 VERSION="$version" perl -0pi -e 's/("name": "\@mathwright\/core",\n\s*"version": ")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/g' \
     crates/mathwright-node/package-lock.json
+VERSION="v$version" perl -pi -e 's/(cargo install --git https:\/\/github\.com\/Lipen\/mathwright --tag )v[0-9]+\.[0-9]+\.[0-9]+/${1}$ENV{VERSION}/g' \
+    crates/mathwright-mcp/README.md \
+    website/src/content/docs/docs/how-to/use-mathwright-from-agents.md \
+    website/src/content/docs/ru/docs/how-to/use-mathwright-from-agents.md
 cargo update -w
 cargo metadata --manifest-path fuzz/Cargo.toml --format-version 1 >/dev/null
 if ! grep -q "^## \[$version\]" CHANGELOG.md; then
