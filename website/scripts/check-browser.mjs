@@ -542,6 +542,14 @@ try {
     assert.equal(collapsedSidebar.rightVisibility, "hidden");
     assert.equal(collapsedSidebar.rightWidth, 0);
     assert.equal(collapsedSidebar.rightOpacity, 0);
+    const closeMotion = await page.evaluate(() => ({
+      pane: getComputedStyle(document.querySelector("#starlight__sidebar")).transitionDuration,
+      main: getComputedStyle(document.querySelector(".main-pane")).transitionDuration,
+      right: getComputedStyle(document.querySelector(".right-sidebar-container")).transitionDuration,
+    }));
+    assert.match(closeMotion.pane, /0\.28s/, "collapsing rail should keep the faster close curve");
+    assert.match(closeMotion.main, /0\.28s/, "collapsing reading pane should follow the close curve");
+    assert.match(closeMotion.right, /0\.28s/, "collapsing outline should follow the close curve");
     assert.equal(await page.evaluate(() => localStorage.getItem("mw-sidebar-collapsed")), "1");
     await assertNoOverflow(page, "/docs/");
     const railBox = await page.locator("#starlight__sidebar").boundingBox();
