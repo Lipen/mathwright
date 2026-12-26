@@ -358,6 +358,7 @@ try {
       const railLabelRect = document.querySelector(".mw-sidebar-rail-label")?.getBoundingClientRect();
       return {
         paneWidth: Math.round(pane.width),
+        paneHeight: Math.round(pane.height),
         padStart: Number.parseFloat(getComputedStyle(frame).paddingInlineStart),
         expanded: button?.getAttribute("aria-expanded"),
         label: button?.getAttribute("aria-label"),
@@ -382,7 +383,10 @@ try {
       collapsedSidebar.buttonWidth >= collapsedSidebar.paneWidth - 2,
       "the whole collapsed rail should be the expand button",
     );
-    assert.ok(collapsedSidebar.buttonHeight >= 500, "collapsed expand button should fill the rail height");
+    assert.ok(
+      collapsedSidebar.buttonHeight >= collapsedSidebar.paneHeight - 2,
+      "collapsed expand button should fill the rail height",
+    );
     assert.ok(
       collapsedSidebar.railLabelTop > collapsedSidebar.iconBottom,
       "collapsed rail label must sit below the icon without overlapping it",
@@ -391,7 +395,9 @@ try {
     assert.equal(collapsedSidebar.label, "Expand navigation");
     assert.equal(await page.evaluate(() => localStorage.getItem("mw-sidebar-collapsed")), "1");
     await assertNoOverflow(page, "/docs/");
-    await page.click("[data-mw-sidebar-toggle]");
+    const railBox = await page.locator("#starlight__sidebar").boundingBox();
+    assert.ok(railBox, "collapsed rail should have a bounding box");
+    await page.mouse.click(railBox.x + railBox.width / 2, railBox.y + railBox.height - 40);
     await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
     await page.waitForTimeout(250);
     const restoredSidebar = await sidebarState();
