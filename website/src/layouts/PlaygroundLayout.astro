@@ -5,7 +5,6 @@ import "@fontsource-variable/jetbrains-mono";
 import fs from "node:fs";
 import path from "node:path";
 import SiteHeader from "../components/SiteHeader.astro";
-import DebugPanel from "../components/site/DebugGate.astro";
 
 interface Props {
   locale: "en" | "ru";
@@ -110,7 +109,6 @@ const structuredData = JSON.stringify({
     <h1 class="pg-sr-only">{ru ? "Mathwright Playground" : "Mathwright Playground"}</h1>
     <Fragment set:html={body} />
     <script type="module" src={`${base}playground/demo.mjs`}></script>
-    <DebugPanel locale={locale} />
     <style is:global>
       .pg-site {
         --bg: var(--page-bg);
