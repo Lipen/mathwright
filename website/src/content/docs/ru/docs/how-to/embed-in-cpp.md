@@ -60,8 +60,8 @@ target_link_libraries(math_demo PRIVATE Mathwright::mathwright)
 Настройте потребитель против готового архива:
 
 ```sh
-tar -xzf mathwright-0.6.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.6.0-linux-x64"
+tar -xzf mathwright-0.7.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.7.0-linux-x64"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$PREFIX"
 cmake --build build

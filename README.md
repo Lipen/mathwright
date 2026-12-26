@@ -152,7 +152,7 @@ Custom input formats and render backends can be linked as compile-time Rust plug
 
 ```toml
 [dependencies]
-mathwright = { version = "0.6", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.7", features = ["svg", "pdf", "raster"] }
 ```
 
 ```rust
