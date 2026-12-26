@@ -626,6 +626,24 @@ try {
     assert.ok(data.presets >= 4, "extensions page should show inline playground presets");
     assert.match(data.text, /\\coloneqq/);
     assert.match(data.text, /\\mathclap/);
+    const presetGeometry = await page.evaluate(() =>
+      Array.from(document.querySelectorAll(".mw-ext-demo__preset")).map((button) => {
+        const rect = button.getBoundingClientRect();
+        return {
+          height: rect.height,
+          marginTop: getComputedStyle(button).marginTop,
+        };
+      }),
+    );
+    assert.ok(presetGeometry.length >= 4, "extension presets should be present");
+    assert.ok(
+      presetGeometry.every((item) => Math.abs(item.height - presetGeometry[0].height) < 0.5),
+      `extension preset buttons should share one height: ${JSON.stringify(presetGeometry)}`,
+    );
+    assert.ok(
+      presetGeometry.every((item) => item.marginTop === "0px"),
+      "markdown content spacing must not add margins to preset buttons",
+    );
     const buttons = await page.$$(".mw-ext-demo__preset");
     const extTokens = await page.evaluate(() => ({
       commands: Array.from(document.querySelectorAll("[data-ext-highlight] .tok-command")).map((el) => el.textContent),
@@ -635,8 +653,21 @@ try {
     assert.ok(extTokens.commands.includes("\\coloneqq"), "extension playground source should highlight TeX commands");
     assert.equal(extTokens.text, extTokens.value, "extension playground highlight should match its textarea");
     let previous = await page.inputValue("[data-ext-source]");
+    let previousSvg = await page.evaluate(() => document.querySelector("[data-ext-render] svg")?.innerHTML ?? "");
     for (let index = 0; index < buttons.length; index += 1) {
       await buttons[index].click();
+      if (index > 0) {
+        await page.waitForFunction(
+          (previousMarkup) => {
+            const root = document.querySelector("[data-ext-demo]");
+            const status = root?.querySelector("[data-ext-status]")?.dataset.state;
+            const markup = root?.querySelector("[data-ext-render] svg")?.innerHTML;
+            return status === "ready" && Boolean(markup) && markup !== previousMarkup;
+          },
+          previousSvg,
+          { timeout: 20000 },
+        );
+      }
       const current = await page.inputValue("[data-ext-source]");
       assert.ok(current.length > 0, "preset source must not be empty");
       if (index > 0) {
@@ -647,6 +678,22 @@ try {
         "true",
         "clicked preset should be marked as active",
       );
+      const presetBounds = await page.evaluate(() => {
+        const svg = document.querySelector("[data-ext-render] svg");
+        const box = svg.getBBox();
+        const view = svg.viewBox.baseVal;
+        return {
+          left: box.x - view.x,
+          top: box.y - view.y,
+          right: view.x + view.width - (box.x + box.width),
+          bottom: view.y + view.height - (box.y + box.height),
+        };
+      });
+      assert.ok(
+        Object.values(presetBounds).every((margin) => margin >= -0.02),
+        `preset ${index} preview is clipped by its viewBox: ${JSON.stringify(presetBounds)}`,
+      );
+      previousSvg = await page.evaluate(() => document.querySelector("[data-ext-render] svg")?.innerHTML ?? "");
       previous = current;
     }
     await assertNoOverflow(page, "/docs/explanation/extensions/");

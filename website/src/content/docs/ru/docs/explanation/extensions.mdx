@@ -29,7 +29,7 @@ a \coloneqq b + \operatorname{rank}(M)
 Для строгого подмножества это правильно, но плохой первый опыт для человека, который просто скопировал настоящую математическую запись.
 Конвейер расширений решает задачу слой за слоем.
 
-<ol class="mw-ext-story">
+<ol class="mw-ext-story not-content">
   <li><strong>Распознать синтаксис.</strong> TeX-фронтенд видит имя команды <code>coloneqq</code>. Ему не нужно знать, как выглядит отношение «двоеточие равно» в вёрстке.</li>
   <li><strong>Найти frontend binding.</strong> Встроенная таблица adapter-ов говорит, что TeX <code>coloneqq</code> указывает на core-символ <code>mathtools.coloneqq</code>.</li>
   <li><strong>Прочитать core-определение.</strong> Core-символ хранит канонический глиф <code>≔</code> и семантическую роль <code>Relation</code>.</li>
@@ -37,7 +37,7 @@ a \coloneqq b + \operatorname{rank}(M)
   <li><strong>Сверстать и отрисовать один раз.</strong> Вёрстка использует те же правила отношения, что и для любого оператора, а бэкенды рисуют одну Scene. MathML сериализуется из Math IR.</li>
 </ol>
 
-<div class="mw-ext-diagram">
+<div class="mw-ext-diagram not-content">
   <ExtensionFlow locale="ru" />
 </div>
 
@@ -45,7 +45,7 @@ a \coloneqq b + \operatorname{rank}(M)
 
 Модель расширений остаётся понятной, когда у каждого слоя одна работа.
 
-<div class="mw-ext-concepts">
+<div class="mw-ext-concepts not-content">
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Core extension</span>
     <h3>Общая возможность</h3>

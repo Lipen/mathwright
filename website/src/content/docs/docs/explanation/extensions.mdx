@@ -29,7 +29,7 @@ Without extensions the TeX parser stops at `\coloneqq` and reports `unsupported 
 That is correct for a strict subset, but it is a poor first experience for someone who simply copied real mathematical notation.
 The extension pipeline solves the problem one layer at a time.
 
-<ol class="mw-ext-story">
+<ol class="mw-ext-story not-content">
   <li><strong>Recognize the syntax.</strong> The TeX frontend sees the command name <code>coloneqq</code>. It does not need to know what a colon-equals relation looks like in layout.</li>
   <li><strong>Resolve a frontend binding.</strong> A built-in adapter mapping says that TeX <code>coloneqq</code> targets the core symbol <code>mathtools.coloneqq</code>.</li>
   <li><strong>Read the core definition.</strong> The core symbol carries the canonical glyph <code>≔</code> and the semantic role <code>Relation</code>.</li>
@@ -37,7 +37,7 @@ The extension pipeline solves the problem one layer at a time.
   <li><strong>Layout and render once.</strong> Layout uses the same relation rules as any other operator, and all backends paint the same Scene. MathML is serialized from Math IR.</li>
 </ol>
 
-<div class="mw-ext-diagram">
+<div class="mw-ext-diagram not-content">
   <ExtensionFlow locale="en" />
 </div>
 
@@ -45,7 +45,7 @@ The extension pipeline solves the problem one layer at a time.
 
 The extension model stays understandable when each layer has one job.
 
-<div class="mw-ext-concepts">
+<div class="mw-ext-concepts not-content">
   <article class="mw-ext-concept">
     <span class="mw-ext-concept__tag">Core extension</span>
     <h3>A shared capability</h3>
