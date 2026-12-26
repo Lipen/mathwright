@@ -629,6 +629,49 @@ try {
       return opaque;
     });
     assert.ok(canvasInk > 0, "Playground Canvas tab should draw draw-commands paths");
+    await page.locator('select[aria-label="Canvas ink color"]').selectOption("custom");
+    await page.click(".color-picker:not(.hidden) .color-input");
+    await page.waitForSelector(".color-popover:not([hidden])");
+    const colorPicker = await page.evaluate(() => {
+      const popover = document.querySelector(".color-popover:not([hidden])").getBoundingClientRect();
+      return {
+        left: popover.left,
+        top: popover.top,
+        right: popover.right,
+        bottom: popover.bottom,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        swatches: document.querySelectorAll(".color-popover:not([hidden]) .color-swatch").length,
+      };
+    });
+    assert.ok(colorPicker.left >= 7.5, "color picker should stay inside the left viewport edge");
+    assert.ok(colorPicker.right <= colorPicker.viewportWidth - 7.5, "color picker should stay inside the right viewport edge");
+    assert.ok(colorPicker.top >= 7.5, "color picker should stay inside the top viewport edge");
+    assert.ok(colorPicker.bottom <= colorPicker.viewportHeight - 7.5, "color picker should stay inside the bottom viewport edge");
+    assert.ok(colorPicker.swatches >= 12, "color picker should offer preset swatches");
+    await page.click('.color-swatch[data-color="#dc2626"]');
+    await page.waitForFunction(() => document.querySelector(".color-popover")?.hidden === true);
+    const pickedColor = await page.evaluate(() => ({
+      color: document.querySelector(".color-picker__trigger")?.dataset.color,
+      expanded: document.querySelector(".color-picker__trigger")?.getAttribute("aria-expanded"),
+      pressed: document.querySelector('.color-swatch[data-color="#dc2626"]')?.getAttribute("aria-pressed"),
+    }));
+    assert.deepEqual(pickedColor, { color: "#dc2626", expanded: "false", pressed: "true" });
+    await page.waitForFunction(
+      () => {
+        const canvas = document.querySelector(".stage.canvas-stage canvas");
+        if (!(canvas instanceof HTMLCanvasElement) || canvas.width === 0 || canvas.height === 0) return false;
+        const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let index = 0; index < pixels.length; index += 4) {
+          if (pixels[index] > 140 && pixels[index + 1] < 110 && pixels[index + 2] < 110 && pixels[index + 3] > 0) {
+            return true;
+          }
+        }
+        return false;
+      },
+      null,
+      { timeout: 5000 },
+    );
     await page.click('#tabs [data-tab="mathml"]');
     await page.waitForFunction(() => {
       const text = document.querySelector(".stage.code-stage .code-block")?.textContent ?? "";
@@ -936,6 +979,18 @@ try {
     await assertNoOverflow(page, "mobile /playground/");
     const headHeight = await page.evaluate(() => Math.round(document.querySelector(".mw-head").getBoundingClientRect().height));
     assert.ok(headHeight > 60 && headHeight < 170, `mobile Playground header height ${headHeight}`);
+    await page.click('#tabs [data-tab="canvas"]');
+    await page.waitForSelector(".stage.canvas-stage canvas", { timeout: 20000 });
+    await page.locator('select[aria-label="Canvas ink color"]').selectOption("custom");
+    await page.click(".color-picker:not(.hidden) .color-input");
+    await page.waitForSelector(".color-popover:not([hidden])");
+    const bounds = await page.evaluate(() => {
+      const rect = document.querySelector(".color-popover:not([hidden])").getBoundingClientRect();
+      return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: window.innerWidth, height: window.innerHeight };
+    });
+    assert.ok(bounds.left >= 7.5 && bounds.right <= bounds.width - 7.5, "mobile color picker should fit horizontally");
+    assert.ok(bounds.top >= 7.5 && bounds.bottom <= bounds.height - 7.5, "mobile color picker should fit vertically");
+    await assertNoOverflow(page, "mobile /playground/ color picker");
   });
 
   await mobile.close();

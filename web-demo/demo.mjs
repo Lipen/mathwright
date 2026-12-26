@@ -175,6 +175,8 @@ const RU_TEXT = {
   "Theme": "Тема",
   "Black": "Чёрный",
   "Custom canvas ink color": "Свой цвет чернил Canvas",
+  "Choose color": "Выберите цвет",
+  "Hex color": "HEX-цвет",
   "No capabilities available": "Возможности недоступны",
   "No validation report": "Нет отчёта проверки",
   "No exports available for an invalid input": "Для некорректного ввода нет экспорта",
@@ -527,6 +529,7 @@ let activeCanvas = null;
 let canvasInkMode = "theme";
 let canvasCustomInk = "#1b2330";
 let canvasInkRaf = 0;
+let activeColorPicker = null;
 let pngBackgroundMode = "white";
 let pngCustomBackground = "#f5f3ff";
 let activeCodeCleanup = null;
@@ -858,6 +861,10 @@ function setStageTools(elements) {
 }
 
 function resetStage() {
+  if (activeColorPicker) {
+    activeColorPicker.close();
+    activeColorPicker = null;
+  }
   if (activeCodeCleanup) {
     activeCodeCleanup();
     activeCodeCleanup = null;
@@ -1030,6 +1037,235 @@ function pngInkFor(background) {
   return backgroundLuminance(background) < 0.179 ? "#ffffff" : "#000000";
 }
 
+
+const COLOR_PRESETS = [
+  "#11100d",
+  "#f4eee2",
+  "#2563eb",
+  "#dc2626",
+  "#16a34a",
+  "#d97706",
+  "#7c3aed",
+  "#0891b2",
+  "#db2777",
+  "#64748b",
+  "#000000",
+  "#ffffff",
+  "#f5f3ff",
+  "#1b2330",
+];
+
+function normalizeHexColor(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const candidate = raw.startsWith("#") ? raw : `#${raw}`;
+  const short = /^#([0-9a-f]{3})$/i.exec(candidate);
+  if (short) {
+    return `#${[...short[1]].map((char) => char + char).join("").toLowerCase()}`;
+  }
+  const full = /^#([0-9a-f]{6})$/i.exec(candidate);
+  return full ? `#${full[1].toLowerCase()}` : null;
+}
+
+function createColorPicker({ value, ariaLabel, onChange }) {
+  let current = normalizeHexColor(value) ?? "#000000";
+  let open = false;
+  let picker = null;
+
+  const root = document.createElement("div");
+  root.className = "color-picker";
+
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "color-input color-picker__trigger";
+  trigger.setAttribute("aria-label", ariaLabel);
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.title = ariaLabel;
+
+  const swatch = document.createElement("span");
+  swatch.className = "color-picker__swatch";
+  swatch.setAttribute("aria-hidden", "true");
+  trigger.append(swatch);
+
+  const popover = document.createElement("div");
+  popover.className = "color-popover";
+  popover.hidden = true;
+  popover.setAttribute("role", "dialog");
+  popover.setAttribute("aria-label", ariaLabel);
+
+  const title = document.createElement("span");
+  title.className = "color-popover__title";
+  title.textContent = tr("Choose color");
+
+  const palette = document.createElement("div");
+  palette.className = "color-popover__swatches";
+  const swatches = COLOR_PRESETS.map((color) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "color-swatch";
+    button.dataset.color = color;
+    button.style.backgroundColor = color;
+    button.title = color;
+    button.setAttribute("aria-label", `${tr("Choose color")} ${color}`);
+    button.addEventListener("click", () => {
+      applyColor(color, true, false);
+      closePopover(true);
+    });
+    palette.append(button);
+    return button;
+  });
+
+  const hexRow = document.createElement("label");
+  hexRow.className = "color-popover__hex-row";
+  const hexLabel = document.createElement("span");
+  hexLabel.textContent = "HEX";
+  const hexInput = document.createElement("input");
+  hexInput.type = "text";
+  hexInput.className = "color-popover__hex";
+  hexInput.value = current;
+  hexInput.maxLength = 7;
+  hexInput.autocomplete = "off";
+  hexInput.spellcheck = false;
+  hexInput.setAttribute("aria-label", tr("Hex color"));
+  hexRow.append(hexLabel, hexInput);
+
+  popover.append(title, palette, hexRow);
+  root.append(trigger, popover);
+
+  function sync(next = current) {
+    swatch.style.backgroundColor = next;
+    trigger.dataset.color = next;
+    hexInput.value = next;
+    hexInput.removeAttribute("aria-invalid");
+    for (const button of swatches) {
+      button.setAttribute("aria-pressed", String(button.dataset.color === next));
+    }
+  }
+
+  function applyColor(next, notify, syncInput = true) {
+    const color = normalizeHexColor(next);
+    if (!color) return false;
+    current = color;
+    swatch.style.backgroundColor = color;
+    trigger.dataset.color = color;
+    if (syncInput) hexInput.value = color;
+    hexInput.removeAttribute("aria-invalid");
+    for (const button of swatches) {
+      button.setAttribute("aria-pressed", String(button.dataset.color === color));
+    }
+    if (notify) onChange(color);
+    return true;
+  }
+
+  function positionPopover() {
+    if (!open) return;
+    const triggerRect = trigger.getBoundingClientRect();
+    const popoverRect = popover.getBoundingClientRect();
+    const margin = 8;
+    const gap = 6;
+    const maxLeft = Math.max(margin, window.innerWidth - popoverRect.width - margin);
+    const left = Math.min(Math.max(margin, triggerRect.right - popoverRect.width), maxLeft);
+    let top = triggerRect.bottom + gap;
+    if (top + popoverRect.height > window.innerHeight - margin) {
+      top = triggerRect.top - popoverRect.height - gap;
+    }
+    const maxTop = Math.max(margin, window.innerHeight - popoverRect.height - margin);
+    top = Math.min(Math.max(margin, top), maxTop);
+    popover.style.left = `${Math.round(left)}px`;
+    popover.style.top = `${Math.round(top)}px`;
+  }
+
+  function onOutsidePointerDown(event) {
+    if (root.contains(event.target)) return;
+    closePopover(false);
+  }
+
+  function onDocumentKeyDown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePopover(true);
+    }
+  }
+
+  function onViewportChange() {
+    if (!open) return;
+    if (!root.isConnected) {
+      closePopover(false);
+      return;
+    }
+    positionPopover();
+  }
+
+  function closePopover(restoreFocus = false) {
+    if (!open) return;
+    open = false;
+    popover.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", onOutsidePointerDown, true);
+    document.removeEventListener("keydown", onDocumentKeyDown);
+    window.removeEventListener("resize", onViewportChange);
+    window.removeEventListener("scroll", onViewportChange, true);
+    if (activeColorPicker === picker) activeColorPicker = null;
+    if (restoreFocus) trigger.focus({ preventScroll: true });
+  }
+
+  function openPopover() {
+    if (open) return;
+    if (activeColorPicker) activeColorPicker.close();
+    open = true;
+    popover.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    activeColorPicker = picker;
+    sync();
+    positionPopover();
+    document.addEventListener("pointerdown", onOutsidePointerDown, true);
+    document.addEventListener("keydown", onDocumentKeyDown);
+    window.addEventListener("resize", onViewportChange);
+    window.addEventListener("scroll", onViewportChange, true);
+    const selected = swatches.find((button) => button.getAttribute("aria-pressed") === "true") ?? swatches[0];
+    selected.focus({ preventScroll: true });
+  }
+
+  trigger.addEventListener("click", () => {
+    if (open) closePopover(false);
+    else openPopover();
+  });
+  hexInput.addEventListener("input", () => {
+    const color = normalizeHexColor(hexInput.value);
+    hexInput.toggleAttribute("aria-invalid", !color);
+    if (!color) return;
+    applyColor(color, true, false);
+  });
+  hexInput.addEventListener("blur", () => {
+    sync();
+  });
+  hexInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const color = normalizeHexColor(hexInput.value);
+    if (!color) return;
+    event.preventDefault();
+    applyColor(color, true, true);
+    closePopover(true);
+  });
+
+  sync();
+  picker = {
+    root,
+    close: () => closePopover(false),
+    setValue(next) {
+      const color = normalizeHexColor(next);
+      if (!color) return;
+      current = color;
+      sync();
+    },
+    get value() {
+      return current;
+    },
+  };
+  return picker;
+}
+
 function createPngBackgroundControls(onChange) {
   const group = document.createElement("div");
   group.className = "tool-group";
@@ -1052,26 +1288,28 @@ function createPngBackgroundControls(onChange) {
     select.append(option);
   }
   select.value = pngBackgroundMode;
-  const colorInput = document.createElement("input");
-  colorInput.type = "color";
-  colorInput.className = "color-input";
-  colorInput.value = /^#[0-9a-f]{6}$/i.test(pngCustomBackground) ? pngCustomBackground : "#f5f3ff";
-  colorInput.setAttribute("aria-label", tr("Custom PNG background color"));
-  colorInput.classList.toggle("hidden", pngBackgroundMode !== "custom");
+  const colorPicker = createColorPicker({
+    value: /^#[0-9a-f]{6}$/i.test(pngCustomBackground) ? pngCustomBackground : "#f5f3ff",
+    ariaLabel: tr("Custom PNG background color"),
+    onChange: (color) => {
+      pngCustomBackground = color;
+      onChange();
+    },
+  });
+  colorPicker.root.classList.toggle("hidden", pngBackgroundMode !== "custom");
   select.addEventListener("change", () => {
     pngBackgroundMode = select.value;
-    colorInput.classList.toggle("hidden", pngBackgroundMode !== "custom");
+    colorPicker.root.classList.toggle("hidden", pngBackgroundMode !== "custom");
     if (pngBackgroundMode === "custom" && /^#[0-9a-f]{6}$/i.test(pngCustomBackground)) {
-      colorInput.value = pngCustomBackground;
+      colorPicker.setValue(pngCustomBackground);
+    }
+    if (pngBackgroundMode !== "custom") {
+      colorPicker.close();
     }
     onChange();
   });
-  colorInput.addEventListener("input", () => {
-    pngCustomBackground = colorInput.value;
-    onChange();
-  });
   label.append(text, select);
-  group.append(label, colorInput);
+  group.append(label, colorPicker.root);
   return group;
 }
 
@@ -1347,13 +1585,24 @@ function mountCanvas(result, commands) {
   }
   inkSelect.value = canvasInkMode;
   inkLabel.append(inkText, inkSelect);
-  const colorInput = document.createElement("input");
-  colorInput.type = "color";
-  colorInput.className = "color-input";
-  colorInput.value = /^#[0-9a-f]{6}$/i.test(canvasCustomInk) ? canvasCustomInk : "#1b2330";
-  colorInput.setAttribute("aria-label", tr("Custom canvas ink color"));
-  colorInput.classList.toggle("hidden", canvasInkMode !== "custom");
-  inkGroup.append(inkLabel, colorInput);
+  const colorPicker = createColorPicker({
+    value: /^#[0-9a-f]{6}$/i.test(canvasCustomInk) ? canvasCustomInk : "#1b2330",
+    ariaLabel: tr("Custom canvas ink color"),
+    onChange: (color) => {
+      canvasCustomInk = color;
+      if (canvasInkMode !== "custom" || activeCanvas?.result !== result || canvasInkRaf) {
+        return;
+      }
+      canvasInkRaf = requestAnimationFrame(() => {
+        canvasInkRaf = 0;
+        if (activeCanvas?.result === result) {
+          refreshActiveCanvasInk();
+        }
+      });
+    },
+  });
+  colorPicker.root.classList.toggle("hidden", canvasInkMode !== "custom");
+  inkGroup.append(inkLabel, colorPicker.root);
   setStageTools([zoomGroup, inkGroup]);
 
   const clampZoom = (value) => Math.min(6, Math.max(0.25, value));
@@ -1476,22 +1725,13 @@ function mountCanvas(result, commands) {
 
   inkSelect.addEventListener("change", () => {
     canvasInkMode = inkSelect.value;
-    colorInput.classList.toggle("hidden", canvasInkMode !== "custom");
+    colorPicker.root.classList.toggle("hidden", canvasInkMode !== "custom");
+    if (canvasInkMode !== "custom") {
+      colorPicker.close();
+    }
     if (activeCanvas?.result === result) {
       refreshActiveCanvasInk();
     }
-  });
-  colorInput.addEventListener("input", () => {
-    canvasCustomInk = colorInput.value;
-    if (canvasInkMode !== "custom" || activeCanvas?.result !== result || canvasInkRaf) {
-      return;
-    }
-    canvasInkRaf = requestAnimationFrame(() => {
-      canvasInkRaf = 0;
-      if (activeCanvas?.result === result) {
-        refreshActiveCanvasInk();
-      }
-    });
   });
 
   const resizeObserver = new ResizeObserver(() => {
