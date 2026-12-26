@@ -19,7 +19,6 @@ const elementSource = join(repoRoot, "crates", "mathwright-wasm", "element.js");
 const elementTypes = join(repoRoot, "crates", "mathwright-wasm", "element.d.ts");
 const elementShared = join(repoRoot, "crates", "mathwright-wasm", "element-shared.js");
 const ssrSource = join(repoRoot, "crates", "mathwright-wasm", "ssr.js");
-const devDemosRoot = join(repoRoot, "dev-demos");
 const fontsRoot = join(repoRoot, "fonts");
 
 if (!existsSync(join(pkgRoot, "mathwright_wasm.js"))) {
@@ -78,9 +77,7 @@ function resolveRequest(pathname) {
   if (clean.startsWith("/fonts/")) {
     return { kind: "file", path: join(fontsRoot, clean.slice("/fonts/".length)) };
   }
-  let relativePath = clean.replace(/^\/+/, "");
-  if (!relativePath || clean.endsWith("/")) relativePath += "index.html";
-  return { kind: "file", path: join(devDemosRoot, relativePath) };
+  return null;
 }
 
 function serveFile(response, file, baseRoot) {
@@ -97,6 +94,11 @@ const server = createServer((request, response) => {
   try {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     const resolved = resolveRequest(url.pathname);
+    if (!resolved) {
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      response.end("not found");
+      return;
+    }
     if (resolved.kind === "text") {
       response.writeHead(200, { "content-type": resolved.mime });
       response.end(resolved.content);
@@ -111,7 +113,12 @@ const server = createServer((request, response) => {
           ? pkgRoot
           : resolved.path.startsWith(fontsRoot)
             ? fontsRoot
-            : devDemosRoot;
+            : null;
+    if (!base) {
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      response.end("not found");
+      return;
+    }
     serveFile(response, resolved.path, base);
   } catch (error) {
     response.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
@@ -1078,111 +1085,6 @@ try {
   assert.equal(noJsHostText, "", "no-JS source fallback is not shown over declarative shadow SVG");
   await noJsContext.close();
   ok("SSR without JavaScript");
-
-  const examplePage = await context.newPage();
-  const exampleErrors = [];
-  examplePage.on("pageerror", (error) => exampleErrors.push(error.message));
-  await examplePage.goto(`${origin}/web-component/`, { waitUntil: "load" });
-  await examplePage.waitForFunction(() => document.querySelectorAll("mathwright-formula").length > 10);
-  await examplePage.waitForFunction(() => {
-    const elements = Array.from(document.querySelectorAll("mathwright-formula"));
-    return elements.filter((element) => element.shadowRoot?.querySelector("svg")).length >= 12;
-  }, { timeout: 20000 });
-  const exampleState = await examplePage.evaluate(() => {
-    const elements = Array.from(document.querySelectorAll("mathwright-formula"));
-    return {
-      count: elements.length,
-      rendered: elements.filter((element) => element.shadowRoot?.querySelector("svg")).length,
-      errors: elements.filter((element) => element.hasAttribute("data-error")).length,
-      injectedImages: document.querySelectorAll("img").length,
-      xss: window.__xss,
-    };
-  });
-  assert.ok(exampleState.count > 10);
-  assert.ok(exampleState.rendered >= 12, `expected at least 12 rendered examples, got ${exampleState.rendered}`);
-  assert.ok(exampleState.errors >= 1, "error probes show fallback");
-  assert.equal(exampleState.injectedImages, 0, "error fallback does not inject HTML");
-  assert.equal(exampleState.xss, undefined);
-  assert.equal(exampleErrors.length, 0, `example page errors: ${exampleErrors.join(", ")}`);
-  await examplePage.screenshot({ path: join(repoRoot, "target", "dev-demos-web-component.png"), fullPage: true });
-  ok("internal dev demo page");
-
-  const catalogPage = await context.newPage();
-  watch(catalogPage);
-  await catalogPage.goto(`${origin}/`, { waitUntil: "load" });
-  await catalogPage.waitForSelector("a.card");
-  const catalog = await catalogPage.evaluate(() => ({
-    cards: Array.from(document.querySelectorAll("a.card")).map((card) => ({
-      title: card.querySelector("h2")?.textContent,
-      href: card.getAttribute("href"),
-    })),
-  }));
-  assert.deepEqual(catalog.cards.map((card) => card.href), ["web-component/", "render-targets/", "engine-api/", "limits-errors/"]);
-  assert.match(catalog.cards[0].title ?? "", /Web component/i);
-  assert.equal(await catalogPage.locator("[data-status]").isVisible(), false, "catalog loading message hides after load");
-  assert.equal(await catalogPage.locator("[data-catalog]").isVisible(), true, "catalog list is visible after load");
-  assert.equal(await catalogPage.locator(".dd-brand").getAttribute("href"), "./", "catalog logo links home");
-  await catalogPage.selectOption("#theme-select", "dark");
-  assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme), "dark", "theme select applies dark");
-  await catalogPage.reload({ waitUntil: "load" });
-  await catalogPage.waitForSelector("a.card");
-  assert.equal(await catalogPage.locator("#theme-select").inputValue(), "dark", "theme preference persists");
-  assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme), "dark", "stored theme applies before load");
-  assert.equal(await catalogPage.evaluate(() => localStorage.getItem("starlight-theme")), "dark", "theme uses shared site storage key");
-  await catalogPage.selectOption("#theme-select", "system");
-  assert.equal(await catalogPage.evaluate(() => document.documentElement.dataset.theme ?? ""), "", "system theme clears explicit override");
-  assert.equal(await catalogPage.evaluate(() => localStorage.getItem("starlight-theme")), null, "system theme clears stored preference");
-  ok("internal dev demo catalog");
-
-  for (const [name, path, readySelector] of [
-    ["render targets probe", "render-targets/", "#svg-preview svg"],
-    ["engine API probe", "engine-api/", "#output"],
-    ["limits and errors probe", "limits-errors/", "#svg-preview svg"],
-  ]) {
-    const probePage = await context.newPage();
-    watch(probePage);
-    await probePage.goto(`${origin}/${path}`, { waitUntil: "load" });
-    await probePage.waitForFunction(() => document.querySelector("#status")?.textContent === "ready", { timeout: 20000 });
-    await probePage.waitForSelector(readySelector);
-    const probe = await probePage.evaluate((selectors) => ({
-      status: document.querySelector("#status")?.textContent,
-      hasOutput: selectors.every((selector) => Boolean(document.querySelector(selector))),
-      brandHref: document.querySelector(".dd-brand")?.getAttribute("href"),
-    }), [readySelector]);
-    assert.equal(probe.status, "ready");
-    assert.equal(probe.hasOutput, true);
-    assert.equal(probe.brandHref, "../", "subpage logo links back to dev demos");
-    await probePage.close();
-    ok(name);
-  }
-
-  const brandPage = await context.newPage();
-  watch(brandPage);
-  await brandPage.goto(`${origin}/render-targets/`, { waitUntil: "load" });
-  await brandPage.waitForSelector("#svg-preview svg");
-  await Promise.all([
-    brandPage.waitForURL(`${origin}/`),
-    brandPage.locator(".dd-brand").click(),
-  ]);
-  await brandPage.waitForSelector("a.card");
-  assert.equal(new URL(brandPage.url()).pathname, "/");
-  await brandPage.close();
-  ok("dev demo topbar returns home");
-
-  const limitsPage = await context.newPage();
-  watch(limitsPage);
-  await limitsPage.goto(`${origin}/limits-errors/`, { waitUntil: "load" });
-  await limitsPage.waitForFunction(() => document.querySelector("#status")?.textContent === "ready", { timeout: 20000 });
-  await limitsPage.locator("#limit-error-button").click();
-  await limitsPage.waitForFunction(() => document.querySelector("#status")?.dataset.error === "true", { timeout: 20000 });
-  const limitError = await limitsPage.evaluate(() => ({
-    status: document.querySelector("#status")?.textContent ?? "",
-    output: document.querySelector("#output")?.textContent ?? "",
-  }));
-  assert.match(limitError.status, /resource_limit|limit|input/i);
-  assert.match(limitError.output, /"kind"/);
-  await limitsPage.close();
-  ok("limits error probe");
 
   assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
   assert.deepEqual(external, [], `external requests: ${external.join(", ")}`);

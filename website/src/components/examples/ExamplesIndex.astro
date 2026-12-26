@@ -1,0 +1,152 @@
+---
+import Formula from "./Formula.astro";
+
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+const baseRaw = import.meta.env.BASE_URL;
+const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+const prefix = `${base}${ru ? "ru/" : ""}`;
+const playgroundHref = `${prefix}playground/`;
+const docsHref = `${prefix}docs/`;
+const guideHref = `${docsHref}how-to/use-web-component/`;
+
+const copy = ru
+  ? {
+      kicker: "Живые примеры",
+      title: "Небольшие страницы,",
+      accent: "настоящие формулы.",
+      lead: "Три страницы собираются из одного тега <mathwright-formula>. Без фреймворка для формул, без отдельной сборки и с поддержкой темы сайта из коробки.",
+      primary: "Открыть Playground",
+      secondary: "Руководство по компоненту",
+      cardCta: "Открыть пример",
+      noteStrong: "Внутри один тег.",
+      noteBody: "Во всех трёх примерах используется один и тот же <mathwright-formula> из @mathwright/wasm. Любой из них можно перенести в свой HTML почти без изменений.",
+      noteLink: "Как устроен веб-компонент →",
+      cards: [
+        {
+          num: "01",
+          tag: "Статья",
+          title: "Небольшая научная заметка",
+          description: "Формулы внутри текста, выключные уравнения и боковая колонка на одной адаптивной странице.",
+          formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+          bullets: ["Строчные и выключные формулы", "Цвета и типографика темы", "Вёрстка на чистом HTML"],
+          href: `${prefix}examples/article/`,
+        },
+        {
+          num: "02",
+          tag: "Запись",
+          title: "Галерея формул",
+          description: "Короткие математические факты и переключатель записи одной формулы в TeX, Typst math, UnicodeMath и MathML.",
+          formula: String.raw`e^{i\pi} + 1 = 0`,
+          bullets: ["Четыре способа записать формулу", "Живое переключение формата", "Аккуратная сетка карточек"],
+          href: `${prefix}examples/formulas/`,
+        },
+        {
+          num: "03",
+          tag: "Интерактив",
+          title: "Исследователь квадратного уравнения",
+          description: "Двигайте коэффициенты и смотрите, как одновременно обновляются уравнение, дискриминант, корни и график.",
+          formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+          bullets: ["Формулы меняются на лету", "Ползунки и готовые случаи", "Адаптивный SVG-график"],
+          href: `${prefix}examples/explorer/`,
+        },
+      ],
+    }
+  : {
+      kicker: "Live examples",
+      title: "Small pages,",
+      accent: "real formulas.",
+      lead: "Three pages built from one <mathwright-formula> tag. No formula framework, no separate formula build, and the site theme works out of the box.",
+      primary: "Open Playground",
+      secondary: "Component guide",
+      cardCta: "Open example",
+      noteStrong: "One tag under the hood.",
+      noteBody: "All three examples use the same <mathwright-formula> from @mathwright/wasm. Any of them can move into your own HTML almost unchanged.",
+      noteLink: "How the web component works →",
+      cards: [
+        {
+          num: "01",
+          tag: "Article",
+          title: "A short scientific note",
+          description: "Inline math inside prose, display equations and a sticky aside on one responsive page.",
+          formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+          bullets: ["Inline and display formulas", "Theme-aware color and rhythm", "Plain HTML layout"],
+          href: `${prefix}examples/article/`,
+        },
+        {
+          num: "02",
+          tag: "Notation",
+          title: "Formula gallery",
+          description: "Curated mathematical identities and a live switch between TeX, Typst math, UnicodeMath and MathML for one expression.",
+          formula: String.raw`e^{i\pi} + 1 = 0`,
+          bullets: ["Four ways to author a formula", "Live format switching", "Clean card grid"],
+          href: `${prefix}examples/formulas/`,
+        },
+        {
+          num: "03",
+          tag: "Interactive",
+          title: "Quadratic explorer",
+          description: "Move the coefficients and watch the equation, discriminant, roots and plot update together.",
+          formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+          bullets: ["Formulas update live", "Sliders and presets", "Responsive SVG plot"],
+          href: `${prefix}examples/explorer/`,
+        },
+      ],
+    };
+---
+
+<section class="ex-hero">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title">{copy.title} <em>{copy.accent}</em></h1>
+    <p class="ex-lead">{copy.lead}</p>
+    <div class="ex-actions">
+      <a class="mw-btn mw-btn--primary" href={playgroundHref}>
+        {copy.primary} <span aria-hidden="true">↗</span>
+      </a>
+      <a class="mw-btn" href={guideHref}>{copy.secondary}</a>
+    </div>
+  </div>
+</section>
+
+<section class="ex-gallery-section">
+  <div class="ex-shell">
+    <div class="ex-gallery">
+      {
+        copy.cards.map((card) => (
+          <article class="ex-card">
+            <div class="ex-card__head">
+              <span class="ex-card__num">{card.num}</span>
+              <span class="ex-card__tag">{card.tag}</span>
+            </div>
+            <div class="ex-card__stage">
+              <Formula tex={card.formula} display />
+            </div>
+            <div class="ex-card__body">
+              <h2>{card.title}</h2>
+              <p>{card.description}</p>
+              <ul>
+                {card.bullets.map((bullet) => (
+                  <li>{bullet}</li>
+                ))}
+              </ul>
+              <a class="ex-card__open" href={card.href}>
+                {copy.cardCta}
+              </a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+    <div class="ex-note">
+      <span>
+        <strong>{copy.noteStrong}</strong> {copy.noteBody}
+      </span>
+      <a href={guideHref}>{copy.noteLink}</a>
+    </div>
+  </div>
+</section>

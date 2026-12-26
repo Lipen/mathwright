@@ -172,7 +172,7 @@ try {
     assert.deepEqual(header.tabs.map((tab) => tab.text), ["EN", "RU"]);
     assert.equal(header.tabs[0].current, "page");
     assert.equal(rightmost(header.tools).cls, "mw-gh-link", "GitHub must be the rightmost header control");
-    assert.equal(header.examplesHref, `${base}docs/examples/`);
+    assert.equal(header.examplesHref, `${base}examples/`);
     assert.ok(header.quickLinks.includes(`${base}docs/explanation/platform-adapters/`));
     assert.ok(header.quickLinks.includes(`${base}docs/how-to/use-mathwright-from-agents/`));
     assert.equal(header.cardLinks[0], `${base}docs/reference/input-formats/`);
@@ -1048,6 +1048,150 @@ try {
     await assertNoOverflow(page, "/ru/playground/");
   });
 
+  for (const route of [
+    "/examples/",
+    "/ru/examples/",
+    "/examples/article/",
+    "/ru/examples/article/",
+    "/examples/formulas/",
+    "/ru/examples/formulas/",
+    "/examples/explorer/",
+    "/ru/examples/explorer/",
+  ]) {
+    await pageCheck(desktop, route, async (page) => {
+      await page.waitForSelector(".mw-head");
+      await page.waitForFunction(() => {
+        const elements = Array.from(document.querySelectorAll("mathwright-formula"));
+        return elements.length > 0 && elements.every((element) => element.shadowRoot?.querySelector("svg"));
+      }, null, { timeout: 20000 });
+      const state = await page.evaluate(() => ({
+        active: document.querySelector(".mw-head .mw-nav a[aria-current='page']")?.textContent?.trim(),
+        errors: Array.from(document.querySelectorAll("mathwright-formula")).filter((element) =>
+          element.hasAttribute("data-error"),
+        ).length,
+        formulas: document.querySelectorAll("mathwright-formula").length,
+      }));
+      assert.equal(state.active, route.startsWith("/ru/") ? "Примеры" : "Examples");
+      assert.equal(state.errors, 0, "public examples must render without formula errors");
+      assert.ok(state.formulas > 0);
+      await assertNoOverflow(page, route);
+    });
+  }
+
+  await pageCheck(desktop, "/examples/", async (page) => {
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 3);
+    const gallery = await page.evaluate(() => ({
+      heading: document.querySelector("h1")?.textContent?.trim(),
+      cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
+        title: card.querySelector("h2")?.textContent?.trim(),
+        href: card.querySelector("a.ex-card__open")?.getAttribute("href"),
+      })),
+      footerLinks: Array.from(document.querySelectorAll(".ex-footer__links a")).map((link) => link.getAttribute("href")),
+    }));
+    assert.match(gallery.heading ?? "", /Small pages/);
+    assert.deepEqual(gallery.cards.map((card) => card.href), [
+      `${base}examples/article/`,
+      `${base}examples/formulas/`,
+      `${base}examples/explorer/`,
+    ]);
+    assert.deepEqual(gallery.footerLinks, [
+      `${base}playground/`,
+      `${base}docs/`,
+      `${base}docs/how-to/use-web-component/`,
+    ]);
+  });
+
+  await pageCheck(desktop, "/ru/examples/", async (page) => {
+    const heading = await page.locator("h1").textContent();
+    assert.match(heading ?? "", /Небольшие страницы/);
+    assert.equal(await page.locator(".ex-card").count(), 3);
+  });
+
+  await pageCheck(desktop, "/examples/article/", async (page) => {
+    await page.waitForFunction(() => document.querySelectorAll(".ex-equation").length === 3);
+    const article = await page.evaluate(() => ({
+      title: document.querySelector(".ex-paper h1")?.textContent?.trim(),
+      equations: document.querySelectorAll(".ex-equation").length,
+      inline: document.querySelectorAll(".ex-paper p mathwright-formula").length,
+      snippet: document.querySelector(".ex-snippet code")?.textContent ?? "",
+    }));
+    assert.equal(article.title, "The Gaussian integral, by squaring");
+    assert.equal(article.equations, 3);
+    assert.ok(article.inline >= 6, "article should include inline formulas inside prose");
+    assert.ok(article.snippet.includes("<mathwright-formula display"));
+  });
+
+  await pageCheck(desktop, "/examples/formulas/", async (page) => {
+    await page.waitForFunction(() => document.querySelectorAll(".ex-formula-card").length === 6);
+    await page.click('[data-notation-format="typst-math"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("[data-notation-formula]");
+      return formula?.getAttribute("format") === "typst-math" &&
+        formula?.getAttribute("source") === "frac(a+b, c)" &&
+        document.querySelector("[data-notation-code]")?.textContent === "frac(a+b, c)" &&
+        Boolean(formula?.shadowRoot?.querySelector("svg"));
+    });
+    await page.click('[data-notation-format="unicodemath"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("[data-notation-formula]");
+      return formula?.getAttribute("format") === "unicodemath" &&
+        document.querySelector("[data-notation-code]")?.textContent === "(a+b)/c";
+    });
+    await page.click('[data-notation-format="mathml"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("[data-notation-formula]");
+      return formula?.getAttribute("format") === "mathml" &&
+        (document.querySelector("[data-notation-code]")?.textContent ?? "").startsWith("<math") &&
+        Boolean(formula?.shadowRoot?.querySelector("svg"));
+    });
+    const gallery = await page.evaluate(() => ({
+      pressed: Array.from(document.querySelectorAll("[data-notation-format]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-notation-format")),
+      formulas: document.querySelectorAll(".ex-formula-card mathwright-formula").length,
+      code: document.querySelector("[data-notation-code]")?.textContent ?? "",
+    }));
+    assert.deepEqual(gallery.pressed, ["mathml"]);
+    assert.equal(gallery.formulas, 6);
+    assert.ok(gallery.code.startsWith("<math"));
+  });
+
+  await pageCheck(desktop, "/examples/explorer/", async (page) => {
+    await page.waitForFunction(() => {
+      const note = document.querySelector("#quad-roots-note")?.textContent ?? "";
+      return note.includes("Two real roots") && document.querySelectorAll("#quad-plot .ex-plot__root").length === 2;
+    });
+    const initial = await page.evaluate(() => ({
+      equation: document.querySelector("#quad-equation")?.getAttribute("source"),
+      discriminant: document.querySelector("#quad-discriminant")?.getAttribute("source"),
+      curve: document.querySelector("#quad-plot .ex-plot__curve")?.getAttribute("d")?.length ?? 0,
+    }));
+    assert.equal(initial.equation, "x^2 - 3x + 2 = 0");
+    assert.ok(initial.discriminant.includes("= 1"));
+    assert.ok(initial.curve > 100, "parabola curve should be drawn");
+    await page.click('[data-quad-preset="double"]');
+    await page.waitForFunction(() => {
+      const note = document.querySelector("#quad-roots-note")?.textContent ?? "";
+      return note.includes("One double root") && document.querySelectorAll("#quad-plot .ex-plot__root").length === 1;
+    });
+    await page.click('[data-quad-preset="complex"]');
+    await page.waitForFunction(() => {
+      const note = document.querySelector("#quad-roots-note")?.textContent ?? "";
+      const roots = document.querySelector("#quad-roots")?.getAttribute("source") ?? "";
+      return note.includes("Complex conjugate roots") &&
+        roots.includes("i\\sqrt") &&
+        document.querySelectorAll("#quad-plot .ex-plot__root").length === 0;
+    });
+    const complex = await page.evaluate(() => ({
+      equation: document.querySelector("#quad-equation")?.getAttribute("source"),
+      discriminant: document.querySelector("#quad-discriminant")?.getAttribute("source"),
+      note: document.querySelector("#quad-roots-note")?.textContent,
+    }));
+    assert.equal(complex.equation, "x^2 + 1 = 0");
+    assert.ok(complex.discriminant.includes("= -4"));
+    assert.match(complex.note ?? "", /Complex conjugate roots/);
+  });
+
   await pageCheck(desktop, "/missing-page/", async (page) => {
     await page.waitForSelector("body");
     await assertNoOverflow(page, "/missing-page/");
@@ -1059,7 +1203,6 @@ try {
     ["/reference/input-formats/", "/docs/reference/input-formats/"],
     ["/explanation/architecture/", "/docs/explanation/architecture/"],
     ["/tutorials/first-formula/", "/docs/tutorials/first-formula/"],
-    ["/examples/", "/docs/examples/"],
   ]) {
     await pageCheck(desktop, legacy, async (page) => {
       await page.waitForURL(urlFor(destination), { timeout: 5000 });
@@ -1175,6 +1318,17 @@ try {
     assert.ok(bounds.top >= 7.5 && bounds.bottom <= bounds.height - 7.5, "mobile color picker should fit vertically");
     await assertNoOverflow(page, "mobile /playground/ color picker");
   });
+
+  for (const route of ["/examples/", "/ru/examples/", "/examples/article/", "/examples/explorer/"]) {
+    await pageCheck(mobile, route, async (page) => {
+      await page.waitForSelector(".mw-head");
+      await page.waitForFunction(() => {
+        const elements = Array.from(document.querySelectorAll("mathwright-formula"));
+        return elements.length > 0 && elements.every((element) => element.shadowRoot?.querySelector("svg"));
+      }, null, { timeout: 20000 });
+      await assertNoOverflow(page, `mobile ${route}`);
+    });
+  }
 
   await mobile.close();
   await desktop.close();

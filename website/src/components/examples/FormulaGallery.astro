@@ -1,0 +1,225 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const notation = [
+  { format: "tex", label: "TeX", source: String.raw`\frac{a+b}{c}` },
+  { format: "typst-math", label: "Typst math", source: "frac(a+b, c)" },
+  { format: "unicodemath", label: "UnicodeMath", source: "(a+b)/c" },
+  {
+    format: "mathml",
+    label: "MathML",
+    source: "<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac></math>",
+  },
+];
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 02",
+      title: "Галерея формул",
+      lead: "Короткие математические факты в удобной сетке. А в начале — один и тот же результат, записанный четырьмя разными способами.",
+      notationTitle: "Одна формула, четыре записи",
+      notationLead: "Выберите формат и посмотрите, как меняется только исходная запись, а вёрстка остаётся той же.",
+      notationHint: "Результат тот же. Меняются только тег формата и строка исходника.",
+      notationLabel: "Формат записи",
+      galleryTag: "Карточки формул",
+      galleryTitle: "Небольшая коллекция",
+      galleryLead: "Формулы оживают прямо на странице и наследуют цвет текущей темы.",
+      cards: [
+        {
+          category: "Алгебра",
+          title: "Корни квадратного уравнения",
+          description: "Два корня, один дискриминант и ни одного исключения из правил.",
+          tex: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+        },
+        {
+          category: "Комплексный анализ",
+          title: "Тождество Эйлера",
+          description: "Короткая мостиковая фраза между экспонентой и окружностью.",
+          tex: String.raw`e^{i\pi} + 1 = 0`,
+        },
+        {
+          category: "Анализ",
+          title: "Производная экспоненты",
+          description: "Функция, которая не меняется при дифференцировании.",
+          tex: String.raw`\frac{d}{dx} e^x = e^x`,
+        },
+        {
+          category: "Вероятность",
+          title: "Теорема Байеса",
+          description: "Как обновлять знание, когда появляются новые данные.",
+          tex: String.raw`P(A \mid B) = \frac{P(B \mid A) P(A)}{P(B)}`,
+        },
+        {
+          category: "Геометрия",
+          title: "Теорема Пифагора",
+          description: "Квадрат гипотенузы и сумма квадратов катетов.",
+          tex: String.raw`a^2 + b^2 = c^2`,
+        },
+        {
+          category: "Теория чисел",
+          title: "Задача Базеля",
+          description: "Сумма обратных квадратов сходится к неожиданному числу.",
+          tex: String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}`,
+        },
+      ],
+    }
+  : {
+      kicker: "Live example · 02",
+      title: "Formula gallery",
+      lead: "Short mathematical facts in a calm grid. At the top, one result written four different ways.",
+      notationTitle: "One formula, four notations",
+      notationLead: "Pick a format and watch only the source change while the layout stays the same.",
+      notationHint: "The result stays identical. Only the format tag and source string change.",
+      notationLabel: "Input notation",
+      galleryTag: "Formula cards",
+      galleryTitle: "A small collection",
+      galleryLead: "The formulas are live and inherit the color of the current theme.",
+      cards: [
+        {
+          category: "Algebra",
+          title: "Quadratic formula",
+          description: "Two roots, one discriminant and no exceptions to the rule.",
+          tex: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+        },
+        {
+          category: "Complex analysis",
+          title: "Euler's identity",
+          description: "A compact bridge between exponentials and circles.",
+          tex: String.raw`e^{i\pi} + 1 = 0`,
+        },
+        {
+          category: "Calculus",
+          title: "Derivative of the exponential",
+          description: "The function that stays the same when differentiated.",
+          tex: String.raw`\frac{d}{dx} e^x = e^x`,
+        },
+        {
+          category: "Probability",
+          title: "Bayes' theorem",
+          description: "How belief updates when new evidence arrives.",
+          tex: String.raw`P(A \mid B) = \frac{P(B \mid A) P(A)}{P(B)}`,
+        },
+        {
+          category: "Geometry",
+          title: "Pythagorean theorem",
+          description: "The square of the hypotenuse and the sum of the legs.",
+          tex: String.raw`a^2 + b^2 = c^2`,
+        },
+        {
+          category: "Number theory",
+          title: "Basel problem",
+          description: "The sum of inverse squares converges to an unexpected number.",
+          tex: String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}`,
+        },
+      ],
+    };
+---
+
+<section class="ex-hero ex-hero--compact">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell">
+    <div class="ex-notation" data-notation>
+      <div class="ex-notation__copy">
+        <span class="ex-section-tag">{copy.notationLabel}</span>
+        <h2>{copy.notationTitle}</h2>
+        <p>{copy.notationLead}</p>
+        <div class="ex-btn-row" role="group" aria-label={copy.notationLabel}>
+          {
+            notation.map((item, index) => (
+              <button
+                type="button"
+                class="ex-chip"
+                data-notation-format={item.format}
+                data-notation-source={item.source}
+                aria-pressed={index === 0 ? "true" : "false"}
+              >
+                {item.label}
+              </button>
+            ))
+          }
+        </div>
+        <p class="ex-notation__hint">{copy.notationHint}</p>
+      </div>
+      <div class="ex-notation__stage">
+        <div class="ex-notation__formula">
+          <mathwright-formula
+            data-notation-formula
+            source={notation[0].source}
+            format={notation[0].format}
+            display
+          ></mathwright-formula>
+        </div>
+        <pre class="ex-notation__code"><code data-notation-code>{notation[0].source}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell">
+    <div class="ex-section-head">
+      <div>
+        <span class="ex-section-tag">{copy.galleryTag}</span>
+        <h2>{copy.galleryTitle}</h2>
+      </div>
+      <p>{copy.galleryLead}</p>
+    </div>
+    <div class="ex-gallery-grid">
+      {
+        copy.cards.map((card, index) => (
+          <article class="ex-formula-card">
+            <div class="ex-formula-card__top">
+              <span class="ex-formula-card__category">{card.category}</span>
+              <span class="ex-formula-card__index">{String(index + 1).padStart(2, "0")}</span>
+            </div>
+            <div class="ex-formula-card__stage">
+              <mathwright-formula source={card.tex} display></mathwright-formula>
+            </div>
+            <h3>{card.title}</h3>
+            <p>{card.description}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  const notationRoot = document.querySelector<HTMLElement>("[data-notation]");
+  if (notationRoot) {
+    const formula = notationRoot.querySelector<HTMLElement>("[data-notation-formula]");
+    const code = notationRoot.querySelector<HTMLElement>("[data-notation-code]");
+    const buttons = Array.from(
+      notationRoot.querySelectorAll<HTMLButtonElement>("[data-notation-format]"),
+    );
+    const selectNotation = (button: HTMLButtonElement) => {
+      for (const candidate of buttons) {
+        candidate.setAttribute("aria-pressed", String(candidate === button));
+      }
+      const format = button.dataset.notationFormat;
+      const source = button.dataset.notationSource;
+      if (formula && format && source !== undefined) {
+        formula.setAttribute("format", format);
+        formula.setAttribute("source", source);
+      }
+      if (code && source !== undefined) {
+        code.textContent = source;
+      }
+    };
+    for (const button of buttons) {
+      button.addEventListener("click", () => selectNotation(button));
+    }
+  }
+</script>

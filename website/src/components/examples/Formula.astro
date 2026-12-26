@@ -1,0 +1,17 @@
+---
+interface Props {
+  tex: string;
+  display?: boolean;
+  className?: string;
+  ariaLabel?: string;
+}
+
+const { tex, display = false, className = "", ariaLabel } = Astro.props;
+---
+
+<mathwright-formula
+  class:list={["ex-formula", className]}
+  source={tex}
+  display={display ? "" : undefined}
+  aria-label={ariaLabel}
+></mathwright-formula>

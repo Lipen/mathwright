@@ -1,0 +1,390 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 03",
+      title: "Квадратное уравнение в движении",
+      lead: "Меняйте коэффициенты и смотрите, как вместе с формулами обновляются дискриминант, корни и парабола.",
+      controls: "Коэффициенты",
+      controlsTag: "Один график",
+      result: "Результат",
+      resultTag: "Меняется вместе с ползунками",
+      equation: "Уравнение",
+      discriminant: "Дискриминант",
+      roots: "Корни",
+      presetsLabel: "Готовые случаи",
+      presets: [
+        { id: "two", label: "Два корня", a: 1, b: -3, c: 2 },
+        { id: "double", label: "Двойной корень", a: 1, b: -2, c: 1 },
+        { id: "complex", label: "Комплексные корни", a: 1, b: 0, c: 1 },
+      ],
+      note: "Старший коэффициент положителен, поэтому ветви параболы всегда направлены вверх.",
+      plotTitle: "Парабола",
+      plotTag: "Корни отмечены точками",
+      plotAlt: "График квадратичной функции с отмеченными действительными корнями",
+    }
+  : {
+      kicker: "Live example · 03",
+      title: "The quadratic equation in motion",
+      lead: "Move the coefficients and watch the discriminant, roots and parabola update together with the formulas.",
+      controls: "Coefficients",
+      controlsTag: "One plot",
+      result: "Result",
+      resultTag: "Updates with the sliders",
+      equation: "Equation",
+      discriminant: "Discriminant",
+      roots: "Roots",
+      presetsLabel: "Presets",
+      presets: [
+        { id: "two", label: "Two real roots", a: 1, b: -3, c: 2 },
+        { id: "double", label: "Double root", a: 1, b: -2, c: 1 },
+        { id: "complex", label: "Complex roots", a: 1, b: 0, c: 1 },
+      ],
+      note: "The leading coefficient stays positive, so the parabola always opens upward.",
+      plotTitle: "The parabola",
+      plotTag: "Real roots are marked",
+      plotAlt: "Graph of a quadratic function with real roots marked",
+    };
+---
+
+<section class="ex-hero ex-hero--compact ex-explorer-hero">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell">
+    <div class="ex-explorer-grid">
+      <div class="ex-controls-card">
+        <div class="ex-card-title">
+          <h2>{copy.controls}</h2>
+          <span>{copy.controlsTag}</span>
+        </div>
+        <div class="ex-slider">
+          <div class="ex-slider__top">
+            <label for="quad-a">a</label>
+            <output id="quad-a-value" for="quad-a">1</output>
+          </div>
+          <input id="quad-a" type="range" min="0.5" max="3" step="0.25" value="1" />
+        </div>
+        <div class="ex-slider">
+          <div class="ex-slider__top">
+            <label for="quad-b">b</label>
+            <output id="quad-b-value" for="quad-b">-3</output>
+          </div>
+          <input id="quad-b" type="range" min="-5" max="5" step="0.5" value="-3" />
+        </div>
+        <div class="ex-slider">
+          <div class="ex-slider__top">
+            <label for="quad-c">c</label>
+            <output id="quad-c-value" for="quad-c">2</output>
+          </div>
+          <input id="quad-c" type="range" min="-5" max="5" step="0.5" value="2" />
+        </div>
+        <div class="ex-presets" role="group" aria-label={copy.presetsLabel}>
+          {
+            copy.presets.map((preset, index) => (
+              <button
+                type="button"
+                class="ex-chip"
+                data-quad-preset={preset.id}
+                data-preset-a={preset.a}
+                data-preset-b={preset.b}
+                data-preset-c={preset.c}
+                aria-pressed={index === 0 ? "true" : "false"}
+              >
+                {preset.label}
+              </button>
+            ))
+          }
+        </div>
+        <p class="ex-controls-note">{copy.note}</p>
+      </div>
+
+      <div class="ex-result-card">
+        <div class="ex-card-title">
+          <h2>{copy.result}</h2>
+          <span>{copy.resultTag}</span>
+        </div>
+        <div class="ex-result-block">
+          <span class="ex-result-label">{copy.equation}</span>
+          <mathwright-formula id="quad-equation" class="ex-formula" display source="x^2 - 3x + 2 = 0"></mathwright-formula>
+        </div>
+        <div class="ex-result-block">
+          <span class="ex-result-label">{copy.discriminant}</span>
+          <mathwright-formula
+            id="quad-discriminant"
+            class="ex-formula"
+            display
+            source="\Delta = (-3)^2 - 4\cdot 1\cdot 2 = 1"
+          ></mathwright-formula>
+        </div>
+        <div class="ex-result-block">
+          <span class="ex-result-label">{copy.roots}</span>
+          <mathwright-formula
+            id="quad-roots"
+            class="ex-formula"
+            display
+            source="x_1 = 1,\quad x_2 = 2"
+          ></mathwright-formula>
+        </div>
+        <p class="ex-roots-note" id="quad-roots-note" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="ex-plot-card">
+      <div class="ex-plot-head">
+        <h2>{copy.plotTitle}</h2>
+        <span>{copy.plotTag}</span>
+      </div>
+      <svg
+        id="quad-plot"
+        class="ex-plot"
+        viewBox="0 0 720 300"
+        role="img"
+        aria-label={copy.plotAlt}
+      >
+        <title>{copy.plotTitle}</title>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<script>
+  const inputs = {
+    a: document.querySelector<HTMLInputElement>("#quad-a"),
+    b: document.querySelector<HTMLInputElement>("#quad-b"),
+    c: document.querySelector<HTMLInputElement>("#quad-c"),
+  };
+  const outputs = {
+    a: document.querySelector<HTMLOutputElement>("#quad-a-value"),
+    b: document.querySelector<HTMLOutputElement>("#quad-b-value"),
+    c: document.querySelector<HTMLOutputElement>("#quad-c-value"),
+  };
+  const equation = document.querySelector<HTMLElement>("#quad-equation");
+  const discriminant = document.querySelector<HTMLElement>("#quad-discriminant");
+  const rootsFormula = document.querySelector<HTMLElement>("#quad-roots");
+  const rootsNote = document.querySelector<HTMLElement>("#quad-roots-note");
+  const plot = document.querySelector<SVGSVGElement>("#quad-plot");
+  const presets = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-quad-preset]"));
+  const ru = document.documentElement.lang === "ru";
+  const NS = "http://www.w3.org/2000/svg";
+
+  function formatNumber(value: number): string {
+    return String(Number(value.toFixed(2)));
+  }
+
+  function factor(value: number): string {
+    return value < 0 ? `(${formatNumber(value)})` : formatNumber(value);
+  }
+
+  function polynomial(a: number, b: number, c: number): string {
+    let text = "";
+    for (const [value, variable] of [
+      [a, "x^2"],
+      [b, "x"],
+      [c, ""],
+    ] as const) {
+      if (Math.abs(value) < 1e-9) continue;
+      if (text.length === 0) {
+        if (value < 0) text += "-";
+      } else {
+        text += value < 0 ? " - " : " + ";
+      }
+      const abs = formatNumber(Math.abs(value));
+      text += variable && abs === "1" ? variable : `${abs}${variable}`;
+    }
+    return `${text || "0"} = 0`;
+  }
+
+  function svgNode<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Record<string, string> = {},
+  ): SVGElementTagNameMap[K] {
+    const node = document.createElementNS(NS, tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    return node;
+  }
+
+  function drawPlot(
+    a: number,
+    b: number,
+    c: number,
+    realRoots: number[],
+  ): void {
+    if (!plot) return;
+    const width = 720;
+    const height = 300;
+    const padX = 42;
+    const padY = 30;
+    const xMin = -8;
+    const xMax = 8;
+    const samples: Array<[number, number]> = [];
+    let yMin = 0;
+    let yMax = 0;
+    for (let index = 0; index <= 96; index += 1) {
+      const x = xMin + ((xMax - xMin) * index) / 96;
+      const y = a * x * x + b * x + c;
+      samples.push([x, y]);
+      yMin = Math.min(yMin, y);
+      yMax = Math.max(yMax, y);
+    }
+    const spread = Math.max(yMax - yMin, 1);
+    yMin -= spread * 0.1 + 0.5;
+    yMax += spread * 0.1 + 0.5;
+    const mapX = (x: number) => padX + ((x - xMin) / (xMax - xMin)) * (width - padX * 2);
+    const mapY = (y: number) => height - padY - ((y - yMin) / (yMax - yMin)) * (height - padY * 2);
+
+    const children: SVGElement[] = [];
+    const title = svgNode("title");
+    title.textContent = ru ? "График параболы" : "Parabola plot";
+    children.push(title);
+
+    for (let x = xMin + 2; x < xMax; x += 2) {
+      if (Math.abs(x) < 1e-9) continue;
+      children.push(
+        svgNode("line", {
+          class: "ex-plot__grid",
+          x1: String(mapX(x)),
+          y1: String(padY),
+          x2: String(mapX(x)),
+          y2: String(height - padY),
+        }),
+      );
+    }
+    for (let step = 1; step <= 4; step += 1) {
+      const y = yMin + ((yMax - yMin) * step) / 5;
+      children.push(
+        svgNode("line", {
+          class: "ex-plot__grid",
+          x1: String(padX),
+          y1: String(mapY(y)),
+          x2: String(width - padX),
+          y2: String(mapY(y)),
+        }),
+      );
+    }
+    children.push(
+      svgNode("line", {
+        class: "ex-plot__axis",
+        x1: String(mapX(0)),
+        y1: String(padY),
+        x2: String(mapX(0)),
+        y2: String(height - padY),
+      }),
+      svgNode("line", {
+        class: "ex-plot__axis",
+        x1: String(padX),
+        y1: String(mapY(0)),
+        x2: String(width - padX),
+        y2: String(mapY(0)),
+      }),
+      svgNode("text", {
+        class: "ex-plot__label",
+        x: String(width - padX + 6),
+        y: String(mapY(0) + 3),
+      }),
+      svgNode("text", {
+        class: "ex-plot__label",
+        x: String(mapX(0) + 5),
+        y: String(padY - 8),
+      }),
+    );
+    const lastLabel = children[children.length - 2];
+    const yLabel = children[children.length - 1];
+    if (lastLabel) lastLabel.textContent = "x";
+    if (yLabel) yLabel.textContent = "y";
+
+    const d = samples
+      .map(([x, y], index) => `${index === 0 ? "M" : "L"} ${mapX(x).toFixed(2)} ${mapY(y).toFixed(2)}`)
+      .join(" ");
+    children.push(svgNode("path", { class: "ex-plot__curve", d }));
+    for (const root of realRoots) {
+      if (root < xMin || root > xMax) continue;
+      children.push(
+        svgNode("circle", {
+          class: "ex-plot__root",
+          cx: String(mapX(root)),
+          cy: String(mapY(0)),
+          r: "5",
+        }),
+      );
+    }
+    plot.replaceChildren(...children);
+  }
+
+  function update(): void {
+    if (!inputs.a || !inputs.b || !inputs.c) return;
+    const a = Number(inputs.a.value);
+    const b = Number(inputs.b.value);
+    const c = Number(inputs.c.value);
+    if (outputs.a) outputs.a.textContent = formatNumber(a);
+    if (outputs.b) outputs.b.textContent = formatNumber(b);
+    if (outputs.c) outputs.c.textContent = formatNumber(c);
+
+    const delta = b * b - 4 * a * c;
+    const minusB = -b;
+    const denominator = 2 * a;
+    let rootSource: string;
+    let note: string;
+    let realRoots: number[] = [];
+    if (delta > 0) {
+      const sqrtDelta = Math.sqrt(delta);
+      const r1 = (minusB - sqrtDelta) / denominator;
+      const r2 = (minusB + sqrtDelta) / denominator;
+      realRoots = [r1, r2];
+      rootSource = String.raw`x_{1,2} = \frac{${formatNumber(minusB)} \pm \sqrt{${formatNumber(delta)}}}{${formatNumber(denominator)}}`;
+      note = ru
+        ? `Два действительных корня: x₁ ≈ ${formatNumber(r1)}, x₂ ≈ ${formatNumber(r2)}.`
+        : `Two real roots: x₁ ≈ ${formatNumber(r1)}, x₂ ≈ ${formatNumber(r2)}.`;
+    } else if (delta === 0) {
+      const root = minusB / denominator;
+      realRoots = [root];
+      rootSource = String.raw`x_1 = x_2 = \frac{${formatNumber(minusB)}}{${formatNumber(denominator)}} = ${formatNumber(root)}`;
+      note = ru
+        ? `Один двукратный корень: x = ${formatNumber(root)}.`
+        : `One double root: x = ${formatNumber(root)}.`;
+    } else {
+      const realPart = minusB / denominator;
+      const imagPart = Math.sqrt(-delta) / Math.abs(denominator);
+      rootSource = String.raw`x_{1,2} = \frac{${formatNumber(minusB)} \pm i\sqrt{${formatNumber(-delta)}}}{${formatNumber(denominator)}}`;
+      note = ru
+        ? `Комплексно-сопряжённые корни: x ≈ ${formatNumber(realPart)} ± ${formatNumber(imagPart)}i.`
+        : `Complex conjugate roots: x ≈ ${formatNumber(realPart)} ± ${formatNumber(imagPart)}i.`;
+    }
+
+    equation?.setAttribute("source", polynomial(a, b, c));
+    discriminant?.setAttribute(
+      "source",
+      String.raw`\Delta = ${factor(b)}^2 - 4\cdot ${factor(a)}\cdot ${factor(c)} = ${formatNumber(delta)}`,
+    );
+    rootsFormula?.setAttribute("source", rootSource);
+    if (rootsNote) rootsNote.textContent = note;
+    drawPlot(a, b, c, realRoots);
+  }
+
+  for (const input of Object.values(inputs)) {
+    input?.addEventListener("input", update);
+  }
+  for (const button of presets) {
+    button.addEventListener("click", () => {
+      for (const candidate of presets) {
+        candidate.setAttribute("aria-pressed", String(candidate === button));
+      }
+      if (inputs.a) inputs.a.value = button.dataset.presetA ?? "1";
+      if (inputs.b) inputs.b.value = button.dataset.presetB ?? "-3";
+      if (inputs.c) inputs.c.value = button.dataset.presetC ?? "2";
+      update();
+    });
+  }
+  update();
+</script>

@@ -1,0 +1,134 @@
+---
+import "../styles/global.css";
+import "../styles/examples.css";
+import BrandMark from "../components/BrandMark.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+
+interface Props {
+  locale: "en" | "ru";
+  slug: string;
+  title: string;
+  description: string;
+  back?: boolean;
+}
+
+const { locale, slug, title, description, back = false } = Astro.props;
+const ru = locale === "ru";
+const baseRaw = import.meta.env.BASE_URL;
+const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+const site = Astro.site ?? new URL("https://lipen.github.io");
+const route = slug ? `examples/${slug}/` : "examples/";
+const enUrl = new URL(`${base}${route}`, site).href;
+const ruUrl = new URL(`${base}ru/${route}`, site).href;
+const canonical = ru ? ruUrl : enUrl;
+const ogImage = new URL(`${base}og-cover.png`, site).href;
+const elementUrl = `${base}playground/pkg/element.js`;
+const allHref = `${base}${ru ? "ru/" : ""}examples/`;
+const docsHref = `${base}${ru ? "ru/" : ""}docs/`;
+const playgroundHref = `${base}${ru ? "ru/" : ""}playground/`;
+const labels = ru
+  ? {
+      all: "← Все примеры",
+      live: "Живой пример",
+      playground: "Playground",
+      docs: "Документация",
+      component: "Веб-компонент",
+      footer: "Формулы на Mathwright в обычном HTML.",
+      ogAlt: "Mathwright: примеры веб-компонента",
+    }
+  : {
+      all: "← All examples",
+      live: "Live example",
+      playground: "Playground",
+      docs: "Docs",
+      component: "Web component",
+      footer: "Mathwright formulas in plain HTML.",
+      ogAlt: "Mathwright web component examples",
+    };
+---
+
+<!doctype html>
+<html lang={locale} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang={ru ? "ru" : "en"} href={canonical} />
+    <link rel="alternate" hreflang={ru ? "en" : "ru"} href={ru ? enUrl : ruUrl} />
+    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={ru ? "ru_RU" : "en_US"} />
+    <meta property="og:locale:alternate" content={ru ? "en_US" : "ru_RU"} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={labels.ogAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={labels.ogAlt} />
+    <meta name="theme-color" content="#e7dcc6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#080705" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("starlight-theme");
+          const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          const theme = saved === "dark" || saved === "light" ? saved : system;
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+  </head>
+  <body class="ex-body">
+    <SiteHeader locale={locale} base={base} active="examples" enHref={enUrl} ruHref={ruUrl} />
+    <main id="main" class="ex-main">
+      {
+        back && (
+          <div class="ex-shell ex-topbar">
+            <a class="ex-back" href={allHref}>
+              {labels.all}
+            </a>
+            <span class="ex-live">
+              <span class="ex-live__dot" aria-hidden="true"></span>
+              {labels.live}
+            </span>
+          </div>
+        )
+      }
+      <slot />
+    </main>
+    <footer class="ex-footer">
+      <div class="ex-shell ex-footer__inner">
+        <div class="ex-footer__brand">
+          <a class="ex-footer__logo" href={`${base}${ru ? "ru/" : ""}`} aria-label="Mathwright">
+            <BrandMark class="ex-footer__mark" />
+            <span>Mathwright</span>
+          </a>
+          <p>{labels.footer}</p>
+        </div>
+        <nav class="ex-footer__links" aria-label="Mathwright">
+          <a href={playgroundHref}>{labels.playground}</a>
+          <a href={docsHref}>{labels.docs}</a>
+          <a href={`${docsHref}how-to/use-web-component/`}>{labels.component}</a>
+        </nav>
+      </div>
+    </footer>
+    <script is:inline define:vars={{ elementUrl }}>
+      import(elementUrl).catch((error) => {
+        console.error("Failed to load Mathwright element module", error);
+      });
+    </script>
+  </body>
+</html>

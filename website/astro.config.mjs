@@ -22,7 +22,6 @@ const structuredData = JSON.stringify({
 
 const legacyRedirects = Object.fromEntries(
   [
-    ["examples", "docs/examples"],
     ["explanation/architecture", "docs/explanation/architecture"],
     ["explanation/determinism-and-performance", "docs/explanation/determinism-and-performance"],
     ["explanation/math-fonts-and-layout", "docs/explanation/math-fonts-and-layout"],
@@ -115,8 +114,8 @@ export default defineConfig({
               slug: "docs/tutorials/first-formula",
             },
             {
-              label: "Examples",
-              translations: { ru: "Примеры" },
+              label: "Code examples",
+              translations: { ru: "Примеры кода" },
               slug: "docs/examples",
             },
             {

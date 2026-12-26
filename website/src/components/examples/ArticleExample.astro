@@ -1,0 +1,179 @@
+---
+import Formula from "./Formula.astro";
+
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+const baseRaw = import.meta.env.BASE_URL;
+const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+const prefix = `${base}${ru ? "ru/" : ""}`;
+const guideHref = `${prefix}docs/how-to/use-web-component/`;
+const snippet = String.raw`<mathwright-formula display
+  source="I = \int_{-\infty}^{\infty} e^{-x^2}\,dx">
+</mathwright-formula>`;
+
+const copy = ru
+  ? {
+      meta: ["Живой пример", "Научная заметка"],
+      title: "Гауссов интеграл через квадрат",
+      lead: "Однострочный интеграл кажется неприступным, пока не умножить его на себя и не перейти к полярным координатам.",
+      asideTitle: "Собрано из одного тега",
+      asideLead: "Формулы на странице — это обычные элементы <mathwright-formula>. Браузер сам загружает движок, шрифт и подстраивает цвет под тему.",
+      asideList: [
+        "Строчные и выключные формулы",
+        "Цвет наследуется от темы",
+        "Никаких внешних CDN",
+      ],
+      asideLink: "Открыть руководство →",
+      motivationTitle: "Зачем это нужно",
+      motivation: "Этот же множитель появляется в плотности нормального распределения и в центральной предельной теореме.",
+    }
+  : {
+      meta: ["Live example", "Scientific note"],
+      title: "The Gaussian integral, by squaring",
+      lead: "A one-line integral looks impossible until you multiply it by itself and change to polar coordinates.",
+      asideTitle: "Built from one tag",
+      asideLead: "Every formula on this page is a plain <mathwright-formula> element. The browser loads the engine, the font and the current theme color for you.",
+      asideList: [
+        "Inline and display formulas",
+        "Color inherits from the theme",
+        "No external CDN",
+      ],
+      asideLink: "Open the guide →",
+      motivationTitle: "Why it matters",
+      motivation: "The same normalization constant appears in the normal density and in the central limit theorem.",
+    };
+---
+
+<div class="ex-article-shell">
+  <div class="ex-shell ex-article-layout">
+    <article class="ex-paper">
+      <div class="ex-paper__meta">
+        <span>{copy.meta[0]}</span>
+        <span>{copy.meta[1]}</span>
+      </div>
+      <h1>{copy.title}</h1>
+      <p class="ex-paper__lead">{copy.lead}</p>
+
+      {
+        ru ? (
+          <>
+            <p>
+              Стандартное гауссово распределение обычно вводят как плотность вероятности, но его нормирующая
+              константа прячет красивый интеграл:
+            </p>
+            <div class="ex-equation">
+              <Formula tex={String.raw`I = \int_{-\infty}^{\infty} e^{-x^2}\,dx`} display />
+              <span class="ex-equation__tag">(1)</span>
+            </div>
+            <p>
+              Первообразная <Formula tex={String.raw`e^{-x^2}`} /> не выражается через элементарные функции.
+              Трюк не в том, чтобы интегрировать упорнее, а в том, чтобы возвести задачу в квадрат.
+            </p>
+            <div class="ex-equation">
+              <Formula
+                tex={String.raw`I^2 = \int_{-\infty}^{\infty}\int_{-\infty}^{\infty} e^{-(x^2+y^2)}\,dx\,dy`}
+                display
+              />
+              <span class="ex-equation__tag">(2)</span>
+            </div>
+            <p>
+              Ничего не изменилось, кроме того, что рядом стоят два независимых экземпляра одного интеграла.
+              Теперь показатель зависит от расстояния до начала координат, поэтому полярные координаты подходят
+              как родные: <Formula tex={String.raw`x^2+y^2=r^2`} /> и <Formula tex={String.raw`dx\,dy=r\,dr\,d\theta`} />.
+            </p>
+            <div class="ex-equation">
+              <Formula
+                tex={String.raw`I^2 = \int_0^{2\pi}\int_0^{\infty} e^{-r^2} r\,dr\,d\theta = 2\pi \cdot \frac{1}{2} = \pi`}
+                display
+              />
+              <span class="ex-equation__tag">(3)</span>
+            </div>
+            <p>
+              Внутренний интеграл даёт <Formula tex={String.raw`\frac{1}{2}`} />, внешний — полный оборот{" "}
+              <Formula tex={String.raw`2\pi`} />. Так как <Formula tex={String.raw`I`} /> положителен,{" "}
+              <Formula tex={String.raw`I = \sqrt{\pi}`} />.
+            </p>
+            <div class="ex-callout">
+              <span class="ex-callout__label">{copy.motivationTitle}</span>
+              <p>{copy.motivation}</p>
+            </div>
+            <p>
+              Если нормировать интеграл на единицу, получится плотность стандартного нормального распределения{" "}
+              <Formula tex={String.raw`f(x) = \frac{1}{\sqrt{2\pi}} e^{-x^2/2}`} />. Тот же квадрат и тот же
+              переход к полярным координатам скрыт за каждой нормальной кривой в статистике.
+            </p>
+          </>
+        ) : (
+          <>
+            <p>
+              A standard Gaussian is usually introduced as a probability density, but its normalization constant
+              hides a lovely integral:
+            </p>
+            <div class="ex-equation">
+              <Formula tex={String.raw`I = \int_{-\infty}^{\infty} e^{-x^2}\,dx`} display />
+              <span class="ex-equation__tag">(1)</span>
+            </div>
+            <p>
+              An antiderivative of <Formula tex={String.raw`e^{-x^2}`} /> cannot be written with elementary
+              functions. The trick is not to integrate harder, but to square the problem.
+            </p>
+            <div class="ex-equation">
+              <Formula
+                tex={String.raw`I^2 = \int_{-\infty}^{\infty}\int_{-\infty}^{\infty} e^{-(x^2+y^2)}\,dx\,dy`}
+                display
+              />
+              <span class="ex-equation__tag">(2)</span>
+            </div>
+            <p>
+              Nothing changes except that two independent copies of the same integral now stand side by side.
+              The exponent depends on the distance from the origin, so polar coordinates fit naturally:{" "}
+              <Formula tex={String.raw`x^2+y^2=r^2`} /> and <Formula tex={String.raw`dx\,dy=r\,dr\,d\theta`} />.
+            </p>
+            <div class="ex-equation">
+              <Formula
+                tex={String.raw`I^2 = \int_0^{2\pi}\int_0^{\infty} e^{-r^2} r\,dr\,d\theta = 2\pi \cdot \frac{1}{2} = \pi`}
+                display
+              />
+              <span class="ex-equation__tag">(3)</span>
+            </div>
+            <p>
+              The inner integral gives <Formula tex={String.raw`\frac{1}{2}`} />, and the outer angle sweeps{" "}
+              <Formula tex={String.raw`2\pi`} />. Since <Formula tex={String.raw`I`} /> is positive,{" "}
+              <Formula tex={String.raw`I = \sqrt{\pi}`} />.
+            </p>
+            <div class="ex-callout">
+              <span class="ex-callout__label">{copy.motivationTitle}</span>
+              <p>{copy.motivation}</p>
+            </div>
+            <p>
+              Normalizing the integral to one produces the standard normal density{" "}
+              <Formula tex={String.raw`f(x) = \frac{1}{\sqrt{2\pi}} e^{-x^2/2}`} />. The same square and the same
+              polar coordinate argument sit behind every bell curve in statistics.
+            </p>
+          </>
+        )
+      }
+    </article>
+
+    <aside class="ex-aside" aria-label={copy.asideTitle}>
+      <div class="ex-aside__card ex-aside__card--dark">
+        <p class="ex-aside__eyebrow">{copy.meta[0]}</p>
+        <h2>{copy.asideTitle}</h2>
+        <p>{copy.asideLead}</p>
+        <pre class="ex-snippet"><code>{snippet}</code></pre>
+      </div>
+      <div class="ex-aside__card">
+        <ul class="ex-aside__list">
+          {copy.asideList.map((item) => <li>{item}</li>)}
+        </ul>
+        <p class="ex-aside__link">
+          <a href={guideHref}>{copy.asideLink}</a>
+        </p>
+      </div>
+    </aside>
+  </div>
+</div>
