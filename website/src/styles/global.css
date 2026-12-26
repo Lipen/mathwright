@@ -50,8 +50,9 @@
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
   --lift-shadow: 0 24px 56px -40px rgba(17, 16, 13, 0.22);
   --shadow-ink: var(--ink);
-  --mw-card-shadow: 6px 6px 0 var(--shadow-ink);
-  --mw-hover-shadow: 9px 9px 0 var(--shadow-ink);
+  --mw-card-shadow: 5px 5px 0 var(--shadow-ink);
+  --mw-hover-shadow: 8px 8px 0 var(--shadow-ink);
+  --mw-preview-shadow: 8px 8px 0 var(--shadow-ink);
   --mw-card-lift: -3px;
   --section-number: color-mix(in srgb, var(--accent) 52%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
@@ -1817,7 +1818,7 @@ main {
   border-radius: 0;
   background: var(--panel);
   color: var(--ink);
-  box-shadow: var(--mw-card-shadow, var(--lift-shadow));
+  box-shadow: var(--mw-preview-shadow, var(--mw-card-shadow, var(--lift-shadow)));
 }
 
 .mw-editor__bar {

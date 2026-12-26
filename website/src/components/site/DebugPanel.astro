@@ -339,8 +339,8 @@ const labels = ru
   const STORAGE_KEY = "mw-debug-style";
 
   const DEFAULTS: Settings = {
-    shadowX: 6,
-    shadowY: 6,
+    shadowX: 5,
+    shadowY: 5,
     shadowBlur: 0,
     shadowAlpha: 100,
     shadowInk: "#000000",
@@ -353,7 +353,7 @@ const labels = ru
 
   const PRESETS: Record<string, Partial<Settings>> = {
     none: { shadowX: 0, shadowY: 0, shadowBlur: 0, shadowAlpha: 0, hoverMode: "same" },
-    hard: { shadowX: 6, shadowY: 6, shadowBlur: 0, shadowAlpha: 100, hoverMode: "lift" },
+    hard: { shadowX: 5, shadowY: 5, shadowBlur: 0, shadowAlpha: 100, hoverMode: "lift" },
     soft: { shadowX: 0, shadowY: 8, shadowBlur: 24, shadowAlpha: 16, hoverMode: "lift" },
   };
 
