@@ -3182,6 +3182,21 @@ main {
 }
 
 @media (min-width: 72rem) {
+  :root {
+    --mw-doc-right-width: max(
+      var(--sl-sidebar-width),
+      calc(50vw - var(--sl-content-width) * 0.5)
+    );
+    --mw-doc-reading-expanded: min(
+      var(--sl-content-width),
+      calc(100vw - var(--sl-sidebar-width) - var(--mw-doc-right-width) - 3rem)
+    );
+    --mw-doc-reading-collapsed: min(
+      var(--sl-content-width),
+      calc(100vw - 6rem)
+    );
+  }
+
   .main-pane {
     flex: 1 1 auto;
     width: auto;
@@ -3190,10 +3205,22 @@ main {
 
   .right-sidebar-container {
     flex: 0 0 auto;
+    width: var(--mw-doc-right-width);
+    transition:
+      width var(--mw-sidebar-duration) var(--mw-sidebar-ease),
+      opacity 200ms ease 30ms,
+      visibility 0s linear 0s;
   }
 
   .content-panel .sl-container {
+    width: var(--mw-doc-reading-expanded);
     margin-inline: auto;
+    transition: width var(--mw-sidebar-duration) var(--mw-sidebar-ease);
+  }
+
+  html.mw-sidebar-collapsed .content-panel .sl-container {
+    width: var(--mw-doc-reading-collapsed);
+    transition: width var(--mw-sidebar-close-duration) var(--mw-sidebar-close-ease);
   }
 }
 
