@@ -538,7 +538,7 @@ try {
     await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
     await page.click("[data-mw-sidebar-toggle]");
     await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
-    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
+    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
   });
 
   await pageCheck(desktop, "/docs/how-to/use-desktop-viewer/", async (page) => {
