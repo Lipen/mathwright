@@ -50,9 +50,9 @@
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
   --lift-shadow: 0 24px 56px -40px rgba(17, 16, 13, 0.22);
   --shadow-ink: var(--ink);
-  --mw-card-shadow: 12px 12px 0 var(--shadow-ink);
-  --mw-hover-shadow: 16px 16px 0 var(--shadow-ink);
-  --mw-card-lift: -4px;
+  --mw-card-shadow: 8px 8px 0 var(--shadow-ink);
+  --mw-hover-shadow: 11px 11px 0 var(--shadow-ink);
+  --mw-card-lift: -3px;
   --section-number: color-mix(in srgb, var(--accent) 52%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
