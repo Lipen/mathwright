@@ -1005,7 +1005,7 @@ svg {
   color: var(--ink);
   text-decoration: none;
   box-shadow: var(--mw-card-shadow, none);
-  transition: border-color 180ms ease, background-color 180ms ease, transform 140ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 .mw-specimen:hover,
@@ -2123,7 +2123,7 @@ main {
   border-radius: var(--radius-platform, 0);
   background: var(--panel);
   box-shadow: var(--mw-card-shadow, none);
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 .mw-platform::before {
