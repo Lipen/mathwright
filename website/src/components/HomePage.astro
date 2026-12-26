@@ -33,19 +33,13 @@ const coreProofs = {
   scene: readExampleSvg("derivative-v2"),
 };
 const specimenManifest = fs.readFileSync(path.join(assetRoot, "specimens.tsv"), "utf8");
-const specimenSources: Record<string, Record<string, string>> = {};
+const specimenSources: Record<string, string> = {};
 for (const line of specimenManifest.split("\n")) {
   if (!line || line.startsWith("#")) continue;
   const [exampleId, format, raw] = line.split("\t");
-  if (!exampleId || !format || raw === undefined) continue;
-  (specimenSources[format] ??= {})[exampleId] = raw.replaceAll("\\n", "\n");
+  if (!exampleId || format !== "tex" || raw === undefined) continue;
+  specimenSources[exampleId] = raw.replaceAll("\\n", "\n");
 }
-const specimenFormats = [
-  { id: "tex", label: "TeX", lang: "tex" },
-  { id: "typst-math", label: "Typst", lang: "typst" },
-  { id: "unicodemath", label: "UnicodeMath", lang: "text" },
-  { id: "mathml", label: "MathML", lang: "xml" },
-] as const;
 
 const defaults = {
   tex: "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
@@ -197,8 +191,7 @@ const copy = ru
         },
       ],
       specimensTitle: "Настоящий вывод, а не картинки.",
-      specimensLead: "Одна и та же математика в разных языках ввода, отрендеренная Mathwright со шрифтом Latin Modern Math. Переключите формат ввода и нажмите на карточку, чтобы открыть исходник в Playground.",
-      specimensTabsLabel: "Язык ввода",
+      specimensLead: "Шесть примеров, отрендеренных Mathwright со шрифтом Latin Modern Math. Нажмите на карточку, чтобы открыть исходник TeX в Playground.",
       specimens: [
         {
           id: "fraction-root",
@@ -459,8 +452,7 @@ std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
         },
       ],
       specimensTitle: "Real output, not mockups.",
-      specimensLead: "The same math from different input languages, rendered by Mathwright with Latin Modern Math. Switch the input format, then click any card to open its source in the Playground.",
-      specimensTabsLabel: "Input language",
+      specimensLead: "Six examples rendered by Mathwright with Latin Modern Math. Click any card to open its TeX source in the Playground.",
       specimens: [
         {
           id: "fraction-root",
@@ -602,23 +594,18 @@ const displaySource = (formatId: string, source: string) => {
     .replace(/>\s+</g, "><")
     .trim();
 };
-const specimenTabs = specimenFormats.map((format) => ({
-  id: format.id,
-  label: format.label,
-  lang: format.lang,
-  items: copy.specimens.map((item) => {
-    const source = specimenSources[format.id]?.[item.id];
-    if (source === undefined) {
-      throw new Error(`missing specimen source ${format.id}/${item.id}`);
-    }
-    return {
-      ...item,
-      source: displaySource(format.id, source),
-      svg: fs.readFileSync(path.join(assetRoot, "specimens", format.id, `${item.id}.svg`), "utf8"),
-      href: `${playgroundHref}?format=${format.id}&source=${encodeURIComponent(source)}`,
-    };
-  }),
-}));
+const specimenItems = copy.specimens.map((item) => {
+  const source = specimenSources[item.id];
+  if (source === undefined) {
+    throw new Error(`missing TeX specimen source ${item.id}`);
+  }
+  return {
+    ...item,
+    source: displaySource("tex", source),
+    svg: fs.readFileSync(path.join(assetRoot, "specimens", "tex", `${item.id}.svg`), "utf8"),
+    href: `${playgroundHref}?format=tex&source=${encodeURIComponent(source)}`,
+  };
+});
 const quickLinks = [
   { href: `${docsHref}tutorials/first-formula/`, label: copy.quickDocs },
   { href: `${docsHref}reference/input-formats/`, label: copy.quickReference },
@@ -681,11 +668,12 @@ const quickLinks = [
   <SpecimensSection
     title={copy.specimensTitle}
     lead={copy.specimensLead}
-    tabs={specimenTabs}
-    tabsLabel={copy.specimensTabsLabel}
+    items={specimenItems}
     moreLabel={copy.specimensMore}
     moreHref={`${docsHref}examples/`}
     sourceLabel={copy.specimensSource}
+    languageLabel="TeX"
+    codeLang="tex"
   />
   <CoreSection
     title={copy.coreTitle}

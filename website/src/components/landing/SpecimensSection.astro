@@ -14,72 +14,33 @@ interface SpecimenItem {
   href: string;
 }
 
-interface SpecimenTab {
-  id: string;
-  label: string;
-  lang: CodeLanguage;
-  items: SpecimenItem[];
-}
-
 interface Props {
   title: string;
   lead: string;
-  tabs: SpecimenTab[];
-  tabsLabel: string;
+  items: SpecimenItem[];
   moreLabel: string;
   moreHref: string;
   sourceLabel: string;
+  languageLabel: string;
+  codeLang: CodeLanguage;
 }
 
-const { title, lead, tabs, tabsLabel, moreLabel, moreHref, sourceLabel } = Astro.props;
+const { title, lead, items, moreLabel, moreHref, sourceLabel, languageLabel, codeLang } = Astro.props;
 ---
 
 <section class="mw-section mw-section--first" id="specimens">
   <div class="mw-wrap">
     <SectionHead title={title} lead={lead} />
-    <div class="mw-specimen-tabs" data-specimen-tabs>
-      <div class="mw-specimen-tablist" role="tablist" aria-label={tabsLabel}>
-        {
-          tabs.map((tab, index) => (
-            <button
-              type="button"
-              class="mw-specimen-tab"
-              role="tab"
-              id={`specimen-tab-${tab.id}`}
-              aria-controls={`specimen-panel-${tab.id}`}
-              aria-selected={index === 0 ? "true" : "false"}
-              tabindex={index === 0 ? 0 : -1}
-              data-specimen-tab={tab.id}
-            >
-              {tab.label}
-            </button>
-          ))
-        }
-      </div>
-      {
-        tabs.map((tab, index) => (
-          <div
-            class="mw-specimen-panel"
-            role="tabpanel"
-            id={`specimen-panel-${tab.id}`}
-            aria-labelledby={`specimen-tab-${tab.id}`}
-            data-specimen-panel={tab.id}
-            hidden={index !== 0}
-          >
-            <div class="mw-specimens">
-              {tab.items.map((item, itemIndex) => (
-                <SpecimenCard
-                  item={item}
-                  index={itemIndex}
-                  sourceLabel={sourceLabel}
-                  languageLabel={tab.label}
-                  codeLang={tab.lang}
-                />
-              ))}
-            </div>
-          </div>
-        ))
-      }
+    <div class="mw-specimens">
+      {items.map((item, index) => (
+        <SpecimenCard
+          item={item}
+          index={index}
+          sourceLabel={sourceLabel}
+          languageLabel={languageLabel}
+          codeLang={codeLang}
+        />
+      ))}
     </div>
     <div class="mw-specimens__foot">
       <ActionLink href={moreHref} label={moreLabel} />
@@ -88,46 +49,12 @@ const { title, lead, tabs, tabsLabel, moreLabel, moreHref, sourceLabel } = Astro
 </section>
 
 <script>
-  document.querySelectorAll<HTMLElement>("[data-specimen-tabs]").forEach((group) => {
-    if (group.dataset.bound === "1") return;
-    group.dataset.bound = "1";
-    const tabs = Array.from(group.querySelectorAll<HTMLButtonElement>("[data-specimen-tab]"));
-    const panels = Array.from(group.querySelectorAll<HTMLElement>("[data-specimen-panel]"));
-    const syncClamp = () => {
-      panels.forEach((panel) => {
-        if (panel.hidden) return;
-        panel.querySelectorAll<HTMLElement>(".mw-specimen__source .astro-code").forEach((code) => {
-          code.classList.toggle("is-clamped", code.scrollHeight > code.clientHeight + 1);
-        });
-      });
-    };
-    const select = (id: string, focus = false) => {
-      tabs.forEach((tab) => {
-        const selected = tab.dataset.specimenTab === id;
-        tab.setAttribute("aria-selected", String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-        if (selected && focus) tab.focus();
-      });
-      panels.forEach((panel) => {
-        panel.hidden = panel.dataset.specimenPanel !== id;
-      });
-      syncClamp();
-    };
-    syncClamp();
-    window.addEventListener("resize", syncClamp);
-    if (document.fonts?.ready) void document.fonts.ready.then(syncClamp);
-    tabs.forEach((tab, index) => {
-      tab.addEventListener("click", () => select(tab.dataset.specimenTab ?? "", true));
-      tab.addEventListener("keydown", (event) => {
-        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
-        event.preventDefault();
-        let next = index;
-        if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-        if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
-        if (event.key === "Home") next = 0;
-        if (event.key === "End") next = tabs.length - 1;
-        select(tabs[next].dataset.specimenTab ?? "", true);
-      });
+  const syncClamp = () => {
+    document.querySelectorAll<HTMLElement>(".mw-specimen__source .astro-code").forEach((code) => {
+      code.classList.toggle("is-clamped", code.scrollHeight > code.clientHeight + 1);
     });
-  });
+  };
+  syncClamp();
+  window.addEventListener("resize", syncClamp);
+  if (document.fonts?.ready) void document.fonts.ready.then(syncClamp);
 </script>
