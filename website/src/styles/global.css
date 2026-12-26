@@ -50,9 +50,9 @@
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
   --lift-shadow: 0 24px 56px -40px rgba(17, 16, 13, 0.22);
   --shadow-ink: var(--ink);
-  --mw-card-shadow: 6px 6px 0 var(--shadow-ink);
-  --mw-hover-shadow: 6px 6px 0 var(--shadow-ink);
-  --mw-card-lift: -2px;
+  --mw-card-shadow: 8px 8px 0 var(--shadow-ink);
+  --mw-hover-shadow: 11px 11px 0 var(--shadow-ink);
+  --mw-card-lift: -3px;
   --section-number: color-mix(in srgb, var(--accent) 52%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1010,12 +1010,12 @@ svg {
 .mw-specimen:hover,
 .mw-specimen:focus-visible {
   border-color: var(--accent);
-  transform: translateY(-2px);
+  transform: translate(var(--mw-card-lift, 0px), var(--mw-card-lift, 0px));
   box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
 }
 
 .mw-specimen:active {
-  transform: translateY(0);
+  transform: translate(0, 0);
 }
 
 .mw-specimen:focus-visible {
@@ -2178,12 +2178,12 @@ main {
   border-color: var(--accent);
   background: var(--accent-wash);
   color: var(--ink);
-  transform: translateY(-2px);
+  transform: translate(var(--mw-card-lift, 0px), var(--mw-card-lift, 0px));
   box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
 }
 
 .mw-platform:active {
-  transform: translateY(0);
+  transform: translate(0, 0);
 }
 
 .mw-platform:hover::before,
@@ -3213,7 +3213,7 @@ mobile-starlight-toc details[open] .toggle::after {
 .sl-markdown-content .card:hover {
   border-color: var(--accent);
   box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
-  transform: translateY(var(--mw-card-lift, 0));
+  transform: translate(var(--mw-card-lift, 0px), var(--mw-card-lift, 0px));
 }
 
 .sidebar a[aria-current="page"] {
@@ -3229,7 +3229,7 @@ mobile-starlight-toc details[open] .toggle::after {
 
 .sl-markdown-content .card-grid .card:hover {
   box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none)) !important;
-  transform: translateY(var(--mw-card-lift, 0));
+  transform: translate(var(--mw-card-lift, 0px), var(--mw-card-lift, 0px));
 }
 
 .sidebar a[aria-current="page"] {

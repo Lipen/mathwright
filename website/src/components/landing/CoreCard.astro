@@ -56,7 +56,7 @@ const { item, visual, locale, proofSvg } = Astro.props;
   .mw-core-card:focus-within {
     border-color: var(--accent);
     background: var(--accent-wash);
-    transform: translateY(-2px);
+    transform: translate(var(--mw-card-lift, 0px), var(--mw-card-lift, 0px));
     box-shadow: var(--mw-hover-shadow, var(--mw-card-shadow, none));
   }
 
@@ -67,7 +67,7 @@ const { item, visual, locale, proofSvg } = Astro.props;
   }
 
   .mw-core-card:active {
-    transform: translateY(0);
+    transform: translate(0, 0);
   }
 
   .mw-core-card__head {

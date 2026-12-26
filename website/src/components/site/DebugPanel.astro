@@ -339,12 +339,12 @@ const labels = ru
   const STORAGE_KEY = "mw-debug-style";
 
   const DEFAULTS: Settings = {
-    shadowX: 6,
-    shadowY: 6,
+    shadowX: 8,
+    shadowY: 8,
     shadowBlur: 0,
     shadowAlpha: 100,
     shadowInk: "#000000",
-    hoverMode: "same",
+    hoverMode: "lift",
     radius: 0,
     border: 100,
     accent: "#2563eb",
@@ -353,7 +353,7 @@ const labels = ru
 
   const PRESETS: Record<string, Partial<Settings>> = {
     none: { shadowX: 0, shadowY: 0, shadowBlur: 0, shadowAlpha: 0, hoverMode: "same" },
-    hard: { shadowX: 6, shadowY: 6, shadowBlur: 0, shadowAlpha: 100, hoverMode: "same" },
+    hard: { shadowX: 8, shadowY: 8, shadowBlur: 0, shadowAlpha: 100, hoverMode: "lift" },
     soft: { shadowX: 0, shadowY: 8, shadowBlur: 24, shadowAlpha: 16, hoverMode: "lift" },
   };
 
@@ -382,7 +382,7 @@ const labels = ru
     const card = shadowValue(s, 1);
     let hover = card;
     if (s.hoverMode === "none") hover = "none";
-    if (s.hoverMode === "lift") hover = shadowValue({ ...s, shadowY: s.shadowY + 4, shadowBlur: s.shadowBlur + 6 }, 1.15);
+    if (s.hoverMode === "lift") hover = shadowValue({ ...s, shadowX: s.shadowX + 3, shadowY: s.shadowY + 3 }, 1);
     const tokens: Record<string, string> = {};
     // Emit the shadow keys whenever the state differs from the shipped
     // default, including explicit "none" — otherwise a baked :root default
@@ -396,7 +396,7 @@ const labels = ru
     if (!shadowIsDefault) {
       tokens["--mw-card-shadow"] = card;
       tokens["--mw-hover-shadow"] = hover;
-      tokens["--mw-card-lift"] = hover !== "none" ? "-2px" : "0px";
+      tokens["--mw-card-lift"] = hover !== "none" ? "-3px" : "0px";
     }
     if (s.radius !== 0) tokens["--radius-platform"] = `${s.radius}px`;
     if (s.border !== 100) {
