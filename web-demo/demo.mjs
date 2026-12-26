@@ -423,16 +423,14 @@ const AST_SAMPLE = astDocument(
 
 const AST_FRACTION_SAMPLE = astDocument(
   astRow(0, [
-    astNode(1, {
-      type: "fraction",
-      numerator: astRow(2, [astIdentifier(3, "a"), astOperator(4, "+"), astIdentifier(5, "b")]),
-      denominator: astIdentifier(6, "c"),
-      bar: true,
-      thickness: null,
-      left: null,
-      right: null,
-      forced_display: null,
-    }),
+    {
+      ...astNode(1, {
+        type: "fraction",
+        numerator: astRow(2, [astIdentifier(3, "a"), astOperator(4, "+"), astIdentifier(5, "b")]),
+        denominator: astIdentifier(6, "c"),
+      }),
+      presentation: { bar: true },
+    },
     astOperator(7, "=", "relation"),
     astIdentifier(8, "d"),
   ]),

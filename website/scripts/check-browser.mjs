@@ -845,6 +845,27 @@ try {
     assert.equal(sampleGroups.badges, 0, "sample groups should not repeat the format as a badge");
     assert.doesNotMatch(sampleGroups.text, /Primary/, "sample groups should not show a Primary badge");
     assert.ok(sampleTokens.typstCommands > 0 && sampleTokens.markupTags > 0 && sampleTokens.jsonKeys > 0, "Playground examples should highlight every input format");
+    await page.waitForFunction(() => {
+      const slots = Array.from(document.querySelectorAll("#samples-content .sample-preview"));
+      return slots.length > 0 && slots.every((slot) => slot.querySelector("svg") || slot.querySelector(".sample-error"));
+    }, null, { timeout: 30000 });
+    const samplePreviews = await page.evaluate(() => {
+      const cards = Array.from(document.querySelectorAll("#samples-content .sample-card"));
+      return {
+        cards: cards.length,
+        rendered: document.querySelectorAll("#samples-content .sample-preview svg").length,
+        errors: cards
+          .filter((card) => card.querySelector(".sample-error"))
+          .map((card) => ({
+            label: card.querySelector(".sample-label")?.textContent?.trim(),
+            code: card.querySelector(".sample-code")?.textContent?.trim(),
+          })),
+      };
+    });
+    assert.equal(samplePreviews.rendered, samplePreviews.cards - 1, "every valid Playground example should render a preview");
+    assert.equal(samplePreviews.errors.length, 1, "only the intentional invalid TeX example should fail");
+    assert.equal(samplePreviews.errors[0].label, "Invalid input");
+    assert.equal(samplePreviews.errors[0].code, "\\frac{");
     await page.click("#samples-close");
     await page.selectOption("#format", "typst-math");
     await page.fill("#source", "#left( a + b ) // note");
