@@ -325,21 +325,52 @@ try {
     assert.notEqual(copyGeometry.background, "rgba(0, 0, 0, 0)", "copy button should be a raised surface, not a flat tab");
     assert.equal(copyGeometry.tabHeight, 45);
     assert.match(copyGeometry.label, /Copy/i);
+    await page.locator("#quick-tabs [data-code-tab][aria-selected='true']").focus();
+    for (let step = 0; step < 4; step += 1) {
+      if (await copyButton.evaluate((el) => document.activeElement === el)) break;
+      await page.keyboard.press("Tab");
+    }
+    const copyFocus = await copyButton.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        active: document.activeElement === el,
+        visible: el.matches(":focus-visible"),
+        outlineWidth: style.outlineWidth,
+        outlineStyle: style.outlineStyle,
+        outlineColor: style.outlineColor,
+      };
+    });
+    assert.equal(copyFocus.active, true, "keyboard Tab should reach the copy button");
+    assert.equal(copyFocus.visible, true, "copy button should expose keyboard focus");
+    assert.equal(copyFocus.outlineWidth, "2px");
+    assert.equal(copyFocus.outlineStyle, "solid");
+    assert.equal(copyFocus.outlineColor, "rgb(37, 99, 235)");
     await copyButton.click();
     await page.waitForFunction(() => document.querySelector("#quick-tabs [data-code-copy]")?.dataset.copied === "true");
     await page.waitForTimeout(220);
     const copyState = await copyButton.evaluate((el) => ({
       label: el.innerText.trim(),
       aria: el.getAttribute("aria-label"),
+      title: el.getAttribute("title"),
       check: getComputedStyle(el.querySelector(".mw-code__copy-icon-check")).display,
       copy: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display,
       background: getComputedStyle(el).backgroundColor,
     }));
     assert.match(copyState.label, /Copied/i);
     assert.equal(copyState.aria, "Copied");
+    assert.equal(copyState.title, "Copied");
     assert.equal(copyState.check, "block");
     assert.equal(copyState.copy, "none");
     assert.equal(copyState.background, "rgb(37, 99, 235)");
+    await page.waitForFunction(() => !document.querySelector("#quick-tabs [data-code-copy]")?.dataset.copied, null, { timeout: 2500 });
+    const copyReset = await copyButton.evaluate((el) => ({
+      label: el.innerText.trim(),
+      aria: el.getAttribute("aria-label"),
+      title: el.getAttribute("title"),
+    }));
+    assert.match(copyReset.label, /Copy/i);
+    assert.equal(copyReset.aria, "Copy");
+    assert.equal(copyReset.title, "Copy");
 
     await assertNoOverflow(page, "/");
   });
@@ -1022,6 +1053,24 @@ try {
       };
     });
     assert.deepEqual(mobileCopy, { width: 32, height: 30, icon: "block" });
+    const mobileCopyButton = page.locator("#quick-tabs [data-code-copy]");
+    await mobileCopyButton.click();
+    await page.waitForFunction(() => document.querySelector("#quick-tabs [data-code-copy]")?.dataset.copied === "true");
+    await page.waitForTimeout(220);
+    const mobileCopied = await mobileCopyButton.evaluate((el) => ({
+      check: getComputedStyle(el.querySelector(".mw-code__copy-icon-check")).display,
+      copy: getComputedStyle(el.querySelector(".mw-code__copy-icon-copy")).display,
+      background: getComputedStyle(el).backgroundColor,
+      aria: el.getAttribute("aria-label"),
+      width: Math.round(el.getBoundingClientRect().width),
+    }));
+    assert.deepEqual(mobileCopied, {
+      check: "block",
+      copy: "none",
+      background: "rgb(37, 99, 235)",
+      aria: "Copied",
+      width: 32,
+    });
   });
 
   await pageCheck(mobile, "/ru/", async (page) => {
