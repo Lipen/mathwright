@@ -8,9 +8,8 @@ OpenType MATH font provider for Mathwright.
   <img src="../../website/assets/readme/styles-light.svg" alt="Rendered formula: R to the n maps to C and f hat equals vector v">
 </picture>
 
-The crate isolates every binary font format detail behind read-fonts, skrifa and harfrust.
+This crate isolates all binary font handling behind read-fonts, skrifa and harfrust.
 It exposes glyph ids, `em` metrics, `MATH` constants, stretchy constructions, shaped text and typed `PathCmd` outlines to layout and renderers.
-No system font fallback is used for math glyphs, and a missing glyph is reported as `MissingGlyph`.
 
 ## Usage
 
@@ -28,9 +27,12 @@ let id = fonts.register_math_font("lm-math", bytes)?;
 fonts.set_default_math_font(id)?;
 ```
 
-Register a text font with `register_text_font` to shape `\text{}` runs in prose fonts such as Noto Sans or a CJK face.
-Text fonts have an explicit role and an ordered fallback chain managed with `set_default_text_font`, `add_text_font_fallback`, `set_text_font_fallbacks` and `clear_text_font_fallbacks`.
-Shaping falls back per HarfRust cluster when a font returns `.notdef`, reports uncovered clusters as `text_missing_glyph`, and keeps the implicit math fallback only when no text font is selected.
-The font set fingerprint covers registered bytes, names, defaults and fallback order so layout caches invalidate automatically.
+## Font roles and fallback
+
+- Math fonts require OpenType `MATH` tables and have strict glyph coverage. A missing math glyph is `MissingGlyph`, with no system font fallback.
+- Text fonts provide `\text{}` shaping and are added with `register_text_font`.
+- `set_default_text_font`, `add_text_font_fallback`, `set_text_font_fallbacks` and `clear_text_font_fallbacks` manage the ordered chain.
+- Text shaping falls back per HarfRust cluster and reports uncovered clusters as `text_missing_glyph`.
+- The font-set fingerprint covers bytes, names, defaults and fallback order, so layout caches invalidate automatically.
 
 See [math fonts and layout](https://lipen.github.io/mathwright/docs/explanation/math-fonts-and-layout/) and [verify font subsets](https://lipen.github.io/mathwright/docs/how-to/verify-font-subsets/).

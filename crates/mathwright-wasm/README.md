@@ -1,6 +1,9 @@
 # @mathwright/wasm
 
-WebAssembly adapter for Mathwright for browsers and bundlers.
+Browser and bundler WebAssembly build of [Mathwright](https://lipen.github.io/mathwright/), a deterministic math typesetting and rendering engine written in Rust.
+It renders TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON to SVG, MathML, RGBA, PDF and Canvas commands, and ships the `<mathwright-formula>` custom element.
+
+[Documentation](https://lipen.github.io/mathwright/docs/) · [Web guide](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) · [Web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) · [Playground](https://lipen.github.io/mathwright/playground/)
 
 ## Install
 
@@ -13,28 +16,42 @@ import init, { MathwrightEngine } from "@mathwright/wasm";
 
 await init();
 const engine = new MathwrightEngine({ cacheEntries: 16 });
-const font = await fetch(new URL("./fonts/latinmodern-math.otf", import.meta.url)).then((r) => r.arrayBuffer());
+const font = await fetch("/fonts/latinmodern-math.otf").then((r) => r.arrayBuffer());
 engine.registerFont("lm-math", new Uint8Array(font));
-const result = engine.renderSvg("\\frac{a+b}{c}", { display: true, format: "tex" }, 24);
-console.log(result.svg, result.warnings);
-const report = engine.validate("\\frac{", "tex", null);
+
+const { svg, warnings } = engine.renderSvg(
+  "\\frac{a+b}{c}",
+  { display: true, format: "tex" },
+  24,
+);
+console.log(svg, warnings);
 ```
 
-The package contains the generated wasm-bindgen module, `.wasm` binary, typed TypeScript declarations and this README.
-Result methods return typed objects for capabilities, parsing, inspection, measurements, validation, fonts and snake_case `draw-commands/1`.
-All convenience APIs default to TeX; pass `format: "auto"` explicitly to auto-detect input. Options accept a request-scoped `preamble`, a partial `limits` override, `inspect` filters, and SVG/raster/draw settings such as `colorMode`, `background`, `units` and `paint`.
-`limits()`, `setLimits(limits)`, `defaultLimits()`, `resetLimits()` and `limitsProfiles()` expose limits and the `default` and `untrusted` profiles.
-Zero is a literal limit and changing limits clears the cache.
-`layout` returns warnings with the metrics, `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, and `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }`.
-`setPreamble(text)` compiles and atomically replaces or clears the bounded TeX preamble on one engine, and an invalid preamble keeps the previous state.
-Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, UTF-16 `span`, `byte_span`, `format`, `path` and a `details` object for kind-specific values. Status `12` is `io`.
-Capabilities expose only shared contract fields, and inspection returns `document`, `model`, `fonts` and `diagnostics` sections.
-It has no native binaries and no platform dependencies.
-See [render on the web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) for browser setup and size gates.
+Serve the bundled `fonts/latinmodern-math.otf` at that path or pass your own OpenType MATH font.
+The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScript declarations, the custom element, SSR helpers and the bundled Latin Modern Math font.
+
+## API overview
+
+| Area | Methods |
+|---|---|
+| Parse and inspect | `parse`, `validate`, `inspect`, `measure` |
+| Layout and Canvas | `layout`, `sceneToCommands` |
+| Render | `renderSvg`, `renderMathMl`, `renderRgba`, `renderPdf` |
+| Fonts | `registerFont`, `registerTextFont`, `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks`, `fonts` |
+| Engine | `setPreamble`, `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `limitsProfiles`, `capabilities`, `clearCache` |
+
+- Convenience methods default to `tex`. Pass `format` for `typst-math`, `mathml`, `unicodemath`, `omml`, `ast-json` or `auto`.
+- Request options support `display`, `preamble`, partial request-scoped `limits`, `inspect` filters and render settings such as `colorMode`, `background`, `units`, `paint` and `viewport`.
+- Zero is a literal limit and changing limits clears the cache.
+- `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, `renderRgba` returns raster metadata with `data`, and `renderPdf` returns PDF bytes.
+
+Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, UTF-16 `span`, `byte_span`, `format`, `path` and `details`.
+Status `12` is `io`, and invalid options, colors, preambles and limits are rejected before rendering.
+The build has no native binaries or platform dependencies.
 
 ## Custom element
 
-The package exports a declarative `<mathwright-formula>` custom element through the `@mathwright/wasm/element` subpath.
+The `@mathwright/wasm/element` subpath exports a declarative `<mathwright-formula>` custom element.
 
 ```js
 import "@mathwright/wasm/element";
@@ -42,30 +59,31 @@ import "@mathwright/wasm/element";
 
 ```html
 <mathwright-formula source="\frac{a+b}{c}"></mathwright-formula>
-<mathwright-formula display>\int_0^1 x^2\,dx</mathwright-formula>
+<mathwright-formula display>
+  \int_0^1 x^2\,dx
+</mathwright-formula>
 ```
 
-The element accepts `source`, `format`, `display`, `color`, `font-url`, `preamble` and `aria-label`.
-`format` defaults to `tex`, and `source` falls back to the element text content.
-`preamble` accepts the bounded TeX preamble grammar as a request-scoped option for the `tex` format, so macros do not mutate the shared engine or affect other elements.
-It renders one SVG with `role="img"` inside shadow DOM and inherits `currentColor` unless `color` is set.
-The bundled Latin Modern Math font is included in the package and fetched lazily once per page.
-All elements on a page share one WASM module, one engine and one font cache.
-A changing `font-url` registers another math font once and switches the shared engine default before each synchronous render.
+| Attribute | Meaning |
+|---|---|
+| `source` | Formula text; falls back to the element text content |
+| `format` | Input format, defaulting to `tex` |
+| `display` | Boolean display style |
+| `color` | CSS color; defaults to inherited `currentColor` |
+| `font-url` | Optional custom OpenType MATH font URL |
+| `preamble` | Request-scoped TeX preamble for bounded macros |
+| `aria-label` | Optional accessible name |
 
-The module exports `defineMathwrightElement()` and auto-defines the element when `customElements` exists.
-Set `globalThis.MATHWRIGHT_ELEMENT_AUTO_DEFINE = false` before importing the module to define the element yourself.
-Top-level code does not touch DOM globals, so importing the module during SSR is safe.
-Formula layout still happens in the browser through WASM.
-
-`render()` returns a Promise, `getMathML()` returns the current MathML Core string or `null`, and `mathwright-render` and `mathwright-error` events bubble and cross the shadow boundary.
-Errors are normalized objects with `code`, `kind`, `offset` and `message`, and failed renders show a safe text fallback with `data-error`.
-The package includes `element.js`, `element.d.ts`, `element-shared.js`, `ssr.js`, `ssr.d.ts`, `fonts/latinmodern-math.otf` and the font license file.
-See [use the web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) for attributes, events and browser examples.
+- The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
+- The bundled Latin Modern Math font loads lazily on first render.
+- `render()` returns a Promise, `getMathML()` returns MathML Core or `null`, and `mathwright-render` and `mathwright-error` events bubble across the shadow boundary.
+- Failed renders keep a safe text fallback with `data-error`.
+- The module exports `defineMathwrightElement()` and auto-defines the element when `customElements` exists.
+- Top-level code does not touch DOM globals, so importing the element module during SSR is safe.
 
 ## Server-side rendering
 
-The Node-only subpath `@mathwright/wasm/ssr` renders with the same WASM binary, bundled font and formatting helpers as the browser element.
+The Node-only `@mathwright/wasm/ssr` subpath renders with the same WASM binary, bundled font and formatting helpers without a DOM.
 
 ```js
 import { renderFormulaSvg, renderFormulaHtml } from "@mathwright/wasm/ssr";
@@ -81,10 +99,11 @@ const html = await renderFormulaHtml("\\R^n", {
 });
 ```
 
-`renderFormulaSvg` returns deterministic SVG, MathML Core and warnings without a DOM or network fetch.
-`renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and a source text fallback.
-The browser element hydrates matching declarative shadow DOM without an initial WASM or font request and loads the engine only after a mutation or `render()` call.
-Custom server fonts are passed as `Uint8Array` bytes. `renderFormulaHtml` also needs `fontUrl` when custom font bytes are used.
-The server helper never fetches external font URLs.
-Invalid options, alpha colors, non-TeX preambles and resource-limit failures reject with normalized `MathwrightError` objects containing `code`, `kind`, `offset`, `details` and the common diagnostic fields.
-See the SSR section of the [web component guide](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) for progressive enhancement details.
+- `renderFormulaSvg` returns deterministic SVG, MathML Core and warnings.
+- `renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and source text fallback, and the browser element hydrates it without an initial WASM or font request.
+- Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl` when needed.
+- Invalid options, alpha colors, non-TeX preambles and resource limits reject with normalized `MathwrightError` objects.
+
+[Source and issues](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) · [Full API reference](https://lipen.github.io/mathwright/docs/reference/surfaces/)
+
+[MIT](https://github.com/Lipen/mathwright/blob/master/LICENSE-MIT) or [Apache-2.0](https://github.com/Lipen/mathwright/blob/master/LICENSE-APACHE)
