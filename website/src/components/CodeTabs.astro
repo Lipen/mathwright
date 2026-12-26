@@ -22,7 +22,7 @@ interface Props {
 const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = Astro.props;
 ---
 
-<div class="mw-code" id={id} data-code-tabs>
+<div class="mw-code not-content" id={id} data-code-tabs>
   <div class="mw-code__bar">
     <div class="mw-code__tabs" role="tablist" aria-label={label}>
     {items.map((item, index) => (
