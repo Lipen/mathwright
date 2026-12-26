@@ -454,10 +454,10 @@ try {
       nav: getComputedStyle(document.querySelector("#starlight__sidebar ul.top-level")).transitionDuration,
       toggle: getComputedStyle(document.querySelector("[data-mw-sidebar-toggle]")).transitionDuration,
     }));
-    assert.match(motion.pane, /0\.28s/, "sidebar rail width should transition, not snap");
-    assert.match(motion.right, /0\.28s/, "right sidebar should collapse by width, not display:none");
-    assert.match(motion.nav, /0\.21s/, "navigation links should fade and slide out");
-    assert.match(motion.toggle, /0\.2s/, "toggle should morph in timed steps");
+    assert.match(motion.pane, /0\.3s/, "sidebar rail width should transition, not snap");
+    assert.match(motion.right, /0\.3s/, "right sidebar should collapse by width, not display:none");
+    assert.match(motion.nav, /0\.2s/, "navigation links should fade and slide out");
+    assert.match(motion.toggle, /0\.18s/, "toggle should morph in timed steps");
     const sidebarState = () => page.evaluate(() => {
       const pane = document.querySelector("#starlight__sidebar");
       const paneRect = pane.getBoundingClientRect();

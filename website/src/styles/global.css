@@ -2825,8 +2825,9 @@ main {
 /* Docs shell */
 
 :root {
-  --mw-sidebar-duration: 280ms;
-  --mw-sidebar-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --mw-sidebar-duration: 300ms;
+  --mw-sidebar-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --mw-sidebar-toggle-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 .mw-sidebar-head {
@@ -2874,7 +2875,7 @@ main {
   content: "";
   pointer-events: none;
   transition:
-    opacity 140ms ease 70ms,
+    opacity 100ms ease 95ms,
     border-color 150ms ease,
     background-color 150ms ease,
     box-shadow 150ms ease;
@@ -2960,8 +2961,8 @@ main {
     flex: none;
     width: calc(var(--sl-sidebar-width) - 2 * var(--sl-sidebar-pad-x) - 1rem);
     transition:
-      opacity 210ms ease 70ms,
-      transform 260ms var(--mw-sidebar-ease) 60ms,
+      opacity 200ms ease 70ms,
+      transform 260ms var(--mw-sidebar-ease) 50ms,
       visibility 0s linear 0s;
   }
 
@@ -2979,8 +2980,8 @@ main {
     left: var(--sl-sidebar-pad-x);
     display: block;
     transition:
-      opacity 170ms ease 80ms,
-      transform 200ms var(--mw-sidebar-ease) 60ms;
+      opacity 200ms ease 30ms,
+      transform 260ms var(--mw-sidebar-ease) 20ms;
   }
 
   .mw-sidebar-toggle {
@@ -2994,11 +2995,11 @@ main {
     overflow: hidden;
     pointer-events: auto;
     transition:
-      top 200ms var(--mw-sidebar-ease) 40ms,
-      right 200ms var(--mw-sidebar-ease) 40ms,
-      width 200ms var(--mw-sidebar-ease) 40ms,
-      height 200ms var(--mw-sidebar-ease) 40ms,
-      color 140ms ease 120ms,
+      top 180ms var(--mw-sidebar-toggle-ease) 0ms,
+      right 180ms var(--mw-sidebar-toggle-ease) 0ms,
+      width 180ms var(--mw-sidebar-toggle-ease) 0ms,
+      height 180ms var(--mw-sidebar-toggle-ease) 0ms,
+      color 140ms ease 40ms,
       background-color 150ms ease,
       transform 150ms ease;
   }
@@ -3009,8 +3010,8 @@ main {
     left: 50%;
     transform: translate(-50%, -50%);
     transition:
-      top 200ms var(--mw-sidebar-ease) 40ms,
-      transform 200ms var(--mw-sidebar-ease) 40ms;
+      top 180ms var(--mw-sidebar-toggle-ease) 0ms,
+      transform 180ms var(--mw-sidebar-toggle-ease) 0ms;
   }
 
   .mw-sidebar-rail-label {
@@ -3034,24 +3035,24 @@ main {
     user-select: none;
     pointer-events: none;
     transition:
-      opacity 100ms ease 20ms,
-      transform 160ms var(--mw-sidebar-ease) 40ms,
-      top 180ms var(--mw-sidebar-ease) 40ms,
-      visibility 0s linear 180ms;
+      opacity 90ms ease 0ms,
+      transform 140ms var(--mw-sidebar-ease) 0ms,
+      top 160ms var(--mw-sidebar-ease) 0ms,
+      visibility 0s linear 90ms;
   }
 
   .right-sidebar-container {
     overflow: hidden;
     transition:
       width var(--mw-sidebar-duration) var(--mw-sidebar-ease),
-      opacity 180ms ease 30ms,
+      opacity 200ms ease 30ms,
       visibility 0s linear 0s;
   }
 
   .right-sidebar-panel .sl-container {
     transition:
-      opacity 180ms ease,
-      transform 260ms var(--mw-sidebar-ease) 20ms;
+      opacity 200ms ease 20ms,
+      transform var(--mw-sidebar-duration) var(--mw-sidebar-ease) 0ms;
   }
 
   html.mw-sidebar-collapsed .sidebar-pane {
@@ -3091,14 +3092,14 @@ main {
   html.mw-sidebar-collapsed .mw-sidebar-toggle {
     top: 0;
     right: 0;
-    width: 100%;
-    height: 100%;
+    width: calc(3rem - 1px);
+    height: calc(100vh - var(--sl-nav-height));
     color: var(--muted);
     transition:
-      top 200ms var(--mw-sidebar-ease) 120ms,
-      right 200ms var(--mw-sidebar-ease) 120ms,
-      width 200ms var(--mw-sidebar-ease) 120ms,
-      height 200ms var(--mw-sidebar-ease) 120ms,
+      top 200ms var(--mw-sidebar-toggle-ease) 120ms,
+      right 200ms var(--mw-sidebar-toggle-ease) 120ms,
+      width 200ms var(--mw-sidebar-toggle-ease) 120ms,
+      height 200ms var(--mw-sidebar-toggle-ease) 120ms,
       color 140ms ease 80ms,
       background-color 150ms ease,
       transform 150ms ease;
