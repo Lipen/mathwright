@@ -414,6 +414,36 @@ try {
   assert.deepEqual(preserved, { id: "user-element-id", className: "user-element-class", dataUser: "keep-me", tag: "mathwright-formula" });
   ok("basic render and Promise");
 
+  const styledParityInput = "\\sum_{k=1}^{n} k";
+  const styledSsr = await ssr.renderFormulaSvg(styledParityInput, {
+    color: "crimson",
+    display: true,
+    ariaLabel: "Styled parity",
+  });
+  const styledClientSvg = await page.evaluate(async (input) => {
+    const element = document.createElement("mathwright-formula");
+    element.source = input;
+    element.display = true;
+    element.color = "crimson";
+    element.setAttribute("aria-label", "Styled parity");
+    const detail = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("styled parity render timed out")), 5000);
+      element.addEventListener("mathwright-render", (event) => {
+        clearTimeout(timer);
+        resolve(event.detail);
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+      document.querySelector("#app").append(element);
+    });
+    element.remove();
+    return detail.svg;
+  }, styledParityInput);
+  assert.equal(styledClientSvg, styledSsr.svg.replace(' data-mathwright-ssr="1"', ""), "client and SSR SVG match with display, color and aria-label");
+  ok("SSR and client SVG parity for styled options");
+
   await page.evaluate(() => {
     const element = window.__element;
     element.setAttribute("display", "");

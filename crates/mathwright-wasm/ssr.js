@@ -1,7 +1,6 @@
 // Node-only server rendering helper for Mathwright formulas.
 // The module uses the same WASM binary, bundled font and pure formatting helpers as the browser element.
 
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   DEFAULT_FORMAT,
@@ -12,6 +11,7 @@ import {
   escapeHtmlAttribute,
   escapeHtmlText,
   formatSvgMarkup,
+  hashBytes,
   invalidArgumentError,
   normalizeColor,
   normalizeError,
@@ -99,7 +99,7 @@ function defaultFontId(realm) {
 }
 
 function customFontId(realm, bytes) {
-  const hash = createHash("sha256").update(bytes).digest("hex");
+  const hash = hashBytes(bytes);
   const key = `custom:${hash}`;
   if (realm.fontIds.has(key)) return realm.fontIds.get(key);
   if (!realm.fontLoads.has(key)) {
