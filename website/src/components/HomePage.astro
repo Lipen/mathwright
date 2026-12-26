@@ -787,6 +787,7 @@ const quickLinks = [
       if (!status) return;
       status.textContent = text;
       status.dataset.state = state;
+      editor.dataset.heroState = state;
     };
 
     const updateMetrics = () => {

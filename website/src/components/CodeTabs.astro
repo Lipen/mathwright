@@ -45,6 +45,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       <span data-code-copy-label>{copyLabel}</span>
     </button>
   </div>
+  <div class="mw-code__panels">
   {items.map((item, index) => (
     <div
       class="mw-code__panel"
@@ -63,6 +64,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       {item.note && <div class="mw-code__note">{item.note}</div>}
     </div>
   ))}
+  </div>
   {note && <div class="mw-code__note">{note}</div>}
 </div>
 
@@ -74,6 +76,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
     const panels = Array.from(group.querySelectorAll<HTMLElement>("[data-code-panel]"));
     const CYCLE_MS = 6200;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const wideViewport = window.matchMedia("(min-width: 821px)");
     let hovering = false;
     let focusWithin = false;
     let timer = 0;
@@ -107,7 +110,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       restartProgress();
     };
 
-    const canAutoPlay = () => !hovering && !focusWithin && !reducedMotion.matches && !document.hidden;
+    const canAutoPlay = () => !hovering && !focusWithin && !reducedMotion.matches && wideViewport.matches && !document.hidden;
     const stopTimer = () => {
       if (timer) window.clearInterval(timer);
       timer = 0;
@@ -146,6 +149,7 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
     });
     document.addEventListener("visibilitychange", syncPlayback);
     reducedMotion.addEventListener("change", syncPlayback);
+    wideViewport.addEventListener("change", syncPlayback);
 
     tabs.forEach((tab, index) => {
       tab.addEventListener("click", () => select(tab.dataset.codeTab ?? "", true));
@@ -169,12 +173,15 @@ const { id, label, copyLabel = "Copy", copiedLabel = "Copied", items, note } = A
       try {
         await navigator.clipboard.writeText(pre.innerText);
         if (copyLabelNode) copyLabelNode.textContent = copiedLabel;
+        if (copyButton) copyButton.dataset.copied = "true";
         window.clearTimeout(copyTimer);
         copyTimer = window.setTimeout(() => {
           if (copyLabelNode) copyLabelNode.textContent = copyLabel;
+          if (copyButton) delete copyButton.dataset.copied;
         }, 1600);
       } catch {
         if (copyLabelNode) copyLabelNode.textContent = copyLabel;
+        if (copyButton) delete copyButton.dataset.copied;
       }
     });
 
