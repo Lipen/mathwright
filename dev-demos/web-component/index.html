@@ -186,6 +186,7 @@
   <p class="dd-foot">Not staged into website/ or playground/. Use <code>just dev-demos</code>.</p>
 
   <script type="module">
+    import { setupThemeToggle } from "../theme.js";
     const bench = document.querySelector("#bench");
     const log = document.querySelector("#event-log");
     const summary = document.querySelector("#summary");
@@ -248,11 +249,7 @@
       appendLog("burst: 10 source changes in one task");
     });
 
-    document.querySelector("#theme-toggle").addEventListener("click", () => {
-      const root = document.documentElement;
-      const current = root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      root.dataset.theme = current === "dark" ? "light" : "dark";
-    });
+    setupThemeToggle(document.querySelector("#theme-toggle"));
 
     function updateSummary() {
       const elements = Array.from(document.querySelectorAll("mathwright-formula"));

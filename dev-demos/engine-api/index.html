@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dev probe: engine API</title>
+  <link rel="stylesheet" href="../dev-demos.css">
+</head>
+<body class="dd-page">
+  <header class="dd-head">
+    <p class="dd-eyebrow"><a href="../">← Dev demos</a> / Engine API</p>
+    <h1>Engine inspection lab</h1>
+    <p class="dd-lead">Internal probe for parse, validate, inspect, measure, capabilities and fonts JSON. Not a public example.</p>
+    <div class="dd-toolbar">
+      <button type="button" id="theme-toggle">Toggle theme</button>
+      <span class="dd-status" id="status">loading WASM...</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="dd-section">
+      <div class="dd-section__head">
+        <h2>Request</h2>
+        <span class="dd-section__tag">raw WASM responses</span>
+      </div>
+      <div class="bench-grid">
+        <div class="bench-controls">
+          <div class="field">
+            <label for="source-input">source</label>
+            <textarea id="source-input" spellcheck="false">\frac{a+b}{c}</textarea>
+          </div>
+          <div class="field">
+            <label for="format-input">format</label>
+            <select id="format-input">
+              <option value="tex">tex</option>
+              <option value="typst-math">typst-math</option>
+              <option value="unicodemath">unicodemath</option>
+              <option value="mathml">mathml</option>
+              <option value="omml">omml</option>
+              <option value="ast-json">ast-json</option>
+              <option value="auto">auto</option>
+              <option value="not-a-format">not-a-format (error)</option>
+            </select>
+          </div>
+          <label class="field-inline" for="display-input">
+            <input id="display-input" type="checkbox">
+            display
+          </label>
+          <div class="button-row">
+            <button type="button" class="primary" id="parse-button">parse</button>
+            <button type="button" id="validate-button">validate</button>
+            <button type="button" id="inspect-button">inspect</button>
+            <button type="button" id="measure-button">measure</button>
+            <button type="button" id="capabilities-button">capabilities</button>
+            <button type="button" id="fonts-button">fonts</button>
+          </div>
+          <p class="mono-state" id="operation-state">operation: none</p>
+        </div>
+        <div class="bench-preview">
+          <pre id="output">↗ output</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <p class="dd-foot">Internal JSON inspection. Prefer the Playground data views for a guided UI.</p>
+
+  <script type="module">
+    import { setupThemeToggle } from "../theme.js";
+    import init, { MathwrightEngine } from "../pkg/mathwright_wasm.js";
+
+    setupThemeToggle(document.querySelector("#theme-toggle"));
+    const status = document.querySelector("#status");
+    const sourceInput = document.querySelector("#source-input");
+    const formatInput = document.querySelector("#format-input");
+    const displayInput = document.querySelector("#display-input");
+    const output = document.querySelector("#output");
+    const operationState = document.querySelector("#operation-state");
+
+    let engine;
+
+    function renderValue(operation, value) {
+      operationState.textContent = `operation: ${operation}`;
+      output.textContent = JSON.stringify(value, null, 2);
+      status.dataset.error = "";
+      status.textContent = "ready";
+    }
+
+    function renderError(operation, error) {
+      operationState.textContent = `operation: ${operation} (error)`;
+      output.textContent = JSON.stringify({
+        name: error?.name ?? "Error",
+        code: error?.code ?? null,
+        kind: error?.kind ?? null,
+        stage: error?.stage ?? null,
+        message: error?.message ?? String(error),
+        offset: error?.offset ?? null,
+        details: error?.details ?? null,
+      }, null, 2);
+      status.dataset.error = "true";
+      status.textContent = `${operation} failed: ${error?.code ?? "error"}`;
+    }
+
+    function run(operation) {
+      if (!engine) return;
+      const source = sourceInput.value;
+      const format = formatInput.value;
+      const options = { display: displayInput.checked };
+      try {
+        let value;
+        if (operation === "parse") value = engine.parse(source, format, options);
+        else if (operation === "validate") value = engine.validate(source, format, options);
+        else if (operation === "inspect") value = engine.inspect(source, format, options);
+        else if (operation === "measure") value = engine.measure(source, format, options);
+        else if (operation === "capabilities") value = engine.capabilities();
+        else if (operation === "fonts") value = engine.fonts();
+        else throw new Error(`unknown operation ${operation}`);
+        renderValue(operation, value);
+      } catch (error) {
+        renderError(operation, error);
+      }
+    }
+
+    for (const operation of ["parse", "validate", "inspect", "measure", "capabilities", "fonts"]) {
+      document.querySelector(`#${operation}-button`).addEventListener("click", () => run(operation));
+    }
+
+    try {
+      await init();
+      engine = new MathwrightEngine({ cacheEntries: 16 });
+      const fontBytes = new Uint8Array(await (await fetch("../fonts/latinmodern-math.otf")).arrayBuffer());
+      const fontId = engine.registerFont("latinmodern-math", fontBytes);
+      engine.setDefaultMathFont(fontId);
+      run("parse");
+    } catch (error) {
+      renderError("init", error);
+    }
+  </script>
+</body>
+</html>

@@ -11,12 +11,17 @@
     <p class="dd-eyebrow">Internal development</p>
     <h1>Mathwright dev demos</h1>
     <p class="dd-lead">Focused probes for single features. These pages are development tools, not public examples, documentation, or Playground pages.</p>
+    <div class="dd-toolbar">
+      <button type="button" id="theme-toggle">Toggle theme</button>
+    </div>
   </header>
   <p class="dd-note">Run with <code>just dev-demos</code>. The recipe is private and does not appear in <code>just --list</code>.</p>
   <p class="dd-status" data-status>Loading catalog...</p>
   <ul class="dd-catalog" data-catalog hidden></ul>
   <p class="dd-foot">Not staged into website/ or playground/.</p>
   <script type="module">
+    import { setupThemeToggle } from "./theme.js";
+    setupThemeToggle(document.querySelector("#theme-toggle"));
     const status = document.querySelector("[data-status]");
     const list = document.querySelector("[data-catalog]");
     try {

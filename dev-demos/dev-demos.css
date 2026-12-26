@@ -134,6 +134,19 @@ h2 {
   font-size: 0.78rem;
 }
 
+.dd-status[data-error="true"] {
+  border-color: var(--dd-warn);
+  color: var(--dd-warn);
+}
+
+.output-canvas {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--dd-line);
+  border-radius: 8px;
+  background: var(--dd-bg);
+}
+
 .dd-toolbar {
   display: flex;
   flex-wrap: wrap;

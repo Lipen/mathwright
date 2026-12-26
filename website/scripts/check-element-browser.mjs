@@ -740,12 +740,35 @@ try {
       href: card.getAttribute("href"),
     })),
   }));
-  assert.ok(catalog.cards.length >= 1);
-  assert.equal(catalog.cards[0].href, "web-component/");
+  assert.deepEqual(catalog.cards.map((card) => card.href), ["web-component/", "render-targets/", "engine-api/"]);
   assert.match(catalog.cards[0].title ?? "", /Web component/i);
   assert.equal(await catalogPage.locator("[data-status]").isVisible(), false, "catalog loading message hides after load");
   assert.equal(await catalogPage.locator("[data-catalog]").isVisible(), true, "catalog list is visible after load");
+  const initialTheme = await catalogPage.evaluate(() => document.documentElement.dataset.theme ?? "");
+  await catalogPage.locator("#theme-toggle").click();
+  const toggledTheme = await catalogPage.evaluate(() => document.documentElement.dataset.theme ?? "");
+  assert.notEqual(toggledTheme, initialTheme, "catalog theme toggle changes data-theme");
   ok("internal dev demo catalog");
+
+  for (const [name, path, readySelector] of [
+    ["render targets probe", "render-targets/", "#svg-preview svg"],
+    ["engine API probe", "engine-api/", "#output"],
+  ]) {
+    const probePage = await context.newPage();
+    watch(probePage);
+    await probePage.goto(`${origin}/${path}`, { waitUntil: "load" });
+    await probePage.waitForFunction(() => document.querySelector("#status")?.textContent === "ready", { timeout: 20000 });
+    await probePage.waitForSelector(readySelector);
+    const probe = await probePage.evaluate((selectors) => ({
+      status: document.querySelector("#status")?.textContent,
+      hasOutput: selectors.every((selector) => Boolean(document.querySelector(selector))),
+      bodyText: document.body.textContent ?? "",
+    }), [readySelector]);
+    assert.equal(probe.status, "ready");
+    assert.equal(probe.hasOutput, true);
+    await probePage.close();
+    ok(name);
+  }
 
   assert.deepEqual(errors, [], `page errors: ${errors.join("; ")}`);
   assert.deepEqual(external, [], `external requests: ${external.join(", ")}`);
