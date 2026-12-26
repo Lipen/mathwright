@@ -66,7 +66,7 @@ C ABI принимает явную строку формата, при этом
 | `renderSvg` | Отрисовать Scene в SVG с режимом `currentColor` или resolved-цветов |
 | `renderRgba` | Отрисовать Scene в RGBA с полными метаданными растра и resolved-цветами |
 | `renderMathMl` | Отрисовать вход в MathML Core с предупреждениями |
-| `clearCache` | Очистить закэшированные вёрстки |
+| `clearCache` | Очистить кэшированные вёрстки |
 | `dispose` | Освободить handle хоста там, где рантайму нужно явное освобождение |
 | `sceneSerialize`, `sceneDeserialize` | Внутренние помощники Scene без переносимости полезной нагрузки |
 | `renderPdf` | Векторный PDF за feature-флагом там, где хост собирает PDF-бэкенд |

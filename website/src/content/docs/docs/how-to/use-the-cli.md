@@ -25,7 +25,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
   --svg out.svg --png out.png --pdf out.pdf --mathml out.mml --scene out.json
 ```
 
-SVG, PNG, PDF, RGBA, Canvas and MathML outputs share one parse and layout pass. `--scene` is laid out in a separate pass.
+SVG, PNG, PDF, RGBA, Canvas and MathML outputs share one parse and layout result. `--scene` serializes a second `layout_request` result, which normally hits the layout cache unless caching is disabled.
 Use `--json` to print width, ascent, descent, item count and diagnostics instead of writing SVG to stdout.
 Losses are warning diagnostics with `details.loss` and optional top-level `path`.
 

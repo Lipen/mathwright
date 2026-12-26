@@ -25,7 +25,7 @@ cargo run -p mathwright-cli -- render '\frac{a+b}{c} = \sqrt{x^2 + y^2}' \
   --svg out.svg --png out.png --pdf out.pdf --mathml out.mml --scene out.json
 ```
 
-Выходы SVG, PNG, PDF, RGBA, Canvas и MathML используют один проход разбора и вёрстки. `--scene` раскладывается отдельным проходом.
+Выходы SVG, PNG, PDF, RGBA, Canvas и MathML используют один результат разбора и вёрстки. `--scene` сериализует второй результат `layout_request`, который обычно берётся из кэша вёрстки, если кэширование не отключено.
 Флаг `--json` выводит ширину, подъём, спуск, число элементов и диагностику вместо записи SVG в stdout.
 Потери описываются как предупреждающие диагностики с `details.loss` и необязательным `path` верхнего уровня.
 

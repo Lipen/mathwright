@@ -112,7 +112,7 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 | `mw_draw_options_init` | Инициализировать `mw_draw_options_t` пиксельными resolved-значениями |
 | `mw_engine_create` | Создать handle движка через статус и out-указатель |
 | `mw_engine_destroy` | Уничтожить handle движка |
-| `mw_engine_clear_cache` | Очистить все закэшированные вёрстки движка |
+| `mw_engine_clear_cache` | Очистить все кэшированные вёрстки движка |
 | `mw_engine_get_limits` | Записать активный снимок лимитов ресурсов |
 | `mw_engine_set_limits` | Заменить лимиты и очистить кэш вёрстки |
 | `mw_engine_default_limits` | Записать скомпилированные лимиты по умолчанию |

@@ -145,7 +145,7 @@ The `command` value for each platform is below, with Windows escaped for JSON.
 | Windows | `C:\\Users\\you\\.cargo\\bin\\mathwright-mcp.exe` |
 
 - `command` is the absolute path to the `mathwright-mcp` executable. `mathwright-cli` is a separate binary.
-- `MATHWRIGHT_MCP_ROOT` is the only directory where formula, preamble, font, artifact and output paths may resolve. Point it at a dedicated project folder such as `/home/you/formulas`. When it is unset, the process working directory is used, which is often unpredictable in MCP clients.
+- `MATHWRIGHT_MCP_ROOT` is the configured confinement root where formula, preamble, font, artifact and output paths may resolve. Point it at a dedicated project folder such as `/home/you/formulas`. When it is unset, the process working directory is used, which is often unpredictable in MCP clients.
 - `args` is not needed for the built binary because it already speaks JSON-RPC over stdio.
 - To launch the checkout through Cargo instead, use `"command": "cargo"` and `"args": ["run", "--release", "--quiet", "--manifest-path", "/home/you/src/mathwright/Cargo.toml", "-p", "mathwright-mcp"]` in the same entry.
 
