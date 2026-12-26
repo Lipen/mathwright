@@ -434,8 +434,10 @@ try {
       const railLabelRect = railLabel?.getBoundingClientRect();
       const nav = document.querySelector("#starlight__sidebar ul.top-level");
       const right = document.querySelector(".right-sidebar-container");
+      const readingRect = document.querySelector(".content-panel .sl-container")?.getBoundingClientRect();
       return {
         paneWidth: Math.round(paneRect.width),
+        readingWidth: Math.round(readingRect?.width ?? 0),
         paneHeight: Math.round(paneRect.height),
         padStart: Number.parseFloat(getComputedStyle(frame).paddingInlineStart),
         expanded: button?.getAttribute("aria-expanded"),
@@ -481,6 +483,10 @@ try {
     assert.equal(collapsedSidebar.navVisibility, "hidden", "collapsed navigation should leave the tab order");
     assert.equal(collapsedSidebar.railVisibility, "visible");
     assert.equal(collapsedSidebar.rightVisibility, "hidden");
+    assert.ok(
+      collapsedSidebar.readingWidth > expandedSidebar.readingWidth,
+      "hiding navigation should widen the reading column",
+    );
     assert.equal(await page.evaluate(() => localStorage.getItem("mw-sidebar-collapsed")), "1");
 
     await assertNoOverflow(page, "/docs/");
@@ -495,6 +501,11 @@ try {
     assert.equal(restoredSidebar.navVisibility, "visible");
     assert.equal(restoredSidebar.railVisibility, "hidden");
     assert.equal(restoredSidebar.rightVisibility, "visible");
+    assert.equal(
+      restoredSidebar.readingWidth,
+      expandedSidebar.readingWidth,
+      "opening navigation should return the reading column to its normal width",
+    );
     await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
   });
 
