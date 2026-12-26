@@ -877,3 +877,88 @@ fn text_export_never_panics_on_arbitrary_unicode_ir_text() {
         .is_ok());
     });
 }
+
+#[test]
+fn non_tex_exports_report_losses_whenever_reparse_changes_ir() {
+    let cases: &[(InputFormat, &str)] = &[
+        (
+            InputFormat::TypstMath,
+            "attach(x, t: a, b: c, tl: 1, tr: 2) + cancel(x, cross: #true) + a mid(|) b + overbracket(a + b) + mat(augment: #1, gap: #0.5em, 1, 2) + #text(fill: #2563eb, x^2)",
+        ),
+        (InputFormat::TypstMath, "a mid(|) b"),
+        (InputFormat::TypstMath, "cases(reverse: #true, a, b)"),
+        (
+            InputFormat::MathMl,
+            "<math><mi mathvariant=\"script\">A</mi><mo>+</mo><mspace width=\"0.25em\"/></math>",
+        ),
+        (InputFormat::UnicodeMath, "x <= 1"),
+        (InputFormat::UnicodeMath, "{a+b}/c"),
+        (InputFormat::UnicodeMath, "■(a&b@c&d)"),
+        (
+            InputFormat::Omml,
+            "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:bar><m:barPr><m:pos m:val=\"bot\"/></m:barPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:bar></m:oMath>",
+        ),
+    ];
+    for (format, input) in cases {
+        let parsed = parse_format(input, *format, false);
+        let tex = to_tex_document(&parsed.document, &TextExportOptions::default());
+        let reparsed_tex = parse_tex(&tex.text, false);
+        reparsed_tex.document.validate().unwrap();
+        if normalized_expression(&parsed.document) != normalized_expression(&reparsed_tex.document)
+        {
+            assert!(
+                !tex.losses.is_empty(),
+                "{format} TeX export changed IR without loss for {input:?}: text={:?}",
+                tex.text
+            );
+        }
+        let us = to_unicode_math_document(&parsed.document, &TextExportOptions::default());
+        let reparsed_us = parse_format(&us.text, InputFormat::UnicodeMath, false);
+        reparsed_us.document.validate().unwrap();
+        if normalized_expression(&parsed.document) != normalized_expression(&reparsed_us.document) {
+            assert!(
+                !us.losses.is_empty(),
+                "{format} UnicodeMath export changed IR without loss for {input:?}: text={:?}",
+                us.text
+            );
+        }
+    }
+}
+
+#[test]
+fn operator_large_glyphs_and_standalone_middle_report_losses() {
+    let integral = node(
+        1,
+        NodeKind::Operator {
+            symbol: "∫".to_string(),
+            variant: MathVariant::Normal,
+            role: MathRole::Operator,
+        },
+    );
+    let middle = node(2, NodeKind::Middle { glyph: '|' });
+    let identifier = identifier(3, "x");
+    let document = MathIrDocument::new(row(0, vec![identifier, middle, integral]));
+
+    let tex = to_tex_document(&document, &TextExportOptions::default());
+    assert!(
+        tex.losses
+            .iter()
+            .any(|loss| loss.code == "delimiter_as_operator")
+    );
+    assert!(
+        tex.losses
+            .iter()
+            .any(|loss| loss.code == "large_operator_as_operator")
+    );
+    let reparsed_tex = parse_tex(&tex.text, false);
+    reparsed_tex.document.validate().unwrap();
+
+    let us = to_unicode_math_document(&document, &TextExportOptions::default());
+    assert!(
+        us.losses
+            .iter()
+            .any(|loss| loss.code == "large_operator_as_operator")
+    );
+    let reparsed_us = parse_format(&us.text, InputFormat::UnicodeMath, false);
+    reparsed_us.document.validate().unwrap();
+}

@@ -530,14 +530,14 @@ impl TexWriter {
                 bottom_right.as_deref(),
             ),
             NodeKind::Middle { glyph } => {
+                self.loss(
+                    "delimiter_as_operator",
+                    node,
+                    "TeX renders a standalone middle delimiter as a plain delimiter token",
+                );
                 if let Some(token) = delimiter_source(*glyph) {
                     self.push_token(token);
                 } else {
-                    self.loss(
-                        "delimiter_as_operator",
-                        node,
-                        "middle delimiter has no standalone TeX spelling",
-                    );
                     self.write_glyph_as_operator(node, *glyph, MathRole::Ordinary);
                 }
             }
@@ -847,6 +847,45 @@ impl TexWriter {
         variant: MathVariant,
         role: MathRole,
     ) {
+        if let Some(command) = symbol_command(ch)
+            && is_large_operator_command(command)
+        {
+            self.loss(
+                "large_operator_as_operator",
+                node,
+                "TeX large operator commands always parse as LargeOperator nodes",
+            );
+            let mut closers = 0usize;
+            if let Some(class_command) = role_command(role) {
+                self.command(class_command);
+                self.raw("{");
+                closers += 1;
+            } else {
+                self.loss(
+                    "role_operator_unsupported",
+                    node,
+                    "TeX subset has no \\mathop class command",
+                );
+            }
+            if variant != MathVariant::Normal {
+                let (style_command, approximate) = tex_variant_command(variant);
+                if approximate {
+                    self.loss(
+                        "variant_approx",
+                        node,
+                        format!("TeX subset approximates {variant:?} with \\{style_command}"),
+                    );
+                }
+                self.command(style_command);
+                self.raw("{");
+                closers += 1;
+            }
+            self.command(command);
+            for _ in 0..closers {
+                self.raw("}");
+            }
+            return;
+        }
         enum Base {
             Raw(char, MathRole),
             Command(&'static str, MathRole),
@@ -2301,6 +2340,27 @@ fn genfrac_delimiter_raw(glyph: Option<char>) -> Result<String, ()> {
     Err(())
 }
 
+fn is_large_operator_command(command: &str) -> bool {
+    matches!(
+        command,
+        "sum"
+            | "prod"
+            | "coprod"
+            | "int"
+            | "iint"
+            | "iiint"
+            | "oint"
+            | "bigcup"
+            | "bigcap"
+            | "bigoplus"
+            | "bigotimes"
+            | "bigvee"
+            | "bigwedge"
+            | "biguplus"
+            | "bigsqcup"
+    )
+}
+
 fn operator_tex_command(name: &str, limits_default: bool) -> Option<&'static str> {
     if limits_default {
         match name {
@@ -2992,6 +3052,13 @@ impl UnicodeMathWriter {
             );
             self.token("-");
             return;
+        }
+        if matches!(ch, '∑' | '∏' | '∐' | '∫' | '∬' | '∭' | '∮') {
+            self.loss(
+                "large_operator_as_operator",
+                node,
+                "UnicodeMath parses large operator glyphs as LargeOperator nodes",
+            );
         }
         if is_operator_character(ch) && !matches!(ch, '(' | ')' | '[' | ']' | '|') {
             if variant != MathVariant::Normal {
