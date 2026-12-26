@@ -165,6 +165,11 @@ await assert.rejects(
   (error) => error.code === "invalid_argument",
   "SSR rejects alpha colors",
 );
+await assert.rejects(
+  () => ssr.renderFormulaSvg("x", { color: "transparent" }),
+  (error) => error.code === "invalid_argument" && error.message.includes("opaque"),
+  "transparent color rejects as alpha zero",
+);
 const ssrMacro = await ssr.renderFormulaSvg("\\R^n", { preamble: preambleMacro });
 assert.ok(ssrMacro.svg.includes("<svg "), "SSR applies request-scoped preamble");
 await assert.rejects(

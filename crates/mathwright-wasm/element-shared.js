@@ -213,6 +213,9 @@ export function normalizeColor(value) {
   const raw = String(value).trim();
   if (raw.length === 0 || raw.toLowerCase() === "currentcolor") return null;
   const lower = raw.toLowerCase();
+  if (lower === "transparent") {
+    throw invalidArgumentError('color must be opaque, got "transparent"');
+  }
   const hex = lower.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
   if (hex) {
     if (hex[1].length === 3) {

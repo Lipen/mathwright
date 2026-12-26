@@ -375,6 +375,9 @@ export function defineMathwrightElement() {
       }
       this._observer.observe(this, { childList: true, subtree: true, characterData: true });
       if (canHydrateFromSsr(this)) {
+        this._renderGeneration += 1;
+        this._scheduled = false;
+        this._scheduleId += 1;
         this._ssrHydrated = true;
         return;
       }
