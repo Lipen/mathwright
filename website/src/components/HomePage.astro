@@ -254,7 +254,7 @@ const copy = ru
           label: "Rust",
           lang: "rust",
           code: `use std::sync::Arc;\nuse mathwright::{Engine, LayoutOptions};\n\nlet mut engine = Engine::new();\nlet bytes = std::fs::read("latinmodern-math.otf")?;\nlet id = engine.register_math_font("lm", Arc::from(bytes))?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r"a^2 + b^2 = c^2", LayoutOptions::default())?;`,
-          note: "Зарегистрируйте шрифт OpenType MATH один раз для Engine. LayoutOutput содержит Scene и предупреждения; включите feature svg, pdf или raster, чтобы отрисовать результат.",
+          note: "Зарегистрируйте шрифт OpenType MATH один раз на движок. Подключите нужные бэкенды вывода и переиспользуйте движок.",
         },
         {
           id: "node",
@@ -515,7 +515,7 @@ std::string svg = engine.render_svg(R"(a^2 + b^2 = c^2)", request);`,
           label: "Rust",
           lang: "rust",
           code: `use std::sync::Arc;\nuse mathwright::{Engine, LayoutOptions};\n\nlet mut engine = Engine::new();\nlet bytes = std::fs::read("latinmodern-math.otf")?;\nlet id = engine.register_math_font("lm", Arc::from(bytes))?;\nengine.set_default_math_font(id)?;\nlet output = engine.layout(r"a^2 + b^2 = c^2", LayoutOptions::default())?;`,
-          note: "Register the OpenType MATH font once per Engine. LayoutOutput carries the Scene and warnings. Enable the svg, pdf or raster feature to paint it.",
+          note: "Register the OpenType MATH font once per engine. Enable the rendering backends you need and reuse the engine.",
         },
         {
           id: "node",
