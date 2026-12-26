@@ -2827,6 +2827,8 @@ main {
 :root {
   --mw-sidebar-duration: 300ms;
   --mw-sidebar-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --mw-sidebar-close-duration: 280ms;
+  --mw-sidebar-close-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --mw-sidebar-toggle-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
@@ -2961,8 +2963,8 @@ main {
     flex: none;
     width: calc(var(--sl-sidebar-width) - 2 * var(--sl-sidebar-pad-x) - 1rem);
     transition:
-      opacity 200ms ease 70ms,
-      transform 260ms var(--mw-sidebar-ease) 50ms,
+      opacity 200ms ease 20ms,
+      transform 240ms var(--mw-sidebar-ease) 10ms,
       visibility 0s linear 0s;
   }
 
@@ -2980,8 +2982,8 @@ main {
     left: var(--sl-sidebar-pad-x);
     display: block;
     transition:
-      opacity 200ms ease 30ms,
-      transform 260ms var(--mw-sidebar-ease) 20ms;
+      opacity 200ms ease 20ms,
+      transform 240ms var(--mw-sidebar-ease) 10ms;
   }
 
   .mw-sidebar-toggle {
@@ -3053,6 +3055,13 @@ main {
     transition:
       opacity 200ms ease 20ms,
       transform var(--mw-sidebar-duration) var(--mw-sidebar-ease) 0ms;
+  }
+
+  html.mw-sidebar-collapsed .sidebar-pane,
+  html.mw-sidebar-collapsed .main-frame {
+    transition:
+      width var(--mw-sidebar-close-duration) var(--mw-sidebar-close-ease),
+      padding-inline-start var(--mw-sidebar-close-duration) var(--mw-sidebar-close-ease);
   }
 
   html.mw-sidebar-collapsed .sidebar-pane {
@@ -3157,14 +3166,17 @@ main {
     visibility: hidden;
     pointer-events: none;
     transition:
-      width var(--mw-sidebar-duration) var(--mw-sidebar-ease),
+      width var(--mw-sidebar-close-duration) var(--mw-sidebar-close-ease),
       opacity 180ms ease,
-      visibility 0s linear var(--mw-sidebar-duration);
+      visibility 0s linear var(--mw-sidebar-close-duration);
   }
 
   html.mw-sidebar-collapsed .right-sidebar-panel .sl-container {
     opacity: 0;
     transform: translateX(18px);
+    transition:
+      opacity 150ms ease,
+      transform 220ms var(--mw-sidebar-close-ease);
   }
 
   html.mw-sidebar-collapsed .content-panel .sl-container {
@@ -3181,6 +3193,7 @@ main {
     --sl-content-margin-inline: auto;
     order: 1;
     width: 100%;
+    transition: width var(--mw-sidebar-close-duration) var(--mw-sidebar-close-ease);
   }
 }
 
