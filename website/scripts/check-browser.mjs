@@ -850,20 +850,37 @@ try {
       return slots.length > 0 && slots.every((slot) => slot.querySelector("svg") || slot.querySelector(".sample-error"));
     }, null, { timeout: 30000 });
     const samplePreviews = await page.evaluate(() => {
-      const cards = Array.from(document.querySelectorAll("#samples-content .sample-card"));
-      return {
-        cards: cards.length,
-        rendered: document.querySelectorAll("#samples-content .sample-preview svg").length,
-        errors: cards
-          .filter((card) => card.querySelector(".sample-error"))
-          .map((card) => ({
-            label: card.querySelector(".sample-label")?.textContent?.trim(),
-            code: card.querySelector(".sample-code")?.textContent?.trim(),
-          })),
-      };
+      const slots = Array.from(document.querySelectorAll("#samples-content .sample-preview"));
+      const errors = [];
+      const badGeometry = [];
+      let rendered = 0;
+      for (const slot of slots) {
+        const id = slot.dataset.preview;
+        const svg = slot.querySelector("svg");
+        const error = slot.querySelector(".sample-error");
+        if (error) {
+          const card = slot.closest(".sample-card");
+          errors.push({
+            id,
+            label: card?.querySelector(".sample-label")?.textContent?.trim(),
+            code: card?.querySelector(".sample-code")?.textContent?.trim(),
+          });
+        }
+        if (svg) {
+          rendered += 1;
+          const rect = svg.getBoundingClientRect();
+          const geometry = svg.querySelectorAll("path, rect, circle, ellipse, line, polyline, polygon, use, text").length;
+          if (rect.width <= 0 || rect.height <= 0 || geometry === 0) {
+            badGeometry.push({ id, width: rect.width, height: rect.height, geometry });
+          }
+        }
+      }
+      return { slots: slots.length, rendered, errors, badGeometry };
     });
-    assert.equal(samplePreviews.rendered, samplePreviews.cards - 1, "every valid Playground example should render a preview");
-    assert.equal(samplePreviews.errors.length, 1, "only the intentional invalid TeX example should fail");
+    assert.equal(samplePreviews.slots, 39, "Playground should expose all 39 examples");
+    assert.equal(samplePreviews.rendered, 38, "every valid Playground example should render a preview");
+    assert.deepEqual(samplePreviews.badGeometry, [], "every valid sample preview should have a positive-size SVG with geometry");
+    assert.deepEqual(samplePreviews.errors.map((error) => error.id), ["tex-error"], "only the intentional invalid TeX example should fail");
     assert.equal(samplePreviews.errors[0].label, "Invalid input");
     assert.equal(samplePreviews.errors[0].code, "\\frac{");
     await page.click("#samples-close");
