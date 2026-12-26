@@ -396,6 +396,30 @@ try {
     assert.ok(data.images.length > 0 && data.images.every((img) => img.complete && img.width > 0), "formula images failed to load");
     assert.ok(data.pagination >= 1, "docs pagination missing");
     await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
+
+    const focusState = () => page.evaluate(() => ({
+      outline: getComputedStyle(document.querySelector(".right-sidebar-container")).display,
+      outlineLinks: document.querySelectorAll(".right-sidebar-container a[href^='#']").length,
+      label: document.querySelector(".mw-sidebar-rail-label")?.textContent?.trim(),
+      labelDisplay: getComputedStyle(document.querySelector(".mw-sidebar-rail-label")).display,
+      mainWidth: Math.round(document.querySelector(".main-pane").getBoundingClientRect().width),
+    }));
+    const expandedFocus = await focusState();
+    assert.notEqual(expandedFocus.outline, "none", "expanded docs should show the outline");
+    assert.ok(expandedFocus.outlineLinks >= 3, "expanded docs outline should list headings");
+    assert.equal(expandedFocus.label, "Navigation");
+    assert.equal(expandedFocus.labelDisplay, "none");
+    await page.click("[data-mw-sidebar-toggle]");
+    await page.waitForFunction(() => document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.waitForTimeout(300);
+    const collapsedFocus = await focusState();
+    assert.equal(collapsedFocus.outline, "none", "collapsed navigation should hide the outline");
+    assert.equal(collapsedFocus.labelDisplay, "block", "collapsed rail should show its vertical label");
+    assert.ok(collapsedFocus.mainWidth > expandedFocus.mainWidth, "collapsed navigation should widen the reading pane");
+    await assertNoOverflow(page, "/docs/how-to/use-the-cli/");
+    await page.click("[data-mw-sidebar-toggle]");
+    await page.waitForFunction(() => !document.documentElement.classList.contains("mw-sidebar-collapsed"));
+    await page.evaluate(() => localStorage.removeItem("mw-sidebar-collapsed"));
   });
 
   await pageCheck(desktop, "/docs/how-to/use-desktop-viewer/", async (page) => {
@@ -535,9 +559,11 @@ try {
       lang: document.documentElement.lang,
       h1: document.querySelector("h1")?.textContent?.trim(),
       cards: document.querySelectorAll(".mw-doc-card").length,
+      railLabel: document.querySelector(".mw-sidebar-rail-label")?.textContent?.trim(),
     }));
     assert.equal(info.lang, "ru");
     assert.equal(info.h1, "Документация Mathwright");
+    assert.equal(info.railLabel, "Навигация");
     assert.ok(info.cards >= 6);
     await assertNoOverflow(page, "/ru/docs/");
   });

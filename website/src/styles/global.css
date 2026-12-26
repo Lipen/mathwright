@@ -2748,6 +2748,10 @@ main {
   justify-content: flex-end;
 }
 
+.mw-sidebar-rail-label {
+  display: none;
+}
+
 .mw-sidebar-toggle {
   display: inline-grid;
   place-items: center;
@@ -2829,19 +2833,56 @@ main {
     padding: 0.75rem 0 0;
   }
 
-  html.mw-sidebar-collapsed .sidebar-content > :not(.mw-sidebar-head) {
+  html.mw-sidebar-collapsed .sidebar-content > :not(.mw-sidebar-head):not(.mw-sidebar-rail-label) {
     display: none;
   }
 
   html.mw-sidebar-collapsed .mw-sidebar-head {
     justify-content: center;
   }
+
+  html.mw-sidebar-collapsed .mw-sidebar-rail-label {
+    display: block;
+    margin-block: 1rem auto;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  html.mw-sidebar-collapsed .right-sidebar-container {
+    display: none;
+  }
+
+  html.mw-sidebar-collapsed .content-panel .sl-container {
+    margin-inline: auto;
+  }
+}
+
+@media (min-width: 72rem) {
+  .main-pane {
+    transition: width 180ms ease;
+  }
+
+  html.mw-sidebar-collapsed .main-pane {
+    --sl-content-margin-inline: auto;
+    order: 1;
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mw-sidebar-toggle,
   .sidebar-pane,
-  .main-frame {
+  .main-frame,
+  .main-pane {
     transition: none;
   }
 }

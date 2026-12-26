@@ -4,6 +4,7 @@ import StarlightSidebar from "@astrojs/starlight/components/Sidebar.astro";
 const isRu = Astro.locals.starlightRoute.locale === "ru";
 const collapseLabel = isRu ? "Свернуть навигацию" : "Collapse navigation";
 const expandLabel = isRu ? "Развернуть навигацию" : "Expand navigation";
+const railLabel = isRu ? "Навигация" : "Navigation";
 ---
 
 <div class="mw-sidebar-head">
@@ -21,6 +22,7 @@ const expandLabel = isRu ? "Развернуть навигацию" : "Expand n
     <span class="mw-sidebar-toggle__icon" aria-hidden="true"></span>
   </button>
 </div>
+<span class="mw-sidebar-rail-label" aria-hidden="true">{railLabel}</span>
 <StarlightSidebar />
 
 <script>
