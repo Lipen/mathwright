@@ -138,7 +138,6 @@ const RU_TEXT = {
   "Download SVG": "Скачать SVG",
   "Download PNG": "Скачать PNG",
   "Download PDF": "Скачать PDF",
-  "Primary": "Основной",
   "Invalid input": "Некорректный ввод",
   "Text output": "Текстовый вывод",
   "Select all": "Выделить всё",
@@ -444,17 +443,8 @@ const AST_PRESENTATION_SAMPLE = astDocument({
   presentation: { color: { r: 37, g: 99, b: 235, a: 255 } },
 });
 
-const FORMAT_BADGES = {
-  tex: "TeX",
-  "typst-math": "Typst math",
-  unicodemath: "UnicodeMath",
-  mathml: "MathML",
-  omml: "OMML",
-  "ast-json": "AST JSON",
-};
-
 const SAMPLE_GROUPS = [
-  { format: "tex", label: "TeX", primary: true },
+  { format: "tex", label: "TeX" },
   { format: "typst-math", label: "Typst math" },
   { format: "unicodemath", label: "UnicodeMath" },
   { format: "mathml", label: "MathML" },
@@ -598,22 +588,11 @@ function buildSamplesDialog() {
     }
     const section = document.createElement("section");
     section.className = "sample-group";
+    section.dataset.format = group.format;
 
-    const head = document.createElement("div");
-    head.className = "sample-group-head";
     const title = document.createElement("h3");
+    title.className = "sample-group-title";
     title.textContent = group.label;
-    const badge = document.createElement("span");
-    badge.className = "badge";
-    badge.dataset.format = group.format;
-    badge.textContent = FORMAT_BADGES[group.format];
-    head.append(title, badge);
-    if (group.primary) {
-      const primary = document.createElement("span");
-      primary.className = "badge badge--primary";
-      primary.textContent = tr("Primary");
-      head.append(primary);
-    }
 
     const grid = document.createElement("div");
     grid.className = "sample-grid";
@@ -650,7 +629,7 @@ function buildSamplesDialog() {
       });
       grid.append(card);
     }
-    section.append(head, grid);
+    section.append(title, grid);
     samplesContent.append(section);
   }
 }

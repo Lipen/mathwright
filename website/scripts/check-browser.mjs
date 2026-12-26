@@ -746,6 +746,14 @@ try {
       jsonKeys: document.querySelectorAll("#samples-content .sample-code--ast-json .tok-attr").length,
     }));
     assert.ok(sampleTokens.commands > 0 && sampleTokens.numbers > 0 && sampleTokens.braces > 0, "Playground TeX samples should be syntax highlighted");
+    const sampleGroups = await page.evaluate(() => ({
+      titles: Array.from(document.querySelectorAll("#samples-content .sample-group > h3")).map((el) => el.textContent?.trim()),
+      badges: document.querySelectorAll("#samples-content .badge").length,
+      text: document.querySelector("#samples-content")?.textContent ?? "",
+    }));
+    assert.deepEqual(sampleGroups.titles, ["TeX", "Typst math", "UnicodeMath", "MathML", "OMML", "AST JSON"]);
+    assert.equal(sampleGroups.badges, 0, "sample groups should not repeat the format as a badge");
+    assert.doesNotMatch(sampleGroups.text, /Primary/, "sample groups should not show a Primary badge");
     assert.ok(sampleTokens.typstCommands > 0 && sampleTokens.markupTags > 0 && sampleTokens.jsonKeys > 0, "Playground examples should highlight every input format");
     await page.click("#samples-close");
     await page.selectOption("#format", "typst-math");
