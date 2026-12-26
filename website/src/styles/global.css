@@ -3179,21 +3179,21 @@ main {
       transform 220ms var(--mw-sidebar-close-ease);
   }
 
-  html.mw-sidebar-collapsed .content-panel .sl-container {
-    margin-inline: auto;
-  }
 }
 
 @media (min-width: 72rem) {
   .main-pane {
-    transition: width var(--mw-sidebar-duration) var(--mw-sidebar-ease);
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
   }
 
-  html.mw-sidebar-collapsed .main-pane {
-    --sl-content-margin-inline: auto;
-    order: 1;
-    width: 100%;
-    transition: width var(--mw-sidebar-close-duration) var(--mw-sidebar-close-ease);
+  .right-sidebar-container {
+    flex: 0 0 auto;
+  }
+
+  .content-panel .sl-container {
+    margin-inline: auto;
   }
 }
 
