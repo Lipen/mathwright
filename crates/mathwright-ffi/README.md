@@ -30,25 +30,98 @@ Android cross-builds pass `--target aarch64-linux-android` or `--target x86_64-l
 
 ```c
 #include <mathwright.h>
+#include <stdio.h>
+#include <stdlib.h>
 
-mw_engine_options_t engine_opts;
-mw_engine_options_init(&engine_opts);
-engine_opts.flags = MW_ENGINE_AUTO_DEFAULT_FONTS;
-mw_engine_t *engine = NULL;
-mw_status status = mw_engine_create(&engine_opts, &engine);
-
-if (status == MW_OK) {
-    status = mw_engine_register_font(engine, "lm-math", font_bytes, len, &font_id);
+static int report_error(const char *what, enum mw_status status) {
+    const struct mw_error_info_t *info = mw_last_error_info();
+    fprintf(stderr, "%s failed (%d): %s\n", what, (int)status,
+            info != NULL && info->message != NULL ? info->message : "unknown error");
+    return 1;
 }
-if (status == MW_OK) {
+
+int main(int argc, char **argv) {
+    const char *font_path = argc > 1 ? argv[1] : "fonts/latinmodern-math.otf";
+    FILE *font_file = fopen(font_path, "rb");
+    if (font_file == NULL) {
+        perror(font_path);
+        return 1;
+    }
+    fseek(font_file, 0, SEEK_END);
+    long font_size = ftell(font_file);
+    fseek(font_file, 0, SEEK_SET);
+    if (font_size <= 0) {
+        fclose(font_file);
+        return 1;
+    }
+    uint8_t *font_bytes = malloc((size_t)font_size);
+    if (font_bytes == NULL || fread(font_bytes, 1, (size_t)font_size, font_file) != (size_t)font_size) {
+        free(font_bytes);
+        fclose(font_file);
+        return 1;
+    }
+    fclose(font_file);
+
+    mw_engine_t *engine = NULL;
+    mw_scene_t *scene = NULL;
+    mw_buffer_t svg = {sizeof(svg), NULL, 0};
+    int exit_code = 1;
+
+    mw_engine_options_t engine_opts;
+    mw_engine_options_init(&engine_opts);
+    engine_opts.flags = MW_ENGINE_AUTO_DEFAULT_FONTS;
+    mw_status status = mw_engine_create(&engine_opts, &engine);
+    if (status != MW_OK) {
+        free(font_bytes);
+        return report_error("mw_engine_create", status);
+    }
+
+    uint32_t font_id = 0;
+    status = mw_engine_register_font(engine, "lm-math", font_bytes, (size_t)font_size, &font_id);
+    free(font_bytes);
+    if (status != MW_OK) {
+        report_error("mw_engine_register_font", status);
+        goto cleanup;
+    }
+
+    const char formula[] = "\\frac{a+b}{c}";
     mw_request_options_t request;
     mw_request_options_init(&request);
-    status = mw_engine_layout_input(engine, &request, tex, tex_len, &scene);
+    request.flags = MW_REQUEST_DISPLAY;
+    status = mw_engine_layout_input(
+        engine, &request, (const uint8_t *)formula, sizeof(formula) - 1, &scene);
     if (status != MW_OK) {
-        const mw_error_info_t *info = mw_last_error_info();
-        fprintf(stderr, "%s\n", info != NULL && info->message != NULL ? info->message : "mathwright error");
+        report_error("mw_engine_layout_input", status);
+        goto cleanup;
     }
+
+    mw_render_options_t render;
+    mw_render_options_init(&render);
+    render.px_per_em = 32.0;
+    status = mw_render_svg(scene, &render, &svg);
+    if (status != MW_OK) {
+        report_error("mw_render_svg", status);
+        goto cleanup;
+    }
+
+    fwrite(svg.data, 1, svg.len, stdout);
+    exit_code = 0;
+
+cleanup:
+    if (svg.data != NULL) {
+        mw_buf_free(svg.data, svg.len);
+    }
+    mw_scene_destroy(scene);
+    mw_engine_destroy(engine);
+    return exit_code;
 }
+```
+
+Compile and run it after building the library:
+
+```sh
+cc -std=c11 -Wall -Wextra -Icrates/mathwright-ffi/include example.c -Ltarget/release -lmathwright_ffi -o example
+LD_LIBRARY_PATH=target/release ./example fonts/latinmodern-math.otf > formula.svg
 ```
 
 All option structs start with `struct_size` and are initialized by `mw_engine_options_init`, `mw_limits_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` and `mw_draw_options_init`.
