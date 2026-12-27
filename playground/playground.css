@@ -451,27 +451,6 @@ main.app {
   transform: scale(1);
 }
 
-.check-partial {
-  gap: 6px;
-}
-
-.experimental-tag {
-  padding: 2px 5px;
-  border: 1px solid var(--border-strong);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
-}
-
-.check:has(input:checked) .experimental-tag {
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
 .segmented {
   display: inline-flex;
   gap: 0;

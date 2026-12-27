@@ -1,7 +1,8 @@
-//! Experimental partial layout integration tests.
+//! Partial layout integration tests.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)]
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use mathwright_core::{Engine, ErrorKind, InputFormat, LayoutOptions, Limits, RequestOptions};
@@ -119,10 +120,12 @@ fn partial_layout_preserves_genuine_errors() {
                 .is_err()
         );
     }
-    let error = engine
-        .layout_partial(b"x", InputFormat::UnicodeMath, LayoutOptions::default())
-        .expect_err("unsupported partial format");
-    assert_eq!(error.code(), "partial_unsupported");
+    for format in [InputFormat::UnicodeMath, InputFormat::Auto] {
+        let error = engine
+            .layout_partial(b"x", format, LayoutOptions::default())
+            .expect_err("unsupported partial format");
+        assert_eq!(error.code(), "partial_unsupported", "{format:?}");
+    }
 }
 
 #[test]
@@ -189,6 +192,60 @@ fn partial_layout_corpus_final_equality_and_prefix_determinism() {
         (InputFormat::TypstMath, "hat(x) + overline(y)"),
         (InputFormat::TypstMath, "attach(Pi, t: alpha, b: beta)"),
         (InputFormat::TypstMath, "display(frac(1, 2))"),
+        (InputFormat::TypstMath, "frac(a, b, style: \"vertical\")"),
+        (InputFormat::TypstMath, "lr((frac(a, b)), size: #150%)"),
+        (InputFormat::TypstMath, "sqrt(x) + binom(n, k)"),
+        (
+            InputFormat::TypstMath,
+            "abs(x) + norm(x) + floor(x) + ceil(x)",
+        ),
+        (InputFormat::TypstMath, "dot.double(x) + arrow.l.r(x)"),
+        (InputFormat::TypstMath, "underline(x) + overline(x)"),
+        (
+            InputFormat::TypstMath,
+            "overbracket(x) + overparen(x) + overshell(x)",
+        ),
+        (InputFormat::TypstMath, "accent(x, hat)"),
+        (
+            InputFormat::TypstMath,
+            "underbrace(x, \"note\") + overbrace(x)",
+        ),
+        (
+            InputFormat::TypstMath,
+            "attach(Pi, t: alpha, b: beta, tl: 1, tr: 2, bl: 3, br: 4)",
+        ),
+        (InputFormat::TypstMath, "stretch(|, size: #150%) + mid(|)"),
+        (
+            InputFormat::TypstMath,
+            "cancel(x, inverted: #true, cross: #true)",
+        ),
+        (
+            InputFormat::TypstMath,
+            "class(\"relation\", x) + op(\"sin\", limits: #true)",
+        ),
+        (
+            InputFormat::TypstMath,
+            "limits(x) + display(x, cramped: #true)",
+        ),
+        (InputFormat::TypstMath, "upright(x) + serif(x) + script(x)"),
+        (
+            InputFormat::TypstMath,
+            "mat(delim: \"[\", align: #center, augment: #1, gap: #1em, row-gap: #0.5em, column-gap: #1em, a, b; c, d)",
+        ),
+        (InputFormat::TypstMath, "vec(delim: #none, a, b)"),
+        (
+            InputFormat::TypstMath,
+            "cases(delim: \"[\", reverse: #true, gap: #0.5em, x, y)",
+        ),
+        (InputFormat::TypstMath, "cases(x > 0, x; -x, x <= 0)"),
+        (InputFormat::TypstMath, "#text(fill: #red, x + 1)"),
+        (InputFormat::TypstMath, "#text(fill: \"#2563eb\")[a + b]"),
+        (InputFormat::TypstMath, "$a + b$"),
+        (InputFormat::TypstMath, "\"hello\" + a + /* comment */ b"),
+        (
+            InputFormat::TypstMath,
+            "sum_(i = 1)^n i^2 + integral_0^1 x^2",
+        ),
     ];
     for (format, source) in corpus {
         let full = engine
@@ -249,4 +306,84 @@ fn partial_layout_corpus_final_equality_and_prefix_determinism() {
             }
         }
     }
+}
+
+#[test]
+fn partial_layout_covers_full_tex_corpus_prefixes() {
+    let engine = engine();
+    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("tests")
+        .join("corpus");
+    let mut files = std::fs::read_dir(&directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("tex"))
+        .collect::<Vec<_>>();
+    files.sort();
+    assert!(files.len() >= 200);
+
+    let mut prefixes = 0usize;
+    for path in files {
+        let raw = std::fs::read_to_string(&path).unwrap();
+        let (source, display) = if let Some(rest) = raw.strip_prefix("% inline\n") {
+            (rest.trim(), false)
+        } else if let Some(rest) = raw.strip_prefix("% display\n") {
+            (rest.trim(), true)
+        } else {
+            (raw.trim(), true)
+        };
+        let options = LayoutOptions { display };
+        let strict = engine
+            .layout_input(source.as_bytes(), InputFormat::Tex, options)
+            .unwrap_or_else(|error| panic!("{} strict layout: {error:?}", path.display()));
+        let full = engine
+            .layout_partial(source.as_bytes(), InputFormat::Tex, options)
+            .unwrap_or_else(|error| panic!("{} partial layout: {error:?}", path.display()));
+        assert!(full.complete, "{}", path.display());
+        assert!(full.incomplete.is_empty(), "{}", path.display());
+        assert_eq!(full.output, strict, "{}", path.display());
+
+        for (index, _) in source
+            .char_indices()
+            .chain(std::iter::once((source.len(), '\0')))
+        {
+            let prefix = &source[..index];
+            prefixes += 1;
+            let strict_result = engine.layout_input(prefix.as_bytes(), InputFormat::Tex, options);
+            let partial = engine
+                .layout_partial(prefix.as_bytes(), InputFormat::Tex, options)
+                .unwrap_or_else(|error| {
+                    panic!(
+                        "{} prefix {prefix:?} partial layout failed: {error:?}",
+                        path.display()
+                    )
+                });
+            assert!(partial.output.scene.width.is_finite());
+            assert!(partial.output.scene.ascent.is_finite());
+            assert!(partial.output.scene.descent.is_finite());
+            if partial.complete {
+                assert!(partial.incomplete.is_empty());
+                let strict = strict_result.unwrap_or_else(|error| {
+                    panic!(
+                        "{} prefix {prefix:?} complete partial but strict failed: {error:?}",
+                        path.display()
+                    )
+                });
+                assert_eq!(partial.output, strict, "{} {prefix:?}", path.display());
+            } else {
+                assert!(strict_result.is_err(), "{} {prefix:?}", path.display());
+                assert!(
+                    !partial.incomplete.is_empty(),
+                    "{} {prefix:?}",
+                    path.display()
+                );
+            }
+        }
+    }
+    assert!(
+        prefixes >= 9_000,
+        "expected full corpus prefixes, got {prefixes}"
+    );
 }

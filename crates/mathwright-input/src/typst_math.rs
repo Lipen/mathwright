@@ -520,6 +520,7 @@ enum SymbolSpec {
 enum ArgValue {
     Expr(IrNode),
     String(String),
+    StringPrefix(String),
     Bool(bool),
     None,
     Alignment(Alignment),
@@ -1246,6 +1247,20 @@ impl<'a> Parser<'a> {
                 )
                 .with_details(json!({ "position": start }))),
             '#' if self.is_text_call() => self.parse_text_color(depth),
+            '#' if self.partial && self.is_incomplete_text_call() => {
+                let end = self.limit;
+                self.pos = end;
+                self.mark(
+                    "incomplete_name",
+                    "incomplete #text expression before end of input",
+                    start,
+                    end,
+                );
+                Ok(Primary {
+                    node: self.empty_row(),
+                    grouped: false,
+                })
+            }
             '#' => Err(self.unsupported_construct(
                 "code expression",
                 SourceSpan {
@@ -1282,8 +1297,14 @@ impl<'a> Parser<'a> {
             .is_none_or(|ch| !(ch.is_alphanumeric() || matches!(ch, '_' | '.')))
     }
 
+    fn is_incomplete_text_call(&self) -> bool {
+        let rest = self.source[self.pos..self.limit].trim_end();
+        rest.len() < "#text".len() && "#text".starts_with(rest)
+    }
+
     fn parse_text_color(&mut self, depth: u64) -> Result<Primary, InputError> {
         let start = self.pos;
+        let marks_before = self.incomplete.len();
         self.pos += "#text".len();
         self.skip_trivia()?;
         let mut fill: Option<IrColor> = None;
@@ -1365,6 +1386,14 @@ impl<'a> Parser<'a> {
                 }
             }
         } else if self.partial && (!call_closed || self.pos >= self.limit) {
+            if call_closed && self.pos >= self.limit {
+                self.mark(
+                    "missing_argument",
+                    "missing body for #text before end of input",
+                    start,
+                    self.pos,
+                );
+            }
             (self.empty_row(), self.pos)
         } else {
             return Err(self.missing_operand(
@@ -1377,6 +1406,14 @@ impl<'a> Parser<'a> {
         };
         let Some(color) = fill else {
             if self.partial {
+                if self.incomplete.len() == marks_before {
+                    self.mark(
+                        "missing_argument",
+                        "missing fill color for #text before end of input",
+                        start,
+                        self.pos,
+                    );
+                }
                 return Ok(Primary {
                     node: self.empty_row(),
                     grouped: false,
@@ -1599,6 +1636,23 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         let name = self.scan_qualified_name();
         let name_end = self.pos;
+        if self.partial && self.peek() == Some('.') {
+            let tail = self.source[self.pos..self.limit].trim_end();
+            if tail == "." {
+                let end = self.limit;
+                self.pos = end;
+                self.mark(
+                    "incomplete_name",
+                    format!("incomplete qualified name {name:?} before end of input"),
+                    start,
+                    end,
+                );
+                return Ok(Primary {
+                    node: self.empty_row(),
+                    grouped: false,
+                });
+            }
+        }
         self.skip_trivia()?;
         let has_call = self.peek() == Some('(');
         if UNSUPPORTED_FUNCTIONS.contains(&name.as_str()) {
@@ -1633,6 +1687,12 @@ impl<'a> Parser<'a> {
                     start,
                     self.pos,
                 );
+                if name == "accent" {
+                    return Ok(Primary {
+                        node: self.empty_row(),
+                        grouped: false,
+                    });
+                }
                 let call_span = SourceSpan {
                     start,
                     end: self.pos,
@@ -2019,7 +2079,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn incomplete_option_token(&self, allowed: &[&str]) -> Option<String> {
+    fn incomplete_option_token(&self, allowed: &[&str], allow_single: bool) -> Option<String> {
         if !self.partial || self.pos >= self.limit {
             return None;
         }
@@ -2042,7 +2102,7 @@ impl<'a> Parser<'a> {
         if !matched {
             return None;
         }
-        if tail.chars().count() == 1 && !allowed.contains(&tail) {
+        if tail.chars().count() == 1 && !allowed.contains(&tail) && !allow_single {
             return None;
         }
         Some(tail.to_string())
@@ -2100,6 +2160,17 @@ impl<'a> Parser<'a> {
         value_start: usize,
     ) -> Result<(ArgValue, bool), InputError> {
         self.skip_trivia()?;
+        if self.partial && self.hash_option_value_incomplete(option, self.pos) {
+            let end = self.limit;
+            self.pos = end;
+            self.mark(
+                "missing_argument",
+                format!("incomplete value for option {option:?} before end of input"),
+                value_start,
+                end,
+            );
+            return Ok((ArgValue::None, false));
+        }
         match self.peek() {
             Some('"') => {
                 let before = self.incomplete.len();
@@ -2122,6 +2193,93 @@ impl<'a> Parser<'a> {
             }
             _ => Err(self.invalid_option(function, option, value_start, self.pos, Value::Null)),
         }
+    }
+
+    fn hash_option_value_incomplete(&self, option: &str, value_start: usize) -> bool {
+        let raw = self.source[value_start..self.limit].trim_end();
+        let Some(body) = raw.strip_prefix('#') else {
+            return false;
+        };
+        if body.is_empty() {
+            return true;
+        }
+        if body.starts_with('(') {
+            return !body.ends_with(')');
+        }
+        const WORDS: &[&str] = &[
+            "true",
+            "false",
+            "none",
+            "left",
+            "center",
+            "right",
+            "black",
+            "white",
+            "red",
+            "green",
+            "blue",
+            "cyan",
+            "magenta",
+            "yellow",
+            "gray",
+            "grey",
+            "darkgray",
+            "lightgray",
+            "orange",
+            "purple",
+            "brown",
+            "lime",
+            "olive",
+            "navy",
+            "teal",
+            "maroon",
+            "pink",
+            "violet",
+            "indigo",
+            "gold",
+            "silver",
+            "aqua",
+            "fuchsia",
+        ];
+        let word_prefix = WORDS
+            .iter()
+            .any(|word| word.starts_with(body) && *word != body);
+        if word_prefix {
+            return true;
+        }
+        let color_option = matches!(option, "fill" | "stroke");
+        let hex_prefix = body.chars().all(|ch| ch.is_ascii_hexdigit())
+            && matches!(body.len(), 1 | 2 | 5 | 7)
+            && (color_option || body.len() > 2);
+        if hex_prefix {
+            return true;
+        }
+        let (number, unit) = split_relative_number(body);
+        if number.is_empty()
+            || number == "."
+            || !number
+                .chars()
+                .all(|ch| ch.is_ascii_digit() || matches!(ch, '.' | '-' | '+'))
+        {
+            return false;
+        }
+        let expects_relative = matches!(
+            option,
+            "size" | "gap" | "row-gap" | "column-gap" | "length" | "stroke"
+        );
+        let expects_angle = option == "angle";
+        if unit.is_empty() {
+            return expects_relative || expects_angle;
+        }
+        if unit == "%" || unit == "em" || unit == "deg" || unit == "°" {
+            return false;
+        }
+        let valid_chars = unit
+            .chars()
+            .all(|ch| ch.is_ascii_alphabetic() || ch == '%' || ch == '°');
+        valid_chars
+            && ((expects_relative && ("%".starts_with(unit) || "em".starts_with(unit)))
+                || (expects_angle && "deg".starts_with(unit)))
     }
 
     fn parse_hash_value(
@@ -2424,8 +2582,13 @@ impl<'a> Parser<'a> {
             } else if accent.is_none() {
                 let arg_start = self.pos;
                 let value = if self.peek() == Some('"') {
+                    let before = self.incomplete.len();
                     let (text, _) = self.parse_string_literal()?;
-                    ArgValue::String(text)
+                    if self.incomplete.len() > before {
+                        ArgValue::StringPrefix(text)
+                    } else {
+                        ArgValue::String(text)
+                    }
                 } else if self.peek() == Some('`') {
                     self.bump();
                     ArgValue::String("`".to_string())
@@ -2525,7 +2688,11 @@ impl<'a> Parser<'a> {
             }
             return Err(self.missing_operand("accent", call_span));
         };
-        let accent = self.accent_spec_from_value(accent_value, accent_span)?;
+        let accent = match self.accent_spec_from_value(accent_value, accent_span) {
+            Ok(accent) => accent,
+            Err(_) if self.partial && !closed => return Ok(base),
+            Err(error) => return Err(error),
+        };
         let mut scale = None;
         for arg in &named {
             match (arg.name.as_deref(), &arg.value) {
@@ -2583,7 +2750,7 @@ impl<'a> Parser<'a> {
         span: SourceSpan,
     ) -> Result<AccentSpec, InputError> {
         let text = match value {
-            ArgValue::String(text) => text,
+            ArgValue::String(text) | ArgValue::StringPrefix(text) => text,
             ArgValue::Expr(node) => match extract_single_glyph(&node) {
                 Some(ch) => ch.to_string(),
                 None => {
@@ -2603,6 +2770,9 @@ impl<'a> Parser<'a> {
             }
         };
         if let Some(spec) = accent_spec_from_name(&text) {
+            return Ok(spec);
+        }
+        if let Some(spec) = accent_spec_from_prefix(&text) {
             return Ok(spec);
         }
         let mut chars = text.chars();
@@ -2666,8 +2836,13 @@ impl<'a> Parser<'a> {
                 let value = if function == "attach" {
                     match self.peek() {
                         Some('"') => {
+                            let before = self.incomplete.len();
                             let (text, _) = self.parse_string_literal()?;
-                            ArgValue::String(text)
+                            if self.incomplete.len() > before {
+                                ArgValue::StringPrefix(text)
+                            } else {
+                                ArgValue::String(text)
+                            }
                         }
                         Some('#') => self.parse_hash_value(Some((function, &name)))?,
                         _ => {
@@ -2696,7 +2871,12 @@ impl<'a> Parser<'a> {
                     span,
                 });
             } else {
-                if let Some(option) = self.incomplete_option_token(allowed_options) {
+                let positional_count = args
+                    .iter()
+                    .filter(|argument| argument.name.is_none())
+                    .count();
+                let allow_single = positional_count >= min_call_args(function);
+                if let Some(option) = self.incomplete_option_token(allowed_options, allow_single) {
                     let option_start = self.pos;
                     let option_end = option_start + option.len();
                     self.pos = self.limit;
@@ -2711,8 +2891,13 @@ impl<'a> Parser<'a> {
                 let start = self.pos;
                 let value = match self.peek() {
                     Some('"') => {
+                        let before = self.incomplete.len();
                         let (text, _) = self.parse_string_literal()?;
-                        ArgValue::String(text)
+                        if self.incomplete.len() > before {
+                            ArgValue::StringPrefix(text)
+                        } else {
+                            ArgValue::String(text)
+                        }
                     }
                     Some('#') => self.parse_hash_value(None)?,
                     _ => {
@@ -3005,7 +3190,7 @@ impl<'a> Parser<'a> {
                     },
                 ));
             }
-            if let Some(option) = self.incomplete_option_token(grid_options(function)) {
+            if let Some(option) = self.incomplete_option_token(grid_options(function), false) {
                 let option_start = self.pos;
                 let option_end = option_start + option.len();
                 self.pos = self.limit;
@@ -3579,8 +3764,35 @@ impl<'a> Parser<'a> {
                 self.require_args(function, &positional, 2, 2, call_span)?;
                 let mut iter = positional.into_iter();
                 let (role_value, role_span) = self.next_arg(&mut iter, function, call_span)?;
-                let role = match role_value {
-                    ArgValue::String(text) => text,
+                let mapped = match role_value {
+                    ArgValue::String(text) => {
+                        let Some(mapped) = class_role_from_name(&text) else {
+                            return Err(self.unsupported_construct(
+                                "class role",
+                                SourceSpan {
+                                    start: call_span.start,
+                                    end: role_span.end,
+                                },
+                            ));
+                        };
+                        mapped
+                    }
+                    ArgValue::StringPrefix(text) => {
+                        const ROLES: &[&str] = &[
+                            "normal",
+                            "punctuation",
+                            "opening",
+                            "closing",
+                            "fence",
+                            "relation",
+                            "binary",
+                        ];
+                        ROLES
+                            .iter()
+                            .find(|name| name.starts_with(&text))
+                            .and_then(|name| class_role_from_name(name))
+                            .unwrap_or(MathRole::Ordinary)
+                    }
                     other => {
                         if incomplete {
                             return Ok(self.empty_row());
@@ -3591,24 +3803,6 @@ impl<'a> Parser<'a> {
                             role_span.start,
                             role_span.end,
                             arg_value_label(&other),
-                        ));
-                    }
-                };
-                let mapped = match role.as_str() {
-                    "normal" => MathRole::Ordinary,
-                    "punctuation" => MathRole::Punctuation,
-                    "opening" => MathRole::Opening,
-                    "closing" => MathRole::Closing,
-                    "fence" => MathRole::Fence,
-                    "relation" => MathRole::Relation,
-                    "binary" => MathRole::Binary,
-                    _ => {
-                        return Err(self.unsupported_construct(
-                            "class role",
-                            SourceSpan {
-                                start: call_span.start,
-                                end: role_span.end,
-                            },
                         ));
                     }
                 };
@@ -3642,7 +3836,7 @@ impl<'a> Parser<'a> {
                 let mut iter = positional.into_iter();
                 let (name_value, name_span) = self.next_arg(&mut iter, function, call_span)?;
                 let name = match name_value {
-                    ArgValue::String(text) => text,
+                    ArgValue::String(text) | ArgValue::StringPrefix(text) => text,
                     _ => {
                         if incomplete {
                             return Ok(self.empty_row());
@@ -3792,7 +3986,7 @@ impl<'a> Parser<'a> {
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let glyph = match &value {
-                    ArgValue::String(text) => {
+                    ArgValue::String(text) | ArgValue::StringPrefix(text) => {
                         let mut chars = text.chars();
                         match (chars.next(), chars.next()) {
                             (Some(ch), None) => ch,
@@ -3845,7 +4039,7 @@ impl<'a> Parser<'a> {
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let glyph = match &value {
-                    ArgValue::String(text) => {
+                    ArgValue::String(text) | ArgValue::StringPrefix(text) => {
                         let mut chars = text.chars();
                         match (chars.next(), chars.next()) {
                             (Some(ch), None) => ch,
@@ -4075,7 +4269,9 @@ impl<'a> Parser<'a> {
     ) -> Result<IrNode, InputError> {
         match value {
             ArgValue::Expr(node) => Ok(node),
-            ArgValue::String(text) => Ok(self.node(NodeKind::Text { text }, span)),
+            ArgValue::String(text) | ArgValue::StringPrefix(text) => {
+                Ok(self.node(NodeKind::Text { text }, span))
+            }
             ArgValue::None => Err(self.unsupported_construct("bare #none", span)),
             ArgValue::Bool(_)
             | ArgValue::Alignment(_)
@@ -4112,6 +4308,24 @@ fn grid_options(function: &str) -> &'static [&'static str] {
         "cases" => &["delim", "reverse", "gap"],
         _ => &[],
     }
+}
+
+fn split_relative_number(text: &str) -> (&str, &str) {
+    let bytes = text.as_bytes();
+    let mut index = 0usize;
+    if matches!(bytes.first(), Some(b'+' | b'-')) {
+        index = 1;
+    }
+    while bytes.get(index).is_some_and(u8::is_ascii_digit) {
+        index += 1;
+    }
+    if bytes.get(index) == Some(&b'.') {
+        index += 1;
+        while bytes.get(index).is_some_and(u8::is_ascii_digit) {
+            index += 1;
+        }
+    }
+    text.split_at(index)
 }
 
 fn min_call_args(function: &str) -> usize {
@@ -4282,6 +4496,61 @@ fn accent_spec_from_name(name: &str) -> Option<AccentSpec> {
     Some(spec)
 }
 
+fn accent_spec_from_prefix(prefix: &str) -> Option<AccentSpec> {
+    if prefix.is_empty() {
+        return None;
+    }
+    const NAMES: &[&str] = &[
+        "grave",
+        "acute",
+        "hat",
+        "tilde",
+        "macron",
+        "dash",
+        "breve",
+        "dot",
+        "dot.double",
+        "diaer",
+        "dot.triple",
+        "circle",
+        "acute.double",
+        "caron",
+        "arrow",
+        "arrow.r",
+        "arrow.l",
+        "arrow.l.r",
+        "harpoon",
+        "harpoon.lt",
+        "underline",
+        "overline",
+        "overbrace",
+        "underbrace",
+        "overbracket",
+        "underbracket",
+        "overparen",
+        "underparen",
+        "overshell",
+        "undershell",
+    ];
+    NAMES
+        .iter()
+        .find(|name| name.starts_with(prefix))
+        .and_then(|name| accent_spec_from_name(name))
+}
+
+fn class_role_from_name(name: &str) -> Option<MathRole> {
+    match name {
+        "normal" => Some(MathRole::Ordinary),
+        "punctuation" => Some(MathRole::Punctuation),
+        "opening" => Some(MathRole::Opening),
+        "closing" => Some(MathRole::Closing),
+        "fence" => Some(MathRole::Fence),
+        "relation" => Some(MathRole::Relation),
+        "binary" => Some(MathRole::Binary),
+        _ => None,
+    }
+}
+
 fn accent_spec_from_char(ch: char) -> AccentSpec {
     match ch {
         '`' | '\u{0300}' => AccentSpec::Above('\u{0300}'),
@@ -4396,7 +4665,7 @@ fn symbol_role_for_char(ch: char, registry: &ExtensionRegistry) -> MathRole {
 fn arg_value_label(value: &ArgValue) -> Value {
     match value {
         ArgValue::Expr(_) => json!("expression"),
-        ArgValue::String(text) => json!(text),
+        ArgValue::String(text) | ArgValue::StringPrefix(text) => json!(text),
         ArgValue::Bool(value) => json!(value),
         ArgValue::None => json!("none"),
         ArgValue::Alignment(value) => json!(match value {

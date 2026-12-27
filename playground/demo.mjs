@@ -235,8 +235,6 @@ const RU_TEXT = {
   "Capabilities": "Возможности",
   "Exports": "Экспорт",
   "Partial preview": "Частичный предпросмотр",
-  "Experimental": "Эксперимент",
-  "Experimental partial preview": "Экспериментальный частичный предпросмотр",
   "incomplete": "незавершённых",
   "Partial preview shows SVG only": "Частичный предпросмотр доступен только как SVG",
   "partial preview": "частичный предпросмотр",
@@ -296,14 +294,12 @@ function localizeStaticUi() {
   setCheckedLabel("live", tr("Live"));
   const partialLabel = document.querySelector(".check-partial .check-label");
   if (partialLabel) partialLabel.textContent = tr("Partial preview");
-  const experimentalTag = document.querySelector(".experimental-tag");
-  if (experimentalTag) experimentalTag.textContent = tr("Experimental");
   const partialControl = partialInput?.closest(".check-partial");
   if (partialControl) {
     partialControl.title =
       isRu
-        ? "Экспериментальный частичный рендер незавершённых формул TeX и Typst math"
-        : "Experimental partial rendering for unfinished TeX and Typst math";
+        ? "Частичный рендер незавершённых формул TeX и Typst math"
+        : "Partial rendering for unfinished TeX and Typst math";
   }
   for (const button of layoutButtons) {
     const isSide = button.dataset.layout === "side";
@@ -1908,7 +1904,7 @@ function updateStaleIndicator() {
   }
   if (partial) {
     const count = last.incomplete?.length ?? 0;
-    const label = tr("Experimental partial preview");
+    const label = tr("Partial preview");
     stageBadge.textContent = isRu
       ? `${label} · незавершённых: ${count}`
       : `${label} · ${count} incomplete`;
@@ -1958,7 +1954,7 @@ function updateMetrics() {
   } else if (display.partial && !display.complete) {
     const status = document.createElement("span");
     status.className = "meta-status";
-    status.textContent = tr("Experimental partial preview");
+    status.textContent = tr("Partial preview");
     items.push(status);
     addMetric(tr("incomplete"), String(display.incomplete?.length ?? 0));
   }

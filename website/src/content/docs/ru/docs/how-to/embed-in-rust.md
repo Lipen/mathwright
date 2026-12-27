@@ -86,6 +86,27 @@ let output = engine.layout_request(r"\R".as_bytes(), &request)?;
 Масштаб и цвет применяются во время рендеринга и не входят в ключ вёрстки.
 Request-scoped преамбулы не меняют состояние движка и не очищают общий кэш.
 
+## Вёрстка незавершённого ввода
+
+Частичная вёрстка включается явно через `Engine::layout_partial` и `Engine::layout_partial_request`.
+Поддерживаются только явные `InputFormat::Tex` и `InputFormat::TypstMath`.
+
+```rust
+use mathwright::{InputFormat, LayoutOptions};
+
+let partial = engine.layout_partial(b"\\frac{a}{", InputFormat::Tex, LayoutOptions::default())?;
+if !partial.complete {
+    for part in &partial.incomplete {
+        eprintln!("{}: {}", part.code, part.message);
+    }
+}
+```
+
+Строгая вёрстка запускается первой, поэтому полный ввод использует строгий результат и путь кэша.
+Неполный ввод возвращает `PartialLayoutOutput` с `output`, `complete` и `incomplete` маркерами.
+Каждый `IncompletePart` несёт стабильный код, сообщение и необязательный byte span.
+Восстановление затрагивает только незавершённые конструкции в конце ввода, настоящие ошибки и лимиты остаются ошибками.
+
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/limit-v2.svg" alt="Отрисованная формула: предел при x, стремящемся к 0, отношения sin x к x равен 1" loading="lazy" />
 </figure>

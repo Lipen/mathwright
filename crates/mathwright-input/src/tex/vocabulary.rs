@@ -182,6 +182,84 @@ pub fn delimiter_source(glyph: char) -> Option<&'static str> {
     }
 }
 
+/// Returns whether `prefix` is a strict prefix of a known TeX delimiter name.
+pub(crate) fn is_delimiter_prefix(prefix: &str) -> bool {
+    const NAMES: &[&str] = &[
+        "{",
+        "}",
+        "|",
+        "vert",
+        "lvert",
+        "rvert",
+        "Vert",
+        "lVert",
+        "rVert",
+        "langle",
+        "lang",
+        "rangle",
+        "rang",
+        "lfloor",
+        "rfloor",
+        "lceil",
+        "rceil",
+        "backslash",
+        "setminus",
+        "uparrow",
+        "downarrow",
+        "updownarrow",
+        "Uparrow",
+        "Downarrow",
+    ];
+    NAMES
+        .iter()
+        .any(|name| name.len() > prefix.len() && name.starts_with(prefix))
+}
+
+/// Returns whether `text` is a strict prefix of a supported TeX color value.
+pub(crate) fn is_color_prefix(text: &str) -> bool {
+    const NAMES: &[&str] = &[
+        "black",
+        "white",
+        "red",
+        "green",
+        "blue",
+        "cyan",
+        "magenta",
+        "yellow",
+        "gray",
+        "grey",
+        "darkgray",
+        "lightgray",
+        "orange",
+        "purple",
+        "brown",
+        "lime",
+        "olive",
+        "navy",
+        "teal",
+        "maroon",
+        "pink",
+        "violet",
+        "indigo",
+        "gold",
+        "silver",
+        "aqua",
+        "fuchsia",
+    ];
+    let text = text.trim().to_ascii_lowercase();
+    if text.is_empty() {
+        return true;
+    }
+    if NAMES.iter().any(|name| name.starts_with(&text)) {
+        return true;
+    }
+    let hex = text.strip_prefix('#').unwrap_or(&text);
+    if hex.len() > 8 {
+        return false;
+    }
+    hex.chars().all(|ch| ch.is_ascii_hexdigit())
+}
+
 /// Maps a TeX delimiter command name to its rendered glyph.
 pub fn delimiter_glyph(name: &str) -> Option<char> {
     match name {

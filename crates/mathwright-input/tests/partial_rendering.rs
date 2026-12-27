@@ -1,6 +1,7 @@
 //! Partial parser integration tests.
-
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::result_large_err)]
+
+use std::path::PathBuf;
 
 use mathwright_input::{InputFormat, InputLimits, ParseOptions, parse_partial_with_format};
 
@@ -206,9 +207,89 @@ fn typst_partial_keeps_genuine_errors_and_complete_input_clean() {
 }
 
 #[test]
+fn partial_parser_keeps_invalid_eof_values_as_errors() {
+    for source in [
+        r"\textcolor{bogus",
+        r"\color{bogus",
+        r"\Big\x",
+        r"\left\unknown",
+        r"\begin{alignedat}{x",
+        r"\begin{alignedat}{0",
+        r"\genfrac{}{}{bad}{}{a}{b}",
+    ] {
+        assert!(
+            parse(source, InputFormat::Tex).is_err(),
+            "TeX {source:?} should remain a strict error"
+        );
+    }
+    for source in [
+        "mat(align: #bogus",
+        "vec(delim: #bad",
+        "#text(fill: #bogus",
+        "arrow.bogus",
+        "#x",
+        "mat(a, b; c))",
+        "frac(a, b, style: \"skewed\"",
+    ] {
+        assert!(
+            parse(source, InputFormat::TypstMath).is_err(),
+            "Typst {source:?} should remain a strict error"
+        );
+    }
+}
+
+#[test]
 fn partial_parser_rejects_unsupported_formats() {
-    let error = parse("x", InputFormat::UnicodeMath).unwrap_err();
-    assert_eq!(error.code, "partial_unsupported");
+    for format in [
+        InputFormat::UnicodeMath,
+        InputFormat::Auto,
+        InputFormat::MathMl,
+        InputFormat::Omml,
+        InputFormat::AsciiMath,
+    ] {
+        let error = parse("x", format).unwrap_err();
+        assert_eq!(error.code, "partial_unsupported", "{format:?}");
+    }
+}
+
+#[test]
+fn partial_incomplete_spans_respect_utf8_boundaries() {
+    for (format, source) in [
+        (InputFormat::Tex, r"\text{привет"),
+        (InputFormat::TypstMath, "\"😀"),
+    ] {
+        let result = parse(source, format).unwrap_or_else(|error| {
+            panic!("{format:?} {source:?} should parse partially: {error:?}")
+        });
+        assert!(!result.complete);
+        assert!(!result.incomplete.is_empty());
+        let mut previous_start = 0;
+        for part in &result.incomplete {
+            let span = part.span.unwrap_or_else(|| {
+                panic!("{format:?} {source:?} marker {:?} has no span", part.code)
+            });
+            assert!(span.start <= span.end, "{format:?} {span:?}");
+            assert!(span.end <= source.len(), "{format:?} {span:?}");
+            assert!(source.is_char_boundary(span.start), "{format:?} {span:?}");
+            assert!(source.is_char_boundary(span.end), "{format:?} {span:?}");
+            assert!(
+                span.start >= previous_start,
+                "{format:?} spans are unsorted"
+            );
+            previous_start = span.start;
+        }
+        assert!(
+            result
+                .incomplete
+                .iter()
+                .filter_map(|part| part.span)
+                .any(|span| span.end == source.len()),
+            "{format:?} {source:?} should mark the unfinished end"
+        );
+    }
+    let unicode = parse("\"😀", InputFormat::TypstMath).unwrap();
+    let span = unicode.incomplete[0].span.unwrap();
+    assert_eq!((span.start, span.end), (0, 5));
 }
 
 #[test]
@@ -225,6 +306,153 @@ fn partial_parser_respects_input_limits() {
     )
     .unwrap_err();
     assert_eq!(error.code, "resource_limit");
+}
+
+#[test]
+fn tex_partial_covers_entire_corpus_prefixes() {
+    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("tests")
+        .join("corpus");
+    let mut files = std::fs::read_dir(&directory)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("tex"))
+        .collect::<Vec<_>>();
+    files.sort();
+    assert!(files.len() >= 200, "expected full TeX corpus");
+
+    let mut prefixes = 0usize;
+    let mut errors = Vec::new();
+    for path in files {
+        let raw = std::fs::read_to_string(&path).unwrap();
+        let source = raw
+            .strip_prefix("% inline\n")
+            .or_else(|| raw.strip_prefix("% display\n"))
+            .unwrap_or(&raw)
+            .trim();
+        let full = parse(source, InputFormat::Tex).unwrap_or_else(|error| {
+            panic!("{} full source should parse: {error:?}", path.display())
+        });
+        assert!(full.complete, "{} should be complete", path.display());
+        for (index, _) in source
+            .char_indices()
+            .chain(std::iter::once((source.len(), '\0')))
+        {
+            prefixes += 1;
+            let prefix = &source[..index];
+            if let Err(error) = parse(prefix, InputFormat::Tex) {
+                errors.push(format!(
+                    "{} prefix {:?}: {} {:?} {}",
+                    path.display(),
+                    prefix,
+                    error.code,
+                    error.span,
+                    error.message
+                ));
+            }
+        }
+    }
+    assert!(
+        errors.is_empty(),
+        "{prefixes} prefixes, {} errors\n{}",
+        errors.len(),
+        errors
+            .iter()
+            .take(80)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+}
+
+#[test]
+fn typst_partial_covers_documented_constructs_prefixes() {
+    let corpus = [
+        "frac(a + b, c)",
+        "frac(a, b, style: \"vertical\")",
+        "sqrt(x)",
+        "root(3, x^2 + y)",
+        "binom(n, k)",
+        "lr((frac(a, b)))",
+        "lr((frac(a, b)), size: #150%)",
+        "abs(x)",
+        "norm(x)",
+        "floor(x)",
+        "ceil(x)",
+        "hat(x)",
+        "dot.double(x)",
+        "arrow.l.r(x)",
+        "underline(x)",
+        "overline(x)",
+        "overbracket(x)",
+        "overparen(x)",
+        "overshell(x)",
+        "accent(x, hat)",
+        "underbrace(x, \"note\")",
+        "overbrace(x)",
+        "attach(Pi, t: alpha, b: beta, tl: 1, tr: 2, bl: 3, br: 4)",
+        "stretch(|, size: #150%)",
+        "mid(|)",
+        "cancel(x, inverted: #true, cross: #true)",
+        "class(\"relation\", x)",
+        "op(\"sin\", limits: #true)",
+        "limits(x)",
+        "display(x, cramped: #true)",
+        "upright(x)",
+        "serif(x)",
+        "script(x)",
+        "mat(delim: \"[\", align: #center, augment: #1, gap: #1em, row-gap: #0.5em, column-gap: #1em, a, b; c, d)",
+        "vec(delim: #none, a, b)",
+        "cases(delim: \"[\", reverse: #true, gap: #0.5em, x, y)",
+        "cases(x > 0, x; -x, x <= 0)",
+        "#text(fill: #red, x + 1)",
+        "#text(fill: \"#2563eb\")[a + b]",
+        "$a + b$",
+        "sum_(i = 1)^n i^2",
+        "integral_0^1 x^2",
+        "\"hello\"",
+        "a + /* comment */ b",
+        "a // line\n + b",
+        "mat(a, b; c, d)",
+        "vec(a, b, c)",
+    ];
+    let mut prefixes = 0usize;
+    let mut errors = Vec::new();
+    for source in corpus {
+        let full = parse(source, InputFormat::TypstMath).unwrap_or_else(|error| {
+            panic!("Typst corpus formula {source:?} should parse strictly: {error:?}")
+        });
+        assert!(
+            full.complete,
+            "Typst corpus formula {source:?} should be complete"
+        );
+        for (index, _) in source
+            .char_indices()
+            .chain(std::iter::once((source.len(), '\0')))
+        {
+            prefixes += 1;
+            let prefix = &source[..index];
+            if let Err(error) = parse(prefix, InputFormat::TypstMath) {
+                errors.push(format!(
+                    "{source:?} prefix {prefix:?}: {} {:?} {}",
+                    error.code, error.span, error.message
+                ));
+            }
+        }
+    }
+    assert!(
+        errors.is_empty(),
+        "{prefixes} prefixes, {} errors\n{}",
+        errors.len(),
+        errors
+            .iter()
+            .take(80)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
 }
 
 #[test]

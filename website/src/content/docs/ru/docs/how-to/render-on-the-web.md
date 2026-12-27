@@ -182,6 +182,25 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 Умножьте на `pxPerEm`, чтобы задать размер встроенного canvas или изображения.
 `measure` возвращает `measurements/1` с `baseline`, `ink_bounds` и `layout_fingerprint`.
 
+## Отрисовка незавершённого ввода
+
+Частичная отрисовка включается явно и поддерживает только форматы `tex` и `typst-math`.
+Строгие `layout`, `renderSvg` и остальные методы сохраняют прежнее поведение.
+
+```js
+const partial = engine.layoutPartial("\\frac{a}{", { format: "tex", display: true });
+const partialSvg = engine.renderSvgPartial("\\frac{a}{", { format: "tex", display: true }, 32);
+if (!partialSvg.complete) {
+  console.log(partialSvg.incomplete);
+}
+```
+
+`layoutPartial` возвращает `{ complete, incomplete, width, ascent, descent, warnings }` в `em`.
+`renderSvgPartial` возвращает `{ svg, warnings, complete, incomplete }`.
+Полный ввод совпадает со строгим результатом, а неполный возвращает маркеры с `code`, `message`, UTF-16 `span` и UTF-8 `byte_span`.
+Восстановление затрагивает только незавершённые конструкции в конце ввода, настоящие ошибки и лимиты ресурсов по-прежнему бросают исключение.
+Неполный результат отрисовывается только в SVG, поэтому действия PNG и PDF остаются недоступными до завершения ввода.
+
 ## Ошибки
 
 При сбое бросается `Error` с именем `MathwrightError`, свойствами `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, объектами `span` и `byte_span`, а также свойствами `format`, `path` и `details`, допускающими значение `null`.

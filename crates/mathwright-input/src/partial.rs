@@ -1,4 +1,4 @@
-//! Experimental partial parsing for incomplete TeX and Typst math input.
+//! Opt-in partial parsing for incomplete TeX and Typst math input.
 //!
 //! The strict frontends stay the source of truth. Partial parsing is only attempted after
 //! strict parsing fails, and only incomplete end-of-input constructs are recovered.
@@ -38,7 +38,7 @@ impl IncompletePart {
     }
 }
 
-/// Result of experimental partial parsing.
+/// Result of opt-in partial parsing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PartialParsedInput {
     /// Canonical parse result used for layout.
@@ -69,9 +69,10 @@ impl PartialParsedInput {
     }
 }
 
-/// Parses an explicit input format with experimental end-of-input recovery.
+/// Parses an explicit input format with opt-in end-of-input recovery.
 ///
 /// Only `tex` and `typst-math` are supported.
+/// Complete input takes the strict parser path, and incomplete input reports explicit markers.
 pub fn parse_partial_with_format(
     input: &[u8],
     format: InputFormat,
@@ -81,7 +82,7 @@ pub fn parse_partial_with_format(
     parse_partial_inner(input, format, options, limits, &Preamble::empty())
 }
 
-/// Parses an explicit input format with experimental end-of-input recovery and a TeX preamble.
+/// Parses an explicit input format with opt-in end-of-input recovery and a TeX preamble.
 ///
 /// Only `tex` and `typst-math` are supported.
 pub fn parse_partial_with_preamble(

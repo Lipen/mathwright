@@ -606,6 +606,10 @@ impl<'a> Parser<'a> {
             let start = self.at;
             let expr = self.with_ctx(ctx, |parser| match parser.parse_atom(depth)? {
                 Step::Atom(Some(atom)) => Ok(atom.expr),
+                Step::Atom(None) | Step::None if parser.partial && parser.at_input_end() => {
+                    let at = parser.at;
+                    Ok(parser.empty_expr(at))
+                }
                 Step::Atom(None) | Step::None => Err(parser.err("missing argument", start)),
                 Step::Style { .. } | Step::ColorSwitch(_) => {
                     Err(parser.err("style command is not an argument", start))
@@ -808,6 +812,17 @@ impl<'a> Parser<'a> {
             }
             let name = self.read_command()?;
             let Some(glyph) = vocabulary::delimiter_glyph(&name) else {
+                if self.partial && self.at_input_end() && vocabulary::is_delimiter_prefix(&name) {
+                    self.mark(
+                        "incomplete_command",
+                        format!(
+                            "incomplete delimiter command \\{name} after \\{command} before end of input"
+                        ),
+                        start,
+                        self.at,
+                    );
+                    return Ok(None);
+                }
                 return Err(self.err(format!("unknown delimiter \\{name}"), start));
             };
             return Ok(Some(glyph));
@@ -910,7 +925,11 @@ impl<'a> Parser<'a> {
             None
         };
         if let Some((base, modifier)) = big {
-            let Some(delimiter) = self.read_delimiter(&base)? else {
+            let delimiter = self.read_delimiter(&base)?;
+            let Some(delimiter) = delimiter else {
+                if self.partial && self.at_input_end() {
+                    return Ok(Step::None);
+                }
                 return Err(self.err(format!("\\{base} needs a delimiter"), command_start));
             };
             let scale = vocabulary::big_delimiter_scale(&base).unwrap_or(1.0);
@@ -992,7 +1011,7 @@ impl<'a> Parser<'a> {
                         let raw = self.src[self.at..self.at + close].trim().to_string();
                         self.at += close + 1;
                         raw
-                    } else if self.partial && self.at_input_end() {
+                    } else if self.partial && (self.at_input_end() || self.source_at_input_end()) {
                         let raw = self.src[self.at..].trim().to_string();
                         self.at = self.src.len();
                         self.mark(
@@ -1041,38 +1060,63 @@ impl<'a> Parser<'a> {
                 })));
             }
             "genfrac" => {
+                let raw_group = |parser: &mut Self| -> Result<(String, bool), InputError> {
+                    let marks_before = parser.incomplete.len();
+                    let raw = parser.parse_raw_group()?;
+                    Ok((raw, parser.incomplete.len() > marks_before))
+                };
                 let left_start = self.at;
-                let left_raw = self.parse_raw_group()?;
+                let (left_raw, left_incomplete) = raw_group(self)?;
                 let left_end = self.at;
                 let right_start = self.at;
-                let right_raw = self.parse_raw_group()?;
+                let (right_raw, right_incomplete) = raw_group(self)?;
                 let right_end = self.at;
                 let thickness_start = self.at;
-                let thickness_raw = self.parse_raw_group()?;
+                let (thickness_raw, thickness_incomplete) = raw_group(self)?;
                 let thickness_end = self.at;
                 let style_start = self.at;
-                let style_raw = self.parse_raw_group()?;
+                let (style_raw, style_incomplete) = raw_group(self)?;
                 let style_end = self.at;
-                let left = self.parse_genfrac_delimiter(
+                let left = match self.parse_genfrac_delimiter(
                     command_str,
                     "left",
                     &left_raw,
                     left_start,
                     left_end,
-                )?;
-                let right = self.parse_genfrac_delimiter(
+                ) {
+                    Ok(value) => value,
+                    Err(_) if left_incomplete => None,
+                    Err(error) => return Err(error),
+                };
+                let right = match self.parse_genfrac_delimiter(
                     command_str,
                     "right",
                     &right_raw,
                     right_start,
                     right_end,
-                )?;
-                let thickness = self.parse_genfrac_thickness(
+                ) {
+                    Ok(value) => value,
+                    Err(_) if right_incomplete => None,
+                    Err(error) => return Err(error),
+                };
+                let thickness = match self.parse_genfrac_thickness(
                     thickness_raw.trim(),
                     thickness_start,
                     thickness_end,
-                )?;
-                let style = self.parse_genfrac_style(style_raw.trim(), style_start, style_end)?;
+                ) {
+                    Ok(value) => value,
+                    Err(_) if thickness_incomplete => None,
+                    Err(error) => return Err(error),
+                };
+                let style = match self.parse_genfrac_style(style_raw.trim(), style_start, style_end)
+                {
+                    Ok(value) => value,
+                    Err(_) if style_incomplete => GenfracStyle {
+                        forced_display: None,
+                        script_level: None,
+                    },
+                    Err(error) => return Err(error),
+                };
                 let child = ParseCtx {
                     display: false,
                     script_level: self.ctx.script_level,
@@ -1434,8 +1478,13 @@ impl<'a> Parser<'a> {
                 })));
             }
             "colorbox" => {
+                let marks_before = self.incomplete.len();
                 let spec = self.parse_raw_group()?;
+                let spec_incomplete = self.incomplete.len() > marks_before;
                 let Some(color) = vocabulary::parse_color(&spec) else {
+                    if self.partial && spec_incomplete && vocabulary::is_color_prefix(&spec) {
+                        return Ok(Step::None);
+                    }
                     return Err(self.err_range(
                         format!("unknown color \"{}\"", spec.trim()),
                         command_start,
@@ -1510,7 +1559,7 @@ impl<'a> Parser<'a> {
                         let raw = self.src[self.at..self.at + close].trim().to_string();
                         self.at += close + 1;
                         raw
-                    } else if self.partial && self.at_input_end() {
+                    } else if self.partial && (self.at_input_end() || self.source_at_input_end()) {
                         let raw = self.src[self.at..].trim().to_string();
                         self.at = self.src.len();
                         self.mark(
@@ -1605,8 +1654,13 @@ impl<'a> Parser<'a> {
                 })));
             }
             "color" => {
+                let marks_before = self.incomplete.len();
                 let spec = self.parse_raw_group()?;
+                let spec_incomplete = self.incomplete.len() > marks_before;
                 let Some(color) = vocabulary::parse_color(&spec) else {
+                    if self.partial && spec_incomplete && vocabulary::is_color_prefix(&spec) {
+                        return Ok(Step::None);
+                    }
                     return Err(
                         self.err(format!("unknown color \"{}\"", spec.trim()), command_start)
                     );
@@ -1614,8 +1668,13 @@ impl<'a> Parser<'a> {
                 return Ok(Step::ColorSwitch(color));
             }
             "textcolor" => {
+                let marks_before = self.incomplete.len();
                 let spec = self.parse_raw_group()?;
+                let spec_incomplete = self.incomplete.len() > marks_before;
                 let Some(color) = vocabulary::parse_color(&spec) else {
+                    if self.partial && spec_incomplete && vocabulary::is_color_prefix(&spec) {
+                        return Ok(Step::None);
+                    }
                     return Err(
                         self.err(format!("unknown color \"{}\"", spec.trim()), command_start)
                     );
@@ -2116,6 +2175,8 @@ impl<'a> Parser<'a> {
         }
         let mut alignments: Vec<Align> = Vec::new();
         let mut aligned_at_columns: Option<usize> = None;
+        let mut incomplete_array_spec = false;
+        let mut incomplete_aligned_at_spec = false;
         let kind = match name.as_str() {
             "matrix" => EnvKind::Matrix {
                 left: None,
@@ -2142,22 +2203,39 @@ impl<'a> Parser<'a> {
                 right: Some('‖'),
             },
             "array" => {
+                let marks_before = self.incomplete.len();
                 let spec = self.parse_raw_group()?;
-                alignments =
-                    parse_array_spec(&spec).map_err(|message| self.err(message, self.at))?;
+                let spec_incomplete = self.incomplete.len() > marks_before;
+                incomplete_array_spec = spec_incomplete;
+                alignments = if spec_incomplete && spec.trim().is_empty() {
+                    Vec::new()
+                } else {
+                    match parse_array_spec(&spec) {
+                        Ok(alignments) => alignments,
+                        Err(_) if spec_incomplete => Vec::new(),
+                        Err(message) => return Err(self.err(message, self.at)),
+                    }
+                };
                 EnvKind::Array
             }
             "cases" => EnvKind::Cases { display: false },
             "dcases" => EnvKind::Cases { display: true },
             "aligned" | "align" | "align*" | "split" => EnvKind::Aligned,
             "alignedat" => {
+                let marks_before = self.incomplete.len();
                 let raw = self.parse_raw_group()?.trim().to_string();
-                let columns: i32 = raw
-                    .parse()
-                    .map_err(|_| self.err("\\begin{alignedat} expects a column count", self.at))?;
-                if !(1..=32).contains(&columns) {
-                    return Err(self.err("\\begin{alignedat} expects a column count", self.at));
-                }
+                let raw_incomplete = self.incomplete.len() > marks_before;
+                let parsed = raw.parse::<i32>();
+                let columns = match parsed {
+                    Ok(columns) if (1..=32).contains(&columns) => columns,
+                    _ if raw_incomplete && raw.is_empty() => {
+                        incomplete_aligned_at_spec = true;
+                        1
+                    }
+                    _ => {
+                        return Err(self.err("\\begin{alignedat} expects a column count", self.at));
+                    }
+                };
                 aligned_at_columns = Some(columns as usize);
                 EnvKind::AlignedAt {
                     columns: columns as usize,
@@ -2232,11 +2310,13 @@ impl<'a> Parser<'a> {
         }
         let columns = rows.iter().map(|row| row.len()).max().unwrap_or(0);
         if let EnvKind::Array = kind
+            && !incomplete_array_spec
             && columns > alignments.len()
         {
             return Err(self.err("array column spec has fewer columns than a row", body_start));
         }
         if let Some(limit) = aligned_at_columns
+            && !incomplete_aligned_at_spec
             && columns > limit * 2
         {
             return Err(self.err(
@@ -2482,6 +2562,9 @@ fn is_environment_prefix(prefix: &str) -> bool {
 
 fn is_parser_command_prefix(prefix: &str) -> bool {
     const COMMANDS: &[&str] = &[
+        "over",
+        "choose",
+        "atop",
         "frac",
         "dfrac",
         "tfrac",

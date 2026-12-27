@@ -86,6 +86,27 @@ The cache key includes input bytes, format, display flag, preamble fingerprint, 
 Scale and color apply at render time, so they stay out of the layout key.
 Request-scoped preambles do not change engine state or clear the shared cache.
 
+## Lay out unfinished input
+
+Partial layout is opt-in through `Engine::layout_partial` and `Engine::layout_partial_request`.
+Only explicit `InputFormat::Tex` and `InputFormat::TypstMath` are supported.
+
+```rust
+use mathwright::{InputFormat, LayoutOptions};
+
+let partial = engine.layout_partial(b"\\frac{a}{", InputFormat::Tex, LayoutOptions::default())?;
+if !partial.complete {
+    for part in &partial.incomplete {
+        eprintln!("{}: {}", part.code, part.message);
+    }
+}
+```
+
+Strict layout runs first, so complete input shares the strict result and cache path.
+Incomplete input returns `PartialLayoutOutput` with `output`, `complete` and `incomplete` markers.
+Each `IncompletePart` carries a stable code, a message and an optional byte span.
+Recovery handles only unfinished end-of-input constructs, while genuine errors and limits remain errors.
+
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/limit-v2.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1" loading="lazy" />
 </figure>

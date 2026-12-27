@@ -182,6 +182,25 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 Multiply by `pxPerEm` to size an inline canvas or image.
 `measure` returns `measurements/1` with `baseline`, `ink_bounds` and `layout_fingerprint`.
 
+## Render unfinished input
+
+Partial rendering is opt-in and supports only explicit `tex` and `typst-math` formats.
+Strict `layout`, `renderSvg` and other methods keep their existing behavior.
+
+```js
+const partial = engine.layoutPartial("\\frac{a}{", { format: "tex", display: true });
+const partialSvg = engine.renderSvgPartial("\\frac{a}{", { format: "tex", display: true }, 32);
+if (!partialSvg.complete) {
+  console.log(partialSvg.incomplete);
+}
+```
+
+`layoutPartial` returns `{ complete, incomplete, width, ascent, descent, warnings }` in `em`.
+`renderSvgPartial` returns `{ svg, warnings, complete, incomplete }`.
+Complete input matches the strict result, and incomplete input reports markers with `code`, `message`, a UTF-16 `span` and a UTF-8 `byte_span`.
+Recovery only handles unfinished end-of-input constructs, while genuine errors and resource limits still throw.
+An incomplete result renders SVG only, so PNG and PDF actions stay disabled until the input is complete.
+
 ## Errors
 
 Failures throw an `Error` named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, `span` and `byte_span` objects, and nullable `format`, `path` and `details` properties.

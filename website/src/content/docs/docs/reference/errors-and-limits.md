@@ -140,6 +140,31 @@ Stable loss and warning codes use format prefixes or layout names.
 The documented vocabulary is checked by frontend and core tests and by JSON schema validation.
 Every new stable code needs a test update and a documentation entry.
 
+## Partial rendering
+
+Partial layout accepts only explicit `tex` and `typst-math` input.
+Unsupported formats return `partial_unsupported`.
+The strict result runs first, and genuine errors and resource limits still fail the call.
+Incomplete end-of-input constructs return markers with these stable codes.
+
+| Code | Meaning |
+|---|---|
+| `incomplete_command` | The input ends inside a TeX command or delimiter command |
+| `incomplete_name` | The input ends inside a Typst function, qualified name or option name |
+| `missing_argument` | A required TeX argument, Typst call value or named option value is missing at end of input |
+| `missing_operand` | A Typst operator, script, attachment or function operand is missing at end of input |
+| `unclosed_call` | A Typst function call is not closed at end of input |
+| `unclosed_comment` | A Typst block comment is not closed at end of input |
+| `unclosed_dollar` | An outer Typst `$...$` delimiter is not closed at end of input |
+| `unclosed_environment` | A TeX environment or its `\end` tag is not closed at end of input |
+| `unclosed_group` | A TeX group or optional bracket, or a Typst delimiter, is not closed at end of input |
+| `unclosed_left_right` | A TeX `\left` group has no matching `\right` at end of input |
+| `unclosed_string` | A Typst string literal is not closed at end of input |
+
+Each marker carries `code`, `message` and a byte `span` in Rust.
+JavaScript hosts expose the same marker with a UTF-16 `span` and a UTF-8 `byte_span`.
+Complete input produces `complete = true` and no markers.
+
 ## Resource limits
 
 `Limits` controls parser, layout, font and raster protection.

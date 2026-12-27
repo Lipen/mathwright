@@ -143,6 +143,8 @@ PDF требует resolved-цветов и не принимает `currentColo
 
 `Engine` владеет регистрацией шрифтов, лимитами, преамбулой, кэшем вёрстки и операциями запросов.
 `Engine::layout` и `Engine::layout_request` возвращают `LayoutOutput` со Scene, виртуальной моделью, диагностиками и предупреждениями, привязанными к результату вёрстки.
+`Engine::layout_partial` и `Engine::layout_partial_request` дают opt-in вёрстку незавершённого ввода `tex` и `typst-math` и возвращают `PartialLayoutOutput` с маркерами `complete` и `incomplete`.
+Фасад реэкспортирует `PartialLayoutOutput` и `IncompletePart`.
 `Engine::parse_request`, `validate_request`, `inspect_request` и `measure_request` используют общие опции запроса с форматом, display, request-scoped преамбулой и необязательным переопределением лимитов.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` и `fonts_report` управляют текстовым fallback и отчётом `fonts/1`.
 `LimitsProfile` и `Limits::for_profile` обеспечивают именованные профили, а `set_limits_profile` обновляет лимиты движка и очищает кэш.
@@ -219,6 +221,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `capabilities()` возвращает декодированный документ `capabilities/1`.
 - `parse`, `inspect`, `measure` и `validate` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto` и возвращают типизированные объекты с `schema_version`.
 - `layout(input, opts)` возвращает `{ width, ascent, descent, warnings }` в `em`.
+- `layoutPartial(input, opts)` и `renderSvgPartial(input, opts, pxPerEm)` дают opt-in частичную вёрстку и SVG незавершённого ввода `tex` и `typst-math` с маркерами `complete` и `incomplete`, несущими UTF-16 `span` и UTF-8 `byte_span`.
 - `sceneToCommands` возвращает `draw-commands/1` с `schema_version`, `units`, `paint`, `stroke_width` и необязательным `px_per_em`.
 - `renderSvg`, `renderRgba` и `renderMathMl` возвращают результаты с предупреждениями, а SVG по умолчанию использует `currentColor`, если не запрошен resolved-цвет.
 - `renderRgba` возвращает полные метаданные: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` и `data`.

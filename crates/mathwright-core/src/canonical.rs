@@ -133,7 +133,7 @@ pub fn parse_input(
         .map_err(|error| map_input_error(error, input, fallback))
 }
 
-/// Parses bytes with experimental partial recovery using an explicit preamble.
+/// Parses bytes with opt-in partial recovery using an explicit preamble.
 pub(crate) fn parse_partial_input_with_preamble(
     input: &[u8],
     format: InputFormat,

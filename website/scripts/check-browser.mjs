@@ -1078,11 +1078,11 @@ try {
     const initial = await page.evaluate(() => ({
       checked: document.getElementById("partial")?.checked,
       label: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
-      tag: document.querySelector(".experimental-tag")?.textContent?.trim(),
+      tag: document.querySelector(".experimental-tag"),
     }));
     assert.equal(initial.checked, false, "partial preview should be off by default");
     assert.equal(initial.label, "Partial preview");
-    assert.equal(initial.tag, "Experimental");
+    assert.equal(initial.tag, null);
 
     await page.fill("#source", "\\frac{a}{");
     await page.waitForFunction(
@@ -1104,7 +1104,7 @@ try {
         return (
           badge &&
           !badge.classList.contains("hidden") &&
-          badge.textContent.includes("Experimental partial preview") &&
+          badge.textContent.includes("Partial preview") &&
           svg &&
           svg.querySelectorAll("path").length > 0
         );
@@ -1120,7 +1120,7 @@ try {
       pdfDisabled: document.getElementById("download-pdf")?.disabled,
     }));
     assert.equal(partial.error, "", "partial preview should clear the strict parse error");
-    assert.ok(partial.badge.includes("Experimental partial preview"));
+    assert.ok(partial.badge.includes("Partial preview"));
     assert.ok(partial.svgPaths > 0, "partial preview should render SVG paths");
     assert.equal(partial.pngDisabled, true, "partial preview should disable PNG download");
     assert.equal(partial.pdfDisabled, true, "partial preview should disable PDF download");
@@ -1160,7 +1160,7 @@ try {
       formatLabel: document.getElementById("format")?.closest("label")?.querySelector(":scope > span")?.textContent?.trim(),
       formatValue: document.getElementById("format")?.selectedOptions?.[0]?.textContent?.trim(),
       partialLabel: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
-      experimentalTag: document.querySelector(".experimental-tag")?.textContent?.trim(),
+      experimentalTag: document.querySelector(".experimental-tag"),
     }));
     assert.equal(info.lang, "ru");
     assert.deepEqual(info.nav, ["Главная", "Документация", "Демо", "Playground"]);
@@ -1171,7 +1171,7 @@ try {
     assert.equal(info.formatLabel, "Формат");
     assert.equal(info.formatValue, "TeX");
     assert.equal(info.partialLabel, "Частичный предпросмотр");
-    assert.equal(info.experimentalTag, "Эксперимент");
+    assert.equal(info.experimentalTag, null);
     await assertNoOverflow(page, "/ru/playground/");
   });
 

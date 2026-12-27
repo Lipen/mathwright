@@ -66,7 +66,7 @@ for (const field of ['operations', 'features', 'deviations', 'internal']) {
 check(capabilities.limits_profiles.length === 2, 'capabilities limits profile count');
 check(
   !capabilities.outputs.some((output) => output.includes('partial')),
-  'capabilities omit experimental partial outputs',
+  'capabilities keep partial outside outputs',
 );
 check(
   capabilities.limits_profiles[0].name === 'default' &&
@@ -296,7 +296,7 @@ check(engine.fonts().text_font_fallbacks[0] === altTextId, 'set fallback chain')
 engine.clearTextFontFallbacks();
 check(engine.fonts().text_font_fallbacks.length === 0, 'clear fallback chain');
 
-// Experimental partial rendering.
+// Partial rendering.
 const partialInfo = engine.layoutPartial('\\frac{a}{', null);
 check(partialInfo.complete === false, 'partial layout incomplete flag');
 check(
@@ -307,6 +307,16 @@ check(
   'partial layout incomplete marker',
 );
 check(partialInfo.width > 0, 'partial layout width');
+const partialComplete = engine.layoutPartial('\\frac{a}{b}', null);
+const strictComplete = engine.layout('\\frac{a}{b}', null);
+check(
+  partialComplete.complete === true &&
+    partialComplete.incomplete.length === 0 &&
+    partialComplete.width === strictComplete.width &&
+    partialComplete.ascent === strictComplete.ascent &&
+    partialComplete.descent === strictComplete.descent,
+  'partial complete matches strict metrics',
+);
 const partialSvg = engine.renderSvgPartial('\\frac{a}{', null, 24);
 check(
   partialSvg.complete === false &&
@@ -320,6 +330,28 @@ check(
     partialTypst.incomplete[0].code === 'unclosed_call',
   'partial typst result',
 );
+const partialUnicode = engine.layoutPartial('"😀', { format: 'typst-math' });
+check(
+  partialUnicode.complete === false &&
+    partialUnicode.incomplete[0].code === 'unclosed_string' &&
+    partialUnicode.incomplete[0].span.start === 0 &&
+    partialUnicode.incomplete[0].span.end === 3 &&
+    partialUnicode.incomplete[0].byte_span.start === 0 &&
+    partialUnicode.incomplete[0].byte_span.end === 5,
+  'partial markers expose utf16 span and byte_span',
+);
+let partialOutputLimit = null;
+try {
+  engine.renderSvgPartial('\\frac{a}{', { limits: { maxOutputBytes: 1 } }, 24);
+} catch (error) {
+  partialOutputLimit = error;
+}
+check(
+  partialOutputLimit &&
+    partialOutputLimit.kind === 'resource_limit' &&
+    partialOutputLimit.details?.limit_name === 'output_bytes',
+  'partial svg enforces output limit',
+);
 let partialError = null;
 try {
   engine.layoutPartial('\\foo', null);
@@ -327,6 +359,16 @@ try {
   partialError = error;
 }
 check(partialError && partialError.code === 'unsupported', 'partial keeps genuine errors');
+let partialUnsupported = null;
+try {
+  engine.layoutPartial('x', { format: 'unicodemath' });
+} catch (error) {
+  partialUnsupported = error;
+}
+check(
+  partialUnsupported && partialUnsupported.code === 'partial_unsupported',
+  'partial rejects unsupported formats',
+);
 
 engine.clearCache();
 console.log('node-wasm-smoke: ok');

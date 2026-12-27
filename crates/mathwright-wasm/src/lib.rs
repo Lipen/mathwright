@@ -1034,7 +1034,10 @@ impl MathwrightEngine {
         )
     }
 
-    /// Experimental: lays out TeX or Typst math input and reports incomplete end constructs.
+    /// Opt-in: lays out TeX or Typst math input and reports incomplete end constructs.
+    ///
+    /// Only explicit `tex` and `typst-math` formats are supported.
+    /// Complete input takes the strict path, and incomplete input returns structured markers.
     #[wasm_bindgen(js_name = layoutPartial, unchecked_return_type = "PartialSceneInfo")]
     pub fn layout_partial(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
         let options = parse_host_options(opts, self.engine.limits())?;
@@ -1217,7 +1220,10 @@ impl MathwrightEngine {
         })
     }
 
-    /// Experimental: renders a partial SVG for unfinished TeX or Typst math input.
+    /// Opt-in: renders a partial SVG for unfinished TeX or Typst math input.
+    ///
+    /// Only explicit `tex` and `typst-math` formats are supported.
+    /// Complete input matches strict rendering, and incomplete input returns structured markers.
     #[wasm_bindgen(js_name = renderSvgPartial, unchecked_return_type = "PartialSvgResult")]
     #[allow(non_snake_case)]
     pub fn render_svg_partial(
@@ -1454,7 +1460,7 @@ export interface SvgResult {
   warnings: Diagnostic[];
 }
 
-/** @experimental Incomplete construct reported by partial rendering. */
+/** Incomplete construct reported by partial rendering. */
 export interface PartialIncomplete {
   code: string;
   message: string;
@@ -1464,7 +1470,7 @@ export interface PartialIncomplete {
   byte_span: SourceSpan | null;
 }
 
-/** @experimental Result of layoutPartial. */
+/** Result of layoutPartial. */
 export interface PartialSceneInfo {
   complete: boolean;
   incomplete: PartialIncomplete[];
@@ -1474,7 +1480,7 @@ export interface PartialSceneInfo {
   warnings: Diagnostic[];
 }
 
-/** @experimental Result of renderSvgPartial. */
+/** Result of renderSvgPartial. */
 export interface PartialSvgResult {
   svg: string;
   warnings: Diagnostic[];

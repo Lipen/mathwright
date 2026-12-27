@@ -34,7 +34,10 @@ pub struct LayoutOptions {
     pub display: bool,
 }
 
-/// Experimental layout result for incomplete input.
+/// Opt-in layout result for incomplete TeX or Typst math input.
+///
+/// Complete input matches strict layout through the shared cache.
+/// Incomplete input uses strict end-of-input recovery and exposes explicit markers.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PartialLayoutOutput {
     /// Complete strict-style layout assembled from the partial Math IR.
@@ -845,9 +848,12 @@ impl Engine {
         self.layout_input(input.as_bytes(), format, options)
     }
 
-    /// Experimental: lays out incomplete TeX or Typst math input.
+    /// Opt-in: lays out incomplete TeX or Typst math input.
     ///
     /// Only explicit `tex` and `typst-math` formats are supported.
+    /// Strict layout runs first, so complete input shares the strict result and cache path.
+    /// Recovery handles only unfinished end-of-input constructs, while genuine errors and
+    /// resource limits remain errors.
     pub fn layout_partial(
         &self,
         input: &[u8],
@@ -863,7 +869,10 @@ impl Engine {
         )
     }
 
-    /// Experimental: lays out incomplete input with request-scoped preamble and limits.
+    /// Opt-in: lays out incomplete input with request-scoped preamble and limits.
+    ///
+    /// Request-scoped preamble and limits follow the same contract as `layout_request`.
+    /// Only explicit `tex` and `typst-math` formats are supported.
     pub fn layout_partial_request(
         &self,
         input: &[u8],

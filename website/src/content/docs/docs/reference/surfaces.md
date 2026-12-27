@@ -143,6 +143,8 @@ The facade re-exports the API under the `pdf` feature, enabled by default.
 
 `Engine` owns font registration, limits, preamble, layout cache and request operations.
 `Engine::layout` and `Engine::layout_request` return `LayoutOutput` with Scene, virtual model, diagnostics and warnings attached to the layout result.
+`Engine::layout_partial` and `Engine::layout_partial_request` provide opt-in layout for unfinished `tex` and `typst-math` input and return `PartialLayoutOutput` with `complete` and `incomplete` markers.
+The facade re-exports `PartialLayoutOutput` and `IncompletePart`.
 `Engine::parse_request`, `validate_request`, `inspect_request` and `measure_request` share request options with format, display, request-scoped preamble and optional limits override.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_report` manage text fallback and the `fonts/1` report.
 `LimitsProfile` and `Limits::for_profile` provide the named profiles, and `set_limits_profile` updates engine limits and clears the cache.
@@ -219,6 +221,7 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `capabilities()` returns the decoded `capabilities/1` document.
 - `parse`, `inspect`, `measure` and `validate` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto`, and return typed objects with `schema_version`.
 - `layout(input, opts)` returns `{ width, ascent, descent, warnings }` in `em`.
+- `layoutPartial(input, opts)` and `renderSvgPartial(input, opts, pxPerEm)` provide opt-in partial layout and SVG for unfinished `tex` and `typst-math` input, with `complete` and `incomplete` markers carrying UTF-16 `span` and UTF-8 `byte_span`.
 - `sceneToCommands` returns `draw-commands/1` with `schema_version`, `units`, `paint`, `stroke_width` and optional `px_per_em`.
 - `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, and SVG defaults to `currentColor` unless a resolved color is requested.
 - `renderRgba` returns full metadata: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` and `data`.
