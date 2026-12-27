@@ -357,16 +357,22 @@ const partialSvg = engine.renderSvgPartial('\\frac{a}{', null, 24);
 check(
   partialSvg.complete === false &&
     partialSvg.svg.includes('<svg') &&
-    partialSvg.incomplete[0].code === 'unclosed_group',
-  'partial svg result',
+    partialSvg.incomplete[0].code === 'unclosed_group' &&
+    partialSvg.width === partialInfo.width &&
+    partialSvg.ascent === partialInfo.ascent &&
+    partialSvg.descent === partialInfo.descent,
+  'partial svg result includes layout metrics',
 );
 const partialCompleteSvg = engine.renderSvgPartial('\\frac{a}{b}', null, 24);
 const strictCompleteSvg = engine.renderSvg('\\frac{a}{b}', null, 24);
 check(
   partialCompleteSvg.complete === true &&
     partialCompleteSvg.incomplete.length === 0 &&
-    partialCompleteSvg.svg === strictCompleteSvg.svg,
-  'partial complete svg matches strict svg',
+    partialCompleteSvg.svg === strictCompleteSvg.svg &&
+    partialCompleteSvg.width === strictComplete.width &&
+    partialCompleteSvg.ascent === strictComplete.ascent &&
+    partialCompleteSvg.descent === strictComplete.descent,
+  'partial complete svg matches strict svg and metrics',
 );
 const partialTypst = engine.layoutPartial('frac(a,', { format: 'typst-math' });
 check(

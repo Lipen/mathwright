@@ -1116,11 +1116,13 @@ try {
       error: document.getElementById("error")?.textContent?.trim(),
       badge: document.getElementById("stage-badge")?.textContent?.trim(),
       svgPaths: document.querySelectorAll(".stage.svg-stage svg path").length,
+      metrics: document.getElementById("metrics")?.textContent?.trim() ?? "",
       pngDisabled: document.getElementById("download-png")?.disabled,
       pdfDisabled: document.getElementById("download-pdf")?.disabled,
     }));
     assert.equal(partial.error, "", "partial preview should clear the strict parse error");
     assert.ok(partial.badge.includes("Partial preview"));
+    assert.ok(partial.metrics.includes("em"), "partial preview should show layout metrics");
     assert.ok(partial.svgPaths > 0, "partial preview should render SVG paths");
     assert.equal(partial.pngDisabled, true, "partial preview should disable PNG download");
     assert.equal(partial.pdfDisabled, true, "partial preview should disable PDF download");

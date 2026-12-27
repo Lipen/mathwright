@@ -14,6 +14,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - Partial Typst parsing now recovers unfinished `#` values and trailing option names at end of input, including `underbrace(x, #n` and `accent(x, hat, s`.
+- `renderSvgPartial` now returns `width`, `ascent` and `descent` in `em`, so Playground partial preview uses one layout pass per keystroke instead of two.
 
 ## [0.8.0] - 2026-12-27
 

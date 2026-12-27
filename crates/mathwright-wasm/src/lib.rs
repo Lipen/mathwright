@@ -725,6 +725,9 @@ struct PartialSvgOutput {
     warnings: Vec<Diagnostic>,
     complete: bool,
     incomplete: Vec<PartialIncompleteView>,
+    width: f64,
+    ascent: f64,
+    descent: f64,
 }
 
 fn partial_incomplete_views(
@@ -1270,11 +1273,17 @@ impl MathwrightEngine {
         .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
         let limit = effective_limits(&options, &self.engine).max_output_bytes;
         check_output_limit(svg.len(), limit)?;
+        let width = partial.output.scene.width;
+        let ascent = partial.output.scene.ascent;
+        let descent = partial.output.scene.descent;
         to_js_value(&PartialSvgOutput {
             svg,
             warnings: partial.output.warnings,
             complete: partial.complete,
             incomplete: partial_incomplete_views(&partial.incomplete, input),
+            width,
+            ascent,
+            descent,
         })
     }
 
@@ -1486,6 +1495,9 @@ export interface PartialSvgResult {
   warnings: Diagnostic[];
   complete: boolean;
   incomplete: PartialIncomplete[];
+  width: number;
+  ascent: number;
+  descent: number;
 }
 
 export interface MathMlResult {

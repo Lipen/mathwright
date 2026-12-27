@@ -196,7 +196,7 @@ if (!partialSvg.complete) {
 ```
 
 `layoutPartial` возвращает `{ complete, incomplete, width, ascent, descent, warnings }` в `em`.
-`renderSvgPartial` возвращает `{ svg, warnings, complete, incomplete }`.
+`renderSvgPartial` возвращает `{ svg, warnings, complete, incomplete, width, ascent, descent }`, поэтому живому предпросмотру нужен один частичный layout-вызов на рендер.
 Полный ввод совпадает со строгим результатом, а неполный возвращает маркеры с `code`, `message`, UTF-16 `span` и UTF-8 `byte_span`.
 Восстановление затрагивает только незавершённые конструкции в конце ввода, настоящие ошибки и лимиты ресурсов по-прежнему бросают исключение.
 Неполный результат отрисовывается только в SVG, поэтому действия PNG и PDF остаются недоступными до завершения ввода.

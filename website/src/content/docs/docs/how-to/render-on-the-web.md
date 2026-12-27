@@ -196,7 +196,7 @@ if (!partialSvg.complete) {
 ```
 
 `layoutPartial` returns `{ complete, incomplete, width, ascent, descent, warnings }` in `em`.
-`renderSvgPartial` returns `{ svg, warnings, complete, incomplete }`.
+`renderSvgPartial` returns `{ svg, warnings, complete, incomplete, width, ascent, descent }`, so a live preview needs one partial layout call per render.
 Complete input matches the strict result, and incomplete input reports markers with `code`, `message`, a UTF-16 `span` and a UTF-8 `byte_span`.
 Recovery only handles unfinished end-of-input constructs, while genuine errors and resource limits still throw.
 An incomplete result renders SVG only, so PNG and PDF actions stay disabled until the input is complete.

@@ -2108,7 +2108,6 @@ async function render() {
       let renderedPartial = false;
       if (partialRequested) {
         try {
-          const partialInfo = currentEngine.layoutPartial(source, opts);
           const partialSvg = currentEngine.renderSvgPartial(source, opts, px);
           if (!partialSvg.complete) {
             result = {
@@ -2116,7 +2115,14 @@ async function render() {
               partial: true,
               complete: false,
               incomplete: partialSvg.incomplete,
-              info: partialInfo,
+              info: {
+                complete: partialSvg.complete,
+                incomplete: partialSvg.incomplete,
+                width: partialSvg.width,
+                ascent: partialSvg.ascent,
+                descent: partialSvg.descent,
+                warnings: partialSvg.warnings,
+              },
               svg: { svg: partialSvg.svg, warnings: partialSvg.warnings },
               commands: null,
               mathml: null,
@@ -2124,7 +2130,7 @@ async function render() {
               inspect: null,
               measure: null,
               validate: null,
-              warnings: mergeWarnings(partialInfo?.warnings, partialSvg?.warnings),
+              warnings: mergeWarnings(partialSvg.warnings),
             };
             renderedPartial = true;
           }
