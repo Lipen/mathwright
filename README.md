@@ -154,7 +154,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`svg` and `pdf` are enabled by default, and `raster` adds PNG and RGBA output.
+`svg` and `pdf` are enabled by default, `raster` adds PNG and RGBA output, and `speech` adds the neutral `speech/1` plan and basic English renderer.
 For JavaScript, install the native Node.js addon or the browser WASM package.
 
 ```sh
@@ -176,6 +176,7 @@ Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, mac
 | PNG / RGBA | Thumbnails and native image APIs | Straight sRGB RGBA8 by default with optional premultiplied alpha |
 | Draw commands | Canvas, Path2D and ArkTS canvases | `draw-commands/1` with `px` or `em` units, resolved or theme paint, viewport and culling |
 | MathML Core | Accessibility and semantic search | Presentation MathML serialized directly from Math IR |
+| Speech plan | Screen readers and accessible previews | Neutral `speech/1` tree from Math IR, plus an optional basic English renderer |
 | Text export | Copy as TeX, diffs, Office equations and agent workflows | Deterministic TeX, UnicodeMath or OMML export with explicit loss entries |
 
 Mathwright lays out one formula at a time.

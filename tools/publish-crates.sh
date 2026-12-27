@@ -23,6 +23,7 @@ crates=(
     mathwright-fontgen
     mathwright-font
     mathwright-core
+    mathwright-speech
     mathwright-render
     mathwright-svg
     mathwright-raster

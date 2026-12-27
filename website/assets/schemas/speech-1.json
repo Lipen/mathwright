@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lipen.github.io/mathwright/reference/schemas/speech-1.json",
+  "title": "Mathwright speech plan",
+  "description": "Neutral speech intent document derived from Math IR, schema speech/1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "root"],
+  "properties": {
+    "schema_version": { "const": "speech/1" },
+    "root": { "$ref": "#/$defs/node" }
+  },
+  "$defs": {
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "speech_role": {
+      "type": "string",
+      "enum": [
+        "number",
+        "identifier",
+        "operator",
+        "relation",
+        "function",
+        "text",
+        "delimiter",
+        "punctuation",
+        "large_operator"
+      ]
+    },
+    "math_role": {
+      "type": "string",
+      "enum": [
+        "ordinary",
+        "operator",
+        "binary",
+        "relation",
+        "opening",
+        "closing",
+        "punctuation",
+        "fence",
+        "inner"
+      ]
+    },
+    "cancellation_kind": {
+      "type": "string",
+      "enum": ["single", "reverse", "cross"]
+    },
+    "grid_kind": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "left", "right"],
+          "properties": {
+            "type": { "const": "matrix" },
+            "left": { "type": ["string", "null"] },
+            "right": { "type": ["string", "null"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "array" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "display"],
+          "properties": {
+            "type": { "const": "cases" },
+            "display": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "aligned" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "columns"],
+          "properties": {
+            "type": { "const": "aligned_at" },
+            "columns": { "type": "integer", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "gathered" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "substack" } }
+        }
+      ]
+    },
+    "kind": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "sequence" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "role", "text"],
+          "properties": {
+            "type": { "const": "token" },
+            "role": { "$ref": "#/$defs/speech_role" },
+            "text": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "fraction" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "binomial" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "has_degree"],
+          "properties": {
+            "type": { "const": "radical" },
+            "has_degree": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "has_subscript", "has_superscript"],
+          "properties": {
+            "type": { "const": "scripts" },
+            "has_subscript": { "type": "boolean" },
+            "has_superscript": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "left", "right"],
+          "properties": {
+            "type": { "const": "fenced" },
+            "left": { "type": ["string", "null"] },
+            "right": { "type": ["string", "null"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "glyph"],
+          "properties": {
+            "type": { "const": "middle" },
+            "glyph": { "type": ["string", "null"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "absolute_value" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "set_builder" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "kind", "rows", "columns"],
+          "properties": {
+            "type": { "const": "grid" },
+            "kind": { "$ref": "#/$defs/grid_kind" },
+            "rows": { "type": "integer", "minimum": 0 },
+            "columns": { "type": "integer", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "grid_row" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "grid_cell" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "name"],
+          "properties": {
+            "type": { "const": "accent" },
+            "name": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "over", "has_annotation"],
+          "properties": {
+            "type": { "const": "brace" },
+            "over": { "type": "boolean" },
+            "has_annotation": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "role"],
+          "properties": {
+            "type": { "const": "over" },
+            "role": { "$ref": "#/$defs/math_role" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "role"],
+          "properties": {
+            "type": { "const": "under" },
+            "role": { "$ref": "#/$defs/math_role" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "slots"],
+          "properties": {
+            "type": { "const": "attach" },
+            "slots": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "symbol", "has_below"],
+          "properties": {
+            "type": { "const": "stretchy_arrow" },
+            "symbol": { "type": "string" },
+            "has_below": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "boxed" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "kind"],
+          "properties": {
+            "type": { "const": "cancelled" },
+            "kind": { "$ref": "#/$defs/cancellation_kind" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "transparent" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "elided" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "kind"],
+          "properties": {
+            "type": { "const": "fallback" },
+            "kind": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "span", "kind", "children"],
+      "properties": {
+        "node": { "type": ["integer", "null"], "minimum": 0 },
+        "span": {
+          "anyOf": [{ "$ref": "#/$defs/span" }, { "type": "null" }]
+        },
+        "kind": { "$ref": "#/$defs/kind" },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/node" }
+        }
+      }
+    }
+  }
+}

@@ -46,6 +46,9 @@ pub const INSPECTION_SCHEMA_VERSION: &str = "inspection/1";
 /// Validation report schema identifier.
 pub const VALIDATION_SCHEMA_VERSION: &str = "validation/1";
 
+/// Neutral speech plan schema identifier.
+pub const SPEECH_SCHEMA_VERSION: &str = "speech/1";
+
 /// Versioned TeX input identifier.
 pub const TEX_INPUT_VERSION: &str = "tex/1";
 
@@ -81,6 +84,7 @@ pub const PUBLIC_SCHEMAS: &[(&str, &str)] = &[
     (AGENT_RESPONSE_SCHEMA_VERSION, "agent-response-1.json"),
     (DRAW_COMMANDS_SCHEMA_VERSION, "draw-commands-1.json"),
     (AST_JSON_INPUT_VERSION, "ast-json-1.json"),
+    (SPEECH_SCHEMA_VERSION, "speech-1.json"),
 ];
 
 /// Returns the versioned input identifier for a format name.

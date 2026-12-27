@@ -107,6 +107,30 @@ Incomplete input returns `PartialLayoutOutput` with `output`, `complete` and `in
 Each `IncompletePart` carries a stable code, a message and an optional byte span.
 Recovery handles only unfinished end-of-input constructs, while genuine errors and limits remain errors.
 
+## Speech plan and English fallback
+
+The optional `speech` feature enables `mathwright-speech` through the facade.
+`to_speech_document` turns any valid `MathIrDocument` into the neutral `speech/1` tree.
+`to_english_text` renders a basic English string for debugging and simple hosts.
+
+```toml
+[dependencies]
+mathwright = { version = "0.9", features = ["speech"] }
+```
+
+```rust
+use mathwright::{Limits, parse_tex_ir, to_english_text, to_speech_document};
+
+let ir = parse_tex_ir(r"\lim_{x \to 0} \frac{\sin x}{x}", &Limits::default(), true)?;
+let speech = to_speech_document(&ir);
+let text = to_english_text(&speech);
+assert!(text.contains("the limit as x approaches 0"));
+```
+
+`SpeechDocument::to_json` emits `speech/1` and validates the tree before serialization.
+The English renderer is a basic reference and does not replace SRE or MathCAT.
+Hosts that need localized or screen-reader-tuned speech can consume `speech/1` directly or use MathML with an external engine.
+
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/limit-v2.svg" alt="Rendered formula: limit as x approaches 0 of sin x over x equals 1" loading="lazy" />
 </figure>

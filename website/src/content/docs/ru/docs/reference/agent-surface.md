@@ -169,6 +169,7 @@ CLI принимает `--profile <default|untrusted>` до индивидуал
 | Измерения | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
 | Отчёт о шрифтах | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
+| Speech plan | [`speech-1.json`](/mathwright/docs/reference/schemas/speech-1.json) | `speech/1` |
 
 Версии схем независимы от версии пакета.
 Суффикс `/N` покрывает форму и смысл полей.

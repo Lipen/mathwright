@@ -17,6 +17,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-input` | Rust-библиотека | Контракт плагинов `Frontend` и `NamedFrontend`, адаптеры TeX, AST JSON, MathML, UnicodeMath, AsciiMath, Typst math и OMML |
 | `mathwright-model` | Rust-библиотека | Публичная виртуальная модель, геометрия блоков и отчёт о шрифтах |
 | `mathwright-core` | Rust-библиотека | Интеграция frontend-ов, движок вёрстки, профили лимитов, кэш, фильтры инспекции, измерения, проверка, MathML и экспорт текста TeX, UnicodeMath и OMML |
+| `mathwright-speech` | Rust-библиотека | Нейтральный план `speech/1` из Math IR и опциональный базовый English-рендерер |
 | `mathwright-agent` | Rust-библиотека | Конверты агентов, метаданные артефактов и SHA-256, сборка capabilities и общая операция рендера с опциональными бэкендами |
 | `mathwright-font` | Rust-библиотека | Разбор шрифтов, cmap, таблицы MATH, цепочка текстовых fallback-шрифтов и shaping HarfRust |
 | `mathwright-fontgen` | Инструментальный крейт | Независимый JSON oracle-генератор |
@@ -150,6 +151,15 @@ PDF требует resolved-цветов и не принимает `currentColo
 `LimitsProfile` и `Limits::for_profile` обеспечивают именованные профили, а `set_limits_profile` обновляет лимиты движка и очищает кэш.
 `LayoutOutput` выставляет предупреждения на результат вместо общей очереди предупреждений движка.
 `to_tex_document`, `to_unicode_math_document` и `to_omml_document` экспортируют `MathIrDocument` в детерминированные значения `TextExport` с `text`, `format` и явными `losses`. Фасад реэкспортирует все три writer-а и типы `TextExport`, `TextExportFormat`, `TextExportOptions` и `TextExportLoss`.
+
+## Speech API
+
+`mathwright-speech` преобразует любой валидный `MathIrDocument` в нейтральное дерево `speech/1` через `to_speech_document`.
+`SpeechDocument` несёт `NodeId`, source spans, семантические роли и нормализованные узлы binomial, set-builder, absolute-value, brace, boxed, cancelled и grid.
+Схема `speech/1` лежит в `website/assets/schemas/speech-1.json`, а версия в `SPEECH_SCHEMA_VERSION`.
+Опциональная feature `speech` фасада `mathwright` реэкспортирует speech-крейт, включая `to_english_text` как базовый reference-рендерер.
+English output намеренно базовый и не заменяет SRE или MathCAT.
+Качественная локализованная речь остаётся задачей адаптера хоста или внешнего движка.
 
 ## JVM API
 

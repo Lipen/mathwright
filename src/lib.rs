@@ -22,6 +22,7 @@
 //!
 //! Rendering a Scene to SVG requires the `svg` feature (enabled by default).
 //! Vector PDF output is available through the `pdf` feature (enabled by default).
+//! The optional `speech` feature re-exports the neutral `speech/1` plan and a basic English renderer.
 
 #![deny(unsafe_code)]
 
@@ -30,8 +31,8 @@ pub use mathwright_contract::{
     CAPABILITIES_SCHEMA_VERSION, DIAGNOSTIC_SCHEMA_VERSION, DRAW_COMMANDS_SCHEMA_VERSION,
     FONTS_SCHEMA_VERSION, INSPECTION_SCHEMA_VERSION, MATH_IR_SCHEMA_VERSION, MATHML_INPUT_VERSION,
     MEASUREMENTS_SCHEMA_VERSION, MODEL_SCHEMA_VERSION, OMML_INPUT_VERSION,
-    PARSED_INPUT_SCHEMA_VERSION, PUBLIC_SCHEMAS, TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION,
-    UNICODEMATH_INPUT_VERSION, VALIDATION_SCHEMA_VERSION,
+    PARSED_INPUT_SCHEMA_VERSION, PUBLIC_SCHEMAS, SPEECH_SCHEMA_VERSION, TEX_INPUT_VERSION,
+    TYPST_MATH_INPUT_VERSION, UNICODEMATH_INPUT_VERSION, VALIDATION_SCHEMA_VERSION,
 };
 pub use mathwright_core::{
     AST_JSON_SCHEMA_VERSION, AccentSpec, Alignment, AstJsonFrontend, BindingOrigin, BlockRole,
@@ -77,3 +78,9 @@ pub use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf, encode_png};
 
 #[cfg(feature = "pdf")]
 pub use mathwright_pdf::{PdfBackend, PdfOptions, PdfTextMode, render_pdf};
+
+#[cfg(feature = "speech")]
+pub use mathwright_speech::{
+    SpeechCancellationKind, SpeechDocument, SpeechError, SpeechGridKind, SpeechKind, SpeechNode,
+    SpeechRole, to_english_text, to_speech_document,
+};

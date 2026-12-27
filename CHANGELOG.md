@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Added the optional `mathwright-speech` crate with the public `speech/1` schema, deterministic semantic normalization from Math IR, and a basic English reference renderer behind the facade `speech` feature.
+
 ## [0.9.0] - 2026-12-27
 
 ### Added

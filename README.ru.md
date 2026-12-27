@@ -154,7 +154,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Возможности `svg` и `pdf` включены по умолчанию, а `raster` добавляет PNG и RGBA.
+Возможности `svg` и `pdf` включены по умолчанию, `raster` добавляет PNG и RGBA, а `speech` добавляет нейтральный план `speech/1` и базовый English-рендерер.
 Для JavaScript установите нативный аддон Node.js или браузерный пакет WASM.
 
 ```sh
@@ -176,6 +176,7 @@ npm install @mathwright/wasm   # Браузерный WASM
 | PNG / RGBA | Превью и нативные image API | Прямой sRGB RGBA8 по умолчанию с опциональной предумноженной альфой |
 | Команды отрисовки | Canvas, Path2D и холсты ArkTS | `draw-commands/1` с единицами `px` или `em`, resolved или theme-цветами, viewport и отсечением |
 | MathML Core | Доступность и семантический поиск | Presentation MathML, сериализованный напрямую из Math IR |
+| Speech plan | Screen reader и доступные превью | Нейтральное дерево `speech/1` из Math IR и опциональный базовый English-рендерер |
 | Текстовый экспорт | Копирование как TeX, диффы, уравнения Office и сценарии агентов | Детерминированный экспорт в TeX, UnicodeMath или OMML с явными записями потерь |
 
 Mathwright верстает одну формулу за раз.

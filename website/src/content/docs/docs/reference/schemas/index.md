@@ -16,6 +16,7 @@ The schemas in this directory describe every public JSON contract emitted by Mat
 | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` | Inline `em` and pixel measurements with baseline and ink bounds |
 | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` | Font introspection report with roles, metrics, coverage and text fallback chain |
 | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` | Vector draw commands with units, paint mode and precision |
+| [`speech-1.json`](/mathwright/docs/reference/schemas/speech-1.json) | `speech/1` | Neutral speech plan from Math IR with semantic roles, source links and normalized constructs |
 
 Schema versions are independent of the package version.
 The `/N` suffix covers the shape and meaning of the fields.

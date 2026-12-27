@@ -169,6 +169,7 @@ Published schemas live next to the documentation in [`schemas/`](/mathwright/doc
 | Measurements | [`measurements-1.json`](/mathwright/docs/reference/schemas/measurements-1.json) | `measurements/1` |
 | Fonts report | [`fonts-1.json`](/mathwright/docs/reference/schemas/fonts-1.json) | `fonts/1` |
 | Draw commands | [`draw-commands-1.json`](/mathwright/docs/reference/schemas/draw-commands-1.json) | `draw-commands/1` |
+| Speech plan | [`speech-1.json`](/mathwright/docs/reference/schemas/speech-1.json) | `speech/1` |
 
 Schema versions are independent of the package version.
 The `/N` suffix covers the shape and meaning of the fields.

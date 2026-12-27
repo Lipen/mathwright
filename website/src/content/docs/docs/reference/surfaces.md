@@ -17,6 +17,7 @@ The internal Scene is a backend seam.
 | `mathwright-input` | Rust library | `Frontend`, `NamedFrontend` plugin contract, TeX, AST JSON, MathML, UnicodeMath, AsciiMath, Typst math and OMML adapters |
 | `mathwright-model` | Rust library | Public virtual model, block geometry and fonts report |
 | `mathwright-core` | Rust library | Frontend integration, layout engine, limits profiles, cache, inspection filters, measurements, verification, MathML and TeX/UnicodeMath/OMML text export |
+| `mathwright-speech` | Rust library | Neutral `speech/1` plan from Math IR and optional basic English renderer |
 | `mathwright-agent` | Rust library | Agent envelopes, artifact metadata and SHA-256, capabilities assembly and shared render operation with optional backends |
 | `mathwright-font` | Rust library | Font parsing, cmap, MATH tables, text font fallback chain and HarfRust shaping |
 | `mathwright-fontgen` | Tool crate | Independent JSON oracle generator |
@@ -150,6 +151,15 @@ The facade re-exports `PartialLayoutOutput` and `IncompletePart`.
 `LimitsProfile` and `Limits::for_profile` provide the named profiles, and `set_limits_profile` updates engine limits and clears the cache.
 `LayoutOutput` exposes warnings per result instead of an engine-wide warning queue.
 `to_tex_document`, `to_unicode_math_document` and `to_omml_document` export `MathIrDocument` to deterministic `TextExport` values with `text`, `format` and explicit `losses`. The facade re-exports all three writers and the `TextExport`, `TextExportFormat`, `TextExportOptions` and `TextExportLoss` types.
+
+## Speech API
+
+`mathwright-speech` converts any valid `MathIrDocument` into the neutral `speech/1` tree through `to_speech_document`.
+`SpeechDocument` carries `NodeId`, source spans, semantic roles and normalized binomial, set-builder, absolute-value, brace, boxed, cancelled and grid nodes.
+The `speech/1` schema lives in `website/assets/schemas/speech-1.json` and `SPEECH_SCHEMA_VERSION`.
+The optional `speech` feature on the `mathwright` facade re-exports the speech crate, including `to_english_text` as a basic reference renderer.
+English output is intentionally basic and does not replace SRE or MathCAT.
+High-quality localized speech remains a host adapter or external engine concern.
 
 ## JVM API
 

@@ -107,6 +107,30 @@ if !partial.complete {
 Каждый `IncompletePart` несёт стабильный код, сообщение и необязательный byte span.
 Восстановление затрагивает только незавершённые конструкции в конце ввода, настоящие ошибки и лимиты остаются ошибками.
 
+## Speech-план и English fallback
+
+Опциональная feature `speech` включает `mathwright-speech` через фасад.
+`to_speech_document` превращает любой валидный `MathIrDocument` в нейтральное дерево `speech/1`.
+`to_english_text` печатает базовую английскую строку для отладки и простых хостов.
+
+```toml
+[dependencies]
+mathwright = { version = "0.9", features = ["speech"] }
+```
+
+```rust
+use mathwright::{Limits, parse_tex_ir, to_english_text, to_speech_document};
+
+let ir = parse_tex_ir(r"\lim_{x \to 0} \frac{\sin x}{x}", &Limits::default(), true)?;
+let speech = to_speech_document(&ir);
+let text = to_english_text(&speech);
+assert!(text.contains("the limit as x approaches 0"));
+```
+
+`SpeechDocument::to_json` выдаёт `speech/1` и валидирует дерево перед сериализацией.
+English-рендерер остаётся базовым reference-слоем и не заменяет SRE или MathCAT.
+Хостам с локализованной речью или тонкой настройкой screen reader стоит использовать `speech/1` напрямую либо адаптировать MathML во внешнем движке.
+
 <figure class="mw-formula">
   <img src="/mathwright/assets/examples/limit-v2.svg" alt="Отрисованная формула: предел при x, стремящемся к 0, отношения sin x к x равен 1" loading="lazy" />
 </figure>
