@@ -227,6 +227,7 @@ fn partial_parser_keeps_invalid_eof_values_as_errors() {
         "vec(delim: #bad",
         "#text(fill: #bogus",
         "arrow.bogus",
+        "foo.",
         "#x",
         "mat(a, b; c))",
         "frac(a, b, style: \"skewed\"",

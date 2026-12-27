@@ -1638,7 +1638,7 @@ impl<'a> Parser<'a> {
         let name_end = self.pos;
         if self.partial && self.peek() == Some('.') {
             let tail = self.source[self.pos..self.limit].trim_end();
-            if tail == "." {
+            if tail == "." && (is_supported_function_name(&name) || is_known_name_prefix(&name)) {
                 let end = self.limit;
                 self.pos = end;
                 self.mark(
@@ -2770,9 +2770,6 @@ impl<'a> Parser<'a> {
             }
         };
         if let Some(spec) = accent_spec_from_name(&text) {
-            return Ok(spec);
-        }
-        if let Some(spec) = accent_spec_from_prefix(&text) {
             return Ok(spec);
         }
         let mut chars = text.chars();
@@ -4494,48 +4491,6 @@ fn accent_spec_from_name(name: &str) -> Option<AccentSpec> {
         _ => return None,
     };
     Some(spec)
-}
-
-fn accent_spec_from_prefix(prefix: &str) -> Option<AccentSpec> {
-    if prefix.is_empty() {
-        return None;
-    }
-    const NAMES: &[&str] = &[
-        "grave",
-        "acute",
-        "hat",
-        "tilde",
-        "macron",
-        "dash",
-        "breve",
-        "dot",
-        "dot.double",
-        "diaer",
-        "dot.triple",
-        "circle",
-        "acute.double",
-        "caron",
-        "arrow",
-        "arrow.r",
-        "arrow.l",
-        "arrow.l.r",
-        "harpoon",
-        "harpoon.lt",
-        "underline",
-        "overline",
-        "overbrace",
-        "underbrace",
-        "overbracket",
-        "underbracket",
-        "overparen",
-        "underparen",
-        "overshell",
-        "undershell",
-    ];
-    NAMES
-        .iter()
-        .find(|name| name.starts_with(prefix))
-        .and_then(|name| accent_spec_from_name(name))
 }
 
 fn class_role_from_name(name: &str) -> Option<MathRole> {
