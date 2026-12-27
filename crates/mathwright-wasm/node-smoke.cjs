@@ -65,6 +65,10 @@ for (const field of ['operations', 'features', 'deviations', 'internal']) {
 }
 check(capabilities.limits_profiles.length === 2, 'capabilities limits profile count');
 check(
+  !capabilities.outputs.some((output) => output.includes('partial')),
+  'capabilities omit experimental partial outputs',
+);
+check(
   capabilities.limits_profiles[0].name === 'default' &&
     capabilities.limits_profiles[1].name === 'untrusted',
   'capabilities limits profile names',
@@ -291,6 +295,38 @@ engine.setTextFontFallbacks([altTextId]);
 check(engine.fonts().text_font_fallbacks[0] === altTextId, 'set fallback chain');
 engine.clearTextFontFallbacks();
 check(engine.fonts().text_font_fallbacks.length === 0, 'clear fallback chain');
+
+// Experimental partial rendering.
+const partialInfo = engine.layoutPartial('\\frac{a}{', null);
+check(partialInfo.complete === false, 'partial layout incomplete flag');
+check(
+  partialInfo.incomplete.length === 1 &&
+    partialInfo.incomplete[0].code === 'unclosed_group' &&
+    partialInfo.incomplete[0].span.start === 8 &&
+    partialInfo.incomplete[0].byte_span.start === 8,
+  'partial layout incomplete marker',
+);
+check(partialInfo.width > 0, 'partial layout width');
+const partialSvg = engine.renderSvgPartial('\\frac{a}{', null, 24);
+check(
+  partialSvg.complete === false &&
+    partialSvg.svg.includes('<svg') &&
+    partialSvg.incomplete[0].code === 'unclosed_group',
+  'partial svg result',
+);
+const partialTypst = engine.layoutPartial('frac(a,', { format: 'typst-math' });
+check(
+  partialTypst.complete === false &&
+    partialTypst.incomplete[0].code === 'unclosed_call',
+  'partial typst result',
+);
+let partialError = null;
+try {
+  engine.layoutPartial('\\foo', null);
+} catch (error) {
+  partialError = error;
+}
+check(partialError && partialError.code === 'unsupported', 'partial keeps genuine errors');
 
 engine.clearCache();
 console.log('node-wasm-smoke: ok');

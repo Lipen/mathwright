@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Added an experimental opt-in partial preview in Playground for unfinished TeX and Typst math, backed by experimental `layout_partial` / `layoutPartial` and `render_svg_partial` / `renderSvgPartial` methods with strict-EOF recovery and incomplete markers.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added

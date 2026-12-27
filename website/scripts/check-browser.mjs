@@ -1071,6 +1071,81 @@ try {
     await assertNoOverflow(page, "/playground/");
   });
 
+  await pageCheck(desktop, "/playground/", async (page) => {
+    await page.waitForSelector(".mw-head");
+    await page.waitForSelector("#source");
+    await page.waitForSelector(".stage svg", { timeout: 20000 });
+    const initial = await page.evaluate(() => ({
+      checked: document.getElementById("partial")?.checked,
+      label: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
+      tag: document.querySelector(".experimental-tag")?.textContent?.trim(),
+    }));
+    assert.equal(initial.checked, false, "partial preview should be off by default");
+    assert.equal(initial.label, "Partial preview");
+    assert.equal(initial.tag, "Experimental");
+
+    await page.fill("#source", "\\frac{a}{");
+    await page.waitForFunction(
+      () => document.getElementById("error")?.textContent?.trim().length > 0,
+      null,
+      { timeout: 20000 },
+    );
+    assert.equal(
+      await page.isChecked("#partial"),
+      false,
+      "strict mode should keep the partial toggle unchecked",
+    );
+
+    await page.check("#partial");
+    await page.waitForFunction(
+      () => {
+        const badge = document.getElementById("stage-badge");
+        const svg = document.querySelector(".stage.svg-stage svg");
+        return (
+          badge &&
+          !badge.classList.contains("hidden") &&
+          badge.textContent.includes("Experimental partial preview") &&
+          svg &&
+          svg.querySelectorAll("path").length > 0
+        );
+      },
+      null,
+      { timeout: 20000 },
+    );
+    const partial = await page.evaluate(() => ({
+      error: document.getElementById("error")?.textContent?.trim(),
+      badge: document.getElementById("stage-badge")?.textContent?.trim(),
+      svgPaths: document.querySelectorAll(".stage.svg-stage svg path").length,
+      pngDisabled: document.getElementById("download-png")?.disabled,
+      pdfDisabled: document.getElementById("download-pdf")?.disabled,
+    }));
+    assert.equal(partial.error, "", "partial preview should clear the strict parse error");
+    assert.ok(partial.badge.includes("Experimental partial preview"));
+    assert.ok(partial.svgPaths > 0, "partial preview should render SVG paths");
+    assert.equal(partial.pngDisabled, true, "partial preview should disable PNG download");
+    assert.equal(partial.pdfDisabled, true, "partial preview should disable PDF download");
+
+    await page.click('#tabs [data-tab="canvas"]');
+    await page.waitForFunction(
+      () => document.querySelector(".stage .stage-message")?.textContent?.includes("SVG only"),
+      null,
+      { timeout: 20000 },
+    );
+
+    await page.click('#tabs [data-tab="svg"]');
+    await page.uncheck("#partial");
+    await page.waitForFunction(
+      () => {
+        const error = document.getElementById("error")?.textContent?.trim() ?? "";
+        const badge = document.getElementById("stage-badge");
+        return error.length > 0 && badge && !badge.classList.contains("hidden");
+      },
+      null,
+      { timeout: 20000 },
+    );
+    await assertNoOverflow(page, "/playground/ partial");
+  });
+
   await pageCheck(desktop, "/ru/playground/", async (page) => {
     await page.waitForSelector(".mw-head");
     await page.waitForSelector("#source");
@@ -1084,6 +1159,8 @@ try {
       examples: document.getElementById("open-samples")?.textContent?.trim(),
       formatLabel: document.getElementById("format")?.closest("label")?.querySelector(":scope > span")?.textContent?.trim(),
       formatValue: document.getElementById("format")?.selectedOptions?.[0]?.textContent?.trim(),
+      partialLabel: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
+      experimentalTag: document.querySelector(".experimental-tag")?.textContent?.trim(),
     }));
     assert.equal(info.lang, "ru");
     assert.deepEqual(info.nav, ["Главная", "Документация", "Демо", "Playground"]);
@@ -1093,6 +1170,8 @@ try {
     assert.equal(info.examples, "Примеры");
     assert.equal(info.formatLabel, "Формат");
     assert.equal(info.formatValue, "TeX");
+    assert.equal(info.partialLabel, "Частичный предпросмотр");
+    assert.equal(info.experimentalTag, "Эксперимент");
     await assertNoOverflow(page, "/ru/playground/");
   });
 

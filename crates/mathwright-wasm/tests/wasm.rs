@@ -553,3 +553,50 @@ fn render_methods_accept_format_option() {
     let parsed = engine.parse(omml, Some("omml".to_string()), None).unwrap();
     assert_eq!(property(&parsed, "format").as_string().unwrap(), "omml");
 }
+
+#[wasm_bindgen_test]
+fn partial_layout_and_svg_smoke() {
+    let mut engine = MathwrightEngine::new(None).unwrap();
+    let id = engine.register_font("lm-math", LM_MATH).unwrap();
+    engine.set_default_math_font(id).unwrap();
+
+    let info = engine.layout_partial(r"\frac{a}{", None).unwrap();
+    assert_eq!(property(&info, "complete").as_bool(), Some(false));
+    let incomplete = js_sys::Array::from(&property(&info, "incomplete"));
+    assert_eq!(incomplete.length(), 1);
+    let part = incomplete.get(0);
+    assert_eq!(
+        property(&part, "code").as_string().unwrap(),
+        "unclosed_group"
+    );
+    assert!(property(&part, "span").is_object());
+    assert!(property(&part, "byte_span").is_object());
+    assert!(property(&info, "width").as_f64().unwrap() > 0.0);
+
+    let strict_error = engine.layout(r"\frac{a}{", None).unwrap_err();
+    assert_eq!(
+        property(&strict_error, "name").as_string().unwrap(),
+        "MathwrightError"
+    );
+
+    let svg = engine
+        .render_svg_partial(r"\frac{a}{", None, Some(24.0))
+        .unwrap();
+    assert_eq!(property(&svg, "complete").as_bool(), Some(false));
+    let svg_text = property(&svg, "svg").as_string().unwrap();
+    assert!(svg_text.contains("<svg") && svg_text.contains("<path"));
+
+    let typst_opts = opts(r#"{"format":"typst-math"}"#);
+    let typst = engine.layout_partial("frac(a,", Some(typst_opts)).unwrap();
+    assert_eq!(property(&typst, "complete").as_bool(), Some(false));
+    let code = property(
+        &js_sys::Array::from(&property(&typst, "incomplete")).get(0),
+        "code",
+    )
+    .as_string()
+    .unwrap();
+    assert_eq!(code, "unclosed_call");
+
+    let bad = engine.layout_partial(r"\foo", None).unwrap_err();
+    assert_eq!(property(&bad, "code").as_string().unwrap(), "unsupported");
+}

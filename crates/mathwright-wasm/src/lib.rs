@@ -696,6 +696,63 @@ struct SvgOutput {
 }
 
 #[derive(Serialize)]
+struct PartialSpanView {
+    start: u32,
+    end: u32,
+}
+
+#[derive(Serialize)]
+struct PartialIncompleteView {
+    code: String,
+    message: String,
+    span: Option<PartialSpanView>,
+    byte_span: Option<PartialSpanView>,
+}
+
+#[derive(Serialize)]
+struct PartialSceneInfo {
+    complete: bool,
+    incomplete: Vec<PartialIncompleteView>,
+    width: f64,
+    ascent: f64,
+    descent: f64,
+    warnings: Vec<Diagnostic>,
+}
+
+#[derive(Serialize)]
+struct PartialSvgOutput {
+    svg: String,
+    warnings: Vec<Diagnostic>,
+    complete: bool,
+    incomplete: Vec<PartialIncompleteView>,
+}
+
+fn partial_incomplete_views(
+    incomplete: &[mathwright_core::IncompletePart],
+    source: &str,
+) -> Vec<PartialIncompleteView> {
+    incomplete
+        .iter()
+        .map(|part| {
+            let byte_span = part.span.map(|span| PartialSpanView {
+                start: u32::try_from(span.start).unwrap_or(u32::MAX),
+                end: u32::try_from(span.end).unwrap_or(u32::MAX),
+            });
+            let span = part.span.map(|span| PartialSpanView {
+                start: utf16_offset(source, span.start),
+                end: utf16_offset(source, span.end),
+            });
+            PartialIncompleteView {
+                code: part.code.clone(),
+                message: part.message.clone(),
+                span,
+                byte_span,
+            }
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
 struct MathMlOutput {
     mathml: String,
     warnings: Vec<Diagnostic>,
@@ -977,6 +1034,30 @@ impl MathwrightEngine {
         )
     }
 
+    /// Experimental: lays out TeX or Typst math input and reports incomplete end constructs.
+    #[wasm_bindgen(js_name = layoutPartial, unchecked_return_type = "PartialSceneInfo")]
+    pub fn layout_partial(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
+        let options = parse_host_options(opts, self.engine.limits())?;
+        let format = resolve_format(None, &options, InputFormat::Tex)?;
+        let request = options.request(format);
+        let partial = self
+            .engine
+            .layout_partial_request(input.as_bytes(), &request)
+            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
+        let limit = effective_limits(&options, &self.engine).max_output_bytes;
+        to_js_value_checked(
+            &PartialSceneInfo {
+                complete: partial.complete,
+                incomplete: partial_incomplete_views(&partial.incomplete, input),
+                width: partial.output.scene.width,
+                ascent: partial.output.scene.ascent,
+                descent: partial.output.scene.descent,
+                warnings: partial.output.warnings,
+            },
+            limit,
+        )
+    }
+
     /// Lays out any input format and returns `draw-commands/1` JSON.
     #[wasm_bindgen(js_name = sceneToCommands, unchecked_return_type = "DrawCommands")]
     #[allow(non_snake_case)]
@@ -1133,6 +1214,61 @@ impl MathwrightEngine {
         to_js_value(&SvgOutput {
             svg,
             warnings: output.warnings,
+        })
+    }
+
+    /// Experimental: renders a partial SVG for unfinished TeX or Typst math input.
+    #[wasm_bindgen(js_name = renderSvgPartial, unchecked_return_type = "PartialSvgResult")]
+    #[allow(non_snake_case)]
+    pub fn render_svg_partial(
+        &self,
+        input: &str,
+        opts: Option<JsValue>,
+        pxPerEm: Option<f64>,
+    ) -> Result<JsValue, JsValue> {
+        let options = parse_host_options(opts, self.engine.limits())?;
+        let format = resolve_format(None, &options, InputFormat::Tex)?;
+        let request = options.request(format);
+        let px = render_px(pxPerEm, &options, 1.0)?;
+        let partial = self
+            .engine
+            .layout_partial_request(input.as_bytes(), &request)
+            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
+        let color_mode = options
+            .color_mode
+            .unwrap_or(if options.default_color.is_some() {
+                ColorMode::Resolved
+            } else {
+                ColorMode::CurrentColor
+            });
+        let render_opts = RenderOptions {
+            px_per_em: px,
+            default_color: options.default_color.unwrap_or(Color::BLACK),
+            viewport: options.viewport,
+            color_mode,
+        };
+        let svg_options = SvgOptions {
+            precision_digits: options.precision_digits.unwrap_or(3),
+            include_title_tex: options.include_title_tex.unwrap_or(true),
+            role_img_aria: options.role_img_aria.unwrap_or(true),
+            background: options.background,
+            color_mode,
+            mode: SvgMode::PathOnly,
+        };
+        let svg = mathwright_render::render_scene(
+            &partial.output.scene,
+            self.engine.fonts(),
+            SvgBackend::new(svg_options),
+            &render_opts,
+        )
+        .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
+        let limit = effective_limits(&options, &self.engine).max_output_bytes;
+        check_output_limit(svg.len(), limit)?;
+        to_js_value(&PartialSvgOutput {
+            svg,
+            warnings: partial.output.warnings,
+            complete: partial.complete,
+            incomplete: partial_incomplete_views(&partial.incomplete, input),
         })
     }
 
@@ -1316,6 +1452,34 @@ export interface SceneInfo {
 export interface SvgResult {
   svg: string;
   warnings: Diagnostic[];
+}
+
+/** @experimental Incomplete construct reported by partial rendering. */
+export interface PartialIncomplete {
+  code: string;
+  message: string;
+  /** Source range in UTF-16 code units. */
+  span: SourceSpan | null;
+  /** Source range in UTF-8 bytes. */
+  byte_span: SourceSpan | null;
+}
+
+/** @experimental Result of layoutPartial. */
+export interface PartialSceneInfo {
+  complete: boolean;
+  incomplete: PartialIncomplete[];
+  width: number;
+  ascent: number;
+  descent: number;
+  warnings: Diagnostic[];
+}
+
+/** @experimental Result of renderSvgPartial. */
+export interface PartialSvgResult {
+  svg: string;
+  warnings: Diagnostic[];
+  complete: boolean;
+  incomplete: PartialIncomplete[];
 }
 
 export interface MathMlResult {

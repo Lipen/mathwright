@@ -14,6 +14,7 @@ const stageBadge = document.getElementById("stage-badge");
 const metricsBox = document.getElementById("metrics");
 const errorBox = document.getElementById("error");
 const liveInput = document.getElementById("live");
+const partialInput = document.getElementById("partial");
 const tabs = Array.from(document.querySelectorAll("#tabs button"));
 const modes = Array.from(document.querySelectorAll("#modes button"));
 const app = document.querySelector("main.app");
@@ -233,6 +234,12 @@ const RU_TEXT = {
   "Validate": "Проверка",
   "Capabilities": "Возможности",
   "Exports": "Экспорт",
+  "Partial preview": "Частичный предпросмотр",
+  "Experimental": "Эксперимент",
+  "Experimental partial preview": "Экспериментальный частичный предпросмотр",
+  "incomplete": "незавершённых",
+  "Partial preview shows SVG only": "Частичный предпросмотр доступен только как SVG",
+  "partial preview": "частичный предпросмотр",
 };
 
 const tr = (value) => (isRu ? (RU_TEXT[value] ?? value) : value);
@@ -287,6 +294,17 @@ function localizeStaticUi() {
     if (formatOptions[option.value]) option.textContent = formatOptions[option.value];
   }
   setCheckedLabel("live", tr("Live"));
+  const partialLabel = document.querySelector(".check-partial .check-label");
+  if (partialLabel) partialLabel.textContent = tr("Partial preview");
+  const experimentalTag = document.querySelector(".experimental-tag");
+  if (experimentalTag) experimentalTag.textContent = tr("Experimental");
+  const partialControl = partialInput?.closest(".check-partial");
+  if (partialControl) {
+    partialControl.title =
+      isRu
+        ? "Экспериментальный частичный рендер незавершённых формул TeX и Typst math"
+        : "Experimental partial rendering for unfinished TeX and Typst math";
+  }
   for (const button of layoutButtons) {
     const isSide = button.dataset.layout === "side";
     button.textContent = isSide ? tr("Right") : tr("Below");
@@ -1875,14 +1893,29 @@ function currentResult() {
 
 function updateStaleIndicator() {
   const failed = Boolean(last?.error);
+  const partial = Boolean(last?.partial && !last?.error);
   stageWrap?.classList.toggle("is-stale", failed);
+  stageWrap?.classList.toggle("is-partial", partial);
   if (!stageBadge) {
     return;
   }
-  if (!failed) {
+  stageBadge.classList.toggle("is-partial", partial);
+  if (!failed && !partial) {
     stageBadge.classList.add("hidden");
     stageBadge.textContent = "";
     stageBadge.removeAttribute("title");
+    return;
+  }
+  if (partial) {
+    const count = last.incomplete?.length ?? 0;
+    const label = tr("Experimental partial preview");
+    stageBadge.textContent = isRu
+      ? `${label} · незавершённых: ${count}`
+      : `${label} · ${count} incomplete`;
+    stageBadge.title = (last.incomplete ?? [])
+      .map((part) => `${part.code}: ${part.message}`)
+      .join("\n");
+    stageBadge.classList.remove("hidden");
     return;
   }
   const rawKind = String(last.error?.kind || tr("Input")).replace(/_/g, " ");
@@ -1922,6 +1955,12 @@ function updateMetrics() {
     status.className = "meta-status";
     status.textContent = lastGood ? tr("last valid result") : tr("input error");
     items.push(status);
+  } else if (display.partial && !display.complete) {
+    const status = document.createElement("span");
+    status.className = "meta-status";
+    status.textContent = tr("Experimental partial preview");
+    items.push(status);
+    addMetric(tr("incomplete"), String(display.incomplete?.length ?? 0));
   }
   addMetric(tr("format"), display.validate?.format || display.format);
   if (display.info) {
@@ -1947,9 +1986,10 @@ function updateMetrics() {
 function updateActions() {
   const result = currentResult();
   const valid = Boolean(result && !result.error && result.svg?.svg);
+  const partialIncomplete = Boolean(result?.partial && !result.complete);
   downloadSvgButton.disabled = !valid;
-  downloadPngButton.disabled = !valid;
-  downloadPdfButton.disabled = !valid;
+  downloadPngButton.disabled = !valid || partialIncomplete;
+  downloadPdfButton.disabled = !valid || partialIncomplete;
 }
 
 async function updateStage() {
@@ -1961,6 +2001,14 @@ async function updateStage() {
   const result = currentResult();
   if (!result) {
     resetStage();
+    return;
+  }
+  if (result.partial && !result.complete) {
+    if (tab === "svg") {
+      renderSvgStage(result.svg.svg);
+    } else {
+      renderMessageStage(tr("Partial preview shows SVG only"));
+    }
     return;
   }
   if (DATA_TABS.has(tab)) {
@@ -2058,13 +2106,46 @@ async function render() {
         pngRasters: null,
       };
     } catch (error) {
-      result.error = error;
+      const partialRequested = Boolean(
+        partialInput?.checked && (format === "tex" || format === "typst-math")
+      );
+      let renderedPartial = false;
+      if (partialRequested) {
+        try {
+          const partialInfo = currentEngine.layoutPartial(source, opts);
+          const partialSvg = currentEngine.renderSvgPartial(source, opts, px);
+          if (!partialSvg.complete) {
+            result = {
+              ...result,
+              partial: true,
+              complete: false,
+              incomplete: partialSvg.incomplete,
+              info: partialInfo,
+              svg: { svg: partialSvg.svg, warnings: partialSvg.warnings },
+              commands: null,
+              mathml: null,
+              parse: null,
+              inspect: null,
+              measure: null,
+              validate: null,
+              warnings: mergeWarnings(partialInfo?.warnings, partialSvg?.warnings),
+            };
+            renderedPartial = true;
+          }
+        } catch (partialError) {
+          result.error = partialError;
+          renderedPartial = true;
+        }
+      }
+      if (!renderedPartial) {
+        result.error = error;
+      }
     }
     if (sequence !== renderSequence) {
       return;
     }
     last = result;
-    if (!result.error) {
+    if (!result.error && !(result.partial && !result.complete)) {
       lastGood = result;
     }
     updateStaleIndicator();
@@ -2169,6 +2250,7 @@ formatSelect.addEventListener("change", () => {
 });
 fontSelect.addEventListener("change", scheduleRenderNow);
 displayInput.addEventListener("change", scheduleRenderNow);
+partialInput.addEventListener("change", scheduleRenderNow);
 sizeInput.addEventListener("change", scheduleRenderNow);
 modes.forEach((button) => {
   button.addEventListener("click", () => setMode(button.dataset.mode || "render"));
