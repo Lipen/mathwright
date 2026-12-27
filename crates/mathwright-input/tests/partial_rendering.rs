@@ -115,6 +115,7 @@ fn tex_partial_keeps_genuine_errors_and_complete_input_clean() {
     assert!(parse(r"a}", InputFormat::Tex).is_err());
     assert!(parse(r"\begin{pmatrix} a & b \end{pmatrix} }", InputFormat::Tex).is_err());
     assert!(parse(r"\begin{aligned} a &= b \end{pmatrix}", InputFormat::Tex).is_err());
+    assert!(parse(r"\begin{aligned} a &= b \\ c &= d \end{b", InputFormat::Tex).is_err());
 
     let complete = parse(r"\frac{a}{b}", InputFormat::Tex).unwrap();
     assert!(complete.complete);
