@@ -336,6 +336,7 @@ TeX output uses only commands accepted by the default `tex/1` profile, UnicodeMa
 OMML export keeps fractions, radicals, scripts, n-ary operators, functions, limits, matrices, equation arrays, accents, boxes, frames, phantoms and run styles as native Office Math, while approximations and dropped hints become explicit loss entries.
 OMML input ignores WordprocessingML `w:rPr` colors as `dropped_document_hint`, so color survives in Word while reimporting through the OMML subset drops it with that input diagnostic.
 Every valid document produces text that parses back through the target frontend, and equal IR with equal options produces byte-identical text and losses.
+Large OMML exports are more verbose than TeX, so reimporting them may require a higher `max_input_bytes` limit.
 
 | Group | Codes | Meaning |
 |---|---|---|
