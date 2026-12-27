@@ -31,6 +31,40 @@ Layout emits a Scene: glyph ids, rule rectangles, typed path commands and semant
 
 SVG and path-only PDF emit no fonts and no `<text>` elements, so viewers cannot substitute a different font. PDF can optionally add a text layer with `ToUnicode` and `/ActualText` for search and copy. `draw-commands/1` gives Canvas and ArkTS hosts a versioned geometry list that can be repainted at any size or color.
 
+## Contracts and implementations
+
+Some modules define seams, while others provide concrete implementations.
+The seams stay small and let hosts choose only the layers they need.
+
+| Layer | Contract | Implementations in this repository | Composed by |
+|---|---|---|---|
+| Syntax frontends | `Frontend` and `NamedFrontend` in `mathwright-input` | TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON | Host, engine and static Rust plugins |
+| Math fonts | `MathFontProvider` and `FontSet` in `mathwright-font` | OpenType `MATH` parsing, `cmap`, outlines, HarfRust shaping and ordered text fallback | Host registers font bytes and selects roles |
+| Rendering | `RenderBackend` and the shared driver in `mathwright-render` | SVG, raster, path-only and text-layer PDF, plus `draw-commands/1` | Host selects output, scale, color mode and target |
+| Formula text | `TextExport` writers in `mathwright-core` | TeX, UnicodeMath and OMML with explicit loss records | Host or CLI `export` |
+| Speech | `speech/1` plan in `mathwright-speech` | Mapping from Math IR and an optional basic English renderer | Host localizes, presents or sends text to TTS |
+
+## Composition boundaries
+
+Mathwright turns known notation into a canonical formula representation, layout and formula-level outputs.
+A document system composes those outputs with prose, pages, selection and platform services.
+
+| Concern | Mathwright provides | Host document layer provides |
+|---|---|---|
+| Copy source from a rendered formula | Root source in `SceneGroup`, SVG `<title>` and `aria-label` when available, `to_tex_document`, `<mathwright-formula>.source` and `getMathML()` | The Copy as TeX action, clipboard format and selection UI |
+| PDF prose plus formulas | Formula-level PDF output and optional `ToUnicode` plus root `/ActualText` in `PdfTextMode::Text` | Page composition, tagged PDF structure, reading order, cross-formula selection and viewer integration |
+| Screen readers and speech | MathML Core, `speech/1` plan, optional basic English text, SVG `role="img"` and `aria-label` | Accessible name choice, locale selection, TTS and platform accessibility tree |
+| Raster input | Frontends for all supported notation formats | An OCR or vision layer that produces notation for a frontend |
+
+The formula is the unit of composition.
+A PDF backend emits one formula to one page, and a web element renders one formula into an isolated SVG.
+When a product needs selection, copy or accessibility across a document, its document layer maps host selection and actions to Mathwright outputs and source metadata.
+
+`speech/1` is a semantic plan for speech output.
+Audio synthesis belongs to the host.
+The optional English renderer is a small deterministic reference for text output.
+TTS and external speech-rule engines consume the plan or rendered text in the host.
+
 ## Hosts and plugins
 
 The C ABI, browser and Node WASM, Node.js N-API, OpenHarmony, JVM, Android and Apple adapters wrap the same engine. They share one capability document, error model, limits profiles, defaults and output formats while keeping platform ownership rules local. See [Platform adapters](../platform-adapters/) for the host matrix and [Extensions](../extensions/) for compile-time Rust plugins.

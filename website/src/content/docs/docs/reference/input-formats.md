@@ -329,6 +329,8 @@ See the [Typst math subset reference](../typst-math-subset/) for the complete fu
 ## Text export
 
 `mathwright-core` exports any valid `MathIrDocument` to deterministic single-line TeX, UnicodeMath or OMML text without fonts, files, network access or layout.
+Text export starts from canonical Math IR.
+A host that reads a formula from a screenshot, scan or photo uses a separate recognition layer and then passes the recognized notation through a Mathwright frontend.
 `to_tex_document(document, &TextExportOptions { display })`, `to_unicode_math_document(document, &TextExportOptions { display })` and `to_omml_document(document, &TextExportOptions { display })` return `TextExport` with `text`, `format` and ordered `losses`, and each loss contains a stable `code`, the originating `node_id` and a message.
 The facade re-exports the writers and types, and the CLI exposes them as `mathwright export --to tex|unicodemath|omml` where `--from` is an alias of `--format`.
 `TextExportOptions.display` is a document-mode hint. OMML wraps display output in `m:oMathPara`, while TeX and UnicodeMath do not add wrappers or change node order.

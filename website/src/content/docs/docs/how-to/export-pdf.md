@@ -73,3 +73,10 @@ This backend targets one formula per page and emits deterministic vector PDF out
 Path-only output keeps formulas visually exact, while `PdfTextMode::Text` adds a selectable text layer.
 Opt-in `PdfTextMode::Text` emits ToUnicode from `Scene.text_runs` with a font reverse-map fallback for uncovered glyphs and adds root TeX ActualText, but extractor behavior varies: `pdftotext` honors ActualText, legacy PDF.js relies on ToUnicode and ignores ActualText, and PyMuPDF treats ActualText inconsistently.
 For accessible formulas use MathML Core output alongside the PDF and embed it in the host document.
+
+## Embedding in a larger document
+
+The PDF backend renders one formula to one page.
+A document PDF writer that mixes prose and many formulas owns page composition, reading order, tagged PDF structure and selection across objects.
+Use `PdfTextMode::Text` when that layer can use `ActualText` and `ToUnicode` for a formula, or attach the root source and MathML Core metadata in the document writer.
+Mathwright supplies formula geometry, source text, MathML Core, text exports and `speech/1` outputs for that composition layer.

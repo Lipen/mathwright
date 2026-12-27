@@ -69,6 +69,8 @@ The [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) cov
 - **One layout, every output.** SVG, path-only or searchable PDF, PNG/RGBA, Canvas commands and MathML Core share one Scene. Math IR also exports to TeX, UnicodeMath and OMML with explicit loss records.
 - **Embed anywhere.** The same Rust core ships as the CLI, Rust facade, C and C++ libraries, JVM library, Apple package, Android library, OpenHarmony module, browser WASM, Node.js addon and MCP server with shared limits, structured errors and capabilities.
 
+Mathwright owns the formula layer. Text exports, MathML, `speech/1` plans and render targets feed document hosts, while page composition, selection, OCR and TTS stay in host layers.
+
 ## Pipeline
 
 <div align="center">

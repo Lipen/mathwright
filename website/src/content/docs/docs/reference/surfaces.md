@@ -33,6 +33,9 @@ The internal Scene is a backend seam.
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` and HAR |
 | `mathwright-node` | Node.js N-API | npm package `@mathwright/core`, five platform packages and bridge `mathwright` |
 
+The list mixes small contract crates with concrete implementations and host adapters.
+The [architecture explanation](../../explanation/architecture/) describes the contract and implementation split and the document, selection and OCR boundaries that stay in host layers.
+
 ## Shared host surface
 
 The table below summarizes the shared surface that every adapter provides through its idiomatic API.
@@ -139,6 +142,9 @@ The page wraps the formula when `page_size` is `None` and uses a fixed MediaBox 
 PDF requires resolved colors and does not accept `currentColor`.
 `PdfBackend` implements `RenderBackend`, so it shares glyph outline transformation and validation with SVG and raster backends.
 The facade re-exports the API under the `pdf` feature, enabled by default.
+`PdfTextMode::PathOnly` emits vector paths only.
+`PdfTextMode::Text` adds Type3 glyph procedures, `ToUnicode` from `Scene.text_runs` and root source `/ActualText` when available.
+The backend renders one formula to one page, while a document PDF writer composes pages, reading order, tags and selection across formulas and prose.
 
 ## Rust API
 
@@ -158,8 +164,8 @@ The facade re-exports `PartialLayoutOutput` and `IncompletePart`.
 `SpeechDocument` carries `NodeId`, source spans, semantic roles and normalized binomial, set-builder, absolute-value, brace, boxed, cancelled and grid nodes.
 The `speech/1` schema lives in `website/assets/schemas/speech-1.json` and `SPEECH_SCHEMA_VERSION`.
 The optional `speech` feature on the `mathwright` facade re-exports the speech crate, including `to_english_text` as a basic reference renderer.
-English output is intentionally basic and does not replace SRE or MathCAT.
-High-quality localized speech remains a host adapter or external engine concern.
+`speech/1` is a semantic plan for speech output, while audio synthesis belongs to the host.
+The optional `english` feature adds a small deterministic text renderer, while TTS, locale selection and external engines such as SRE or MathCAT are host adapters.
 
 ## JVM API
 
@@ -232,6 +238,7 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `parse`, `inspect`, `measure` and `validate` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto`, and return typed objects with `schema_version`.
 - `layout(input, opts)` returns `{ width, ascent, descent, warnings }` in `em`.
 - `layoutPartial(input, opts)` and `renderSvgPartial(input, opts, pxPerEm)` provide opt-in partial layout and SVG for unfinished `tex` and `typst-math` input, with `complete` and `incomplete` markers carrying UTF-16 `span` and UTF-8 `byte_span`. `renderSvgPartial` also returns `width`, `ascent` and `descent` in `em`.
+- `<mathwright-formula>` exposes `.source`, `getMathML()` and an optional `aria-label`, and renders SVG inside a shadow root. SVG from source input carries the root source in `<title>` and `aria-label` when available.
 - `sceneToCommands` returns `draw-commands/1` with `schema_version`, `units`, `paint`, `stroke_width` and optional `px_per_em`.
 - `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, and SVG defaults to `currentColor` unless a resolved color is requested.
 - `renderRgba` returns full metadata: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` and `data`.

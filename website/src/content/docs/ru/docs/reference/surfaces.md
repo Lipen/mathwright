@@ -33,6 +33,9 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-ohos` | OHOS N-API | `libmathwright_ohos.so` и HAR |
 | `mathwright-node` | Node.js N-API | npm-пакет `@mathwright/core`, пять платформенных пакетов и мост `mathwright` |
 
+Список смешивает небольшие контрактные крейты с конкретными реализациями и адаптерами хостов.
+[Архитектурное объяснение](../../explanation/architecture/) описывает разделение контрактов и реализаций, а также границы документа, выделения и OCR, которые остаются в слоях хоста.
+
 ## Общая поверхность хостов
 
 Таблица ниже обобщает общую поверхность, которую каждый адаптер предоставляет через свой идиоматичный API.
@@ -139,6 +142,9 @@ PDF отсутствует в C ABI, и capabilities правдиво отраж
 PDF требует resolved-цветов и не принимает `currentColor`.
 `PdfBackend` реализует `RenderBackend` и разделяет преобразование контуров глифов и валидацию с бэкендами SVG и растра.
 Фасад реэкспортирует API под feature `pdf`, включённой по умолчанию.
+`PdfTextMode::PathOnly` выдаёт только векторные пути.
+`PdfTextMode::Text` добавляет Type3-процедуры глифов, `ToUnicode` из `Scene.text_runs` и корневой `/ActualText`, когда исходник доступен.
+Бэкенд рисует одну формулу на одной странице, а документный PDF-writer компонует страницы, порядок чтения, теги и выделение между формулами и текстом.
 
 ## Rust API
 
@@ -158,8 +164,8 @@ PDF требует resolved-цветов и не принимает `currentColo
 `SpeechDocument` несёт `NodeId`, source spans, семантические роли и нормализованные узлы binomial, set-builder, absolute-value, brace, boxed, cancelled и grid.
 Схема `speech/1` лежит в `website/assets/schemas/speech-1.json`, а версия в `SPEECH_SCHEMA_VERSION`.
 Опциональная feature `speech` фасада `mathwright` реэкспортирует speech-крейт, включая `to_english_text` как базовый reference-рендерер.
-English output намеренно базовый и не заменяет SRE или MathCAT.
-Качественная локализованная речь остаётся задачей адаптера хоста или внешнего движка.
+`speech/1` это смысловой план для речевого вывода, а синтез аудио выполняется на стороне хоста.
+Опциональная feature `english` добавляет небольшой детерминированный текстовый рендерер, а TTS, выбор локали и внешние движки вроде SRE или MathCAT остаются адаптерами хоста.
 
 ## JVM API
 
@@ -232,6 +238,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `parse`, `inspect`, `measure` и `validate` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto` и возвращают типизированные объекты с `schema_version`.
 - `layout(input, opts)` возвращает `{ width, ascent, descent, warnings }` в `em`.
 - `layoutPartial(input, opts)` и `renderSvgPartial(input, opts, pxPerEm)` дают opt-in частичную вёрстку и SVG незавершённого ввода `tex` и `typst-math` с маркерами `complete` и `incomplete`, несущими UTF-16 `span` и UTF-8 `byte_span`. `renderSvgPartial` также возвращает `width`, `ascent` и `descent` в `em`.
+- `<mathwright-formula>` выставляет `.source`, `getMathML()` и необязательный `aria-label`, а SVG рисует внутри shadow root. SVG из исходного текста несёт корневой исходник в `<title>` и `aria-label`, когда они доступны.
 - `sceneToCommands` возвращает `draw-commands/1` с `schema_version`, `units`, `paint`, `stroke_width` и необязательным `px_per_em`.
 - `renderSvg`, `renderRgba` и `renderMathMl` возвращают результаты с предупреждениями, а SVG по умолчанию использует `currentColor`, если не запрошен resolved-цвет.
 - `renderRgba` возвращает полные метаданные: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` и `data`.

@@ -88,6 +88,14 @@ Non-empty `preamble` on a non-TeX format is rejected with an explicit error.
 On an error the element keeps a safe text fallback in its shadow root and sets `data-error` on the host.
 The fallback shows the source as text, so HTML-looking input cannot execute.
 
+## Source, MathML and accessible names
+
+The element keeps the input in `.source` and exposes the current MathML through `getMathML()`.
+A host that offers Copy as TeX can copy `.source` for TeX input or precompute canonical TeX with the Rust `to_tex_document` writer.
+The SVG carries the root source in `<title>` and `aria-label` when available.
+An explicit `aria-label` attribute overrides the accessible name, so a page can supply a human-readable description or text produced from `speech/1`.
+The element renders inside a shadow root, so selecting the rendered formula and mapping that selection to source text belongs to the host document layer.
+
 ## Theme, scaling and SSR
 
 The rendered SVG uses `currentColor` by default, so light and dark site themes work without extra CSS.
