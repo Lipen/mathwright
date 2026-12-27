@@ -196,6 +196,7 @@ final class NativeBinding {
     private final MethodHandle mwEngineValidateJson;
     private final MethodHandle mwEngineLayoutInput;
     private final MethodHandle mwEngineRenderMathml;
+    private final MethodHandle mwEngineExportTextJson;
     private final MethodHandle mwSceneDestroy;
     private final MethodHandle mwSceneMetrics;
     private final MethodHandle mwSceneItemCount;
@@ -306,6 +307,9 @@ final class NativeBinding {
         this.mwEngineRenderMathml = downcall(
                 linker, lookup, "mw_engine_render_mathml",
                 FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
+        this.mwEngineExportTextJson = downcall(
+                linker, lookup, "mw_engine_export_text_json",
+                FunctionDescriptor.of(i32, address, address, address, address, sizeT, address, address));
         this.mwSceneDestroy = downcall(
                 linker, lookup, "mw_scene_destroy", FunctionDescriptor.ofVoid(address));
         this.mwSceneMetrics = downcall(
@@ -663,6 +667,29 @@ final class NativeBinding {
                     (long) input.length,
                     outBuffer,
                     outWarnings);
+        }
+    }
+
+    int exportTextJson(
+            MemorySegment engine,
+            RequestOptions options,
+            String target,
+            byte[] input,
+            MemorySegment outPtr,
+            MemorySegment outLen) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment opts = allocateRequestOptions(local, options);
+            MemorySegment targetSegment = allocateCString(local, target);
+            MemorySegment inputSegment = allocateBytes(local, input);
+            return callInt(
+                    mwEngineExportTextJson,
+                    engine,
+                    opts,
+                    targetSegment,
+                    inputSegment,
+                    (long) input.length,
+                    outPtr,
+                    outLen);
         }
     }
 

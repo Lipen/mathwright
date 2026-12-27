@@ -49,6 +49,8 @@ pub struct SchemaVersions {
     pub inspection: String,
     /// Validation report schema.
     pub validation: String,
+    /// Neutral speech plan schema.
+    pub speech: String,
 }
 
 impl SchemaVersions {
@@ -71,6 +73,7 @@ impl SchemaVersions {
             parsed_input: mathwright_contract::PARSED_INPUT_SCHEMA_VERSION.to_string(),
             inspection: mathwright_contract::INSPECTION_SCHEMA_VERSION.to_string(),
             validation: mathwright_contract::VALIDATION_SCHEMA_VERSION.to_string(),
+            speech: mathwright_contract::SPEECH_SCHEMA_VERSION.to_string(),
         }
     }
 }

@@ -394,6 +394,34 @@ public struct FontsReport: Decodable, Equatable, Sendable {
     }
 }
 
+/// One explicit approximation or dropped hint in a text export.
+public struct TextExportLoss: Decodable, Equatable, Sendable {
+    /// Stable snake_case loss code.
+    public let code: String
+    /// Identifier of the IR node that caused the loss.
+    public let nodeID: Int
+    /// Short deterministic explanation of the substitution.
+    public let message: String
+
+    private enum CodingKeys: String, CodingKey {
+        case code
+        case nodeID = "node_id"
+        case message
+    }
+}
+
+/// Result of exporting canonical Math IR to TeX, UnicodeMath or OMML text.
+public struct TextExportResult: Decodable, Equatable, Sendable {
+    /// Canonical single-line formula text.
+    public let text: String
+    /// Output syntax of `text`.
+    public let format: String
+    /// Explicit losses encountered in preorder.
+    public let losses: [TextExportLoss]
+    /// Diagnostics emitted while parsing the input.
+    public let warnings: [Diagnostic]
+}
+
 /// Result of rendering MathML Core markup with frontend diagnostics.
 public struct MathmlResult: Equatable, Sendable {
     /// Rendered MathML Core markup.
@@ -442,6 +470,8 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
     public let inspection: String
     /// Validation report schema identifier.
     public let validation: String
+    /// Speech plan schema identifier.
+    public let speech: String
 
     private enum CodingKeys: String, CodingKey {
         case mathIR = "math_ir"
@@ -460,6 +490,7 @@ public struct SchemaVersions: Decodable, Equatable, Sendable {
         case parsedInput = "parsed_input"
         case inspection
         case validation
+        case speech
     }
 }
 

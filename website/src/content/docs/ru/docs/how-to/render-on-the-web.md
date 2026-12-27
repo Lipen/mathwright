@@ -55,6 +55,7 @@ console.log(engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32).svg);
 
 `@mathwright/core` выбирает преднастроенный платформенный пакет для Linux x64, Linux arm64, macOS x64, macOS arm64 или Windows x64.
 Пакет с именем без пространства имён (`mathwright`) реэкспортирует тот же API.
+Node также предоставляет `exportText(input, target, opts)` для канонического текста TeX, UnicodeMath и OMML и `speech(input, opts)` для плана `speech/1` с базовым английским текстом.
 
 ## Инициализация и регистрация шрифтов
 
@@ -169,6 +170,18 @@ document.getElementById("semantic").innerHTML = result.mathml;
 ```
 
 `renderMathMl` возвращает `{ mathml, warnings }` с элементом MathML Core `<math>`, полученным из [канонического Math IR](../../reference/input-formats/).
+
+## Экспорт канонического TeX, UnicodeMath или OMML
+
+```js
+const exported = engine.exportText("\\frac{a}{b}", "tex", { display: true });
+console.log(exported.text, exported.losses, exported.warnings);
+```
+
+`exportText(input, target, opts)` принимает `tex`, `unicodemath` или `omml` и любой поддерживаемый входной формат через `opts.format`.
+Он возвращает `{ text, format, losses, warnings }`, а `opts.preamble` применяет request-scoped TeX-преамбулу без изменения состояния движка.
+Элемент `<mathwright-formula>` выставляет тот же канонический TeX через `getTeX()`, а `@mathwright/wasm/ssr` возвращает его как `tex` из `renderFormulaSvg`.
+Это даёт хосту действие Copy as TeX, которое работает для не-TeX входа и не зависит от извлечения текста из PDF браузером.
 
 ## Измерение для inline-вёрстки
 

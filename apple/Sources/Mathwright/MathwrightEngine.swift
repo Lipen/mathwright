@@ -502,6 +502,36 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
+    /// Exports UTF-8 input to canonical TeX, UnicodeMath or OMML text with diagnostics.
+    public func exportText(
+        _ input: String,
+        target: String = "tex",
+        options: RequestOptions = RequestOptions()
+    ) throws -> TextExportResult {
+        try NativeSupport.validateCString(input, label: "input")
+        try NativeSupport.validateCString(target, label: "target")
+        return try exportText(Data(input.utf8), target: target, options: options, source: input)
+    }
+
+    private func exportText(
+        _ data: Data,
+        target: String,
+        options: RequestOptions,
+        source: String?
+    ) throws -> TextExportResult {
+        try NativeSupport.validateInput(data)
+        return try withOpenHandle { handle in
+            let json = try NativeSupport.exportTextJson(
+                handle: handle,
+                data: data,
+                target: target,
+                options: options,
+                source: source
+            )
+            return try NativeSupport.decodeJSON(TextExportResult.self, text: json, format: options.format)
+        }
+    }
+
     /// Deserializes an experimental postcard or JSON Scene using the engine fonts.
     public func deserializeScene(_ data: Data) throws -> MathwrightScene {
         try NativeSupport.validateInput(data)

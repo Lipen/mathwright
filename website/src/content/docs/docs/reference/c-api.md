@@ -136,6 +136,7 @@ JSON, Scene, command, MathML, SVG and warning outputs enforce the snapshot's `ma
 | `mw_engine_validate_json` | Validate input bytes and write JSON |
 | `mw_engine_layout_input` | Lay out bytes in any input format into an owned `mw_scene_t` |
 | `mw_engine_render_mathml` | Render bytes in any input format to MathML Core with optional warnings |
+| `mw_engine_export_text_json` | Export bytes in any input format to canonical TeX, UnicodeMath or OMML JSON |
 | `mw_scene_destroy` | Destroy a Scene handle |
 | `mw_scene_metrics` | Write width, ascent and descent in `em` |
 | `mw_scene_item_count` | Write the number of paint items |
@@ -165,12 +166,13 @@ An unknown profile name returns `MW_ERR_INVALID_ARGUMENT`.
 Every request operation takes a non-null `const mw_request_options_t *`.
 The format is an explicit string and never `NULL`.
 Use `mw_request_options_init` for the default `"tex"` format or set `"auto"` explicitly.
-`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` and `mw_engine_render_mathml` share the same request options.
+`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input`, `mw_engine_render_mathml` and `mw_engine_export_text_json` share the same request options.
 `MW_REQUEST_DISPLAY` enables display style, `preamble` supplies a request-scoped TeX preamble, and `MW_REQUEST_LIMITS` applies the complete `limits` override for that call only.
 `mw_engine_inspect_json_filtered` accepts `mw_inspection_filter_t` with `sections`, `depth`, `limit` and `offset`, and the `MW_INSPECT_DEPTH` and `MW_INSPECT_LIMIT` flags mark enabled fields.
 `mw_engine_layout_input` returns an owned Scene that carries its layout warnings.
 Read those warnings with `mw_scene_warnings_json`, which writes a JSON array of `diagnostic/1` entries.
 `mw_engine_render_mathml` returns MathML Core through `out` and, when `out_warnings` is non-null, writes the parse and loss warnings as JSON into that buffer.
+`mw_engine_export_text_json` accepts a NUL-terminated `target` of `tex`, `unicodemath` or `omml` and writes `{ text, format, losses, warnings }` to `out_json`.
 There is no engine-wide warning queue and no warning-take operation.
 
 `mw_scene_serialize` and `mw_scene_deserialize` are internal Scene helpers with no payload portability between package versions.

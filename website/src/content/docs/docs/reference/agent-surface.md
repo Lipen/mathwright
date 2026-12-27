@@ -45,7 +45,8 @@ Process exit code `0` appears only with `ok: true`, exit code 1 reports engine o
       "draw_commands": "draw-commands/1",
       "parsed_input": "parsed-input/1",
       "inspection": "inspection/1",
-      "validation": "validation/1"
+      "validation": "validation/1",
+      "speech": "speech/1"
     }
   }
 }
@@ -75,6 +76,7 @@ Preamble errors set `details.source = "preamble"` and include a top-level `path`
 | `verify` | Corpus or file property check | Formula, error and determinism report |
 
 The CLI also provides `export`, which writes deterministic TeX, UnicodeMath or OMML text for parsed input and returns `text`, `format` and `losses` in the same envelope.
+The `speech` command returns basic English speech text in plain mode and `{ text, document }` with the validated `speech/1` plan in `--json` mode.
 
 `parse`, `validate`, `inspect`, `measure`, `hash` and `verify` accept `--input-file` or a positional input where applicable.
 All operations default to `tex`.

@@ -165,6 +165,15 @@ final class NativeBridge {
             long[] limits,
             byte[] input);
 
+    static native String exportTextJson(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            String target,
+            byte[] input);
+
     static native void destroyScene(long sceneHandle);
 
     static native double[] sceneMetrics(long sceneHandle);

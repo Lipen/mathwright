@@ -26,7 +26,7 @@ Mathwright поставляет одно ядро движка и несколь
 | `mathwright-svg` | Rust-библиотека | Path-only SVG-бэкенд |
 | `mathwright-raster` | Rust-библиотека | Растровый бэкенд tiny-skia и вывод PNG |
 | `mathwright-viewer` | Десктопный бинарник | Просмотрщик `eframe` с экспортом SVG, PNG и PDF |
-| `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-cli` | CLI и тестовый крейт | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `speech`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP-хост | Тонкий JSON-RPC адаптер, выставляющий те же агентские операции по stdio |
 | `mathwright-ffi` | C ABI и опциональный Android JNI | `libmathwright_ffi`, `include/mathwright.h` и JNI-экспорты за `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine`, npm-пакет `@mathwright/wasm`, элемент `<mathwright-formula>` по подпути `@mathwright/wasm/element` и Node SSR-помощник по подпути `@mathwright/wasm/ssr` |
@@ -38,8 +38,9 @@ Mathwright поставляет одно ядро движка и несколь
 
 ## Общая поверхность хостов
 
-Таблица ниже обобщает общую поверхность, которую каждый адаптер предоставляет через свой идиоматичный API.
+Таблица ниже обобщает общую поверхность, которую адаптеры предоставляют через свой идиоматичный API.
 Удобные методы по умолчанию используют `tex`, а `auto` выбирается только явным значением.
+Строки текстового экспорта и speech явно указывают охват хостов.
 C ABI принимает явную строку формата, при этом `mw_request_options_init` ставит `"tex"`.
 Все хосты принимают UTF-8 строки или байты, применяют одну семантику `Limits` и возвращают предупреждения вместе с результатом операции.
 
@@ -70,6 +71,8 @@ C ABI принимает явную строку формата, при этом
 | `renderSvg` | Отрисовать Scene в SVG с режимом `currentColor` или resolved-цветов |
 | `renderRgba` | Отрисовать Scene в RGBA с полными метаданными растра и resolved-цветами |
 | `renderMathMl` | Отрисовать вход в MathML Core с предупреждениями |
+| `exportText` | Экспортировать любой вход в канонический TeX, UnicodeMath или OMML с потерями и предупреждениями; в CLI это команда `export` |
+| `speech` | Построить нейтральный план `speech/1` и базовый английский текст речи; доступно в CLI и Node |
 | `clearCache` | Очистить кэшированные вёрстки |
 | `dispose` | Освободить handle хоста там, где рантайму нужно явное освобождение |
 | `sceneSerialize`, `sceneDeserialize` | Внутренние помощники Scene без переносимости полезной нагрузки |
@@ -100,6 +103,7 @@ C ABI принимает явную строку формата, при этом
 Агентские команды принимают `--json` для конверта [`agent-response/1`](../agent-surface/) и общие флаги лимитов.
 Входные команды принимают `--format` со значением по умолчанию `tex` и `--preamble <FILE>` для ограниченных определений TeX-макросов.
 `export` принимает `--from` как псевдоним `--format`, `--to tex|unicodemath|omml`, `--display` и `--json` с `text`, `format` и `losses` в результате.
+`speech` по умолчанию печатает базовый английский текст речи, а с `--json` возвращает `text` и провалидированный документ `speech/1`.
 `--profile default|untrusted` применяет профиль лимитов до индивидуальных флагов лимитов.
 Полезные флаги `render`: `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` и `--font`.
 Без выходного флага и без `--json` команда печатает SVG в stdout.
@@ -129,6 +133,7 @@ C ABI выставляет явные операции с append-only опцио
 `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` и `mw_draw_options_init`.
 Запросы используют `mw_request_options_t` с явным форматом, необязательной request-scoped преамбулой и необязательным полным переопределением лимитов.
 Общей очереди предупреждений движка нет, предупреждения вёрстки принадлежат Scene через `mw_scene_warnings_json`, а предупреждения MathML возвращаются через необязательный буфер предупреждений `mw_engine_render_mathml`.
+`mw_engine_export_text_json` экспортирует любой вход в `tex`, `unicodemath` или `omml` и возвращает `{ text, format, losses, warnings }`; обёртки C++, JVM, Android и Apple выставляют ту же операцию.
 Операции цепочки текстовых fallback-шрифтов, `mw_engine_fonts_json`, профили лимитов, фильтрованный inspect и `mw_draw_options_t` входят в поверхность 0.6.0.
 `mw_scene_serialize` и `mw_scene_deserialize` остаются внутренними помощниками без переносимости полезной нагрузки.
 `mw_render_options_init` по умолчанию использует SVG `currentColor`, а растр требует resolved-цветов и возвращает полные метаданные RGBA.
@@ -166,6 +171,7 @@ PDF требует resolved-цветов и не принимает `currentColo
 Опциональная feature `speech` фасада `mathwright` реэкспортирует speech-крейт, включая `to_english_text` как базовый reference-рендерер.
 `speech/1` это смысловой план для речевого вывода, а синтез аудио выполняется на стороне хоста.
 Опциональная feature `english` добавляет небольшой детерминированный текстовый рендерер, а TTS, выбор локали и внешние движки вроде SRE или MathCAT остаются адаптерами хоста.
+CLI `speech` и Node `speech(input, opts)` выставляют и документ `speech/1`, и базовый английский текст; WASM по умолчанию speech не включает.
 
 ## JVM API
 
@@ -181,6 +187,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 - `parse`, `validate`, `inspect` и `measure` принимают вход, `InputFormat`, `RequestOptions` или `InspectOptions`, по умолчанию используют TeX и возвращают JSON-строки с `schema_version`.
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`.
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` и `renderMathml` это удобные методы с общими опциями рендера.
+- `exportText(target, input, options)` возвращает JSON канонического TeX, UnicodeMath или OMML с потерями и предупреждениями.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы.
 - Нативные ошибки бросают проверяемый `MathwrightException` со `status`, `code`, `stage`, spans, `format`, `path`, картой details, `line`, `column` и сообщением.
@@ -198,6 +205,7 @@ Apple-хост живёт в `apple/` и является Swift 5.9 пакето
 - `parse`, `validate`, `inspect` и `measure` принимают `String`, `Data`, строку формата со значением по умолчанию `tex` или `RequestOptions` и возвращают декодированные результаты со schema-driven payload-ами.
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `renderSvg`, `renderRgba` и `sceneToCommands`.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы над вёрсткой, а `renderMathml` возвращает MathML с предупреждениями.
+- `exportText(input, target, options)` возвращает декодированный `TextExportResult` с каноническим текстом, `losses` и `warnings`.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` и `setPreamble` выставляют общее состояние движка.
 - `DrawCommands` декодирует snake_case схему `draw-commands/1` с полем `stroke_width`.
 - `RgbaImage` владеет прямыми или premultiplied байтами RGBA8 с метаданными формата пикселей и цветового пространства, а `makeCGImage()` строит sRGB `CGImage`.
@@ -217,6 +225,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `parse`, `validate`, `inspect` и `measure` принимают вход, `InputFormat`, `RequestOptions` или `InspectOptions`, по умолчанию используют TeX и возвращают JSON-строки.
 - `capabilities()` возвращает объект `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выходами, профилями лимитов, моделью потоков и флагом детерминизма.
 - `renderBitmap` отрисовывает прямо в Android `Bitmap` формата `ARGB_8888`.
+- `exportText(target, input, options)` возвращает JSON канонического TeX, UnicodeMath или OMML с потерями и предупреждениями.
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с метриками, сериализацией, предупреждениями, SVG, RGBA и draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы.
@@ -238,7 +247,9 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `parse`, `inspect`, `measure` и `validate` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto` и возвращают типизированные объекты с `schema_version`.
 - `layout(input, opts)` возвращает `{ width, ascent, descent, warnings }` в `em`.
 - `layoutPartial(input, opts)` и `renderSvgPartial(input, opts, pxPerEm)` дают opt-in частичную вёрстку и SVG незавершённого ввода `tex` и `typst-math` с маркерами `complete` и `incomplete`, несущими UTF-16 `span` и UTF-8 `byte_span`. `renderSvgPartial` также возвращает `width`, `ascent` и `descent` в `em`.
-- `<mathwright-formula>` выставляет `.source`, `getMathML()` и необязательный `aria-label`, а SVG рисует внутри shadow root. SVG из исходного текста несёт корневой исходник в `<title>` и `aria-label`, когда они доступны.
+- `exportText(input, target, opts)` принимает `tex`, `unicodemath` или `omml` и возвращает `{ text, format, losses, warnings }` для любого входного формата.
+- `<mathwright-formula>` выставляет `.source`, `getMathML()`, `getTeX()` и необязательный `aria-label`, а SVG рисует внутри shadow root. SVG из исходного текста несёт корневой исходник в `<title>` и `aria-label`, когда они доступны.
+- `renderFormulaSvg` из `@mathwright/wasm/ssr` возвращает `{ svg, mathml, tex, warnings }`.
 - `sceneToCommands` возвращает `draw-commands/1` с `schema_version`, `units`, `paint`, `stroke_width` и необязательным `px_per_em`.
 - `renderSvg`, `renderRgba` и `renderMathMl` возвращают результаты с предупреждениями, а SVG по умолчанию использует `currentColor`, если не запрошен resolved-цвет.
 - `renderRgba` возвращает полные метаданные: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` и `data`.
@@ -284,7 +295,8 @@ Capabilities OHOS сообщают те же поля, что и другие х
 - `parse`, `inspect`, `measure` и `validate` по умолчанию используют `tex` и возвращают типизированные значения с `schema_version`.
 - `layout` возвращает метрики с предупреждениями, а `sceneToCommands` выдаёт snake_case поля `draw-commands/1`.
 - `renderSvg`, `renderRgba` и `renderMathMl` возвращают результаты с предупреждениями, `renderPdf` возвращает байты PDF, а SVG по умолчанию использует `currentColor`.
-- `index.d.ts` объявляет типизированные интерфейсы capabilities, диагностик, Math IR, измерений, валидации, шрифтов и draw commands.
+- `exportText(input, target, opts)` возвращает `{ text, format, losses, warnings }` для канонического текста TeX, UnicodeMath или OMML, а `speech(input, opts)` возвращает `{ text, document, warnings }` с планом `speech/1` и базовым английским текстом.
+- `index.d.ts` объявляет типизированные интерфейсы capabilities, диагностик, Math IR, измерений, валидации, шрифтов, draw commands, текстовых экспортов и speech-документов.
 - `clearCache()` очищает кэш вёрстки.
 
 Модуль также экспортирует `version()`, `abiVersion()` и `parseMathwrightError(error)`.

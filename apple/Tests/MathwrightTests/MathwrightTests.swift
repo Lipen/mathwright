@@ -144,6 +144,7 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(capabilities.schemas.drawCommands, "draw-commands/1")
         XCTAssertEqual(capabilities.schemas.parsedInput, "parsed-input/1")
         XCTAssertEqual(capabilities.schemas.asciiMath, "asciimath/1")
+        XCTAssertEqual(capabilities.schemas.speech, "speech/1")
         XCTAssertFalse(capabilities.outputs.isEmpty)
         XCTAssertTrue(capabilities.threadModel.serializedAccess)
         XCTAssertEqual(capabilities.limits.maxInputBytes, 4096)
@@ -421,6 +422,11 @@ final class MathwrightTests: XCTestCase {
             options: RequestOptions(format: "mathml")
         )
         XCTAssertTrue(fromMathml.markup.contains("<math"))
+        let exported = try engine.exportText("\\frac{a+b}{c}")
+        XCTAssertEqual(exported.format, "tex")
+        XCTAssertEqual(exported.text, "\\frac{a + b}{c}")
+        XCTAssertTrue(exported.losses.isEmpty)
+        XCTAssertTrue(exported.warnings.isEmpty)
         expectError(.parse) {
             _ = try engine.renderMathml("\\frac{", options: RequestOptions(format: "tex"))
         }

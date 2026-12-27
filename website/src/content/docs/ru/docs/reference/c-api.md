@@ -136,6 +136,7 @@ JSON, Scene, команды, MathML, SVG и вывод предупрежден�
 | `mw_engine_validate_json` | Провалидировать входные байты и записать JSON |
 | `mw_engine_layout_input` | Разложить байты любого входного формата в принадлежащий вызывающему `mw_scene_t` |
 | `mw_engine_render_mathml` | Отрисовать байты любого формата в MathML Core с необязательными предупреждениями |
+| `mw_engine_export_text_json` | Экспортировать байты любого формата в JSON канонического TeX, UnicodeMath или OMML |
 | `mw_scene_destroy` | Уничтожить handle Scene |
 | `mw_scene_metrics` | Записать ширину, ascent и descent в `em` |
 | `mw_scene_item_count` | Записать число элементов отрисовки |
@@ -165,12 +166,13 @@ Request-scoped преамбулы используют `mw_request_options_t.pre
 Каждая операция запроса принимает ненулевой `const mw_request_options_t *`.
 Формат это явная строка и никогда не `NULL`.
 Используйте `mw_request_options_init` для формата `"tex"` по умолчанию или задайте `"auto"` явно.
-`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input` и `mw_engine_render_mathml` используют общие опции запроса.
+`mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input`, `mw_engine_render_mathml` и `mw_engine_export_text_json` используют общие опции запроса.
 `MW_REQUEST_DISPLAY` включает display-стиль, `preamble` задаёт request-scoped TeX-преамбулу, а `MW_REQUEST_LIMITS` применяет полное переопределение `limits` только для этого вызова.
 `mw_engine_inspect_json_filtered` принимает `mw_inspection_filter_t` с `sections`, `depth`, `limit` и `offset`, а флаги `MW_INSPECT_DEPTH` и `MW_INSPECT_LIMIT` отмечают включённые поля.
 `mw_engine_layout_input` возвращает принадлежащую вызывающему Scene, которая несёт предупреждения вёрстки.
 Читайте их через `mw_scene_warnings_json`, который записывает JSON-массив записей `diagnostic/1`.
 `mw_engine_render_mathml` возвращает MathML Core через `out` и, когда `out_warnings` не `NULL`, записывает предупреждения разбора и потерь как JSON в этот буфер.
+`mw_engine_export_text_json` принимает NUL-терминированный `target` со значением `tex`, `unicodemath` или `omml` и записывает `{ text, format, losses, warnings }` в `out_json`.
 Общей очереди предупреждений движка и операции забора предупреждений нет.
 
 `mw_scene_serialize` и `mw_scene_deserialize` это внутренние помощники Scene без переносимости полезной нагрузки между версиями пакета.

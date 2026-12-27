@@ -45,7 +45,8 @@ CLI, Rust API и MCP-хост используют общие входы, лим
       "draw_commands": "draw-commands/1",
       "parsed_input": "parsed-input/1",
       "inspection": "inspection/1",
-      "validation": "validation/1"
+      "validation": "validation/1",
+      "speech": "speech/1"
     }
   }
 }
@@ -75,6 +76,7 @@ CLI, Rust API и MCP-хост используют общие входы, лим
 | `verify` | Проверка файла или корпуса | Отчёт по формулам, ошибкам и детерминизму |
 
 CLI также предоставляет `export`, который пишет детерминированный текст TeX, UnicodeMath или OMML для разобранного входа и возвращает `text`, `format` и `losses` в той же обёртке.
+Команда `speech` возвращает базовый английский текст в обычном режиме и `{ text, document }` с провалидированным планом `speech/1` в режиме `--json`.
 
 `parse`, `validate`, `inspect`, `measure`, `hash` и `verify` принимают `--input-file` или позиционный вход там, где это применимо.
 Все операции по умолчанию используют `tex`.

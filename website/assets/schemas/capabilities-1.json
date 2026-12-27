@@ -40,7 +40,8 @@
         "draw_commands",
         "parsed_input",
         "inspection",
-        "validation"
+        "validation",
+        "speech"
       ],
       "properties": {
         "math_ir": { "type": "string" },
@@ -58,7 +59,8 @@
         "draw_commands": { "type": "string" },
         "parsed_input": { "type": "string" },
         "inspection": { "type": "string" },
-        "validation": { "type": "string" }
+        "validation": { "type": "string" },
+        "speech": { "type": "string" }
       }
     },
     "inputs": {

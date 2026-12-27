@@ -26,7 +26,7 @@ The internal Scene is a backend seam.
 | `mathwright-svg` | Rust library | Path-only SVG backend |
 | `mathwright-raster` | Rust library | tiny-skia raster backend and PNG output |
 | `mathwright-viewer` | Desktop binary | `eframe` viewer with SVG, PNG and PDF export |
-| `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
+| `mathwright-cli` | CLI and test crate | `version`, `capabilities`, `parse`, `validate`, `inspect`, `measure`, `render`, `export`, `speech`, `verify`, `hash`, `golden`, `verify-font`, `corpus`, `report` |
 | `mathwright-mcp` | Stdio MCP host | Thin JSON-RPC adapter exposing the same agent operations over stdio |
 | `mathwright-ffi` | C ABI and optional Android JNI | `libmathwright_ffi`, `include/mathwright.h` and JNI exports behind `--features jni` |
 | `mathwright-wasm` | WebAssembly | `MathwrightEngine`, npm package `@mathwright/wasm`, the `<mathwright-formula>` element at `@mathwright/wasm/element` and the Node SSR helper at `@mathwright/wasm/ssr` |
@@ -38,8 +38,9 @@ The [architecture explanation](../../explanation/architecture/) describes the co
 
 ## Shared host surface
 
-The table below summarizes the shared surface that every adapter provides through its idiomatic API.
+The table below summarizes the shared surface that adapters provide through their idiomatic API.
 Convenience methods use `tex` by default, and `auto` is selected only by an explicit value.
+Text export and speech rows note their host coverage explicitly.
 C ABI takes an explicit format string, with `mw_request_options_init` setting `"tex"`.
 All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and return warnings with the operation result.
 
@@ -70,6 +71,8 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `renderSvg` | Render a Scene to SVG with current-color or resolved color mode |
 | `renderRgba` | Render a Scene to RGBA with full raster metadata and resolved colors |
 | `renderMathMl` | Render input to MathML Core with warnings |
+| `exportText` | Export any input to canonical TeX, UnicodeMath or OMML with losses and warnings; CLI uses `export` |
+| `speech` | Build the neutral `speech/1` plan and basic English speech text; exposed by CLI and Node |
 | `clearCache` | Clear cached layouts |
 | `dispose` | Release a host handle where the runtime needs explicit disposal |
 | `sceneSerialize`, `sceneDeserialize` | Internal Scene helpers with no payload portability |
@@ -100,6 +103,7 @@ They do not add entries to `capabilities/1`, and they do not change shared artif
 Agent commands accept `--json` for the [`agent-response/1`](../agent-surface/) envelope and shared limit flags.
 Input commands accept `--format` defaulting to `tex` and `--preamble <FILE>` for bounded TeX macro definitions.
 `export` accepts `--from` as an alias of `--format`, `--to tex|unicodemath|omml`, `--display` and `--json` with `text`, `format` and `losses` in the result.
+`speech` prints basic English speech text by default and returns `text` plus the validated `speech/1` `document` with `--json`.
 `--profile default|untrusted` applies a limits profile before individual limit flags.
 Useful `render` flags are `--format`, `--preamble`, `--inspect`, `--display`, `--size`, `--color`, `--svg`, `--png`, `--pdf`, `--rgba`, `--commands`, `--mathml`, `--scene`, `--json` and `--font`.
 Passing no output flag and no `--json` prints SVG to stdout.
@@ -129,6 +133,7 @@ The C ABI exposes explicit operations with append-only option structs and init f
 `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` and `mw_draw_options_init`.
 Requests use `mw_request_options_t` with explicit format, optional request-scoped preamble and optional complete limits override.
 There is no engine-wide warning queue, layout warnings belong to the Scene through `mw_scene_warnings_json`, and MathML warnings return through `mw_engine_render_mathml`'s optional warnings buffer.
+`mw_engine_export_text_json` exports any input to `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }`; C++, JVM, Android and Apple wrappers expose the same operation.
 Font fallback chain operations, `mw_engine_fonts_json`, limits profiles, filtered inspect and `mw_draw_options_t` are part of the 0.6.0 surface.
 `mw_scene_serialize` and `mw_scene_deserialize` remain internal helpers with no payload portability.
 `mw_render_options_init` defaults to SVG `currentColor`, while raster requires resolved colors and returns full RGBA metadata.
@@ -166,6 +171,7 @@ The `speech/1` schema lives in `website/assets/schemas/speech-1.json` and `SPEEC
 The optional `speech` feature on the `mathwright` facade re-exports the speech crate, including `to_english_text` as a basic reference renderer.
 `speech/1` is a semantic plan for speech output, while audio synthesis belongs to the host.
 The optional `english` feature adds a small deterministic text renderer, while TTS, locale selection and external engines such as SRE or MathCAT are host adapters.
+CLI `speech` and Node `speech(input, opts)` expose both the `speech/1` document and basic English text; WASM does not include speech by default.
 
 ## JVM API
 
@@ -181,6 +187,7 @@ The host checks the native version against the expected engine version and expos
 - `parse`, `validate`, `inspect` and `measure` accept input, `InputFormat`, `RequestOptions` or `InspectOptions`, default to TeX, and return JSON strings with `schema_version`.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` and `renderMathml` are convenience methods with shared render options.
+- `exportText(target, input, options)` returns canonical TeX, UnicodeMath or OMML JSON with losses and warnings.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
 - Native failures throw checked `MathwrightException` with `status`, `code`, `stage`, spans, `format`, `path`, a details map, `line`, `column` and message.
@@ -198,6 +205,7 @@ The host checks the native version and exposes `version()` and `abiVersion()`.
 - `parse`, `validate`, `inspect` and `measure` accept `String`, `Data`, a format string defaulting to `tex` or `RequestOptions`, and return decoded results with schema-driven payloads.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `renderSvg`, `renderRgba` and `sceneToCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over layout, and `renderMathml` returns MathML with warnings.
+- `exportText(input, target, options)` returns a decoded `TextExportResult` with canonical text, `losses` and `warnings`.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` and `setPreamble` expose the shared engine state.
 - `DrawCommands` decodes the snake_case `draw-commands/1` schema with `stroke_width`.
 - `RgbaImage` owns straight or premultiplied RGBA8 bytes with pixel format and color space metadata, and `makeCGImage()` builds a sRGB `CGImage`.
@@ -217,6 +225,7 @@ The version is read from the workspace `Cargo.toml`, and capabilities report hos
 - `parse`, `validate`, `inspect` and `measure` accept input, `InputFormat`, `RequestOptions` or `InspectOptions`, default to TeX, and return JSON strings.
 - `capabilities()` returns a `Capabilities` object with the raw `capabilities/1` JSON, host `android-jni`, outputs, limits profiles, thread model and determinism flag.
 - `renderBitmap` renders straight to an `ARGB_8888` Android `Bitmap`.
+- `exportText(target, input, options)` returns canonical TeX, UnicodeMath or OMML JSON with losses and warnings.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with metrics, serialization, warnings, SVG, RGBA and draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
@@ -238,7 +247,9 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `parse`, `inspect`, `measure` and `validate` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto`, and return typed objects with `schema_version`.
 - `layout(input, opts)` returns `{ width, ascent, descent, warnings }` in `em`.
 - `layoutPartial(input, opts)` and `renderSvgPartial(input, opts, pxPerEm)` provide opt-in partial layout and SVG for unfinished `tex` and `typst-math` input, with `complete` and `incomplete` markers carrying UTF-16 `span` and UTF-8 `byte_span`. `renderSvgPartial` also returns `width`, `ascent` and `descent` in `em`.
-- `<mathwright-formula>` exposes `.source`, `getMathML()` and an optional `aria-label`, and renders SVG inside a shadow root. SVG from source input carries the root source in `<title>` and `aria-label` when available.
+- `exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }` for any input format.
+- `<mathwright-formula>` exposes `.source`, `getMathML()`, `getTeX()` and an optional `aria-label`, and renders SVG inside a shadow root. SVG from source input carries the root source in `<title>` and `aria-label` when available.
+- `renderFormulaSvg` from `@mathwright/wasm/ssr` returns `{ svg, mathml, tex, warnings }`.
 - `sceneToCommands` returns `draw-commands/1` with `schema_version`, `units`, `paint`, `stroke_width` and optional `px_per_em`.
 - `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, and SVG defaults to `currentColor` unless a resolved color is requested.
 - `renderRgba` returns full metadata: `width`, `height`, `row_stride`, `pixel_format`, `color_space`, `premultiplied` and `data`.
@@ -284,7 +295,8 @@ It is separate from the OpenHarmony N-API adapter and throws JS `Error` instance
 - `parse`, `inspect`, `measure` and `validate` default to `tex` and return typed values with `schema_version`.
 - `layout` returns metrics with warnings, while `sceneToCommands` emits `draw-commands/1` snake_case fields.
 - `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, `renderPdf` returns PDF bytes, and SVG defaults to `currentColor`.
-- `index.d.ts` declares typed interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts and draw commands.
+- `exportText(input, target, opts)` returns `{ text, format, losses, warnings }` for canonical TeX, UnicodeMath or OMML text, and `speech(input, opts)` returns `{ text, document, warnings }` with a `speech/1` plan and basic English text.
+- `index.d.ts` declares typed interfaces for capabilities, diagnostics, Math IR, measurements, validation, fonts, draw commands, text exports and speech documents.
 - `clearCache()` clears the layout cache.
 
 The module also exports `version()`, `abiVersion()` and `parseMathwrightError(error)`.

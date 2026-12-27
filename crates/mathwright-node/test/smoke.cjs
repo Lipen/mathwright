@@ -61,6 +61,10 @@ check(!('font_metrics' in capabilities.schemas), 'capabilities omits font_metric
 for (const field of ['operations', 'features', 'deviations', 'internal']) {
   check(!(field in capabilities), `capabilities omits ${field}`);
 }
+for (const output of ['mathml', 'tex', 'unicodemath', 'omml', 'speech']) {
+  check(capabilities.outputs.includes(output), `capabilities includes ${output} output`);
+}
+check(capabilities.schemas.speech === 'speech/1', 'capabilities speech schema');
 check(capabilities.limits_profiles?.length === 2, 'capabilities limits profile count');
 check(
   capabilities.limits_profiles[0].name === 'default' &&
@@ -144,6 +148,65 @@ check(!resolvedSvg.svg.includes('<title>') && !resolvedSvg.svg.includes('role="i
 const mathmlResult = engine.renderMathMl('x^2', null);
 check(mathmlResult.mathml.includes('<math'), 'mathml render');
 check(Array.isArray(mathmlResult.warnings), 'mathml warnings');
+
+const texExport = engine.exportText('\\frac{a+b}{c}', 'tex');
+check(texExport.format === 'tex' && texExport.text === '\\frac{a + b}{c}', 'text export tex');
+check(Array.isArray(texExport.losses) && texExport.losses.length === 0, 'tex export losses');
+check(Array.isArray(texExport.warnings), 'tex export warnings');
+const unicodeExport = engine.exportText('(x+y)', 'unicodemath');
+check(
+  unicodeExport.format === 'unicodemath' &&
+    unicodeExport.text === '(x + y)' &&
+    unicodeExport.losses.some((loss) => loss.code === 'operator_parens_fenced'),
+  'text export unicodemath with losses',
+);
+const ommlExport = engine.exportText('\\frac{a+b}{c}', 'omml', { display: true });
+check(
+  ommlExport.format === 'omml' &&
+    ommlExport.text.startsWith('<m:oMathPara ') &&
+    ommlExport.text.endsWith('</m:oMath></m:oMathPara>'),
+  'text export display omml',
+);
+const mathmlExport = engine.exportText(
+  '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
+  'tex',
+  { format: 'mathml' },
+);
+check(mathmlExport.text === '\\frac{a}{b}', 'text export canonicalizes non-tex input');
+const requestExport = engine.exportText('\\Q+x', 'tex', { preamble: '\\newcommand{\\Q}{y}' });
+check(requestExport.text === 'y + x', 'text export honors request preamble');
+let badExportTarget = null;
+try {
+  engine.exportText('x', 'typst');
+} catch (error) {
+  badExportTarget = error;
+}
+check(
+  badExportTarget &&
+    badExportTarget.name === 'MathwrightError' &&
+    badExportTarget.kind === 'invalid_argument' &&
+    badExportTarget.stage === 'host',
+  'text export rejects unknown target',
+);
+
+const speechResult = engine.speech('\\frac{a+b}{c}');
+check(
+  speechResult.text === 'the fraction with numerator a plus b and denominator c',
+  'speech english text',
+);
+check(
+  speechResult.document.schema_version === 'speech/1' &&
+    speechResult.document.root.kind.type === 'sequence' &&
+    speechResult.document.root.children[0]?.kind?.type === 'fraction' &&
+    speechResult.document.root.children[0]?.children?.length === 2,
+  'speech plan document',
+);
+check(Array.isArray(speechResult.warnings), 'speech warnings');
+const speechMathml = engine.speech(
+  '<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
+  { format: 'mathml' },
+);
+check(speechMathml.document.root.children[0]?.kind?.type === 'fraction', 'speech accepts non-tex input');
 
 const commands = engine.sceneToCommands('x^2', null, 24);
 check(commands.schema_version === 'draw-commands/1', 'draw commands schema');

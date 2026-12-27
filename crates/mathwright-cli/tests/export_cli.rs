@@ -65,6 +65,7 @@ fn export_command_returns_plain_and_json_text() {
     assert!(outputs.contains(&Value::from("tex")));
     assert!(outputs.contains(&Value::from("unicodemath")));
     assert!(outputs.contains(&Value::from("omml")));
+    assert!(outputs.contains(&Value::from("speech")));
 
     let omml = run(&[
         "export",
@@ -89,6 +90,49 @@ fn export_command_returns_plain_and_json_text() {
     assert!(text.ends_with("</m:oMath></m:oMathPara>"), "{text}");
     assert!(!text.contains('\n'), "{text}");
     assert_eq!(omml["result"]["losses"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn speech_command_returns_text_and_plan() {
+    let plain = run(&["speech", "\\frac{a+b}{c}"]);
+    assert!(
+        plain.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&plain.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(plain.stdout).unwrap().trim(),
+        "the fraction with numerator a plus b and denominator c"
+    );
+
+    let json = run(&["speech", "\\frac{a+b}{c}", "--json"]);
+    assert!(json.status.success());
+    let json = stdout_json(&json);
+    assert_eq!(json["schema_version"], "agent-response/1");
+    assert_eq!(json["ok"], true);
+    assert_eq!(
+        json["result"]["text"],
+        "the fraction with numerator a plus b and denominator c"
+    );
+    assert_eq!(json["result"]["document"]["schema_version"], "speech/1");
+    assert_eq!(
+        json["result"]["document"]["root"]["children"][0]["kind"]["type"],
+        "fraction"
+    );
+
+    let mathml = run(&[
+        "speech",
+        "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+        "--format",
+        "mathml",
+        "--json",
+    ]);
+    assert!(mathml.status.success());
+    let mathml = stdout_json(&mathml);
+    assert_eq!(
+        mathml["result"]["document"]["root"]["children"][0]["kind"]["type"],
+        "fraction"
+    );
 }
 
 #[test]

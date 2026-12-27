@@ -40,6 +40,7 @@ fn engine_capabilities_describe_contract_and_limits() {
     assert_eq!(capabilities.schemas.typst_math, "typst-math/1");
     assert_eq!(capabilities.schemas.omml, "omml/1");
     assert_eq!(capabilities.schemas.ascii_math, "asciimath/1");
+    assert_eq!(capabilities.schemas.speech, "speech/1");
     assert_eq!(capabilities.schemas.mathml, "mathml/1");
     assert_eq!(capabilities.schemas.fonts, "fonts/1");
     assert_eq!(capabilities.limits.max_input_bytes, 128);

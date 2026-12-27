@@ -164,8 +164,9 @@ npm install @mathwright/core   # Node.js native addon
 npm install @mathwright/wasm   # browser WASM
 ```
 
-The `@mathwright/wasm/element` subpath provides the `<mathwright-formula>` custom element with a request-scoped `preamble` attribute for bounded TeX macros.
-The `@mathwright/wasm/ssr` subpath renders SVG and declarative shadow DOM in Node so the element hydrates without an initial WASM request.
+The `@mathwright/wasm/element` subpath provides the `<mathwright-formula>` custom element with a request-scoped `preamble` attribute for bounded TeX macros and a canonical `getTeX()` method.
+The `@mathwright/wasm/ssr` subpath renders SVG, MathML, canonical TeX and declarative shadow DOM in Node so the element hydrates without an initial WASM request.
+Node and WASM expose `exportText` for canonical TeX, UnicodeMath and OMML, and Node plus the CLI expose the `speech/1` plan with basic English text.
 Custom frontends and renderers can link at compile time through `NamedFrontend` and `RenderBackend`.
 Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64, plus the Android AAR, Apple Swift XCFramework package and OpenHarmony HAR, ship on [GitHub Releases](https://github.com/Lipen/mathwright/releases).
 

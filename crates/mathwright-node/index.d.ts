@@ -102,6 +102,43 @@ export interface LayoutOptions {
 export type RequestOptions = LayoutOptions;
 export type RenderOptions = LayoutOptions;
 export type DrawOptions = LayoutOptions;
+export type TextExportFormat = "tex" | "unicodemath" | "omml";
+
+export interface TextExportLoss {
+  code: string;
+  node_id: number;
+  message: string;
+}
+
+export interface TextExportResult {
+  text: string;
+  format: TextExportFormat;
+  losses: TextExportLoss[];
+  warnings: Diagnostic[];
+}
+
+export interface SpeechKind {
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface SpeechNode {
+  node: number | null;
+  span: SourceSpan | null;
+  kind: SpeechKind;
+  children: SpeechNode[];
+}
+
+export interface SpeechDocument {
+  schema_version: "speech/1";
+  root: SpeechNode;
+}
+
+export interface SpeechResult {
+  text: string;
+  document: SpeechDocument;
+  warnings: Diagnostic[];
+}
 
 export interface SceneInfo {
   /** Total advance width in em. */
@@ -288,6 +325,7 @@ export interface SchemaVersions {
   parsed_input: string;
   inspection: string;
   validation: string;
+  speech: string;
 }
 
 export interface InputCapability {
@@ -395,6 +433,12 @@ export class MathwrightEngine {
   ): DrawCommands;
   renderSvg(input: string, opts?: RenderOptions | null, pxPerEm?: number): SvgResult;
   renderMathMl(input: string, opts?: RenderOptions | null): MathMlResult;
+  exportText(
+    input: string,
+    to?: TextExportFormat | null,
+    opts?: RequestOptions | null,
+  ): TextExportResult;
+  speech(input: string, opts?: RequestOptions | null): SpeechResult;
   renderRgba(input: string, opts?: RenderOptions | null, pxPerEm?: number): RgbaResult;
   renderPdf(input: string, opts?: RenderOptions | null, ptPerEm?: number): Buffer;
   clearCache(): void;

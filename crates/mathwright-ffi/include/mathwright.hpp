@@ -931,6 +931,24 @@ public:
         return detail::take_string(data, size);
     }
 
+    /// Exports input to canonical TeX, UnicodeMath or OMML JSON.
+    std::string export_text_json(std::string_view input, std::string_view target = "tex",
+                                 const RequestOptions& options = {}) {
+        detail::RequestOptionsHolder holder(options);
+        std::string target_text(target);
+        if (target_text.find('\0') != std::string::npos) {
+            throw Error(MW_ERR_INVALID_ARGUMENT, "text export target must not contain a NUL byte",
+                        std::nullopt, "invalid_argument", "invalid_argument", "host");
+        }
+        uint8_t* data = nullptr;
+        size_t size = 0;
+        mw_status status = mw_engine_export_text_json(
+            handle_, holder.ptr(), target_text.c_str(), detail::bytes(input), input.size(), &data,
+            &size);
+        detail::check(status, input);
+        return detail::take_string(data, size);
+    }
+
     /// Parses input and returns the parsed JSON envelope.
     std::string parse_json(std::string_view input, const RequestOptions& options = {}) {
         detail::RequestOptionsHolder holder(options);

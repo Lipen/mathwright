@@ -12,7 +12,8 @@ use mathwright::{
     Diagnostic, DiagnosticStage, Engine, GlyphChoice, InputFormat, InspectionFilter, Limits,
     MathConstant, MathFontProvider, MathStyle, MathwrightError, RenderOptions, SvgBackend,
     SvgOptions, TextExportFormat, TextExportOptions, VerifyReport, filter_inspection, render_scene,
-    scale_measurements, to_omml_document, to_tex_document, to_unicode_math_document,
+    scale_measurements, to_english_text, to_omml_document, to_speech_document, to_tex_document,
+    to_unicode_math_document,
 };
 use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
@@ -57,6 +58,8 @@ enum Command {
     Render(RenderArgs),
     /// Export an input expression to TeX, UnicodeMath or OMML text.
     Export(ExportArgs),
+    /// Produce a neutral `speech/1` plan and basic English speech text.
+    Speech(SpeechArgs),
     /// Verify a corpus or a single input file.
     Verify(VerifyArgs),
     /// Compute the deterministic SHA-256 of a standard rendered artifact.
@@ -396,6 +399,28 @@ struct ExportArgs {
     /// Target text format: tex, unicodemath or omml.
     #[arg(long = "to", default_value = "tex")]
     target: String,
+    /// Use display style for input parsing.
+    #[arg(long)]
+    display: bool,
+    /// Emit the agent response envelope.
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    limits: LimitArgs,
+    #[command(flatten)]
+    preamble: PreambleArgs,
+}
+
+#[derive(Parser, Debug)]
+struct SpeechArgs {
+    /// Input source in the selected format.
+    input: Option<String>,
+    /// Read input bytes from this file instead of the positional argument.
+    #[arg(long, conflicts_with = "input")]
+    input_file: Option<PathBuf>,
+    /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
+    #[arg(long, visible_alias = "from", default_value = "tex")]
+    format: String,
     /// Use display style for input parsing.
     #[arg(long)]
     display: bool,
@@ -1013,7 +1038,8 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
     let capabilities = capabilities_for_host(&engine, "cli")
         .with_output("tex")
         .with_output("unicodemath")
-        .with_output("omml");
+        .with_output("omml")
+        .with_output("speech");
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,
@@ -1262,6 +1288,54 @@ fn run_export(args: ExportArgs) -> ExitCode {
         print_json_stdout(&envelope)
     } else {
         println!("{}", export.text);
+        ExitCode::SUCCESS
+    }
+}
+
+fn run_speech(args: SpeechArgs) -> ExitCode {
+    let engine = match empty_engine_with_limits(&args.limits) {
+        Ok(engine) => engine,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let preamble = match load_preamble(&args.preamble) {
+        Ok(preamble) => preamble,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let bytes = match read_input_bytes(&args.input, &args.input_file) {
+        Ok(bytes) => bytes,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let format = match parse_format_arg(&args.format) {
+        Ok(format) => format,
+        Err(error) => return setup_failure(error, args.json),
+    };
+    let request = request_options(format, args.display, preamble.as_ref(), None);
+    let parsed = match engine.parse_request(&bytes, &request) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return fail_agent_with_preamble(
+                &error,
+                Some(format.as_str()),
+                args.json,
+                preamble.as_ref(),
+            );
+        }
+    };
+    let speech = to_speech_document(&parsed.document);
+    if let Err(error) = speech.validate() {
+        return host_failure(args.json, "internal", error.message().to_string());
+    }
+    let text = to_english_text(&speech);
+    if args.json {
+        let document = match to_json_value(&speech) {
+            Ok(value) => value,
+            Err(message) => return host_failure(args.json, "internal", message),
+        };
+        let result = serde_json::json!({ "text": text, "document": document });
+        let envelope = ResponseEnvelope::success(result, parsed.diagnostics, Vec::new());
+        print_json_stdout(&envelope)
+    } else {
+        println!("{text}");
         ExitCode::SUCCESS
     }
 }
@@ -2382,6 +2456,7 @@ fn main() -> ExitCode {
         Command::Measure(args) => run_measure(args),
         Command::Render(args) => run_render(args),
         Command::Export(args) => run_export(args),
+        Command::Speech(args) => run_speech(args),
         Command::Verify(args) => run_verify(args),
         Command::Hash(args) => run_hash(args),
         Command::Golden(args) => run_golden(args),

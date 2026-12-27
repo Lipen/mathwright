@@ -13,6 +13,7 @@ export interface SsrOptions {
 export interface FormulaSvgResult {
   svg: string;
   mathml: string;
+  tex: string;
   warnings: Diagnostic[];
 }
 

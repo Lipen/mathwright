@@ -81,6 +81,7 @@ Non-empty `preamble` on a non-TeX format is rejected with an explicit error.
 
 - `render()` returns a Promise that resolves after a successful update or rejects with a normalized `MathwrightError` object.
 - `getMathML()` returns the current MathML Core string or `null` before the first successful render.
+- `getTeX()` returns canonical single-line TeX for the rendered formula or `null` before the first successful render.
 - `mathwright-render` fires after a successful update with `{ format, svg, display }` in `detail`.
 - `mathwright-error` fires after a failed update with a normalized error containing `code`, `kind`, `offset` and `message`.
 - Both events bubble and cross the shadow boundary.
@@ -90,8 +91,9 @@ The fallback shows the source as text, so HTML-looking input cannot execute.
 
 ## Source, MathML and accessible names
 
-The element keeps the input in `.source` and exposes the current MathML through `getMathML()`.
-A host that offers Copy as TeX can copy `.source` for TeX input or precompute canonical TeX with the Rust `to_tex_document` writer.
+The element keeps the input in `.source`, exposes canonical TeX through `getTeX()` and exposes the current MathML through `getMathML()`.
+A host that offers Copy as TeX can copy `getTeX()` for any input format, or `.source` when the original input text is desired.
+The server helper `renderFormulaSvg` returns the same canonical `tex` string for hosts that render Copy as TeX outside the browser.
 The SVG carries the root source in `<title>` and `aria-label` when available.
 An explicit `aria-label` attribute overrides the accessible name, so a page can supply a human-readable description or text produced from `speech/1`.
 The element renders inside a shadow root, so selecting the rendered formula and mapping that selection to source text belongs to the host document layer.
@@ -123,7 +125,7 @@ const html = await renderFormulaHtml("\\R^n", {
 });
 ```
 
-`renderFormulaSvg` returns deterministic SVG, MathML Core and warnings.
+`renderFormulaSvg` returns deterministic SVG, MathML Core, canonical TeX and warnings.
 `renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and the source text as fallback.
 The element recognizes this pre-rendered markup and skips the initial WASM and font requests.
 Its first mutation or `render()` call loads the client engine lazily and replaces the server SVG.

@@ -38,6 +38,7 @@ The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScri
 | Layout and Canvas | `layout`, `sceneToCommands` |
 | Partial input | `layoutPartial`, `renderSvgPartial` |
 | Render | `renderSvg`, `renderMathMl`, `renderRgba`, `renderPdf` |
+| Text export | `exportText` |
 | Fonts | `registerFont`, `registerTextFont`, `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks`, `fonts` |
 | Engine | `setPreamble`, `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `limitsProfiles`, `capabilities`, `clearCache` |
 
@@ -46,6 +47,7 @@ The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScri
 - `layoutPartial` and `renderSvgPartial` opt into unfinished end-of-input TeX and Typst math with `complete` and `incomplete` markers using UTF-16 `span` and UTF-8 `byte_span`. `renderSvgPartial` also returns `width`, `ascent` and `descent` in `em` for one-call live previews.
 - Zero is a literal limit and changing limits clears the cache.
 - `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, `renderRgba` returns raster metadata with `data`, and `renderPdf` returns PDF bytes.
+- `exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }` for any input format.
 - `renderPdf` is path-only by default and accepts `pdfText: true` to add Type3 glyphs with `ToUnicode` and root TeX `/ActualText`.
 
 Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, UTF-16 `span`, `byte_span`, `format`, `path` and `details`.
@@ -79,7 +81,7 @@ import "@mathwright/wasm/element";
 
 - The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
 - The bundled Latin Modern Math font loads lazily on first render.
-- `render()` returns a Promise, `getMathML()` returns MathML Core or `null`, and `mathwright-render` and `mathwright-error` events bubble across the shadow boundary.
+- `render()` returns a Promise, `getMathML()` returns MathML Core or `null`, `getTeX()` returns canonical TeX or `null`, and `mathwright-render` and `mathwright-error` events bubble across the shadow boundary.
 - Failed renders keep a safe text fallback with `data-error`.
 - The module exports `defineMathwrightElement()` and auto-defines the element when `customElements` exists.
 - Top-level code does not touch DOM globals, so importing the element module during SSR is safe.
@@ -91,7 +93,7 @@ The Node-only `@mathwright/wasm/ssr` subpath renders with the same WASM binary, 
 ```js
 import { renderFormulaSvg, renderFormulaHtml } from "@mathwright/wasm/ssr";
 
-const { svg, mathml, warnings } = await renderFormulaSvg("\\frac{a+b}{c}", {
+const { svg, mathml, tex, warnings } = await renderFormulaSvg("\\frac{a+b}{c}", {
   display: true,
   preamble: "\\newcommand{\\R}{\\mathbb{R}}",
 });
@@ -102,7 +104,7 @@ const html = await renderFormulaHtml("\\R^n", {
 });
 ```
 
-- `renderFormulaSvg` returns deterministic SVG, MathML Core and warnings.
+- `renderFormulaSvg` returns deterministic SVG, MathML Core, canonical TeX and warnings.
 - `renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and source text fallback, and the browser element hydrates it without an initial WASM or font request.
 - Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl` when needed.
 - Invalid options, alpha colors, non-TeX preambles and resource limits reject with normalized `MathwrightError` objects.

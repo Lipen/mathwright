@@ -16,8 +16,9 @@ use std::sync::Mutex;
 
 use mathwright_core::{
     Capabilities, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, ThreadModel, parse_input_format,
-    to_math_ml_document_with_display,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportOptions,
+    ThreadModel, parse_input_format, to_math_ml_document_with_display, to_omml_document,
+    to_tex_document, to_unicode_math_document,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -1920,7 +1921,15 @@ pub unsafe extern "C" fn mw_engine_fonts_json(
 fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities {
     let mut capabilities = guard.host_capabilities(host);
     capabilities.outputs.clear();
-    for output in ["svg", "rgba", "canvas-commands", "mathml"] {
+    for output in [
+        "svg",
+        "rgba",
+        "canvas-commands",
+        "mathml",
+        "tex",
+        "unicodemath",
+        "omml",
+    ] {
         capabilities = capabilities.with_output(output);
     }
     capabilities.thread_model = ThreadModel {
@@ -2320,6 +2329,67 @@ pub unsafe extern "C" fn mw_engine_render_mathml(
             }
             Err(error) => fail_with_format(&error, Some(request.format.as_str())),
         }
+    })
+}
+
+/// Exports input in any supported format to canonical TeX, UnicodeMath or OMML JSON.
+///
+/// `target` accepts `tex`, `unicodemath` or `omml`. The JSON result contains
+/// `text`, `format`, `losses` and `warnings`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_export_text_json(
+    engine: *mut mw_engine,
+    opts: *const mw_request_options_t,
+    target: *const c_char,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        let target_text = match parse_c_string(target, "text export target") {
+            Ok(text) => text,
+            Err(status) => {
+                clear_last_error();
+                clear_byte_outputs(out_json, out_len);
+                return status;
+            }
+        };
+        let Some(target) = TextExportFormat::parse(&target_text) else {
+            clear_last_error();
+            clear_byte_outputs(out_json, out_len);
+            return invalid_argument(format!(
+                "unsupported text export target {target_text:?}, expected tex, unicodemath or omml"
+            ));
+        };
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_export_text_json",
+            |guard, bytes, request| {
+                let parsed = guard.parse_request(bytes, request)?;
+                let options = TextExportOptions {
+                    display: request.display,
+                };
+                let export = match target {
+                    TextExportFormat::Tex => to_tex_document(&parsed.document, &options),
+                    TextExportFormat::UnicodeMath => {
+                        to_unicode_math_document(&parsed.document, &options)
+                    }
+                    TextExportFormat::Omml => to_omml_document(&parsed.document, &options),
+                };
+                Ok(serde_json::json!({
+                    "text": export.text,
+                    "format": export.format.as_str(),
+                    "losses": export.losses,
+                    "warnings": parsed.diagnostics,
+                }))
+            },
+        )
     })
 }
 

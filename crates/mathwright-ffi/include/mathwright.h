@@ -781,6 +781,20 @@ enum mw_status mw_engine_render_mathml(struct mw_engine_t *engine,
                                        struct mw_buffer_t *out_warnings);
 
 /**
+ * Exports input in any supported format to canonical TeX, UnicodeMath or OMML JSON.
+ *
+ * `target` accepts `tex`, `unicodemath` or `omml`. The JSON result contains
+ * `text`, `format`, `losses` and `warnings`.
+ */
+enum mw_status mw_engine_export_text_json(struct mw_engine_t *engine,
+                                          const struct mw_request_options_t *opts,
+                                          const char *target,
+                                          const uint8_t *input,
+                                          size_t len,
+                                          uint8_t **out_json,
+                                          size_t *out_len);
+
+/**
  * Destroys a scene handle.
  */
 void mw_scene_destroy(struct mw_scene_t *scene);

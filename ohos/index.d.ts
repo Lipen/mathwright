@@ -283,6 +283,7 @@ export interface SchemaVersions {
   parsed_input: string;
   inspection: string;
   validation: string;
+  speech: string;
 }
 
 export interface InputCapability {

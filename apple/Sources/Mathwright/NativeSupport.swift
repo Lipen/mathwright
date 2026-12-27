@@ -472,6 +472,33 @@ enum NativeSupport {
         }
     }
 
+    static func exportTextJson(
+        handle: OpaquePointer,
+        data: Data,
+        target: String,
+        options: RequestOptions,
+        source: String?
+    ) throws -> String {
+        try validateCString(target, label: "target")
+        return try withRequestOptions(options) { requestPointer in
+            try target.withCString { targetPointer in
+                try withInputBytes(data) { base, count in
+                    try jsonString(format: options.format, input: data, source: source) { outPtr, outLen in
+                        mw_engine_export_text_json(
+                            handle,
+                            requestPointer,
+                            targetPointer,
+                            base,
+                            count,
+                            outPtr,
+                            outLen
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     static func renderSceneCommands(scene: OpaquePointer, options: DrawOptions) throws -> DrawCommands {
         var raw = try drawOptions(options)
         return try decodeJSON(DrawCommands.self) { outPtr, outLen in

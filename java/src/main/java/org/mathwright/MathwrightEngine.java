@@ -549,6 +549,29 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
+    /** Exports UTF-8 input to canonical tex, unicodemath or omml JSON with request options. */
+    public String exportText(String target, String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return exportText(target, input.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Exports input bytes to canonical tex, unicodemath or omml JSON with request options. */
+    public synchronized String exportText(String target, byte[] input, RequestOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment outLen = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = binding.exportTextJson(handle, options, target, input, outPtr, outLen);
+            return finishJson(status, outPtr, outLen, input);
+        }
+    }
+
     /** Deserializes a postcard or JSON Scene using the engine fonts. */
     public synchronized MathwrightScene deserializeScene(byte[] data) throws MathwrightException {
         Objects.requireNonNull(data, "data");

@@ -24,6 +24,7 @@ const samplesDialog = document.getElementById("samples-dialog");
 const samplesContent = document.getElementById("samples-content");
 const openSamplesButton = document.getElementById("open-samples");
 const closeSamplesButton = document.getElementById("samples-close");
+const copyTexButton = document.getElementById("copy-tex");
 const downloadSvgButton = document.getElementById("download-svg");
 const downloadPngButton = document.getElementById("download-png");
 const downloadPdfButton = document.getElementById("download-pdf");
@@ -141,6 +142,8 @@ const RU_TEXT = {
   "Source": "Исходник",
   "Examples": "Примеры",
   "Inspect": "Инспекция",
+  "Copy TeX": "Копировать TeX",
+  "Copy failed": "Не удалось скопировать",
   "Download SVG": "Скачать SVG",
   "Download PNG": "Скачать PNG",
   "Download PDF": "Скачать PDF",
@@ -321,6 +324,7 @@ function localizeStaticUi() {
   const inputHeading = document.getElementById("input-heading");
   if (inputHeading) inputHeading.textContent = tr("Source");
   setButtonText("open-samples", tr("Examples"));
+  setButtonText("copy-tex", tr("Copy TeX"));
   setButtonText("download-svg", tr("Download SVG"));
   setButtonText("download-png", tr("Download PNG"));
   setButtonText("download-pdf", tr("Download PDF"));
@@ -1995,6 +1999,7 @@ function updateActions() {
   const result = currentResult();
   const valid = Boolean(result && !result.error && result.svg?.svg);
   const partialIncomplete = Boolean(result?.partial && !result.complete);
+  copyTexButton.disabled = !valid || partialIncomplete || !result?.tex?.text;
   downloadSvgButton.disabled = !valid;
   downloadPngButton.disabled = !valid || partialIncomplete;
   downloadPdfButton.disabled = !valid || partialIncomplete;
@@ -2096,6 +2101,7 @@ async function render() {
       const svg = currentEngine.renderSvg(source, opts, px);
       const commands = currentEngine.sceneToCommands(source, opts, px);
       const mathml = currentEngine.renderMathMl(source, opts);
+      const tex = currentEngine.exportText(source, "tex", opts);
       const parse = currentEngine.parse(source, format, opts);
       const inspect = currentEngine.inspect(source, format, opts);
       const measure = currentEngine.measure(source, format, opts);
@@ -2105,6 +2111,7 @@ async function render() {
         svg,
         commands,
         mathml,
+        tex,
         parse,
         inspect,
         measure,
@@ -2279,6 +2286,20 @@ tabs.forEach((button) => {
     tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab === button)));
     updateStage();
   });
+});
+
+copyTexButton.addEventListener("click", async () => {
+  const result = currentResult();
+  const text = result?.tex?.text;
+  if (!text) {
+    return;
+  }
+  const copied = await copyText(text);
+  if (copied) {
+    flashButton(copyTexButton, "check", tr("Copied"));
+  } else {
+    flashButton(copyTexButton, "copy", tr("Copy failed"), 2200);
+  }
 });
 
 downloadSvgButton.addEventListener("click", () => {

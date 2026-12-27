@@ -42,6 +42,7 @@ console.log(svg, warnings);
 | Parse and inspect | `parse`, `validate`, `inspect`, `measure` |
 | Layout and Canvas | `layout`, `sceneToCommands` |
 | Render | `renderSvg`, `renderMathMl`, `renderRgba`, `renderPdf` |
+| Text and speech | `exportText`, `speech` |
 | Fonts | `registerFont`, `registerTextFont`, `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks`, `fonts` |
 | Engine | `setPreamble`, `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `limitsProfiles`, `capabilities`, `clearCache` |
 

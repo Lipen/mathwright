@@ -80,6 +80,7 @@ def main() -> int:
         "mathwright measure",
         "mathwright render",
         "mathwright export",
+        "mathwright speech",
         "mathwright hash",
         "mathwright verify",
         "mathwright-mcp",
@@ -154,6 +155,12 @@ def main() -> int:
         fail("export did not return display OMML")
     if exported_omml["result"]["losses"]:
         fail("clean OMML export reported unexpected losses")
+
+    spoken = run(binary, ["speech", r"\frac{a+b}{c}", "--json"])
+    if spoken["result"]["document"]["schema_version"] != "speech/1":
+        fail("speech did not return a speech/1 plan")
+    if spoken["result"]["text"] != "the fraction with numerator a plus b and denominator c":
+        fail("speech did not return basic English text")
 
     demo = ROOT / "target/agent-demo"
     if demo.exists():

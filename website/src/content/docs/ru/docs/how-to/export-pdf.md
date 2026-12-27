@@ -74,6 +74,7 @@ pdfinfo formula.pdf
 Вывод только из путей сохраняет визуальную точность формул, а `PdfTextMode::Text` добавляет выделяемый текстовый слой.
 Опция `PdfTextMode::Text` выводит ToUnicode из `Scene.text_runs` с запасным отображением из обратной cmap шрифта для непокрытых глифов и добавляет root TeX ActualText, но поведение экстракторов различается: `pdftotext` уважает ActualText, legacy PDF.js опирается на ToUnicode и игнорирует ActualText, а PyMuPDF обрабатывает ActualText нестабильно.
 Для доступных формул используйте вывод MathML Core вместе с PDF и встраивайте его в документ хоста.
+Для гарантированного Copy as TeX во всех браузерах дайте кнопку хоста на основе `exportText` в WASM или Node, `getTeX()` у `<mathwright-formula>` или `to_tex_document` в Rust вместо опоры на извлечение текста из PDF.
 
 ## Встраивание в большой документ
 

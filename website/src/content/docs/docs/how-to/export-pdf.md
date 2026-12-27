@@ -74,6 +74,7 @@ This backend targets one formula per page and emits deterministic vector PDF out
 Path-only output keeps formulas visually exact, while `PdfTextMode::Text` adds a selectable text layer.
 Opt-in `PdfTextMode::Text` emits ToUnicode from `Scene.text_runs` with a font reverse-map fallback for uncovered glyphs and adds root TeX ActualText, but extractor behavior varies: `pdftotext` honors ActualText, legacy PDF.js relies on ToUnicode and ignores ActualText, and PyMuPDF treats ActualText inconsistently.
 For accessible formulas use MathML Core output alongside the PDF and embed it in the host document.
+For a guaranteed Copy as TeX action across browsers, expose a host button backed by `exportText` in WASM or Node, `getTeX()` on `<mathwright-formula>` or `to_tex_document` in Rust instead of relying on PDF text extraction.
 
 ## Embedding in a larger document
 

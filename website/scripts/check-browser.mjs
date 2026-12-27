@@ -1080,12 +1080,16 @@ try {
       label: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
       pdfTextChecked: document.getElementById("pdf-text")?.checked,
       pdfTextLabel: document.querySelector(".check-pdf-text .check-label")?.textContent?.trim(),
+      copyTexDisabled: document.getElementById("copy-tex")?.disabled,
+      copyTexLabel: document.getElementById("copy-tex")?.textContent?.trim(),
       tag: document.querySelector(".experimental-tag"),
     }));
     assert.equal(initial.checked, false, "partial preview should be off by default");
     assert.equal(initial.label, "Partial preview");
     assert.equal(initial.pdfTextChecked, false, "selectable PDF text should be off by default");
     assert.equal(initial.pdfTextLabel, "Selectable PDF text");
+    assert.equal(initial.copyTexDisabled, false, "Copy TeX should be enabled after a valid render");
+    assert.equal(initial.copyTexLabel, "Copy TeX");
     assert.equal(initial.tag, null);
 
     await page.fill("#source", "\\frac{a}{");
@@ -1123,6 +1127,7 @@ try {
       metrics: document.getElementById("metrics")?.textContent?.trim() ?? "",
       pngDisabled: document.getElementById("download-png")?.disabled,
       pdfDisabled: document.getElementById("download-pdf")?.disabled,
+      copyTexDisabled: document.getElementById("copy-tex")?.disabled,
     }));
     assert.equal(partial.error, "", "partial preview should clear the strict parse error");
     assert.ok(partial.badge.includes("Partial preview"));
@@ -1130,6 +1135,7 @@ try {
     assert.ok(partial.svgPaths > 0, "partial preview should render SVG paths");
     assert.equal(partial.pngDisabled, true, "partial preview should disable PNG download");
     assert.equal(partial.pdfDisabled, true, "partial preview should disable PDF download");
+    assert.equal(partial.copyTexDisabled, true, "partial preview should disable Copy TeX");
 
     await page.click('#tabs [data-tab="canvas"]');
     await page.waitForFunction(
@@ -1167,6 +1173,7 @@ try {
       formatValue: document.getElementById("format")?.selectedOptions?.[0]?.textContent?.trim(),
       partialLabel: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
       pdfTextLabel: document.querySelector(".check-pdf-text .check-label")?.textContent?.trim(),
+      copyTexLabel: document.getElementById("copy-tex")?.textContent?.trim(),
       experimentalTag: document.querySelector(".experimental-tag"),
     }));
     assert.equal(info.lang, "ru");
@@ -1179,6 +1186,7 @@ try {
     assert.equal(info.formatValue, "TeX");
     assert.equal(info.partialLabel, "Частичный предпросмотр");
     assert.equal(info.pdfTextLabel, "Выделяемый текст PDF");
+    assert.equal(info.copyTexLabel, "Копировать TeX");
     assert.equal(info.experimentalTag, null);
     await assertNoOverflow(page, "/ru/playground/");
   });

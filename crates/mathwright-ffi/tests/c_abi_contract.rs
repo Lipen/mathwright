@@ -8,13 +8,13 @@ use std::ptr;
 use mathwright_ffi::{
     MW_COLOR_MODE_RESOLVED, mw_buf_free, mw_draw_options_init, mw_draw_options_t,
     mw_engine_add_text_font_fallback, mw_engine_capabilities_json, mw_engine_create,
-    mw_engine_destroy, mw_engine_fonts_json, mw_engine_inspect_json_filtered,
-    mw_engine_layout_input, mw_engine_options_init, mw_engine_parse_json, mw_engine_register_font,
-    mw_engine_register_text_font, mw_engine_render_mathml, mw_engine_set_limits_profile,
-    mw_engine_set_text_font_fallbacks, mw_engine_validate_json, mw_inspection_filter_init,
-    mw_inspection_filter_t, mw_limits_init, mw_limits_t, mw_render_options_init,
-    mw_render_options_t, mw_request_options_init, mw_request_options_t, mw_scene_destroy,
-    mw_scene_to_commands, mw_scene_warnings_json,
+    mw_engine_destroy, mw_engine_export_text_json, mw_engine_fonts_json,
+    mw_engine_inspect_json_filtered, mw_engine_layout_input, mw_engine_options_init,
+    mw_engine_parse_json, mw_engine_register_font, mw_engine_register_text_font,
+    mw_engine_render_mathml, mw_engine_set_limits_profile, mw_engine_set_text_font_fallbacks,
+    mw_engine_validate_json, mw_inspection_filter_init, mw_inspection_filter_t, mw_limits_init,
+    mw_limits_t, mw_render_options_init, mw_render_options_t, mw_request_options_init,
+    mw_request_options_t, mw_scene_destroy, mw_scene_to_commands, mw_scene_warnings_json,
 };
 
 fn font_bytes(name: &str) -> Vec<u8> {
@@ -145,6 +145,41 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         assert_eq!(parsed["schema_version"], "parsed-input/1");
         assert_eq!(parsed["format"], "tex");
         assert!(parsed.get("losses").is_none());
+
+        let mut export_json = ptr::null_mut();
+        let mut export_len = 0;
+        assert_eq!(
+            mw_engine_export_text_json(
+                engine,
+                &request,
+                c"tex".as_ptr(),
+                input.as_ptr(),
+                input.len(),
+                &mut export_json,
+                &mut export_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let exported = take_json(export_json, export_len);
+        assert_eq!(exported["format"], "tex");
+        assert_eq!(exported["text"], "x + 1");
+        assert!(exported["losses"].as_array().unwrap().is_empty());
+        assert_eq!(exported["warnings"], serde_json::json!([]));
+
+        let mut bad_export_json = ptr::null_mut();
+        let mut bad_export_len = 0;
+        assert_eq!(
+            mw_engine_export_text_json(
+                engine,
+                &request,
+                c"typst".as_ptr(),
+                input.as_ptr(),
+                input.len(),
+                &mut bad_export_json,
+                &mut bad_export_len
+            ),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
 
         let mut scene = ptr::null_mut();
         assert_eq!(
@@ -300,9 +335,14 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         let capabilities = take_json(capabilities_json, capabilities_len);
         assert_eq!(capabilities["schema_version"], "capabilities/1");
         assert_eq!(capabilities["schemas"]["fonts"], "fonts/1");
+        assert_eq!(capabilities["schemas"]["speech"], "speech/1");
         assert!(capabilities["schemas"].get("font_metrics").is_none());
         assert!(capabilities.get("operations").is_none());
         assert!(capabilities.get("deviations").is_none());
+        let outputs = capabilities["outputs"].as_array().unwrap();
+        for output in ["tex", "unicodemath", "omml"] {
+            assert!(outputs.contains(&serde_json::Value::from(output)));
+        }
         let profiles = capabilities["limits_profiles"].as_array().unwrap();
         assert_eq!(profiles.len(), 2);
 

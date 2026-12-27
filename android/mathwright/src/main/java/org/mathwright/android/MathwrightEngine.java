@@ -557,6 +557,32 @@ public final class MathwrightEngine implements AutoCloseable {
         return new MathmlResult(result[0], result[1]);
     }
 
+    /** Exports UTF-8 input to canonical tex, unicodemath or omml JSON with request options. */
+    public String exportText(String target, String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return exportText(target, input.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Exports input bytes to canonical tex, unicodemath or omml JSON with request options. */
+    public synchronized String exportText(String target, byte[] input, RequestOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(target, "target");
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        long current = handle;
+        return NativeErrors.call(input, () -> NativeBridge.exportTextJson(
+                current,
+                options.format().wireName(),
+                options.display() ? 1 : 0,
+                options.preamble(),
+                encodeLimitsNullable(options.limits()),
+                target,
+                input));
+    }
+
     /** Returns the compiled default resource limits. */
     public static Limits defaultLimits() throws MathwrightException {
         NativeBridge.ensureLoaded();

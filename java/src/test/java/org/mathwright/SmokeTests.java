@@ -218,6 +218,9 @@ public final class SmokeTests {
                     MathmlResult mathml = engine.renderMathml(InputFormat.TEX, "x^2", false);
                     check(mathml.markup().contains("<math"), "MathML render");
                     check(mathml.warningsJson().startsWith("["), "MathML warnings JSON");
+                    String exported = engine.exportText("tex", "\\frac{a+b}{c}", RequestOptions.DEFAULT);
+                    check(exported.contains("\"format\":\"tex\""), "text export format");
+                    check(exported.contains("\\frac{a + b}{c}"), "text export canonical TeX");
                     check(MathwrightEngine.defaultLimits().maxInputBytes() > 4, "default limits");
                 }
             }

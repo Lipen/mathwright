@@ -158,6 +158,25 @@ With `--json` the envelope result contains `text`, `format` and `losses`.
 Each loss contains a stable `code`, the originating `node_id` and a `message`. Loss codes are listed in the [input formats reference](../input-formats/).
 Input errors return the same numeric status codes and byte offsets as `parse`.
 
+## `speech`
+
+```text
+mathwright speech [OPTIONS] [INPUT]
+```
+
+Builds the neutral `speech/1` plan from any supported input format and renders basic English speech text.
+Without `--json` the command prints the English text to stdout.
+With `--json` the envelope result contains `text` and the validated `speech/1` `document` with `NodeId` and source spans.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--from`, `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or `auto` |
+| `--display` | off | Use display style for input parsing |
+| `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
+| `--json` | off | Emit the agent response envelope |
+
+The built-in English renderer is a basic deterministic reference and fallback, not a replacement for SRE, MathCAT or another speech-rule engine.
+
 ## `render`
 
 ```text

@@ -55,6 +55,7 @@ console.log(engine.renderSvg("\\frac{a+b}{c}", { display: true }, 32).svg);
 
 `@mathwright/core` selects a prebuilt platform package for Linux x64, Linux arm64, macOS x64, macOS arm64 or Windows x64.
 The unscoped `mathwright` package re-exports the same API.
+Node also exposes `exportText(input, target, opts)` for canonical TeX, UnicodeMath and OMML text and `speech(input, opts)` for the `speech/1` plan with basic English text.
 
 ## Initialize and register fonts
 
@@ -169,6 +170,18 @@ document.getElementById("semantic").innerHTML = result.mathml;
 ```
 
 `renderMathMl` returns `{ mathml, warnings }` with a MathML Core `<math>` element derived from [canonical Math IR](../../reference/input-formats/).
+
+## Export canonical TeX, UnicodeMath or OMML
+
+```js
+const exported = engine.exportText("\\frac{a}{b}", "tex", { display: true });
+console.log(exported.text, exported.losses, exported.warnings);
+```
+
+`exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and any supported input format through `opts.format`.
+It returns `{ text, format, losses, warnings }`, and `opts.preamble` applies a request-scoped TeX preamble without mutating engine state.
+The `<mathwright-formula>` element exposes the same canonical TeX through `getTeX()`, and `@mathwright/wasm/ssr` returns it as `tex` from `renderFormulaSvg`.
+This gives a host Copy as TeX action that works for non-TeX inputs and does not depend on browser PDF text extraction.
 
 ## Measure for inline layout
 

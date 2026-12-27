@@ -12,8 +12,9 @@ use std::sync::Arc;
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
     Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, parse_input_format,
-    to_math_ml_document_with_display,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportLoss,
+    TextExportOptions, parse_input_format, to_math_ml_document_with_display, to_omml_document,
+    to_tex_document, to_unicode_math_document,
 };
 use mathwright_pdf::{PdfOptions, PdfTextMode};
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -765,6 +766,23 @@ struct MathMlOutput {
     warnings: Vec<Diagnostic>,
 }
 
+#[derive(Serialize)]
+struct TextExportOutput {
+    text: String,
+    format: TextExportFormat,
+    losses: Vec<TextExportLoss>,
+    warnings: Vec<Diagnostic>,
+}
+
+fn parse_text_export_target(target: Option<&str>) -> Result<TextExportFormat, JsValue> {
+    let target = target.unwrap_or("tex");
+    TextExportFormat::parse(target).ok_or_else(|| {
+        invalid_argument(&format!(
+            "unsupported text export target {target:?}, expected tex, unicodemath or omml"
+        ))
+    })
+}
+
 /// JavaScript engine wrapper.
 #[wasm_bindgen]
 pub struct MathwrightEngine {
@@ -928,7 +946,10 @@ impl MathwrightEngine {
             .with_output("pdf")
             .with_output("rgba")
             .with_output("canvas-commands")
-            .with_output("mathml");
+            .with_output("mathml")
+            .with_output("tex")
+            .with_output("unicodemath")
+            .with_output("omml");
         capabilities.thread_model = mathwright_core::ThreadModel {
             parallel_calls: false,
             serialized_access: true,
@@ -1122,6 +1143,44 @@ impl MathwrightEngine {
             mathml,
             warnings: parsed.diagnostics,
         })
+    }
+
+    /// Exports any input format to canonical TeX, UnicodeMath or OMML text with losses and warnings.
+    #[wasm_bindgen(js_name = exportText, unchecked_return_type = "TextExportResult")]
+    pub fn export_text(
+        &self,
+        input: &str,
+        target: Option<String>,
+        opts: Option<JsValue>,
+    ) -> Result<JsValue, JsValue> {
+        let options = parse_host_options(opts, self.engine.limits())?;
+        let format = resolve_format(None, &options, InputFormat::Tex)?;
+        let request = options.request(format);
+        let target = parse_text_export_target(target.as_deref())?;
+        let parsed = self
+            .engine
+            .parse_request(input.as_bytes(), &request)
+            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
+        let export_options = TextExportOptions {
+            display: request.display,
+        };
+        let export = match target {
+            TextExportFormat::Tex => to_tex_document(&parsed.document, &export_options),
+            TextExportFormat::UnicodeMath => {
+                to_unicode_math_document(&parsed.document, &export_options)
+            }
+            TextExportFormat::Omml => to_omml_document(&parsed.document, &export_options),
+        };
+        let limit = effective_limits(&options, &self.engine).max_output_bytes;
+        to_js_value_checked(
+            &TextExportOutput {
+                text: export.text,
+                format: export.format,
+                losses: export.losses,
+                warnings: parsed.diagnostics,
+            },
+            limit,
+        )
     }
 
     /// Lays out any input format and renders a complete vector PDF document.
@@ -1516,6 +1575,21 @@ export interface MathMlResult {
   warnings: Diagnostic[];
 }
 
+export type TextExportFormat = "tex" | "unicodemath" | "omml";
+
+export interface TextExportLoss {
+  code: string;
+  node_id: number;
+  message: string;
+}
+
+export interface TextExportResult {
+  text: string;
+  format: TextExportFormat;
+  losses: TextExportLoss[];
+  warnings: Diagnostic[];
+}
+
 export interface DrawCommand {
   d: string;
   fill?: string;
@@ -1676,6 +1750,7 @@ export interface SchemaVersions {
   parsed_input: string;
   inspection: string;
   validation: string;
+  speech: string;
 }
 
 export interface InputCapability {

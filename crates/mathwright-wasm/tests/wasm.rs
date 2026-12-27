@@ -42,6 +42,44 @@ fn layout_svg_commands_and_rgba_smoke() {
     assert!(svg.contains("currentColor"));
     assert!(js_sys::Array::is_array(&property(&svg_result, "warnings")));
 
+    let tex = engine
+        .export_text(r"\frac{a+b}{c}", Some("tex".to_string()), None)
+        .unwrap();
+    assert_eq!(property(&tex, "format").as_string().unwrap(), "tex");
+    assert_eq!(
+        property(&tex, "text").as_string().unwrap(),
+        r"\frac{a + b}{c}"
+    );
+    assert!(js_sys::Array::is_array(&property(&tex, "losses")));
+    assert!(js_sys::Array::is_array(&property(&tex, "warnings")));
+    let unicode = engine
+        .export_text("(x+y)", Some("unicodemath".to_string()), None)
+        .unwrap();
+    assert_eq!(
+        property(&unicode, "format").as_string().unwrap(),
+        "unicodemath"
+    );
+    assert_eq!(property(&unicode, "text").as_string().unwrap(), "(x + y)");
+    let mathml_export = engine
+        .export_text(
+            "<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+            Some("tex".to_string()),
+            Some(opts(r#"{"format":"mathml"}"#)),
+        )
+        .unwrap();
+    assert_eq!(
+        property(&mathml_export, "text").as_string().unwrap(),
+        r"\frac{a}{b}"
+    );
+    let bad_target = engine
+        .export_text("x", Some("typst".to_string()), None)
+        .unwrap_err();
+    assert_eq!(property(&bad_target, "status").as_f64().unwrap(), 1.0);
+    assert_eq!(
+        property(&bad_target, "kind").as_string().unwrap(),
+        "invalid_argument"
+    );
+
     let commands = engine
         .scene_to_commands(r"\frac{a+b}{c}", None, Some(24.0))
         .unwrap();
@@ -182,7 +220,15 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     let inputs = property(&capabilities, "inputs");
     assert_eq!(js_sys::Array::from(&inputs).length(), 7);
     let outputs = property(&capabilities, "outputs");
-    assert!(js_sys::Array::from(&outputs).length() >= 4);
+    let output_list = js_sys::Array::from(&outputs);
+    assert!(output_list.length() >= 7);
+    for output in ["mathml", "tex", "unicodemath", "omml"] {
+        assert!(
+            output_list
+                .iter()
+                .any(|item| item.as_string().as_deref() == Some(output))
+        );
+    }
     for removed in ["operations", "features", "deviations", "internal"] {
         assert!(
             property(&capabilities, removed).is_undefined(),
@@ -191,6 +237,10 @@ fn capabilities_parse_inspect_measure_validate_smoke() {
     }
     let schemas = property(&capabilities, "schemas");
     assert_eq!(property(&schemas, "fonts").as_string().unwrap(), "fonts/1");
+    assert_eq!(
+        property(&schemas, "speech").as_string().unwrap(),
+        "speech/1"
+    );
     assert!(property(&schemas, "font_metrics").is_undefined());
     let profiles = js_sys::Array::from(&property(&capabilities, "limits_profiles"));
     assert_eq!(profiles.length(), 2);

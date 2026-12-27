@@ -214,6 +214,7 @@ async function renderSnapshot(element, token) {
       if (preamble !== null) layoutOptions.preamble = preamble;
       const metrics = realm.engine.layout(source, layoutOptions);
       const mathmlResult = realm.engine.renderMathMl(source, layoutOptions);
+      const texResult = realm.engine.exportText(source, "tex", layoutOptions);
       const svg = formatSvgMarkup(svgResult.svg, { descent: metrics.descent, ariaLabel });
       return {
         source,
@@ -223,6 +224,7 @@ async function renderSnapshot(element, token) {
         preamble,
         svg,
         mathml: mathmlResult.mathml,
+        tex: texResult.text,
       };
     } catch (error) {
       throw normalizeError(error);
@@ -243,6 +245,7 @@ function applyRendered(element, result) {
   }
   const svg = parseSvg(result.svg);
   element._mathml = result.mathml;
+  element._tex = result.tex;
   element._shadowRoot.replaceChildren(svg);
   if (element._errorAttributeSet) {
     element.removeAttribute("data-error");
@@ -270,6 +273,7 @@ function applyError(element, source, error) {
     element._shadowRoot.replaceChildren(fallback);
   }
   element._mathml = null;
+  element._tex = null;
   element.setAttribute("data-error", error.code);
   element._errorAttributeSet = true;
   if (element.hasAttribute("data-mathwright-ssr")) {
@@ -320,6 +324,7 @@ export function defineMathwrightElement() {
       this._scheduledToken = 0;
       this._scheduleId = 0;
       this._mathml = null;
+      this._tex = null;
       this._errorAttributeSet = false;
       this._observer = null;
       this._ssrHydrated = false;
@@ -463,6 +468,10 @@ export function defineMathwrightElement() {
 
     getMathML() {
       return this._mathml;
+    }
+
+    getTeX() {
+      return this._tex;
     }
   }
 

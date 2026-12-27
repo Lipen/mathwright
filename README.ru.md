@@ -164,8 +164,9 @@ npm install @mathwright/core   # Нативный аддон Node.js
 npm install @mathwright/wasm   # Браузерный WASM
 ```
 
-Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` с request-scoped атрибутом `preamble` для ограниченных макросов TeX.
-Подпуть `@mathwright/wasm/ssr` рисует SVG и разметку с декларативным shadow DOM в Node, чтобы элемент гидрировался без начального запроса WASM.
+Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` с request-scoped атрибутом `preamble` для ограниченных макросов TeX и каноническим методом `getTeX()`.
+Подпуть `@mathwright/wasm/ssr` рисует SVG, MathML, канонический TeX и разметку с декларативным shadow DOM в Node, чтобы элемент гидрировался без начального запроса WASM.
+Node и WASM выставляют `exportText` для канонического TeX, UnicodeMath и OMML, а Node и CLI выставляют план `speech/1` с базовым английским текстом.
 Кастомные фронтенды и рендереры подключаются на этапе компиляции через `NamedFrontend` и `RenderBackend`.
 Готовые архивы shared-библиотек C и C++ для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64, а также Android AAR, пакет Apple Swift XCFramework и OpenHarmony HAR публикуются в [GitHub Releases](https://github.com/Lipen/mathwright/releases).
 

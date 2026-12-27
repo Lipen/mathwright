@@ -162,10 +162,12 @@ assert.match(ssrBasic.svg, /width="[0-9.]+em"/, "SSR SVG uses em width");
 assert.match(ssrBasic.svg, /vertical-align:-[0-9.]+em/, "SSR SVG carries baseline alignment");
 assert.ok(ssrBasic.svg.includes("currentColor"), "SSR SVG defaults to currentColor");
 assert.ok(ssrBasic.mathml.includes("<math"), "SSR returns MathML");
+assert.equal(ssrBasic.tex, "\\frac{a + b}{c}", "SSR returns canonical TeX");
 assert.ok(Array.isArray(ssrBasic.warnings));
 const ssrRepeat = await ssr.renderFormulaSvg("\\frac{a+b}{c}");
 assert.equal(ssrBasic.svg, ssrRepeat.svg, "SSR SVG is deterministic");
 assert.equal(ssrBasic.mathml, ssrRepeat.mathml, "SSR MathML is deterministic");
+assert.equal(ssrBasic.tex, ssrRepeat.tex, "SSR TeX is deterministic");
 const ssrColor = await ssr.renderFormulaSvg("x", { color: "crimson", ariaLabel: "A & <B>" });
 assert.ok(ssrColor.svg.includes("#dc143c"), "SSR resolves named CSS color");
 assert.ok(ssrColor.svg.includes('aria-label="A &amp; &lt;B&gt;"'), "SSR escapes SVG aria-label");
@@ -234,6 +236,7 @@ assert.ok(Array.isArray(ssrTypst.warnings), "SSR returns warnings for Typst math
 const ssrMathmlInput = await ssr.renderFormulaSvg("<math><mfrac><mi>a</mi><mi>b</mi></mfrac></math>", { format: "mathml" });
 assert.ok(ssrMathmlInput.svg.startsWith("<svg "), "SSR renders MathML input");
 assert.ok(ssrMathmlInput.mathml.includes("<math"), "SSR returns MathML for MathML input");
+assert.equal(ssrMathmlInput.tex, "\\frac{a}{b}", "SSR returns canonical TeX for MathML input");
 const ssrColorHtml = await ssr.renderFormulaHtml("\\sqrt{x}", { color: "crimson" });
 assert.ok(ssrColorHtml.includes('color="#dc143c"'), "SSR HTML normalizes named colors");
 assert.ok(ssrColorHtml.includes("data-mathwright-ssr=\"1-"), "SSR HTML color markup has hydration key");
@@ -381,6 +384,7 @@ try {
       verticalAlign: svg?.style.verticalAlign ?? "",
       fillCurrentColor: svg?.innerHTML.includes("currentColor") ?? false,
       mathml: element.getMathML(),
+      tex: element.getTeX(),
       events: window.__events.map((event) => ({ type: event.type, format: event.detail.format, display: event.detail.display, svgLength: event.detail.svg?.length, svg: event.detail.svg })),
       renderPromise: element.render() instanceof Promise,
     };
@@ -394,6 +398,7 @@ try {
   assert.match(basic.verticalAlign, /^-[0-9.]+em$/, "inline SVG baseline is offset by the formula descent");
   assert.ok(basic.fillCurrentColor, "default SVG inherits currentColor");
   assert.ok(basic.mathml?.includes("<math"), "getMathML returns MathML after success");
+  assert.equal(basic.tex, "\\frac{a + b}{c}", "getTeX returns canonical TeX after success");
   assert.equal(basic.events.length, 1);
   assert.equal(basic.events[0].type, "render");
   assert.equal(basic.events[0].format, "tex");
@@ -497,6 +502,7 @@ try {
         color: element.color,
       },
       mathml: element.getMathML(),
+      tex: element.getTeX(),
       hasCurrentColor: svg.innerHTML.includes("currentColor"),
     };
   });
@@ -509,6 +515,7 @@ try {
   assert.equal(propertyResult.props.display, false);
   assert.equal(propertyResult.props.color, null);
   assert.ok(propertyResult.mathml?.includes("<math"));
+  assert.ok(propertyResult.tex?.includes("\\frac"), "getTeX returns canonical TeX for Typst input");
   assert.equal(propertyResult.hasCurrentColor, true);
   ok("property reflection and Typst format");
 
@@ -812,12 +819,14 @@ try {
       hasImg: Boolean(element.shadowRoot.querySelector("img")),
       xss: window.__xss,
       mathml: element.getMathML(),
+      tex: element.getTeX(),
     };
   });
   assert.ok(errorState.fallbackText.includes("<img src=x onerror="), "fallback contains the source text");
   assert.equal(errorState.hasImg, false, "source text is not injected as HTML");
   assert.equal(errorState.xss, undefined, "source cannot execute script");
   assert.equal(errorState.mathml, null, "failed render clears getMathML result");
+  assert.equal(errorState.tex, null, "failed render clears getTeX result");
   assert.equal(errorState.error?.name, "MathwrightError");
   assert.equal(typeof errorState.error?.code, "string");
   assert.equal(typeof errorState.error?.kind, "string");
@@ -901,6 +910,7 @@ try {
       svgMarker: svg?.getAttribute("data-mathwright-ssr"),
       ariaLabel: svg?.getAttribute("aria-label"),
       mathml: element.getMathML(),
+      tex: element.getTeX(),
       preamble: element.preamble,
       ssrEvents: window.__ssrEvents,
     };
@@ -910,6 +920,7 @@ try {
   assert.equal(hydrated.svgMarker, "1");
   assert.equal(hydrated.ariaLabel, "Macro formula");
   assert.equal(hydrated.mathml, null, "getMathML is null until client engine render");
+  assert.equal(hydrated.tex, null, "getTeX is null until client engine render");
   assert.equal(hydrated.preamble, preambleMacro);
   assert.deepEqual(hydrated.ssrEvents, [], "hydration emits no render or error events");
   assert.equal(
@@ -928,6 +939,7 @@ try {
       hostMarker: element.getAttribute("data-mathwright-ssr"),
       svgMarker: svg?.getAttribute("data-mathwright-ssr"),
       mathml: element.getMathML(),
+      tex: element.getTeX(),
       events: events.length,
       svgTitle: svg?.querySelector("title")?.textContent ?? "",
     };
@@ -935,6 +947,7 @@ try {
   assert.equal(hydrationAfterConst.hostMarker, null, "client render removes SSR host marker");
   assert.equal(hydrationAfterConst.svgMarker, null, "client render replaces SSR SVG marker");
   assert.ok(hydrationAfterConst.mathml?.includes("<math"));
+  assert.ok(typeof hydrationAfterConst.tex === "string" && hydrationAfterConst.tex.length > 0);
   assert.ok(hydrationAfterConst.events >= 1);
   assert.ok(hydrationAfterConst.svgTitle.includes("\\R^2"));
   assert.ok(hydrationRequests.some((path) => path.endsWith("mathwright_wasm_bg.wasm")), "mutation loads WASM lazily");

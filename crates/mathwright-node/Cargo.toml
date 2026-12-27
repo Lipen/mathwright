@@ -22,6 +22,7 @@ mathwright-pdf = { workspace = true }
 mathwright-raster = { workspace = true, features = ["png"] }
 mathwright-render = { workspace = true, features = ["serde"] }
 mathwright-scene = { workspace = true }
+mathwright-speech = { workspace = true }
 mathwright-svg = { workspace = true }
 napi = { workspace = true }
 napi-derive = { workspace = true }

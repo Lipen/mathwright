@@ -90,6 +90,17 @@ mathwright export '\frac{a+b}{c}' --to omml --display --json
 TeX export covers the default `tex/1` subset, UnicodeMath export reports every approximation in `losses` with a `code`, `node_id` and `message`, and OMML export emits a standalone single-line Office Math XML fragment with `m:oMathPara` for display output.
 OMML output also maps Word run colors through `w:rPr` and lists every approximated construct in `losses`.
 
+## Produce speech text
+
+Use `speech` to build the neutral `speech/1` plan and basic English text for screen readers, accessible previews and speech adapters.
+
+```sh
+mathwright speech '\frac{a+b}{c}' --json
+```
+
+The envelope result contains `text` and the validated `speech/1` `document`.
+The built-in English renderer is a basic reference and fallback; localized or screen-reader-tuned playback belongs to the host or an external speech engine.
+
 ## Verify the result
 
 `verify` checks a single file or the full corpus for valid layout, expected errors and deterministic output.

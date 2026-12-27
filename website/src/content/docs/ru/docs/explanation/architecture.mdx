@@ -51,7 +51,7 @@ Mathwright превращает известную нотацию в канон�
 
 | Задача | Что даёт Mathwright | Что даёт документный слой хоста |
 |---|---|---|
-| Копирование исходника из отрисованной формулы | Корневой исходник в `SceneGroup`, SVG `<title>` и `aria-label`, когда они доступны, `to_tex_document`, `<mathwright-formula>.source` и `getMathML()` | Действие Copy as TeX, формат буфера обмена и UI выделения |
+| Копирование исходника из отрисованной формулы | Корневой исходник в `SceneGroup`, SVG `<title>` и `aria-label`, когда они доступны, `to_tex_document`, `exportText` в WASM и Node, `<mathwright-formula>.source`, `getTeX()` и `getMathML()` | Действие Copy as TeX, формат буфера обмена и UI выделения |
 | PDF с текстом и формулами | PDF уровня формулы и опциональные `ToUnicode` и корневой `/ActualText` в `PdfTextMode::Text` | Компоновка страниц, структура tagged PDF, порядок чтения, выделение между формулами и интеграция с viewer |
 | Screen reader и речь | MathML Core, план `speech/1`, опциональный базовый English-текст, SVG `role="img"` и `aria-label` | Выбор доступного имени, локали, TTS и платформенного дерева доступности |
 | Растровый вход | Frontend-ы для всех поддерживаемых форматов нотации | OCR или vision-слой, который получает нотацию для frontend-а |
