@@ -13,6 +13,7 @@ use crate::contract::{
 use crate::error::InputError;
 use crate::extension::builtin_registry;
 use crate::limits::{InputLimits, validate_ir_limits};
+use crate::partial::IncompletePart;
 use crate::preamble::Preamble;
 
 pub use vocabulary::{delimiter_glyph, delimiter_source, glyph_role, symbol_command};
@@ -165,6 +166,59 @@ impl TexFrontend {
             Vec::<Loss>::new(),
         ))
     }
+}
+
+pub(crate) fn parse_partial_text_with_preamble(
+    input: &[u8],
+    options: &ParseOptions,
+    limits: &InputLimits,
+    preamble: &Preamble,
+) -> Result<(ParsedInput, Vec<IncompletePart>), InputError> {
+    let tex = std::str::from_utf8(input).map_err(|error| {
+        InputError::new(
+            "invalid_utf8",
+            format!("input is not valid UTF-8 at byte {}", error.valid_up_to()),
+        )
+        .with_span(SourceSpan {
+            start: error.valid_up_to(),
+            end: error.valid_up_to(),
+        })
+        .with_format(InputFormat::Tex)
+    })?;
+    limits.check_input_bytes(tex.len())?;
+    let expanded = preamble.expand(tex, limits)?;
+    let (expr, mut incomplete) = parser::parse_tex_partial_with_display_and_registry(
+        &expanded.text,
+        limits,
+        options.display,
+        TexExtensions::DEFAULT,
+        builtin_registry(),
+        Some(&expanded),
+    )
+    .map_err(|error| expanded.map_error(error))
+    .map_err(|error| error.with_format(InputFormat::Tex))?;
+    for part in &mut incomplete {
+        if let Some(span) = part.span {
+            part.span = Some(expanded.map_span(span));
+        }
+    }
+    let mut next_id: NodeId = 0;
+    let root = convert::expr_to_node(&expr, &mut next_id);
+    let mut document = MathIrDocument::new(root)
+        .with_format(TEX_INPUT_FORMAT)
+        .with_display(options.display);
+    if let Some(span) = SourceSpan::new(0, tex.len()) {
+        document.expression.span = Some(span);
+    }
+    crate::contract::populate_source_map(&mut document, InputFormat::Tex);
+    validate_ir_limits(&document, limits).map_err(|error| error.with_format(InputFormat::Tex))?;
+    document.validate().map_err(|error| {
+        InputError::new("ir_invalid", error.message()).with_format(InputFormat::Tex)
+    })?;
+    Ok((
+        ParsedInput::from_document(InputFormat::Tex, document, Vec::<Loss>::new()),
+        incomplete,
+    ))
 }
 
 impl Frontend for TexFrontend {

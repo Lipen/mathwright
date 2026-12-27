@@ -13,7 +13,8 @@ use mathwright_model::{CoverageRequest, FontsReport};
 use mathwright_scene::FontId;
 
 use crate::canonical::{
-    input_limits, map_input_error, parse_input_with_preamble, parse_tex_ir_with_preamble,
+    input_limits, map_input_error, parse_input_with_preamble, parse_partial_input_with_preamble,
+    parse_tex_ir_with_preamble,
 };
 use crate::capabilities::{
     Capabilities, InputCapability, VALIDATION_SCHEMA_VERSION, ValidationReport, validate_input,
@@ -31,6 +32,17 @@ use crate::request::RequestOptions;
 pub struct LayoutOptions {
     /// Display style (`\displaystyle` at the root).
     pub display: bool,
+}
+
+/// Experimental layout result for incomplete input.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PartialLayoutOutput {
+    /// Complete strict-style layout assembled from the partial Math IR.
+    pub output: LayoutOutput,
+    /// Whether the input was complete and valid under the strict parser.
+    pub complete: bool,
+    /// Incomplete constructs recovered at the end of the input.
+    pub incomplete: Vec<mathwright_input::IncompletePart>,
 }
 
 const MAX_CACHE_BYTES: usize = 2 * 1024 * 1024;
@@ -821,6 +833,91 @@ impl Engine {
         options: LayoutOptions,
     ) -> Result<LayoutOutput, MathwrightError> {
         self.layout_input(input.as_bytes(), format, options)
+    }
+
+    /// Experimental: lays out incomplete TeX or Typst math input.
+    ///
+    /// Only explicit `tex` and `typst-math` formats are supported.
+    pub fn layout_partial(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+    ) -> Result<PartialLayoutOutput, MathwrightError> {
+        self.layout_partial_with_preamble_and_limits(
+            input,
+            format,
+            options,
+            &self.preamble,
+            &self.limits,
+        )
+    }
+
+    /// Experimental: lays out incomplete input with request-scoped preamble and limits.
+    pub fn layout_partial_request(
+        &self,
+        input: &[u8],
+        options: &RequestOptions,
+    ) -> Result<PartialLayoutOutput, MathwrightError> {
+        let limits = self.effective_limits(options);
+        let preamble = self.effective_preamble(options, &limits)?;
+        self.layout_partial_with_preamble_and_limits(
+            input,
+            options.format,
+            LayoutOptions {
+                display: options.display,
+            },
+            &preamble,
+            &limits,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn layout_partial_with_preamble_and_limits(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+        preamble: &Preamble,
+        limits: &Limits,
+    ) -> Result<PartialLayoutOutput, MathwrightError> {
+        if input.len() as u64 > limits.max_input_bytes {
+            return Err(MathwrightError::ResourceLimit {
+                kind: mathwright_font::LimitKind::InputBytes,
+                limit: limits.max_input_bytes,
+                actual: input.len() as u64,
+            });
+        }
+        if self.fonts.default_math().is_none() {
+            return Err(MathwrightError::font("no default math font registered"));
+        }
+        let parsed = parse_partial_input_with_preamble(
+            input,
+            format,
+            ParseOptions {
+                display: options.display,
+            },
+            limits,
+            preamble,
+        )?;
+        let mut output = layout_ir(
+            &parsed.parsed.document,
+            &self.fonts,
+            limits,
+            options.display,
+        )?;
+        if let Some(group) = output.scene.groups.first_mut()
+            && let Ok(text) = std::str::from_utf8(input)
+        {
+            group.tex = Some(Arc::from(text));
+        }
+        output.warnings.extend(parsed.parsed.diagnostics.clone());
+        output.diagnostics.extend(parsed.parsed.diagnostics);
+        Ok(PartialLayoutOutput {
+            output,
+            complete: parsed.complete,
+            incomplete: parsed.incomplete,
+        })
     }
 
     /// Inspects bytes from any input format without rendering.

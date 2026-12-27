@@ -9,6 +9,7 @@ use crate::contract::InputFormat;
 use crate::error::InputError;
 use crate::extension::{ExtensionRegistry, ExtensionTarget, ResolvedExtension};
 use crate::limits::{InputLimitKind as LimitKind, InputLimits as Limits};
+use crate::partial::IncompletePart;
 use crate::preamble::ExpandedTex;
 use crate::tex::TexExtensions;
 use crate::tex::ir::{
@@ -26,6 +27,32 @@ pub(crate) fn parse_tex_with_display_and_registry(
     registry: &ExtensionRegistry,
     span_map: Option<&ExpandedTex>,
 ) -> Result<Expr, InputError> {
+    parse_tex_internal(tex, limits, display, extensions, registry, span_map, false)
+        .map(|(expr, _)| expr)
+}
+
+/// Parses TeX with end-of-input recovery and reports incomplete constructs.
+pub(crate) fn parse_tex_partial_with_display_and_registry(
+    tex: &str,
+    limits: &Limits,
+    display: bool,
+    extensions: TexExtensions,
+    registry: &ExtensionRegistry,
+    span_map: Option<&ExpandedTex>,
+) -> Result<(Expr, Vec<IncompletePart>), InputError> {
+    parse_tex_internal(tex, limits, display, extensions, registry, span_map, true)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn parse_tex_internal(
+    tex: &str,
+    limits: &Limits,
+    display: bool,
+    extensions: TexExtensions,
+    registry: &ExtensionRegistry,
+    span_map: Option<&ExpandedTex>,
+    partial: bool,
+) -> Result<(Expr, Vec<IncompletePart>), InputError> {
     if tex.len() as u64 > limits.max_input_bytes {
         return Err(InputError::limit(
             LimitKind::InputBytes,
@@ -44,6 +71,7 @@ pub(crate) fn parse_tex_with_display_and_registry(
         extensions,
         registry,
         span_map,
+        partial,
     );
     let expr = parser.parse_sequence(None, false, true, false, 0)?;
     if parser.at < parser.src.len() {
@@ -53,7 +81,7 @@ pub(crate) fn parse_tex_with_display_and_registry(
         }
         return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
     }
-    Ok(expr)
+    Ok((expr, parser.incomplete))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -85,6 +113,8 @@ struct Parser<'a> {
     extensions: TexExtensions,
     registry: &'a ExtensionRegistry,
     span_map: Option<&'a ExpandedTex>,
+    partial: bool,
+    incomplete: Vec<IncompletePart>,
 }
 
 impl<'a> Parser<'a> {
@@ -98,6 +128,7 @@ impl<'a> Parser<'a> {
         extensions: TexExtensions,
         registry: &'a ExtensionRegistry,
         span_map: Option<&'a ExpandedTex>,
+        partial: bool,
     ) -> Self {
         Self {
             full,
@@ -109,6 +140,8 @@ impl<'a> Parser<'a> {
             extensions,
             registry,
             span_map,
+            partial,
+            incomplete: Vec::new(),
         }
     }
 
@@ -225,6 +258,36 @@ impl<'a> Parser<'a> {
 
     fn unsupported(&self, command: &str, local_at: usize) -> InputError {
         InputError::unsupported(command, self.base + local_at)
+    }
+
+    fn source_at_input_end(&self) -> bool {
+        self.base.saturating_add(self.src.len()) >= self.full.len()
+    }
+
+    fn at_input_end(&self) -> bool {
+        self.at >= self.src.len() && self.source_at_input_end()
+    }
+
+    fn mark(&mut self, code: &str, message: impl Into<String>, start: usize, end: usize) {
+        let local_end = end.max(start);
+        let start = self.base.saturating_add(start).min(self.full.len());
+        let end = self
+            .base
+            .saturating_add(local_end)
+            .min(self.full.len())
+            .max(start);
+        let part = IncompletePart::new(code, message, Some(SourceSpan { start, end }));
+        if !self.incomplete.iter().any(|existing| {
+            existing.code == part.code
+                && existing.message == part.message
+                && existing.span == part.span
+        }) {
+            self.incomplete.push(part);
+        }
+    }
+
+    fn empty_expr(&mut self, local_at: usize) -> Expr {
+        self.spanned_range(local_at, local_at, Expr::Row { atoms: Vec::new() })
     }
 
     fn resource(&self, kind: LimitKind, limit: u64) -> InputError {
@@ -520,6 +583,16 @@ impl<'a> Parser<'a> {
     fn parse_argument(&mut self, ctx: ParseCtx, depth: usize) -> Result<Expr, InputError> {
         self.skip_spaces();
         if self.at >= self.src.len() {
+            if self.partial && self.at_input_end() {
+                self.mark(
+                    "missing_argument",
+                    "missing argument before end of input",
+                    self.at,
+                    self.at,
+                );
+                let at = self.at;
+                return Ok(self.empty_expr(at));
+            }
             return Err(self.err("missing argument", self.at));
         }
         let ch = self.peek().unwrap_or('?');
@@ -563,9 +636,19 @@ impl<'a> Parser<'a> {
         self.bump();
         let expr = self.parse_sequence(Some('}'), false, true, false, depth)?;
         if self.peek() != Some('}') {
-            return Err(self.err("unclosed \"{\"", open_at));
+            if self.partial && self.at_input_end() {
+                self.mark(
+                    "unclosed_group",
+                    "unclosed \"{\" before end of input",
+                    open_at,
+                    self.at,
+                );
+            } else {
+                return Err(self.err("unclosed \"{\"", open_at));
+            }
+        } else {
+            self.bump();
         }
-        self.bump();
         if matches!(expr, Expr::Spanned { .. }) {
             Ok(expr)
         } else {
@@ -577,6 +660,15 @@ impl<'a> Parser<'a> {
         self.skip_spaces();
         let open_at = self.at;
         if self.peek() != Some('{') {
+            if self.partial && self.at_input_end() {
+                self.mark(
+                    "missing_argument",
+                    "missing \"{\" before end of input",
+                    open_at,
+                    self.at,
+                );
+                return Ok(String::new());
+            }
             return Err(self.err("expected \"{\"", self.at));
         }
         self.at += 1;
@@ -587,6 +679,15 @@ impl<'a> Parser<'a> {
             match ch {
                 '\\' => {
                     let Some(next) = self.peek() else {
+                        if self.partial && self.at_input_end() {
+                            self.mark(
+                                "unclosed_group",
+                                "unclosed \"{\" before end of input",
+                                open_at,
+                                self.at,
+                            );
+                            return Ok(out);
+                        }
                         return Err(self.err("trailing backslash", self.at));
                     };
                     self.at += next.len_utf8();
@@ -611,6 +712,15 @@ impl<'a> Parser<'a> {
                 _ => out.push(ch),
             }
         }
+        if self.partial && self.at_input_end() {
+            self.mark(
+                "unclosed_group",
+                "unclosed \"{\" before end of input",
+                open_at,
+                self.at,
+            );
+            return Ok(out);
+        }
         Err(self.err("unclosed \"{\"", open_at))
     }
 
@@ -618,6 +728,15 @@ impl<'a> Parser<'a> {
         self.skip_spaces();
         let open_at = self.at;
         if self.peek() != Some('{') {
+            if self.partial && self.at_input_end() {
+                self.mark(
+                    "missing_argument",
+                    "missing \"{\" before end of input",
+                    open_at,
+                    self.at,
+                );
+                return Ok(String::new());
+            }
             return Err(self.err("expected \"{\"", self.at));
         }
         self.at += 1;
@@ -648,12 +767,31 @@ impl<'a> Parser<'a> {
                 _ => self.at += ch.len_utf8(),
             }
         }
+        if self.partial && self.at_input_end() {
+            let value = self.src[content_start..self.at].to_string();
+            self.mark(
+                "unclosed_group",
+                "unclosed \"{\" before end of input",
+                open_at,
+                self.at,
+            );
+            return Ok(value);
+        }
         Err(self.err("unclosed \"{\"", open_at))
     }
 
     fn read_delimiter(&mut self, command: &str) -> Result<Option<char>, InputError> {
         self.skip_spaces();
         let Some(ch) = self.peek() else {
+            if self.partial && self.at_input_end() {
+                self.mark(
+                    "missing_argument",
+                    format!("\\{command} has no delimiter before end of input"),
+                    self.at,
+                    self.at,
+                );
+                return Ok(None);
+            }
             return Err(self.err(format!("\\{command} has no delimiter"), self.at));
         };
         if ch == '\\' {
@@ -713,8 +851,23 @@ impl<'a> Parser<'a> {
 
     fn parse_command(&mut self, depth: usize) -> Result<Step, InputError> {
         let command_start = self.at;
+        if self.partial
+            && self.peek() == Some('\\')
+            && self.at + 1 >= self.src.len()
+            && self.base.saturating_add(self.src.len()) >= self.full.len()
+        {
+            self.at = self.src.len();
+            self.mark(
+                "incomplete_command",
+                "incomplete command before end of input",
+                command_start,
+                self.at,
+            );
+            return Ok(Step::None);
+        }
         let command = self.read_command()?;
         let command_str = command.as_str();
+        let command_at_input_end = self.at_input_end();
         if let Some((display, script_level)) = parse_style_command(command_str, self.ctx) {
             return Ok(Step::Style {
                 display,
@@ -824,27 +977,41 @@ impl<'a> Parser<'a> {
                 if self.peek() == Some('[') {
                     let open_at = self.at;
                     self.at += 1;
-                    let Some(close) = self.src[self.at..].find(']') else {
+                    let close = self.src[self.at..].find(']');
+                    let raw = if let Some(close) = close {
+                        let raw = self.src[self.at..self.at + close].trim().to_string();
+                        self.at += close + 1;
+                        raw
+                    } else if self.partial && self.at_input_end() {
+                        let raw = self.src[self.at..].trim().to_string();
+                        self.at = self.src.len();
+                        self.mark(
+                            "unclosed_group",
+                            "unclosed \"[\" before end of input",
+                            open_at,
+                            self.at,
+                        );
+                        raw
+                    } else {
                         return Err(self.err_range(
                             "unclosed \"[\" after \\cfrac",
                             open_at,
                             self.src.len(),
                         ));
                     };
-                    let raw = self.src[self.at..self.at + close].trim();
-                    align = match raw {
+                    align = match raw.as_str() {
                         "l" => Align::Left,
                         "c" => Align::Center,
                         "r" => Align::Right,
+                        " " | "" if self.partial && close.is_none() => Align::Center,
                         _ => {
                             return Err(self.err_range(
                                 "\\cfrac accepts [l], [c] or [r]",
                                 open_at,
-                                self.at + close + 1,
+                                self.at,
                             ));
                         }
                     };
-                    self.at += close + 1;
                 }
                 let child = ParseCtx {
                     display: false,
@@ -947,9 +1114,19 @@ impl<'a> Parser<'a> {
                         parser.parse_sequence(Some(']'), false, true, false, depth + 1)
                     })?;
                     if self.peek() != Some(']') {
-                        return Err(self.err("unclosed \"[\"", open_at));
+                        if self.partial && self.at_input_end() {
+                            self.mark(
+                                "unclosed_group",
+                                "unclosed \"[\" before end of input",
+                                open_at,
+                                self.at,
+                            );
+                        } else {
+                            return Err(self.err("unclosed \"[\"", open_at));
+                        }
+                    } else {
+                        self.at += 1;
                     }
-                    self.at += 1;
                     degree = Some(Box::new(parsed));
                 }
                 let body = self.parse_argument(self.ctx, depth + 1)?;
@@ -962,7 +1139,7 @@ impl<'a> Parser<'a> {
                 })));
             }
             "begin" => {
-                let body = self.parse_environment(depth + 1)?;
+                let body = self.parse_environment(command_start, depth + 1)?;
                 return Ok(Step::Atom(Some(ParsedAtom {
                     expr: body,
                     class: AtomClass::Ord,
@@ -1110,14 +1287,27 @@ impl<'a> Parser<'a> {
                     });
                 }
                 if !self.at_right_command() {
-                    return Err(self.err_range(
-                        "\\left has no matching \\right",
-                        command_start,
-                        self.at,
-                    ));
+                    if self.partial && self.at_input_end() {
+                        self.mark(
+                            "unclosed_left_right",
+                            "\\left has no matching \\right before end of input",
+                            command_start,
+                            self.at,
+                        );
+                    } else {
+                        return Err(self.err_range(
+                            "\\left has no matching \\right",
+                            command_start,
+                            self.at,
+                        ));
+                    }
                 }
-                self.read_command()?;
-                let right = self.read_delimiter("right")?;
+                let right = if self.at_right_command() {
+                    self.read_command()?;
+                    self.read_delimiter("right")?
+                } else {
+                    None
+                };
                 let expr = Expr::Delim {
                     left: DelimSpec::auto(left),
                     body: Box::new(body),
@@ -1302,14 +1492,28 @@ impl<'a> Parser<'a> {
                 if self.peek() == Some('[') {
                     let open_at = self.at;
                     self.at += 1;
-                    let Some(close) = self.src[self.at..].find(']') else {
+                    let close = self.src[self.at..].find(']');
+                    let raw = if let Some(close) = close {
+                        let raw = self.src[self.at..self.at + close].trim().to_string();
+                        self.at += close + 1;
+                        raw
+                    } else if self.partial && self.at_input_end() {
+                        let raw = self.src[self.at..].trim().to_string();
+                        self.at = self.src.len();
+                        self.mark(
+                            "unclosed_group",
+                            "unclosed \"[\" before end of input",
+                            open_at,
+                            self.at,
+                        );
+                        raw
+                    } else {
                         return Err(self.err("unclosed \"[\" after \\smash", open_at));
                     };
-                    let raw = self.src[self.at..self.at + close].trim().to_string();
-                    self.at += close + 1;
                     mode = match raw.as_str() {
                         "t" => SmashMode::Top,
                         "b" => SmashMode::Bottom,
+                        " " | "" if self.partial && close.is_none() => SmashMode::Both,
                         _ => return Err(self.err("\\smash accepts [t] or [b]", open_at)),
                     };
                 }
@@ -1463,6 +1667,26 @@ impl<'a> Parser<'a> {
             })));
         }
         let Some(symbol) = vocabulary::symbol(command_str) else {
+            if self.partial
+                && command_at_input_end
+                && self
+                    .registry
+                    .resolve_binding(InputFormat::Tex, command_str)
+                    .is_none()
+                && (is_parser_command_prefix(command_str)
+                    || vocabulary::is_command_prefix(command_str)
+                    || self
+                        .registry
+                        .any_binding_starts_with(InputFormat::Tex, command_str))
+            {
+                self.mark(
+                    "incomplete_command",
+                    format!("incomplete command \\{command_str} before end of input"),
+                    command_start,
+                    self.at,
+                );
+                return Ok(Step::None);
+            }
             return Err(self.unsupported(command_str, command_start));
         };
         let Some(glyph) = single_char(symbol) else {
@@ -1615,30 +1839,56 @@ impl<'a> Parser<'a> {
                 ']' if brace_depth == 0 => {
                     let content_end = self.at;
                     self.bump();
-                    let content = &self.src[content_start..content_end];
-                    let mut parser = Parser::new(
-                        self.full,
-                        content,
-                        self.base + content_start,
-                        self.limits,
-                        ctx,
-                        self.extensions,
-                        self.registry,
-                        self.span_map,
-                    );
-                    let expr = parser.parse_sequence(None, false, true, false, depth)?;
-                    if parser.at < parser.src.len() {
-                        let ch = parser.peek().unwrap_or('?');
-                        return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
-                    }
-                    return Ok(Some(expr));
+                    return self
+                        .parse_bracket_content(ctx, depth, content_start, content_end)
+                        .map(Some);
                 }
                 _ => {
                     self.bump();
                 }
             }
         }
+        if self.partial && self.at_input_end() {
+            let content_end = self.at;
+            self.mark(
+                "unclosed_group",
+                "unclosed \"[\" before end of input",
+                open_at,
+                self.at,
+            );
+            return self
+                .parse_bracket_content(ctx, depth, content_start, content_end)
+                .map(Some);
+        }
         Err(self.err("unclosed \"[\" after optional argument", open_at))
+    }
+
+    fn parse_bracket_content(
+        &mut self,
+        ctx: ParseCtx,
+        depth: usize,
+        content_start: usize,
+        content_end: usize,
+    ) -> Result<Expr, InputError> {
+        let content = &self.src[content_start..content_end];
+        let mut parser = Parser::new(
+            self.full,
+            content,
+            self.base + content_start,
+            self.limits,
+            ctx,
+            self.extensions,
+            self.registry,
+            self.span_map,
+            self.partial,
+        );
+        let expr = parser.parse_sequence(None, false, true, false, depth)?;
+        if parser.at < parser.src.len() {
+            let ch = parser.peek().unwrap_or('?');
+            return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
+        }
+        self.incomplete.extend(parser.incomplete);
+        Ok(expr)
     }
 
     fn parse_genfrac_delimiter(
@@ -1810,7 +2060,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_cell(
-        &self,
+        &mut self,
         cell: &str,
         base: usize,
         ctx: ParseCtx,
@@ -1828,18 +2078,27 @@ impl<'a> Parser<'a> {
             self.extensions,
             self.registry,
             self.span_map,
+            self.partial,
         );
         let expr = parser.parse_sequence(None, false, true, false, depth)?;
         if parser.at < parser.src.len() {
             let ch = parser.peek().unwrap_or('?');
             return Err(parser.err(format!("unexpected \"{ch}\""), parser.at));
         }
+        self.incomplete.extend(parser.incomplete);
         Ok(expr)
     }
 
-    fn parse_environment(&mut self, depth: usize) -> Result<Expr, InputError> {
+    fn parse_environment(
+        &mut self,
+        command_start: usize,
+        depth: usize,
+    ) -> Result<Expr, InputError> {
         let name = self.parse_raw_group()?.trim().to_string();
         if name.is_empty() {
+            if self.partial && self.at_input_end() {
+                return Ok(self.empty_expr(self.at));
+            }
             return Err(self.err("empty environment name", self.at));
         }
         let mut alignments: Vec<Align> = Vec::new();
@@ -1893,16 +2152,40 @@ impl<'a> Parser<'a> {
             }
             "gathered" | "gather" | "gather*" => EnvKind::Gathered,
             other => {
+                if self.partial && self.source_at_input_end() && is_environment_prefix(other) {
+                    return Ok(self.empty_expr(self.at));
+                }
                 return Err(self.err(format!("unsupported environment: {other}"), self.at));
             }
         };
         let body_start = self.at;
-        let Some((body_end, after_end)) = self.scan_environment(&name, body_start)? else {
+        let scanned = self.scan_environment(&name, body_start)?;
+        let unclosed = scanned.is_none();
+        let (body_end, after_end) = if let Some(pair) = scanned {
+            pair
+        } else if self.partial && self.source_at_input_end() {
+            let end = self.src.len();
+            self.mark(
+                "unclosed_environment",
+                format!("unclosed \\begin{{{name}}} before end of input"),
+                command_start,
+                end,
+            );
+            (end, end)
+        } else {
             return Err(self.err(format!("unclosed \\begin{{{name}}}"), body_start));
         };
-        let content = &self.src[body_start..body_end];
+        let kind = if unclosed {
+            match kind {
+                EnvKind::Matrix { left, .. } => EnvKind::Matrix { left, right: None },
+                other => other,
+            }
+        } else {
+            kind
+        };
+        let content = self.src[body_start..body_end].to_string();
         self.at = after_end;
-        let row_sources = split_environment_source(content);
+        let row_sources = split_environment_source(&content);
         let aligned = matches!(kind, EnvKind::Aligned | EnvKind::AlignedAt { .. });
         let gathered = matches!(kind, EnvKind::Gathered);
         let display_cases = matches!(kind, EnvKind::Cases { display: true });
@@ -2115,6 +2398,131 @@ fn parse_array_spec(spec: &str) -> Result<Vec<Align>, String> {
         return Err(format!("array column spec \"{spec}\" has no columns"));
     }
     Ok(alignments)
+}
+
+fn is_environment_prefix(prefix: &str) -> bool {
+    const ENVIRONMENTS: &[&str] = &[
+        "matrix",
+        "pmatrix",
+        "bmatrix",
+        "Bmatrix",
+        "vmatrix",
+        "Vmatrix",
+        "array",
+        "cases",
+        "dcases",
+        "aligned",
+        "align",
+        "align*",
+        "split",
+        "alignedat",
+        "gathered",
+        "gather",
+        "gather*",
+    ];
+    ENVIRONMENTS
+        .iter()
+        .any(|environment| environment.starts_with(prefix))
+}
+
+fn is_parser_command_prefix(prefix: &str) -> bool {
+    const COMMANDS: &[&str] = &[
+        "frac",
+        "dfrac",
+        "tfrac",
+        "binom",
+        "dbinom",
+        "tbinom",
+        "cfrac",
+        "genfrac",
+        "sqrt",
+        "begin",
+        "end",
+        "operator",
+        "operatorname",
+        "text",
+        "textrm",
+        "textnormal",
+        "mbox",
+        "textup",
+        "textbf",
+        "textit",
+        "texttt",
+        "mathrm",
+        "mathbf",
+        "mathit",
+        "mathsf",
+        "mathtt",
+        "mathbb",
+        "mathcal",
+        "mathscr",
+        "mathfrak",
+        "boldsymbol",
+        "lang",
+        "rang",
+        "left",
+        "right",
+        "middle",
+        "overline",
+        "underline",
+        "bar",
+        "vec",
+        "dot",
+        "ddot",
+        "dddot",
+        "hat",
+        "widehat",
+        "tilde",
+        "widetilde",
+        "acute",
+        "grave",
+        "breve",
+        "check",
+        "mathring",
+        "overrightarrow",
+        "overleftarrow",
+        "overleftrightarrow",
+        "overbrace",
+        "underbrace",
+        "overset",
+        "underset",
+        "stackrel",
+        "boxed",
+        "fbox",
+        "colorbox",
+        "cancel",
+        "bcancel",
+        "xcancel",
+        "phantom",
+        "hphantom",
+        "vphantom",
+        "smash",
+        "pmod",
+        "bmod",
+        "substack",
+        "mathord",
+        "mathbin",
+        "mathrel",
+        "mathopen",
+        "mathclose",
+        "mathpunct",
+        "mathinner",
+        "color",
+        "textcolor",
+        "limits",
+        "nolimits",
+        "displaystyle",
+        "textstyle",
+        "scriptstyle",
+        "scriptscriptstyle",
+        "quad",
+        "qquad",
+        "big",
+        "Big",
+        "bigg",
+        "Bigg",
+    ];
+    COMMANDS.iter().any(|command| command.starts_with(prefix))
 }
 
 fn parse_style_command(command: &str, ctx: ParseCtx) -> Option<(bool, u8)> {

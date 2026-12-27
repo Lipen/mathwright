@@ -12,6 +12,7 @@ use crate::contract::{Frontend, FrontendCapabilities, InputFormat, ParseOptions,
 use crate::error::InputError;
 use crate::extension::{ExtensionRegistry, ExtensionTarget, builtin_registry};
 use crate::limits::{InputLimitKind, InputLimits, validate_ir_limits};
+use crate::partial::IncompletePart;
 
 /// Version of the supported Typst math subset.
 pub use mathwright_contract::TYPST_MATH_INPUT_VERSION;
@@ -314,10 +315,21 @@ impl TypstMathFrontend {
         limits: &InputLimits,
         registry: &ExtensionRegistry,
     ) -> Result<ParsedInput, InputError> {
+        let (parsed, _) = Self::parse_text_inner(text, options, limits, registry, false)?;
+        Ok(parsed)
+    }
+
+    fn parse_text_inner(
+        text: &str,
+        options: &ParseOptions,
+        limits: &InputLimits,
+        registry: &ExtensionRegistry,
+        partial: bool,
+    ) -> Result<(ParsedInput, Vec<IncompletePart>), InputError> {
         limits
             .check_input_bytes(text.len())
             .map_err(|error| error.with_format(InputFormat::TypstMath))?;
-        let (start, end, block_wrapper) = outer_bounds(text)?;
+        let (start, end, block_wrapper, outer_incomplete) = outer_bounds_inner(text, partial)?;
         let display = options.display || block_wrapper;
         let mut parser = Parser {
             source: text,
@@ -326,6 +338,8 @@ impl TypstMathFrontend {
             next_id: 0,
             limits,
             registry,
+            partial,
+            incomplete: Vec::new(),
         };
         let expression = parser.parse_document()?;
         let full_span = SourceSpan {
@@ -344,12 +358,30 @@ impl TypstMathFrontend {
                 .with_span(full_span)
                 .with_details(json!({ "message": error.message() }))
         })?;
-        Ok(ParsedInput::from_document(
-            InputFormat::TypstMath,
-            document,
-            Vec::new(),
+        let mut incomplete = parser.incomplete;
+        if let Some(part) = outer_incomplete {
+            incomplete.insert(0, part);
+        }
+        Ok((
+            ParsedInput::from_document(InputFormat::TypstMath, document, Vec::new()),
+            incomplete,
         ))
     }
+}
+
+pub(crate) fn parse_partial_text(
+    input: &[u8],
+    options: &ParseOptions,
+    limits: &InputLimits,
+) -> Result<(ParsedInput, Vec<IncompletePart>), InputError> {
+    let text = std::str::from_utf8(input).map_err(|error| {
+        InputError::new(
+            "invalid_utf8",
+            format!("input is not valid UTF-8 at byte {}", error.valid_up_to()),
+        )
+        .with_format(InputFormat::TypstMath)
+    })?;
+    TypstMathFrontend::parse_text_inner(text, options, limits, builtin_registry(), true)
 }
 
 impl Frontend for TypstMathFrontend {
@@ -388,7 +420,10 @@ impl Frontend for TypstMathFrontend {
     }
 }
 
-fn outer_bounds(text: &str) -> Result<(usize, usize, bool), InputError> {
+fn outer_bounds_inner(
+    text: &str,
+    partial: bool,
+) -> Result<(usize, usize, bool, Option<IncompletePart>), InputError> {
     let start = text
         .char_indices()
         .find(|(_, ch)| !ch.is_whitespace())
@@ -401,12 +436,50 @@ fn outer_bounds(text: &str) -> Result<(usize, usize, bool), InputError> {
         .map(|(index, ch)| index + ch.len_utf8())
         .unwrap_or(0);
     if start >= end {
-        return Ok((start, start, false));
+        return Ok((start, start, false, None));
     }
     let first_dollar = text[start..].starts_with('$');
     let last_dollar = text[..end].ends_with('$');
     if !first_dollar && !last_dollar {
-        return Ok((start, end, false));
+        return Ok((start, end, false, None));
+    }
+    if first_dollar && !last_dollar {
+        if partial {
+            let inner_start = start + 1;
+            let span = SourceSpan { start, end };
+            let block = text[inner_start..end]
+                .chars()
+                .next()
+                .is_some_and(char::is_whitespace);
+            return Ok((
+                inner_start,
+                end,
+                block,
+                Some(IncompletePart::new(
+                    "unclosed_dollar",
+                    "unclosed '$' before end of input",
+                    Some(span),
+                )),
+            ));
+        }
+        return Err(
+            InputError::new("typst_unexpected_dollar", "unmatched '$' delimiter")
+                .with_span(SourceSpan { start, end })
+                .with_format(InputFormat::TypstMath)
+                .with_details(json!({ "position": start })),
+        );
+    }
+    if first_dollar && last_dollar && end - start == 1 && partial {
+        return Ok((
+            end,
+            end,
+            false,
+            Some(IncompletePart::new(
+                "unclosed_dollar",
+                "unclosed '$' before end of input",
+                Some(SourceSpan { start, end }),
+            )),
+        ));
     }
     if !(first_dollar && last_dollar) || end - start < 2 {
         return Err(
@@ -430,7 +503,7 @@ fn outer_bounds(text: &str) -> Result<(usize, usize, bool), InputError> {
     let body = &text[inner_start..inner_end];
     let block = body.chars().next().is_some_and(|ch| ch.is_whitespace())
         && body.chars().last().is_some_and(|ch| ch.is_whitespace());
-    Ok((inner_start, inner_end, block))
+    Ok((inner_start, inner_end, block, None))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -491,6 +564,8 @@ struct Parser<'a> {
     next_id: NodeId,
     limits: &'a InputLimits,
     registry: &'a ExtensionRegistry,
+    partial: bool,
+    incomplete: Vec<IncompletePart>,
 }
 
 impl<'a> Parser<'a> {
@@ -506,6 +581,23 @@ impl<'a> Parser<'a> {
         let ch = self.peek()?;
         self.pos += ch.len_utf8();
         Some(ch)
+    }
+
+    fn mark(&mut self, code: &str, message: impl Into<String>, start: usize, end: usize) {
+        let start = start.min(self.source.len());
+        let end = end.max(start).min(self.source.len());
+        let part = IncompletePart::new(code, message, Some(SourceSpan { start, end }));
+        if !self.incomplete.iter().any(|existing| {
+            existing.code == part.code
+                && existing.message == part.message
+                && existing.span == part.span
+        }) {
+            self.incomplete.push(part);
+        }
+    }
+
+    fn empty_row(&mut self) -> IrNode {
+        self.row(Vec::new(), self.pos, self.pos)
     }
 
     fn error_span(
@@ -673,6 +765,15 @@ impl<'a> Parser<'a> {
                     self.bump();
                 }
                 if !closed {
+                    if self.partial {
+                        self.mark(
+                            "unclosed_comment",
+                            "unclosed block comment before end of input",
+                            start,
+                            self.limit,
+                        );
+                        continue;
+                    }
                     return Err(self
                         .error_span(
                             "typst_unclosed",
@@ -851,31 +952,47 @@ impl<'a> Parser<'a> {
             let slash = self.pos;
             self.bump();
             self.skip_trivia()?;
-            let Some(next) = self.peek() else {
-                return Err(self.missing_operand(
-                    "fraction",
-                    SourceSpan {
-                        start: slash,
-                        end: self.pos,
-                    },
-                ));
+            let next = self.peek();
+            let right_node = if next.is_none() && self.partial {
+                self.mark(
+                    "missing_operand",
+                    "missing operand for fraction before end of input",
+                    slash,
+                    self.pos,
+                );
+                self.empty_row()
+            } else {
+                let Some(next) = next else {
+                    return Err(self.missing_operand(
+                        "fraction",
+                        SourceSpan {
+                            start: slash,
+                            end: self.pos,
+                        },
+                    ));
+                };
+                if matches!(
+                    next,
+                    ')' | ']' | '}' | ',' | ';' | '&' | '/' | '^' | '_' | '\''
+                ) || (next == '\\' && self.is_linebreak_here())
+                {
+                    return Err(self.missing_operand(
+                        "fraction",
+                        SourceSpan {
+                            start: slash,
+                            end: self.pos,
+                        },
+                    ));
+                }
+                let right = self.parse_attached(depth)?;
+                if right.grouped {
+                    Self::unwrap_group(right.node)
+                } else {
+                    right.node
+                }
             };
-            if matches!(
-                next,
-                ')' | ']' | '}' | ',' | ';' | '&' | '/' | '^' | '_' | '\''
-            ) || (next == '\\' && self.is_linebreak_here())
-            {
-                return Err(self.missing_operand(
-                    "fraction",
-                    SourceSpan {
-                        start: slash,
-                        end: self.pos,
-                    },
-                ));
-            }
-            let right = self.parse_attached(depth)?;
             let left_span = left.span.unwrap_or(SourceSpan { start, end: start });
-            let right_span = right.node.span.unwrap_or(SourceSpan {
+            let right_span = right_node.span.unwrap_or(SourceSpan {
                 start: self.pos,
                 end: self.pos,
             });
@@ -883,11 +1000,6 @@ impl<'a> Parser<'a> {
                 Self::unwrap_group(left)
             } else {
                 left
-            };
-            let right_node = if right.grouped {
-                Self::unwrap_group(right.node)
-            } else {
-                right.node
             };
             let numerator = self.ensure_row(left_node, left_span);
             let denominator = self.ensure_row(right_node, right_span);
@@ -1028,6 +1140,15 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         self.skip_trivia()?;
         let Some(ch) = self.peek() else {
+            if self.partial {
+                self.mark(
+                    "missing_operand",
+                    "missing operand for attachment before end of input",
+                    start,
+                    self.pos,
+                );
+                return Ok(self.empty_row());
+            }
             return Err(self.missing_operand(
                 "attachment",
                 SourceSpan {
@@ -1069,6 +1190,18 @@ impl<'a> Parser<'a> {
         self.skip_trivia()?;
         let start = self.pos;
         let Some(ch) = self.peek() else {
+            if self.partial {
+                self.mark(
+                    "missing_operand",
+                    "missing operand for expression before end of input",
+                    start,
+                    self.pos,
+                );
+                return Ok(Primary {
+                    node: self.empty_row(),
+                    grouped: false,
+                });
+            }
             return Err(self.missing_operand(
                 "expression",
                 SourceSpan {
@@ -1156,10 +1289,12 @@ impl<'a> Parser<'a> {
         let mut fill: Option<IrColor> = None;
         let mut positional: Vec<(ArgValue, SourceSpan)> = Vec::new();
         let mut call_end = None;
+        let mut call_closed = true;
         if self.peek() == Some('(') {
             let open_pos = self.pos;
             self.bump();
-            let args = self.parse_call_args("text", open_pos, &["fill"], depth + 1)?;
+            let (args, closed) = self.parse_call_args("text", open_pos, &["fill"], depth + 1)?;
+            call_closed = closed;
             call_end = Some(self.pos);
             for arg in args {
                 match (arg.name, arg.value) {
@@ -1205,6 +1340,16 @@ impl<'a> Parser<'a> {
                     let body_end = end - ']'.len_utf8();
                     (self.collapse_row(children, body_start, body_end), end)
                 }
+                SeqStop::End if self.partial => {
+                    let end = self.pos;
+                    self.mark(
+                        "unclosed_group",
+                        "unclosed '[' in #text color wrapper before end of input",
+                        bracket_start,
+                        end,
+                    );
+                    (self.collapse_row(children, body_start, end), end)
+                }
                 SeqStop::End => {
                     return Err(self
                         .error_span(
@@ -1219,6 +1364,8 @@ impl<'a> Parser<'a> {
                     return Err(self.unexpected_token(self.pos, "]"));
                 }
             }
+        } else if self.partial && (!call_closed || self.pos >= self.limit) {
+            (self.empty_row(), self.pos)
         } else {
             return Err(self.missing_operand(
                 "text",
@@ -1229,6 +1376,12 @@ impl<'a> Parser<'a> {
             ));
         };
         let Some(color) = fill else {
+            if self.partial {
+                return Ok(Primary {
+                    node: self.empty_row(),
+                    grouped: false,
+                });
+            }
             return Err(self.unsupported_construct("#text without fill", SourceSpan { start, end }));
         };
         let span = SourceSpan { start, end };
@@ -1289,6 +1442,29 @@ impl<'a> Parser<'a> {
                             left: DelimiterSpec::new(Some(open)),
                             body: Box::new(body),
                             right: DelimiterSpec::new(Some(close)),
+                            middle: Vec::new(),
+                        },
+                        SourceSpan { start, end },
+                    ),
+                    grouped,
+                })
+            }
+            SeqStop::End if self.partial => {
+                let end = self.pos;
+                let body_start = start + open.len_utf8();
+                let body = self.collapse_row(children, body_start, end);
+                self.mark(
+                    "unclosed_group",
+                    format!("unclosed {open:?} before end of input"),
+                    start,
+                    end,
+                );
+                Ok(Primary {
+                    node: self.node(
+                        NodeKind::Fenced {
+                            left: DelimiterSpec::new(Some(open)),
+                            body: Box::new(body),
+                            right: DelimiterSpec::new(None),
                             middle: Vec::new(),
                         },
                         SourceSpan { start, end },
@@ -1450,6 +1626,23 @@ impl<'a> Parser<'a> {
         if (template_binding && name != "dot")
             || (is_supported_function_name(&name) && name != "dot")
         {
+            if self.partial && self.pos >= self.limit {
+                self.mark(
+                    "missing_operand",
+                    format!("missing operand for {name} before end of input"),
+                    start,
+                    self.pos,
+                );
+                let call_span = SourceSpan {
+                    start,
+                    end: self.pos,
+                };
+                let node = self.build_call(&name, Vec::new(), call_span, true)?;
+                return Ok(Primary {
+                    node,
+                    grouped: false,
+                });
+            }
             return Err(self
                 .missing_operand(
                     &name,
@@ -1487,6 +1680,18 @@ impl<'a> Parser<'a> {
             );
             return Ok(Primary {
                 node,
+                grouped: false,
+            });
+        }
+        if self.partial && name_end >= self.limit && is_known_name_prefix(&name) {
+            self.mark(
+                "incomplete_name",
+                format!("incomplete name {name:?} before end of input"),
+                start,
+                name_end,
+            );
+            return Ok(Primary {
+                node: self.empty_row(),
                 grouped: false,
             });
         }
@@ -1669,6 +1874,16 @@ impl<'a> Parser<'a> {
         let mut text = String::new();
         loop {
             let Some(ch) = self.peek() else {
+                if self.partial {
+                    let end = self.limit;
+                    self.mark(
+                        "unclosed_string",
+                        "unclosed string literal before end of input",
+                        start,
+                        end,
+                    );
+                    return Ok((text, SourceSpan { start, end }));
+                }
                 return Err(self
                     .error_span(
                         "typst_unclosed",
@@ -1688,6 +1903,16 @@ impl<'a> Parser<'a> {
                     let escape_start = self.pos;
                     self.bump();
                     let Some(escaped) = self.peek() else {
+                        if self.partial {
+                            let end = self.limit;
+                            self.mark(
+                                "unclosed_string",
+                                "unclosed string literal before end of input",
+                                start,
+                                end,
+                            );
+                            return Ok((text, SourceSpan { start, end }));
+                        }
                         return Err(self
                             .error_span(
                                 "typst_unclosed",
@@ -2064,12 +2289,12 @@ impl<'a> Parser<'a> {
                     "attach" => &["t", "b", "tl", "bl", "tr", "br"],
                     _ => &[],
                 };
-                let args = self.parse_call_args(name, open_pos, allowed, depth)?;
+                let (args, closed) = self.parse_call_args(name, open_pos, allowed, depth)?;
                 let call_span = SourceSpan {
                     start,
                     end: self.pos,
                 };
-                self.build_call(name, args, call_span)
+                self.build_call(name, args, call_span, !closed)
             }
         }
     }
@@ -2083,9 +2308,20 @@ impl<'a> Parser<'a> {
         let mut base: Option<(IrNode, SourceSpan)> = None;
         let mut accent: Option<(ArgValue, SourceSpan)> = None;
         let mut named: Vec<Argument> = Vec::new();
+        let mut closed = true;
         loop {
             self.skip_trivia()?;
             if self.pos >= self.limit {
+                if self.partial {
+                    self.mark(
+                        "unclosed_call",
+                        "unclosed function call \"accent\" before end of input",
+                        open_pos,
+                        self.limit,
+                    );
+                    closed = false;
+                    break;
+                }
                 return Err(self.unclosed_call(open_pos));
             }
             if self.peek() == Some(')') {
@@ -2189,6 +2425,16 @@ impl<'a> Parser<'a> {
             }
             self.skip_trivia()?;
             if self.pos >= self.limit {
+                if self.partial {
+                    self.mark(
+                        "unclosed_call",
+                        "unclosed function call \"accent\" before end of input",
+                        open_pos,
+                        self.limit,
+                    );
+                    closed = false;
+                    break;
+                }
                 return Err(self.unclosed_call(open_pos));
             }
             match self.peek() {
@@ -2200,17 +2446,36 @@ impl<'a> Parser<'a> {
                     break;
                 }
                 Some(ch) => return Err(self.unexpected_token(self.pos, ch.to_string())),
-                None => return Err(self.unclosed_call(open_pos)),
+                None => {
+                    if self.partial {
+                        self.mark(
+                            "unclosed_call",
+                            "unclosed function call \"accent\" before end of input",
+                            open_pos,
+                            self.limit,
+                        );
+                        closed = false;
+                        break;
+                    }
+                    return Err(self.unclosed_call(open_pos));
+                }
             }
         }
         let call_span = SourceSpan {
             start,
             end: self.pos,
         };
-        let Some((base, _)) = base else {
+        let base = if let Some((base, _)) = base {
+            base
+        } else if self.partial && !closed {
+            self.empty_row()
+        } else {
             return Err(self.missing_operand("accent", call_span));
         };
         let Some((accent_value, accent_span)) = accent else {
+            if self.partial && !closed {
+                return Ok(base);
+            }
             return Err(self.missing_operand("accent", call_span));
         };
         let accent = self.accent_spec_from_value(accent_value, accent_span)?;
@@ -2308,17 +2573,26 @@ impl<'a> Parser<'a> {
         open_pos: usize,
         allowed_options: &[&str],
         depth: u64,
-    ) -> Result<Vec<Argument>, InputError> {
+    ) -> Result<(Vec<Argument>, bool), InputError> {
         let mut args: Vec<Argument> = Vec::new();
         let mut seen_options: Vec<String> = Vec::new();
         loop {
             self.skip_trivia()?;
             if self.pos >= self.limit {
+                if self.partial {
+                    self.mark(
+                        "unclosed_call",
+                        format!("unclosed function call {function:?} before end of input"),
+                        open_pos,
+                        self.limit,
+                    );
+                    return Ok((args, false));
+                }
                 return Err(self.unclosed_call(open_pos));
             }
             if self.peek() == Some(')') {
                 self.bump();
-                break;
+                return Ok((args, true));
             }
             if let Some((name, name_start, after_colon)) = self.try_named_arg_head()? {
                 if !allowed_options.contains(&name.as_str()) {
@@ -2397,6 +2671,15 @@ impl<'a> Parser<'a> {
             }
             self.skip_trivia()?;
             if self.pos >= self.limit {
+                if self.partial {
+                    self.mark(
+                        "unclosed_call",
+                        format!("unclosed function call {function:?} before end of input"),
+                        open_pos,
+                        self.limit,
+                    );
+                    return Ok((args, false));
+                }
                 return Err(self.unclosed_call(open_pos));
             }
             match self.peek() {
@@ -2405,13 +2688,23 @@ impl<'a> Parser<'a> {
                 }
                 Some(')') => {
                     self.bump();
-                    break;
+                    return Ok((args, true));
                 }
                 Some(ch) => return Err(self.unexpected_token(self.pos, ch.to_string())),
-                None => return Err(self.unclosed_call(open_pos)),
+                None => {
+                    if self.partial {
+                        self.mark(
+                            "unclosed_call",
+                            format!("unclosed function call {function:?} before end of input"),
+                            open_pos,
+                            self.limit,
+                        );
+                        return Ok((args, false));
+                    }
+                    return Err(self.unclosed_call(open_pos));
+                }
             }
         }
-        Ok(args)
     }
 
     fn parse_grid_call(
@@ -2439,15 +2732,26 @@ impl<'a> Parser<'a> {
         let mut seen_options: Vec<String> = Vec::new();
         let mut positional_seen = false;
         let mut after_alignment = false;
+        let mut incomplete = false;
         loop {
             self.skip_trivia()?;
             if self.pos >= self.limit {
+                if self.partial {
+                    self.mark(
+                        "unclosed_call",
+                        format!("unclosed function call {function:?} before end of input"),
+                        open_pos,
+                        self.limit,
+                    );
+                    incomplete = true;
+                    break;
+                }
                 return Err(self.unclosed_call(open_pos));
             }
             if self.peek() == Some(')') {
                 self.bump();
                 if function != "vec" && !row.is_empty() {
-                    rows.push(row);
+                    rows.push(std::mem::take(&mut row));
                 }
                 break;
             }
@@ -2600,12 +2904,24 @@ impl<'a> Parser<'a> {
                     Some(')') => {
                         self.bump();
                         if function != "vec" && !row.is_empty() {
-                            rows.push(row);
+                            rows.push(std::mem::take(&mut row));
                         }
                         break;
                     }
                     Some(ch) => return Err(self.unexpected_token(self.pos, ch.to_string())),
-                    None => return Err(self.unclosed_call(open_pos)),
+                    None => {
+                        if self.partial {
+                            self.mark(
+                                "unclosed_call",
+                                format!("unclosed function call {function:?} before end of input"),
+                                open_pos,
+                                self.limit,
+                            );
+                            incomplete = true;
+                            break;
+                        }
+                        return Err(self.unclosed_call(open_pos));
+                    }
                 }
                 continue;
             }
@@ -2628,6 +2944,18 @@ impl<'a> Parser<'a> {
                 self.parse_sequence_until(stops, function == "cases", false, depth + 1)?;
             let cell_end = self.pos;
             if function == "cases" && after_alignment && children.is_empty() {
+                if self.partial && self.pos >= self.limit {
+                    let empty = self.row(Vec::new(), cell_end, cell_end);
+                    row.push(empty);
+                    self.mark(
+                        "unclosed_call",
+                        "unclosed function call \"cases\" before end of input",
+                        open_pos,
+                        self.limit,
+                    );
+                    incomplete = true;
+                    break;
+                }
                 return Err(self.missing_operand(
                     "cases cell",
                     SourceSpan {
@@ -2658,7 +2986,7 @@ impl<'a> Parser<'a> {
                 SeqStop::Char(')') => {
                     self.bump();
                     if function != "vec" && !row.is_empty() {
-                        rows.push(row);
+                        rows.push(std::mem::take(&mut row));
                     }
                     break;
                 }
@@ -2666,7 +2994,19 @@ impl<'a> Parser<'a> {
                     self.bump();
                     after_alignment = true;
                 }
-                SeqStop::End => return Err(self.unclosed_call(open_pos)),
+                SeqStop::End => {
+                    if self.partial {
+                        self.mark(
+                            "unclosed_call",
+                            format!("unclosed function call {function:?} before end of input"),
+                            open_pos,
+                            self.limit,
+                        );
+                        incomplete = true;
+                        break;
+                    }
+                    return Err(self.unclosed_call(open_pos));
+                }
                 SeqStop::Amp | SeqStop::Char(_) | SeqStop::Linebreak => {
                     return Err(self.unexpected_token(
                         self.pos,
@@ -2675,14 +3015,22 @@ impl<'a> Parser<'a> {
                 }
             }
         }
+        if function != "vec" && !row.is_empty() {
+            rows.push(std::mem::take(&mut row));
+        }
         if !positional_seen || rows.is_empty() || rows.iter().all(Vec::is_empty) {
-            return Err(self.missing_operand(
-                function,
-                SourceSpan {
-                    start,
-                    end: self.pos,
-                },
-            ));
+            if self.partial && incomplete {
+                let empty = self.row(Vec::new(), self.pos, self.pos);
+                rows = vec![vec![empty]];
+            } else {
+                return Err(self.missing_operand(
+                    function,
+                    SourceSpan {
+                        start,
+                        end: self.pos,
+                    },
+                ));
+            }
         }
         let row_count = rows.len() as u64;
         if row_count > self.limits.max_grid_rows {
@@ -2732,13 +3080,17 @@ impl<'a> Parser<'a> {
                 row_cells.push(empty);
             }
         }
+        let cases_brace = function == "cases"
+            && delimiter_left == Some('{')
+            && (delimiter_right == Some('}') || incomplete);
+        let delimiter_right = if incomplete { None } else { delimiter_right };
         let (kind, columns, reverse_direction) = if function == "cases" {
             let (left, right) = if reverse {
                 (None, delimiter_right)
             } else {
                 (delimiter_left, None)
             };
-            if delimiter_left == Some('{') && delimiter_right == Some('}') {
+            if cases_brace {
                 (GridKind::Cases { display: false }, Vec::new(), reverse)
             } else {
                 (
@@ -2785,6 +3137,7 @@ impl<'a> Parser<'a> {
         function: &str,
         args: Vec<Argument>,
         call_span: SourceSpan,
+        incomplete: bool,
     ) -> Result<IrNode, InputError> {
         let mut positional: Vec<(ArgValue, SourceSpan)> = Vec::new();
         let mut named: Vec<(String, ArgValue, SourceSpan)> = Vec::new();
@@ -2793,6 +3146,20 @@ impl<'a> Parser<'a> {
                 named.push((name, arg.value, arg.span));
             } else {
                 positional.push((arg.value, arg.span));
+            }
+        }
+        if incomplete {
+            let minimum = min_call_args(function);
+            while positional.len() < minimum {
+                let pos = call_span.end.min(self.source.len());
+                let empty = self.row(Vec::new(), pos, pos);
+                positional.push((
+                    ArgValue::Expr(empty),
+                    SourceSpan {
+                        start: pos,
+                        end: pos,
+                    },
+                ));
             }
         }
         if let Some(first) = named.first()
@@ -2826,7 +3193,7 @@ impl<'a> Parser<'a> {
                     arguments.push(self.take_expr(value, span, function)?);
                 }
                 let next_id = &mut self.next_id;
-                let node = self
+                let mut node = self
                     .registry
                     .lower_template_with_span(
                         &template_id,
@@ -2844,6 +3211,9 @@ impl<'a> Parser<'a> {
                             call_span.end,
                         )
                     })?;
+                if incomplete {
+                    strip_fenced_right(&mut node);
+                }
                 return Ok(node);
             }
         }
@@ -2918,7 +3288,7 @@ impl<'a> Parser<'a> {
                 let numerator = self.take_expr(upper_value, upper_span, function)?;
                 let denominator = self.take_expr(lower_value, lower_span, function)?;
                 let next_id = &mut self.next_id;
-                let node = self
+                let mut node = self
                     .registry
                     .lower_template_with_span(
                         "binom",
@@ -2936,6 +3306,9 @@ impl<'a> Parser<'a> {
                             call_span.end,
                         )
                     })?;
+                if incomplete {
+                    strip_fenced_right(&mut node);
+                }
                 Ok(node)
             }
             "lr" => {
@@ -2944,7 +3317,12 @@ impl<'a> Parser<'a> {
                 let mut iter = positional.into_iter();
                 let (value, span) = self.next_arg(&mut iter, function, call_span)?;
                 let arg = self.take_expr(value, span, function)?;
-                self.build_lr(arg, size, call_span)
+                let fallback = arg.clone();
+                match self.build_lr(arg, size, call_span) {
+                    Ok(node) => Ok(node),
+                    Err(_) if incomplete => Ok(fallback),
+                    Err(error) => Err(error),
+                }
             }
             "abs" | "norm" | "floor" | "ceil" => {
                 self.require_args(function, &positional, 1, 1, call_span)?;
@@ -2963,7 +3341,7 @@ impl<'a> Parser<'a> {
                     NodeKind::Fenced {
                         left: DelimiterSpec::new(Some(left)),
                         body: Box::new(body),
-                        right: DelimiterSpec::new(Some(right)),
+                        right: DelimiterSpec::new(if incomplete { None } else { Some(right) }),
                         middle: Vec::new(),
                     },
                     call_span,
@@ -3117,6 +3495,9 @@ impl<'a> Parser<'a> {
                 let role = match role_value {
                     ArgValue::String(text) => text,
                     other => {
+                        if incomplete {
+                            return Ok(self.empty_row());
+                        }
                         return Err(self.invalid_option(
                             function,
                             "role",
@@ -3176,6 +3557,9 @@ impl<'a> Parser<'a> {
                 let name = match name_value {
                     ArgValue::String(text) => text,
                     _ => {
+                        if incomplete {
+                            return Ok(self.empty_row());
+                        }
                         return Err(
                             self.unsupported_construct("op with non-string content", name_span)
                         );
@@ -3288,6 +3672,9 @@ impl<'a> Parser<'a> {
                     attachments.insert(name, node);
                 }
                 if attachments.is_empty() {
+                    if incomplete {
+                        return Ok(base);
+                    }
                     return Err(self.missing_operand(
                         "attach",
                         SourceSpan {
@@ -3323,6 +3710,9 @@ impl<'a> Parser<'a> {
                         match (chars.next(), chars.next()) {
                             (Some(ch), None) => ch,
                             _ => {
+                                if incomplete {
+                                    return Ok(self.empty_row());
+                                }
                                 return Err(
                                     self.unsupported_construct("stretch of non-single glyph", span)
                                 );
@@ -3332,12 +3722,18 @@ impl<'a> Parser<'a> {
                     ArgValue::Expr(node) => match extract_single_glyph(node) {
                         Some(ch) => ch,
                         None => {
+                            if incomplete {
+                                return Ok(self.empty_row());
+                            }
                             return Err(
                                 self.unsupported_construct("stretch of composite expression", span)
                             );
                         }
                     },
                     other => {
+                        if incomplete {
+                            return Ok(self.empty_row());
+                        }
                         return Err(self.invalid_option(
                             function,
                             "body",
@@ -3367,6 +3763,9 @@ impl<'a> Parser<'a> {
                         match (chars.next(), chars.next()) {
                             (Some(ch), None) => ch,
                             _ => {
+                                if incomplete {
+                                    return Ok(self.empty_row());
+                                }
                                 return Err(self
                                     .unsupported_construct("mid with non-single delimiter", span));
                             }
@@ -3375,12 +3774,18 @@ impl<'a> Parser<'a> {
                     ArgValue::Expr(node) => match extract_single_glyph(node) {
                         Some(ch) => ch,
                         None => {
+                            if incomplete {
+                                return Ok(self.empty_row());
+                            }
                             return Err(
                                 self.unsupported_construct("mid with composite content", span)
                             );
                         }
                     },
                     other => {
+                        if incomplete {
+                            return Ok(self.empty_row());
+                        }
                         return Err(self.invalid_option(
                             function,
                             "body",
@@ -3611,6 +4016,39 @@ impl<'a> Parser<'a> {
         )
         .with_details(json!({ "name": function }))
     }
+}
+
+fn min_call_args(function: &str) -> usize {
+    match function {
+        "root" | "frac" | "binom" | "class" => 2,
+        "sqrt" | "lr" | "abs" | "norm" | "floor" | "ceil" | "stretch" | "mid" | "attach"
+        | "cancel" | "op" | "limits" | "scripts" | "display" | "inline" | "script" | "sscript"
+        | "upright" | "italic" | "bold" | "serif" | "sans" | "frak" | "mono" | "bb" | "cal"
+        | "scr" | "underbrace" | "overbrace" | "hat" | "tilde" | "grave" | "acute" | "macron"
+        | "breve" | "caron" | "diaer" | "dot" | "dot.double" | "dot.triple" | "arrow"
+        | "arrow.l" | "arrow.l.r" | "underline" | "overline" | "overbracket" | "underbracket"
+        | "overparen" | "underparen" | "overshell" | "undershell" => 1,
+        _ => 0,
+    }
+}
+
+fn strip_fenced_right(node: &mut IrNode) {
+    if let NodeKind::Fenced { right, .. } = &mut node.kind {
+        *right = DelimiterSpec::new(None);
+    }
+}
+
+fn is_known_name_prefix(prefix: &str) -> bool {
+    FUNCTIONS.iter().any(|name| name.starts_with(prefix))
+        || SPACES.iter().any(|(name, _)| name.starts_with(prefix))
+        || LARGE_OPERATORS
+            .iter()
+            .any(|(name, _, _)| name.starts_with(prefix))
+        || OPERATOR_NAMES
+            .iter()
+            .any(|(name, _)| name.starts_with(prefix))
+        || GREEK.iter().any(|(name, _)| name.starts_with(prefix))
+        || SYMBOLS.iter().any(|(name, _, _)| name.starts_with(prefix))
 }
 
 fn resolve_name(name: &str) -> Option<SymbolSpec> {

@@ -27,7 +27,7 @@ pub use capabilities::{
     CAPABILITIES_SCHEMA_VERSION, Capabilities, CapabilityLimits, InputCapability, SchemaVersions,
     ThreadModel, ValidationReport, parse_input_format, validate_input,
 };
-pub use engine::{Engine, LayoutOptions};
+pub use engine::{Engine, LayoutOptions, PartialLayoutOutput};
 pub use inspect::{
     INSPECTION_SECTIONS, Inspection, InspectionFilter, MEASUREMENTS_SCHEMA_VERSION, Measurements,
     PixelMeasurements, build_fonts_report, collect_coverage_requests, filter_inspection,
@@ -42,12 +42,12 @@ pub use mathwright_font::{
 };
 pub use mathwright_input::{
     ASCIIMATH_INPUT_VERSION, AST_JSON_SCHEMA_VERSION, AsciiMathFrontend, AstJsonFrontend, Frontend,
-    FrontendCapabilities, FrontendId, InputError, InputFormat, InputLimitKind, InputLimits, Loss,
-    LossKind, MATHML_INPUT_VERSION, MathMlFrontend, NamedFrontend, NamedFrontendCapabilities,
-    OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend, ParseOptions, ParsedInput, Preamble,
-    TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend, TypstMathFrontend,
-    UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, frontend, frontends, parse_auto,
-    parse_auto_with_preamble, parse_with_format, parse_with_preamble,
+    FrontendCapabilities, FrontendId, IncompletePart, InputError, InputFormat, InputLimitKind,
+    InputLimits, Loss, LossKind, MATHML_INPUT_VERSION, MathMlFrontend, NamedFrontend,
+    NamedFrontendCapabilities, OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend, ParseOptions,
+    ParsedInput, Preamble, TEX_INPUT_VERSION, TYPST_MATH_INPUT_VERSION, TexExtensions, TexFrontend,
+    TypstMathFrontend, UNICODEMATH_INPUT_VERSION, UnicodeMathFrontend, frontend, frontends,
+    parse_auto, parse_auto_with_preamble, parse_with_format, parse_with_preamble,
 };
 pub use mathwright_ir::{
     AccentSpec, Alignment, DIAGNOSTIC_SCHEMA_VERSION, DiagnosticSeverity, DiagnosticStage,

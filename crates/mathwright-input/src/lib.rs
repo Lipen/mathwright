@@ -16,6 +16,7 @@ pub(crate) mod extension;
 pub mod limits;
 pub mod mathml;
 pub mod omml;
+mod partial;
 pub mod plugin;
 pub mod preamble;
 pub mod registry;
@@ -33,6 +34,9 @@ pub use error::InputError;
 pub use limits::{InputLimitKind, InputLimits, validate_ir_limits};
 pub use mathml::{MATHML_INPUT_VERSION, MathMlFrontend};
 pub use omml::{OMML_INPUT_VERSION, OMML_NAMESPACE, OmmlFrontend};
+pub use partial::{
+    IncompletePart, PartialParsedInput, parse_partial_with_format, parse_partial_with_preamble,
+};
 pub use plugin::{FrontendId, NamedFrontend, NamedFrontendCapabilities};
 pub use preamble::Preamble;
 pub use registry::{

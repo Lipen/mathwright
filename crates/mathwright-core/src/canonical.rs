@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 
 use mathwright_font::{LimitKind, MathStyle, MathwrightError, TextStyle as FontTextStyle};
 use mathwright_input::{
-    InputError, InputFormat, InputLimits, ParseOptions, ParsedInput, Preamble, parse_with_format,
-    parse_with_preamble,
+    InputError, InputFormat, InputLimits, ParseOptions, ParsedInput, PartialParsedInput, Preamble,
+    parse_partial_with_preamble, parse_with_format, parse_with_preamble,
 };
 use mathwright_ir::{
     AccentSpec, Alignment, DelimiterSize, DelimiterSpec, DiagnosticStage, GridKind, IrColor,
@@ -130,6 +130,19 @@ pub fn parse_input(
 ) -> Result<ParsedInput, MathwrightError> {
     let fallback = (format != InputFormat::Auto).then_some(format);
     parse_with_format(input, format, &options, &input_limits(limits))
+        .map_err(|error| map_input_error(error, input, fallback))
+}
+
+/// Parses bytes with experimental partial recovery using an explicit preamble.
+pub(crate) fn parse_partial_input_with_preamble(
+    input: &[u8],
+    format: InputFormat,
+    options: ParseOptions,
+    limits: &Limits,
+    preamble: &Preamble,
+) -> Result<PartialParsedInput, MathwrightError> {
+    let fallback = (format != InputFormat::Auto).then_some(format);
+    parse_partial_with_preamble(input, format, &options, &input_limits(limits), preamble)
         .map_err(|error| map_input_error(error, input, fallback))
 }
 
