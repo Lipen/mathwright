@@ -34,6 +34,13 @@ fn root_children(node: &mathwright_ir::IrNode) -> &[mathwright_ir::IrNode] {
     }
 }
 
+fn unwrap_single_row(node: &mathwright_ir::IrNode) -> &mathwright_ir::IrNode {
+    match &node.kind {
+        NodeKind::Row { children } if children.len() == 1 => &children[0],
+        _ => node,
+    }
+}
+
 #[test]
 fn asciimath_registry_and_capabilities_are_exposed() {
     assert_eq!(InputFormat::AsciiMath.as_str(), "asciimath");
@@ -225,6 +232,236 @@ fn asciimath_maps_sup_and_sub_words_to_relations() {
 }
 
 #[test]
+fn asciimath_maps_extra_dialect_symbols_and_signs() {
+    let parsed = parse("a ox b lt= c gt= d");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    assert_eq!(children.len(), 7);
+    for (index, symbol, role) in [
+        (1, "⊗", MathRole::Binary),
+        (3, "≤", MathRole::Relation),
+        (5, "≥", MathRole::Relation),
+    ] {
+        assert!(
+            matches!(
+                &children[index].kind,
+                NodeKind::Operator { symbol: actual, role: actual_role, .. }
+                    if actual == symbol && *actual_role == role
+            ),
+            "unexpected operator at {index}: {:?}",
+            children[index].kind
+        );
+    }
+
+    let parsed = parse("a ** b *** c");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    assert_eq!(children.len(), 5);
+    assert!(matches!(
+        &children[1].kind,
+        NodeKind::Operator { symbol, .. } if symbol == "∗"
+    ));
+    assert!(matches!(
+        &children[3].kind,
+        NodeKind::Operator { symbol, .. } if symbol == "⋆"
+    ));
+
+    let parsed = parse("x^-1 + a/-b");
+    let children = root_children(&parsed.document.expression);
+    assert_eq!(children.len(), 3);
+    let NodeKind::Scripts {
+        superscript: Some(superscript),
+        ..
+    } = &children[0].kind
+    else {
+        panic!("expected scripted negative exponent");
+    };
+    let NodeKind::Row {
+        children: sup_children,
+    } = &superscript.kind
+    else {
+        panic!("expected negative exponent row");
+    };
+    assert!(matches!(
+        &sup_children[0].kind,
+        NodeKind::RoleOverride { role: MathRole::Ordinary, body }
+            if matches!(&body.kind, NodeKind::Operator { symbol, .. } if symbol == "−")
+    ));
+    let NodeKind::Fraction { denominator, .. } = &children[2].kind else {
+        panic!("expected fraction");
+    };
+    let NodeKind::Row {
+        children: den_children,
+    } = &denominator.kind
+    else {
+        panic!("expected denominator row");
+    };
+    assert!(matches!(
+        &den_children[0].kind,
+        NodeKind::RoleOverride { role: MathRole::Ordinary, body }
+            if matches!(&body.kind, NodeKind::Operator { symbol, .. } if symbol == "−")
+    ));
+
+    let parsed = parse("sqrt -x");
+    let children = root_children(&parsed.document.expression);
+    let NodeKind::Radical { radicand, .. } = &children[0].kind else {
+        panic!("expected signed radical");
+    };
+    let NodeKind::Row {
+        children: rad_children,
+    } = &radicand.kind
+    else {
+        panic!("expected radical row");
+    };
+    assert!(matches!(
+        &rad_children[0].kind,
+        NodeKind::RoleOverride {
+            role: MathRole::Ordinary,
+            ..
+        }
+    ));
+
+    let parsed = parse("/_\\ + frown + diamond + square");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    for (index, symbol) in [(0, "△"), (2, "⌢"), (4, "⋄"), (6, "□")] {
+        assert!(
+            matches!(&children[index].kind, NodeKind::Operator { symbol: actual, .. } if actual == symbol),
+            "unexpected symbol at {index}: {:?}",
+            children[index].kind
+        );
+    }
+
+    let parsed = parse("|__ + __| + |~ + ~|");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    for (index, symbol) in [(0, "⌊"), (2, "⌋"), (4, "⌈"), (6, "⌉")] {
+        assert!(
+            matches!(&children[index].kind, NodeKind::Operator { symbol: actual, .. } if actual == symbol),
+            "unexpected fence symbol at {index}: {:?}",
+            children[index].kind
+        );
+    }
+
+    let parsed = parse("a /_ b + c /_\\ d");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    for (index, symbol) in [(1, "∠"), (5, "△")] {
+        assert!(
+            matches!(&children[index].kind, NodeKind::Operator { symbol: actual, .. } if actual == symbol),
+            "unexpected slash symbol at {index}: {:?}",
+            children[index].kind
+        );
+    }
+
+    let parsed = parse("sqrt _|_ + x^__|");
+    let children = root_children(&parsed.document.expression);
+    let NodeKind::Radical { radicand, .. } = &children[0].kind else {
+        panic!("expected bottom radical");
+    };
+    let radicand = unwrap_single_row(radicand);
+    assert!(matches!(&radicand.kind, NodeKind::Operator { symbol, .. } if symbol == "⊥"));
+    let NodeKind::Scripts {
+        superscript: Some(superscript),
+        ..
+    } = &children[2].kind
+    else {
+        panic!("expected floor superscript");
+    };
+    assert!(matches!(&superscript.kind, NodeKind::Operator { symbol, .. } if symbol == "⌋"));
+}
+
+#[test]
+fn asciimath_preserves_semantic_fences_in_operands() {
+    let parsed = parse("sqrt|x| + x^|y| + frac|a| |b|");
+    let children = root_children(&parsed.document.expression);
+    let NodeKind::Radical { radicand, .. } = &children[0].kind else {
+        panic!("expected radical");
+    };
+    let radicand = unwrap_single_row(radicand);
+    assert!(
+        matches!(&radicand.kind, NodeKind::Fenced { left, right, .. }
+        if left.glyph == Some('|') && right.glyph == Some('|'))
+    );
+    let NodeKind::Scripts {
+        superscript: Some(superscript),
+        ..
+    } = &children[2].kind
+    else {
+        panic!("expected scripted abs fence");
+    };
+    let superscript = unwrap_single_row(superscript);
+    assert!(
+        matches!(&superscript.kind, NodeKind::Fenced { left, right, .. }
+        if left.glyph == Some('|') && right.glyph == Some('|'))
+    );
+    let NodeKind::Fraction {
+        numerator,
+        denominator,
+    } = &children[4].kind
+    else {
+        panic!("expected fraction");
+    };
+    let numerator = unwrap_single_row(numerator);
+    let denominator = unwrap_single_row(denominator);
+    assert!(
+        matches!(&numerator.kind, NodeKind::Fenced { left, right, .. }
+        if left.glyph == Some('|') && right.glyph == Some('|'))
+    );
+    assert!(
+        matches!(&denominator.kind, NodeKind::Fenced { left, right, .. }
+        if left.glyph == Some('|') && right.glyph == Some('|'))
+    );
+}
+
+#[test]
+fn asciimath_does_not_steal_script_like_symbols_after_terms() {
+    let parsed = parse("a ^^ b ^^^ c _|_ d __| e");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    assert_eq!(children.len(), 9);
+    for (index, symbol) in [(1, "∧"), (3, "⋀"), (5, "⊥"), (7, "⌋")] {
+        assert!(
+            matches!(&children[index].kind, NodeKind::Operator { symbol: actual, .. } if actual == symbol),
+            "unexpected symbol at {index}: {:?}",
+            children[index].kind
+        );
+    }
+}
+
+#[test]
+fn asciimath_keeps_abs_fences_out_of_matrix_detection() {
+    let parsed = parse("(|a|,|b|)");
+    let children = root_children(&parsed.document.expression);
+    assert_eq!(children.len(), 1);
+    let NodeKind::Fenced {
+        left, right, body, ..
+    } = &children[0].kind
+    else {
+        panic!("expected ordinary fence, got {:?}", children[0].kind);
+    };
+    assert_eq!(left.glyph, Some('('));
+    assert_eq!(right.glyph, Some(')'));
+    let NodeKind::Row {
+        children: body_children,
+    } = &body.kind
+    else {
+        panic!("expected row inside fence");
+    };
+    assert_eq!(body_children.len(), 3);
+    assert!(matches!(&body_children[0].kind, NodeKind::Fenced { .. }));
+    assert!(matches!(&body_children[2].kind, NodeKind::Fenced { .. }));
+
+    let parsed = parse("|:x:|");
+    let children = root_children(&parsed.document.expression);
+    let NodeKind::Fenced { left, right, .. } = &children[0].kind else {
+        panic!("expected |-group fence");
+    };
+    assert_eq!(left.glyph, Some('|'));
+    assert_eq!(right.glyph, Some('|'));
+}
+
+#[test]
 fn asciimath_parses_fences_matrices_and_cases() {
     let parsed = parse("[[a,b,|,c],[d,e,|,f]]");
     let children = root_children(&parsed.document.expression);
@@ -351,6 +588,7 @@ fn asciimath_parses_commands_accents_styles_text_and_colors() {
 fn asciimath_reports_diagnostics_and_limits() {
     for (input, code) in [
         ("(", "asciimath_unclosed"),
+        ("|", "asciimath_unclosed"),
         (")", "asciimath_unexpected_token"),
         ("sqrt", "asciimath_missing_operand"),
         ("x^", "asciimath_missing_operand"),

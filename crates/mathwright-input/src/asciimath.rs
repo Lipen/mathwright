@@ -269,8 +269,6 @@ const WORD_SYMBOLS: &[(&str, &str, MathRole)] = &[
     ("prop", "∝", MathRole::Relation),
     ("lt", "<", MathRole::Relation),
     ("gt", ">", MathRole::Relation),
-    ("lt=", "≤", MathRole::Relation),
-    ("gt=", "≥", MathRole::Relation),
     ("uarr", "↑", MathRole::Relation),
     ("darr", "↓", MathRole::Relation),
     ("rarr", "→", MathRole::Relation),
@@ -280,7 +278,11 @@ const WORD_SYMBOLS: &[(&str, &str, MathRole)] = &[
     ("lArr", "⇐", MathRole::Relation),
     ("hArr", "⇔", MathRole::Relation),
     ("to", "→", MathRole::Relation),
+    ("frown", "⌢", MathRole::Ordinary),
+    ("diamond", "⋄", MathRole::Ordinary),
+    ("square", "□", MathRole::Ordinary),
     ("xx", "×", MathRole::Binary),
+    ("ox", "⊗", MathRole::Binary),
     ("nn", "∩", MathRole::Binary),
     ("uu", "∪", MathRole::Binary),
 ];
@@ -313,8 +315,8 @@ const SYMBOL_TOKENS: &[(&str, &str, MathRole)] = &[
     ("~=", "≅", MathRole::Relation),
     ("~~", "≈", MathRole::Relation),
     ("===", "≡", MathRole::Relation),
-    ("**", "∗", MathRole::Binary),
     ("***", "⋆", MathRole::Binary),
+    ("**", "∗", MathRole::Binary),
     ("^^^", "⋀", MathRole::Operator),
     ("^^", "∧", MathRole::Binary),
     ("vvv", "⋁", MathRole::Operator),
@@ -322,16 +324,20 @@ const SYMBOL_TOKENS: &[(&str, &str, MathRole)] = &[
     ("nnn", "⋂", MathRole::Operator),
     ("uuu", "⋃", MathRole::Operator),
     ("...", "⋯", MathRole::Ordinary),
-    ("|:", "|", MathRole::Fence),
-    (":|", "|", MathRole::Fence),
     ("//", "/", MathRole::Binary),
-    ("/__", "△", MathRole::Ordinary),
+    ("/_\\", "△", MathRole::Ordinary),
     ("/_", "∠", MathRole::Ordinary),
+    ("|__", "⌊", MathRole::Ordinary),
+    ("__|", "⌋", MathRole::Ordinary),
+    ("|~", "⌈", MathRole::Ordinary),
+    ("~|", "⌉", MathRole::Ordinary),
     (":.", "∴", MathRole::Relation),
     (":'", "∵", MathRole::Relation),
     (":=", ":=", MathRole::Relation),
     ("<=", "≤", MathRole::Relation),
     (">=", "≥", MathRole::Relation),
+    ("lt=", "≤", MathRole::Relation),
+    ("gt=", "≥", MathRole::Relation),
     ("!=", "≠", MathRole::Relation),
     ("!in", "∉", MathRole::Relation),
     ("->", "→", MathRole::Relation),
@@ -562,7 +568,22 @@ impl<'a> Parser<'a> {
     fn strip_outer_fence(node: IrNode) -> IrNode {
         let mut node = node;
         match node.kind {
-            NodeKind::Fenced { body, middle, .. } if middle.is_empty() => *body,
+            NodeKind::Fenced {
+                left,
+                body,
+                right,
+                middle,
+            } if middle.is_empty()
+                && matches!(
+                    (left.glyph, right.glyph),
+                    (Some('('), Some(')'))
+                        | (Some('['), Some(']'))
+                        | (Some('{'), Some('}'))
+                        | (None, None)
+                ) =>
+            {
+                *body
+            }
             other => {
                 node.kind = other;
                 node
@@ -629,7 +650,7 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         let numerator = self.parse_scripted(stops, depth)?;
         self.skip_spaces();
-        if self.at_stop(stops) || self.tail().starts_with("//") {
+        if self.at_stop(stops) || self.at_slash_symbol() {
             return Ok(numerator);
         }
         if self.peek() != Some('/') {
@@ -645,9 +666,38 @@ impl<'a> Parser<'a> {
         {
             return Err(self.missing_operand("fraction", slash, self.pos));
         }
-        let denominator = self.parse_scripted(stops, depth)?;
+        let denominator = if matches!(self.peek(), Some('+' | '-')) {
+            let sign_start = self.pos;
+            let sign = self.bump().unwrap_or('-');
+            let symbol = if sign == '-' { "−" } else { "+" };
+            let sign_end = self.pos;
+            let sign_node = self.node(
+                NodeKind::Operator {
+                    symbol: symbol.to_string(),
+                    variant: MathVariant::Normal,
+                    role: MathRole::Binary,
+                },
+                self.span(sign_start, sign_end),
+            );
+            let sign_node = self.node(
+                NodeKind::RoleOverride {
+                    role: MathRole::Ordinary,
+                    body: Box::new(sign_node),
+                },
+                self.span(sign_start, sign_end),
+            );
+            self.skip_spaces();
+            if self.peek().is_none() || self.at_argument_stop() {
+                return Err(self.missing_operand("fraction", slash, self.pos));
+            }
+            let rhs = self.parse_scripted(stops, depth)?;
+            let end = rhs.span.map_or(sign_end, |span| span.end);
+            self.row(vec![sign_node, rhs], sign_start, end)
+        } else {
+            self.parse_scripted(stops, depth)?
+        };
         self.skip_spaces();
-        if self.peek() == Some('/') && !self.tail().starts_with("//") && !self.at_stop(stops) {
+        if self.peek() == Some('/') && !self.at_slash_symbol() && !self.at_stop(stops) {
             return Err(self.error_at(
                 "asciimath_ambiguous",
                 "chained '/' fractions require explicit parentheses",
@@ -694,6 +744,10 @@ impl<'a> Parser<'a> {
                 self.pos = save;
                 break;
             };
+            if self.at_script_symbol() {
+                self.pos = save;
+                break;
+            }
             match ch {
                 '^' => {
                     self.bump();
@@ -791,7 +845,18 @@ impl<'a> Parser<'a> {
                 },
                 self.span(start, sign_end),
             );
-            let arg = self.parse_primary(depth)?;
+            let sign_node = self.node(
+                NodeKind::RoleOverride {
+                    role: MathRole::Ordinary,
+                    body: Box::new(sign_node),
+                },
+                self.span(start, sign_end),
+            );
+            self.skip_spaces();
+            if self.peek().is_none() || self.at_argument_stop() {
+                return Err(self.missing_operand("script", start, self.pos));
+            }
+            let arg = Self::strip_outer_fence(self.parse_primary(depth)?);
             let end = arg.span.map_or(sign_end, |span| span.end);
             return Ok(self.row(vec![sign_node, arg], start, end));
         }
@@ -800,6 +865,9 @@ impl<'a> Parser<'a> {
     }
 
     fn at_argument_stop(&self) -> bool {
+        if self.at_script_symbol() {
+            return false;
+        }
         let tail = self.tail();
         matches!(
             self.peek(),
@@ -816,8 +884,6 @@ impl<'a> Parser<'a> {
         ) || tail.starts_with(":)")
             || tail.starts_with(":}")
             || tail.starts_with(">>")
-            || tail.starts_with("~|")
-            || tail.starts_with("__|")
     }
 
     fn parse_simple_argument(
@@ -830,6 +896,34 @@ impl<'a> Parser<'a> {
         self.skip_spaces();
         if self.peek().is_none() || self.at_argument_stop() {
             return Err(self.missing_operand(construct, context_start, self.pos));
+        }
+        if matches!(self.peek(), Some('+' | '-')) {
+            let sign_start = self.pos;
+            let sign = self.bump().unwrap_or('-');
+            let symbol = if sign == '-' { "−" } else { "+" };
+            let sign_end = self.pos;
+            let sign_node = self.node(
+                NodeKind::Operator {
+                    symbol: symbol.to_string(),
+                    variant: MathVariant::Normal,
+                    role: MathRole::Binary,
+                },
+                self.span(sign_start, sign_end),
+            );
+            let sign_node = self.node(
+                NodeKind::RoleOverride {
+                    role: MathRole::Ordinary,
+                    body: Box::new(sign_node),
+                },
+                self.span(sign_start, sign_end),
+            );
+            self.skip_spaces();
+            if self.peek().is_none() || self.at_argument_stop() {
+                return Err(self.missing_operand(construct, context_start, self.pos));
+            }
+            let arg = Self::strip_outer_fence(self.parse_primary(depth)?);
+            let end = arg.span.map_or(sign_end, |span| span.end);
+            return Ok(self.row(vec![sign_node, arg], sign_start, end));
         }
         let node = self.parse_primary(depth)?;
         Ok(Self::strip_outer_fence(node))
@@ -848,8 +942,7 @@ impl<'a> Parser<'a> {
             || tail.starts_with(":}")
             || tail.starts_with(">>")
             || matches!(ch, ')' | ']' | '}')
-            || tail.starts_with("~|")
-            || tail.starts_with("__|")
+            || tail.starts_with(":|")
         {
             return Err(self.unexpected_here(&ch.to_string()));
         }
@@ -873,17 +966,14 @@ impl<'a> Parser<'a> {
                 return self.parse_group("{", Some('{'), &[(":}", None), ("}", Some('}'))], depth);
             }
             '|' => {
+                if tail.starts_with("|:") {
+                    return self.parse_group("|:", Some('|'), &[(":|", Some('|'))], depth);
+                }
                 if let Some((symbol, role, len)) = self.match_symbol_token()
                     && len > 1
                 {
                     self.pos += len;
                     return Ok(self.operator_node(symbol, role, start, self.pos));
-                }
-                if tail.starts_with("|~") {
-                    return self.parse_group("|~", Some('⌈'), &[("~|", Some('⌉'))], depth);
-                }
-                if tail.starts_with("|__") {
-                    return self.parse_group("|__", Some('⌊'), &[("__|", Some('⌋'))], depth);
                 }
                 if tail.starts_with("||") {
                     return self.parse_group("||", Some('‖'), &[("||", Some('‖'))], depth);
@@ -1001,8 +1091,7 @@ impl<'a> Parser<'a> {
     fn is_bare_bar(&self) -> bool {
         let rest = self.tail().strip_prefix('|').unwrap_or("");
         let trimmed = rest.trim_start();
-        trimmed.is_empty()
-            || trimmed.starts_with(',')
+        trimmed.starts_with(',')
             || trimmed.starts_with(')')
             || trimmed.starts_with(']')
             || trimmed.starts_with('}')
@@ -1010,8 +1099,6 @@ impl<'a> Parser<'a> {
             || trimmed.starts_with(":)")
             || trimmed.starts_with(":}")
             || trimmed.starts_with(">>")
-            || trimmed.starts_with("~|")
-            || trimmed.starts_with("__|")
     }
 
     fn match_symbol_token(&self) -> Option<(&'static str, MathRole, usize)> {
@@ -1022,6 +1109,20 @@ impl<'a> Parser<'a> {
             }
         }
         None
+    }
+
+    fn at_script_symbol(&self) -> bool {
+        let tail = self.tail();
+        SYMBOL_TOKENS.iter().any(|(pattern, _, _)| {
+            (pattern.starts_with('^') || pattern.starts_with('_')) && tail.starts_with(pattern)
+        })
+    }
+
+    fn at_slash_symbol(&self) -> bool {
+        let tail = self.tail();
+        SYMBOL_TOKENS.iter().any(|(pattern, _, _)| {
+            pattern.starts_with('/') && pattern.len() > 1 && tail.starts_with(pattern)
+        })
     }
 
     fn operator_node(&mut self, symbol: &str, role: MathRole, start: usize, end: usize) -> IrNode {
@@ -1834,7 +1935,7 @@ impl<'a> Parser<'a> {
                     right,
                     body,
                     middle,
-                } if middle.is_empty() && left.glyph.is_some() && right.glyph.is_some() => {
+                } if middle.is_empty() && is_matrix_row_delimiters(left.glyph, right.glyph) => {
                     row_bodies.push(split_row_cells(body));
                 }
                 _ => return Ok(None),
@@ -1967,6 +2068,13 @@ impl<'a> Parser<'a> {
             .map_or(fallback.end, |span| span.end);
         self.row(nodes, start, end)
     }
+}
+
+fn is_matrix_row_delimiters(left: Option<char>, right: Option<char>) -> bool {
+    matches!(
+        (left, right),
+        (Some('('), Some(')')) | (Some('['), Some(']'))
+    )
 }
 
 fn split_row_cells(body: &IrNode) -> Vec<IrNode> {
