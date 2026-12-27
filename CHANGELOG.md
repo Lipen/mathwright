@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-27
+
 ### Added
 
 - Added opt-in partial rendering for unfinished TeX and Typst math in Rust core, facade and WASM, backed by `layout_partial` / `layoutPartial` and `render_svg_partial` / `renderSvgPartial` with strict-EOF recovery and explicit incomplete markers, plus an off-by-default `Partial preview` toggle in Playground.
