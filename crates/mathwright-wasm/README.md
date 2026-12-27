@@ -36,12 +36,14 @@ The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScri
 |---|---|
 | Parse and inspect | `parse`, `validate`, `inspect`, `measure` |
 | Layout and Canvas | `layout`, `sceneToCommands` |
+| Partial input | `layoutPartial`, `renderSvgPartial` |
 | Render | `renderSvg`, `renderMathMl`, `renderRgba`, `renderPdf` |
 | Fonts | `registerFont`, `registerTextFont`, `setDefaultMathFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks`, `fonts` |
 | Engine | `setPreamble`, `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `limitsProfiles`, `capabilities`, `clearCache` |
 
 - Convenience methods default to `tex`. Pass `format` for `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml`, `ast-json` or `auto`.
 - Request options support `display`, `preamble`, partial request-scoped `limits`, `inspect` filters and render settings such as `colorMode`, `background`, `units`, `paint` and `viewport`.
+- `layoutPartial` and `renderSvgPartial` opt into unfinished end-of-input TeX and Typst math with `complete` and `incomplete` markers using UTF-16 `span` and UTF-8 `byte_span`.
 - Zero is a literal limit and changing limits clears the cache.
 - `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, `renderRgba` returns raster metadata with `data`, and `renderPdf` returns PDF bytes.
 

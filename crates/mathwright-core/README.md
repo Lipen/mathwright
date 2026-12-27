@@ -32,6 +32,7 @@ println!("width = {} em", output.scene.width);
 ## What it provides
 
 - **Layout:** `Engine::layout` returns `LayoutOutput` with the Scene, virtual model, warnings and diagnostics.
+- **Partial input:** opt-in `Engine::layout_partial` and `Engine::layout_partial_request` lay out unfinished end-of-input TeX and Typst math with explicit incomplete markers while strict APIs stay unchanged.
 - **Requests:** `RequestOptions` carries format, display style, a request-scoped TeX preamble, limits override and inspection filter through `parse_request`, `validate_request`, `inspect_request`, `measure_request` and `layout_request` without mutating the engine.
 - **Preamble:** `compile_preamble` and `set_preamble` install bounded TeX macro definitions and operators atomically.
 - **Limits and cache:** `default` and `untrusted` profiles, literal limit fields and cache invalidation on limit, font, preamble or layout changes.

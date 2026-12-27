@@ -194,6 +194,21 @@ fn typst_partial_recovers_grid_options_and_attach_at_eof() {
 }
 
 #[test]
+fn typst_partial_recovers_hash_values_and_optional_names_at_eof() {
+    for (source, code) in [
+        ("underbrace(x, #", "missing_argument"),
+        ("underbrace(x, #n", "missing_argument"),
+        ("underbrace(x, #no", "missing_argument"),
+        ("accent(x, hat, s", "incomplete_name"),
+        ("accent(x, hat, size: #150%", "unclosed_call"),
+    ] {
+        assert_incomplete(source, InputFormat::TypstMath, code);
+    }
+    assert!(parse("underbrace(x, #bogus", InputFormat::TypstMath).is_err());
+    assert!(parse("accent(x, hat, bogus", InputFormat::TypstMath).is_err());
+}
+
+#[test]
 fn typst_partial_keeps_genuine_errors_and_complete_input_clean() {
     assert!(parse("foo", InputFormat::TypstMath).is_err());
     assert!(parse("frac(a, )", InputFormat::TypstMath).is_err());
@@ -513,5 +528,218 @@ fn partial_prefixes_do_not_panic() {
             full.complete,
             "Typst corpus formula {source:?} should be complete"
         );
+    }
+}
+
+#[test]
+fn tex_partial_covers_documented_construct_prefixes() {
+    let corpus = [
+        r"\dfrac{a}{b}",
+        r"\tfrac{a}{b}",
+        r"\cfrac[l]{a}{b}",
+        r"\genfrac{(}{)}{1pt}{0}{a}{b}",
+        r"\binom{n}{k}",
+        r"{n \choose k}",
+        r"{n \atop k}",
+        r"\sqrt[3]{x}",
+        r"x_i^j",
+        r"x'_i",
+        r"\sum_{i=1}^n i",
+        r"\operatorname{sin}",
+        r"x\sum\limits_{i=1}^n i",
+        r"\left( x \middle| y \right)",
+        r"\left\{ x \right.",
+        r"\begin{matrix} a & b \\ c & d \end{matrix}",
+        r"\begin{bmatrix} a & b \\ c & d \end{bmatrix}",
+        r"\begin{Bmatrix} a & b \end{Bmatrix}",
+        r"\begin{Vmatrix} a & b \end{Vmatrix}",
+        r"\begin{array}{cc} a & b \\ c & d \end{array}",
+        r"\begin{aligned} a &= b \\ c &= d \end{aligned}",
+        r"\begin{alignedat}{2} a &= b & c &= d \end{alignedat}",
+        r"\begin{gathered} a \\ b \end{gathered}",
+        r"\begin{split} a &= b \\ c &= d \end{split}",
+        r"\begin{align} a &= b \\ c &= d \end{align}",
+        r"\begin{align*} a &= b \\ c &= d \end{align*}",
+        r"\begin{gather} a \\ b \end{gather}",
+        r"\begin{gather*} a \\ b \end{gather*}",
+        r"\substack{a \\ b}",
+        r"a \coloneqq b",
+        r"a \eqqcolon b",
+        r"a \dblcolon b",
+        r"a \vcentcolon b",
+        r"\mathclap{x}",
+        r"\mathllap{x}",
+        r"\mathrlap{x}",
+        r"\xrightarrow[a]{b}",
+        r"\xleftarrow[a]{b}",
+        r"\xleftrightarrow[a]{b}",
+        r"\widehat{x}",
+        r"\widetilde{x}",
+        r"\overbrace{x}^{label}",
+        r"\underbrace{x}_{label}",
+        r"\overrightarrow{x}",
+        r"\overleftarrow{x}",
+        r"\bcancel{x}",
+        r"\xcancel{x}",
+        r"\boxed{x}",
+        r"\fbox{x}",
+        r"\colorbox{red}{x}",
+        r"\boldsymbol{x}",
+        r"\text{hello}",
+        r"\textrm{hello}",
+        r"\textbf{hello}",
+        r"\textit{hello}",
+        r"\mbox{hello}",
+        r"\color{red} x",
+        r"\textcolor{red}{x}",
+        r"\hphantom{x}",
+        r"\vphantom{x}",
+        r"\smash[t]{x}",
+        r"\smash[b]{x}",
+        r"\smash{x}",
+        r"\displaystyle x",
+        r"\textstyle x",
+        r"\scriptstyle x",
+        r"\scriptscriptstyle x",
+        r"\big( x \Big)",
+        r"\Big[ x \bigg]",
+        r"\Bigg\{ x \Bigg\}",
+    ];
+    for source in corpus {
+        let full = parse(source, InputFormat::Tex).unwrap_or_else(|error| {
+            panic!("TeX construct {source:?} should parse strictly: {error:?}")
+        });
+        assert!(full.complete, "TeX construct {source:?} should be complete");
+    }
+    for source in corpus {
+        for (index, _) in source
+            .char_indices()
+            .chain(std::iter::once((source.len(), '\0')))
+        {
+            let prefix = &source[..index];
+            if let Err(error) = parse(prefix, InputFormat::Tex) {
+                panic!(
+                    "TeX {source:?} prefix {prefix:?} should parse partially: {} {:?} {}",
+                    error.code, error.span, error.message
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn typst_partial_covers_all_supported_function_prefixes() {
+    let corpus = [
+        "sqrt(x)",
+        "root(3, x)",
+        "frac(a, b)",
+        "frac(a, b, style: \"vertical\")",
+        "binom(n, k)",
+        "mat(a, b; c, d)",
+        "mat(delim: \"[\", align: #center, augment: #1, gap: #1em, row-gap: #0.5em, column-gap: #1em, a, b)",
+        "mat(delim: #(\"[\", \"]\"), a, b)",
+        "vec(delim: #none, a, b)",
+        "vec(delim: #(\"[\", \"]\"), a, b)",
+        "cases(delim: \"[\", reverse: #true, gap: #0.5em, a, b)",
+        "cases(delim: #(\"[\", \"]\"), reverse: #true, a, b)",
+        "lr((a))",
+        "lr([a])",
+        "lr({a})",
+        "lr(|a|)",
+        "lr((a), size: #150%)",
+        "abs(x, size: #150%)",
+        "norm(x)",
+        "floor(x)",
+        "ceil(x)",
+        "hat(x, size: #150%)",
+        "tilde(x)",
+        "grave(x)",
+        "acute(x)",
+        "macron(x)",
+        "breve(x)",
+        "caron(x)",
+        "diaer(x)",
+        "dot(x)",
+        "dot.double(x)",
+        "dot.triple(x)",
+        "arrow(x)",
+        "arrow.l(x)",
+        "arrow.l.r(x)",
+        "underline(x, size: #150%)",
+        "overline(x)",
+        "underbrace(x)",
+        "underbrace(x, #none)",
+        "underbrace(x, \"note\")",
+        "overbrace(x)",
+        "overbrace(x, \"note\")",
+        "overbracket(x, size: #150%)",
+        "underbracket(x)",
+        "overparen(x)",
+        "underparen(x)",
+        "overshell(x)",
+        "undershell(x)",
+        "accent(x, hat, size: #150%)",
+        "accent(x, \"^\")",
+        "attach(Pi, t: alpha, b: beta, tl: 1, tr: 2, bl: 3, br: 4)",
+        "attach(Pi, t: alpha, b: #none)",
+        "stretch(|, size: #150%)",
+        "stretch(\"|\")",
+        "mid(|)",
+        "cancel(x)",
+        "cancel(x, stroke: #red)",
+        "cancel(x, length: #150%, inverted: #true, cross: #true, angle: #45deg, stroke: #0.1em)",
+        "class(\"relation\", x)",
+        "op(\"sin\")",
+        "op(\"sin\", limits: #true)",
+        "limits(x)",
+        "scripts(x)",
+        "display(x, cramped: #true)",
+        "inline(x)",
+        "script(x)",
+        "sscript(x)",
+        "upright(x)",
+        "italic(x)",
+        "bold(x)",
+        "serif(x)",
+        "sans(x)",
+        "frak(x)",
+        "mono(x)",
+        "bb(x)",
+        "cal(x)",
+        "scr(x)",
+        "#text(fill: #red, x)",
+        "#text(fill: #ff0000)[x]",
+        "sum_(i = 1)^n i",
+        "integral_0^1 x",
+        "\"hello\"",
+        "a + /* comment */ b",
+        "a // line\n + b",
+        "$a + b$",
+        "sum = 1",
+        "phi.alt + arrow.r.long + gt.eq.not",
+        "sin(x)",
+    ];
+    for source in corpus {
+        let full = parse(source, InputFormat::TypstMath).unwrap_or_else(|error| {
+            panic!("Typst construct {source:?} should parse strictly: {error:?}")
+        });
+        assert!(
+            full.complete,
+            "Typst construct {source:?} should be complete"
+        );
+    }
+    for source in corpus {
+        for (index, _) in source
+            .char_indices()
+            .chain(std::iter::once((source.len(), '\0')))
+        {
+            let prefix = &source[..index];
+            if let Err(error) = parse(prefix, InputFormat::TypstMath) {
+                panic!(
+                    "Typst {source:?} prefix {prefix:?} should parse partially: {} {:?} {}",
+                    error.code, error.span, error.message
+                );
+            }
+        }
     }
 }

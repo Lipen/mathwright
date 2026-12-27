@@ -55,5 +55,6 @@ for diagnostic in &parsed.diagnostics {
 Use `parse_auto` to detect a format in the fixed order `ast-json`, `mathml`, `omml`, `tex`, `typst-math`, `unicodemath`. AsciiMath is explicit only and never participates in auto-detection.
 Every adapter reports source spans, stable diagnostic codes and loss warnings instead of returning partial trees.
 Unsupported syntax returns a structured error with a message and byte offset.
+Partial parsing is opt-in through `parse_partial_with_format` and `parse_partial_with_preamble` and recovers only unfinished end-of-input constructs for TeX and Typst math.
 
 See [input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/), [TeX subset](https://lipen.github.io/mathwright/docs/reference/tex-subset/), [Typst math](https://lipen.github.io/mathwright/docs/reference/typst-math-subset/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).

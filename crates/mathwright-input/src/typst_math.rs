@@ -289,6 +289,48 @@ const SHORTHANDS: &[(&str, char, MathRole)] = &[
     ("-+", '∓', MathRole::Binary),
 ];
 
+const HASH_WORDS: &[&str] = &[
+    "true",
+    "false",
+    "none",
+    "left",
+    "center",
+    "right",
+    "black",
+    "white",
+    "red",
+    "green",
+    "blue",
+    "cyan",
+    "magenta",
+    "yellow",
+    "gray",
+    "grey",
+    "darkgray",
+    "lightgray",
+    "orange",
+    "purple",
+    "brown",
+    "lime",
+    "olive",
+    "navy",
+    "teal",
+    "maroon",
+    "pink",
+    "violet",
+    "indigo",
+    "gold",
+    "silver",
+    "aqua",
+    "fuchsia",
+];
+
+fn is_hash_word_prefix(prefix: &str) -> bool {
+    HASH_WORDS
+        .iter()
+        .any(|word| word.starts_with(prefix) && *word != prefix)
+}
+
 /// Typst math subset frontend.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct TypstMathFrontend;
@@ -2206,44 +2248,7 @@ impl<'a> Parser<'a> {
         if body.starts_with('(') {
             return !body.ends_with(')');
         }
-        const WORDS: &[&str] = &[
-            "true",
-            "false",
-            "none",
-            "left",
-            "center",
-            "right",
-            "black",
-            "white",
-            "red",
-            "green",
-            "blue",
-            "cyan",
-            "magenta",
-            "yellow",
-            "gray",
-            "grey",
-            "darkgray",
-            "lightgray",
-            "orange",
-            "purple",
-            "brown",
-            "lime",
-            "olive",
-            "navy",
-            "teal",
-            "maroon",
-            "pink",
-            "violet",
-            "indigo",
-            "gold",
-            "silver",
-            "aqua",
-            "fuchsia",
-        ];
-        let word_prefix = WORDS
-            .iter()
-            .any(|word| word.starts_with(body) && *word != body);
+        let word_prefix = is_hash_word_prefix(body);
         if word_prefix {
             return true;
         }
@@ -2289,6 +2294,15 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         self.bump();
         self.skip_trivia()?;
+        if self.partial && self.pos >= self.limit {
+            self.mark(
+                "missing_argument",
+                "missing hash expression before end of input",
+                start,
+                self.pos,
+            );
+            return Ok(ArgValue::None);
+        }
         if self.peek() == Some('(') {
             self.bump();
             self.skip_trivia()?;
@@ -2429,6 +2443,15 @@ impl<'a> Parser<'a> {
             self.bump();
         }
         let word = self.source[literal_start..self.pos].to_string();
+        if self.partial && self.pos >= self.limit && is_hash_word_prefix(&word) {
+            self.mark(
+                "missing_argument",
+                format!("incomplete hash expression #{word} before end of input"),
+                start,
+                self.pos,
+            );
+            return Ok(ArgValue::None);
+        }
         match word.as_str() {
             "true" => Ok(ArgValue::Bool(true)),
             "false" => Ok(ArgValue::Bool(false)),
@@ -2624,6 +2647,21 @@ impl<'a> Parser<'a> {
                     },
                 ));
             } else {
+                if self.partial
+                    && let Some(option) = self.incomplete_option_token(&["size", "dotless"], true)
+                {
+                    let option_start = self.pos;
+                    let option_len = option.len();
+                    self.pos = self.limit;
+                    self.mark(
+                        "incomplete_name",
+                        "incomplete named argument for \"accent\" before end of input",
+                        option_start,
+                        option_start + option_len,
+                    );
+                    closed = false;
+                    break;
+                }
                 return Err(self
                     .error_span(
                         "typst_syntax",

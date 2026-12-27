@@ -11,6 +11,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Added opt-in partial rendering for unfinished TeX and Typst math in Rust core, facade and WASM, backed by `layout_partial` / `layoutPartial` and `render_svg_partial` / `renderSvgPartial` with strict-EOF recovery and explicit incomplete markers, plus an off-by-default `Partial preview` toggle in Playground.
 
+### Fixed
+
+- Partial Typst parsing now recovers unfinished `#` values and trailing option names at end of input, including `underbrace(x, #n` and `accent(x, hat, s`.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added

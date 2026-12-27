@@ -307,6 +307,7 @@ check(
   'partial layout incomplete marker',
 );
 check(partialInfo.width > 0, 'partial layout width');
+check(Array.isArray(partialInfo.warnings), 'partial layout warnings');
 const partialComplete = engine.layoutPartial('\\frac{a}{b}', null);
 const strictComplete = engine.layout('\\frac{a}{b}', null);
 check(
@@ -317,6 +318,41 @@ check(
     partialComplete.descent === strictComplete.descent,
   'partial complete matches strict metrics',
 );
+const partialPreamble = engine.layoutPartial('\\R + \\frac{a}{', {
+  format: 'tex',
+  preamble: '\\newcommand{\\R}{\\mathbb{R}}',
+});
+check(
+  partialPreamble.complete === false && partialPreamble.width > 0,
+  'partial uses request-scoped preamble',
+);
+check(engine.validate('\\R').valid === false, 'partial request preamble does not leak');
+let partialNoPreamble = null;
+try {
+  engine.layoutPartial('\\R + \\frac{a}{', { format: 'tex' });
+} catch (error) {
+  partialNoPreamble = error;
+}
+check(
+  partialNoPreamble && partialNoPreamble.code === 'unsupported',
+  'partial keeps unknown commands as errors without preamble',
+);
+const partialPreambleComplete = engine.layoutPartial('\\R', {
+  format: 'tex',
+  preamble: '\\newcommand{\\R}{\\mathbb{R}}',
+});
+const strictPreambleComplete = engine.layout('\\R', {
+  format: 'tex',
+  preamble: '\\newcommand{\\R}{\\mathbb{R}}',
+});
+check(
+  partialPreambleComplete.complete === true &&
+    partialPreambleComplete.incomplete.length === 0 &&
+    partialPreambleComplete.width === strictPreambleComplete.width &&
+    partialPreambleComplete.ascent === strictPreambleComplete.ascent &&
+    partialPreambleComplete.descent === strictPreambleComplete.descent,
+  'partial complete matches strict metrics with request preamble',
+);
 const partialSvg = engine.renderSvgPartial('\\frac{a}{', null, 24);
 check(
   partialSvg.complete === false &&
@@ -324,11 +360,31 @@ check(
     partialSvg.incomplete[0].code === 'unclosed_group',
   'partial svg result',
 );
+const partialCompleteSvg = engine.renderSvgPartial('\\frac{a}{b}', null, 24);
+const strictCompleteSvg = engine.renderSvg('\\frac{a}{b}', null, 24);
+check(
+  partialCompleteSvg.complete === true &&
+    partialCompleteSvg.incomplete.length === 0 &&
+    partialCompleteSvg.svg === strictCompleteSvg.svg,
+  'partial complete svg matches strict svg',
+);
 const partialTypst = engine.layoutPartial('frac(a,', { format: 'typst-math' });
 check(
   partialTypst.complete === false &&
     partialTypst.incomplete[0].code === 'unclosed_call',
   'partial typst result',
+);
+const partialTypstHash = engine.layoutPartial('underbrace(x, #n', { format: 'typst-math' });
+check(
+  partialTypstHash.complete === false &&
+    partialTypstHash.incomplete.some((part) => part.code === 'missing_argument'),
+  'partial typst recovers incomplete hash value',
+);
+const partialTypstAccent = engine.layoutPartial('accent(x, hat, s', { format: 'typst-math' });
+check(
+  partialTypstAccent.complete === false &&
+    partialTypstAccent.incomplete.some((part) => part.code === 'incomplete_name'),
+  'partial typst recovers incomplete accent option name',
 );
 const partialUnicode = engine.layoutPartial('"😀', { format: 'typst-math' });
 check(
@@ -352,6 +408,30 @@ check(
     partialOutputLimit.details?.limit_name === 'output_bytes',
   'partial svg enforces output limit',
 );
+let partialLayoutOutputLimit = null;
+try {
+  engine.layoutPartial('\\frac{a}{', { limits: { maxOutputBytes: 1 } });
+} catch (error) {
+  partialLayoutOutputLimit = error;
+}
+check(
+  partialLayoutOutputLimit &&
+    partialLayoutOutputLimit.kind === 'resource_limit' &&
+    partialLayoutOutputLimit.details?.limit_name === 'output_bytes',
+  'partial layout enforces output limit',
+);
+let partialInputLimit = null;
+try {
+  engine.layoutPartial('\\frac{a}{', { limits: { maxInputBytes: 1 } });
+} catch (error) {
+  partialInputLimit = error;
+}
+check(
+  partialInputLimit &&
+    partialInputLimit.kind === 'resource_limit' &&
+    partialInputLimit.details?.limit_name === 'input_bytes',
+  'partial layout enforces input limit',
+);
 let partialError = null;
 try {
   engine.layoutPartial('\\foo', null);
@@ -368,6 +448,16 @@ try {
 check(
   partialUnsupported && partialUnsupported.code === 'partial_unsupported',
   'partial rejects unsupported formats',
+);
+let partialSvgUnsupported = null;
+try {
+  engine.renderSvgPartial('x', { format: 'unicodemath' }, 24);
+} catch (error) {
+  partialSvgUnsupported = error;
+}
+check(
+  partialSvgUnsupported && partialSvgUnsupported.code === 'partial_unsupported',
+  'partial svg rejects unsupported formats',
 );
 
 engine.clearCache();
