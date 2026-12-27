@@ -6,7 +6,7 @@
 use std::error::Error;
 use std::io;
 
-use mathwright_core::{Limits, parse_tex_ir};
+use mathwright_core::{Limits, parse_tex_ir, to_math_ml_document_with_display};
 use mathwright_ir::{
     AccentSpec, DelimiterSpec, GridKind, IrNode, MathRole, NodeId, NodeKind, SourceSpan,
 };
@@ -113,6 +113,7 @@ struct CorpusEntry {
     mapped_ir_nodes: usize,
     fallbacks: usize,
     text: String,
+    mathml: String,
     document: SpeechDocument,
 }
 
@@ -148,6 +149,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             eprintln!("fallback present for {name}: {tex:?}");
             failures += 1;
         }
+        let mathml = to_math_ml_document_with_display(&document, true);
         entries.push(CorpusEntry {
             name,
             tex,
@@ -156,6 +158,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             mapped_ir_nodes: count_mapped_ir_nodes(&speech.root),
             fallbacks,
             text,
+            mathml,
             document: speech,
         });
     }
