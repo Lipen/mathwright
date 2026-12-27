@@ -212,7 +212,7 @@ const GREEK_WORDS: &[(&str, char)] = &[
     ("Delta", 'Δ'),
     ("epsi", 'ε'),
     ("epsilon", 'ϵ'),
-    ("varepsilon", 'ε'),
+    ("varepsilon", 'ɛ'),
     ("eta", 'η'),
     ("gamma", 'γ'),
     ("Gamma", 'Γ'),
@@ -283,6 +283,7 @@ const WORD_SYMBOLS: &[(&str, &str, MathRole)] = &[
     ("square", "□", MathRole::Ordinary),
     ("xx", "×", MathRole::Binary),
     ("ox", "⊗", MathRole::Binary),
+    ("setminus", "∖", MathRole::Binary),
     ("nn", "∩", MathRole::Binary),
     ("uu", "∪", MathRole::Binary),
 ];
@@ -325,6 +326,7 @@ const SYMBOL_TOKENS: &[(&str, &str, MathRole)] = &[
     ("uuu", "⋃", MathRole::Operator),
     ("...", "⋯", MathRole::Ordinary),
     ("//", "/", MathRole::Binary),
+    ("\\\\", "∖", MathRole::Binary),
     ("/_\\", "△", MathRole::Ordinary),
     ("/_", "∠", MathRole::Ordinary),
     ("|__", "⌊", MathRole::Ordinary),
@@ -1305,6 +1307,16 @@ impl<'a> Parser<'a> {
             }
             "sqrt" => return self.parse_sqrt_command(start, word_end, depth).map(Some),
             "root" => return self.parse_root_command(start, word_end, depth).map(Some),
+            "quad" => {
+                return Ok(Some(
+                    self.node(NodeKind::Space { em: 1.0 }, self.span(start, word_end)),
+                ));
+            }
+            "qquad" => {
+                return Ok(Some(
+                    self.node(NodeKind::Space { em: 2.0 }, self.span(start, word_end)),
+                ));
+            }
             "overset" => {
                 return self
                     .parse_annotation_command(start, word_end, depth, true)

@@ -285,13 +285,14 @@ The subset is intentionally smaller than the full JavaScript ASCIIMathML parser 
 |---|---|---|
 | Identifiers and numbers | `x`, `ab`, `2.5` | Italic single-letter identifiers, split letter words, one `Number` node per numeric literal |
 | Greek names | `alpha`, `pi`, `Gamma`, `Omega` | Identifiers with normal variant |
-| Operators and relations | `+`, `-`, `*`, `**`, `***`, `xx`, `-:`, `+-`, `<=`, `>=`, `!=`, `->`, `=>`, `<=>`, `in`, `sub`, `prop` | `Operator` with neutral binary or relation role |
+| Operators and relations | `+`, `-`, `*`, `**`, `***`, `xx`, `-:`, `+-`, `//`, `\\`, `setminus`, `<=`, `>=`, `!=`, `->`, `=>`, `<=>`, `in`, `sub`, `prop` | `Operator` with neutral binary or relation role |
 | Fences | `(a+b)`, `[a+b]`, `{a+b}`, `\|x\|`, `\|\|x\|\|`, `(:x:)`, `<<x>>`, `{:(a,b):}` | `Fenced` with visible or invisible delimiters |
 | Fractions | `(a+b)/c`, `{a+b}/c`, `frac(a+b)(c)`, `binom(n)(k)` | `Fraction` with a bar or fenced barless binomial |
 | Radicals | `sqrt(x^2+1)`, `root(3)(x)` | `Radical` with optional degree |
 | Scripts and primes | `x_i^2`, `sum_(i=1)^n`, `f''(x)` | `Scripts` with subscripts, superscripts or prime rows |
 | Large operators | `sum`, `prod`, `coprod`, `int`, `iint`, `iiint`, `oint` | `LargeOperator` with limits defaults |
 | Function names | `sin`, `cos`, `tan`, `log`, `ln`, `lim`, `max`, `min`, `det`, `gcd`, `mod` | `OperatorName` |
+| Spacing | `quad`, `qquad` | `Space` nodes of 1em and 2em |
 | Matrices and vectors | `[[a,b],[c,d]]`, `((a,b),(c,d))`, `((a),(b))`, `[[a,b,\|,c],[d,e,\|,f]]` | `Grid` matrix with optional vertical bar augmentation |
 | Cases | `{(x, x >= 0),(-x, x < 0):}` | `Grid` with `Cases` kind |
 | Accents and braces | `hat(x)`, `bar(x)`, `vec(v)`, `tilde(x)`, `dot(x)`, `ddot(x)`, `ul(x)`, `overarc(x)`, `obrace(a+b)`, `ubrace(c)` | `Accent` and `Brace` nodes |

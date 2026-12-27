@@ -321,6 +321,11 @@ fn asciimath_maps_extra_dialect_symbols_and_signs() {
         }
     ));
 
+    let parsed = parse("varepsilon + epsilon");
+    let children = root_children(&parsed.document.expression);
+    assert!(matches!(&children[0].kind, NodeKind::Identifier { text, .. } if text == "ɛ"));
+    assert!(matches!(&children[2].kind, NodeKind::Identifier { text, .. } if text == "ϵ"));
+
     let parsed = parse("/_\\ + frown + diamond + square");
     assert!(parsed.losses.is_empty());
     let children = root_children(&parsed.document.expression);
@@ -353,6 +358,27 @@ fn asciimath_maps_extra_dialect_symbols_and_signs() {
             children[index].kind
         );
     }
+
+    let parsed = parse(r"a \\ b + a setminus b");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    for (index, symbol) in [(1, "∖"), (3, "+"), (5, "∖")] {
+        assert!(
+            matches!(&children[index].kind, NodeKind::Operator { symbol: actual, .. } if actual == symbol),
+            "unexpected setminus at {index}: {:?}",
+            children[index].kind
+        );
+    }
+
+    let parsed = parse("a quad b qquad c");
+    assert!(parsed.losses.is_empty());
+    let children = root_children(&parsed.document.expression);
+    assert!(
+        matches!(&children[1].kind, NodeKind::Space { em } if (*em - 1.0).abs() < f64::EPSILON)
+    );
+    assert!(
+        matches!(&children[3].kind, NodeKind::Space { em } if (*em - 2.0).abs() < f64::EPSILON)
+    );
 
     let parsed = parse("sqrt _|_ + x^__|");
     let children = root_children(&parsed.document.expression);
