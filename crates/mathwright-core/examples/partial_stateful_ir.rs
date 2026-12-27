@@ -494,22 +494,10 @@ impl StatefulSession {
 
     fn build(&mut self) -> Result<StatefulBuild, String> {
         self.parser_bytes = 0;
-        if self.scanner.needs_full_parse() {
-            let parsed = parse_partial_with_format(
-                self.source.as_bytes(),
-                self.format,
-                &ParseOptions {
-                    display: self.display,
-                },
-                &InputLimits::default(),
-            )
-            .map_err(|error| format!("{error:?}"))?;
-            self.parser_bytes = self.source.len();
-            return Ok(StatefulBuild {
-                document: parsed.parsed.document.clone(),
-                complete: parsed.complete,
-                incomplete: parsed.incomplete,
-            });
+        if self.scanner.needs_full_parse()
+            || (self.cached_len == 0 && self.scanner.checkpoint_value() == 0)
+        {
+            return self.build_full();
         }
         let target = self.scanner.checkpoint_value();
         if target > self.cached_len {
@@ -541,15 +529,17 @@ impl StatefulSession {
         let (tail_nodes, complete, incomplete) = if tail.is_empty() {
             (Vec::new(), true, Vec::new())
         } else {
-            let parsed = parse_partial_with_format(
+            let parsed = match parse_partial_with_format(
                 tail.as_bytes(),
                 self.format,
                 &ParseOptions {
                     display: self.display,
                 },
                 &InputLimits::default(),
-            )
-            .map_err(|error| format!("{error:?}"))?;
+            ) {
+                Ok(parsed) => parsed,
+                Err(_) => return self.build_full(),
+            };
             self.parser_bytes += tail.len();
             let mut nodes = flatten_root(parsed.parsed.document.expression);
             shift_nodes(&mut nodes, tail_start);
@@ -582,6 +572,24 @@ impl StatefulSession {
             document,
             complete,
             incomplete,
+        })
+    }
+
+    fn build_full(&mut self) -> Result<StatefulBuild, String> {
+        let parsed = parse_partial_with_format(
+            self.source.as_bytes(),
+            self.format,
+            &ParseOptions {
+                display: self.display,
+            },
+            &InputLimits::default(),
+        )
+        .map_err(|error| format!("{error:?}"))?;
+        self.parser_bytes = self.source.len();
+        Ok(StatefulBuild {
+            document: parsed.parsed.document,
+            complete: parsed.complete,
+            incomplete: parsed.incomplete,
         })
     }
 }
