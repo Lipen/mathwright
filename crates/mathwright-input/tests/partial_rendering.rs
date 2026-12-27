@@ -78,10 +78,43 @@ fn tex_partial_recovers_unfinished_constructs() {
 }
 
 #[test]
+fn tex_partial_recovers_end_tags_and_delimiters_at_eof() {
+    for (source, code) in [
+        (
+            r"\begin{aligned} a &= b \\ c &= d \end",
+            "unclosed_environment",
+        ),
+        (
+            r"\begin{aligned} a &= b \\ c &= d \end{aligned",
+            "unclosed_environment",
+        ),
+        (
+            r"\begin{pmatrix} a & b \\ c & d \end{pmatrix",
+            "unclosed_environment",
+        ),
+        (
+            r"\begin{pmatrix} a & b \end{pmatrix",
+            "unclosed_environment",
+        ),
+        (r"\left\", "incomplete_command"),
+        (r"\left\{ x \middle", "missing_argument"),
+        (r"\left\{ x \middle| x > 0 \right\", "incomplete_command"),
+    ] {
+        assert_incomplete(source, InputFormat::Tex, code);
+    }
+    assert_incomplete(
+        r"\begin{cases} x & x > 0 \\ -x & x \le 0 \end{cases",
+        InputFormat::Tex,
+        "unclosed_environment",
+    );
+}
+
+#[test]
 fn tex_partial_keeps_genuine_errors_and_complete_input_clean() {
     assert!(parse(r"\foo", InputFormat::Tex).is_err());
     assert!(parse(r"a}", InputFormat::Tex).is_err());
-    assert!(parse(r"\begin{pmatrix} a & b \end{pmatrix", InputFormat::Tex).is_err());
+    assert!(parse(r"\begin{pmatrix} a & b \end{pmatrix} }", InputFormat::Tex).is_err());
+    assert!(parse(r"\begin{aligned} a &= b \end{pmatrix}", InputFormat::Tex).is_err());
 
     let complete = parse(r"\frac{a}{b}", InputFormat::Tex).unwrap();
     assert!(complete.complete);
@@ -132,11 +165,39 @@ fn typst_partial_recovers_unfinished_constructs() {
 }
 
 #[test]
+fn typst_partial_recovers_grid_options_and_attach_at_eof() {
+    for (source, code) in [
+        ("mat", "missing_operand"),
+        ("vec", "missing_operand"),
+        ("cases", "missing_operand"),
+        ("mat(deli", "incomplete_name"),
+        ("mat(delim", "incomplete_name"),
+        ("mat(delim:", "missing_argument"),
+        ("mat(delim: ", "missing_argument"),
+        ("mat(delim: \"", "unclosed_string"),
+        ("attach(Pi, t", "incomplete_name"),
+        ("attach(Pi, t: alpha, b", "incomplete_name"),
+    ] {
+        assert_incomplete(source, InputFormat::TypstMath, code);
+    }
+    let grid_with_cell = parse("mat(d", InputFormat::TypstMath).unwrap();
+    assert!(!grid_with_cell.complete);
+    assert!(
+        grid_with_cell
+            .incomplete
+            .iter()
+            .all(|part| part.code != "incomplete_name"),
+        "single-letter cell should not be treated as an option"
+    );
+}
+
+#[test]
 fn typst_partial_keeps_genuine_errors_and_complete_input_clean() {
     assert!(parse("foo", InputFormat::TypstMath).is_err());
     assert!(parse("frac(a, )", InputFormat::TypstMath).is_err());
     assert!(parse("(a + b))", InputFormat::TypstMath).is_err());
     assert!(parse("a $", InputFormat::TypstMath).is_err());
+    assert!(parse("mat(delim: \"x\")", InputFormat::TypstMath).is_err());
 
     let complete = parse("frac(a, b)", InputFormat::TypstMath).unwrap();
     assert!(complete.complete);

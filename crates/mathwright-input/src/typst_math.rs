@@ -2019,6 +2019,35 @@ impl<'a> Parser<'a> {
         }
     }
 
+    fn incomplete_option_token(&self, allowed: &[&str]) -> Option<String> {
+        if !self.partial || self.pos >= self.limit {
+            return None;
+        }
+        let tail = self.source[self.pos..self.limit].trim_end();
+        if tail.is_empty()
+            || tail.len() > 32
+            || !tail
+                .chars()
+                .next()
+                .is_some_and(|ch| ch.is_ascii_alphabetic())
+            || !tail
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
+        {
+            return None;
+        }
+        let matched = allowed
+            .iter()
+            .any(|option| *option == tail || option.starts_with(tail));
+        if !matched {
+            return None;
+        }
+        if tail.chars().count() == 1 && !allowed.contains(&tail) {
+            return None;
+        }
+        Some(tail.to_string())
+    }
+
     fn try_named_arg_head(&mut self) -> Result<Option<(String, usize, usize)>, InputError> {
         let start = self.pos;
         let Some(first) = self.peek() else {
@@ -2069,14 +2098,28 @@ impl<'a> Parser<'a> {
         function: &str,
         option: &str,
         value_start: usize,
-    ) -> Result<ArgValue, InputError> {
+    ) -> Result<(ArgValue, bool), InputError> {
         self.skip_trivia()?;
         match self.peek() {
             Some('"') => {
+                let before = self.incomplete.len();
                 let (text, _) = self.parse_string_literal()?;
-                Ok(ArgValue::String(text))
+                let closed = self.incomplete.len() == before;
+                Ok((ArgValue::String(text), closed))
             }
-            Some('#') => self.parse_hash_value(Some((function, option))),
+            Some('#') => {
+                let value = self.parse_hash_value(Some((function, option)))?;
+                Ok((value, true))
+            }
+            None if self.partial => {
+                self.mark(
+                    "missing_argument",
+                    format!("missing value for option {option:?} before end of input"),
+                    value_start,
+                    self.pos,
+                );
+                Ok((ArgValue::None, false))
+            }
             _ => Err(self.invalid_option(function, option, value_start, self.pos, Value::Null)),
         }
     }
@@ -2352,7 +2395,11 @@ impl<'a> Parser<'a> {
                 }
                 self.skip_trivia()?;
                 let value_start = self.pos;
-                let value = self.parse_option_value("accent", &name, value_start)?;
+                let (value, complete) = self.parse_option_value("accent", &name, value_start)?;
+                if !complete {
+                    closed = false;
+                    break;
+                }
                 named.push(Argument {
                     name: Some(name),
                     value,
@@ -2632,7 +2679,12 @@ impl<'a> Parser<'a> {
                         }
                     }
                 } else {
-                    self.parse_option_value(function, &name, value_start)?
+                    let (value, complete) =
+                        self.parse_option_value(function, &name, value_start)?;
+                    if !complete {
+                        return Ok((args, false));
+                    }
+                    value
                 };
                 let span = SourceSpan {
                     start: name_start,
@@ -2644,6 +2696,18 @@ impl<'a> Parser<'a> {
                     span,
                 });
             } else {
+                if let Some(option) = self.incomplete_option_token(allowed_options) {
+                    let option_start = self.pos;
+                    let option_end = option_start + option.len();
+                    self.pos = self.limit;
+                    self.mark(
+                        "incomplete_name",
+                        format!("incomplete named argument {option:?} before end of input"),
+                        option_start,
+                        option_end,
+                    );
+                    return Ok((args, false));
+                }
                 let start = self.pos;
                 let value = match self.peek() {
                     Some('"') => {
@@ -2756,16 +2820,8 @@ impl<'a> Parser<'a> {
                 break;
             }
             if let Some((name, name_start, after_colon)) = self.try_named_arg_head()? {
-                let allowed = match function {
-                    "mat" => matches!(
-                        name.as_str(),
-                        "delim" | "align" | "augment" | "gap" | "row-gap" | "column-gap"
-                    ),
-                    "vec" => matches!(name.as_str(), "delim" | "align" | "gap"),
-                    "cases" => matches!(name.as_str(), "delim" | "reverse" | "gap"),
-                    _ => false,
-                };
-                if !allowed {
+                let allowed = grid_options(function);
+                if !allowed.contains(&name.as_str()) {
                     return Err(self.invalid_option(
                         function,
                         &name,
@@ -2786,7 +2842,22 @@ impl<'a> Parser<'a> {
                 seen_options.push(name.clone());
                 self.skip_trivia()?;
                 let value_start = self.pos;
-                let value = self.parse_option_value(function, &name, value_start)?;
+                if self.partial && self.pos >= self.limit {
+                    self.mark(
+                        "missing_argument",
+                        format!("missing value for option {name:?} before end of input"),
+                        value_start,
+                        self.pos,
+                    );
+                    incomplete = true;
+                    break;
+                }
+                let (value, value_complete) =
+                    self.parse_option_value(function, &name, value_start)?;
+                if !value_complete {
+                    incomplete = true;
+                    break;
+                }
                 let value_end = self.pos;
                 match (name.as_str(), value) {
                     ("delim", ArgValue::None) => {
@@ -2933,6 +3004,19 @@ impl<'a> Parser<'a> {
                         end: self.pos + 1,
                     },
                 ));
+            }
+            if let Some(option) = self.incomplete_option_token(grid_options(function)) {
+                let option_start = self.pos;
+                let option_end = option_start + option.len();
+                self.pos = self.limit;
+                self.mark(
+                    "incomplete_name",
+                    format!("incomplete grid option {option:?} before end of input"),
+                    option_start,
+                    option_end,
+                );
+                incomplete = true;
+                break;
             }
             let stops: &[char] = if function == "mat" {
                 &[',', ';', ')']
@@ -3216,6 +3300,9 @@ impl<'a> Parser<'a> {
                 }
                 return Ok(node);
             }
+        }
+        if incomplete && positional.is_empty() && matches!(function, "mat" | "vec" | "cases") {
+            return Ok(self.empty_row());
         }
         match function {
             "sqrt" => {
@@ -4015,6 +4102,15 @@ impl<'a> Parser<'a> {
             span.end,
         )
         .with_details(json!({ "name": function }))
+    }
+}
+
+fn grid_options(function: &str) -> &'static [&'static str] {
+    match function {
+        "mat" => &["delim", "align", "augment", "gap", "row-gap", "column-gap"],
+        "vec" => &["delim", "align", "gap"],
+        "cases" => &["delim", "reverse", "gap"],
+        _ => &[],
     }
 }
 

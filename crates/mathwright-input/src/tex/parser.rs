@@ -796,6 +796,16 @@ impl<'a> Parser<'a> {
         };
         if ch == '\\' {
             let start = self.at;
+            if self.partial && self.at + 1 >= self.src.len() && self.source_at_input_end() {
+                self.at = self.src.len();
+                self.mark(
+                    "incomplete_command",
+                    format!("incomplete delimiter command after \\{command} before end of input"),
+                    start,
+                    self.at,
+                );
+                return Ok(None);
+            }
             let name = self.read_command()?;
             let Some(glyph) = vocabulary::delimiter_glyph(&name) else {
                 return Err(self.err(format!("unknown delimiter \\{name}"), start));
@@ -1274,6 +1284,9 @@ impl<'a> Parser<'a> {
                     self.read_command()?;
                     let delimiter = self.read_delimiter("middle")?;
                     let Some(glyph) = delimiter else {
+                        if self.partial && self.at_input_end() {
+                            break;
+                        }
                         return Err(self.err_range(
                             "\\middle needs a visible delimiter",
                             middle_start,
@@ -2160,21 +2173,30 @@ impl<'a> Parser<'a> {
         };
         let body_start = self.at;
         let scanned = self.scan_environment(&name, body_start)?;
-        let unclosed = scanned.is_none();
-        let (body_end, after_end) = if let Some(pair) = scanned {
-            pair
-        } else if self.partial && self.source_at_input_end() {
-            let end = self.src.len();
+        let (body_end, after_end, end_complete) =
+            if let Some((body_end, after_end, complete)) = scanned {
+                (body_end, after_end, complete)
+            } else if self.partial && self.source_at_input_end() {
+                let end = self.src.len();
+                self.mark(
+                    "unclosed_environment",
+                    format!("unclosed \\begin{{{name}}} before end of input"),
+                    command_start,
+                    end,
+                );
+                (end, end, false)
+            } else {
+                return Err(self.err(format!("unclosed \\begin{{{name}}}"), body_start));
+            };
+        if !end_complete && scanned.is_some() {
             self.mark(
                 "unclosed_environment",
                 format!("unclosed \\begin{{{name}}} before end of input"),
                 command_start,
-                end,
+                self.src.len(),
             );
-            (end, end)
-        } else {
-            return Err(self.err(format!("unclosed \\begin{{{name}}}"), body_start));
-        };
+        }
+        let unclosed = !end_complete;
         let kind = if unclosed {
             match kind {
                 EnvKind::Matrix { left, .. } => EnvKind::Matrix { left, right: None },
@@ -2233,12 +2255,19 @@ impl<'a> Parser<'a> {
         &self,
         name: &str,
         from: usize,
-    ) -> Result<Option<(usize, usize)>, InputError> {
+    ) -> Result<Option<(usize, usize, bool)>, InputError> {
         let bytes = self.src.as_bytes();
         let mut at = from;
         let mut nested = 0usize;
         while at < bytes.len() {
             if bytes[at] == b'\\' {
+                if nested == 0
+                    && self.partial
+                    && self.source_at_input_end()
+                    && is_incomplete_environment_end(&self.src[at..], name)
+                {
+                    return Ok(Some((at, self.src.len(), false)));
+                }
                 if let Some(close) = command_group_end(self.src, at, "\\begin") {
                     let nested_name = self.src[at + 7..close].trim();
                     if nested_name.is_empty() {
@@ -2257,7 +2286,7 @@ impl<'a> Parser<'a> {
                                 at,
                             ));
                         }
-                        return Ok(Some((at, close + 1)));
+                        return Ok(Some((at, close + 1, true)));
                     }
                     nested -= 1;
                     at = close + 1;
@@ -2274,6 +2303,33 @@ impl<'a> Parser<'a> {
         }
         Ok(None)
     }
+}
+
+fn is_incomplete_environment_end(rest: &str, expected: &str) -> bool {
+    let rest = rest.trim_end();
+    let Some(after_slash) = rest.strip_prefix('\\') else {
+        return false;
+    };
+    if after_slash.is_empty() {
+        return false;
+    }
+    if "end".starts_with(after_slash) {
+        return true;
+    }
+    let Some(after_end) = after_slash.strip_prefix("end") else {
+        return false;
+    };
+    if after_end.is_empty() {
+        return true;
+    }
+    let Some(name_part) = after_end.strip_prefix('{') else {
+        return false;
+    };
+    if name_part.contains('}') {
+        return false;
+    }
+    let name_part = name_part.trim();
+    name_part.is_empty() || expected.starts_with(name_part)
 }
 
 struct GenfracStyle {
