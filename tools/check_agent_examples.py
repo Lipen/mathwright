@@ -145,6 +145,15 @@ def main() -> int:
         fail("export did not return UnicodeMath text")
     if not exported_unicode["result"]["losses"]:
         fail("UnicodeMath export did not report explicit losses")
+    exported_omml = run(
+        binary, ["export", r"\frac{a+b}{c}", "--to", "omml", "--display", "--json"]
+    )
+    if exported_omml["result"]["format"] != "omml" or not exported_omml[
+        "result"
+    ]["text"].startswith("<m:oMathPara "):
+        fail("export did not return display OMML")
+    if exported_omml["result"]["losses"]:
+        fail("clean OMML export reported unexpected losses")
 
     demo = ROOT / "target/agent-demo"
     if demo.exists():

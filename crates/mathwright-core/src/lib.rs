@@ -12,6 +12,7 @@ pub mod ir;
 pub mod layout;
 pub mod limits;
 pub mod mathml;
+mod omml_export;
 pub mod request;
 pub mod text_export;
 pub mod verify;
@@ -59,6 +60,7 @@ pub use mathwright_model::{
     FontDescription, FontReportRole, FontsReport, Geometry, InkBounds, MODEL_SCHEMA_VERSION,
     ModelBlock, ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
 };
+pub use omml_export::to_omml_document;
 pub use request::{InspectOptions, RequestOptions};
 pub use text_export::{
     TextExport, TextExportFormat, TextExportLoss, TextExportOptions, to_tex_document,

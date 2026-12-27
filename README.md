@@ -46,6 +46,7 @@ mathwright render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' \
   --display --svg out.svg --png out.png --pdf out.pdf --mathml out.mml
 mathwright render 'binom(a, b)' --format typst-math --display --svg binom.svg
 mathwright parse '\frac{a+b}{c}' --json
+mathwright export '\frac{a+b}{c}' --to omml
 ```
 
 <div align="center">
@@ -57,6 +58,7 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 The first command renders the formula above with the bundled Latin Modern Math.
+The last command exports a native Office Math fragment for Word and Office.
 Use `--format` for `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` or `ast-json`, `--font` to load another OpenType MATH font and `--preamble` for bounded TeX macros.
 The [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) covers JSON, agent output and verification commands.
 
@@ -64,7 +66,7 @@ The [CLI guide](https://lipen.github.io/mathwright/docs/how-to/use-the-cli/) cov
 
 - **Typography from the font.** Axis height, rule thickness, script scaling, delimiter variants and stretchy assemblies come from the OpenType `MATH` table of the registered font. Math glyphs stay strict while `\text{}` follows ordered text fallback chains.
 - **Deterministic by construction.** The same formula, font bytes, options and layout version produce identical output on every host. Cache keys include the font, preamble, effective limits and layout version.
-- **One layout, every output.** SVG, path-only or searchable PDF, PNG/RGBA, Canvas commands and MathML Core share one Scene. Math IR also exports to TeX and UnicodeMath with explicit loss records.
+- **One layout, every output.** SVG, path-only or searchable PDF, PNG/RGBA, Canvas commands and MathML Core share one Scene. Math IR also exports to TeX, UnicodeMath and OMML with explicit loss records.
 - **Embed anywhere.** The same Rust core ships as the CLI, Rust facade, C and C++ libraries, JVM library, Apple package, Android library, OpenHarmony module, browser WASM, Node.js addon and MCP server with shared limits, structured errors and capabilities.
 
 ## Pipeline
@@ -174,7 +176,7 @@ Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, mac
 | PNG / RGBA | Thumbnails and native image APIs | Straight sRGB RGBA8 by default with optional premultiplied alpha |
 | Draw commands | Canvas, Path2D and ArkTS canvases | `draw-commands/1` with `px` or `em` units, resolved or theme paint, viewport and culling |
 | MathML Core | Accessibility and semantic search | Presentation MathML serialized directly from Math IR |
-| Text export | Copy as TeX, diffs and agent workflows | Deterministic TeX or UnicodeMath export with explicit loss entries |
+| Text export | Copy as TeX, diffs, Office equations and agent workflows | Deterministic TeX, UnicodeMath or OMML export with explicit loss entries |
 
 Mathwright lays out one formula at a time.
 Line breaking, page composition, equation numbering and document classes stay in the host.

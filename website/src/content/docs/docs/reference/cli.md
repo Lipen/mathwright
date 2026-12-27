@@ -141,14 +141,14 @@ With `--size <SIZE>` the result also contains `pixels` with `units: "px"`, `px_p
 mathwright export [OPTIONS] [INPUT]
 ```
 
-Exports input into deterministic single-line TeX or UnicodeMath text with the same input formats as `parse`.
-`--from` is an alias of `--format`, and `--to` accepts `tex` or `unicodemath` and defaults to `tex`.
-`--display` passes the display style hint for input parsing and `--preamble <FILE>` applies the same bounded TeX preamble to TeX input.
+Exports input into deterministic single-line TeX, UnicodeMath or OMML text with the same input formats as `parse`.
+`--from` is an alias of `--format`, and `--to` accepts `tex`, `unicodemath` or `omml` and defaults to `tex`.
+`--display` passes the display style hint for input parsing and selects the `m:oMathPara` wrapper for OMML, while `--preamble <FILE>` applies the same bounded TeX preamble to TeX input.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--from`, `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or `auto` |
-| `--to <FORMAT>` | `tex` | Target text format: `tex` or `unicodemath` |
+| `--to <FORMAT>` | `tex` | Target text format: `tex`, `unicodemath` or `omml` |
 | `--display` | off | Use display style for input parsing |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
 | `--json` | off | Emit the agent response envelope |

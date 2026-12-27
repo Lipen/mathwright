@@ -328,11 +328,13 @@ Typst math принимает версию `typst-math/1` как закрыто�
 
 ## Экспорт в текст
 
-`mathwright-core` экспортирует любой валидный `MathIrDocument` в детерминированный однострочный текст TeX или UnicodeMath без шрифтов, файлов, сети и вёрстки.
-`to_tex_document(document, &TextExportOptions { display })` и `to_unicode_math_document(document, &TextExportOptions { display })` возвращают `TextExport` с `text`, `format` и упорядоченным `losses`, а каждая потеря содержит стабильный `code`, `node_id` исходного узла и сообщение.
-Фасад реэкспортирует writer-ы и типы, а CLI предоставляет их как `mathwright export --to tex|unicodemath`, где `--from` это псевдоним `--format`.
-`TextExportOptions.display` это подсказка документного режима, которая не добавляет обёртки и не меняет порядок узлов.
-Вывод TeX использует только команды, принимаемые профилем `tex/1` по умолчанию, а вывод UnicodeMath использует только синтаксис `unicodemath/1` и заменяет неподдерживаемые конструкции явными читаемыми fallback-ами.
+`mathwright-core` экспортирует любой валидный `MathIrDocument` в детерминированный однострочный текст TeX, UnicodeMath или OMML без шрифтов, файлов, сети и вёрстки.
+`to_tex_document(document, &TextExportOptions { display })`, `to_unicode_math_document(document, &TextExportOptions { display })` и `to_omml_document(document, &TextExportOptions { display })` возвращают `TextExport` с `text`, `format` и упорядоченным `losses`, а каждая потеря содержит стабильный `code`, `node_id` исходного узла и сообщение.
+Фасад реэкспортирует writer-ы и типы, а CLI предоставляет их как `mathwright export --to tex|unicodemath|omml`, где `--from` это псевдоним `--format`.
+`TextExportOptions.display` это подсказка документного режима. OMML оборачивает display-вывод в `m:oMathPara`, а TeX и UnicodeMath не добавляют обёрток и не меняют порядок узлов.
+Вывод TeX использует только команды, принимаемые профилем `tex/1` по умолчанию, вывод UnicodeMath использует только синтаксис `unicodemath/1`, а вывод OMML является отдельным однострочным фрагментом `m:oMath` или `m:oMathPara` в пространстве имён OOXML Math с цветами WordprocessingML для run-ов.
+Экспорт OMML сохраняет дроби, радикалы, скрипты, n-арные операторы, функции, пределы, матрицы, массивы уравнений, акценты, коробки, рамки, phantom и стили run-ов как нативную математику Office, а приближения и отброшенные подсказки оформляет явными записями потерь.
+Вход OMML игнорирует цвета WordprocessingML `w:rPr` как `dropped_document_hint`, поэтому цвет сохраняется в Word, а при повторном разборе через подмножество OMML теряется с этой входной диагностикой.
 Любой валидный документ даёт текст, который разбирается обратно целевым frontend-ом, а одинаковый IR с одинаковыми опциями даёт побайтово одинаковый текст и потери.
 
 | Группа | Коды | Значение |
@@ -352,6 +354,16 @@ Typst math принимает версию `typst-math/1` как закрыто�
 | Скобки и сетки | `delimiter_as_name`, `delimiter_as_operator`, `delimiter_size_ignored`, `fenced_body_row`, `fenced_delimiter_approx`, `fenced_delimiter_size_ignored`, `fenced_delimiters_dropped`, `fenced_middle_as_operator`, `grid_augment_ignored`, `grid_cell_row`, `grid_columns_ignored`, `grid_gap_ignored`, `grid_kind_approx`, `grid_reverse_ignored`, `grid_trailing_empty_row` | В подмножестве есть только скобки `()`, `[]` и `||` и матрица в круглых скобках. Остальные разделители, средние черты и виды сеток используют fallback-токены. |
 | Операторы и скобки-операторы | `large_operator_as_name`, `large_operator_as_operator`, `limits_default_ignored`, `operator_name_as_identifiers`, `operator_name_role_ignored`, `operator_parens_fenced` | Голые слова-операторы ограничены распознаваемым списком функций и пределов, парные литеральные скобки становятся fenced-группой, а отдельные глифы крупных операторов повторно разбираются как `LargeOperator`. |
 | Оформление и нотация | `accent_as_notation`, `accent_scale_ignored`, `attach_as_notation`, `brace_as_notation`, `frame_ignored`, `lap_ignored`, `middle_delimiter_dropped`, `over_as_script`, `phantom_as_notation`, `smash_as_notation`, `space_ignored`, `stretchy_arrow_as_script`, `strike_as_notation`, `under_as_script` | Акценты, вложения, скобки, рамки, phantom и smash получают читаемую нотацию `{имя}{...}`, верхний или нижний индекс либо ближайший поддерживаемый скрипт. |
+
+Экспорт OMML использует следующие коды потерь.
+
+| Группа | Коды | Значение |
+|---|---|---|
+| Структура и подсказки | `extensions_ignored`, `cramped_ignored`, `display_hint_ignored`, `script_level_ignored`, `size_hint_ignored`, `stretch_hint_ignored`, `limits_hint_ignored`, `bar_hint_ignored`, `align_hint_ignored`, `thickness_hint_ignored`, `delimiter_size_ignored`, `delimiter_horizontal_ignored`, `text_style_ignored`, `size_mode_ignored`, `group_flattened`, `role_ignored`, `role_override_ignored` | Расширения, презентационные подсказки узлов, переключения размера, семантические группы и явные переопределения ролей не имеют точной записи OMML и уплощаются или отмечаются. |
+| Токены и стили | `identifier_split`, `identifier_approx`, `number_approx`, `operator_split`, `operator_approx`, `operator_role_ignored`, `operator_name_approx`, `large_operator_approx`, `limits_default_ignored`, `limits_mode_approx`, `variant_approx`, `color_alpha_ignored`, `literal_as_text`, `invalid_char_replaced`, `empty_text_ignored`, `space_approx` | Неподдерживаемые глифы переходят в сохранённые normal-text run-ы, многосимвольные обычные идентификаторы дробятся на run-ы, альфа цвета отбрасывается до RGB, Calligraphic приближается Script, а явные пробелы становятся пробелами normal text. |
+| Дроби, радикалы и скрипты | `empty_degree_approx`, `empty_scripts_ignored`, `limits_forced_approx`, `limits_suppressed_ignored` | Пустые степени и пустые скрипты схлопываются, а принудительные или подавленные пределы на базах без нативного представления OMML или n-арного оператора используют боковые скрипты. |
+| Скобки и сетки | `fenced_delimiter_size_approx`, `middle_delimiter_approx`, `middle_delimiter_as_operator`, `delimiter_as_operator`, `delimiter_role_ignored`, `grid_kind_approx`, `grid_augment_ignored`, `grid_gap_ignored`, `grid_columns_ignored`, `grid_reverse_ignored`, `grid_empty_approx` | Масштабирование разделителей и средние разделители используют ближайшее поведение `m:d`, отдельные разделители становятся run-ами, а array, cases, aligned и сетки с дополнением приближают свои виды TeX матрицами или массивами уравнений OMML. |
+| Оформление и аннотации | `accent_approx`, `accent_scale_ignored`, `brace_annotation_approx`, `frame_style_ignored`, `strike_ignored`, `strike_geometry_ignored`, `smash_ignored`, `lap_ignored`, `stretchy_arrow_approx`, `attach_approx`, `over_as_limit`, `under_as_limit` | Нижние, масштабированные, растянутые и аннотированные украшения используют ближайший акцент, скобку, рамку, предел или pre/post script обёртку. Фон и отступы рамки и отключённая рамка отмечаются, а диагональное зачёркивание, smash и lap нулевой ширины уплощаются до тел. |
 
 ## Матрица потерь
 

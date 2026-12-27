@@ -141,14 +141,14 @@ mathwright measure [OPTIONS] [INPUT]
 mathwright export [OPTIONS] [INPUT]
 ```
 
-Экспортирует вход в детерминированный однострочный текст TeX или UnicodeMath с теми же входными форматами, что и `parse`.
-`--from` это псевдоним `--format`, а `--to` принимает `tex` или `unicodemath` и по умолчанию равен `tex`.
-`--display` передаёт подсказку display-стиля при разборе входа, а `--preamble <FILE>` применяет ту же ограниченную TeX-преамбулу к TeX-входу.
+Экспортирует вход в детерминированный однострочный текст TeX, UnicodeMath или OMML с теми же входными форматами, что и `parse`.
+`--from` это псевдоним `--format`, а `--to` принимает `tex`, `unicodemath` или `omml` и по умолчанию равен `tex`.
+`--display` передаёт подсказку display-стиля при разборе входа и выбирает обёртку `m:oMathPara` для OMML, а `--preamble <FILE>` применяет ту же ограниченную TeX-преамбулу к TeX-входу.
 
 | Опция | По умолчанию | Значение |
 |---|---|---|
 | `--from`, `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или `auto` |
-| `--to <FORMAT>` | `tex` | Целевой текстовый формат: `tex` или `unicodemath` |
+| `--to <FORMAT>` | `tex` | Целевой текстовый формат: `tex`, `unicodemath` или `omml` |
 | `--display` | выключено | Использовать display-стиль при разборе входа |
 | `--input-file <FILE>` | нет | Прочитать байты входа из файла вместо позиционного аргумента |
 | `--json` | выключено | Вывести обёртку ответа агента |

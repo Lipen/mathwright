@@ -54,7 +54,7 @@ pub use mathwright_core::{
     parse_input_text_with_preamble, parse_input_with_preamble, parse_ir_json, parse_tex_ir,
     parse_tex_ir_with_preamble, parse_tex_parsed, parse_tex_parsed_with_preamble,
     parse_with_display, parse_with_format, parse_with_preamble, scale_measurements,
-    to_math_ml_document, to_math_ml_document_with_display, to_tex_document,
+    to_math_ml_document, to_math_ml_document_with_display, to_omml_document, to_tex_document,
     to_unicode_math_document, try_to_math_ml_document, validate_input, verify_bytes,
 };
 pub use mathwright_font::{

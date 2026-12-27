@@ -9,7 +9,7 @@ Layout engine, parsed-input integration, cache and `Engine` facade for Mathwrigh
 </picture>
 
 The crate turns canonical Math IR into a Scene in `em` using OpenType `MATH` metrics from `mathwright-font`.
-It also owns resource limits, the layout cache, inspection, measurements, verification, capabilities, MathML Core serialization and deterministic TeX and UnicodeMath text export.
+It also owns resource limits, the layout cache, inspection, measurements, verification, capabilities, MathML Core serialization and deterministic TeX, UnicodeMath and OMML text export.
 
 ## Usage
 
@@ -36,7 +36,7 @@ println!("width = {} em", output.scene.width);
 - **Preamble:** `compile_preamble` and `set_preamble` install bounded TeX macro definitions and operators atomically.
 - **Limits and cache:** `default` and `untrusted` profiles, literal limit fields and cache invalidation on limit, font, preamble or layout changes.
 - **Frontend plugins:** `register_frontend` adds a compile-time `NamedFrontend` under a string `FrontendId`, and `parse_with_frontend` and `layout_with_frontend` validate its Math IR and expose it in `capabilities().inputs`.
-- **Text export:** `to_tex_document` and `to_unicode_math_document` turn any valid `MathIrDocument` into deterministic `TextExport` values with explicit `losses`.
+- **Text export:** `to_tex_document`, `to_unicode_math_document` and `to_omml_document` turn any valid `MathIrDocument` into deterministic `TextExport` values with explicit `losses`. OMML output is a standalone Office Math XML fragment for Word and Office.
 
 Warnings are attached to results and Scenes rather than engine-global state.
 For most applications prefer the [`mathwright`](https://crates.io/crates/mathwright) facade crate.

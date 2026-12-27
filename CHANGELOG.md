@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added deterministic OMML export from canonical Math IR through `to_omml_document`, facade re-export, explicit loss entries, single-line `m:oMath` or `m:oMathPara` output and CLI `mathwright export --to omml`.
 - Added the explicit `asciimath/1` frontend for the MathJax and ASCIIMathML core subset with fractions, radicals, scripts, matrices, cases, accents, text, styles, colors, commands and an `identifier_split` warning for unknown letter words.
 
 ### Fixed

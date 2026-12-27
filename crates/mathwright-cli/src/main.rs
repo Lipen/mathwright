@@ -12,7 +12,7 @@ use mathwright::{
     Diagnostic, DiagnosticStage, Engine, GlyphChoice, InputFormat, InspectionFilter, Limits,
     MathConstant, MathFontProvider, MathStyle, MathwrightError, RenderOptions, SvgBackend,
     SvgOptions, TextExportFormat, TextExportOptions, VerifyReport, filter_inspection, render_scene,
-    scale_measurements, to_tex_document, to_unicode_math_document,
+    scale_measurements, to_omml_document, to_tex_document, to_unicode_math_document,
 };
 use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
@@ -55,7 +55,7 @@ enum Command {
     Measure(MeasureArgs),
     /// Render an expression to SVG, PNG, PDF, RGBA, Canvas commands or MathML.
     Render(RenderArgs),
-    /// Export an input expression to TeX or UnicodeMath text.
+    /// Export an input expression to TeX, UnicodeMath or OMML text.
     Export(ExportArgs),
     /// Verify a corpus or a single input file.
     Verify(VerifyArgs),
@@ -393,7 +393,7 @@ struct ExportArgs {
     /// Input format: tex, ast-json, mathml, unicodemath, typst-math, omml, asciimath or auto.
     #[arg(long, visible_alias = "from", default_value = "tex")]
     format: String,
-    /// Target text format: tex or unicodemath.
+    /// Target text format: tex, unicodemath or omml.
     #[arg(long = "to", default_value = "tex")]
     target: String,
     /// Use display style for input parsing.
@@ -1012,7 +1012,8 @@ fn run_capabilities(args: CapabilitiesArgs) -> ExitCode {
     };
     let capabilities = capabilities_for_host(&engine, "cli")
         .with_output("tex")
-        .with_output("unicodemath");
+        .with_output("unicodemath")
+        .with_output("omml");
     if args.json {
         let result = match to_json_value(&capabilities) {
             Ok(value) => value,
@@ -1205,7 +1206,7 @@ fn parse_export_format_arg(value: &str) -> Result<TextExportFormat, SetupError> 
     TextExportFormat::parse(value).ok_or_else(|| {
         SetupError::host(
             "invalid_argument",
-            format!("unsupported export format {value:?}, expected tex or unicodemath"),
+            format!("unsupported export format {value:?}, expected tex, unicodemath or omml"),
         )
     })
 }
@@ -1249,6 +1250,7 @@ fn run_export(args: ExportArgs) -> ExitCode {
     let export = match target {
         TextExportFormat::Tex => to_tex_document(&parsed.document, &options),
         TextExportFormat::UnicodeMath => to_unicode_math_document(&parsed.document, &options),
+        TextExportFormat::Omml => to_omml_document(&parsed.document, &options),
     };
     if args.json {
         let result = serde_json::json!({

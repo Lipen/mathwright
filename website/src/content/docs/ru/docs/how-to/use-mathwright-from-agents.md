@@ -76,17 +76,19 @@ mathwright hash '\frac{a+b}{c}' --display --size 32 --artifact svg --json
 Опциональный флаг `--mathml` пишет MathML Core для доступности.
 SVG использует `currentColor`, если `--color` не задаёт явный разрешённый цвет.
 
-## Экспорт редактируемого текста
+## Экспорт редактируемого текста и уравнений Office
 
-Используйте `export`, чтобы превратить разобранный вход в детерминированный текст TeX или UnicodeMath для редактирования, сравнений и подсказок моделям.
+Используйте `export`, чтобы превратить разобранный вход в детерминированный текст TeX, UnicodeMath или OMML для редактирования, сравнений, подсказок моделям и уравнений Word или Office.
 `--from` это псевдоним `--format`, а обёртка `--json` возвращает `text`, `format` и `losses`.
 
 ```sh
 mathwright export '\frac{a+b}{c}' --to tex --json
 mathwright export '(x+y)' --to unicodemath --json
+mathwright export '\frac{a+b}{c}' --to omml --display --json
 ```
 
-Экспорт TeX покрывает подмножество `tex/1` по умолчанию, а экспорт UnicodeMath сообщает каждое приближение в `losses` с `code`, `node_id` и `message`.
+Экспорт TeX покрывает подмножество `tex/1` по умолчанию, экспорт UnicodeMath сообщает каждое приближение в `losses` с `code`, `node_id` и `message`, а экспорт OMML выдаёт отдельный однострочный XML-фрагмент Office Math с `m:oMathPara` для display-вывода.
+Вывод OMML также передаёт цвета run-ов Word через `w:rPr` и перечисляет каждую приближённую конструкцию в `losses`.
 
 ## Проверьте результат
 

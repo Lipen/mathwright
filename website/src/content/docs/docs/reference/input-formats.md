@@ -328,11 +328,13 @@ See the [Typst math subset reference](../typst-math-subset/) for the complete fu
 
 ## Text export
 
-`mathwright-core` exports any valid `MathIrDocument` to deterministic single-line TeX or UnicodeMath text without fonts, files, network access or layout.
-`to_tex_document(document, &TextExportOptions { display })` and `to_unicode_math_document(document, &TextExportOptions { display })` return `TextExport` with `text`, `format` and ordered `losses`, and each loss contains a stable `code`, the originating `node_id` and a message.
-The facade re-exports the writers and types, and the CLI exposes them as `mathwright export --to tex|unicodemath` where `--from` is an alias of `--format`.
-`TextExportOptions.display` is a document-mode hint and does not add wrappers or change node order.
-TeX output uses only commands accepted by the default `tex/1` profile, while UnicodeMath output uses only syntax accepted by `unicodemath/1` and replaces unsupported constructs with explicit readable fallbacks.
+`mathwright-core` exports any valid `MathIrDocument` to deterministic single-line TeX, UnicodeMath or OMML text without fonts, files, network access or layout.
+`to_tex_document(document, &TextExportOptions { display })`, `to_unicode_math_document(document, &TextExportOptions { display })` and `to_omml_document(document, &TextExportOptions { display })` return `TextExport` with `text`, `format` and ordered `losses`, and each loss contains a stable `code`, the originating `node_id` and a message.
+The facade re-exports the writers and types, and the CLI exposes them as `mathwright export --to tex|unicodemath|omml` where `--from` is an alias of `--format`.
+`TextExportOptions.display` is a document-mode hint. OMML wraps display output in `m:oMathPara`, while TeX and UnicodeMath do not add wrappers or change node order.
+TeX output uses only commands accepted by the default `tex/1` profile, UnicodeMath output uses only syntax accepted by `unicodemath/1`, and OMML output is a standalone single-line `m:oMath` or `m:oMathPara` fragment in the OOXML Math namespace with WordprocessingML run colors.
+OMML export keeps fractions, radicals, scripts, n-ary operators, functions, limits, matrices, equation arrays, accents, boxes, frames, phantoms and run styles as native Office Math, while approximations and dropped hints become explicit loss entries.
+OMML input ignores WordprocessingML `w:rPr` colors as `dropped_document_hint`, so color survives in Word while reimporting through the OMML subset drops it with that input diagnostic.
 Every valid document produces text that parses back through the target frontend, and equal IR with equal options produces byte-identical text and losses.
 
 | Group | Codes | Meaning |
@@ -352,6 +354,16 @@ Every valid document produces text that parses back through the target frontend,
 | Fences and grids | `delimiter_as_name`, `delimiter_as_operator`, `delimiter_size_ignored`, `fenced_body_row`, `fenced_delimiter_approx`, `fenced_delimiter_size_ignored`, `fenced_delimiters_dropped`, `fenced_middle_as_operator`, `grid_augment_ignored`, `grid_cell_row`, `grid_columns_ignored`, `grid_gap_ignored`, `grid_kind_approx`, `grid_reverse_ignored`, `grid_trailing_empty_row` | Only `()`, `[]` and `||` fences and a parenthesized matrix exist. Other delimiters, middle bars and grid variants use fallback tokens. |
 | Operators and callbacks | `large_operator_as_name`, `large_operator_as_operator`, `limits_default_ignored`, `operator_name_as_identifiers`, `operator_name_role_ignored`, `operator_parens_fenced` | Bare operator words are limited to the recognized function and limit list, paired literal parentheses become a fenced group, and standalone large-operator glyphs reparse as `LargeOperator`. |
 | Decoration and notation | `accent_as_notation`, `accent_scale_ignored`, `attach_as_notation`, `brace_as_notation`, `frame_ignored`, `lap_ignored`, `middle_delimiter_dropped`, `over_as_script`, `phantom_as_notation`, `smash_as_notation`, `space_ignored`, `stretchy_arrow_as_script`, `strike_as_notation`, `under_as_script` | Accents, attachments, braces, frames, phantom and smash use readable `{name}{...}` notation, superscript or subscript fallback, or the nearest supported script. |
+
+OMML export uses the following loss codes.
+
+| Group | Codes | Meaning |
+|---|---|---|
+| Structure and hints | `extensions_ignored`, `cramped_ignored`, `display_hint_ignored`, `script_level_ignored`, `size_hint_ignored`, `stretch_hint_ignored`, `limits_hint_ignored`, `bar_hint_ignored`, `align_hint_ignored`, `thickness_hint_ignored`, `delimiter_size_ignored`, `delimiter_horizontal_ignored`, `text_style_ignored`, `size_mode_ignored`, `group_flattened`, `role_ignored`, `role_override_ignored` | Extensions, per-node presentation hints, size-mode switches, semantic groups and explicit role overrides have no exact OMML spelling and are flattened or noted. |
+| Tokens and styles | `identifier_split`, `identifier_approx`, `number_approx`, `operator_split`, `operator_approx`, `operator_role_ignored`, `operator_name_approx`, `large_operator_approx`, `limits_default_ignored`, `limits_mode_approx`, `variant_approx`, `color_alpha_ignored`, `literal_as_text`, `invalid_char_replaced`, `empty_text_ignored`, `space_approx` | Unsupported glyphs fall back to preserved normal-text runs, multi-letter normal identifiers split into runs, color alpha drops to RGB, Calligraphic approximates Script, and explicit spaces become normal-text spaces. |
+| Fractions, radicals and scripts | `empty_degree_approx`, `empty_scripts_ignored`, `limits_forced_approx`, `limits_suppressed_ignored` | Empty degrees and empty scripts collapse, and forced or suppressed limits on bases without native OMML limit or n-ary representation use side scripts. |
+| Fences and grids | `fenced_delimiter_size_approx`, `middle_delimiter_approx`, `middle_delimiter_as_operator`, `delimiter_as_operator`, `delimiter_role_ignored`, `grid_kind_approx`, `grid_augment_ignored`, `grid_gap_ignored`, `grid_columns_ignored`, `grid_reverse_ignored`, `grid_empty_approx` | Delimiter scaling and middle delimiters use the closest `m:d` behavior, standalone delimiters become runs, and array, cases, aligned and augmented grids approximate their TeX kinds with OMML matrices or equation arrays. |
+| Decoration and annotation | `accent_approx`, `accent_scale_ignored`, `brace_annotation_approx`, `frame_style_ignored`, `strike_ignored`, `strike_geometry_ignored`, `smash_ignored`, `lap_ignored`, `stretchy_arrow_approx`, `attach_approx`, `over_as_limit`, `under_as_limit` | Below, scaled, stretched or annotated decorations use the nearest accent, brace, border, limit or pre/post script wrapper. Border background, padding and disabled borders are noted, and diagonal strikes, smash and zero-width laps flatten to their bodies. |
 
 ## Loss matrix
 

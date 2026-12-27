@@ -64,6 +64,31 @@ fn export_command_returns_plain_and_json_text() {
     let outputs = capabilities["result"]["outputs"].as_array().unwrap();
     assert!(outputs.contains(&Value::from("tex")));
     assert!(outputs.contains(&Value::from("unicodemath")));
+    assert!(outputs.contains(&Value::from("omml")));
+
+    let omml = run(&[
+        "export",
+        "\\frac{a+b}{c}",
+        "--from",
+        "tex",
+        "--to",
+        "omml",
+        "--display",
+        "--json",
+    ]);
+    assert!(
+        omml.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&omml.stderr)
+    );
+    let omml = stdout_json(&omml);
+    assert_eq!(omml["ok"], true);
+    assert_eq!(omml["result"]["format"], "omml");
+    let text = omml["result"]["text"].as_str().unwrap();
+    assert!(text.starts_with("<m:oMathPara "), "{text}");
+    assert!(text.ends_with("</m:oMath></m:oMathPara>"), "{text}");
+    assert!(!text.contains('\n'), "{text}");
+    assert_eq!(omml["result"]["losses"].as_array().unwrap().len(), 0);
 }
 
 #[test]

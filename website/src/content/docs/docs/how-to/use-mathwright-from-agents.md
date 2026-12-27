@@ -76,17 +76,19 @@ Use `--pdf`, `--rgba` and `--commands` for vector PDF, raw straight RGBA bytes a
 The optional `--mathml` flag writes accessibility MathML Core.
 SVG uses `currentColor` unless `--color` supplies an explicit resolved color.
 
-## Export editable text
+## Export editable text and Office equations
 
-Use `export` to convert parsed input into deterministic TeX or UnicodeMath text for editing, diffs and model prompts.
+Use `export` to convert parsed input into deterministic TeX, UnicodeMath or OMML text for editing, diffs, model prompts and Word or Office equations.
 `--from` is an alias of `--format`, and the `--json` envelope returns `text`, `format` and `losses`.
 
 ```sh
 mathwright export '\frac{a+b}{c}' --to tex --json
 mathwright export '(x+y)' --to unicodemath --json
+mathwright export '\frac{a+b}{c}' --to omml --display --json
 ```
 
-TeX export covers the default `tex/1` subset, while UnicodeMath export reports every approximation in `losses` with a `code`, `node_id` and `message`.
+TeX export covers the default `tex/1` subset, UnicodeMath export reports every approximation in `losses` with a `code`, `node_id` and `message`, and OMML export emits a standalone single-line Office Math XML fragment with `m:oMathPara` for display output.
+OMML output also maps Word run colors through `w:rPr` and lists every approximated construct in `losses`.
 
 ## Verify the result
 

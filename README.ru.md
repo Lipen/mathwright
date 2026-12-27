@@ -46,6 +46,7 @@ mathwright render '\sum_{i=1}^{n} i^2 = \frac{n(n+1)(2n+1)}{6}' \
   --display --svg out.svg --png out.png --pdf out.pdf --mathml out.mml
 mathwright render 'binom(a, b)' --format typst-math --display --svg binom.svg
 mathwright parse '\frac{a+b}{c}' --json
+mathwright export '\frac{a+b}{c}' --to omml
 ```
 
 <div align="center">
@@ -57,6 +58,7 @@ mathwright parse '\frac{a+b}{c}' --json
 </div>
 
 Первая команда рисует формулу выше со встроенным Latin Modern Math.
+Последняя команда экспортирует нативный фрагмент Office Math для Word и Office.
 Используйте `--format` для `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` или `ast-json`, `--font` для выбора другого шрифта OpenType MATH и `--preamble` для ограниченных макросов TeX.
 [Руководство по CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) описывает JSON, вывод для агентов и проверочные команды.
 
@@ -64,7 +66,7 @@ mathwright parse '\frac{a+b}{c}' --json
 
 - **Типографика из шрифта.** Высота оси, толщина правил, масштаб индексов, варианты разделителей и растяжимые сборки берутся из таблицы OpenType `MATH` зарегистрированного шрифта. Математические глифы остаются строгими, а `\text{}` следует упорядоченным цепочкам текстовых шрифтов.
 - **Детерминизм по построению.** Одна и та же формула, байты шрифта, опции и версия вёрстки дают идентичный вывод в каждом хосте. Ключ кэша включает шрифт, преамбулу, действующие лимиты и версию вёрстки.
-- **Одна вёрстка, все выходы.** SVG, PDF только из путей или с текстовым слоем, PNG/RGBA, команды Canvas и MathML Core разделяют одну Scene. Math IR также экспортируется в TeX и UnicodeMath с явными записями потерь.
+- **Одна вёрстка, все выходы.** SVG, PDF только из путей или с текстовым слоем, PNG/RGBA, команды Canvas и MathML Core разделяют одну Scene. Math IR также экспортируется в TeX, UnicodeMath и OMML с явными записями потерь.
 - **Встраивание куда угодно.** Одно ядро на Rust поставляется как CLI, Rust-фасад, библиотеки C и C++, JVM-библиотека, пакет Apple, библиотека Android, модуль OpenHarmony, браузерный WASM, аддон Node.js и MCP-сервер с общими лимитами, структурированными ошибками и capabilities.
 
 ## Конвейер
@@ -174,7 +176,7 @@ npm install @mathwright/wasm   # Браузерный WASM
 | PNG / RGBA | Превью и нативные image API | Прямой sRGB RGBA8 по умолчанию с опциональной предумноженной альфой |
 | Команды отрисовки | Canvas, Path2D и холсты ArkTS | `draw-commands/1` с единицами `px` или `em`, resolved или theme-цветами, viewport и отсечением |
 | MathML Core | Доступность и семантический поиск | Presentation MathML, сериализованный напрямую из Math IR |
-| Текстовый экспорт | Копирование как TeX, диффы и сценарии агентов | Детерминированный экспорт в TeX или UnicodeMath с явными записями потерь |
+| Текстовый экспорт | Копирование как TeX, диффы, уравнения Office и сценарии агентов | Детерминированный экспорт в TeX, UnicodeMath или OMML с явными записями потерь |
 
 Mathwright верстает одну формулу за раз.
 Переносы строк, компоновка страницы, нумерация уравнений и документные классы остаются в хосте.

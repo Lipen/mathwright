@@ -26,6 +26,8 @@ pub enum TextExportFormat {
     Tex,
     /// UnicodeMath syntax accepted by the current UnicodeMath frontend.
     UnicodeMath,
+    /// Standalone Office Math Markup Language fragment.
+    Omml,
 }
 
 impl TextExportFormat {
@@ -34,6 +36,7 @@ impl TextExportFormat {
         match self {
             Self::Tex => "tex",
             Self::UnicodeMath => "unicodemath",
+            Self::Omml => "omml",
         }
     }
 
@@ -42,6 +45,7 @@ impl TextExportFormat {
         match text.trim().to_ascii_lowercase().as_str() {
             "tex" => Some(Self::Tex),
             "unicodemath" | "unicode-math" | "unicode_math" => Some(Self::UnicodeMath),
+            "omml" => Some(Self::Omml),
             _ => None,
         }
     }
@@ -58,8 +62,10 @@ impl fmt::Display for TextExportFormat {
 pub struct TextExportOptions {
     /// Display style hint for document-mode callers.
     ///
-    /// Exporters emit a math body without document wrappers, so this flag does
-    /// not insert style commands or change node order.
+    /// OMML exports wrap the formula in `m:oMathPara` when this flag or the
+    /// document metadata selects display style. TeX and UnicodeMath exporters
+    /// emit a math body without document wrappers, so the flag does not insert
+    /// style commands or change node order there.
     pub display: bool,
 }
 

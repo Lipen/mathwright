@@ -27,6 +27,7 @@ mathwright parse '\frac{a+b}{c}' --json
 mathwright measure '\frac{a+b}{c}' --json --size 24
 mathwright export '\frac{a+b}{c}' --to tex
 mathwright export '(x+y)' --to unicodemath --json
+mathwright export '\frac{a+b}{c}' --to omml --display
 mathwright render '\R' --preamble preamble.tex --svg out.svg
 mathwright verify --corpus --json
 ```
@@ -37,7 +38,7 @@ mathwright verify --corpus --json
 |---|---|
 | `render` | SVG, PNG, PDF, RGBA, Canvas commands, MathML or inspection |
 | `parse`, `validate`, `inspect`, `measure` | Structured input and layout inspection |
-| `export` | Deterministic TeX or UnicodeMath export with explicit losses |
+| `export` | Deterministic TeX, UnicodeMath or OMML export with explicit losses |
 | `verify`, `hash`, `golden`, `corpus`, `verify-font`, `report` | Determinism, corpus and font checks |
 | `version`, `capabilities` | Engine and contract information |
 
