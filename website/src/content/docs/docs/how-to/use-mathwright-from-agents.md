@@ -128,7 +128,7 @@ cargo install --path crates/mathwright-mcp --locked
 Install directly from GitHub without cloning.
 
 ```sh
-cargo install --git https://github.com/Lipen/mathwright --tag v0.7.0 --locked mathwright-mcp
+cargo install --git https://github.com/Lipen/mathwright --tag v0.8.0 --locked mathwright-mcp
 ```
 
 A clone build writes `target/release/mathwright-mcp` inside the repository, for example `/home/you/src/mathwright/target/release/mathwright-mcp`.

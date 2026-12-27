@@ -10,7 +10,7 @@ The `svg` and `pdf` features are enabled by default, and `raster` adds PNG/RGBA 
 
 ```toml
 [dependencies]
-mathwright = { version = "0.7", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.8", features = ["svg", "pdf", "raster"] }
 ```
 
 Use an OpenType MATH font such as `fonts/latinmodern-math.otf` from this repository or your application bundle.

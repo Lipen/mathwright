@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
 ### Added
 
 - Added deterministic OMML export from canonical Math IR through `to_omml_document`, facade re-export, explicit loss entries, single-line `m:oMath` or `m:oMathPara` output and CLI `mathwright export --to omml`.
