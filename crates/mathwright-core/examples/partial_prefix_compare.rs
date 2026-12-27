@@ -15,41 +15,7 @@ use std::collections::BTreeMap;
 use std::hint::black_box;
 use std::time::Instant;
 
-const CORPUS: &[(InputFormat, &str)] = &[
-    (InputFormat::Tex, r"\frac{a+b}{c}"),
-    (InputFormat::Tex, r"\sqrt[3]{x^2 + y}"),
-    (InputFormat::Tex, r"\left( \frac{a}{b} \right)"),
-    (
-        InputFormat::Tex,
-        r"\begin{aligned} a &= b \\ c &= d \end{aligned}",
-    ),
-    (
-        InputFormat::Tex,
-        r"\begin{pmatrix} a & b \\ c & d \end{pmatrix}",
-    ),
-    (InputFormat::Tex, r"\sum_{i=1}^n i^2"),
-    (InputFormat::Tex, r"\int_0^1 x\,dx"),
-    (InputFormat::Tex, r"\hat{x} + \overline{y}"),
-    (InputFormat::Tex, r"\left\{ x \middle| x > 0 \right\}"),
-    (InputFormat::Tex, r"\binom{n}{k}"),
-    (
-        InputFormat::Tex,
-        r"\begin{cases} x & x > 0 \\ -x & x \le 0 \end{cases}",
-    ),
-    (InputFormat::Tex, r"\frac{\partial f}{\partial x}"),
-    (InputFormat::TypstMath, "frac(a + b, c)"),
-    (InputFormat::TypstMath, "root(3, x^2 + y)"),
-    (InputFormat::TypstMath, "lr((frac(a, b)))"),
-    (InputFormat::TypstMath, "mat(a, b; c, d)"),
-    (InputFormat::TypstMath, "mat(delim: \"[\", a, b; c, d)"),
-    (InputFormat::TypstMath, "vec(a, b, c)"),
-    (InputFormat::TypstMath, "cases(x, x > 0; -x, x <= 0)"),
-    (InputFormat::TypstMath, "sum_(i = 1)^n i^2"),
-    (InputFormat::TypstMath, "integral_0^1 x^2"),
-    (InputFormat::TypstMath, "hat(x) + overline(y)"),
-    (InputFormat::TypstMath, "attach(Pi, t: alpha, b: beta)"),
-    (InputFormat::TypstMath, "display(frac(1, 2))"),
-];
+include!("common/partial_corpus.rs");
 
 const TEX_COMMANDS: &[&str] = &[
     "frac", "sqrt", "left", "right", "middle", "begin", "end", "sum", "int", "partial", "cdot",
@@ -392,8 +358,6 @@ impl TexScanner {
             let name = self.cmd_buf.as_str();
             if TEX_COMPLETE_COMMANDS.contains(&name) {
                 // Valid no-arg command at EOF.
-            } else if name == "middle" || name == "end" {
-                return ScanStatus::Error;
             } else if name == "frac"
                 || name == "binom"
                 || name == "hat"
@@ -404,6 +368,8 @@ impl TexScanner {
                 || name == "left"
                 || name == "right"
                 || name == "begin"
+                || name == "middle"
+                || name == "end"
                 || TEX_COMMANDS.iter().any(|command| command.starts_with(name))
             {
                 return ScanStatus::Incomplete;
@@ -412,21 +378,12 @@ impl TexScanner {
             }
         }
         if self.pending_delim.is_some() {
-            if self.delim_backslash {
-                return ScanStatus::Error;
-            }
-            if matches!(self.pending_delim, Some(DelimRole::Middle)) {
-                return ScanStatus::Error;
-            }
             return ScanStatus::Incomplete;
         }
         if self.pending_script {
             return ScanStatus::Incomplete;
         }
-        if let Some(TexFrame::EnvName { begin, .. }) = self.frames.last() {
-            if !begin {
-                return ScanStatus::Error;
-            }
+        if let Some(TexFrame::EnvName { .. }) = self.frames.last() {
             return ScanStatus::Incomplete;
         }
         if !self.frames.is_empty() {
@@ -460,7 +417,6 @@ struct TypstScanner {
     frames: Vec<TypFrame>,
     name: String,
     in_string: bool,
-    string_has_content: bool,
     string_escape: bool,
     pending_script: bool,
     pending_option: Option<PendingOption>,
@@ -474,7 +430,6 @@ impl TypstScanner {
             frames: Vec::new(),
             name: String::new(),
             in_string: false,
-            string_has_content: false,
             string_escape: false,
             pending_script: false,
             pending_option: None,
@@ -503,19 +458,15 @@ impl TypstScanner {
         if self.in_string {
             if self.string_escape {
                 self.string_escape = false;
-                self.string_has_content = true;
                 return;
             }
             if ch == '\\' {
                 self.string_escape = true;
             } else if ch == '"' {
                 self.in_string = false;
-                self.string_has_content = false;
                 if self.pending_option.is_some() {
                     self.pending_option = None;
                 }
-            } else {
-                self.string_has_content = true;
             }
             return;
         }
@@ -530,7 +481,6 @@ impl TypstScanner {
             } else {
                 if !option.value_started && ch == '"' {
                     self.in_string = true;
-                    self.string_has_content = false;
                     self.string_escape = false;
                     return;
                 }
@@ -594,7 +544,6 @@ impl TypstScanner {
         match ch {
             '"' => {
                 self.in_string = true;
-                self.string_has_content = false;
                 self.string_escape = false;
             }
             ',' if self.top_call() == Some(CallName::Attach) => {
@@ -687,16 +636,10 @@ impl TypstScanner {
             return ScanStatus::Error;
         }
         if self.in_string {
-            if self.string_has_content {
-                return ScanStatus::Incomplete;
-            }
-            return ScanStatus::Error;
+            return ScanStatus::Incomplete;
         }
-        if let Some(option) = &self.pending_option {
-            if option.attach {
-                return ScanStatus::Incomplete;
-            }
-            return ScanStatus::Error;
+        if self.pending_option.is_some() {
+            return ScanStatus::Incomplete;
         }
         if !self.name.is_empty() {
             let name = self.name.as_str();
@@ -707,18 +650,18 @@ impl TypstScanner {
                         .iter()
                         .any(|option| option.starts_with(name))
                 {
-                    return ScanStatus::Error;
+                    return ScanStatus::Incomplete;
                 }
             } else if TYPST_COMPLETE_NAMES.contains(&name) {
-            } else if TYPST_FUNCTIONS.contains(&name) {
-                if matches!(name, "mat" | "vec" | "cases") {
-                    return ScanStatus::Error;
-                }
-                return ScanStatus::Incomplete;
-            } else if TYPST_FUNCTIONS
-                .iter()
-                .chain(TYPST_COMPLETE_NAMES.iter())
-                .any(|known| known.starts_with(name))
+            } else if TYPST_FUNCTIONS.contains(&name)
+                || TYPST_FUNCTIONS
+                    .iter()
+                    .chain(TYPST_COMPLETE_NAMES.iter())
+                    .any(|known| known.starts_with(name))
+                || (self.top_call() == Some(CallName::Mat)
+                    && ["delim", "align", "augment", "gap", "row-gap", "column-gap"]
+                        .iter()
+                        .any(|option| option.starts_with(name)))
             {
                 return ScanStatus::Incomplete;
             } else {
@@ -829,6 +772,12 @@ fn detailed_stats() {
                 }
                 Err(error) => {
                     errors += 1;
+                    if std::env::var_os("MW_PARTIAL_DETAILS").is_some() {
+                        println!(
+                            "ERR {format:?} {prefix:?} {} {:?} {:?}",
+                            error.code, error.message, error.span
+                        );
+                    }
                     *error_codes.entry(error.code).or_default() += 1;
                 }
             }
