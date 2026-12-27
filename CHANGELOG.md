@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - Added the optional `mathwright-speech` crate with the public `speech/1` schema, deterministic semantic normalization from Math IR, and a basic English reference renderer behind the facade `speech` feature.
+- Added the opt-in `pdfText` option to the WASM `renderPdf` API and a `Selectable PDF text` Playground toggle that emits Type3 glyphs with `ToUnicode` and root TeX `/ActualText` for PDF text selection.
 
 ## [0.9.0] - 2026-12-27
 

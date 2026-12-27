@@ -15,6 +15,7 @@ const metricsBox = document.getElementById("metrics");
 const errorBox = document.getElementById("error");
 const liveInput = document.getElementById("live");
 const partialInput = document.getElementById("partial");
+const pdfTextInput = document.getElementById("pdf-text");
 const tabs = Array.from(document.querySelectorAll("#tabs button"));
 const modes = Array.from(document.querySelectorAll("#modes button"));
 const app = document.querySelector("main.app");
@@ -235,6 +236,7 @@ const RU_TEXT = {
   "Capabilities": "Возможности",
   "Exports": "Экспорт",
   "Partial preview": "Частичный предпросмотр",
+  "Selectable PDF text": "Выделяемый текст PDF",
   "incomplete": "незавершённых",
   "Partial preview shows SVG only": "Частичный предпросмотр доступен только как SVG",
   "partial preview": "частичный предпросмотр",
@@ -300,6 +302,15 @@ function localizeStaticUi() {
       isRu
         ? "Частичный рендер незавершённых формул TeX и Typst math"
         : "Partial rendering for unfinished TeX and Typst math";
+  }
+  const pdfTextLabel = document.querySelector(".check-pdf-text .check-label");
+  if (pdfTextLabel) pdfTextLabel.textContent = tr("Selectable PDF text");
+  const pdfTextControl = pdfTextInput?.closest(".check-pdf-text");
+  if (pdfTextControl) {
+    pdfTextControl.title =
+      isRu
+        ? "Добавить выделяемый текстовый слой PDF с ToUnicode и TeX ActualText"
+        : "Include a selectable PDF text layer with ToUnicode and TeX ActualText";
   }
   for (const button of layoutButtons) {
     const isSide = button.dataset.layout === "side";
@@ -750,6 +761,7 @@ function options() {
   return {
     display: displayInput.checked,
     format: formatSelect.value,
+    pdfText: pdfTextInput?.checked ?? false,
   };
 }
 
@@ -2253,6 +2265,7 @@ formatSelect.addEventListener("change", () => {
 fontSelect.addEventListener("change", scheduleRenderNow);
 displayInput.addEventListener("change", scheduleRenderNow);
 partialInput.addEventListener("change", scheduleRenderNow);
+pdfTextInput.addEventListener("change", scheduleRenderNow);
 sizeInput.addEventListener("change", scheduleRenderNow);
 modes.forEach((button) => {
   button.addEventListener("click", () => setMode(button.dataset.mode || "render"));

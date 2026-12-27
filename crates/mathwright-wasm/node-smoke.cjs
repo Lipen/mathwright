@@ -190,6 +190,18 @@ check(currentColorRejected, 'raster rejects currentColor');
 
 const pdf = engine.renderPdf('x^2', null, 24);
 check(pdf[0] === 0x25 && pdf[1] === 0x50 && pdf[2] === 0x44 && pdf[3] === 0x46, 'pdf render');
+const pathOnlyPdf = Buffer.from(pdf).toString('latin1');
+check(!pathOnlyPdf.includes('/ActualText'), 'path-only pdf omits ActualText');
+const textPdf = engine.renderPdf('\\frac{a}{b}', { pdfText: true }, 24);
+const textPdfBytes = Buffer.from(textPdf).toString('latin1');
+check(textPdfBytes.includes('/Subtype /Type3'), 'text pdf emits Type3 fonts');
+check(textPdfBytes.includes('/ToUnicode'), 'text pdf emits ToUnicode');
+check(textPdfBytes.includes('/ActualText'), 'text pdf emits ActualText');
+const pathPdfAgain = engine.renderPdf('x^2', { pdfText: false }, 24);
+check(
+  Buffer.compare(Buffer.from(pdf), Buffer.from(pathPdfAgain)) === 0,
+  'pdfText false keeps path-only bytes stable',
+);
 
 // Limits.
 const defaults = engine.defaultLimits();

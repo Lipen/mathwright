@@ -159,6 +159,7 @@ const url = URL.createObjectURL(blob);
 
 `renderPdf` returns a `Uint8Array` containing a complete vector PDF document with resolved colors.
 The third argument is points per `em`.
+Pass `pdfText: true` in the options to emit a Type3 text layer with `ToUnicode` and root TeX `/ActualText`, matching `PdfTextMode::Text` in Rust. The default remains path-only.
 
 ## Render MathML for accessibility
 

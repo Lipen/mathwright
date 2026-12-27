@@ -15,7 +15,7 @@ use mathwright_core::{
     Limits, LimitsProfile, MathwrightError, RequestOptions, parse_input_format,
     to_math_ml_document_with_display,
 };
-use mathwright_pdf::PdfOptions;
+use mathwright_pdf::{PdfOptions, PdfTextMode};
 use mathwright_raster::{RasterBackend, RasterOptions};
 use mathwright_render::{
     ColorMode, DrawOptions, DrawPaint, DrawUnits, Rect, RenderOptions,
@@ -285,6 +285,7 @@ struct LayoutOpts {
     premultiplied: Option<bool>,
     title: Option<String>,
     padding_pt: Option<f64>,
+    pdf_text: Option<bool>,
     mode: Option<String>,
 }
 
@@ -317,6 +318,7 @@ struct HostOptions {
     premultiplied: bool,
     title: Option<String>,
     padding_pt: Option<f64>,
+    pdf_text: bool,
 }
 
 impl HostOptions {
@@ -493,6 +495,7 @@ fn parse_host_options(
             premultiplied: false,
             title: None,
             padding_pt: None,
+            pdf_text: false,
         });
     };
     let opts: LayoutOpts = serde_wasm_bindgen::from_value(opts)
@@ -614,6 +617,7 @@ fn parse_host_options(
         premultiplied: opts.premultiplied.unwrap_or(false),
         title: opts.title,
         padding_pt: opts.padding_pt,
+        pdf_text: opts.pdf_text.unwrap_or(false),
     })
 }
 
@@ -1155,6 +1159,11 @@ impl MathwrightEngine {
             default_color: options.default_color.unwrap_or(Color::BLACK),
             background: options.background,
             title: options.title.clone(),
+            text: if options.pdf_text {
+                PdfTextMode::Text
+            } else {
+                PdfTextMode::PathOnly
+            },
             ..PdfOptions::default()
         };
         if let Some(precision) = options.precision_digits {
@@ -1450,6 +1459,8 @@ export interface LayoutOptions {
   premultiplied?: boolean;
   title?: string;
   paddingPt?: number;
+  /** Emit a Type3 text layer with ToUnicode and ActualText for renderPdf. */
+  pdfText?: boolean;
   mode?: "path";
 }
 

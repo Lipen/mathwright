@@ -1078,10 +1078,14 @@ try {
     const initial = await page.evaluate(() => ({
       checked: document.getElementById("partial")?.checked,
       label: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
+      pdfTextChecked: document.getElementById("pdf-text")?.checked,
+      pdfTextLabel: document.querySelector(".check-pdf-text .check-label")?.textContent?.trim(),
       tag: document.querySelector(".experimental-tag"),
     }));
     assert.equal(initial.checked, false, "partial preview should be off by default");
     assert.equal(initial.label, "Partial preview");
+    assert.equal(initial.pdfTextChecked, false, "selectable PDF text should be off by default");
+    assert.equal(initial.pdfTextLabel, "Selectable PDF text");
     assert.equal(initial.tag, null);
 
     await page.fill("#source", "\\frac{a}{");
@@ -1162,6 +1166,7 @@ try {
       formatLabel: document.getElementById("format")?.closest("label")?.querySelector(":scope > span")?.textContent?.trim(),
       formatValue: document.getElementById("format")?.selectedOptions?.[0]?.textContent?.trim(),
       partialLabel: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
+      pdfTextLabel: document.querySelector(".check-pdf-text .check-label")?.textContent?.trim(),
       experimentalTag: document.querySelector(".experimental-tag"),
     }));
     assert.equal(info.lang, "ru");
@@ -1173,6 +1178,7 @@ try {
     assert.equal(info.formatLabel, "Формат");
     assert.equal(info.formatValue, "TeX");
     assert.equal(info.partialLabel, "Частичный предпросмотр");
+    assert.equal(info.pdfTextLabel, "Выделяемый текст PDF");
     assert.equal(info.experimentalTag, null);
     await assertNoOverflow(page, "/ru/playground/");
   });
