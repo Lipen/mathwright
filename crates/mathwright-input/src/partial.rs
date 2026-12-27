@@ -94,6 +94,14 @@ pub fn parse_partial_with_preamble(
     parse_partial_inner(input, format, options, limits, preamble)
 }
 
+fn partial_recovery_allowed(error: &InputError) -> bool {
+    match error.code.as_str() {
+        "parse" | "unsupported" => true,
+        code if code.starts_with("typst_") => code != "typst_ir_invalid",
+        _ => false,
+    }
+}
+
 fn parse_partial_inner(
     input: &[u8],
     format: InputFormat,
@@ -135,7 +143,7 @@ fn parse_partial_inner(
     match strict {
         Ok(parsed) => Ok(PartialParsedInput::complete(parsed)),
         Err(strict_error) => {
-            if strict_error.code == "resource_limit" {
+            if !partial_recovery_allowed(&strict_error) {
                 return Err(strict_error);
             }
             let recovered = match format {

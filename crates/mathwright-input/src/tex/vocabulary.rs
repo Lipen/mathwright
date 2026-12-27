@@ -130,10 +130,12 @@ pub fn is_command_prefix(prefix: &str) -> bool {
         "bigg",
         "Bigg",
     ];
-    NAMES.iter().any(|name| name.starts_with(prefix))
+    NAMES
+        .iter()
+        .any(|name| name.len() > prefix.len() && name.starts_with(prefix))
         || SYMBOLS_TABLE
             .iter()
-            .any(|(name, _)| name.starts_with(prefix))
+            .any(|(name, _)| name.len() > prefix.len() && name.starts_with(prefix))
 }
 
 /// Returns one canonical TeX command name that renders a single glyph.

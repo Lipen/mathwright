@@ -97,6 +97,16 @@ impl Default for Engine {
     }
 }
 
+fn partial_layout_recovery_allowed(error: &MathwrightError) -> bool {
+    match error {
+        MathwrightError::Parse { .. } | MathwrightError::Unsupported { .. } => true,
+        MathwrightError::Frontend { code, .. } => {
+            code.starts_with("typst_") && &**code != "typst_ir_invalid"
+        }
+        _ => false,
+    }
+}
+
 fn map_named_frontend_error(error: InputError, input: &[u8], frontend_id: &str) -> MathwrightError {
     if error.code == "resource_limit" {
         return map_input_error(error, input, None);
@@ -881,6 +891,17 @@ impl Engine {
         preamble: &Preamble,
         limits: &Limits,
     ) -> Result<PartialLayoutOutput, MathwrightError> {
+        if !matches!(format, InputFormat::Tex | InputFormat::TypstMath) {
+            let error = InputError::new(
+                "partial_unsupported",
+                format!(
+                    "partial rendering is only available for tex and typst-math, got {}",
+                    format.as_str()
+                ),
+            )
+            .with_format(format);
+            return Err(map_input_error(error, input, Some(format)));
+        }
         if input.len() as u64 > limits.max_input_bytes {
             return Err(MathwrightError::ResourceLimit {
                 kind: mathwright_font::LimitKind::InputBytes,
@@ -891,7 +912,21 @@ impl Engine {
         if self.fonts.default_math().is_none() {
             return Err(MathwrightError::font("no default math font registered"));
         }
-        let parsed = parse_partial_input_with_preamble(
+        let strict_error =
+            match self.layout_with_preamble_and_limits(input, format, options, preamble, limits) {
+                Ok(output) => {
+                    return Ok(PartialLayoutOutput {
+                        output,
+                        complete: true,
+                        incomplete: Vec::new(),
+                    });
+                }
+                Err(error) => error,
+            };
+        if !partial_layout_recovery_allowed(&strict_error) {
+            return Err(strict_error);
+        }
+        let parsed = match parse_partial_input_with_preamble(
             input,
             format,
             ParseOptions {
@@ -899,7 +934,10 @@ impl Engine {
             },
             limits,
             preamble,
-        )?;
+        ) {
+            Ok(parsed) if !parsed.complete => parsed,
+            Ok(_) | Err(_) => return Err(strict_error),
+        };
         let mut output = layout_ir(
             &parsed.parsed.document,
             &self.fonts,
@@ -915,7 +953,7 @@ impl Engine {
         output.diagnostics.extend(parsed.parsed.diagnostics);
         Ok(PartialLayoutOutput {
             output,
-            complete: parsed.complete,
+            complete: false,
             incomplete: parsed.incomplete,
         })
     }

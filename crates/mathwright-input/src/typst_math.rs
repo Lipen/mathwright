@@ -4039,16 +4039,13 @@ fn strip_fenced_right(node: &mut IrNode) {
 }
 
 fn is_known_name_prefix(prefix: &str) -> bool {
-    FUNCTIONS.iter().any(|name| name.starts_with(prefix))
-        || SPACES.iter().any(|(name, _)| name.starts_with(prefix))
-        || LARGE_OPERATORS
-            .iter()
-            .any(|(name, _, _)| name.starts_with(prefix))
-        || OPERATOR_NAMES
-            .iter()
-            .any(|(name, _)| name.starts_with(prefix))
-        || GREEK.iter().any(|(name, _)| name.starts_with(prefix))
-        || SYMBOLS.iter().any(|(name, _, _)| name.starts_with(prefix))
+    let matches = |name: &&str| name.len() > prefix.len() && name.starts_with(prefix);
+    FUNCTIONS.iter().any(&matches)
+        || SPACES.iter().any(|(name, _)| matches(name))
+        || LARGE_OPERATORS.iter().any(|(name, _, _)| matches(name))
+        || OPERATOR_NAMES.iter().any(|(name, _)| matches(name))
+        || GREEK.iter().any(|(name, _)| matches(name))
+        || SYMBOLS.iter().any(|(name, _, _)| matches(name))
 }
 
 fn resolve_name(name: &str) -> Option<SymbolSpec> {

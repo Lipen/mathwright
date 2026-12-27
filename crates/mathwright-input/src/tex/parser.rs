@@ -2202,9 +2202,8 @@ impl<'a> Parser<'a> {
                     cells.push(Expr::Row { atoms: Vec::new() });
                     continue;
                 }
-                let leading = cell.text.len() - cell.text.trim_start().len();
-                let base = self.base + body_start + cell.offset + leading;
-                let expr = self.parse_cell(trimmed, base, cell_ctx, depth)?;
+                let base = self.base + body_start + cell.offset;
+                let expr = self.parse_cell(&cell.text, base, cell_ctx, depth)?;
                 cells.push(expr);
             }
             rows.push(cells);
@@ -2422,7 +2421,7 @@ fn is_environment_prefix(prefix: &str) -> bool {
     ];
     ENVIRONMENTS
         .iter()
-        .any(|environment| environment.starts_with(prefix))
+        .any(|environment| environment.len() > prefix.len() && environment.starts_with(prefix))
 }
 
 fn is_parser_command_prefix(prefix: &str) -> bool {
@@ -2522,7 +2521,9 @@ fn is_parser_command_prefix(prefix: &str) -> bool {
         "bigg",
         "Bigg",
     ];
-    COMMANDS.iter().any(|command| command.starts_with(prefix))
+    COMMANDS
+        .iter()
+        .any(|command| command.len() > prefix.len() && command.starts_with(prefix))
 }
 
 fn parse_style_command(command: &str, ctx: ParseCtx) -> Option<(bool, u8)> {

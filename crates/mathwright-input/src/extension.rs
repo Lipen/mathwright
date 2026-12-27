@@ -169,9 +169,11 @@ impl ExtensionRegistry {
     }
 
     pub(crate) fn any_binding_starts_with(&self, format: InputFormat, prefix: &str) -> bool {
-        self.bindings
-            .get(&format)
-            .is_some_and(|bindings| bindings.keys().any(|name| name.starts_with(prefix)))
+        self.bindings.get(&format).is_some_and(|bindings| {
+            bindings
+                .keys()
+                .any(|name| name.len() > prefix.len() && name.starts_with(prefix))
+        })
     }
 
     /// Resolves a frontend binding that targets a built-in symbol.
