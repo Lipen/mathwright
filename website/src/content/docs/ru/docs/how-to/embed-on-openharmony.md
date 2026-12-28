@@ -299,7 +299,7 @@ try {
   engine.layout('\\unknowncommand{x}', {});
 } catch (error) {
   const parsed = parseMathwrightError(error as Error);
-  console.error(parsed.status, parsed.kind, parsed.code, parsed.stage, parsed.offset, parsed.message);
+  console.error(parsed.status, parsed.kind, parsed.code, parsed.stage, parsed.span?.start, parsed.message);
 }
 ```
 
