@@ -137,7 +137,16 @@ const copy = ru
             source="x_1 = 1,\quad x_2 = 2"
           ></mathwright-formula>
         </div>
-        <p class="ex-roots-note" id="quad-roots-note" aria-live="polite"></p>
+        <p class="ex-roots-note" id="quad-roots-note" aria-live="polite">
+          <span id="quad-roots-note-label">
+            {ru ? "Два действительных корня:" : "Two real roots:"}
+          </span>
+          <mathwright-formula
+            id="quad-roots-note-formula"
+            class="ex-formula"
+            source="x_1 \approx 1,\quad x_2 \approx 2"
+          ></mathwright-formula>
+        </p>
       </div>
 
       <div class="ex-plot-card">
@@ -173,7 +182,8 @@ const copy = ru
   const equation = document.querySelector<HTMLElement>("#quad-equation");
   const discriminant = document.querySelector<HTMLElement>("#quad-discriminant");
   const rootsFormula = document.querySelector<HTMLElement>("#quad-roots");
-  const rootsNote = document.querySelector<HTMLElement>("#quad-roots-note");
+  const rootsNoteLabel = document.querySelector<HTMLElement>("#quad-roots-note-label");
+  const rootsNoteFormula = document.querySelector<HTMLElement>("#quad-roots-note-formula");
   const plot = document.querySelector<SVGSVGElement>("#quad-plot");
   const presets = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-quad-preset]"));
   const ru = document.documentElement.lang === "ru";
@@ -335,7 +345,8 @@ const copy = ru
     const minusB = -b;
     const denominator = 2 * a;
     let rootSource: string;
-    let note: string;
+    let rootsLabel: string;
+    let rootsApprox: string;
     let realRoots: number[] = [];
     if (delta > 0) {
       const sqrtDelta = Math.sqrt(delta);
@@ -343,23 +354,20 @@ const copy = ru
       const r2 = (minusB + sqrtDelta) / denominator;
       realRoots = [r1, r2];
       rootSource = String.raw`x_{1,2} = \frac{${formatNumber(minusB)} \pm \sqrt{${formatNumber(delta)}}}{${formatNumber(denominator)}}`;
-      note = ru
-        ? `Два действительных корня: x₁ ≈ ${formatNumber(r1)}, x₂ ≈ ${formatNumber(r2)}.`
-        : `Two real roots: x₁ ≈ ${formatNumber(r1)}, x₂ ≈ ${formatNumber(r2)}.`;
+      rootsLabel = ru ? "Два действительных корня:" : "Two real roots:";
+      rootsApprox = String.raw`x_1 \approx ${formatNumber(r1)},\quad x_2 \approx ${formatNumber(r2)}`;
     } else if (delta === 0) {
       const root = minusB / denominator;
       realRoots = [root];
       rootSource = String.raw`x_1 = x_2 = \frac{${formatNumber(minusB)}}{${formatNumber(denominator)}} = ${formatNumber(root)}`;
-      note = ru
-        ? `Один двукратный корень: x = ${formatNumber(root)}.`
-        : `One double root: x = ${formatNumber(root)}.`;
+      rootsLabel = ru ? "Один двукратный корень:" : "One double root:";
+      rootsApprox = String.raw`x \approx ${formatNumber(root)}`;
     } else {
       const realPart = minusB / denominator;
       const imagPart = Math.sqrt(-delta) / Math.abs(denominator);
       rootSource = String.raw`x_{1,2} = \frac{${formatNumber(minusB)} \pm i\sqrt{${formatNumber(-delta)}}}{${formatNumber(denominator)}}`;
-      note = ru
-        ? `Комплексно-сопряжённые корни: x ≈ ${formatNumber(realPart)} ± ${formatNumber(imagPart)}i.`
-        : `Complex conjugate roots: x ≈ ${formatNumber(realPart)} ± ${formatNumber(imagPart)}i.`;
+      rootsLabel = ru ? "Комплексно-сопряжённые корни:" : "Complex conjugate roots:";
+      rootsApprox = String.raw`x \approx ${formatNumber(realPart)} \pm ${formatNumber(imagPart)}i`;
     }
 
     equation?.setAttribute("source", polynomial(a, b, c));
@@ -368,7 +376,8 @@ const copy = ru
       String.raw`\Delta = ${factor(b)}^2 - 4\cdot ${factor(a)}\cdot ${factor(c)} = ${formatNumber(delta)}`,
     );
     rootsFormula?.setAttribute("source", rootSource);
-    if (rootsNote) rootsNote.textContent = note;
+    if (rootsNoteLabel) rootsNoteLabel.textContent = rootsLabel;
+    rootsNoteFormula?.setAttribute("source", rootsApprox);
     drawPlot(a, b, c, realRoots);
   }
 

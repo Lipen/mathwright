@@ -923,12 +923,20 @@ body.ex-body {
 }
 
 .ex-roots-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
   margin: 8px 0 0;
   padding-top: 14px;
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.ex-roots-note .ex-formula {
+  font-size: 1em;
 }
 
 .ex-plot-card {

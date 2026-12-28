@@ -1443,37 +1443,49 @@ try {
   await pageCheck(desktop, "/demos/explorer/", async (page) => {
     await page.waitForFunction(() => {
       const note = document.querySelector("#quad-roots-note")?.textContent ?? "";
-      return note.includes("Two real roots") && document.querySelectorAll("#quad-plot .ex-plot__root").length === 2;
+      const approx = document.querySelector("#quad-roots-note-formula");
+      return note.includes("Two real roots") &&
+        Boolean(approx?.shadowRoot?.querySelector("svg")) &&
+        document.querySelectorAll("#quad-plot .ex-plot__root").length === 2;
     });
     const initial = await page.evaluate(() => ({
       equation: document.querySelector("#quad-equation")?.getAttribute("source"),
       discriminant: document.querySelector("#quad-discriminant")?.getAttribute("source"),
       curve: document.querySelector("#quad-plot .ex-plot__curve")?.getAttribute("d")?.length ?? 0,
+      approx: document.querySelector("#quad-roots-note-formula")?.getAttribute("source"),
     }));
     assert.equal(initial.equation, "x^2 - 3x + 2 = 0");
     assert.ok(initial.discriminant.includes("= 1"));
+    assert.equal(initial.approx, "x_1 \\approx 1,\\quad x_2 \\approx 2");
     assert.ok(initial.curve > 100, "parabola curve should be drawn");
     await page.click('[data-quad-preset="double"]');
     await page.waitForFunction(() => {
       const note = document.querySelector("#quad-roots-note")?.textContent ?? "";
-      return note.includes("One double root") && document.querySelectorAll("#quad-plot .ex-plot__root").length === 1;
+      const approx = document.querySelector("#quad-roots-note-formula")?.getAttribute("source") ?? "";
+      return note.includes("One double root") &&
+        approx === "x \\approx 1" &&
+        document.querySelectorAll("#quad-plot .ex-plot__root").length === 1;
     });
     await page.click('[data-quad-preset="complex"]');
     await page.waitForFunction(() => {
       const note = document.querySelector("#quad-roots-note")?.textContent ?? "";
       const roots = document.querySelector("#quad-roots")?.getAttribute("source") ?? "";
+      const approx = document.querySelector("#quad-roots-note-formula")?.getAttribute("source") ?? "";
       return note.includes("Complex conjugate roots") &&
         roots.includes("i\\sqrt") &&
+        approx.includes("x \\approx 0 \\pm 1i") &&
         document.querySelectorAll("#quad-plot .ex-plot__root").length === 0;
     });
     const complex = await page.evaluate(() => ({
       equation: document.querySelector("#quad-equation")?.getAttribute("source"),
       discriminant: document.querySelector("#quad-discriminant")?.getAttribute("source"),
       note: document.querySelector("#quad-roots-note")?.textContent,
+      approx: document.querySelector("#quad-roots-note-formula")?.getAttribute("source"),
     }));
     assert.equal(complex.equation, "x^2 + 1 = 0");
     assert.ok(complex.discriminant.includes("= -4"));
     assert.match(complex.note ?? "", /Complex conjugate roots/);
+    assert.equal(complex.approx, "x \\approx 0 \\pm 1i");
   });
 
   await pageCheck(desktop, "/demos/stream/", async (page) => {
