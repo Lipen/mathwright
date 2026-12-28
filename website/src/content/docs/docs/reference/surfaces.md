@@ -171,7 +171,7 @@ The `speech/1` schema lives in `website/assets/schemas/speech-1.json` and `SPEEC
 The optional `speech` feature on the `mathwright` facade re-exports the speech crate, including `to_english_text` as a basic reference renderer.
 `speech/1` is a semantic plan for speech output, while audio synthesis belongs to the host.
 The optional `english` feature adds a small deterministic text renderer, while TTS, locale selection and external engines such as SRE or MathCAT are host adapters.
-CLI `speech` and Node `speech(input, opts)` expose both the `speech/1` document and basic English text; WASM does not include speech by default.
+CLI `speech`, Node `speech(input, opts)` and OHOS `speech(input, opts)` expose both the `speech/1` document and basic English text; WASM does not include speech by default.
 
 ## JVM API
 

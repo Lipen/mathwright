@@ -171,7 +171,7 @@ PDF требует resolved-цветов и не принимает `currentColo
 Опциональная feature `speech` фасада `mathwright` реэкспортирует speech-крейт, включая `to_english_text` как базовый reference-рендерер.
 `speech/1` это смысловой план для речевого вывода, а синтез аудио выполняется на стороне хоста.
 Опциональная feature `english` добавляет небольшой детерминированный текстовый рендерер, а TTS, выбор локали и внешние движки вроде SRE или MathCAT остаются адаптерами хоста.
-CLI `speech` и Node `speech(input, opts)` выставляют и документ `speech/1`, и базовый английский текст; WASM по умолчанию speech не включает.
+CLI `speech`, Node `speech(input, opts)` и OHOS `speech(input, opts)` выставляют и документ `speech/1`, и базовый английский текст; WASM по умолчанию speech не включает.
 
 ## JVM API
 
