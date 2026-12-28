@@ -67,6 +67,11 @@ export default defineConfig({
       title: "Mathwright",
       description:
         "Deterministic math typesetting in Rust for TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML and AST JSON with OpenType MATH layout, SVG, PDF, PNG, Canvas and accessible MathML.",
+      expressiveCode: {
+        shiki: {
+          langAlias: { meson: "python" },
+        },
+      },
       head: [
         { tag: "meta", attrs: { property: "og:image", content: socialImage } },
         { tag: "meta", attrs: { property: "og:image:type", content: "image/png" } },
