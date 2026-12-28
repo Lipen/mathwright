@@ -1984,6 +1984,7 @@ dependencies = [
  "mathwright-raster",
  "mathwright-render",
  "mathwright-scene",
+ "mathwright-speech",
  "mathwright-svg",
  "napi-derive-ohos",
  "napi-ohos",
