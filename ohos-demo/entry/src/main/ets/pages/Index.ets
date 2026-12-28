@@ -6,8 +6,8 @@ interface RasterPreview {
   pixels: image.PixelMap;
   width: number;
   height: number;
-  ascent: number;
   descent: number;
+  speechText: string;
 }
 
 const FONT_FILE = 'fonts/latinmodern-math.otf';
@@ -16,7 +16,6 @@ const FONT_FILE = 'fonts/latinmodern-math.otf';
 @Component
 struct Index {
   private engine: MathwrightEngine | undefined = undefined;
-  @State ready: boolean = false;
   @State statusText: string = 'Loading font...';
   @State displayPreview: RasterPreview | undefined = undefined;
   @State inlinePreview: RasterPreview | undefined = undefined;
@@ -41,7 +40,6 @@ struct Index {
         false,
         20,
       );
-      this.ready = true;
       this.statusText = 'Rendered by Mathwright N-API';
     } catch (error) {
       const parsed = parseMathwrightError(error as Error);
@@ -57,6 +55,7 @@ struct Index {
   ): Promise<RasterPreview> {
     const pxPerEm = vp2px(fontSize);
     const info = engine.layout(tex, { display: display });
+    const speechText = engine.speech(tex, { display: display }).text;
     const result = engine.renderRgba(tex, { display: display }, pxPerEm);
     // Pass straight RGBA_8888 data to ArkUI PixelMap creation.
     const pixels = await image.createPixelMap(result.data.buffer as ArrayBuffer, {
@@ -69,8 +68,8 @@ struct Index {
       pixels: pixels,
       width: result.width,
       height: result.height,
-      ascent: info.ascent * pxPerEm,
       descent: info.descent * pxPerEm,
+      speechText: speechText,
     };
   }
 
@@ -87,6 +86,7 @@ struct Index {
           .width(px2vp(this.displayPreview.width))
           .height(px2vp(this.displayPreview.height))
           .objectFit(ImageFit.None)
+          .accessibilityText(this.displayPreview.speechText)
       }
       if (this.inlinePreview !== undefined) {
         Text() {
@@ -100,6 +100,9 @@ struct Index {
           Span(' is rendered as an ImageSpan.')
         }
         .fontSize(16)
+        .accessibilityText(
+          'Inline formula: ' + this.inlinePreview.speechText + ' is rendered as an ImageSpan.',
+        )
       }
     }
     .padding(24)

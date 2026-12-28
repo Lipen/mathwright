@@ -50,6 +50,7 @@ engine.setDefaultMathFont(id);
 - Create a PixelMap with `PixelMapPixelFormat.RGBA_8888` so ArkUI does not swap the red and blue channels.
 - Create a fresh PixelMap on every rerender because ArkUI Image does not observe in-place mutation.
 - Inline formulas work inside `Text` with an `ImageSpan`: scale `layout()` metrics in `em` by `pxPerEm` and lift the ImageSpan by `descent` pixels.
+- `engine.speech(tex, opts).text` builds an accessibility label for `Image.accessibilityText`; for inline formulas set it on the outer `Text`, because `ImageSpan` does not expose accessibility attributes in ArkUI.
 - `sceneToCommands(tex, opts, pxPerEm)` returns device-pixel path data with y growing down for `Path2D` fill and stroke.
 
 ## Async rendering and errors

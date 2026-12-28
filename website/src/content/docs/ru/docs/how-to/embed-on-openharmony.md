@@ -210,6 +210,48 @@ Text() {
 Базовая линия формулы находится на `ascent` ниже верхнего края и на `descent` выше нижнего края.
 Подъём изображения на `descent` выравнивает базовую линию формулы с базовой линией текста.
 
+## Доступность
+
+`PixelMap` и `ImageSpan` сами по себе не отдают текст формулы в дерево доступности ArkUI.
+Постройте доступную подпись через `engine.speech(tex, opts)` и привяжите её к компоненту, который рисует формулу.
+
+```ts
+const tex = '\\frac{a+b}{c}';
+const pxPerEm = vp2px(24);
+const info = engine.layout(tex, { display: true });
+const result = engine.renderRgba(tex, { display: true }, pxPerEm);
+const pixels = await image.createPixelMap(result.data.buffer as ArrayBuffer, {
+  size: { width: result.width, height: result.height },
+  pixelFormat: image.PixelMapPixelFormat.RGBA_8888,
+  alphaType: image.AlphaType.UNPREMUL,
+  editable: false,
+});
+const speechText = engine.speech(tex, { display: true }).text;
+
+Image(pixels)
+  .width(px2vp(result.width))
+  .height(px2vp(result.height))
+  .accessibilityText(speechText);
+```
+
+Для встроенных формул задайте `accessibilityText` на внешнем `Text`.
+`ImageSpan` не выставляет атрибуты доступности в ArkUI, поэтому включите речевую подпись в доступное предложение.
+
+```ts
+Text() {
+  Span('Inline formula: ')
+  ImageSpan(pixels)
+    .width(px2vp(result.width))
+    .height(px2vp(result.height))
+    .verticalAlign(ImageSpanAlignment.BASELINE)
+    .baselineOffset(px2vp(info.descent * pxPerEm))
+  Span(' is rendered inline.')
+}
+.accessibilityText(`Inline formula: ${speechText} is rendered inline.`);
+```
+
+Для локализованного или настроенного под screen reader озвучивания передайте документ `speech/1` из `engine.speech()` во внешний speech engine вместо базового английского `text`.
+
 ## Векторная отрисовка на Canvas
 
 ```ts

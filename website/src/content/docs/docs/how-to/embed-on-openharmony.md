@@ -210,6 +210,48 @@ Text() {
 The formula baseline sits `ascent` below the top edge and `descent` above the bottom edge.
 Lifting the image by `descent` aligns the formula baseline with the text baseline.
 
+## Accessibility
+
+`PixelMap` and `ImageSpan` do not expose formula text to the ArkUI accessibility tree.
+Build an accessible label with `engine.speech(tex, opts)` and attach it to the component that renders the formula.
+
+```ts
+const tex = '\\frac{a+b}{c}';
+const pxPerEm = vp2px(24);
+const info = engine.layout(tex, { display: true });
+const result = engine.renderRgba(tex, { display: true }, pxPerEm);
+const pixels = await image.createPixelMap(result.data.buffer as ArrayBuffer, {
+  size: { width: result.width, height: result.height },
+  pixelFormat: image.PixelMapPixelFormat.RGBA_8888,
+  alphaType: image.AlphaType.UNPREMUL,
+  editable: false,
+});
+const speechText = engine.speech(tex, { display: true }).text;
+
+Image(pixels)
+  .width(px2vp(result.width))
+  .height(px2vp(result.height))
+  .accessibilityText(speechText);
+```
+
+For inline formulas, set `accessibilityText` on the outer `Text`.
+`ImageSpan` does not expose accessibility attributes in ArkUI, so include the speech label in the accessible sentence.
+
+```ts
+Text() {
+  Span('Inline formula: ')
+  ImageSpan(pixels)
+    .width(px2vp(result.width))
+    .height(px2vp(result.height))
+    .verticalAlign(ImageSpanAlignment.BASELINE)
+    .baselineOffset(px2vp(info.descent * pxPerEm))
+  Span(' is rendered inline.')
+}
+.accessibilityText(`Inline formula: ${speechText} is rendered inline.`);
+```
+
+For localized or screen-reader-tuned speech, pass the `speech/1` `document` from `engine.speech()` to an external speech engine instead of the basic English `text`.
+
 ## Vector drawing on Canvas
 
 ```ts
