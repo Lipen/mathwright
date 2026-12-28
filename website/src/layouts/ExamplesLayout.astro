@@ -88,6 +88,12 @@ const labels = ru
         } catch {
           document.documentElement.dataset.theme = "light";
         }
+        try {
+          const embed = new URLSearchParams(window.location.search).get("embed") === "1";
+          if (embed) document.documentElement.dataset.embed = "true";
+        } catch {
+          // Embedded mode is only a presentation hint for the demo modal.
+        }
       })();
     </script>
   </head>
@@ -129,6 +135,14 @@ const labels = ru
       import(elementUrl).catch((error) => {
         console.error("Failed to load Mathwright element module", error);
       });
+      if (document.documentElement.dataset.embed === "true") {
+        for (const link of document.querySelectorAll("main a[href]")) {
+          const href = link.getAttribute("href");
+          if (href && !href.startsWith("#") && !link.hasAttribute("target")) {
+            link.setAttribute("target", "_top");
+          }
+        }
+      }
     </script>
   </body>
 </html>

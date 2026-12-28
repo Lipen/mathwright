@@ -1,0 +1,623 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const presets = ru
+  ? [
+      {
+        id: "quadratic",
+        label: "Квадратная формула",
+        source: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+        ariaLabel:
+          "Формула корней квадратного уравнения: x равен минус b плюс-минус квадратный корень из b в квадрате минус четыре a c, всё делить на два a.",
+      },
+      {
+        id: "euler",
+        label: "Тождество Эйлера",
+        source: String.raw`e^{i\pi} + 1 = 0`,
+        ariaLabel: "e в степени i пи плюс один равно нулю.",
+      },
+      {
+        id: "gauss",
+        label: "Интеграл Гаусса",
+        source: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+        ariaLabel:
+          "Интеграл от e в минус x квадрат на всей прямой равен квадратному корню из пи.",
+      },
+    ]
+  : [
+      {
+        id: "quadratic",
+        label: "Quadratic formula",
+        source: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+        ariaLabel:
+          "The quadratic formula: x equals negative b plus or minus the square root of b squared minus four a c, all divided by two a.",
+      },
+      {
+        id: "euler",
+        label: "Euler's identity",
+        source: String.raw`e^{i\pi} + 1 = 0`,
+        ariaLabel: "e to the i pi plus one equals zero.",
+      },
+      {
+        id: "gauss",
+        label: "Gaussian integral",
+        source: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+        ariaLabel:
+          "The integral of e to the minus x squared over the real line equals the square root of pi.",
+      },
+    ];
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 06",
+      title: "Формула, которую можно выделить",
+      lead: "Одна формула превращается в SVG, копируемые TeX и MathML и PDF с выделяемым текстовым слоем. Загляните в ActualText внутри готового PDF и откройте его, чтобы попробовать выделить формулу.",
+      presetsTag: "Формулы",
+      presetsTitle: "Выберите выражение",
+      presetsLead: "Меняйте формулу и подпись. Визуальный SVG, текстовые представления и PDF перестраиваются вместе с ней.",
+      presetsLabel: "Выбрать формулу",
+      labelSection: "Подпись для экранного диктора",
+      labelHelp: "Эта строка становится атрибутом aria-label на SVG. Пишите так, как формулу прочитали бы вслух.",
+      labelPlaceholder: "Опишите формулу словами",
+      copyTex: "Копировать TeX",
+      copyMathML: "Копировать MathML",
+      copied: "Скопировано",
+      copyFailed: "Не удалось скопировать",
+      stageTag: "Живой SVG",
+      outputTag: "Текстовые представления",
+      texTab: "TeX",
+      mathmlTab: "MathML",
+      pdfTag: "PDF-слой",
+      pdfTitle: "Выделяемый PDF",
+      pdfLead: "Два PDF из одной вёрстки. Выделяемый добавляет Type3-глифы, ToUnicode и корневой ActualText с исходным TeX.",
+      pdfBuilding: "Собираем PDF…",
+      pdfReady: "PDF готовы",
+      pdfError: "Не удалось собрать PDF",
+      pdfOpen: "Открыть выделяемый PDF",
+      pdfDownloadText: "Скачать выделяемый",
+      pdfDownloadPath: "Скачать path-only",
+      pdfPathOnly: "Path-only",
+      pdfSelectable: "Выделяемый",
+      pdfToUnicode: "ToUnicode CMap",
+      pdfActual: "ActualText в PDF",
+      pdfActualMissing: "не найден",
+      yes: "да",
+      no: "нет",
+      note: "pdftotext учитывает ActualText и возвращает исходный TeX. Встроенные просмотрщики браузеров ведут себя по-разному и могут опираться на ToUnicode. Копирование TeX выше остаётся надёжным кроссбраузерным способом.",
+    }
+  : {
+      kicker: "Live example · 06",
+      title: "Formula that can be selected",
+      lead: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Inspect the actual ActualText inside the generated PDF and open it to try selecting the formula.",
+      presetsTag: "Formulas",
+      presetsTitle: "Choose an expression",
+      presetsLead: "Change the formula and its label. The visual SVG, text representations and PDFs rebuild together.",
+      presetsLabel: "Choose a formula",
+      labelSection: "Screen-reader label",
+      labelHelp: "This text becomes the SVG aria-label. Write it the way a person would read the formula aloud.",
+      labelPlaceholder: "Describe the formula aloud",
+      copyTex: "Copy TeX",
+      copyMathML: "Copy MathML",
+      copied: "Copied",
+      copyFailed: "Copy failed",
+      stageTag: "Live SVG",
+      outputTag: "Text representations",
+      texTab: "TeX",
+      mathmlTab: "MathML",
+      pdfTag: "PDF layer",
+      pdfTitle: "Selectable PDF",
+      pdfLead: "Two PDFs from the same layout. The selectable version adds Type3 glyphs, ToUnicode and a root ActualText span with the original TeX.",
+      pdfBuilding: "Building PDFs…",
+      pdfReady: "PDFs ready",
+      pdfError: "Could not build PDFs",
+      pdfOpen: "Open selectable PDF",
+      pdfDownloadText: "Download selectable",
+      pdfDownloadPath: "Download path-only",
+      pdfPathOnly: "Path-only",
+      pdfSelectable: "Selectable",
+      pdfToUnicode: "ToUnicode CMap",
+      pdfActual: "ActualText in PDF",
+      pdfActualMissing: "not found",
+      yes: "yes",
+      no: "no",
+      note: "pdftotext honors ActualText and returns the original TeX. Browser PDF viewers vary and may rely on ToUnicode instead. Copy TeX above stays a reliable cross-browser action.",
+    };
+
+const initial = presets[0];
+const data = {
+  presets,
+  labels: {
+    texTab: copy.texTab,
+    mathmlTab: copy.mathmlTab,
+    copied: copy.copied,
+    copyFailed: copy.copyFailed,
+    pdfBuilding: copy.pdfBuilding,
+    pdfReady: copy.pdfReady,
+    pdfError: copy.pdfError,
+    pdfActualMissing: copy.pdfActualMissing,
+    yes: copy.yes,
+    no: copy.no,
+  },
+};
+---
+
+<section class="ex-hero ex-hero--compact">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell ex-text-layout">
+    <aside class="ex-panel ex-text-controls">
+      <span class="ex-section-tag">{copy.presetsTag}</span>
+      <h2>{copy.presetsTitle}</h2>
+      <p>{copy.presetsLead}</p>
+      <div class="ex-btn-row ex-text-presets" role="group" aria-label={copy.presetsLabel}>
+        {
+          presets.map((preset, index) => (
+            <button
+              type="button"
+              class="ex-chip"
+              data-text-preset={preset.id}
+              aria-pressed={index === 0 ? "true" : "false"}
+            >
+              {preset.label}
+            </button>
+          ))
+        }
+      </div>
+
+      <label class="ex-text-label" for="text-label">{copy.labelSection}</label>
+      <p class="ex-text-help">{copy.labelHelp}</p>
+      <textarea
+        id="text-label"
+        class="ex-text-input"
+        rows="4"
+        placeholder={copy.labelPlaceholder}
+        spellcheck="false"
+      >{initial.ariaLabel}</textarea>
+
+      <div class="ex-text-copy-row">
+        <button type="button" class="ex-chip" data-text-copy="tex">{copy.copyTex}</button>
+        <button type="button" class="ex-chip" data-text-copy="mathml">{copy.copyMathML}</button>
+        <span class="ex-text-copy-status" role="status" aria-live="polite" data-text-copy-status></span>
+      </div>
+    </aside>
+
+    <div class="ex-panel ex-panel--shadow ex-text-stage">
+      <div class="ex-text-head">
+        <span class="ex-section-tag">{copy.stageTag}</span>
+      </div>
+      <div class="ex-text-formula-wrap">
+        <mathwright-formula
+          id="text-formula"
+          class="ex-formula ex-text-formula"
+          display
+          source={initial.source}
+          aria-label={initial.ariaLabel}
+        >{initial.source}</mathwright-formula>
+      </div>
+
+      <div class="ex-text-output">
+        <div class="ex-text-tabs">
+          <span class="ex-section-tag">{copy.outputTag}</span>
+          <div class="ex-btn-row" role="group" aria-label={copy.outputTag}>
+            <button
+              type="button"
+              class="ex-chip"
+              data-text-tab="tex"
+              aria-pressed="true"
+            >{copy.texTab}</button>
+            <button
+              type="button"
+              class="ex-chip"
+              data-text-tab="mathml"
+              aria-pressed="false"
+            >{copy.mathmlTab}</button>
+          </div>
+        </div>
+        <pre class="ex-text-code"><code data-text-code>{initial.source}</code></pre>
+      </div>
+
+      <div class="ex-text-pdf">
+        <div class="ex-text-pdf-head">
+          <div>
+            <span class="ex-section-tag">{copy.pdfTag}</span>
+            <h2>{copy.pdfTitle}</h2>
+          </div>
+          <span class="ex-text-pdf-status" role="status" aria-live="polite" data-text-pdf-status>
+            {copy.pdfBuilding}
+          </span>
+        </div>
+        <p class="ex-text-pdf-lead">{copy.pdfLead}</p>
+        <div class="ex-text-pdf-actions">
+          <button type="button" class="mw-btn mw-btn--primary" data-text-pdf-open disabled>
+            {copy.pdfOpen}
+          </button>
+          <button type="button" class="ex-chip" data-text-pdf-download="text" disabled>
+            {copy.pdfDownloadText}
+          </button>
+          <button type="button" class="ex-chip" data-text-pdf-download="path" disabled>
+            {copy.pdfDownloadPath}
+          </button>
+        </div>
+        <div class="ex-text-actual-wrap">
+          <span class="ex-section-tag">{copy.pdfActual}</span>
+          <pre class="ex-text-actual"><code data-text-pdf-actual>…</code></pre>
+        </div>
+        <dl class="ex-text-facts">
+          <div>
+            <dt>{copy.pdfPathOnly}</dt>
+            <dd data-text-pdf-path-size>…</dd>
+          </div>
+          <div>
+            <dt>{copy.pdfSelectable}</dt>
+            <dd data-text-pdf-text-size>…</dd>
+          </div>
+          <div>
+            <dt>{copy.pdfToUnicode}</dt>
+            <dd data-text-pdf-tounicode>…</dd>
+          </div>
+        </dl>
+        <p class="ex-controls-note">{copy.note}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="text-data" set:html={JSON.stringify(data)}></script>
+
+<script>
+  interface TextPreset {
+    id: string;
+    label: string;
+    source: string;
+    ariaLabel: string;
+  }
+
+  interface TextLabels {
+    texTab: string;
+    mathmlTab: string;
+    copied: string;
+    copyFailed: string;
+    pdfBuilding: string;
+    pdfReady: string;
+    pdfError: string;
+    pdfActualMissing: string;
+    yes: string;
+    no: string;
+  }
+
+  interface TextData {
+    presets: TextPreset[];
+    labels: TextLabels;
+  }
+
+  interface FormulaElement extends HTMLElement {
+    render(): Promise<void>;
+    getTeX(): string | null;
+    getMathML(): string | null;
+  }
+
+  interface PdfEngine {
+    renderPdf(
+      input: string,
+      options: { display?: boolean; pdfText?: boolean; color?: string; background?: string },
+      ptPerEm?: number,
+    ): Uint8Array;
+  }
+
+  const dataNode = document.getElementById("text-data");
+  const formula = document.getElementById("text-formula") as FormulaElement | null;
+  const labelInput = document.getElementById("text-label") as HTMLTextAreaElement | null;
+  const codeNode = document.querySelector<HTMLElement>("[data-text-code]");
+  const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-text-preset]"));
+  const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-text-tab]"));
+  const copyButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-text-copy]"));
+  const copyStatus = document.querySelector<HTMLElement>("[data-text-copy-status]");
+  const pdfStatus = document.querySelector<HTMLElement>("[data-text-pdf-status]");
+  const pdfOpenButton = document.querySelector<HTMLButtonElement>("[data-text-pdf-open]");
+  const pdfDownloadButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-text-pdf-download]"),
+  );
+  const pdfPathSize = document.querySelector<HTMLElement>("[data-text-pdf-path-size]");
+  const pdfTextSize = document.querySelector<HTMLElement>("[data-text-pdf-text-size]");
+  const pdfToUnicode = document.querySelector<HTMLElement>("[data-text-pdf-tounicode]");
+  const pdfActual = document.querySelector<HTMLElement>("[data-text-pdf-actual]");
+
+  if (
+    dataNode &&
+    formula &&
+    labelInput &&
+    codeNode &&
+    pdfStatus &&
+    pdfOpenButton &&
+    pdfPathSize &&
+    pdfTextSize &&
+    pdfToUnicode &&
+    pdfActual
+  ) {
+    const data = JSON.parse(dataNode.textContent ?? "{}") as TextData;
+    const presets = data.presets;
+    const labels = data.labels;
+    let activeTab: "tex" | "mathml" = "tex";
+    let activePreset = presets[0];
+    let renderToken = 0;
+    let pdfToken = 0;
+    let enginePromise: Promise<PdfEngine> | null = null;
+    const pdfUrls = new Map<string, { text: string; path: string }>();
+
+    const baseRaw = import.meta.env.BASE_URL;
+    const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+
+    const setCopyStatus = (text: string): void => {
+      if (!copyStatus) return;
+      copyStatus.textContent = text;
+    };
+
+    const copyText = async (text: string): Promise<boolean> => {
+      if (!navigator.clipboard?.writeText) return false;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const updateCode = (): void => {
+      const text = activeTab === "tex" ? formula.getTeX() : formula.getMathML();
+      codeNode.textContent = text ?? "…";
+    };
+
+    const refreshFormula = async (): Promise<void> => {
+      const token = ++renderToken;
+      if (!customElements.get("mathwright-formula")) {
+        await customElements.whenDefined("mathwright-formula");
+      }
+      try {
+        await formula.render();
+      } catch {
+        // The element already renders its safe fallback on genuine errors.
+      }
+      if (token !== renderToken) return;
+      updateCode();
+    };
+
+    const revokePresetUrls = (source: string): void => {
+      const existing = pdfUrls.get(source);
+      if (!existing) return;
+      URL.revokeObjectURL(existing.text);
+      URL.revokeObjectURL(existing.path);
+      pdfUrls.delete(source);
+    };
+
+    const byteLabel = (bytes: Uint8Array): string => `${bytes.length.toLocaleString()} B`;
+
+    const decodePdfString = (token: string): string => {
+      if (token.startsWith("<")) {
+        const hex = token.slice(1, -1).replace(/\s+/g, "");
+        if (hex.toUpperCase().startsWith("FEFF")) {
+          let out = "";
+          for (let index = 4; index + 3 < hex.length; index += 4) {
+            out += String.fromCharCode(parseInt(hex.slice(index, index + 4), 16));
+          }
+          return out;
+        }
+        let out = "";
+        for (let index = 0; index + 1 < hex.length; index += 2) {
+          out += String.fromCharCode(parseInt(hex.slice(index, index + 2), 16));
+        }
+        return out;
+      }
+      const body = token.slice(1, -1);
+      return body.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (_match, escaped: string) => {
+        switch (escaped) {
+          case "n":
+            return "\n";
+          case "r":
+            return "\r";
+          case "t":
+            return "\t";
+          case "b":
+            return "\b";
+          case "f":
+            return "\f";
+          default:
+            if (/^[0-7]+$/.test(escaped)) {
+              return String.fromCharCode(parseInt(escaped, 8));
+            }
+            return escaped;
+        }
+      });
+    };
+
+    const inspectPdf = (
+      bytes: Uint8Array,
+    ): { actualText: string | null; hasToUnicode: boolean } => {
+      let raw = "";
+      for (let index = 0; index < bytes.length; index += 0x8000) {
+        raw += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+      }
+      const match = raw.match(/\/ActualText\s+(\((?:\\.|[^\\()])*\)|<[0-9A-Fa-f\s]+>)/);
+      return {
+        actualText: match ? decodePdfString(match[1]) : null,
+        hasToUnicode: raw.includes("/ToUnicode"),
+      };
+    };
+
+    const ensurePdfEngine = (): Promise<PdfEngine> => {
+      if (!enginePromise) {
+        enginePromise = (async () => {
+          const wasm = (await import(
+            /* @vite-ignore */ `${base}playground/pkg/mathwright_wasm.js`
+          )) as {
+            default: () => Promise<unknown>;
+            MathwrightEngine: new (options?: { cacheEntries?: number }) => PdfEngine & {
+              registerFont(name: string, bytes: Uint8Array): number;
+              setDefaultMathFont(id: number): void;
+            };
+          };
+          await wasm.default();
+          const engine = new wasm.MathwrightEngine({ cacheEntries: 4 });
+          const response = await fetch(`${base}playground/fonts/latinmodern-math.otf`);
+          if (!response.ok) {
+            throw new Error(`font request failed with HTTP ${response.status}`);
+          }
+          const fontId = engine.registerFont(
+            "latinmodern-math.otf",
+            new Uint8Array(await response.arrayBuffer()),
+          );
+          engine.setDefaultMathFont(fontId);
+          return engine;
+        })();
+        enginePromise = enginePromise.catch((error) => {
+          enginePromise = null;
+          throw error;
+        });
+      }
+      return enginePromise;
+    };
+
+    const setPdfButtonsEnabled = (enabled: boolean): void => {
+      pdfOpenButton.disabled = !enabled;
+      for (const button of pdfDownloadButtons) button.disabled = !enabled;
+    };
+
+    const buildPdfs = async (source: string): Promise<void> => {
+      const token = ++pdfToken;
+      if (!pdfStatus || !pdfOpenButton) return;
+      pdfStatus.textContent = labels.pdfBuilding;
+      setPdfButtonsEnabled(false);
+      try {
+        const engine = await ensurePdfEngine();
+        const baseOptions = {
+          display: true,
+          color: "#11100d",
+          background: "#ffffff",
+        };
+        const pathBytes = new Uint8Array(
+          engine.renderPdf(source, { ...baseOptions, pdfText: false }, 24),
+        );
+        const textBytes = new Uint8Array(
+          engine.renderPdf(source, { ...baseOptions, pdfText: true }, 24),
+        );
+        if (token !== pdfToken) return;
+        revokePresetUrls(source);
+        const pathUrl = URL.createObjectURL(new Blob([pathBytes], { type: "application/pdf" }));
+        const textUrl = URL.createObjectURL(new Blob([textBytes], { type: "application/pdf" }));
+        pdfUrls.set(source, { text: textUrl, path: pathUrl });
+        const facts = inspectPdf(textBytes);
+        pdfStatus.textContent = labels.pdfReady;
+        pdfPathSize.textContent = byteLabel(pathBytes);
+        pdfTextSize.textContent = byteLabel(textBytes);
+        pdfToUnicode.textContent = facts.hasToUnicode ? labels.yes : labels.no;
+        pdfActual.textContent = facts.actualText ?? labels.pdfActualMissing;
+        setPdfButtonsEnabled(true);
+      } catch (error) {
+        if (token !== pdfToken) return;
+        pdfStatus.textContent = labels.pdfError;
+        pdfActual.textContent = error instanceof Error ? error.message : String(error);
+        setPdfButtonsEnabled(false);
+      }
+    };
+
+    const setPreset = (preset: TextPreset): void => {
+      activePreset = preset;
+      formula.setAttribute("source", preset.source);
+      formula.setAttribute("aria-label", preset.ariaLabel);
+      labelInput.value = preset.ariaLabel;
+      for (const button of presetButtons) {
+        button.setAttribute(
+          "aria-pressed",
+          button.dataset.textPreset === preset.id ? "true" : "false",
+        );
+      }
+      void refreshFormula();
+      void buildPdfs(preset.source);
+    };
+
+    const download = (url: string, name: string): void => {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    };
+
+    formula.addEventListener("mathwright-render", updateCode);
+    formula.addEventListener("mathwright-error", updateCode);
+
+    labelInput.addEventListener("input", () => {
+      formula.setAttribute("aria-label", labelInput.value);
+    });
+
+    for (const button of presetButtons) {
+      button.addEventListener("click", () => {
+        const preset = presets.find((item) => item.id === button.dataset.textPreset);
+        if (preset) setPreset(preset);
+      });
+    }
+
+    for (const button of tabButtons) {
+      button.addEventListener("click", () => {
+        activeTab = button.dataset.textTab === "mathml" ? "mathml" : "tex";
+        for (const candidate of tabButtons) {
+          candidate.setAttribute(
+            "aria-pressed",
+            candidate === button ? "true" : "false",
+          );
+        }
+        updateCode();
+      });
+    }
+
+    copyButtons.forEach((button) => {
+      button.addEventListener("click", async () => {
+        const kind = button.dataset.textCopy;
+        const text = kind === "mathml" ? formula.getMathML() : formula.getTeX();
+        if (!text) return;
+        const ok = await copyText(text);
+        setCopyStatus(ok ? labels.copied : labels.copyFailed);
+      });
+    });
+
+    pdfOpenButton.addEventListener("click", () => {
+      const urls = activePreset ? pdfUrls.get(activePreset.source) : undefined;
+      if (!urls) return;
+      window.open(urls.text, "_blank", "noopener");
+    });
+
+    for (const button of pdfDownloadButtons) {
+      button.addEventListener("click", () => {
+        const urls = activePreset ? pdfUrls.get(activePreset.source) : undefined;
+        if (!urls) return;
+        if (button.dataset.textPdfDownload === "path") {
+          download(urls.path, "mathwright-path-only.pdf");
+        } else {
+          download(urls.text, "mathwright-selectable.pdf");
+        }
+      });
+    }
+
+    window.addEventListener("pagehide", () => {
+      for (const urls of pdfUrls.values()) {
+        URL.revokeObjectURL(urls.text);
+        URL.revokeObjectURL(urls.path);
+      }
+      pdfUrls.clear();
+    });
+
+    void refreshFormula();
+    void buildPdfs(presets[0].source);
+  }
+</script>

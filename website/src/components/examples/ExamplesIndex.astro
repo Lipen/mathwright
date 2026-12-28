@@ -17,137 +17,143 @@ const guideHref = `${docsHref}how-to/use-web-component/`;
 const copy = ru
   ? {
       kicker: "Живые примеры",
-      title: "Небольшие страницы,",
+      title: "Полноценные демо,",
       accent: "настоящие формулы.",
-      lead: "Шесть страниц собираются из одного тега <mathwright-formula>. Без фреймворка для формул, без отдельной сборки и с поддержкой темы сайта из коробки.",
+      lead: "Шесть живых демо собираются из одного тега <mathwright-formula>. Кликните по любой карточке, чтобы открыть большое интерактивное демо без перезагрузки страницы. Внутри нет фреймворка формул, отдельной сборки и лишних зависимостей.",
       primary: "Открыть Playground",
       secondary: "Руководство по компоненту",
-      cardCta: "Открыть пример",
+      cardCta: "Открыть демо",
+      modalClose: "Закрыть",
+      modalOpenPage: "Открыть страницей ↗",
+      modalLoading: "Загрузка демо…",
       noteStrong: "Внутри один тег.",
-      noteBody: "Во всех шести примерах используется один и тот же <mathwright-formula> из @mathwright/wasm. Любой из них можно перенести в свой HTML почти без изменений.",
+      noteBody: "Все шесть демо открываются в одной большой модалке на текущей странице. Прямые маршруты остаются для ссылок и работы без JavaScript. Каждая демка использует один и тот же <mathwright-formula> из @mathwright/wasm.",
       noteLink: "Как устроен веб-компонент →",
       cards: [
         {
+          slug: "article",
           num: "01",
           tag: "Статья",
           title: "Небольшая научная заметка",
           description: "Формулы внутри текста, выключные уравнения и боковая колонка на одной адаптивной странице.",
           formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
           bullets: ["Строчные и выключные формулы", "Цвета и типографика темы", "Вёрстка на чистом HTML"],
-          href: `${prefix}demos/article/`,
         },
         {
+          slug: "formulas",
           num: "02",
           tag: "Запись",
           title: "Галерея формул",
           description: "Короткие математические факты и переключатель записи одной формулы в TeX, Typst math, UnicodeMath и MathML.",
           formula: String.raw`e^{i\pi} + 1 = 0`,
           bullets: ["Четыре способа записать формулу", "Живое переключение формата", "Аккуратная сетка карточек"],
-          href: `${prefix}demos/formulas/`,
         },
         {
+          slug: "explorer",
           num: "03",
           tag: "Интерактив",
           title: "Исследователь квадратного уравнения",
           description: "Двигайте коэффициенты и смотрите, как одновременно обновляются уравнение, дискриминант, корни и график.",
           formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["Формулы меняются на лету", "Ползунки и готовые случаи", "Адаптивный SVG-график"],
-          href: `${prefix}demos/explorer/`,
         },
         {
+          slug: "stream",
           num: "04",
           tag: "Поток",
           title: "Формула переживает поток",
           description: "Незаконченные куски TeX и Typst приходят по одному, а формула остаётся на экране и обновляется без ошибок.",
           formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
           bullets: ["Незавершённые TeX и Typst", "Один SVG без мигания ошибками", "Строгий финальный проход"],
-          href: `${prefix}demos/stream/`,
         },
         {
+          slug: "notes",
           num: "05",
           tag: "Текст",
           title: "Математика в Markdown",
           description: "Редактируйте небольшой Markdown-документ и смотрите, как строчные и выключные формулы пересобираются в живом предпросмотре.",
           formula: String.raw`\frac{d}{dx} e^x = e^x`,
           bullets: ["Редактируемый Markdown", "Строчная и выключная математика", "Обычные custom elements"],
-          href: `${prefix}demos/notes/`,
         },
         {
+          slug: "text",
           num: "06",
-          tag: "Доступность",
-          title: "Доступно по умолчанию",
-          description: "Задайте подпись для экранного диктора и посмотрите рядом SVG, MathML и канонический TeX.",
+          tag: "Выделение",
+          title: "Формула, которую можно выделить",
+          description: "Одна формула превращается в SVG, копируемые TeX и MathML и PDF с выделяемым текстовым слоем. Загляните в ActualText внутри готового PDF.",
           formula: String.raw`a^2 + b^2 = c^2`,
-          bullets: ["Редактируемый aria-label", "MathML и TeX на выходе", "Никаких bitmap-формул"],
-          href: `${prefix}demos/accessibility/`,
+          bullets: ["PDF text layer и ActualText", "Копирование TeX и MathML", "Откройте PDF и выделите формулу"],
         },
       ],
     }
   : {
       kicker: "Live examples",
-      title: "Small pages,",
+      title: "Full demos,",
       accent: "real formulas.",
-      lead: "Six pages built from one <mathwright-formula> tag. No formula framework, no separate formula build, and the site theme works out of the box.",
+      lead: "Six live demos built from one <mathwright-formula> tag. Click any card to open a complete interactive demo in a large window without reloading the page. No formula framework, no separate formula build, and the site theme works out of the box.",
       primary: "Open Playground",
       secondary: "Component guide",
-      cardCta: "Open example",
+      cardCta: "Open demo",
+      modalClose: "Close",
+      modalOpenPage: "Open as page ↗",
+      modalLoading: "Loading demo…",
       noteStrong: "One tag under the hood.",
-      noteBody: "All six examples use the same <mathwright-formula> from @mathwright/wasm. Any of them can move into your own HTML almost unchanged.",
+      noteBody: "All six demos open in one large modal on the current page. Standalone routes remain for direct links and no-JavaScript fallback. Every demo uses the same <mathwright-formula> from @mathwright/wasm.",
       noteLink: "How the web component works →",
       cards: [
         {
+          slug: "article",
           num: "01",
           tag: "Article",
           title: "A short scientific note",
           description: "Inline math inside prose, display equations and a sticky aside on one responsive page.",
           formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
           bullets: ["Inline and display formulas", "Theme-aware color and rhythm", "Plain HTML layout"],
-          href: `${prefix}demos/article/`,
         },
         {
+          slug: "formulas",
           num: "02",
           tag: "Notation",
           title: "Formula gallery",
           description: "Curated mathematical identities and a live switch between TeX, Typst math, UnicodeMath and MathML for one expression.",
           formula: String.raw`e^{i\pi} + 1 = 0`,
           bullets: ["Four ways to author a formula", "Live format switching", "Clean card grid"],
-          href: `${prefix}demos/formulas/`,
         },
         {
+          slug: "explorer",
           num: "03",
           tag: "Interactive",
           title: "Quadratic explorer",
           description: "Move the coefficients and watch the equation, discriminant, roots and plot update together.",
           formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["Formulas update live", "Sliders and presets", "Responsive SVG plot"],
-          href: `${prefix}demos/explorer/`,
         },
         {
+          slug: "stream",
           num: "04",
           tag: "Streaming",
           title: "Formula that survives the stream",
           description: "Unfinished TeX and Typst chunks arrive one by one while the formula stays on screen.",
           formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
           bullets: ["Unfinished TeX and Typst", "One SVG without error flashes", "Strict final pass"],
-          href: `${prefix}demos/stream/`,
         },
         {
+          slug: "notes",
           num: "05",
           tag: "Writing",
           title: "Math in Markdown",
           description: "Edit a small Markdown document and see inline and display formulas rebuild in a live preview.",
           formula: String.raw`\frac{d}{dx} e^x = e^x`,
           bullets: ["Editable Markdown source", "Inline and display math", "Plain custom elements"],
-          href: `${prefix}demos/notes/`,
         },
         {
+          slug: "text",
           num: "06",
-          tag: "Accessibility",
-          title: "Accessible by default",
-          description: "Give each formula a screen-reader label and inspect the SVG, MathML and TeX representations side by side.",
+          tag: "Selection",
+          title: "Formula that can be selected",
+          description: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Inspect the actual ActualText inside the generated PDF.",
           formula: String.raw`a^2 + b^2 = c^2`,
-          bullets: ["Editable aria-label", "MathML and TeX output", "No bitmap formula images"],
-          href: `${prefix}demos/accessibility/`,
+          bullets: ["PDF text layer and ActualText", "Copy TeX and MathML", "Open the PDF and try selecting"],
         },
       ],
     };
@@ -172,7 +178,17 @@ const copy = ru
     <div class="ex-gallery">
       {
         copy.cards.map((card) => (
-          <article class="ex-card">
+          <a
+            class="ex-card"
+            href={`${prefix}demos/${card.slug}/`}
+            data-demo-card
+            data-demo-slug={card.slug}
+            data-demo-num={card.num}
+            data-demo-tag={card.tag}
+            data-demo-title={card.title}
+            data-demo-description={card.description}
+            aria-haspopup="dialog"
+          >
             <div class="ex-card__head">
               <span class="ex-card__num">{card.num}</span>
               <span class="ex-card__tag">{card.tag}</span>
@@ -188,11 +204,9 @@ const copy = ru
                   <li>{bullet}</li>
                 ))}
               </ul>
-              <a class="ex-card__open" href={card.href}>
-                {copy.cardCta}
-              </a>
+              <span class="ex-card__open">{copy.cardCta}</span>
             </div>
-          </article>
+          </a>
         ))
       }
     </div>
@@ -204,3 +218,142 @@ const copy = ru
     </div>
   </div>
 </section>
+
+<dialog
+  id="demo-modal"
+  class="ex-modal"
+  aria-labelledby="demo-modal-title"
+  aria-describedby="demo-modal-description"
+>
+  <div class="ex-modal__bar">
+    <div class="ex-modal__title-wrap">
+      <p class="ex-modal__kicker" data-demo-kicker></p>
+      <h2 class="ex-modal__title" id="demo-modal-title" data-demo-modal-title></h2>
+      <p class="ex-modal__desc" id="demo-modal-description" data-demo-modal-description></p>
+    </div>
+    <div class="ex-modal__actions">
+      <a class="ex-modal__page" data-demo-page href="#" target="_blank" rel="noopener">
+        {copy.modalOpenPage}
+      </a>
+      <button
+        type="button"
+        class="ex-modal__close"
+        data-demo-close
+        aria-label={copy.modalClose}
+        title={copy.modalClose}
+      >×</button>
+    </div>
+  </div>
+  <div class="ex-modal__body">
+    <iframe
+      class="ex-modal__frame"
+      data-demo-frame
+      title=""
+      loading="lazy"
+    ></iframe>
+    <div class="ex-modal__loading" data-demo-loading>{copy.modalLoading}</div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById("demo-modal") as HTMLDialogElement | null;
+  const frame = dialog?.querySelector<HTMLIFrameElement>("[data-demo-frame]") ?? null;
+  const loading = dialog?.querySelector<HTMLElement>("[data-demo-loading]") ?? null;
+  const kickerNode = dialog?.querySelector<HTMLElement>("[data-demo-kicker]") ?? null;
+  const titleNode = dialog?.querySelector<HTMLElement>("[data-demo-modal-title]") ?? null;
+  const descriptionNode = dialog?.querySelector<HTMLElement>("[data-demo-modal-description]") ?? null;
+  const pageLink = dialog?.querySelector<HTMLAnchorElement>("[data-demo-page]") ?? null;
+  const closeButton = dialog?.querySelector<HTMLButtonElement>("[data-demo-close]") ?? null;
+  const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-demo-card]"));
+
+  if (dialog && frame && loading && kickerNode && titleNode && descriptionNode && pageLink && closeButton) {
+    const cardForSlug = (slug: string): HTMLAnchorElement | undefined =>
+      cards.find((card) => card.dataset.demoSlug === slug);
+
+    const embedUrlFor = (href: string): string => {
+      const url = new URL(href, window.location.href);
+      url.searchParams.set("embed", "1");
+      return url.href;
+    };
+
+    const setHash = (slug: string): void => {
+      const basePath = `${window.location.pathname}${window.location.search}`;
+      if (slug) {
+        window.history.replaceState({ demo: slug }, "", `${basePath}#${slug}`);
+      } else if (window.location.hash) {
+        window.history.replaceState(null, "", basePath);
+      }
+    };
+
+    const closeNow = (syncHash = true): void => {
+      if (dialog.open) dialog.close();
+      frame.src = "about:blank";
+      loading.hidden = false;
+      document.documentElement.classList.remove("ex-modal-open");
+      if (syncHash) setHash("");
+    };
+
+    const openCard = (card: HTMLAnchorElement, syncHash = true): void => {
+      const slug = card.dataset.demoSlug ?? "";
+      kickerNode.textContent = `${card.dataset.demoNum ?? ""} · ${card.dataset.demoTag ?? ""}`;
+      titleNode.textContent = card.dataset.demoTitle ?? "";
+      descriptionNode.textContent = card.dataset.demoDescription ?? "";
+      pageLink.href = card.href;
+      frame.title = card.dataset.demoTitle ?? "Mathwright demo";
+      frame.src = embedUrlFor(card.href);
+      loading.hidden = false;
+      if (!dialog.open) dialog.showModal();
+      document.documentElement.classList.add("ex-modal-open");
+      if (syncHash) setHash(slug);
+    };
+
+    const requestClose = (): void => {
+      if (!dialog.open) return;
+      closeNow();
+    };
+
+    for (const card of cards) {
+      card.addEventListener("click", (event) => {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openCard(card);
+      });
+    }
+
+    closeButton.addEventListener("click", requestClose);
+
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      requestClose();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !dialog.open) return;
+      event.preventDefault();
+      requestClose();
+    });
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) requestClose();
+    });
+
+    frame.addEventListener("load", () => {
+      if (frame.src.startsWith("about:blank")) return;
+      loading.hidden = true;
+    });
+
+    window.addEventListener("popstate", () => {
+      const slug = window.location.hash.replace(/^#/, "");
+      const card = cardForSlug(slug);
+      if (card) {
+        openCard(card, false);
+      } else if (dialog.open) {
+        closeNow(false);
+      }
+    });
+
+    const initialCard = cardForSlug(window.location.hash.replace(/^#/, ""));
+    if (initialCard) openCard(initialCard, false);
+  }
+</script>

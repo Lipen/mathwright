@@ -1204,8 +1204,8 @@ try {
     "/ru/demos/stream/",
     "/demos/notes/",
     "/ru/demos/notes/",
-    "/demos/accessibility/",
-    "/ru/demos/accessibility/",
+    "/demos/text/",
+    "/ru/demos/text/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1233,30 +1233,88 @@ try {
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
         title: card.querySelector("h2")?.textContent?.trim(),
-        href: card.querySelector("a.ex-card__open")?.getAttribute("href"),
+        tag: card.tagName,
+        href: card.getAttribute("href"),
+        nestedLinks: card.querySelectorAll("a").length,
       })),
       footerLinks: Array.from(document.querySelectorAll(".ex-footer__links a")).map((link) => link.getAttribute("href")),
     }));
-    assert.match(gallery.heading ?? "", /Small pages/);
+    assert.match(gallery.heading ?? "", /Full demos/);
     assert.deepEqual(gallery.cards.map((card) => card.href), [
       `${base}demos/article/`,
       `${base}demos/formulas/`,
       `${base}demos/explorer/`,
       `${base}demos/stream/`,
       `${base}demos/notes/`,
-      `${base}demos/accessibility/`,
+      `${base}demos/text/`,
     ]);
+    assert.ok(gallery.cards.every((card) => card.tag === "A"), "whole demo card should be a link");
+    assert.ok(gallery.cards.every((card) => card.nestedLinks === 0), "cards should not nest links");
     assert.deepEqual(gallery.footerLinks, [
       `${base}playground/`,
       `${base}docs/`,
       `${base}docs/how-to/use-web-component/`,
     ]);
+
+    const card = page.locator('[data-demo-slug="article"]');
+    await card.locator("h2").click();
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
+    assert.ok(page.url().endsWith("/demos/#article"), "opening a demo should update the hash without navigation");
+    const frame = page.frameLocator("#demo-modal iframe");
+    await frame.locator(".ex-equation").first().waitFor();
+    const frameState = await frame.locator("html").evaluate((html) => ({
+      embed: html.dataset.embed,
+      headerDisplay: getComputedStyle(document.querySelector(".mw-head")).display,
+      title: document.querySelector(".ex-paper h1")?.textContent?.trim(),
+    }));
+    assert.equal(frameState.embed, "true");
+    assert.equal(frameState.headerDisplay, "none");
+    assert.equal(frameState.title, "The Gaussian integral, by squaring");
+    const modal = await page.evaluate(() => {
+      const dialog = document.getElementById("demo-modal");
+      const rect = dialog?.getBoundingClientRect();
+      const styles = getComputedStyle(dialog);
+      return {
+        title: document.querySelector("[data-demo-modal-title]")?.textContent?.trim(),
+        pageHref: document.querySelector("[data-demo-page]")?.getAttribute("href"),
+        width: rect?.width ?? 0,
+        height: rect?.height ?? 0,
+        display: styles.display,
+      };
+    });
+    assert.equal(modal.title, "A short scientific note");
+    assert.equal(new URL(modal.pageHref).pathname, `${base}demos/article/`);
+    assert.equal(modal.display, "flex");
+    assert.ok(modal.width > 900 && modal.height > 600, "demo modal should be large");
+    await page.click("[data-demo-close]");
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
+    assert.ok(!page.url().includes("#article"), "closing a demo should restore the catalog URL");
+
+    await page.locator('[data-demo-slug="notes"] .ex-card__stage').click();
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
+    await page.frameLocator("#demo-modal iframe").locator("[data-notes-preview] mathwright-formula").first().waitFor();
+    assert.ok(page.url().endsWith("/demos/#notes"));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
+    assert.ok(!page.url().includes("#notes"), "Escape should close the modal and clear the hash");
+  });
+
+  await pageCheck(desktop, "/demos/#explorer", async (page) => {
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
+    const title = await page.locator("[data-demo-modal-title]").textContent();
+    assert.equal(title?.trim(), "Quadratic explorer");
+    await page.frameLocator("#demo-modal iframe").locator("#quad-plot .ex-plot__curve").waitFor();
+    await page.click("[data-demo-close]");
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
+    assert.ok(!page.url().includes("#explorer"));
   });
 
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
-    assert.match(heading ?? "", /Небольшие страницы/);
+    assert.match(heading ?? "", /Полноценные демо/);
     assert.equal(await page.locator(".ex-card").count(), 6);
+    const zoom = await page.locator('[data-demo-slug="text"]').getAttribute("href");
+    assert.equal(zoom, `${base}ru/demos/text/`);
   });
 
   await pageCheck(desktop, "/demos/article/", async (page) => {
@@ -1461,65 +1519,99 @@ try {
     assert.equal(edited.errors, 0);
   });
 
-  await pageCheck(desktop, "/demos/accessibility/", async (page) => {
-    await page.waitForFunction(() => {
-      const formula = document.querySelector("#access-formula");
+  await pageCheck(desktop, "/demos/text/", async (page) => {
+    const initialSource = String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`;
+    await page.waitForFunction((source) => {
+      const formula = document.querySelector("#text-formula");
       return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
-        document.querySelector("[data-access-role]")?.textContent === "img" &&
-        (document.querySelector("[data-access-code]")?.textContent ?? "").includes("\\sqrt");
-    });
+        document.querySelector("[data-text-pdf-actual]")?.textContent?.trim() === source &&
+        !document.querySelector("[data-text-pdf-open]")?.disabled;
+    }, initialSource);
     const initial = await page.evaluate(() => ({
-      role: document.querySelector("[data-access-role]")?.textContent?.trim(),
-      applied: document.querySelector("[data-access-applied]")?.textContent?.trim(),
-      label: document.querySelector("#access-label")?.value,
-      svgLabel: document.querySelector("#access-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
-      pressed: Array.from(document.querySelectorAll("[data-access-preset]"))
+      actual: document.querySelector("[data-text-pdf-actual]")?.textContent?.trim(),
+      pathSize: document.querySelector("[data-text-pdf-path-size]")?.textContent?.trim(),
+      textSize: document.querySelector("[data-text-pdf-text-size]")?.textContent?.trim(),
+      toUnicode: document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim(),
+      status: document.querySelector("[data-text-pdf-status]")?.textContent?.trim(),
+      code: document.querySelector("[data-text-code]")?.textContent ?? "",
+      label: document.querySelector("#text-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
+      input: document.querySelector("#text-label")?.value,
+      pressed: Array.from(document.querySelectorAll("[data-text-preset]"))
         .filter((button) => button.getAttribute("aria-pressed") === "true")
-        .map((button) => button.getAttribute("data-access-preset")),
+        .map((button) => button.getAttribute("data-text-preset")),
     }));
-    assert.equal(initial.role, "img");
-    assert.equal(initial.applied, initial.label);
-    assert.equal(initial.svgLabel, initial.label);
+    assert.equal(initial.actual, initialSource);
+    assert.match(initial.pathSize ?? "", /\d[\d,]* B$/);
+    assert.match(initial.textSize ?? "", /\d[\d,]* B$/);
+    assert.equal(initial.toUnicode, "yes");
+    assert.equal(initial.status, "PDFs ready");
+    assert.ok(initial.code.includes("\\sqrt"));
+    assert.ok(initial.label?.includes("quadratic formula"));
+    assert.equal(initial.input, initial.label);
     assert.deepEqual(initial.pressed, ["quadratic"]);
-    await page.click('[data-access-tab="mathml"]');
-    await page.waitForFunction(() => (document.querySelector("[data-access-code]")?.textContent ?? "").startsWith("<math"));
+
+    const openedPdf = await page.evaluate(async () => {
+      const button = document.querySelector("[data-text-pdf-open]");
+      if (!button || button.disabled) throw new Error("PDF button is not ready");
+      const original = window.open;
+      let opened = "";
+      window.open = (url) => {
+        opened = String(url ?? "");
+        return null;
+      };
+      button.click();
+      window.open = original;
+      const bytes = new Uint8Array(await (await fetch(opened)).arrayBuffer());
+      const head = String.fromCharCode(...bytes.subarray(0, 8));
+      return { opened, head, size: bytes.length };
+    });
+    assert.ok(openedPdf.opened.startsWith("blob:"), "selectable PDF should open from a blob URL");
+    assert.ok(openedPdf.head.startsWith("%PDF-1."), "opened artifact should be a PDF document");
+    assert.ok(openedPdf.size > 500);
+
+    await page.click('[data-text-tab="mathml"]');
+    await page.waitForFunction(() => (document.querySelector("[data-text-code]")?.textContent ?? "").startsWith("<math"));
     const mathml = await page.evaluate(() => ({
-      code: document.querySelector("[data-access-code]")?.textContent ?? "",
-      pressed: Array.from(document.querySelectorAll("[data-access-tab]"))
+      code: document.querySelector("[data-text-code]")?.textContent ?? "",
+      pressed: Array.from(document.querySelectorAll("[data-text-tab]"))
         .filter((button) => button.getAttribute("aria-pressed") === "true")
-        .map((button) => button.getAttribute("data-access-tab")),
+        .map((button) => button.getAttribute("data-text-tab")),
     }));
     assert.ok(mathml.code.includes("<mfrac>"), "MathML tab should expose the fraction markup");
     assert.deepEqual(mathml.pressed, ["mathml"]);
-    await page.fill("#access-label", "The quadratic formula, read aloud.");
+
+    await page.fill("#text-label", "The quadratic formula, read aloud.");
     await page.waitForFunction(() => {
-      const svg = document.querySelector("#access-formula")?.shadowRoot?.querySelector("svg");
-      return svg?.getAttribute("aria-label") === "The quadratic formula, read aloud." &&
-        document.querySelector("[data-access-applied]")?.textContent?.trim() === "The quadratic formula, read aloud.";
+      const svg = document.querySelector("#text-formula")?.shadowRoot?.querySelector("svg");
+      return svg?.getAttribute("aria-label") === "The quadratic formula, read aloud.";
     });
-    await page.click('[data-access-preset="gauss"]');
+
+    await page.click('[data-text-preset="euler"]');
+    const eulerSource = String.raw`e^{i\pi} + 1 = 0`;
+    await page.waitForFunction((source) => {
+      const formula = document.querySelector("#text-formula");
+      return formula?.getAttribute("source") === source &&
+        formula?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label") === "e to the i pi plus one equals zero." &&
+        document.querySelector("[data-text-pdf-actual]")?.textContent?.trim() === source &&
+        !document.querySelector("[data-text-pdf-open]")?.disabled;
+    }, eulerSource);
+    await page.click('[data-text-tab="tex"]');
     await page.waitForFunction(() => {
-      const formula = document.querySelector("#access-formula");
-      return formula?.getAttribute("source")?.includes("\\int") &&
-        formula?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label")?.includes("integral") === true &&
-        document.querySelector("[data-access-applied]")?.textContent?.trim()?.includes("integral");
+      const text = document.querySelector("[data-text-code]")?.textContent ?? "";
+      return text.includes("\\pi") && text.includes("= 0");
     });
-    await page.click('[data-access-tab="tex"]');
-    await page.waitForFunction(() => (document.querySelector("[data-access-code]")?.textContent ?? "").includes("\\int"));
-    const gauss = await page.evaluate(() => ({
-      code: document.querySelector("[data-access-code]")?.textContent ?? "",
-      pressed: Array.from(document.querySelectorAll("[data-access-preset]"))
+    const euler = await page.evaluate(() => ({
+      pressed: Array.from(document.querySelectorAll("[data-text-preset]"))
         .filter((button) => button.getAttribute("aria-pressed") === "true")
-        .map((button) => button.getAttribute("data-access-preset")),
-      tab: Array.from(document.querySelectorAll("[data-access-tab]"))
+        .map((button) => button.getAttribute("data-text-preset")),
+      tab: Array.from(document.querySelectorAll("[data-text-tab]"))
         .filter((button) => button.getAttribute("aria-pressed") === "true")
-        .map((button) => button.getAttribute("data-access-tab")),
-      errors: document.querySelector("#access-formula")?.getAttribute("data-error"),
+        .map((button) => button.getAttribute("data-text-tab")),
+      errors: document.querySelector("#text-formula")?.getAttribute("data-error"),
     }));
-    assert.ok(gauss.code.includes("\\sqrt{\\pi}"));
-    assert.deepEqual(gauss.pressed, ["gauss"]);
-    assert.deepEqual(gauss.tab, ["tex"]);
-    assert.equal(gauss.errors, null);
+    assert.deepEqual(euler.pressed, ["euler"]);
+    assert.deepEqual(euler.tab, ["tex"]);
+    assert.equal(euler.errors, null);
   });
 
   await pageCheck(desktop, "/missing-page/", async (page) => {
@@ -1657,7 +1749,7 @@ try {
     "/demos/explorer/",
     "/demos/stream/",
     "/demos/notes/",
-    "/demos/accessibility/",
+    "/demos/text/",
   ]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1668,6 +1760,29 @@ try {
       await assertNoOverflow(page, `mobile ${route}`);
     });
   }
+
+  await pageCheck(mobile, "/demos/", async (page) => {
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 6);
+    await page.locator('[data-demo-slug="text"] .ex-card__stage').click();
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
+    await page.frameLocator("#demo-modal iframe").locator("#text-formula").waitFor();
+    const bounds = await page.evaluate(() => {
+      const rect = document.getElementById("demo-modal")?.getBoundingClientRect();
+      return {
+        left: rect?.left ?? 0,
+        right: rect?.right ?? 0,
+        top: rect?.top ?? 0,
+        bottom: rect?.bottom ?? 0,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+    });
+    assert.ok(bounds.left >= 0 && bounds.right <= bounds.width + 0.5, "mobile modal should fit horizontally");
+    assert.ok(bounds.top >= 0 && bounds.bottom <= bounds.height + 0.5, "mobile modal should fit vertically");
+    await assertNoOverflow(page, "mobile /demos/ modal");
+    await page.click("[data-demo-close]");
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
+  });
 
   await mobile.close();
   await desktop.close();
