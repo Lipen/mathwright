@@ -3,28 +3,28 @@
 @import "@fontsource-variable/jetbrains-mono";
 
 :root {
-  --bg: #e7dcc6;
-  --bg-2: #d8cbb0;
+  --bg: #f4f2ec;
+  --bg-2: #e8e5dc;
   --panel: #ffffff;
-  --panel-2: #efe5d0;
-  --panel-3: #e2d7c0;
+  --panel-2: #f0eee7;
+  --panel-3: #e6e3da;
   --ink: #11100d;
   --muted: #4a4433;
   --faint: #6a6250;
-  --border: #c0b296;
-  --border-strong: #85785f;
-  --border-card: #7e715a;
+  --border: #cbc4b6;
+  --border-strong: #8a806f;
+  --border-card: #7f7666;
   --selection: #cfe0ff;
   --success: #0d6b5c;
   --tone-warm: #a9500a;
   --danger: #a41d14;
   --code-bg: #ffffff;
-  --code-bg-2: #efe5d0;
+  --code-bg-2: #f0eee7;
   --code-ink: #11100d;
   --code-muted: #625a48;
-  --code-border: #c0b296;
-  --stage: #f3ebd8;
-  --stage-grid: #c9bb9d;
+  --code-border: #cbc4b6;
+  --stage: #faf9f5;
+  --stage-grid: #cec8bb;
   --plate-bg: #11100d;
   --plate-bg-2: #171510;
   --plate-bg-3: #0c0b09;
@@ -51,9 +51,10 @@
   --shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 9%, transparent);
   --lift-shadow: 0 24px 56px -40px rgba(17, 16, 13, 0.22);
   --shadow-ink: var(--ink);
-  --mw-card-shadow: 5px 5px 0 var(--shadow-ink);
-  --mw-hover-shadow: 8px 8px 0 var(--shadow-ink);
-  --mw-preview-shadow: 8px 8px 0 var(--shadow-ink);
+  --shadow-teal: #0e5b52;
+  --mw-card-shadow: 5px 5px 0 var(--shadow-teal);
+  --mw-hover-shadow: 8px 8px 0 var(--shadow-teal);
+  --mw-preview-shadow: 8px 8px 0 var(--shadow-teal);
   --mw-card-lift: -3px;
   --section-number: color-mix(in srgb, var(--accent) 52%, transparent);
   --font-display: "Unbounded Variable", "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
@@ -108,6 +109,7 @@
   --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
   --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
   --shadow-ink: #6b6353;
+  --shadow-teal: #2f7a73;
   --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
   color-scheme: dark;
 }
@@ -159,6 +161,7 @@
     --shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
     --lift-shadow: 0 24px 56px -40px rgba(0, 0, 0, 0.62);
     --shadow-ink: #6b6353;
+    --shadow-teal: #2f7a73;
     --section-number: color-mix(in srgb, var(--accent) 56%, transparent);
     color-scheme: dark;
   }

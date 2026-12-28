@@ -161,14 +161,14 @@ body.ex-body {
   border: 1px solid var(--border-card);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow-teal);
   transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .ex-card:hover,
 .ex-card:focus-within {
   border-color: var(--accent);
-  box-shadow: 7px 7px 0 var(--ink);
+  box-shadow: 7px 7px 0 var(--shadow-teal);
   transform: translate(-2px, -2px);
 }
 
@@ -356,7 +356,7 @@ body.ex-body {
 }
 
 .ex-panel--shadow {
-  box-shadow: 5px 5px 0 var(--ink);
+  box-shadow: 5px 5px 0 var(--shadow-teal);
 }
 
 .ex-btn-row {
@@ -410,7 +410,7 @@ body.ex-body {
   padding: clamp(24px, 4.5vw, 54px);
   border: 1px solid var(--border-card);
   background: var(--panel);
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow-teal);
 }
 
 .ex-paper__meta {
@@ -530,7 +530,7 @@ body.ex-body {
   border-color: var(--plate-border);
   background: var(--plate-bg);
   color: var(--plate-ink);
-  box-shadow: 5px 5px 0 var(--ink);
+  box-shadow: 5px 5px 0 var(--shadow-teal);
 }
 
 .ex-aside__eyebrow {
@@ -618,7 +618,7 @@ body.ex-body {
   gap: 0;
   border: 1px solid var(--border-card);
   background: var(--panel);
-  box-shadow: 5px 5px 0 var(--ink);
+  box-shadow: 5px 5px 0 var(--shadow-teal);
 }
 
 .ex-notation__copy {
@@ -709,7 +709,7 @@ body.ex-body {
 
 .ex-formula-card:hover {
   border-color: var(--accent);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow-teal);
   transform: translate(-1px, -1px);
 }
 
@@ -793,7 +793,7 @@ body.ex-body {
 
 .ex-result-card {
   padding: clamp(20px, 3vw, 28px);
-  box-shadow: 5px 5px 0 var(--ink);
+  box-shadow: 5px 5px 0 var(--shadow-teal);
 }
 
 .ex-card-title {
@@ -1275,7 +1275,7 @@ body[data-example="explorer"] .ex-result-card {
   }
 
   .ex-paper {
-    box-shadow: 4px 4px 0 var(--ink);
+    box-shadow: 4px 4px 0 var(--shadow-teal);
   }
 }
 

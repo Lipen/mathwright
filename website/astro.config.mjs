@@ -79,7 +79,7 @@ export default defineConfig({
         { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
         { tag: "meta", attrs: { property: "og:image:alt", content: socialImageAlt } },
         { tag: "meta", attrs: { name: "twitter:image", content: socialImage } },
-        { tag: "meta", attrs: { name: "theme-color", content: "#eae1d0", media: "(prefers-color-scheme: light)" } },
+        { tag: "meta", attrs: { name: "theme-color", content: "#f4f2ec", media: "(prefers-color-scheme: light)" } },
         { tag: "meta", attrs: { name: "theme-color", content: "#080705", media: "(prefers-color-scheme: dark)" } },
         { tag: "meta", attrs: { name: "twitter:image:alt", content: socialImageAlt } },
         { tag: "script", attrs: { type: "application/ld+json" }, content: structuredData },
