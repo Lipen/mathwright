@@ -124,7 +124,11 @@ function rightmost(rects) {
 }
 
 try {
-  const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  const desktop = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "light",
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
 
   await pageCheck(desktop, "", async (page) => {
     await page.waitForSelector(".mw-head");
@@ -1340,6 +1344,13 @@ try {
 
   await pageCheck(desktop, "/demos/article/", async (page) => {
     await page.waitForFunction(() => document.querySelectorAll(".ex-equation").length === 3);
+    await page.waitForFunction(() => {
+      const formulas = Array.from(document.querySelectorAll(".ex-paper mathwright-formula"));
+      return formulas.length >= 9 && formulas.every((formula) =>
+        formula.hasAttribute("selectable") &&
+        Boolean(formula.shadowRoot?.querySelector(".mw-text-layer")?.textContent)
+      );
+    });
     const article = await page.evaluate(() => ({
       title: document.querySelector(".ex-paper h1")?.textContent?.trim(),
       equations: document.querySelectorAll(".ex-equation").length,
@@ -1350,6 +1361,27 @@ try {
     assert.equal(article.equations, 3);
     assert.ok(article.inline >= 6, "article should include inline formulas inside prose");
     assert.ok(article.snippet.includes("<mathwright-formula display"));
+    const expectedFormulaTex = await page.evaluate(() => {
+      const paragraph = Array.from(document.querySelectorAll(".ex-paper p")).find((node) =>
+        node.textContent?.includes("Nothing changes")
+      );
+      if (!paragraph) throw new Error("article paragraph with inline formulas not found");
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return Array.from(paragraph.querySelectorAll("mathwright-formula")).map((formula) =>
+        formula.shadowRoot?.querySelector(".mw-text-layer")?.textContent ?? ""
+      );
+    });
+    assert.equal(expectedFormulaTex.length, 2);
+    await page.keyboard.press("Control+C");
+    const copiedArticle = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(copiedArticle.includes("Nothing changes"));
+    for (const tex of expectedFormulaTex) {
+      assert.ok(copiedArticle.includes(tex), `copied prose should include inline formula ${tex}`);
+    }
   });
 
   await pageCheck(desktop, "/demos/formulas/", async (page) => {
@@ -1510,11 +1542,13 @@ try {
       heading: document.querySelector("[data-notes-preview] h3")?.textContent?.trim(),
       display: document.querySelectorAll("[data-notes-preview] mathwright-formula[display]").length,
       inline: document.querySelectorAll("[data-notes-preview] mathwright-formula:not([display])").length,
+      selectable: document.querySelectorAll("[data-notes-preview] mathwright-formula[selectable]").length,
     }));
     assert.equal(initial.status, "Formulas in preview: 5");
     assert.equal(initial.heading, "Bayes in one page");
     assert.equal(initial.display, 1);
     assert.equal(initial.inline, 4);
+    assert.equal(initial.selectable, 5);
     await page.click('[data-notes-sample="gauss"]');
     await page.waitForFunction(() => {
       const formulas = Array.from(document.querySelectorAll("[data-notes-preview] mathwright-formula"));

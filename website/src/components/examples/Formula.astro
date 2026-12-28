@@ -4,9 +4,10 @@ interface Props {
   display?: boolean;
   className?: string;
   ariaLabel?: string;
+  selectable?: boolean;
 }
 
-const { tex, display = false, className = "", ariaLabel } = Astro.props;
+const { tex, display = false, className = "", ariaLabel, selectable = true } = Astro.props;
 ---
 
 <mathwright-formula
@@ -14,4 +15,5 @@ const { tex, display = false, className = "", ariaLabel } = Astro.props;
   source={tex}
   display={display ? "" : undefined}
   aria-label={ariaLabel}
+  selectable={selectable ? "" : undefined}
 ></mathwright-formula>

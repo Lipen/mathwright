@@ -11,7 +11,7 @@ const baseRaw = import.meta.env.BASE_URL;
 const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
 const prefix = `${base}${ru ? "ru/" : ""}`;
 const guideHref = `${prefix}docs/how-to/use-web-component/`;
-const snippet = String.raw`<mathwright-formula display
+const snippet = String.raw`<mathwright-formula display selectable
   source="I = \int_{-\infty}^{\infty} e^{-x^2}\,dx">
 </mathwright-formula>`;
 
@@ -23,7 +23,7 @@ const copy = ru
       asideTitle: "Собрано из одного тега",
       asideLead: "Формулы на странице — это обычные элементы <mathwright-formula>. Браузер сам загружает движок, шрифт и подстраивает цвет под тему.",
       asideList: [
-        "Строчные и выключные формулы",
+        "Выделяемые строчные и выключные формулы",
         "Цвет наследуется от темы",
         "Никаких внешних CDN",
       ],
@@ -38,7 +38,7 @@ const copy = ru
       asideTitle: "Built from one tag",
       asideLead: "Every formula on this page is a plain <mathwright-formula> element. The browser loads the engine, the font and the current theme color for you.",
       asideList: [
-        "Inline and display formulas",
+        "Selectable inline and display formulas",
         "Color inherits from the theme",
         "No external CDN",
       ],

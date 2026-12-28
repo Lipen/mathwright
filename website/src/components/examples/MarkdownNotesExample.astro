@@ -221,6 +221,7 @@ const data = { samples, statusTemplate: copy.statusTemplate };
     const createFormula = (math: string, display: boolean): HTMLElement => {
       const formula = document.createElement("mathwright-formula");
       formula.className = display ? "ex-formula ex-notes-display" : "ex-formula ex-notes-inline";
+      formula.setAttribute("selectable", "");
       formula.setAttribute("source", math);
       if (display) formula.setAttribute("display", "");
       return formula;

@@ -135,6 +135,7 @@ Set `selectable` when a page needs in-place selection without a host-built overl
 After a strict render the element appends a transparent `aria-hidden` span with the canonical TeX from `getTeX()` on top of the SVG.
 Dragging across the formula selects that TeX, while screen readers keep using the SVG label instead of duplicate prose.
 Streaming renders skip the layer until `finishStreaming()` completes, and errors keep the safe text fallback only.
+The layer also works for inline formulas inside prose, so selecting a paragraph copies its formulas together with the surrounding text.
 
 ## Theme, scaling and SSR
 
