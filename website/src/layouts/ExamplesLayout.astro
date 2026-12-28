@@ -142,6 +142,13 @@ const labels = ru
             link.setAttribute("target", "_top");
           }
         }
+        document.addEventListener("keydown", (event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          event.preventDefault();
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "mathwright-demo-escape" }, window.location.origin);
+          }
+        });
       }
     </script>
   </body>

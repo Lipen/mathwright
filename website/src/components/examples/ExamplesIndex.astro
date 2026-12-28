@@ -72,7 +72,7 @@ const copy = ru
           tag: "Текст",
           title: "Математика в Markdown",
           description: "Редактируйте небольшой Markdown-документ и смотрите, как строчные и выключные формулы пересобираются в живом предпросмотре.",
-          formula: String.raw`\frac{d}{dx} e^x = e^x`,
+          formula: String.raw`P(A \mid B) = \frac{P(B \mid A) P(A)}{P(B)}`,
           bullets: ["Редактируемый Markdown", "Строчная и выключная математика", "Обычные custom elements"],
         },
         {
@@ -81,7 +81,7 @@ const copy = ru
           tag: "Выделение",
           title: "Формула, которую можно выделить",
           description: "Одна формула превращается в SVG, копируемые TeX и MathML и PDF с выделяемым текстовым слоем. Загляните в ActualText внутри готового PDF.",
-          formula: String.raw`a^2 + b^2 = c^2`,
+          formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["PDF text layer и ActualText", "Копирование TeX и MathML", "Откройте PDF и выделите формулу"],
         },
       ],
@@ -143,7 +143,7 @@ const copy = ru
           tag: "Writing",
           title: "Math in Markdown",
           description: "Edit a small Markdown document and see inline and display formulas rebuild in a live preview.",
-          formula: String.raw`\frac{d}{dx} e^x = e^x`,
+          formula: String.raw`P(A \mid B) = \frac{P(B \mid A) P(A)}{P(B)}`,
           bullets: ["Editable Markdown source", "Inline and display math", "Plain custom elements"],
         },
         {
@@ -152,7 +152,7 @@ const copy = ru
           tag: "Selection",
           title: "Formula that can be selected",
           description: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Inspect the actual ActualText inside the generated PDF.",
-          formula: String.raw`a^2 + b^2 = c^2`,
+          formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["PDF text layer and ActualText", "Copy TeX and MathML", "Open the PDF and try selecting"],
         },
       ],
@@ -232,7 +232,7 @@ const copy = ru
       <p class="ex-modal__desc" id="demo-modal-description" data-demo-modal-description></p>
     </div>
     <div class="ex-modal__actions">
-      <a class="ex-modal__page" data-demo-page href="#" target="_blank" rel="noopener">
+      <a class="ex-modal__page" data-demo-page href={`${prefix}demos/`} target="_blank" rel="noopener">
         {copy.modalOpenPage}
       </a>
       <button
@@ -248,7 +248,7 @@ const copy = ru
     <iframe
       class="ex-modal__frame"
       data-demo-frame
-      title=""
+      title={ru ? "Демо Mathwright" : "Mathwright demo"}
       loading="lazy"
     ></iframe>
     <div class="ex-modal__loading" data-demo-loading>{copy.modalLoading}</div>
@@ -270,6 +270,11 @@ const copy = ru
     const cardForSlug = (slug: string): HTMLAnchorElement | undefined =>
       cards.find((card) => card.dataset.demoSlug === slug);
 
+    const slugFromHash = (): string => {
+      const hash = window.location.hash;
+      return hash.startsWith("#demo-") ? hash.slice(6) : "";
+    };
+
     const embedUrlFor = (href: string): string => {
       const url = new URL(href, window.location.href);
       url.searchParams.set("embed", "1");
@@ -279,7 +284,7 @@ const copy = ru
     const setHash = (slug: string): void => {
       const basePath = `${window.location.pathname}${window.location.search}`;
       if (slug) {
-        window.history.replaceState({ demo: slug }, "", `${basePath}#${slug}`);
+        window.history.replaceState({ demo: slug }, "", `${basePath}#demo-${slug}`);
       } else if (window.location.hash) {
         window.history.replaceState(null, "", basePath);
       }
@@ -302,7 +307,10 @@ const copy = ru
       frame.title = card.dataset.demoTitle ?? "Mathwright demo";
       frame.src = embedUrlFor(card.href);
       loading.hidden = false;
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) {
+        dialog.showModal();
+        closeButton.focus();
+      }
       document.documentElement.classList.add("ex-modal-open");
       if (syncHash) setHash(slug);
     };
@@ -334,6 +342,11 @@ const copy = ru
       requestClose();
     });
 
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin || event.data?.type !== "mathwright-demo-escape") return;
+      requestClose();
+    });
+
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) requestClose();
     });
@@ -344,7 +357,7 @@ const copy = ru
     });
 
     window.addEventListener("popstate", () => {
-      const slug = window.location.hash.replace(/^#/, "");
+      const slug = slugFromHash();
       const card = cardForSlug(slug);
       if (card) {
         openCard(card, false);
@@ -353,7 +366,7 @@ const copy = ru
       }
     });
 
-    const initialCard = cardForSlug(window.location.hash.replace(/^#/, ""));
+    const initialCard = cardForSlug(slugFromHash());
     if (initialCard) openCard(initialCard, false);
   }
 </script>

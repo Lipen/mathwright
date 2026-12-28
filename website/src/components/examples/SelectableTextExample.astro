@@ -461,13 +461,13 @@ const data = {
             /* @vite-ignore */ `${base}playground/pkg/mathwright_wasm.js`
           )) as {
             default: () => Promise<unknown>;
-            MathwrightEngine: new (options?: { cacheEntries?: number }) => PdfEngine & {
+            MathwrightEngine: new () => PdfEngine & {
               registerFont(name: string, bytes: Uint8Array): number;
               setDefaultMathFont(id: number): void;
             };
           };
           await wasm.default();
-          const engine = new wasm.MathwrightEngine({ cacheEntries: 4 });
+          const engine = new wasm.MathwrightEngine();
           const response = await fetch(`${base}playground/fonts/latinmodern-math.otf`);
           if (!response.ok) {
             throw new Error(`font request failed with HTTP ${response.status}`);

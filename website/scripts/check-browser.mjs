@@ -1259,7 +1259,7 @@ try {
     const card = page.locator('[data-demo-slug="article"]');
     await card.locator("h2").click();
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
-    assert.ok(page.url().endsWith("/demos/#article"), "opening a demo should update the hash without navigation");
+    assert.ok(page.url().endsWith("/demos/#demo-article"), "opening a demo should update the hash without navigation");
     const frame = page.frameLocator("#demo-modal iframe");
     await frame.locator(".ex-equation").first().waitFor();
     const frameState = await frame.locator("html").evaluate((html) => ({
@@ -1277,6 +1277,7 @@ try {
       return {
         title: document.querySelector("[data-demo-modal-title]")?.textContent?.trim(),
         pageHref: document.querySelector("[data-demo-page]")?.getAttribute("href"),
+        frameTitle: document.querySelector("[data-demo-frame]")?.getAttribute("title"),
         width: rect?.width ?? 0,
         height: rect?.height ?? 0,
         display: styles.display,
@@ -1284,29 +1285,32 @@ try {
     });
     assert.equal(modal.title, "A short scientific note");
     assert.equal(new URL(modal.pageHref).pathname, `${base}demos/article/`);
+    assert.equal(modal.frameTitle, "A short scientific note");
     assert.equal(modal.display, "flex");
     assert.ok(modal.width > 900 && modal.height > 600, "demo modal should be large");
     await page.click("[data-demo-close]");
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
-    assert.ok(!page.url().includes("#article"), "closing a demo should restore the catalog URL");
+    assert.ok(!page.url().includes("#demo-article"), "closing a demo should restore the catalog URL");
 
     await page.locator('[data-demo-slug="notes"] .ex-card__stage').click();
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
-    await page.frameLocator("#demo-modal iframe").locator("[data-notes-preview] mathwright-formula").first().waitFor();
-    assert.ok(page.url().endsWith("/demos/#notes"));
+    const notesFrame = page.frameLocator("#demo-modal iframe");
+    await notesFrame.locator("[data-notes-preview] mathwright-formula").first().waitFor();
+    assert.ok(page.url().endsWith("/demos/#demo-notes"));
+    await notesFrame.locator("#notes-source").click();
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
-    assert.ok(!page.url().includes("#notes"), "Escape should close the modal and clear the hash");
+    assert.ok(!page.url().includes("#demo-notes"), "Escape from the iframe should close the modal and clear the hash");
   });
 
-  await pageCheck(desktop, "/demos/#explorer", async (page) => {
+  await pageCheck(desktop, "/demos/#demo-explorer", async (page) => {
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
     const title = await page.locator("[data-demo-modal-title]").textContent();
     assert.equal(title?.trim(), "Quadratic explorer");
     await page.frameLocator("#demo-modal iframe").locator("#quad-plot .ex-plot__curve").waitFor();
     await page.click("[data-demo-close]");
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
-    assert.ok(!page.url().includes("#explorer"));
+    assert.ok(!page.url().includes("#demo-explorer"));
   });
 
   await pageCheck(desktop, "/ru/demos/", async (page) => {
