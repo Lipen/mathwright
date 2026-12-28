@@ -801,13 +801,15 @@ body.ex-body {
 
 .ex-explorer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr) minmax(0, 1.38fr);
   align-items: stretch;
   gap: 18px;
 }
 
 .ex-controls-card,
-.ex-result-card {
+.ex-result-card,
+.ex-plot-card {
+  min-width: 0;
   border: 1px solid var(--border-card);
   background: var(--panel);
 }
@@ -823,9 +825,10 @@ body.ex-body {
 
 .ex-card-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 8px;
   margin-bottom: 22px;
 }
 
@@ -842,6 +845,7 @@ body.ex-body {
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .ex-slider {
@@ -894,12 +898,10 @@ body.ex-body {
 
 .ex-result-block {
   display: grid;
-  grid-template-columns: 108px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 16px 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 12px 0;
   border-top: 1px solid var(--border);
-  overflow-x: auto;
 }
 
 .ex-result-block:first-of-type {
@@ -930,10 +932,9 @@ body.ex-body {
 }
 
 .ex-plot-card {
-  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
   padding: clamp(16px, 2.5vw, 24px);
-  border: 1px solid var(--border);
-  background: var(--panel);
 }
 
 .ex-plot-head {
@@ -962,6 +963,7 @@ body.ex-body {
   display: block;
   width: 100%;
   height: auto;
+  margin: auto 0;
   overflow: visible;
 }
 
@@ -1774,6 +1776,11 @@ html[data-embed="true"] .ex-section {
   padding-bottom: 32px;
 }
 
+html[data-embed="true"] .ex-explorer-section {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
 html[data-embed="true"] .ex-article-shell {
   padding-top: 24px;
   padding-bottom: 36px;
@@ -1874,6 +1881,35 @@ html[data-embed="true"] .ex-article-shell {
   .ex-notes-layout,
   .ex-text-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ex-explorer-grid {
+    gap: 12px;
+  }
+
+  .ex-controls-card,
+  .ex-result-card,
+  .ex-plot-card {
+    padding: 16px;
+  }
+
+  .ex-slider {
+    margin-bottom: 10px;
+  }
+
+  .ex-presets {
+    gap: 5px;
+  }
+
+  .ex-controls-note {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .ex-result-block {
+    gap: 4px;
+    padding: 9px 0;
   }
 }
 

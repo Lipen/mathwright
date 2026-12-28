@@ -1307,7 +1307,20 @@ try {
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
     const title = await page.locator("[data-demo-modal-title]").textContent();
     assert.equal(title?.trim(), "Quadratic explorer");
-    await page.frameLocator("#demo-modal iframe").locator("#quad-plot .ex-plot__curve").waitFor();
+    const explorerFrame = page.frameLocator("#demo-modal iframe");
+    await explorerFrame.locator("#quad-plot .ex-plot__curve").waitFor();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await explorerFrame.locator("html").evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const fit = await explorerFrame.locator("html").evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+    }));
+    assert.ok(
+      fit.scrollHeight <= fit.innerHeight + 1,
+      `explorer modal should fit a 1280x720 viewport: ${fit.scrollHeight} > ${fit.innerHeight}`,
+    );
     await page.click("[data-demo-close]");
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
     assert.ok(!page.url().includes("#demo-explorer"));
@@ -1348,8 +1361,11 @@ try {
     await page.click('[data-notation-format="unicodemath"]');
     await page.waitForFunction(() => {
       const formula = document.querySelector("[data-notation-formula]");
+      const mathml = formula?.getMathML?.() ?? "";
       return formula?.getAttribute("format") === "unicodemath" &&
-        document.querySelector("[data-notation-code]")?.textContent === "(a+b)/c";
+        document.querySelector("[data-notation-code]")?.textContent === "(a+b)/c" &&
+        mathml.includes("<mfrac>") &&
+        !mathml.includes("<mo>(</mo>");
     });
     await page.click('[data-notation-format="mathml"]');
     await page.waitForFunction(() => {

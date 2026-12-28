@@ -61,7 +61,7 @@ const copy = ru
   </div>
 </section>
 
-<section class="ex-section">
+<section class="ex-section ex-explorer-section">
   <div class="ex-shell">
     <div class="ex-explorer-grid">
       <div class="ex-controls-card">
@@ -139,22 +139,22 @@ const copy = ru
         </div>
         <p class="ex-roots-note" id="quad-roots-note" aria-live="polite"></p>
       </div>
-    </div>
 
-    <div class="ex-plot-card">
-      <div class="ex-plot-head">
-        <h2>{copy.plotTitle}</h2>
-        <span>{copy.plotTag}</span>
+      <div class="ex-plot-card">
+        <div class="ex-plot-head">
+          <h2>{copy.plotTitle}</h2>
+          <span>{copy.plotTag}</span>
+        </div>
+        <svg
+          id="quad-plot"
+          class="ex-plot"
+          viewBox="0 0 480 360"
+          role="img"
+          aria-label={copy.plotAlt}
+        >
+          <title>{copy.plotTitle}</title>
+        </svg>
       </div>
-      <svg
-        id="quad-plot"
-        class="ex-plot"
-        viewBox="0 0 720 300"
-        role="img"
-        aria-label={copy.plotAlt}
-      >
-        <title>{copy.plotTitle}</title>
-      </svg>
     </div>
   </div>
 </section>
@@ -222,10 +222,10 @@ const copy = ru
     realRoots: number[],
   ): void {
     if (!plot) return;
-    const width = 720;
-    const height = 300;
-    const padX = 42;
-    const padY = 30;
+    const width = 480;
+    const height = 360;
+    const padX = 34;
+    const padY = 28;
     const xMin = -8;
     const xMax = 8;
     const samples: Array<[number, number]> = [];
