@@ -266,13 +266,13 @@ try {
 
     const cta = page.locator(".mw-actions .mw-btn--primary");
     assert.equal(await cta.count(), 1, "landing should expose one primary Playground CTA");
+    const ctaRest = await cta.evaluate((el) => getComputedStyle(el).boxShadow);
+    assert.equal(ctaRest, "rgb(17, 16, 13) 4px 4px 0px 0px", "primary CTA should carry a 4px ink shadow");
     await cta.hover();
     await page.waitForTimeout(260);
     const ctaHover = await cta.evaluate((el) => {
       const style = getComputedStyle(el);
-      const before = getComputedStyle(el, "::before");
       return {
-        fill: before.backgroundColor,
         background: style.backgroundColor,
         color: style.color,
         border: style.borderColor,
@@ -280,12 +280,31 @@ try {
         transform: style.transform,
       };
     });
-    assert.equal(ctaHover.fill, "rgb(27, 75, 196)", "primary CTA hover should wipe with the darker cobalt accent");
-    assert.equal(ctaHover.background, "rgb(27, 75, 196)");
+    assert.equal(ctaHover.background, "rgb(27, 75, 196)", "primary CTA hover should use the darker cobalt accent");
     assert.equal(ctaHover.color, "rgb(255, 255, 255)", "primary CTA should keep white text on hover");
     assert.equal(ctaHover.border, "rgb(27, 75, 196)");
     assert.equal(ctaHover.shadow, "rgb(17, 16, 13) 6px 6px 0px 0px", "hover shadow should step up to 6px ink");
     assert.equal(ctaHover.transform, "matrix(1, 0, 0, 1, -2, -2)");
+
+    const secondaryCta = page.locator(".mw-actions .mw-btn:not(.mw-btn--primary)");
+    assert.equal(await secondaryCta.count(), 1, "landing should expose one secondary docs CTA");
+    const secondaryRest = await secondaryCta.evaluate((el) => getComputedStyle(el).boxShadow);
+    assert.equal(secondaryRest, "rgb(14, 91, 82) 3px 3px 0px 0px", "secondary CTA should carry a 3px teal shadow");
+    await secondaryCta.hover();
+    await page.waitForTimeout(260);
+    const secondaryHover = await secondaryCta.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        background: style.backgroundColor,
+        color: style.color,
+        shadow: style.boxShadow,
+        transform: style.transform,
+      };
+    });
+    assert.equal(secondaryHover.background, "rgb(17, 16, 13)", "secondary CTA hover should fill with ink");
+    assert.equal(secondaryHover.color, "rgb(244, 242, 236)", "secondary CTA hover should use page ink contrast");
+    assert.equal(secondaryHover.shadow, "rgb(17, 16, 13) 4px 4px 0px 0px");
+    assert.equal(secondaryHover.transform, "matrix(1, 0, 0, 1, -2, -2)");
 
     const copyButton = page.locator("#quick-tabs [data-code-copy]");
     const copyInfo = await copyButton.evaluate((el) => ({

@@ -20,6 +20,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Action buttons now use direct cobalt hover fills and consistent offset shadows, with ink for primary actions and teal for secondary actions.
 - The quadratic explorer now renders approximate root notes with Mathwright formulas instead of plain text.
 - Canonical TeX export omits redundant `\mathord` wrappers for unary binary operators, so copied formulas use `e^{-x^2}` instead of `e^{\mathord- x^2}`.
 - Inline and display formulas in the scientific note and Markdown preview demos now use the `selectable` layer, so copying prose includes the formulas as canonical TeX instead of dropping them.
