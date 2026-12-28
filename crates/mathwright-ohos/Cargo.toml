@@ -16,6 +16,7 @@ crate-type = ["cdylib"]
 [dependencies]
 mathwright-core = { workspace = true }
 mathwright-render = { workspace = true }
+mathwright-speech = { workspace = true }
 mathwright-scene = { workspace = true }
 mathwright-svg = { workspace = true }
 mathwright-raster = { workspace = true, features = ["png"] }

@@ -12,7 +12,8 @@ use std::sync::{Arc, Mutex};
 
 use mathwright_core::{
     Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, parse_input_format,
+    Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportOptions,
+    parse_input_format, to_omml_document, to_tex_document, to_unicode_math_document,
 };
 use mathwright_raster::{RasterBackend, RasterOptions, RgbaBuf, encode_png};
 use mathwright_render::{
@@ -993,7 +994,11 @@ fn build_capabilities(engine: &Engine) -> mathwright_core::Capabilities {
         .with_output("png")
         .with_output("rgba")
         .with_output("canvas-commands")
-        .with_output("mathml");
+        .with_output("mathml")
+        .with_output("tex")
+        .with_output("unicodemath")
+        .with_output("omml")
+        .with_output("speech");
     capabilities.thread_model = mathwright_core::ThreadModel {
         parallel_calls: true,
         serialized_access: true,
@@ -1456,6 +1461,91 @@ impl MathwrightEngine {
         result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
     }
 
+    /// Exports any input format to canonical TeX, UnicodeMath or OMML with losses and warnings.
+    pub fn export_text(
+        &self,
+        env: Env,
+        input: String,
+        target: Option<String>,
+        opts: Option<LayoutOptions>,
+    ) -> Result<serde_json::Value> {
+        let mut preamble: Option<String> = None;
+        let result = (|| -> CoreResult<serde_json::Value> {
+            let engine = lock_engine(&self.engine)?;
+            let options = parse_host_options(opts.as_ref(), engine.limits())?;
+            preamble = options.preamble.clone();
+            let format = resolve_format(None, &options, InputFormat::Tex)?;
+            let request = options.request(format);
+            let target_text = target.as_deref().unwrap_or("tex");
+            let target = TextExportFormat::parse(target_text).ok_or_else(|| {
+                ErrorInfo::invalid_argument(format!(
+                    "unsupported text export target {target_text:?}, expected tex, unicodemath or omml"
+                ))
+            })?;
+            let parsed = engine
+                .parse_request(input.as_bytes(), &request)
+                .map_err(|error| math_error(&error))?;
+            let export_options = TextExportOptions {
+                display: request.display,
+            };
+            let export = match target {
+                TextExportFormat::Tex => to_tex_document(&parsed.document, &export_options),
+                TextExportFormat::UnicodeMath => {
+                    to_unicode_math_document(&parsed.document, &export_options)
+                }
+                TextExportFormat::Omml => to_omml_document(&parsed.document, &export_options),
+            };
+            let value = serde_json::json!({
+                "text": export.text,
+                "format": export.format.as_str(),
+                "losses": export.losses,
+                "warnings": parsed.diagnostics,
+            });
+            let limit = effective_limits(&options, &engine).max_output_bytes;
+            check_value_output(&value, limit)?;
+            Ok(value)
+        })();
+        result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
+    }
+
+    /// Builds a neutral `speech/1` plan and basic English speech text.
+    pub fn speech(
+        &self,
+        env: Env,
+        input: String,
+        opts: Option<LayoutOptions>,
+    ) -> Result<serde_json::Value> {
+        let mut preamble: Option<String> = None;
+        let result = (|| -> CoreResult<serde_json::Value> {
+            let engine = lock_engine(&self.engine)?;
+            let options = parse_host_options(opts.as_ref(), engine.limits())?;
+            preamble = options.preamble.clone();
+            let format = resolve_format(None, &options, InputFormat::Tex)?;
+            let request = options.request(format);
+            let parsed = engine
+                .parse_request(input.as_bytes(), &request)
+                .map_err(|error| math_error(&error))?;
+            let document = mathwright_speech::to_speech_document(&parsed.document);
+            document.validate().map_err(|error| {
+                ErrorInfo::new(
+                    ErrorKind::Internal,
+                    DiagnosticStage::Host,
+                    error.message().to_string(),
+                )
+            })?;
+            let text = mathwright_speech::to_english_text(&document);
+            let value = serde_json::json!({
+                "text": text,
+                "document": document,
+                "warnings": parsed.diagnostics,
+            });
+            let limit = effective_limits(&options, &engine).max_output_bytes;
+            check_value_output(&value, limit)?;
+            Ok(value)
+        })();
+        result.map_err(|info| error_from_info(&env, info, Some(&input), preamble.as_deref()))
+    }
+
     /// Lays out any input format and renders straight RGBA pixels with metadata and warnings.
     pub fn render_rgba(
         &self,
@@ -1663,6 +1753,10 @@ mod tests {
         assert_eq!(capabilities.host, "ohos");
         assert_eq!(capabilities.schema_version, "capabilities/1");
         assert_eq!(capabilities.schemas.fonts, "fonts/1");
+        assert_eq!(capabilities.schemas.speech, "speech/1");
+        for output in ["mathml", "tex", "unicodemath", "omml", "speech"] {
+            assert!(capabilities.outputs.iter().any(|item| item == output));
+        }
         assert_eq!(capabilities.limits_profiles.len(), 2);
         assert_eq!(capabilities.limits_profiles[0].name, "default");
         assert_eq!(capabilities.limits_profiles[1].name, "untrusted");

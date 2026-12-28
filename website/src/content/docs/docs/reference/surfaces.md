@@ -72,7 +72,7 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `renderRgba` | Render a Scene to RGBA with full raster metadata and resolved colors |
 | `renderMathMl` | Render input to MathML Core with warnings |
 | `exportText` | Export any input to canonical TeX, UnicodeMath or OMML with losses and warnings; CLI uses `export` |
-| `speech` | Build the neutral `speech/1` plan and basic English speech text; exposed by CLI and Node |
+| `speech` | Build the neutral `speech/1` plan and basic English speech text; exposed by CLI, Node and OHOS |
 | `clearCache` | Clear cached layouts |
 | `dispose` | Release a host handle where the runtime needs explicit disposal |
 | `sceneSerialize`, `sceneDeserialize` | Internal Scene helpers with no payload portability |
@@ -271,6 +271,7 @@ Exports are `MathwrightEngine`, `parseMathwrightError`, `version`, `abiVersion` 
 - `parse`, `inspect`, `measure` and `validate` expose the shared contract as typed objects with local UTF-16 spans and `byte_span`.
 - `layout` returns metrics with warnings, and `sceneToCommands` returns `draw-commands/1` with `units`, `paint` and `stroke_width`.
 - `renderSvg`, `renderMathMl` and `renderRgba` return results with warnings.
+- `exportText(input, target, opts)` returns `{ text, format, losses, warnings }` for canonical TeX, UnicodeMath or OMML text, and `speech(input, opts)` returns `{ text, document, warnings }` with a `speech/1` plan and basic English text.
 - `renderRgbaAsync` runs rendering on a worker thread, and `renderPngDataUri` returns `{ dataUri, warnings }` with a base64 PNG data URI.
 - `clearCache()` clears the layout cache, and `dispose()` clears caches while the native library stays loaded for the process.
 

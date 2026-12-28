@@ -72,7 +72,7 @@ C ABI принимает явную строку формата, при этом
 | `renderRgba` | Отрисовать Scene в RGBA с полными метаданными растра и resolved-цветами |
 | `renderMathMl` | Отрисовать вход в MathML Core с предупреждениями |
 | `exportText` | Экспортировать любой вход в канонический TeX, UnicodeMath или OMML с потерями и предупреждениями; в CLI это команда `export` |
-| `speech` | Построить нейтральный план `speech/1` и базовый английский текст речи; доступно в CLI и Node |
+| `speech` | Построить нейтральный план `speech/1` и базовый английский текст речи; доступно в CLI, Node и OHOS |
 | `clearCache` | Очистить кэшированные вёрстки |
 | `dispose` | Освободить handle хоста там, где рантайму нужно явное освобождение |
 | `sceneSerialize`, `sceneDeserialize` | Внутренние помощники Scene без переносимости полезной нагрузки |
@@ -271,6 +271,7 @@ ArkTS-точка входа `ohos/index.ets` оборачивает N-API мод
 - `parse`, `inspect`, `measure` и `validate` выставляют общий контракт типизированными объектами с локальными UTF-16 spans и `byte_span`.
 - `layout` возвращает метрики с предупреждениями, а `sceneToCommands` возвращает `draw-commands/1` с `units`, `paint` и `stroke_width`.
 - `renderSvg`, `renderMathMl` и `renderRgba` возвращают результаты с предупреждениями.
+- `exportText(input, target, opts)` возвращает `{ text, format, losses, warnings }` для канонического текста TeX, UnicodeMath или OMML, а `speech(input, opts)` возвращает `{ text, document, warnings }` с планом `speech/1` и базовым английским текстом.
 - `renderRgbaAsync` выполняет отрисовку в worker-потоке, а `renderPngDataUri` возвращает `{ dataUri, warnings }` с base64 PNG data URI.
 - `clearCache()` очищает кэш вёрстки, а `dispose()` очищает кэши, оставляя нативную библиотеку загруженной на всё время процесса.
 

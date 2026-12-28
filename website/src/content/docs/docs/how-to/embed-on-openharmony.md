@@ -169,6 +169,9 @@ Every limits field is literal including zero.
 A missing text cluster produces a `text_missing_glyph` warning with `.notdef`, while a missing math glyph remains a fatal `MissingGlyph` error.
 Warnings are returned alongside layout and render results, and draw commands use `draw-commands/1` with `units`, `paint` and `stroke_width`.
 
+`engine.exportText(input, target, opts)` returns canonical TeX, UnicodeMath or OMML as `{ text, format, losses, warnings }`, and `engine.speech(input, opts)` returns `{ text, document, warnings }` with a `speech/1` plan and basic English text.
+Both methods accept request options and default to `tex` input.
+
 ## Display formulas as PixelMap
 
 ```ts

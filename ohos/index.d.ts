@@ -100,6 +100,43 @@ export interface LayoutOptions {
 export type RequestOptions = LayoutOptions;
 export type RenderOptions = LayoutOptions;
 export type DrawOptions = LayoutOptions;
+export type TextExportFormat = "tex" | "unicodemath" | "omml";
+
+export interface TextExportLoss {
+  code: string;
+  node_id: number;
+  message: string;
+}
+
+export interface TextExportResult {
+  text: string;
+  format: TextExportFormat;
+  losses: TextExportLoss[];
+  warnings: Diagnostic[];
+}
+
+export interface SpeechKind {
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface SpeechNode {
+  node: number | null;
+  span: SourceSpan | null;
+  kind: SpeechKind;
+  children: SpeechNode[];
+}
+
+export interface SpeechDocument {
+  schema_version: "speech/1";
+  root: SpeechNode;
+}
+
+export interface SpeechResult {
+  text: string;
+  document: SpeechDocument;
+  warnings: Diagnostic[];
+}
 
 export interface SceneInfo {
   width: number;
@@ -396,6 +433,12 @@ export class MathwrightEngine {
   ): DrawCommands;
   renderSvg(input: string, opts?: LayoutOptions, pxPerEm?: number): SvgResult;
   renderMathMl(input: string, opts?: LayoutOptions): MathMlResult;
+  exportText(
+    input: string,
+    target?: TextExportFormat | null,
+    opts?: LayoutOptions,
+  ): TextExportResult;
+  speech(input: string, opts?: LayoutOptions): SpeechResult;
   renderRgba(input: string, opts?: LayoutOptions, pxPerEm?: number): RgbaResult;
   renderRgbaAsync(
     input: string,

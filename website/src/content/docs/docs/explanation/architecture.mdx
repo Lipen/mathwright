@@ -51,7 +51,7 @@ A document system composes those outputs with prose, pages, selection and platfo
 
 | Concern | Mathwright provides | Host document layer provides |
 |---|---|---|
-| Copy source from a rendered formula | Root source in `SceneGroup`, SVG `<title>` and `aria-label` when available, `to_tex_document`, `exportText` in WASM and Node, `<mathwright-formula>.source`, `getTeX()` and `getMathML()` | The Copy as TeX action, clipboard format and selection UI |
+| Copy source from a rendered formula | Root source in `SceneGroup`, SVG `<title>` and `aria-label` when available, `to_tex_document`, `exportText` in WASM, Node and OHOS, `<mathwright-formula>.source`, `getTeX()` and `getMathML()` | The Copy as TeX action, clipboard format and selection UI |
 | PDF prose plus formulas | Formula-level PDF output and optional `ToUnicode` plus root `/ActualText` in `PdfTextMode::Text` | Page composition, tagged PDF structure, reading order, cross-formula selection and viewer integration |
 | Screen readers and speech | MathML Core, `speech/1` plan, optional basic English text, SVG `role="img"` and `aria-label` | Accessible name choice, locale selection, TTS and platform accessibility tree |
 | Raster input | Frontends for all supported notation formats | An OCR or vision layer that produces notation for a frontend |

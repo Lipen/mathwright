@@ -11,8 +11,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Added the optional `mathwright-speech` crate with the public `speech/1` schema, deterministic semantic normalization from Math IR, and a basic English reference renderer behind the facade `speech` feature.
 - Added the opt-in `pdfText` option to the WASM `renderPdf` API and a `Selectable PDF text` Playground toggle that emits Type3 glyphs with `ToUnicode` and root TeX `/ActualText` for PDF text selection.
-- Added `mathwright speech` and Node `speech()` for the neutral `speech/1` plan and basic English text, plus the `speech` schema and output to capabilities.
-- Added canonical `exportText` APIs for TeX, UnicodeMath and OMML across WASM, Node, C ABI, C++, JVM, Android and Apple hosts, with `getTeX()` on the web component, `tex` in the SSR SVG helper and a `Copy TeX` Playground action.
+- Added `mathwright speech` and Node and OHOS `speech()` for the neutral `speech/1` plan and basic English text, plus the `speech` schema and output to capabilities.
+- Added canonical `exportText` APIs for TeX, UnicodeMath and OMML across WASM, Node, OHOS, C ABI, C++, JVM, Android and Apple hosts, with `getTeX()` on the web component, `tex` in the SSR SVG helper and a `Copy TeX` Playground action.
 
 ## [0.9.0] - 2026-12-27
 

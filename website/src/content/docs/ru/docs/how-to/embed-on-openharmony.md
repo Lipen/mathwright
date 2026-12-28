@@ -169,6 +169,9 @@ engine.setDefaultMathFont(id);
 Непокрытый текстовый кластер даёт предупреждение `text_missing_glyph` с `.notdef`, а отсутствующий математический глиф остаётся фатальной ошибкой `MissingGlyph`.
 Предупреждения возвращаются рядом с результатами вёрстки и отрисовки, а draw commands используют `draw-commands/1` с `units`, `paint` и `stroke_width`.
 
+`engine.exportText(input, target, opts)` возвращает канонический TeX, UnicodeMath или OMML как `{ text, format, losses, warnings }`, а `engine.speech(input, opts)` возвращает `{ text, document, warnings }` с планом `speech/1` и базовым английским текстом.
+Оба метода принимают опции запроса и по умолчанию разбирают `tex`.
+
 ## Показать формулы как PixelMap
 
 ```ts
