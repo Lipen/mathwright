@@ -1,0 +1,418 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const samples = ru
+  ? [
+      {
+        id: "bayes",
+        label: "Байес",
+        markdown: String.raw`## Байес на одной странице
+
+Когда приходят новые данные, полезно спросить не только что вероятно, но и как изменилось убеждение:
+
+$$P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)}$$
+
+- **Априорная вероятность** $P(A)$: убеждение до данных.
+- **Правдоподобие** $P(B \mid A)$: насколько гипотеза объясняет данные.
+- **Апостериорная вероятность** $P(A \mid B)$: убеждение после данных.
+
+Знаменатель $P(B)$ только нормирует результат, поэтому отношение апостериорных вероятностей считается без него.
+`,
+      },
+      {
+        id: "gauss",
+        label: "Гаусс",
+        markdown: String.raw`### Интеграл Гаусса
+
+У подынтегральной функции нет элементарной первообразной, зато квадрат интеграла легко считается в полярных координатах:
+
+$$I^2 = \int_{-\infty}^{\infty}\int_{-\infty}^{\infty} e^{-(x^2+y^2)}\,dx\,dy = \pi$$
+
+Отсюда $I = \sqrt{\pi}$, а нормированная плотность имеет вид
+
+$$f(x) = \frac{1}{\sqrt{2\pi}}\,e^{-x^2/2}.$$
+`,
+      },
+      {
+        id: "euler",
+        label: "Эйлер",
+        markdown: String.raw`## Эйлер в три строки
+
+Начнём с ряда Тейлора для $e^{ix}$:
+
+$$e^{ix} = \cos x + i\sin x$$
+
+Подставим $x = \pi$. Тогда $\cos \pi = -1$ и $\sin \pi = 0$, поэтому
+
+$$e^{i\pi} + 1 = 0.$$
+`,
+      },
+    ]
+  : [
+      {
+        id: "bayes",
+        label: "Bayes",
+        markdown: String.raw`## Bayes in one page
+
+When new evidence arrives, the useful question is not only what is likely, but how the prior changes:
+
+$$P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)}$$
+
+- **Prior** $P(A)$: belief before the evidence.
+- **Likelihood** $P(B \mid A)$: how well the hypothesis predicts the evidence.
+- **Posterior** $P(A \mid B)$: belief after the evidence.
+
+The denominator $P(B)$ only normalizes the result, so ratios of posteriors need no extra work.
+`,
+      },
+      {
+        id: "gauss",
+        label: "Gaussian",
+        markdown: String.raw`### The Gaussian integral
+
+The integrand has no elementary antiderivative, but the square of the integral is easy in polar coordinates:
+
+$$I^2 = \int_{-\infty}^{\infty}\int_{-\infty}^{\infty} e^{-(x^2+y^2)}\,dx\,dy = \pi$$
+
+Therefore $I = \sqrt{\pi}$ and the normalized density is
+
+$$f(x) = \frac{1}{\sqrt{2\pi}}\,e^{-x^2/2}.$$
+`,
+      },
+      {
+        id: "euler",
+        label: "Euler",
+        markdown: String.raw`## Euler in three lines
+
+Start with the Taylor series for $e^{ix}$:
+
+$$e^{ix} = \cos x + i\sin x$$
+
+Set $x = \pi$. Then $\cos \pi = -1$ and $\sin \pi = 0$, so
+
+$$e^{i\pi} + 1 = 0.$$
+`,
+      },
+    ];
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 05",
+      title: "Математика в Markdown",
+      lead: "Небольшое подмножество Markdown со строчной и выключной математикой. Меняйте текст, и предпросмотр перерисовывается на лету.",
+      samplesLabel: "Примеры документов",
+      editorTag: "Markdown-исходник",
+      previewTag: "Живой предпросмотр",
+      previewTitle: "Готовая страница",
+      statusTemplate: "Формул в предпросмотре: {count}",
+      note: "Предпросмотр превращает $...$ и $$...$$ в элементы <mathwright-formula>. Это обычный текст и обычный HTML, без отдельного сборщика формул.",
+    }
+  : {
+      kicker: "Live example · 05",
+      title: "Math in Markdown",
+      lead: "A small Markdown subset with inline and display math. Edit the text and the preview re-renders as you type.",
+      samplesLabel: "Sample documents",
+      editorTag: "Markdown source",
+      previewTag: "Live preview",
+      previewTitle: "Rendered page",
+      statusTemplate: "Formulas in preview: {count}",
+      note: "The preview turns $...$ and $$...$$ into <mathwright-formula> elements. This is plain text and plain HTML, with no separate formula compiler.",
+    };
+
+const initial = samples[0];
+const data = { samples, statusTemplate: copy.statusTemplate };
+---
+
+<section class="ex-hero ex-hero--compact">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell ex-notes-layout">
+    <section class="ex-panel ex-notes-editor" aria-labelledby="notes-source-title">
+      <div class="ex-notes-toolbar">
+        <div>
+          <span class="ex-section-tag">{copy.editorTag}</span>
+          <h2 id="notes-source-title">{copy.samplesLabel}</h2>
+        </div>
+        <div class="ex-btn-row" role="group" aria-label={copy.samplesLabel}>
+          {
+            samples.map((sample, index) => (
+              <button
+                type="button"
+                class="ex-chip"
+                data-notes-sample={sample.id}
+                aria-pressed={index === 0 ? "true" : "false"}
+              >
+                {sample.label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <label class="ex-sr-only" for="notes-source">{copy.editorTag}</label>
+      <textarea
+        id="notes-source"
+        class="ex-notes-source"
+        spellcheck="false"
+        aria-describedby="notes-status"
+      >{initial.markdown}</textarea>
+      <div class="ex-notes-editor__foot">
+        <span id="notes-status" class="ex-notes-status" role="status" data-notes-status>
+          {copy.statusTemplate.replace("{count}", "0")}
+        </span>
+        <span class="ex-notes-note">{copy.note}</span>
+      </div>
+    </section>
+
+    <section class="ex-panel ex-panel--shadow ex-notes-preview-wrap" aria-labelledby="notes-preview-title">
+      <div class="ex-notes-preview-head">
+        <span class="ex-section-tag">{copy.previewTag}</span>
+        <h2 id="notes-preview-title">{copy.previewTitle}</h2>
+      </div>
+      <article class="ex-notes-preview" data-notes-preview></article>
+    </section>
+  </div>
+</section>
+
+<script type="application/json" id="notes-data" set:html={JSON.stringify(data)}></script>
+
+<script>
+  interface NotesSample {
+    id: string;
+    label: string;
+    markdown: string;
+  }
+
+  interface NotesData {
+    samples: NotesSample[];
+    statusTemplate: string;
+  }
+
+  const dataNode = document.getElementById("notes-data");
+  const source = document.getElementById("notes-source") as HTMLTextAreaElement | null;
+  const preview = document.querySelector<HTMLElement>("[data-notes-preview]");
+  const status = document.querySelector<HTMLElement>("[data-notes-status]");
+  const sampleButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-notes-sample]"),
+  );
+
+  if (dataNode && source && preview && status) {
+    const data = JSON.parse(dataNode.textContent ?? "{}") as NotesData;
+    const samples = data.samples;
+    const statusTemplate = data.statusTemplate;
+    let activeSample = samples[0]?.id ?? "";
+    let timer = 0;
+    let formulaCount = 0;
+
+    const setStatus = (): void => {
+      status.textContent = statusTemplate.replace("{count}", String(formulaCount));
+    };
+
+    const createFormula = (math: string, display: boolean): HTMLElement => {
+      const formula = document.createElement("mathwright-formula");
+      formula.className = display ? "ex-formula ex-notes-display" : "ex-formula ex-notes-inline";
+      formula.setAttribute("source", math);
+      if (display) formula.setAttribute("display", "");
+      return formula;
+    };
+
+    const appendInline = (target: Node, text: string): void => {
+      let index = 0;
+      while (index < text.length) {
+        if (text[index] === "$" && text[index + 1] !== "$") {
+          const end = text.indexOf("$", index + 1);
+          if (end > index + 1) {
+            target.appendChild(createFormula(text.slice(index + 1, end), false));
+            formulaCount += 1;
+            index = end + 1;
+            continue;
+          }
+        }
+        if (text[index] === "`") {
+          const end = text.indexOf("`", index + 1);
+          if (end > index + 1) {
+            const code = document.createElement("code");
+            code.textContent = text.slice(index + 1, end);
+            target.appendChild(code);
+            index = end + 1;
+            continue;
+          }
+        }
+        if (text[index] === "*" && text[index + 1] === "*") {
+          const end = text.indexOf("**", index + 2);
+          if (end > index + 2) {
+            const strong = document.createElement("strong");
+            appendInline(strong, text.slice(index + 2, end));
+            target.appendChild(strong);
+            index = end + 2;
+            continue;
+          }
+        }
+        let next = index + 1;
+        while (next < text.length && text[next] !== "$" && text[next] !== "`" && text[next] !== "*") {
+          next += 1;
+        }
+        target.appendChild(document.createTextNode(text.slice(index, next)));
+        index = next;
+      }
+    };
+
+    const renderMarkdown = (markdown: string): void => {
+      preview.replaceChildren();
+      formulaCount = 0;
+      const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+      let index = 0;
+
+      while (index < lines.length) {
+        const line = lines[index];
+        const trimmed = line.trim();
+        if (!trimmed) {
+          index += 1;
+          continue;
+        }
+
+        if (trimmed.startsWith("```")) {
+          const codeLines: string[] = [];
+          index += 1;
+          while (index < lines.length && !lines[index].trim().startsWith("```")) {
+            codeLines.push(lines[index]);
+            index += 1;
+          }
+          if (index < lines.length) index += 1;
+          const pre = document.createElement("pre");
+          const code = document.createElement("code");
+          code.textContent = codeLines.join("\n");
+          pre.appendChild(code);
+          preview.appendChild(pre);
+          continue;
+        }
+
+        if (trimmed.startsWith("$$")) {
+          let math = trimmed.slice(2);
+          if (math.endsWith("$$") && math.length >= 2) {
+            math = math.slice(0, -2);
+            index += 1;
+          } else {
+            const parts: string[] = [];
+            if (math.trim()) parts.push(math);
+            index += 1;
+            while (index < lines.length && !lines[index].trim().endsWith("$$")) {
+              parts.push(lines[index]);
+              index += 1;
+            }
+            if (index < lines.length) {
+              const last = lines[index];
+              parts.push(last.slice(0, last.lastIndexOf("$$")));
+              index += 1;
+            }
+            math = parts.join("\n");
+          }
+          preview.appendChild(createFormula(math.trim(), true));
+          formulaCount += 1;
+          continue;
+        }
+
+        if (trimmed.startsWith("# ")) {
+          const heading = document.createElement("h2");
+          appendInline(heading, trimmed.slice(2));
+          preview.appendChild(heading);
+          index += 1;
+          continue;
+        }
+
+        if (trimmed.startsWith("## ")) {
+          const heading = document.createElement("h3");
+          appendInline(heading, trimmed.slice(3));
+          preview.appendChild(heading);
+          index += 1;
+          continue;
+        }
+
+        if (trimmed.startsWith("### ")) {
+          const heading = document.createElement("h4");
+          appendInline(heading, trimmed.slice(4));
+          preview.appendChild(heading);
+          index += 1;
+          continue;
+        }
+
+        if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+          const list = document.createElement("ul");
+          while (index < lines.length) {
+            const item = lines[index].trim();
+            if (!(item.startsWith("- ") || item.startsWith("* "))) break;
+            const listItem = document.createElement("li");
+            appendInline(listItem, item.slice(2));
+            list.appendChild(listItem);
+            index += 1;
+          }
+          preview.appendChild(list);
+          continue;
+        }
+
+        const paragraphLines = [trimmed];
+        index += 1;
+        while (index < lines.length) {
+          const next = lines[index].trim();
+          if (
+            !next ||
+            next.startsWith("# ") ||
+            next.startsWith("## ") ||
+            next.startsWith("### ") ||
+            next.startsWith("- ") ||
+            next.startsWith("* ") ||
+            next.startsWith("$$") ||
+            next.startsWith("```")
+          ) {
+            break;
+          }
+          paragraphLines.push(next);
+          index += 1;
+        }
+        const paragraph = document.createElement("p");
+        appendInline(paragraph, paragraphLines.join(" "));
+        preview.appendChild(paragraph);
+      }
+      setStatus();
+    };
+
+    const updateButtons = (): void => {
+      for (const button of sampleButtons) {
+        button.setAttribute(
+          "aria-pressed",
+          button.dataset.notesSample === activeSample ? "true" : "false",
+        );
+      }
+    };
+
+    const scheduleRender = (): void => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => renderMarkdown(source.value), 140);
+    };
+
+    for (const button of sampleButtons) {
+      button.addEventListener("click", () => {
+        const sample = samples.find((item) => item.id === button.dataset.notesSample);
+        if (!sample) return;
+        activeSample = sample.id;
+        source.value = sample.markdown;
+        updateButtons();
+        renderMarkdown(source.value);
+      });
+    }
+
+    source.addEventListener("input", scheduleRender);
+    updateButtons();
+    renderMarkdown(source.value);
+  }
+</script>

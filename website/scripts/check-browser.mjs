@@ -1202,6 +1202,10 @@ try {
     "/ru/demos/explorer/",
     "/demos/stream/",
     "/ru/demos/stream/",
+    "/demos/notes/",
+    "/ru/demos/notes/",
+    "/demos/accessibility/",
+    "/ru/demos/accessibility/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1224,7 +1228,7 @@ try {
   }
 
   await pageCheck(desktop, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 4);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 6);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
@@ -1239,6 +1243,8 @@ try {
       `${base}demos/formulas/`,
       `${base}demos/explorer/`,
       `${base}demos/stream/`,
+      `${base}demos/notes/`,
+      `${base}demos/accessibility/`,
     ]);
     assert.deepEqual(gallery.footerLinks, [
       `${base}playground/`,
@@ -1250,7 +1256,7 @@ try {
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Небольшие страницы/);
-    assert.equal(await page.locator(".ex-card").count(), 4);
+    assert.equal(await page.locator(".ex-card").count(), 6);
   });
 
   await pageCheck(desktop, "/demos/article/", async (page) => {
@@ -1412,6 +1418,110 @@ try {
     assert.equal(typst.code, "frac(a+b, c)");
   });
 
+  await pageCheck(desktop, "/demos/notes/", async (page) => {
+    await page.waitForFunction(() => {
+      const formulas = Array.from(document.querySelectorAll("[data-notes-preview] mathwright-formula"));
+      return formulas.length === 5 && formulas.every((formula) => formula.shadowRoot?.querySelector("svg"));
+    });
+    const initial = await page.evaluate(() => ({
+      status: document.querySelector("[data-notes-status]")?.textContent?.trim(),
+      heading: document.querySelector("[data-notes-preview] h3")?.textContent?.trim(),
+      display: document.querySelectorAll("[data-notes-preview] mathwright-formula[display]").length,
+      inline: document.querySelectorAll("[data-notes-preview] mathwright-formula:not([display])").length,
+    }));
+    assert.equal(initial.status, "Formulas in preview: 5");
+    assert.equal(initial.heading, "Bayes in one page");
+    assert.equal(initial.display, 1);
+    assert.equal(initial.inline, 4);
+    await page.click('[data-notes-sample="gauss"]');
+    await page.waitForFunction(() => {
+      const formulas = Array.from(document.querySelectorAll("[data-notes-preview] mathwright-formula"));
+      return document.querySelector("[data-notes-preview] h4")?.textContent?.trim() === "The Gaussian integral" &&
+        formulas.length === 3 &&
+        formulas.every((formula) => formula.shadowRoot?.querySelector("svg")) &&
+        document.querySelector("[data-notes-status]")?.textContent?.trim() === "Formulas in preview: 3";
+    });
+    await page.fill("#notes-source", "Inline $x^2$ works.\n\n$$\\int_0^1 x\\,dx = \\frac{1}{2}$$");
+    await page.waitForFunction(() => {
+      const formulas = Array.from(document.querySelectorAll("[data-notes-preview] mathwright-formula"));
+      return formulas.length === 2 &&
+        formulas.every((formula) => formula.shadowRoot?.querySelector("svg")) &&
+        document.querySelector("[data-notes-preview] p")?.textContent?.includes("Inline") &&
+        document.querySelector("[data-notes-status]")?.textContent?.trim() === "Formulas in preview: 2";
+    });
+    const edited = await page.evaluate(() => ({
+      pressed: Array.from(document.querySelectorAll("[data-notes-sample]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-notes-sample")),
+      display: document.querySelectorAll("[data-notes-preview] mathwright-formula[display]").length,
+      errors: document.querySelectorAll("[data-notes-preview] mathwright-formula[data-error]").length,
+    }));
+    assert.deepEqual(edited.pressed, ["gauss"]);
+    assert.equal(edited.display, 1);
+    assert.equal(edited.errors, 0);
+  });
+
+  await pageCheck(desktop, "/demos/accessibility/", async (page) => {
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#access-formula");
+      return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
+        document.querySelector("[data-access-role]")?.textContent === "img" &&
+        (document.querySelector("[data-access-code]")?.textContent ?? "").includes("\\sqrt");
+    });
+    const initial = await page.evaluate(() => ({
+      role: document.querySelector("[data-access-role]")?.textContent?.trim(),
+      applied: document.querySelector("[data-access-applied]")?.textContent?.trim(),
+      label: document.querySelector("#access-label")?.value,
+      svgLabel: document.querySelector("#access-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
+      pressed: Array.from(document.querySelectorAll("[data-access-preset]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-access-preset")),
+    }));
+    assert.equal(initial.role, "img");
+    assert.equal(initial.applied, initial.label);
+    assert.equal(initial.svgLabel, initial.label);
+    assert.deepEqual(initial.pressed, ["quadratic"]);
+    await page.click('[data-access-tab="mathml"]');
+    await page.waitForFunction(() => (document.querySelector("[data-access-code]")?.textContent ?? "").startsWith("<math"));
+    const mathml = await page.evaluate(() => ({
+      code: document.querySelector("[data-access-code]")?.textContent ?? "",
+      pressed: Array.from(document.querySelectorAll("[data-access-tab]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-access-tab")),
+    }));
+    assert.ok(mathml.code.includes("<mfrac>"), "MathML tab should expose the fraction markup");
+    assert.deepEqual(mathml.pressed, ["mathml"]);
+    await page.fill("#access-label", "The quadratic formula, read aloud.");
+    await page.waitForFunction(() => {
+      const svg = document.querySelector("#access-formula")?.shadowRoot?.querySelector("svg");
+      return svg?.getAttribute("aria-label") === "The quadratic formula, read aloud." &&
+        document.querySelector("[data-access-applied]")?.textContent?.trim() === "The quadratic formula, read aloud.";
+    });
+    await page.click('[data-access-preset="gauss"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#access-formula");
+      return formula?.getAttribute("source")?.includes("\\int") &&
+        formula?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label")?.includes("integral") === true &&
+        document.querySelector("[data-access-applied]")?.textContent?.trim()?.includes("integral");
+    });
+    await page.click('[data-access-tab="tex"]');
+    await page.waitForFunction(() => (document.querySelector("[data-access-code]")?.textContent ?? "").includes("\\int"));
+    const gauss = await page.evaluate(() => ({
+      code: document.querySelector("[data-access-code]")?.textContent ?? "",
+      pressed: Array.from(document.querySelectorAll("[data-access-preset]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-access-preset")),
+      tab: Array.from(document.querySelectorAll("[data-access-tab]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-access-tab")),
+      errors: document.querySelector("#access-formula")?.getAttribute("data-error"),
+    }));
+    assert.ok(gauss.code.includes("\\sqrt{\\pi}"));
+    assert.deepEqual(gauss.pressed, ["gauss"]);
+    assert.deepEqual(gauss.tab, ["tex"]);
+    assert.equal(gauss.errors, null);
+  });
+
   await pageCheck(desktop, "/missing-page/", async (page) => {
     await page.waitForSelector("body");
     await assertNoOverflow(page, "/missing-page/");
@@ -1540,7 +1650,15 @@ try {
     await assertNoOverflow(page, "mobile /playground/ color picker");
   });
 
-  for (const route of ["/demos/", "/ru/demos/", "/demos/article/", "/demos/explorer/", "/demos/stream/"]) {
+  for (const route of [
+    "/demos/",
+    "/ru/demos/",
+    "/demos/article/",
+    "/demos/explorer/",
+    "/demos/stream/",
+    "/demos/notes/",
+    "/demos/accessibility/",
+  ]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
       await page.waitForFunction(() => {

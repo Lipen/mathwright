@@ -13,6 +13,18 @@ body.ex-body {
   padding: 0 24px;
 }
 
+.ex-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .ex-topbar {
   display: flex;
   align-items: center;
@@ -1139,6 +1151,360 @@ body[data-example="explorer"] .ex-result-card {
   font-size: 11px;
 }
 
+/* Markdown notes */
+
+.ex-notes-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: stretch;
+  gap: 18px;
+}
+
+.ex-notes-editor {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ex-notes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.ex-notes-toolbar h2 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: -0.03em;
+}
+
+.ex-notes-source {
+  display: block;
+  width: 100%;
+  min-height: 520px;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+.ex-notes-source:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ex-notes-editor__foot {
+  display: grid;
+  gap: 6px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.ex-notes-status {
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ex-notes-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ex-notes-preview-wrap {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.ex-notes-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ex-notes-preview-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+}
+
+.ex-notes-preview {
+  max-width: 62ch;
+  margin: 0 auto;
+  padding-top: 14px;
+}
+
+.ex-notes-preview h2 {
+  margin: 24px 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.ex-notes-preview h3 {
+  margin: 22px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+}
+
+.ex-notes-preview h4 {
+  margin: 18px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.ex-notes-preview p,
+.ex-notes-preview li {
+  font-size: 16px;
+  line-height: 1.68;
+}
+
+.ex-notes-preview p {
+  margin: 0 0 14px;
+}
+
+.ex-notes-preview ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+
+.ex-notes-preview li {
+  margin: 6px 0;
+}
+
+.ex-notes-preview code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
+.ex-notes-preview pre {
+  margin: 0 0 16px;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--plate-bg);
+  color: var(--plate-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ex-notes-preview pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.ex-notes-preview .ex-notes-display {
+  display: block;
+  margin: 18px 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  text-align: center;
+}
+
+.ex-notes-preview .ex-notes-display svg {
+  margin: 0 auto;
+}
+
+/* Accessible formula */
+
+.ex-access-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.ex-access-controls {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.ex-access-controls h2 {
+  margin: 10px 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.ex-access-controls p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ex-access-presets {
+  margin-top: 16px;
+}
+
+.ex-access-label {
+  display: block;
+  margin: 24px 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ex-access-help {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ex-access-input {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ex-access-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ex-access-facts {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.ex-access-facts dl {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+}
+
+.ex-access-facts dl > div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ex-access-facts dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ex-access-facts dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ex-access-facts code {
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.ex-access-stage {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.ex-access-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ex-access-formula-wrap {
+  display: grid;
+  place-items: center;
+  min-height: 210px;
+  margin-top: 14px;
+  padding: 20px 10px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px),
+    var(--stage);
+  background-size: 18px 18px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.ex-access-formula {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.ex-access-output {
+  margin-top: 16px;
+}
+
+.ex-access-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ex-access-code {
+  max-height: 240px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  background: var(--plate-bg);
+  color: var(--plate-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ex-access-stage .ex-controls-note {
+  margin-top: 14px;
+}
+
 /* Footer */
 
 .ex-footer {
@@ -1230,7 +1596,9 @@ body[data-example="explorer"] .ex-result-card {
     border-bottom: 1px solid var(--border);
   }
 
-  .ex-stream-layout {
+  .ex-stream-layout,
+  .ex-notes-layout,
+  .ex-access-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1276,6 +1644,15 @@ body[data-example="explorer"] .ex-result-card {
 
   .ex-paper {
     box-shadow: 4px 4px 0 var(--shadow-teal);
+  }
+
+  .ex-notes-source {
+    min-height: 360px;
+  }
+
+  .ex-access-facts dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 }
 
