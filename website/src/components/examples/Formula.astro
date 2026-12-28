@@ -1,19 +1,48 @@
 ---
+import { renderFormulaSsr } from "../../lib/ssr-formula";
+
 interface Props {
   tex: string;
   display?: boolean;
   className?: string;
   ariaLabel?: string;
   selectable?: boolean;
+  prerender?: boolean;
 }
 
-const { tex, display = false, className = "", ariaLabel, selectable = true } = Astro.props;
+const {
+  tex,
+  display = false,
+  className = "",
+  ariaLabel,
+  selectable = true,
+  prerender = false,
+} = Astro.props;
+const ssr = prerender
+  ? await renderFormulaSsr(tex, { display, ariaLabel, selectable })
+  : null;
 ---
 
-<mathwright-formula
-  class:list={["ex-formula", className]}
-  source={tex}
-  display={display ? "" : undefined}
-  aria-label={ariaLabel}
-  selectable={selectable ? "" : undefined}
-></mathwright-formula>
+{
+  ssr ? (
+    <mathwright-formula
+      class:list={["ex-formula", className]}
+      source={tex}
+      display={display ? "" : undefined}
+      aria-label={ariaLabel}
+      selectable={selectable ? "" : undefined}
+      data-mathwright-ssr={ssr.key}
+    >
+      <template shadowrootmode="open" set:html={ssr.shadowHtml}></template>
+      {tex}
+    </mathwright-formula>
+  ) : (
+    <mathwright-formula
+      class:list={["ex-formula", className]}
+      source={tex}
+      display={display ? "" : undefined}
+      aria-label={ariaLabel}
+      selectable={selectable ? "" : undefined}
+    ></mathwright-formula>
+  )
+}

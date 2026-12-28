@@ -1,0 +1,13 @@
+---
+import Formula from "./Formula.astro";
+
+interface Props {
+  tex: string;
+  display?: boolean;
+  className?: string;
+  ariaLabel?: string;
+  selectable?: boolean;
+}
+---
+
+<Formula {...Astro.props} prerender />

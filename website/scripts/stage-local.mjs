@@ -23,9 +23,26 @@ for (const file of ["demo.mjs", "playground.css"]) {
   cpSync(join(repoRoot, "playground", file), join(playgroundRoot, file));
 }
 cpSync(wasmSource, join(playgroundRoot, "pkg"), { recursive: true });
-for (const file of ["element.js", "element.d.ts", "element-shared.js"]) {
+for (const file of [
+  "element.js",
+  "element.d.ts",
+  "element-shared.js",
+  "ssr.js",
+  "ssr.d.ts",
+]) {
   cpSync(join(repoRoot, "crates", "mathwright-wasm", file), join(playgroundRoot, "pkg", file));
 }
+
+const generatedRoot = join(websiteRoot, ".generated", "mathwright-wasm");
+rmSync(generatedRoot, { recursive: true, force: true });
+mkdirSync(join(generatedRoot, "fonts"), { recursive: true });
+for (const file of ["mathwright_wasm.js", "mathwright_wasm_bg.wasm"]) {
+  cpSync(join(wasmSource, file), join(generatedRoot, file));
+}
+for (const file of ["element-shared.js", "ssr.js", "ssr.d.ts"]) {
+  cpSync(join(repoRoot, "crates", "mathwright-wasm", file), join(generatedRoot, file));
+}
+cpSync(join(repoRoot, "fonts", "latinmodern-math.otf"), join(generatedRoot, "fonts", "latinmodern-math.otf"));
 mkdirSync(join(playgroundRoot, "pkg", "fonts"), { recursive: true });
 for (const file of ["latinmodern-math.otf", "GUST-FONT-LICENSE.txt"]) {
   cpSync(join(repoRoot, "fonts", file), join(playgroundRoot, "pkg", "fonts", file));

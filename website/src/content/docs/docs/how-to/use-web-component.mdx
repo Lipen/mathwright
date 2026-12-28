@@ -169,6 +169,7 @@ const html = await renderFormulaHtml("\\R^n", {
 The element recognizes this pre-rendered markup and skips the initial WASM and font requests.
 Its first mutation or `render()` call loads the client engine lazily and replaces the server SVG.
 Without JavaScript modern browsers render the declarative shadow DOM SVG while older browsers show the source text.
+The scientific note demo at `/demos/article/` pre-renders its formulas at build time with this package, so it shows formulas without JavaScript, hydrates without initial WASM or font requests and keeps `currentColor` in both themes.
 Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, and the server never fetches external URLs.
 
 | Option | Meaning |

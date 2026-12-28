@@ -124,6 +124,12 @@ function rightmost(rects) {
 }
 
 try {
+  const articleHtml = readFileSync(join(distRoot, "demos", "article", "index.html"), "utf8");
+  assert.ok(articleHtml.includes('<template shadowrootmode="open">'), "article should ship declarative shadow DOM");
+  assert.ok(articleHtml.includes('data-mathwright-ssr="1-'), "article hosts should carry SSR hydration keys");
+  assert.ok(articleHtml.includes('fill="currentColor"'), "article SSR SVG should keep currentColor");
+  assert.ok((articleHtml.match(/<mathwright-formula /g) ?? []).length >= 9, "article SSR should prerender every formula");
+
   const desktop = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     colorScheme: "light",
@@ -1420,6 +1426,122 @@ try {
     assert.ok(copiedExponent.includes(exponentFormulaTex));
     assert.ok(!copiedExponent.includes("\\mathord"));
   });
+
+  const noJsLightContext = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "light",
+    javaScriptEnabled: false,
+  });
+  const noJsLightPage = await noJsLightContext.newPage();
+  await noJsLightPage.goto(urlFor("/demos/article/"), { waitUntil: "load" });
+  const noJsLight = await noJsLightPage.evaluate(() => {
+    const formulas = Array.from(document.querySelectorAll(".ex-paper mathwright-formula"));
+    const first = formulas[0];
+    const svg = first?.shadowRoot?.querySelector("svg");
+    return {
+      count: formulas.length,
+      withSvg: formulas.filter((formula) => formula.shadowRoot?.querySelector("svg")).length,
+      withLayer: formulas.filter((formula) => formula.shadowRoot?.querySelector(".mw-text-layer")?.textContent).length,
+      width: Math.round(first?.getBoundingClientRect().width ?? 0),
+      height: Math.round(first?.getBoundingClientRect().height ?? 0),
+      theme: document.documentElement.dataset.theme,
+      color: first ? getComputedStyle(first).color : "",
+      fill: svg?.querySelector("path")?.getAttribute("fill") ?? null,
+      title: document.querySelector(".ex-paper h1")?.textContent?.trim(),
+    };
+  });
+  assert.ok(noJsLight.count >= 9, "article SSR should contain all formulas without JavaScript");
+  assert.equal(noJsLight.withSvg, noJsLight.count, "every SSR formula should expose its SVG without JavaScript");
+  assert.equal(noJsLight.withLayer, noJsLight.count, "every SSR selectable formula should expose its text layer");
+  assert.ok(noJsLight.width > 0 && noJsLight.height > 0, "SSR formulas should have layout without JavaScript");
+  assert.equal(noJsLight.theme, "light");
+  assert.equal(noJsLight.fill, "currentColor");
+  assert.equal(noJsLight.title, "The Gaussian integral, by squaring");
+  await noJsLightContext.close();
+
+  const noJsDarkContext = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "dark",
+  });
+  const noJsDarkPage = await noJsDarkContext.newPage();
+  await noJsDarkPage.route("**/element.js", (route) => route.abort());
+  await noJsDarkPage.goto(urlFor("/demos/article/"), { waitUntil: "load" });
+  const noJsDark = await noJsDarkPage.evaluate(() => {
+    const first = document.querySelector(".ex-paper mathwright-formula");
+    const svg = first?.shadowRoot?.querySelector("svg");
+    return {
+      withSvg: Array.from(document.querySelectorAll(".ex-paper mathwright-formula")).every((formula) =>
+        Boolean(formula.shadowRoot?.querySelector("svg")),
+      ),
+      theme: document.documentElement.dataset.theme,
+      color: first ? getComputedStyle(first).color : "",
+      fill: svg?.querySelector("path")?.getAttribute("fill") ?? null,
+    };
+  });
+  assert.equal(noJsDark.theme, "dark");
+  assert.equal(noJsDark.withSvg, true, "dark theme article should still show SSR SVGs");
+  assert.equal(noJsDark.fill, "currentColor");
+  assert.notEqual(noJsDark.color, noJsLight.color, "dark theme should inherit a distinct currentColor");
+  await noJsDarkContext.close();
+
+  const hydrationPage = await desktop.newPage();
+  const hydrationErrors = [];
+  const hydrationRequests = [];
+  hydrationPage.on("pageerror", (error) => hydrationErrors.push(error.message));
+  hydrationPage.on("console", (message) => {
+    if (message.type() === "error") hydrationErrors.push(message.text());
+  });
+  hydrationPage.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith(".wasm") || url.pathname.endsWith("latinmodern-math.otf")) {
+      hydrationRequests.push(url.pathname);
+    }
+  });
+  await hydrationPage.addInitScript(() => {
+    window.__mwRenderEvents = [];
+    document.addEventListener("mathwright-render", () => window.__mwRenderEvents.push(1), true);
+  });
+  await hydrationPage.goto(urlFor("/demos/article/"), { waitUntil: "load" });
+  await hydrationPage.waitForFunction(() => {
+    const first = document.querySelector(".ex-paper mathwright-formula");
+    return customElements.get("mathwright-formula") && first?._ssrHydrated === true;
+  });
+  await hydrationPage.waitForTimeout(250);
+  const hydrated = await hydrationPage.evaluate(() => {
+    const formulas = Array.from(document.querySelectorAll(".ex-paper mathwright-formula"));
+    const first = formulas[0];
+    return {
+      count: formulas.length,
+      width: Math.round(first?.getBoundingClientRect().width ?? 0),
+      height: Math.round(first?.getBoundingClientRect().height ?? 0),
+      withSvg: formulas.every((formula) => Boolean(formula.shadowRoot?.querySelector("svg"))),
+      renderEvents: window.__mwRenderEvents.length,
+    };
+  });
+  assert.equal(hydrationErrors.length, 0, "SSR article hydration should not log errors");
+  assert.equal(hydrated.withSvg, true);
+  assert.equal(hydrationRequests.length, 0, "SSR article hydration should not request WASM or the math font");
+  assert.equal(hydrated.renderEvents, 0, "SSR article hydration should not emit render events");
+  assert.ok(Math.abs(hydrated.width - noJsLight.width) <= 1 && Math.abs(hydrated.height - noJsLight.height) <= 1);
+  await hydrationPage.evaluate(() => {
+    document.querySelector(".ex-paper mathwright-formula")?.setAttribute("source", "x^2+1");
+  });
+  await hydrationPage.waitForFunction(() => {
+    const first = document.querySelector(".ex-paper mathwright-formula");
+    return (
+      first?.getAttribute("source") === "x^2+1" &&
+      !first.hasAttribute("data-mathwright-ssr") &&
+      first.shadowRoot?.querySelector("svg") &&
+      first.shadowRoot?.querySelector(".mw-text-layer")?.textContent === "x^2 + 1"
+    );
+  });
+  assert.ok(
+    hydrationRequests.some((path) => path.endsWith(".wasm")),
+    "mutating an SSR formula should switch to the client WASM render path",
+  );
+  await hydrationPage.close();
+  checks += 1;
+  console.log("ok /demos/article/ SSR no-JS and hydration");
 
   await pageCheck(desktop, "/demos/formulas/", async (page) => {
     await page.waitForFunction(() => document.querySelectorAll(".ex-formula-card").length === 6);

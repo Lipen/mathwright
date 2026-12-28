@@ -38,6 +38,7 @@
 /website/public/assets
 /website/public/docs
 /website/public/reference
+/website/.generated
 /java/.gradle
 /java/build
 !/java/gradle/wrapper/gradle-wrapper.jar
