@@ -17,6 +17,7 @@ export const OBSERVED_ATTRIBUTES = [
 ];
 
 export const TEXT_LAYER_CLASS = "mw-text-layer";
+export const TEXT_LAYER_CSS = ".mw-text-layer::selection{background:rgba(37,99,235,0.18);color:transparent}";
 export const TEXT_LAYER_STYLE = [
   "position:absolute",
   "inset:0",

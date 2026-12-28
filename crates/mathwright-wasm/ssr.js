@@ -16,6 +16,7 @@ import {
   normalizeColor,
   normalizeError,
   textLayerMarkup,
+  TEXT_LAYER_CSS,
 } from "./element-shared.js";
 
 const WASM_PATH = new URL("./mathwright_wasm_bg.wasm", import.meta.url);
@@ -218,7 +219,7 @@ export async function renderFormulaHtml(input, options = {}) {
   if (normalized.selectable) attributes.push('selectable=""');
   attributes.push(`data-mathwright-ssr="${escapeHtmlAttribute(key)}"`);
   const shadow = normalized.selectable
-    ? `<style>:host{position:relative}</style>${result.svg}${textLayerMarkup(result.tex)}`
+    ? `<style>:host{position:relative}${TEXT_LAYER_CSS}</style>${result.svg}${textLayerMarkup(result.tex)}`
     : result.svg;
   return `<mathwright-formula ${attributes.join(" ")}><template shadowrootmode="open">${shadow}</template>${escapeHtmlText(input)}</mathwright-formula>`;
 }

@@ -169,6 +169,10 @@ assert.ok(ssrSelectable.includes('selectable=""'), "SSR HTML exposes selectable 
 assert.ok(ssrSelectable.includes('class="mw-text-layer"'), "SSR HTML includes selectable text layer");
 assert.ok(ssrSelectable.includes('aria-hidden="true"'), "selectable layer stays aria-hidden");
 assert.ok(ssrSelectable.includes(":host{position:relative}"), "selectable SSR scopes the host position");
+assert.ok(
+  ssrSelectable.includes(".mw-text-layer::selection{background:rgba(37,99,235,0.18)"),
+  "selectable SSR styles selection as a translucent highlight",
+);
 assert.ok(ssrSelectable.includes(ssrBasic.tex), "selectable layer carries canonical TeX");
 const ssrNotSelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}");
 assert.ok(!ssrNotSelectable.includes('class="mw-text-layer"'), "default SSR omits selectable layer");

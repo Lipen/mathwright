@@ -7,6 +7,7 @@ import {
   OBSERVED_ATTRIBUTES,
   SSR_SCHEMA,
   TEXT_LAYER_CLASS,
+  TEXT_LAYER_CSS,
   TEXT_LAYER_STYLE,
   assetError,
   computeSsrKey,
@@ -31,7 +32,7 @@ function getShadowSheet() {
   try {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(
-      ":host { display: inline-block; max-width: 100%; position: relative; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; }",
+      `:host { display: inline-block; max-width: 100%; position: relative; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; } ${TEXT_LAYER_CSS}`,
     );
     sharedShadowSheet = sheet;
   } catch {
