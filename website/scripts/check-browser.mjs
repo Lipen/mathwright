@@ -1309,18 +1309,22 @@ try {
     assert.equal(title?.trim(), "Quadratic explorer");
     const explorerFrame = page.frameLocator("#demo-modal iframe");
     await explorerFrame.locator("#quad-plot .ex-plot__curve").waitFor();
+    const assertFits = async (label) => {
+      await explorerFrame.locator("html").evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      const fit = await explorerFrame.locator("html").evaluate(() => ({
+        scrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+      }));
+      assert.ok(
+        fit.scrollHeight <= fit.innerHeight + 1,
+        `explorer modal should fit ${label}: ${fit.scrollHeight} > ${fit.innerHeight}`,
+      );
+    };
+    await assertFits("1440x900");
     await page.setViewportSize({ width: 1280, height: 720 });
-    await explorerFrame.locator("html").evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
-    const fit = await explorerFrame.locator("html").evaluate(() => ({
-      scrollHeight: document.documentElement.scrollHeight,
-      innerHeight: window.innerHeight,
-    }));
-    assert.ok(
-      fit.scrollHeight <= fit.innerHeight + 1,
-      `explorer modal should fit a 1280x720 viewport: ${fit.scrollHeight} > ${fit.innerHeight}`,
-    );
+    await assertFits("1280x720");
     await page.click("[data-demo-close]");
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
     assert.ok(!page.url().includes("#demo-explorer"));

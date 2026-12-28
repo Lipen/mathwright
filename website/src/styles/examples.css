@@ -1001,10 +1001,6 @@ body.ex-body {
   font-size: 10px;
 }
 
-body[data-example="explorer"] .ex-result-card {
-  min-width: 0;
-}
-
 /* Streaming example */
 
 .ex-stream-layout {
