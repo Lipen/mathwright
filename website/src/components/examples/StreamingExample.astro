@@ -1,0 +1,369 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 04",
+      title: "Формула переживает поток",
+      lead: "Незаконченный TeX или Typst приходит по кускам. Элемент рисует каждый префикс, не показывает ошибку на незакрытой команде или группе и переключается на строгий результат после последнего куска.",
+      presetsTag: "Формулы",
+      presetsTitle: "Формула по частям",
+      presetsLead: "Выберите выражение и запустите поток. Команды, дроби и корни остаются на экране, пока ввод ещё не завершён.",
+      presetsLabel: "Выбрать формулу",
+      run: "Запустить поток",
+      running: "Поток идёт",
+      ready: "Готово к запуску",
+      streaming: "Поток идёт",
+      complete: "Получена целиком",
+      error: "Поток остановлен",
+      tokens: "кусков",
+      openOne: "незавершённая конструкция",
+      openSeveral: "незавершённые конструкции",
+      noOpen: "незавершённых конструкций нет",
+      completeMeta: "MathML и TeX готовы",
+      errorMeta: "Последний кусок не отрисован",
+      source: "Исходник",
+      stageTag: "Живой SVG",
+      readyMeta: "Элемент ждёт первого куска",
+      note: "Кнопка запускает куски вручную. Без анимации при reduced motion они применяются сразу, а финальный SVG всё равно строится строгим проходом.",
+      presets: [
+        {
+          id: "gauss",
+          label: "Интеграл Гаусса",
+          format: "tex",
+          ariaLabel: "Интеграл от e в минус x квадрат по всей прямой равен корню из пи",
+          chunks: ["\\int_", "{-\\infty}", "^{\\infty}", " e^{-x^2}", "\\,dx", " = \\sqrt", "{\\pi}"],
+        },
+        {
+          id: "quadratic",
+          label: "Квадратная формула",
+          format: "tex",
+          ariaLabel: "Формула корней квадратного уравнения",
+          chunks: ["x = \\f", "rac{-b \\pm ", "\\sqrt{b^2 - 4ac}", "}{2a}"],
+        },
+        {
+          id: "euler",
+          label: "Тождество Эйлера",
+          format: "tex",
+          ariaLabel: "e в степени i пи плюс один равно нулю",
+          chunks: ["e^", "{i\\p", "i} + 1", " = 0"],
+        },
+        {
+          id: "typst",
+          label: "Typst math",
+          format: "typst-math",
+          ariaLabel: "Дробь a плюс b делить на c",
+          chunks: ["frac(a+", "b, c", ")"],
+        },
+      ],
+    }
+  : {
+      kicker: "Live example · 04",
+      title: "A formula that survives the stream",
+      lead: "Unfinished TeX or Typst arrives in chunks. The element renders every prefix, keeps the SVG alive while a command or group is still open and switches to strict output after the final chunk.",
+      presetsTag: "Formulas",
+      presetsTitle: "A formula in pieces",
+      presetsLead: "Pick an expression and run the stream. Commands, fractions and radicals stay visible while the input is still incomplete.",
+      presetsLabel: "Choose a formula",
+      run: "Stream chunks",
+      running: "Streaming",
+      ready: "Ready to stream",
+      streaming: "Streaming",
+      complete: "Complete",
+      error: "Stream stopped",
+      tokens: "chunks",
+      openOne: "open construct",
+      openSeveral: "open constructs",
+      noOpen: "no open constructs",
+      completeMeta: "MathML and TeX are ready",
+      errorMeta: "The last chunk did not render",
+      source: "Source",
+      stageTag: "Live SVG",
+      readyMeta: "Waiting for the first chunk",
+      note: "The button starts the chunks by hand. With reduced motion they apply immediately, and the final SVG still comes from the strict pass.",
+      presets: [
+        {
+          id: "gauss",
+          label: "Gaussian integral",
+          format: "tex",
+          ariaLabel: "Integral of e to the minus x squared over the real line equals the square root of pi",
+          chunks: ["\\int_", "{-\\infty}", "^{\\infty}", " e^{-x^2}", "\\,dx", " = \\sqrt", "{\\pi}"],
+        },
+        {
+          id: "quadratic",
+          label: "Quadratic formula",
+          format: "tex",
+          ariaLabel: "The quadratic formula for the roots of a quadratic equation",
+          chunks: ["x = \\f", "rac{-b \\pm ", "\\sqrt{b^2 - 4ac}", "}{2a}"],
+        },
+        {
+          id: "euler",
+          label: "Euler's identity",
+          format: "tex",
+          ariaLabel: "e to the i pi plus one equals zero",
+          chunks: ["e^", "{i\\p", "i} + 1", " = 0"],
+        },
+        {
+          id: "typst",
+          label: "Typst math",
+          format: "typst-math",
+          ariaLabel: "The fraction a plus b over c",
+          chunks: ["frac(a+", "b, c", ")"],
+        },
+      ],
+    };
+
+const initial = copy.presets[0];
+const initialSource = initial.chunks.join("");
+const labels = {
+  run: copy.run,
+  running: copy.running,
+  ready: copy.ready,
+  streaming: copy.streaming,
+  complete: copy.complete,
+  error: copy.error,
+  tokens: copy.tokens,
+  openOne: copy.openOne,
+  openSeveral: copy.openSeveral,
+  noOpen: copy.noOpen,
+  completeMeta: copy.completeMeta,
+  errorMeta: copy.errorMeta,
+  readyMeta: copy.readyMeta,
+};
+const data = {
+  presets: copy.presets,
+  labels,
+};
+---
+
+<section class="ex-hero ex-hero--compact">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell ex-stream-layout">
+    <aside class="ex-panel ex-stream-controls">
+      <span class="ex-section-tag">{copy.presetsTag}</span>
+      <h2>{copy.presetsTitle}</h2>
+      <p>{copy.presetsLead}</p>
+      <div class="ex-btn-row ex-stream-presets" role="group" aria-label={copy.presetsLabel}>
+        {
+          copy.presets.map((preset, index) => (
+            <button
+              type="button"
+              class="ex-chip"
+              data-stream-preset={preset.id}
+              aria-pressed={index === 0 ? "true" : "false"}
+            >
+              {preset.label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="mw-btn mw-btn--primary ex-stream-run" id="stream-run">
+        {copy.run}
+      </button>
+      <p class="ex-controls-note">{copy.note}</p>
+    </aside>
+
+    <div class="ex-panel ex-panel--shadow ex-stream-stage" data-stream-root data-stream-state="ready">
+      <div class="ex-stream-head">
+        <span class="ex-section-tag">{copy.stageTag}</span>
+        <span class="ex-stream-count" data-stream-count>0 / {initial.chunks.length} {copy.tokens}</span>
+      </div>
+      <div class="ex-stream-formula-wrap">
+        <mathwright-formula
+          id="stream-formula"
+          class="ex-formula ex-stream-formula"
+          streaming
+          display
+          source={initialSource}
+          aria-label={initial.ariaLabel}
+        >{initialSource}</mathwright-formula>
+      </div>
+      <div class="ex-stream-code">
+        <div class="ex-stream-code__bar">
+          <span>{copy.source}</span>
+          <span data-stream-format>{initial.format}</span>
+        </div>
+        <pre><code data-stream-code>{initialSource}</code></pre>
+      </div>
+      <div class="ex-stream-footer">
+        <span class="ex-stream-status" role="status" aria-live="polite" data-stream-status>{copy.ready}</span>
+        <span class="ex-stream-metrics" data-stream-metrics>{copy.readyMeta}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="stream-data" set:html={JSON.stringify(data)}></script>
+
+<script>
+  interface StreamPreset {
+    id: string;
+    label: string;
+    format: string;
+    ariaLabel: string;
+    chunks: string[];
+  }
+
+  interface StreamData {
+    presets: StreamPreset[];
+    labels: Record<string, string>;
+  }
+
+  interface RenderDetail {
+    complete: boolean;
+    streaming: boolean;
+    incomplete: Array<{ code: string }>;
+  }
+
+  interface FormulaElement extends HTMLElement {
+    streaming: boolean;
+    format: string;
+    source: string | null;
+    appendSource(chunk: string): void;
+    finishStreaming(): Promise<void>;
+  }
+
+  const dataNode = document.getElementById("stream-data");
+  const root = document.querySelector<HTMLElement>("[data-stream-root]");
+  const formula = document.getElementById("stream-formula") as FormulaElement | null;
+  const runButton = document.getElementById("stream-run") as HTMLButtonElement | null;
+  const codeNode = document.querySelector<HTMLElement>("[data-stream-code]");
+  const countNode = document.querySelector<HTMLElement>("[data-stream-count]");
+  const statusNode = document.querySelector<HTMLElement>("[data-stream-status]");
+  const metricsNode = document.querySelector<HTMLElement>("[data-stream-metrics]");
+  const formatNode = document.querySelector<HTMLElement>("[data-stream-format]");
+  const presetButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-stream-preset]"),
+  );
+
+  if (dataNode && root && formula && runButton && codeNode && countNode && statusNode && metricsNode) {
+    const data = JSON.parse(dataNode.textContent ?? "{}") as StreamData;
+    const labels = data.labels;
+    const presets = data.presets;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let selected = presets[0];
+    let runToken = 0;
+
+    const pluralOpen = (count: number): string =>
+      `${count} ${count === 1 ? labels.openOne : labels.openSeveral}`;
+
+    const setState = (state: "ready" | "streaming" | "complete" | "error"): void => {
+      root.dataset.streamState = state;
+    };
+
+    const updatePresetButtons = (): void => {
+      for (const button of presetButtons) {
+        button.setAttribute("aria-pressed", button.dataset.streamPreset === selected.id ? "true" : "false");
+      }
+    };
+
+    const updateReady = (): void => {
+      const source = selected.chunks.join("");
+      formula.streaming = true;
+      formula.format = selected.format;
+      formula.setAttribute("aria-label", selected.ariaLabel);
+      formula.source = source;
+      codeNode.textContent = source;
+      if (formatNode) formatNode.textContent = selected.format;
+      countNode.textContent = `0 / ${selected.chunks.length} ${labels.tokens}`;
+      statusNode.textContent = labels.ready;
+      metricsNode.textContent = labels.readyMeta;
+      setState("ready");
+    };
+
+    const waitForRender = (): Promise<RenderDetail> =>
+      new Promise((resolve, reject) => {
+        const onRender = (event: Event): void => {
+          cleanup();
+          resolve((event as CustomEvent<RenderDetail>).detail);
+        };
+        const onError = (event: Event): void => {
+          cleanup();
+          const detail = (event as CustomEvent<{ message?: string }>).detail;
+          reject(new Error(detail?.message ?? "render failed"));
+        };
+        const cleanup = (): void => {
+          formula.removeEventListener("mathwright-render", onRender);
+          formula.removeEventListener("mathwright-error", onError);
+        };
+        formula.addEventListener("mathwright-render", onRender);
+        formula.addEventListener("mathwright-error", onError);
+      });
+
+    const sleep = (milliseconds: number): Promise<void> =>
+      new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+
+    const stream = async (): Promise<void> => {
+      const token = ++runToken;
+      const preset = selected;
+      runButton.disabled = true;
+      runButton.textContent = labels.running;
+      setState("streaming");
+      statusNode.textContent = labels.streaming;
+      metricsNode.textContent = labels.noOpen;
+      formula.streaming = true;
+      formula.source = "";
+      codeNode.textContent = "";
+      countNode.textContent = `0 / ${preset.chunks.length} ${labels.tokens}`;
+      try {
+        for (let index = 0; index < preset.chunks.length; index += 1) {
+          if (token !== runToken) return;
+          const rendered = waitForRender();
+          formula.appendSource(preset.chunks[index]);
+          const detail = await rendered;
+          if (token !== runToken) return;
+          codeNode.textContent = preset.chunks.slice(0, index + 1).join("");
+          countNode.textContent = `${index + 1} / ${preset.chunks.length} ${labels.tokens}`;
+          metricsNode.textContent =
+            detail.incomplete.length === 0 ? labels.noOpen : pluralOpen(detail.incomplete.length);
+          if (!reducedMotion && index < preset.chunks.length - 1) await sleep(360);
+        }
+        if (token !== runToken) return;
+        await formula.finishStreaming();
+        if (token !== runToken) return;
+        codeNode.textContent = preset.chunks.join("");
+        countNode.textContent = `${preset.chunks.length} / ${preset.chunks.length} ${labels.tokens}`;
+        statusNode.textContent = labels.complete;
+        metricsNode.textContent = labels.completeMeta;
+        setState("complete");
+      } catch (error) {
+        if (token !== runToken) return;
+        statusNode.textContent = labels.error;
+        metricsNode.textContent = error instanceof Error ? error.message : labels.errorMeta;
+        setState("error");
+      } finally {
+        if (token === runToken) {
+          runButton.disabled = false;
+          runButton.textContent = labels.run;
+        }
+      }
+    };
+
+    for (const button of presetButtons) {
+      button.addEventListener("click", () => {
+        const preset = presets.find((item) => item.id === button.dataset.streamPreset);
+        if (!preset) return;
+        runToken += 1;
+        selected = preset;
+        updatePresetButtons();
+        updateReady();
+      });
+    }
+    runButton.addEventListener("click", () => {
+      void stream();
+    });
+    updatePresetButtons();
+  }
+</script>

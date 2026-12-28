@@ -19,12 +19,12 @@ const copy = ru
       kicker: "Живые примеры",
       title: "Небольшие страницы,",
       accent: "настоящие формулы.",
-      lead: "Три страницы собираются из одного тега <mathwright-formula>. Без фреймворка для формул, без отдельной сборки и с поддержкой темы сайта из коробки.",
+      lead: "Четыре страницы собираются из одного тега <mathwright-formula>. Без фреймворка для формул, без отдельной сборки и с поддержкой темы сайта из коробки.",
       primary: "Открыть Playground",
       secondary: "Руководство по компоненту",
       cardCta: "Открыть пример",
       noteStrong: "Внутри один тег.",
-      noteBody: "Во всех трёх примерах используется один и тот же <mathwright-formula> из @mathwright/wasm. Любой из них можно перенести в свой HTML почти без изменений.",
+      noteBody: "Во всех четырёх примерах используется один и тот же <mathwright-formula> из @mathwright/wasm. Любой из них можно перенести в свой HTML почти без изменений.",
       noteLink: "Как устроен веб-компонент →",
       cards: [
         {
@@ -54,18 +54,27 @@ const copy = ru
           bullets: ["Формулы меняются на лету", "Ползунки и готовые случаи", "Адаптивный SVG-график"],
           href: `${prefix}demos/explorer/`,
         },
+        {
+          num: "04",
+          tag: "Поток",
+          title: "Формула переживает поток",
+          description: "Незаконченные куски TeX и Typst приходят по одному, а формула остаётся на экране и обновляется без ошибок.",
+          formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+          bullets: ["Незавершённые TeX и Typst", "Один SVG без мигания ошибками", "Строгий финальный проход"],
+          href: `${prefix}demos/stream/`,
+        },
       ],
     }
   : {
       kicker: "Live examples",
       title: "Small pages,",
       accent: "real formulas.",
-      lead: "Three pages built from one <mathwright-formula> tag. No formula framework, no separate formula build, and the site theme works out of the box.",
+      lead: "Four pages built from one <mathwright-formula> tag. No formula framework, no separate formula build, and the site theme works out of the box.",
       primary: "Open Playground",
       secondary: "Component guide",
       cardCta: "Open example",
       noteStrong: "One tag under the hood.",
-      noteBody: "All three examples use the same <mathwright-formula> from @mathwright/wasm. Any of them can move into your own HTML almost unchanged.",
+      noteBody: "All four examples use the same <mathwright-formula> from @mathwright/wasm. Any of them can move into your own HTML almost unchanged.",
       noteLink: "How the web component works →",
       cards: [
         {
@@ -94,6 +103,15 @@ const copy = ru
           formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["Formulas update live", "Sliders and presets", "Responsive SVG plot"],
           href: `${prefix}demos/explorer/`,
+        },
+        {
+          num: "04",
+          tag: "Streaming",
+          title: "Formula that survives the stream",
+          description: "Unfinished TeX and Typst chunks arrive one by one while the formula stays on screen.",
+          formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+          bullets: ["Unfinished TeX and Typst", "One SVG without error flashes", "Strict final pass"],
+          href: `${prefix}demos/stream/`,
         },
       ],
     };

@@ -1200,6 +1200,8 @@ try {
     "/ru/demos/formulas/",
     "/demos/explorer/",
     "/ru/demos/explorer/",
+    "/demos/stream/",
+    "/ru/demos/stream/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1222,7 +1224,7 @@ try {
   }
 
   await pageCheck(desktop, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 3);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 4);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
@@ -1236,6 +1238,7 @@ try {
       `${base}demos/article/`,
       `${base}demos/formulas/`,
       `${base}demos/explorer/`,
+      `${base}demos/stream/`,
     ]);
     assert.deepEqual(gallery.footerLinks, [
       `${base}playground/`,
@@ -1247,7 +1250,7 @@ try {
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Небольшие страницы/);
-    assert.equal(await page.locator(".ex-card").count(), 3);
+    assert.equal(await page.locator(".ex-card").count(), 4);
   });
 
   await pageCheck(desktop, "/demos/article/", async (page) => {
@@ -1333,6 +1336,80 @@ try {
     assert.equal(complex.equation, "x^2 + 1 = 0");
     assert.ok(complex.discriminant.includes("= -4"));
     assert.match(complex.note ?? "", /Complex conjugate roots/);
+  });
+
+  await pageCheck(desktop, "/demos/stream/", async (page) => {
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#stream-formula");
+      return Boolean(formula?.shadowRoot?.querySelector("svg"));
+    });
+    const initial = await page.evaluate(() => ({
+      state: document.querySelector("[data-stream-root]")?.getAttribute("data-stream-state"),
+      status: document.querySelector("[data-stream-status]")?.textContent?.trim(),
+      source: document.querySelector("#stream-formula")?.getAttribute("source"),
+      pressed: Array.from(document.querySelectorAll("[data-stream-preset]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-stream-preset")),
+      count: document.querySelector("[data-stream-count]")?.textContent?.trim(),
+    }));
+    assert.equal(initial.state, "ready");
+    assert.equal(initial.status, "Ready to stream");
+    assert.equal(initial.source, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}");
+    assert.deepEqual(initial.pressed, ["gauss"]);
+    assert.match(initial.count ?? "", /^0 \/ 7 chunks$/);
+    await page.click("#stream-run");
+    await page.waitForFunction(() => document.querySelector("[data-stream-root]")?.getAttribute("data-stream-state") === "streaming");
+    const during = await page.evaluate(() => ({
+      disabled: document.querySelector("#stream-run")?.hasAttribute("disabled"),
+      status: document.querySelector("[data-stream-status]")?.textContent?.trim(),
+    }));
+    assert.equal(during.disabled, true);
+    assert.equal(during.status, "Streaming");
+    await page.waitForFunction(() => document.querySelector("[data-stream-root]")?.getAttribute("data-stream-state") === "complete", null, { timeout: 15000 });
+    const done = await page.evaluate(() => {
+      const formula = document.querySelector("#stream-formula");
+      return {
+        state: document.querySelector("[data-stream-root]")?.getAttribute("data-stream-state"),
+        status: document.querySelector("[data-stream-status]")?.textContent?.trim(),
+        metrics: document.querySelector("[data-stream-metrics]")?.textContent?.trim(),
+        count: document.querySelector("[data-stream-count]")?.textContent?.trim(),
+        source: formula?.getAttribute("source"),
+        code: document.querySelector("[data-stream-code]")?.textContent,
+        error: formula?.getAttribute("data-error"),
+        tex: formula?.getTeX?.() ?? null,
+        mathml: formula?.getMathML?.() ?? null,
+        svg: Boolean(formula?.shadowRoot?.querySelector("svg")),
+        disabled: document.querySelector("#stream-run")?.hasAttribute("disabled"),
+      };
+    });
+    assert.equal(done.state, "complete");
+    assert.equal(done.status, "Complete");
+    assert.equal(done.metrics, "MathML and TeX are ready");
+    assert.match(done.count ?? "", /^7 \/ 7 chunks$/);
+    assert.equal(done.source, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}");
+    assert.equal(done.code, done.source);
+    assert.equal(done.error, null);
+    assert.ok(done.svg, "streaming demo should keep an SVG after finishing");
+    assert.ok(done.tex?.includes("\\int"), "finished stream should expose canonical TeX");
+    assert.ok(done.mathml?.includes("<math"), "finished stream should expose MathML");
+    assert.equal(done.disabled, false);
+    await page.click('[data-stream-preset="typst"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#stream-formula");
+      return formula?.getAttribute("format") === "typst-math" &&
+        formula?.getAttribute("source") === "frac(a+b, c)" &&
+        document.querySelector("[data-stream-root]")?.getAttribute("data-stream-state") === "ready";
+    });
+    const typst = await page.evaluate(() => ({
+      pressed: Array.from(document.querySelectorAll("[data-stream-preset]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-stream-preset")),
+      format: document.querySelector("[data-stream-format]")?.textContent?.trim(),
+      code: document.querySelector("[data-stream-code]")?.textContent,
+    }));
+    assert.deepEqual(typst.pressed, ["typst"]);
+    assert.equal(typst.format, "typst-math");
+    assert.equal(typst.code, "frac(a+b, c)");
   });
 
   await pageCheck(desktop, "/missing-page/", async (page) => {
@@ -1463,7 +1540,7 @@ try {
     await assertNoOverflow(page, "mobile /playground/ color picker");
   });
 
-  for (const route of ["/demos/", "/ru/demos/", "/demos/article/", "/demos/explorer/"]) {
+  for (const route of ["/demos/", "/ru/demos/", "/demos/article/", "/demos/explorer/", "/demos/stream/"]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
       await page.waitForFunction(() => {

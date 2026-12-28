@@ -164,6 +164,26 @@ const capabilities = engine.capabilities();
 Методы `parse`, `inspect`, `measure` и `validate` принимают формат явно.
 Полный список методов смотрите в разделе [Рендеринг в браузере](../how-to/render-on-the-web/).
 
+### Потоковый веб-компонент
+
+```html
+<mathwright-formula id="answer" streaming display></mathwright-formula>
+<script type="module">
+  import "@mathwright/wasm/element";
+
+  const formula = document.querySelector("#answer");
+  for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
+    formula.appendSource(chunk);
+    await formula.render();
+  }
+  await formula.finishStreaming();
+</script>
+```
+
+Каждый кусок рисуется через partial layout, поэтому незавершённая команда или группа остаётся на экране без ошибки и fallback.
+`finishStreaming()` снимает `streaming` и выполняет строгий финальный рендер, после которого `getMathML()` и `getTeX()` возвращают финальные результаты.
+Полный жизненный цикл смотрите в разделе [Использование веб-компонента](../how-to/use-web-component/), а живой пример — в [потоковой демке](/mathwright/ru/demos/stream/).
+
 ### C ABI
 
 ```c

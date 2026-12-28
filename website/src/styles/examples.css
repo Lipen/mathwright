@@ -150,7 +150,7 @@ body.ex-body {
 
 .ex-gallery {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
@@ -978,6 +978,167 @@ body[data-example="explorer"] .ex-result-card {
   min-width: 0;
 }
 
+/* Streaming example */
+
+.ex-stream-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: stretch;
+  gap: 18px;
+}
+
+.ex-stream-controls {
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.ex-stream-controls h2 {
+  margin: 10px 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.ex-stream-controls p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ex-stream-presets {
+  margin-top: 18px;
+}
+
+.ex-stream-run {
+  margin-top: 18px;
+}
+
+.ex-stream-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.ex-stream-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ex-stream-count {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ex-stream-formula-wrap {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 170px;
+  margin-top: 14px;
+  padding: 20px 10px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px),
+    var(--stage);
+  background-size: 18px 18px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.ex-stream-formula {
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
+}
+
+.ex-stream-code {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  background: var(--plate-bg);
+  color: var(--plate-ink);
+}
+
+.ex-stream-code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--plate-border);
+  color: var(--plate-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ex-stream-code pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ex-stream-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ex-stream-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ex-stream-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+[data-stream-state="streaming"] .ex-stream-status::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+[data-stream-state="complete"] .ex-stream-status::before {
+  background: var(--success, var(--accent));
+}
+
+[data-stream-state="error"] .ex-stream-status::before {
+  background: var(--danger, var(--ink));
+}
+
+.ex-stream-metrics {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
 /* Footer */
 
 .ex-footer {
@@ -1067,6 +1228,10 @@ body[data-example="explorer"] .ex-result-card {
   .ex-notation__copy {
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+
+  .ex-stream-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

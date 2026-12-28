@@ -164,6 +164,26 @@ The default format is `tex`.
 The `parse`, `inspect`, `measure` and `validate` methods take the format explicitly.
 See [Render on the web](../how-to/render-on-the-web/) for the full method list.
 
+### Streaming web component
+
+```html
+<mathwright-formula id="answer" streaming display></mathwright-formula>
+<script type="module">
+  import "@mathwright/wasm/element";
+
+  const formula = document.querySelector("#answer");
+  for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
+    formula.appendSource(chunk);
+    await formula.render();
+  }
+  await formula.finishStreaming();
+</script>
+```
+
+Each chunk renders through partial layout, so an unfinished command or group stays visible instead of showing the error fallback.
+`finishStreaming()` removes `streaming` and performs the strict final render, after which `getMathML()` and `getTeX()` return the final outputs.
+See [Use the web component](../how-to/use-web-component/) for the full streaming lifecycle and the [streaming demo](/mathwright/demos/stream/).
+
 ### C ABI
 
 ```c
