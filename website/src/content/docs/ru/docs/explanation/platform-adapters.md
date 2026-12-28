@@ -108,6 +108,7 @@ Mathwright держит разбор, вёрстку, шрифты и ренде
 - **Нативные приложения:** [Android](../../how-to/embed-on-android/), [Apple](../../how-to/embed-on-apple/), [OpenHarmony](../../how-to/embed-on-openharmony/).
 - **Сервисы и десктоп:** [Rust](../../how-to/embed-in-rust/), [C ABI](../../how-to/embed-via-c-abi/), [C++](../../how-to/embed-in-cpp/), [JVM](../../how-to/embed-in-jvm/), [Настольный просмотрщик](../../how-to/use-desktop-viewer/).
 - **Веб и Node.js:** [Рендеринг в вебе](../../how-to/render-on-the-web/).
+- **Абзацы:** [Собирать формулы в абзацы](../../how-to/compose-formulas-in-paragraphs/).
 
 ## Проверка
 

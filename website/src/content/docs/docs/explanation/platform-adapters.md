@@ -108,6 +108,7 @@ Static plugins are trusted code, must be deterministic, must respect `InputLimit
 - **Native apps:** [Android](../../how-to/embed-on-android/), [Apple](../../how-to/embed-on-apple/), [OpenHarmony](../../how-to/embed-on-openharmony/).
 - **Services and desktops:** [Rust](../../how-to/embed-in-rust/), [C ABI](../../how-to/embed-via-c-abi/), [C++](../../how-to/embed-in-cpp/), [JVM](../../how-to/embed-in-jvm/), [Desktop viewer](../../how-to/use-desktop-viewer/).
 - **Web and Node.js:** [Render on the web](../../how-to/render-on-the-web/).
+- **Paragraph layout:** [Compose formulas inside paragraphs](../../how-to/compose-formulas-in-paragraphs/).
 
 ## Verification
 

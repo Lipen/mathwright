@@ -7,6 +7,7 @@ description: "Готовые примеры для входных формато
 На этой странице одни и те же операции показаны для CLI, Rust, C ABI, C++, WASM, Node.js и OpenHarmony, причём различия между ними не скрываются.
 Для аккуратных живых примеров на `<mathwright-formula>` откройте [Живые демо](/mathwright/ru/demos/).
 Для интерактивных проверок откройте [Playground](/mathwright/ru/playground/).
+Для inline и display формул внутри абзацев хоста смотрите [Собирать формулы в абзацы](../how-to/compose-formulas-in-paragraphs/).
 
 ## Выберите поверхность
 

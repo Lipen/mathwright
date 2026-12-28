@@ -1,0 +1,197 @@
+---
+title: "Compose formulas inside paragraphs"
+description: "Place Mathwright inline and display formulas in host paragraphs such as HTML, Android TextView, Apple attributed strings and SkParagraph placeholders."
+---
+
+Mathwright lays out one formula at a time.
+The host owns text shaping, line breaking, paragraph alignment, selection and document structure.
+This guide shows how to place a formula box in a host paragraph without turning the whole paragraph into an image.
+
+## Formula box metrics
+
+Call `layout` or `measure` for a formula and read `width`, `ascent` and `descent` in `em`.
+Multiply those values by the host `pxPerEm` value.
+The formula occupies a box of width `width * pxPerEm` and height `(ascent + descent) * pxPerEm`.
+Its baseline sits `ascent * pxPerEm` below the top edge.
+An inline host aligns this baseline with the surrounding text baseline and lets the line grow to fit the formula ascent and descent.
+A display formula uses `display: true` and occupies its own block line, with line breaks before and after it.
+
+Render the same formula to the artifact the host needs:
+
+- `renderRgba` or `renderBitmap` for image spans, text attachments and `Shader` placeholders.
+- `renderSvg` for HTML and SVG-capable document stacks.
+- `sceneToCommands` for a painter that draws directly into host layout, such as Skia or SkParagraph placeholders.
+- `renderMathMl` or `exportText` when the host needs semantic text or MathML alongside the painted formula.
+
+## Web
+
+`<mathwright-formula>` is the inline and display adapter for HTML.
+Its shadow CSS derives `vertical-align` from the descent, so prose keeps the formula baseline without extra layout code.
+Use the inline form inside a paragraph and the `display` form as a block.
+
+```html
+<p>
+  Since <mathwright-formula source="x^2 + 1 = 0"></mathwright-formula> has no real root,
+  the curve never crosses the axis.
+</p>
+
+<mathwright-formula display source="\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}"></mathwright-formula>
+```
+
+See the live scientific note for prose with both forms at `/demos/article/` and `/ru/demos/article/`.
+The Markdown demo shows the same pattern driven by document source at `/demos/notes/` and `/ru/demos/notes/`.
+
+## Android TextView
+
+Android paragraphs use `SpannableStringBuilder` and a custom `ReplacementSpan` for each inline formula.
+`ReplacementSpan.getSize` reports the width and sets `FontMetricsInt` from the formula ascent and descent.
+`ReplacementSpan.draw` draws the bitmap so its top sits at `baselineY - ascentPx`.
+
+```kotlin
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ReplacementSpan
+import kotlin.math.roundToInt
+import org.mathwright.android.LayoutOptions
+import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.RgbaOptions
+
+class FormulaSpan(
+    private val bitmap: Bitmap,
+    private val ascentPx: Int,
+    private val descentPx: Int,
+) : ReplacementSpan() {
+    override fun getSize(
+        paint: Paint,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        fm: Paint.FontMetricsInt?,
+    ): Int {
+        fm?.apply {
+            ascent = -ascentPx
+            descent = descentPx
+            top = -ascentPx
+            bottom = descentPx
+        }
+        return bitmap.width
+    }
+
+    override fun draw(
+        canvas: Canvas,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        x: Float,
+        top: Int,
+        y: Int,
+        bottom: Int,
+        paint: Paint,
+    ) {
+        canvas.drawBitmap(bitmap, x, y - ascentPx.toFloat(), null)
+    }
+}
+
+fun inlineParagraph(engine: MathwrightEngine, tex: String, textSizePx: Float): CharSequence {
+    val builder = SpannableStringBuilder("The root satisfies ")
+    val start = builder.length
+    val span = engine.layout(tex, LayoutOptions.DEFAULT).use { scene ->
+        val metrics = scene.metrics()
+        val bitmap = engine.renderBitmap(
+            tex,
+            LayoutOptions.DEFAULT,
+            RgbaOptions(textSizePx.toDouble(), 0x000000FF),
+        )
+        FormulaSpan(
+            bitmap,
+            (metrics.ascent() * textSizePx).roundToInt(),
+            (metrics.descent() * textSizePx).roundToInt(),
+        )
+    }
+    builder.append("x")
+    builder.setSpan(span, start, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    builder.append(" and lies in the interval.")
+    return builder
+}
+```
+
+Set that `CharSequence` on a `TextView` with the desired text size.
+Use a separate `ImageView` or a block view for a display formula, because a `ReplacementSpan` belongs to a text line.
+The host owns line spacing and paragraph margins around the block.
+
+## Apple attributed strings
+
+UIKit and AppKit attributed strings place an inline formula with an `NSTextAttachment`.
+`attachment.bounds` offsets the image upward by the formula descent so its baseline matches the surrounding text.
+
+```swift
+import CoreGraphics
+import UIKit
+import Mathwright
+
+func formulaAttachment(
+    tex: String,
+    engine: MathwrightEngine,
+    pxPerEm: Double
+) throws -> NSTextAttachment {
+    let scene = try engine.layout(tex, options: .inline)
+    let metrics = try scene.metrics()
+    let image = try scene.renderRgba(
+        options: RgbaOptions(pxPerEm: pxPerEm, rgbaColor: 0x000000FF)
+    )
+    let cgImage = try image.makeCGImage()
+    let attachment = NSTextAttachment()
+    attachment.image = UIImage(cgImage: cgImage)
+    attachment.bounds = CGRect(
+        x: 0,
+        y: -metrics.descent * pxPerEm,
+        width: Double(cgImage.width),
+        height: Double(cgImage.height)
+    )
+    return attachment
+}
+```
+
+Build an `NSAttributedString` with `NSAttributedString(attachment:)` and append the prose runs around it.
+On AppKit use an `NSTextAttachmentCell` backed by `NSImage`.
+SwiftUI can render an attributed string through `Text(AttributedString(attributed))`, or it can interpolate `Image(decorative: cgImage, scale: 1.0)` inline when approximate alignment is enough.
+Use the attachment path when exact baseline alignment matters.
+
+## OpenHarmony ArkUI
+
+ArkUI supports inline formulas with `Text` and `ImageSpan`.
+Scale `layout` metrics by `pxPerEm` and lift the span by the formula descent with `baselineOffset`.
+See [Embed on OpenHarmony](../embed-on-openharmony/) for the full `Text` and `ImageSpan` example and accessibility wiring.
+
+## SkParagraph and Flutter hosts
+
+SkParagraph and Flutter own paragraph shaping, line breaking and placeholder geometry.
+Mathwright supplies the formula box and its rendering commands, not a paragraph engine.
+
+Use these values for an inline placeholder:
+
+```text
+widthPx = metrics.width * pxPerEm
+heightPx = (metrics.ascent + metrics.descent) * pxPerEm
+baselineFromTopPx = metrics.ascent * pxPerEm
+```
+
+Create a SkParagraph placeholder run with that width and height and baseline alignment.
+Use the paragraph API baseline offset field to place the formula baseline on the surrounding text baseline.
+When the API measures the baseline offset from the placeholder bottom, pass `metrics.descent * pxPerEm`.
+When it measures from the top, pass `baselineFromTopPx`.
+After paragraph layout, find the placeholder rectangle and draw the formula there with `sceneToCommands` through Skia or blit a pre-rendered `renderRgba` image.
+Use a separate paragraph block or line placeholder for a display formula and let the host control centering, margins and equation numbers.
+
+The same contract fits other paragraph engines that accept inline placeholder boxes:
+- measure one formula in `em`.
+- scale the box with `pxPerEm`.
+- align the formula baseline to the text baseline.
+- paint the formula into the placeholder rectangle or insert it as an image span.
+- let the paragraph engine handle line breaks, bidi, justification and selection of prose.
+
+Mathwright does not implement a paragraph composer, Markdown tokenizer or document layout engine.
+Those layers assemble formulas through `layout`, `measure`, `renderSvg`, `renderRgba`, `sceneToCommands` and the host paragraph APIs.

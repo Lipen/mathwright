@@ -94,4 +94,5 @@ Fallback работает по кластерам, а не по отдельны
 
 Mathwright раскладывает одну формулу за раз.
 Переносы строк и inline-композиция абзаца принадлежат хосту, который может размещать изображения или spans формулы, используя метрики `ascent` и `descent` из `measurements/1`.
+Рецепты для веба, Android, Apple, OpenHarmony и SkParagraph смотрите в разделе [Собирать формулы в абзацы](../../how-to/compose-formulas-in-paragraphs/).
 Смотрите [архитектуру](../architecture/) и [справочник по TeX](../../reference/tex-subset/) для окружающих контрактов.

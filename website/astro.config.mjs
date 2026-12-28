@@ -187,6 +187,11 @@ export default defineConfig({
               slug: "docs/how-to/use-web-component",
             },
             {
+              label: "Compose formulas in paragraphs",
+              translations: { ru: "Формулы в абзацах" },
+              slug: "docs/how-to/compose-formulas-in-paragraphs",
+            },
+            {
               label: "Embed on OpenHarmony",
               translations: { ru: "Встроить в OpenHarmony" },
               slug: "docs/how-to/embed-on-openharmony",
