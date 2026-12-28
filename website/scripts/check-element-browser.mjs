@@ -172,6 +172,11 @@ assert.ok(ssrSelectable.includes(":host{position:relative}"), "selectable SSR sc
 assert.ok(ssrSelectable.includes(ssrBasic.tex), "selectable layer carries canonical TeX");
 const ssrNotSelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}");
 assert.ok(!ssrNotSelectable.includes('class="mw-text-layer"'), "default SSR omits selectable layer");
+const ssrSelectableEmpty = await ssr.renderFormulaHtml("", { selectable: true });
+assert.ok(ssrSelectableEmpty.includes('class="mw-text-layer"'), "empty selectable SSR still emits the layer");
+assert.ok(ssrSelectableEmpty.includes('></span>'), "empty selectable SSR layer has empty text");
+const ssrSelectableSvg = await ssr.renderFormulaSvg("x", { selectable: true });
+assert.ok(ssrSelectableSvg.svg.startsWith("<svg "), "renderFormulaSvg ignores selectable for SVG output");
 const ssrRepeat = await ssr.renderFormulaSvg("\\frac{a+b}{c}");
 assert.equal(ssrBasic.svg, ssrRepeat.svg, "SSR SVG is deterministic");
 assert.equal(ssrBasic.mathml, ssrRepeat.mathml, "SSR MathML is deterministic");
@@ -302,6 +307,11 @@ const ssrSelectableMarkup = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { sele
 dynamicRoutes.set(
   "/ssr-selectable.html",
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR selectable</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrSelectableMarkup}</body></html>`,
+);
+const ssrSelectableStaticMarkup = await ssr.renderFormulaHtml("x^2 + 1 = 0", { selectable: true });
+dynamicRoutes.set(
+  "/ssr-selectable-static.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR selectable static</title></head><body>${ssrSelectableStaticMarkup}</body></html>`,
 );
 dynamicRoutes.set(
   "/ssr-color.html",
@@ -538,8 +548,16 @@ try {
       children: shadow.children.length,
       layer: Boolean(shadow.querySelector(".mw-text-layer")),
     };
+    element.source = "";
+    element.selectable = true;
+    await element.render();
+    const empty = {
+      layer: Boolean(shadow.querySelector(".mw-text-layer")),
+      text: shadow.querySelector(".mw-text-layer")?.textContent ?? null,
+      children: shadow.children.length,
+    };
     element.remove();
-    return { state, removed };
+    return { state, removed, empty };
   });
   assert.equal(selectableState.state.children, 2, "selectable adds one text layer beside SVG");
   assert.equal(selectableState.state.tag, "span");
@@ -553,6 +571,9 @@ try {
   assert.equal(selectableState.state.userSelect, "text");
   assert.equal(selectableState.removed.children, 1, "removing selectable restores one SVG child");
   assert.equal(selectableState.removed.layer, false);
+  assert.equal(selectableState.empty.layer, true, "empty formula keeps a selectable layer");
+  assert.equal(selectableState.empty.text, "");
+  assert.equal(selectableState.empty.children, 2);
   ok("selectable text layer");
 
   const selectableStreaming = await page.evaluate(async () => {
@@ -1267,6 +1288,31 @@ try {
   );
   await selectablePage.close();
   ok("SSR selectable text hydration");
+
+  const selectableStaticPage = await context.newPage();
+  watch(selectableStaticPage);
+  await selectableStaticPage.goto(`${origin}/ssr-selectable-static.html`, { waitUntil: "load" });
+  const selectableStatic = await selectableStaticPage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    const layer = element?.shadowRoot?.querySelector(".mw-text-layer");
+    const range = document.createRange();
+    if (layer) range.selectNodeContents(layer);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    if (layer) selection.addRange(range);
+    const selected = selection.toString();
+    selection.removeAllRanges();
+    return {
+      hasElementApi: typeof element?.getTeX,
+      layerText: layer?.textContent ?? null,
+      selected,
+    };
+  });
+  assert.equal(selectableStatic.hasElementApi, "undefined", "static page loads no element script");
+  assert.equal(selectableStatic.layerText, "x^2 + 1 = 0");
+  assert.equal(selectableStatic.selected, "x^2 + 1 = 0", "selectable SSR text works without JavaScript");
+  await selectableStaticPage.close();
+  ok("SSR selectable text without JavaScript");
 
   const colorPage = await context.newPage();
   const colorRequests = [];

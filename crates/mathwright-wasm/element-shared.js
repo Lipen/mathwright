@@ -27,7 +27,7 @@ export const TEXT_LAYER_STYLE = [
   "background:transparent",
   "color:transparent",
   "font-family:monospace",
-  "font-size:10px",
+  "font-size:1em",
   "line-height:1.25",
   "white-space:pre-wrap",
   "word-break:break-word",

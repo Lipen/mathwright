@@ -1561,9 +1561,10 @@ try {
       return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
     });
     assert.ok(formulaBox && formulaBox.width > 0 && formulaBox.height > 0);
-    await page.mouse.move(formulaBox.x + 3, formulaBox.y + 5);
+    const dragY = formulaBox.y + formulaBox.height / 2;
+    await page.mouse.move(formulaBox.x + 3, dragY);
     await page.mouse.down();
-    await page.mouse.move(formulaBox.x + formulaBox.width - 3, formulaBox.y + 5, { steps: 5 });
+    await page.mouse.move(formulaBox.x + formulaBox.width - 3, dragY, { steps: 5 });
     await page.mouse.up();
     const dragged = await page.evaluate(() => window.getSelection()?.toString() ?? "");
     assert.ok(dragged.includes("\\frac"), "mouse drag selects canonical TeX from the live formula");
