@@ -15,6 +15,7 @@ import {
   invalidArgumentError,
   normalizeColor,
   normalizeError,
+  textLayerMarkup,
 } from "./element-shared.js";
 
 const WASM_PATH = new URL("./mathwright_wasm_bg.wasm", import.meta.url);
@@ -134,6 +135,7 @@ function normalizeOptions(options, { html }) {
     throw invalidArgumentError(`preamble is only supported with tex format, got ${JSON.stringify(format)}`);
   }
   const ariaLabel = options.ariaLabel === undefined || options.ariaLabel === null ? null : String(options.ariaLabel);
+  const selectable = Boolean(options.selectable);
   const fontUrl = options.fontUrl === undefined || options.fontUrl === null ? "" : String(options.fontUrl);
   const font = options.font === undefined || options.font === null ? null : fontBytes(options.font);
   if (fontUrl.length > 0 && font === null) {
@@ -142,7 +144,7 @@ function normalizeOptions(options, { html }) {
   if (html && font !== null && fontUrl.length === 0) {
     throw invalidArgumentError("fontUrl is required with font for renderFormulaHtml");
   }
-  return { format, display, color, preamble, ariaLabel, fontUrl, font };
+  return { format, display, color, preamble, ariaLabel, selectable, fontUrl, font };
 }
 
 async function renderInternal(input, normalized) {
@@ -202,6 +204,7 @@ export async function renderFormulaHtml(input, options = {}) {
     fontUrl: normalized.fontUrl,
     preamble: normalized.preamble,
     ariaLabel: normalized.ariaLabel ?? "",
+    selectable: normalized.selectable,
   });
   const attributes = [
     `source="${escapeHtmlAttribute(input)}"`,
@@ -212,8 +215,12 @@ export async function renderFormulaHtml(input, options = {}) {
   if (normalized.fontUrl.length > 0) attributes.push(`font-url="${escapeHtmlAttribute(normalized.fontUrl)}"`);
   if (normalized.preamble.length > 0) attributes.push(`preamble="${escapeHtmlAttribute(normalized.preamble)}"`);
   if (normalized.ariaLabel !== null) attributes.push(`aria-label="${escapeHtmlAttribute(normalized.ariaLabel)}"`);
+  if (normalized.selectable) attributes.push('selectable=""');
   attributes.push(`data-mathwright-ssr="${escapeHtmlAttribute(key)}"`);
-  return `<mathwright-formula ${attributes.join(" ")}><template shadowrootmode="open">${result.svg}</template>${escapeHtmlText(input)}</mathwright-formula>`;
+  const shadow = normalized.selectable
+    ? `<style>:host{position:relative}</style>${result.svg}${textLayerMarkup(result.tex)}`
+    : result.svg;
+  return `<mathwright-formula ${attributes.join(" ")}><template shadowrootmode="open">${shadow}</template>${escapeHtmlText(input)}</mathwright-formula>`;
 }
 
 export { SSR_SCHEMA };

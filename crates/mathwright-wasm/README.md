@@ -78,6 +78,7 @@ import "@mathwright/wasm/element";
 | `font-url` | Optional custom OpenType MATH font URL |
 | `preamble` | Request-scoped TeX preamble for bounded macros |
 | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input |
+| `selectable` | Boolean opt-in selectable text layer carrying canonical TeX |
 | `aria-label` | Optional accessible name |
 
 - The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
@@ -85,6 +86,7 @@ import "@mathwright/wasm/element";
 - Set `streaming` to render unfinished `tex` or `typst-math` chunks through partial layout.
 - `appendSource(chunk)` appends input, `finishStreaming()` performs the strict final render, and `getIncomplete()` returns the last markers.
 - `mathwright-render` detail adds `complete`, `streaming` and `incomplete`, while `getMathML()` and `getTeX()` stay `null` until the strict final render.
+- `selectable` adds an `aria-hidden` transparent layer with canonical TeX after a strict render, so dragging over the formula selects TeX without changing the default path-only SVG.
 - `render()` returns a Promise, `getMathML()` returns MathML Core or `null`, `getTeX()` returns canonical TeX or `null`, and `mathwright-render` and `mathwright-error` events bubble across the shadow boundary.
 - Failed renders keep a safe text fallback with `data-error`.
 - The module exports `defineMathwrightElement()` and auto-defines the element when `customElements` exists.
@@ -110,6 +112,7 @@ const html = await renderFormulaHtml("\\R^n", {
 
 - `renderFormulaSvg` returns deterministic SVG, MathML Core, canonical TeX and warnings.
 - `renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and source text fallback, and the browser element hydrates it without an initial WASM or font request.
+- `renderFormulaHtml` accepts `selectable: true` to include the same `aria-hidden` canonical TeX layer in the server-rendered shadow root.
 - Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl` when needed.
 - Invalid options, alpha colors, non-TeX preambles and resource limits reject with normalized `MathwrightError` objects.
 

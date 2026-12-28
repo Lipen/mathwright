@@ -164,7 +164,7 @@ npm install @mathwright/core   # Нативный аддон Node.js
 npm install @mathwright/wasm   # Браузерный WASM
 ```
 
-Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` с request-scoped атрибутом `preamble` для ограниченных макросов TeX, каноническим методом `getTeX()` и потоковым режимом `streaming`, который рисует незавершённые куски TeX и Typst math до строгого финального рендера через `finishStreaming()`.
+Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` с request-scoped атрибутом `preamble` для ограниченных макросов TeX, каноническим методом `getTeX()`, потоковым режимом `streaming`, который рисует незавершённые куски TeX и Typst math до строгого финального рендера через `finishStreaming()`, и opt-in слоем `selectable` для копирования канонического TeX перетаскиванием по формуле.
 Подпуть `@mathwright/wasm/ssr` рисует SVG, MathML, канонический TeX и разметку с декларативным shadow DOM в Node, чтобы элемент гидрировался без начального запроса WASM.
 WASM, Node и OHOS выставляют `exportText` для канонического TeX, UnicodeMath и OMML, а CLI, Node и OHOS выставляют план `speech/1` с базовым английским текстом.
 Кастомные фронтенды и рендереры подключаются на этапе компиляции через `NamedFrontend` и `RenderBackend`.

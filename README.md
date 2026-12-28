@@ -164,7 +164,7 @@ npm install @mathwright/core   # Node.js native addon
 npm install @mathwright/wasm   # browser WASM
 ```
 
-The `@mathwright/wasm/element` subpath provides the `<mathwright-formula>` custom element with a request-scoped `preamble` attribute for bounded TeX macros, a canonical `getTeX()` method and a `streaming` mode that renders unfinished TeX and Typst math chunks until `finishStreaming()` performs the strict final render.
+The `@mathwright/wasm/element` subpath provides the `<mathwright-formula>` custom element with a request-scoped `preamble` attribute for bounded TeX macros, a canonical `getTeX()` method, a `streaming` mode that renders unfinished TeX and Typst math chunks until `finishStreaming()` performs the strict final render, and an opt-in `selectable` layer for copying canonical TeX by dragging over the formula.
 The `@mathwright/wasm/ssr` subpath renders SVG, MathML, canonical TeX and declarative shadow DOM in Node so the element hydrates without an initial WASM request.
 WASM, Node and OHOS expose `exportText` for canonical TeX, UnicodeMath and OMML, and CLI, Node and OHOS expose the `speech/1` plan with basic English text.
 Custom frontends and renderers can link at compile time through `NamedFrontend` and `RenderBackend`.

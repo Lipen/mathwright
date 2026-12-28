@@ -248,8 +248,9 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `layout(input, opts)` возвращает `{ width, ascent, descent, warnings }` в `em`.
 - `layoutPartial(input, opts)` и `renderSvgPartial(input, opts, pxPerEm)` дают opt-in частичную вёрстку и SVG незавершённого ввода `tex` и `typst-math` с маркерами `complete` и `incomplete`, несущими UTF-16 `span` и UTF-8 `byte_span`. `renderSvgPartial` также возвращает `width`, `ascent` и `descent` в `em`.
 - `exportText(input, target, opts)` принимает `tex`, `unicodemath` или `omml` и возвращает `{ text, format, losses, warnings }` для любого входного формата.
-- `<mathwright-formula>` выставляет `.source`, `getMathML()`, `getTeX()`, `streaming`, `appendSource(chunk)`, `finishStreaming()`, `getIncomplete()` и необязательный `aria-label`, а SVG рисует внутри shadow root.
+- `<mathwright-formula>` выставляет `.source`, `getMathML()`, `getTeX()`, `streaming`, `selectable`, `appendSource(chunk)`, `finishStreaming()`, `getIncomplete()` и необязательный `aria-label`, а SVG рисует внутри shadow root.
 - Потоковый режим рисует незавершённые префиксы `tex` и `typst-math` через partial layout, а `finishStreaming()` выполняет строгий финальный рендер.
+- Opt-in слой `selectable` добавляет после строгого рендера прозрачный `aria-hidden` span с каноническим TeX, а `renderFormulaHtml` может выдать такой же слой для SSR.
 - SVG из исходного текста несёт корневой исходник в `<title>` и `aria-label`, когда они доступны.
 - `renderFormulaSvg` из `@mathwright/wasm/ssr` возвращает `{ svg, mathml, tex, warnings }`.
 - `sceneToCommands` возвращает `draw-commands/1` с `schema_version`, `units`, `paint`, `stroke_width` и необязательным `px_per_em`.

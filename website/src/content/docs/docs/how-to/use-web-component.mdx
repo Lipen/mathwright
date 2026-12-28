@@ -55,6 +55,7 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
 | `preamble` | `preamble` | Optional request-scoped TeX preamble with bounded macros. Supported with the `tex` format only. |
 | `streaming` | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input. |
+| `selectable` | `selectable` | Boolean opt-in selectable text layer carrying canonical TeX. Off by default. |
 | `aria-label` | | Optional accessible name for the rendered SVG. |
 
 All listed attributes are observed and changes re-render the element in a coalesced microtask.
@@ -127,7 +128,13 @@ A host that offers Copy as TeX can copy `getTeX()` for any input format, or `.so
 The server helper `renderFormulaSvg` returns the same canonical `tex` string for hosts that render Copy as TeX outside the browser.
 The SVG carries the root source in `<title>` and `aria-label` when available.
 An explicit `aria-label` attribute overrides the accessible name, so a page can supply a human-readable description or text produced from `speech/1`.
-The element renders inside a shadow root, so selecting the rendered formula and mapping that selection to source text belongs to the host document layer.
+The element renders inside a shadow root.
+By default the formula is path-only SVG, so the browser cannot select its glyph shapes.
+
+Set `selectable` when a page needs in-place selection without a host-built overlay.
+After a strict render the element appends a transparent `aria-hidden` span with the canonical TeX from `getTeX()` on top of the SVG.
+Dragging across the formula selects that TeX, while screen readers keep using the SVG label instead of duplicate prose.
+Streaming renders skip the layer until `finishStreaming()` completes, and errors keep the safe text fallback only.
 
 ## Theme, scaling and SSR
 
@@ -169,6 +176,7 @@ Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, an
 | `display` | Boolean display-style mode, off by default |
 | `color` | Opaque CSS color, or `currentColor` when omitted |
 | `ariaLabel` | Optional accessible name for SVG and SSR HTML |
+| `selectable` | Optional selectable text layer with canonical TeX in SSR HTML |
 | `preamble` | Optional request-scoped TeX preamble, rejected for non-TeX formats |
 | `font` | Optional math font bytes for server rendering |
 | `fontUrl` | Optional `font-url` attribute for SSR HTML, required with custom `font` bytes |

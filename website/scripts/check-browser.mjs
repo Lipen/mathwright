@@ -1527,6 +1527,7 @@ try {
     await page.waitForFunction(() => {
       const formula = document.querySelector("#text-formula");
       return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
+        Boolean(formula?.shadowRoot?.querySelector(".mw-text-layer")) &&
         document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim() === "yes" &&
         !document.querySelector("[data-text-pdf-open]")?.disabled;
     });
@@ -1537,6 +1538,7 @@ try {
       status: document.querySelector("[data-text-pdf-status]")?.textContent?.trim(),
       code: document.querySelector("[data-text-code]")?.textContent ?? "",
       label: document.querySelector("#text-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
+      selectable: document.querySelector("#text-formula")?.shadowRoot?.querySelector(".mw-text-layer")?.textContent ?? "",
       input: document.querySelector("#text-label")?.value,
       pressed: Array.from(document.querySelectorAll("[data-text-preset]"))
         .filter((button) => button.getAttribute("aria-pressed") === "true")
@@ -1548,8 +1550,24 @@ try {
     assert.equal(initial.status, "PDFs ready");
     assert.ok(initial.code.includes("\\sqrt"));
     assert.ok(initial.label?.includes("quadratic formula"));
+    assert.ok(initial.selectable.includes("\\frac"), "live page selection layer carries canonical TeX");
     assert.equal(initial.input, initial.label);
     assert.deepEqual(initial.pressed, ["quadratic"]);
+
+    const formulaBox = await page.evaluate(() => {
+      const formula = document.querySelector("#text-formula");
+      const layer = formula?.shadowRoot?.querySelector(".mw-text-layer");
+      const rect = layer?.getBoundingClientRect();
+      return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+    });
+    assert.ok(formulaBox && formulaBox.width > 0 && formulaBox.height > 0);
+    await page.mouse.move(formulaBox.x + 3, formulaBox.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(formulaBox.x + formulaBox.width - 3, formulaBox.y + 5, { steps: 5 });
+    await page.mouse.up();
+    const dragged = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+    assert.ok(dragged.includes("\\frac"), "mouse drag selects canonical TeX from the live formula");
+    await page.evaluate(() => window.getSelection()?.removeAllRanges());
 
     const openedPdf = await page.evaluate(async () => {
       const button = document.querySelector("[data-text-pdf-open]");

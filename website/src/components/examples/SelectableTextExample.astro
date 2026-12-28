@@ -56,7 +56,7 @@ const copy = ru
   ? {
       kicker: "Живой пример · 06",
       title: "Формула, которую можно выделить",
-      lead: "Одна формула превращается в SVG, копируемые TeX и MathML и PDF с выделяемым текстовым слоем. Откройте PDF и попробуйте выделить формулу, а канонический TeX скопируйте кнопкой выше.",
+      lead: "Одна формула превращается в SVG, копируемые TeX и MathML и PDF с выделяемым текстовым слоем. Выделите формулу прямо на странице, откройте PDF или скопируйте канонический TeX кнопкой выше.",
       presetsTag: "Формулы",
       presetsTitle: "Выберите выражение",
       presetsLead: "Меняйте формулу и подпись. Визуальный SVG, текстовые представления и PDF перестраиваются вместе с ней.",
@@ -86,12 +86,12 @@ const copy = ru
       pdfToUnicode: "ToUnicode CMap",
       yes: "да",
       no: "нет",
-      note: "Браузерные PDF-просмотрщики выделяют глифы по ToUnicode. Скопированная из PDF строка следует визуальному порядку глифов, а не TeX, поэтому для точного TeX используйте кнопку выше.",
+      note: "На странице выделение берёт прозрачный слой с каноническим TeX. В PDF браузерные просмотрщики выделяют глифы по ToUnicode, поэтому строка из PDF следует визуальному порядку глифов.",
     }
   : {
       kicker: "Live example · 06",
       title: "Formula that can be selected",
-      lead: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Open the PDF and try selecting the formula, then copy canonical TeX with the button above.",
+      lead: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Select the formula on this page, open the PDF, or copy canonical TeX with the button above.",
       presetsTag: "Formulas",
       presetsTitle: "Choose an expression",
       presetsLead: "Change the formula and its label. The visual SVG, text representations and PDFs rebuild together.",
@@ -121,7 +121,7 @@ const copy = ru
       pdfToUnicode: "ToUnicode CMap",
       yes: "yes",
       no: "no",
-      note: "Browser PDF viewers select glyphs through ToUnicode. Text copied from the PDF follows visual glyph order rather than TeX, so use the button above for exact TeX.",
+      note: "On the page, selection uses a transparent layer carrying canonical TeX. In the PDF, browser viewers select glyphs through ToUnicode, so copied text follows visual glyph order.",
     };
 
 const initial = presets[0];
@@ -196,6 +196,7 @@ const data = {
           id="text-formula"
           class="ex-formula ex-text-formula"
           display
+          selectable
           source={initial.source}
           aria-label={initial.ariaLabel}
         >{initial.source}</mathwright-formula>

@@ -164,6 +164,14 @@ assert.ok(ssrBasic.svg.includes("currentColor"), "SSR SVG defaults to currentCol
 assert.ok(ssrBasic.mathml.includes("<math"), "SSR returns MathML");
 assert.equal(ssrBasic.tex, "\\frac{a + b}{c}", "SSR returns canonical TeX");
 assert.ok(Array.isArray(ssrBasic.warnings));
+const ssrSelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true });
+assert.ok(ssrSelectable.includes('selectable=""'), "SSR HTML exposes selectable attribute");
+assert.ok(ssrSelectable.includes('class="mw-text-layer"'), "SSR HTML includes selectable text layer");
+assert.ok(ssrSelectable.includes('aria-hidden="true"'), "selectable layer stays aria-hidden");
+assert.ok(ssrSelectable.includes(":host{position:relative}"), "selectable SSR scopes the host position");
+assert.ok(ssrSelectable.includes(ssrBasic.tex), "selectable layer carries canonical TeX");
+const ssrNotSelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}");
+assert.ok(!ssrNotSelectable.includes('class="mw-text-layer"'), "default SSR omits selectable layer");
 const ssrRepeat = await ssr.renderFormulaSvg("\\frac{a+b}{c}");
 assert.equal(ssrBasic.svg, ssrRepeat.svg, "SSR SVG is deterministic");
 assert.equal(ssrBasic.mathml, ssrRepeat.mathml, "SSR MathML is deterministic");
@@ -289,6 +297,11 @@ dynamicRoutes.set(
 dynamicRoutes.set(
   "/ssr-events.html",
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR events</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrHydrationMarkup}</body></html>`,
+);
+const ssrSelectableMarkup = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, ariaLabel: "Selectable formula" });
+dynamicRoutes.set(
+  "/ssr-selectable.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR selectable</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrSelectableMarkup}</body></html>`,
 );
 dynamicRoutes.set(
   "/ssr-color.html",
@@ -478,6 +491,100 @@ try {
   assert.equal(styled.hasCurrentColor, false, "color attribute resolves the formula color");
   assert.ok(styled.hasResolvedColor, "CSS color is normalized to an SVG fill");
   ok("attributes, color and aria-label");
+
+  const selectableState = await page.evaluate(async () => {
+    const element = document.createElement("mathwright-formula");
+    element.source = "x^2 + y^2 = r^2";
+    element.display = true;
+    element.selectable = true;
+    const rendered = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("selectable render timed out")), 5000);
+      element.addEventListener("mathwright-render", () => {
+        clearTimeout(timer);
+        resolve();
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+    });
+    document.querySelector("#app").append(element);
+    await rendered;
+    const shadow = element.shadowRoot;
+    const layer = shadow.querySelector(".mw-text-layer");
+    const svg = shadow.querySelector("svg");
+    const range = document.createRange();
+    range.selectNodeContents(layer);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const selected = selection.toString();
+    selection.removeAllRanges();
+    const state = {
+      children: shadow.children.length,
+      tag: layer?.tagName.toLowerCase(),
+      text: layer?.textContent ?? "",
+      tex: element.getTeX(),
+      ariaHidden: layer?.getAttribute("aria-hidden"),
+      selected,
+      position: getComputedStyle(element).position,
+      pointerEvents: getComputedStyle(layer).pointerEvents,
+      userSelect: getComputedStyle(layer).userSelect,
+      svgCount: shadow.querySelectorAll("svg").length,
+    };
+    element.selectable = false;
+    await element.render();
+    const removed = {
+      children: shadow.children.length,
+      layer: Boolean(shadow.querySelector(".mw-text-layer")),
+    };
+    element.remove();
+    return { state, removed };
+  });
+  assert.equal(selectableState.state.children, 2, "selectable adds one text layer beside SVG");
+  assert.equal(selectableState.state.tag, "span");
+  assert.equal(selectableState.state.ariaHidden, "true");
+  assert.equal(selectableState.state.svgCount, 1);
+  assert.ok(selectableState.state.text.length > 0);
+  assert.equal(selectableState.state.text, selectableState.state.tex, "selectable layer carries canonical TeX");
+  assert.ok(selectableState.state.selected.length > 0, "selectable layer participates in browser selection");
+  assert.equal(selectableState.state.position, "relative");
+  assert.equal(selectableState.state.pointerEvents, "auto");
+  assert.equal(selectableState.state.userSelect, "text");
+  assert.equal(selectableState.removed.children, 1, "removing selectable restores one SVG child");
+  assert.equal(selectableState.removed.layer, false);
+  ok("selectable text layer");
+
+  const selectableStreaming = await page.evaluate(async () => {
+    const element = document.createElement("mathwright-formula");
+    element.source = "\\frac{a}{b}";
+    element.streaming = true;
+    element.selectable = true;
+    document.querySelector("#app").append(element);
+    await element.render();
+    const during = {
+      tex: element.getTeX(),
+      hasLayer: Boolean(element.shadowRoot.querySelector(".mw-text-layer")),
+      children: element.shadowRoot.children.length,
+    };
+    await element.finishStreaming();
+    const after = {
+      tex: element.getTeX(),
+      hasLayer: Boolean(element.shadowRoot.querySelector(".mw-text-layer")),
+      text: element.shadowRoot.querySelector(".mw-text-layer")?.textContent ?? "",
+      children: element.shadowRoot.children.length,
+    };
+    element.remove();
+    return { during, after };
+  });
+  assert.equal(selectableStreaming.during.tex, null);
+  assert.equal(selectableStreaming.during.hasLayer, false, "streaming render omits selectable layer while TeX is unavailable");
+  assert.equal(selectableStreaming.during.children, 1);
+  assert.ok(selectableStreaming.after.tex?.includes("\\frac"));
+  assert.equal(selectableStreaming.after.hasLayer, true, "finished streaming adds selectable layer");
+  assert.equal(selectableStreaming.after.text, selectableStreaming.after.tex);
+  assert.equal(selectableStreaming.after.children, 2);
+  ok("selectable layer follows strict render boundaries");
 
   const propertyResult = await page.evaluate(async () => {
     const element = window.__element;
@@ -1127,6 +1234,39 @@ try {
   assert.ok(hydrationRequests.some((path) => path.endsWith("mathwright_wasm_bg.wasm")), "mutation loads WASM lazily");
   assert.ok(hydrationRequests.some((path) => path.endsWith("latinmodern-math.otf")), "mutation loads font lazily");
   ok("SSR declarative shadow DOM hydration");
+
+  const selectablePage = await context.newPage();
+  const selectableRequests = [];
+  watch(selectablePage);
+  selectablePage.on("request", (request) => selectableRequests.push(new URL(request.url()).pathname));
+  await selectablePage.goto(`${origin}/ssr-selectable.html`, { waitUntil: "load" });
+  await selectablePage.waitForFunction(() => Boolean(customElements.get("mathwright-formula")));
+  await selectablePage.waitForTimeout(80);
+  const selectableHydrated = await selectablePage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    const layer = element.shadowRoot?.querySelector(".mw-text-layer");
+    return {
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      layerText: layer?.textContent ?? "",
+      layerAriaHidden: layer?.getAttribute("aria-hidden"),
+      children: element.shadowRoot?.children.length,
+      events: window.__ssrEvents,
+      mathml: element.getMathML(),
+    };
+  });
+  assert.ok(selectableHydrated.hostMarker?.startsWith("1-"));
+  assert.equal(selectableHydrated.layerText, "\\frac{a + b}{c}");
+  assert.equal(selectableHydrated.layerAriaHidden, "true");
+  assert.equal(selectableHydrated.children, 3, "selectable SSR shadow contains style, SVG and layer");
+  assert.deepEqual(selectableHydrated.events, [], "selectable SSR hydration emits no render or error events");
+  assert.equal(selectableHydrated.mathml, null);
+  assert.equal(
+    selectableRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("latinmodern-math.otf")).length,
+    0,
+    "selectable SSR hydration does not fetch WASM or font before mutation",
+  );
+  await selectablePage.close();
+  ok("SSR selectable text hydration");
 
   const colorPage = await context.newPage();
   const colorRequests = [];

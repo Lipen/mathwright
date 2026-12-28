@@ -6,6 +6,8 @@ import {
   DEFAULT_PX_PER_EM,
   OBSERVED_ATTRIBUTES,
   SSR_SCHEMA,
+  TEXT_LAYER_CLASS,
+  TEXT_LAYER_STYLE,
   assetError,
   computeSsrKey,
   elementError,
@@ -29,7 +31,7 @@ function getShadowSheet() {
   try {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(
-      ":host { display: inline-block; max-width: 100%; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; }",
+      ":host { display: inline-block; max-width: 100%; position: relative; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; }",
     );
     sharedShadowSheet = sheet;
   } catch {
@@ -173,6 +175,15 @@ function parseSvg(svgText) {
   return document.importNode(root, true);
 }
 
+function createSelectableLayer(tex) {
+  const layer = document.createElement("span");
+  layer.className = TEXT_LAYER_CLASS;
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.cssText = TEXT_LAYER_STYLE;
+  layer.textContent = tex;
+  return layer;
+}
+
 function snapshotSource(element) {
   const sourceAttribute = element.getAttribute("source");
   return sourceAttribute !== null ? sourceAttribute : (element.textContent ?? "");
@@ -182,9 +193,20 @@ function canHydrateFromSsr(element) {
   if (!element._shadowRoot) return false;
   const marker = element.getAttribute("data-mathwright-ssr");
   if (!marker) return false;
-  const children = element._shadowRoot.children;
-  if (children.length !== 1 || children[0].localName !== "svg") return false;
-  if (children[0].getAttribute("data-mathwright-ssr") !== String(SSR_SCHEMA)) return false;
+  const selectable = element.hasAttribute("selectable");
+  const children = Array.from(element._shadowRoot.children);
+  const svg = children.find((child) => child.localName === "svg");
+  if (!svg || svg.getAttribute("data-mathwright-ssr") !== String(SSR_SCHEMA)) return false;
+  const allowed = children.every((child) => {
+    if (child === svg) return true;
+    if (child.localName === "style") return selectable;
+    return selectable && child.classList.contains(TEXT_LAYER_CLASS);
+  });
+  if (!allowed) return false;
+  if (selectable && !children.some((child) => child.classList.contains(TEXT_LAYER_CLASS))) {
+    return false;
+  }
+  if (!selectable && children.length !== 1) return false;
   try {
     const key = computeSsrKey({
       source: snapshotSource(element),
@@ -194,6 +216,7 @@ function canHydrateFromSsr(element) {
       fontUrl: element.getAttribute("font-url") ?? "",
       preamble: element.getAttribute("preamble") ?? "",
       ariaLabel: element.getAttribute("aria-label") ?? "",
+      selectable,
     });
     return key === marker;
   } catch {
@@ -293,7 +316,16 @@ function applyRendered(element, result) {
   element._mathml = result.mathml;
   element._tex = result.tex;
   element._incomplete = result.incomplete ?? [];
-  element._shadowRoot.replaceChildren(svg);
+  const children = [svg];
+  if (
+    element.hasAttribute("selectable") &&
+    !result.streaming &&
+    result.complete &&
+    typeof result.tex === "string"
+  ) {
+    children.push(createSelectableLayer(result.tex));
+  }
+  element._shadowRoot.replaceChildren(...children);
   if (element._errorAttributeSet) {
     element.removeAttribute("data-error");
     element._errorAttributeSet = false;
@@ -421,6 +453,15 @@ export function defineMathwrightElement() {
     set streaming(value) {
       if (value) this.setAttribute("streaming", "");
       else this.removeAttribute("streaming");
+    }
+
+    get selectable() {
+      return this.hasAttribute("selectable");
+    }
+
+    set selectable(value) {
+      if (value) this.setAttribute("selectable", "");
+      else this.removeAttribute("selectable");
     }
 
     get color() {

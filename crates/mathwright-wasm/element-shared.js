@@ -13,7 +13,28 @@ export const OBSERVED_ATTRIBUTES = [
   "preamble",
   "aria-label",
   "streaming",
+  "selectable",
 ];
+
+export const TEXT_LAYER_CLASS = "mw-text-layer";
+export const TEXT_LAYER_STYLE = [
+  "position:absolute",
+  "inset:0",
+  "z-index:1",
+  "margin:0",
+  "padding:0",
+  "overflow:hidden",
+  "background:transparent",
+  "color:transparent",
+  "font-family:monospace",
+  "font-size:10px",
+  "line-height:1.25",
+  "white-space:pre-wrap",
+  "word-break:break-word",
+  "user-select:text",
+  "-webkit-user-select:text",
+  "cursor:text",
+].join(";");
 
 const NAMED_COLORS = Object.freeze({
   aliceblue: "#f0f8ff", antiquewhite: "#faebd7", aqua: "#00ffff", aquamarine: "#7fffd4",
@@ -281,6 +302,10 @@ export function escapeHtmlText(value) {
     .replaceAll(">", "&gt;");
 }
 
+export function textLayerMarkup(text) {
+  return `<span class="${TEXT_LAYER_CLASS}" aria-hidden="true" style="${TEXT_LAYER_STYLE}">${escapeHtmlText(text)}</span>`;
+}
+
 export function hashBytes(bytes) {
   let first = 0x811c9dc5;
   let second = 0x9e3779b9;
@@ -302,6 +327,7 @@ export function computeSsrKey(options) {
     options.fontUrl ?? "",
     options.preamble ?? "",
     options.ariaLabel ?? "",
+    ...(options.selectable ? [true] : []),
   ]);
   let hash = 0x811c9dc5;
   for (let index = 0; index < canonical.length; index += 1) {
