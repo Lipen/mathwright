@@ -74,11 +74,12 @@ const copy = ru
       mathmlTab: "MathML",
       pdfTag: "PDF-слой",
       pdfTitle: "Выделяемый PDF",
-      pdfLead: "Два PDF из одной вёрстки. Выделяемый добавляет Type3-глифы и ToUnicode, поэтому формула выделяется и копируется как текст в браузере.",
+      pdfLead: "Два PDF из одной вёрстки. Выделяемый добавляет Type3-глифы и ToUnicode, поэтому формула выделяется и копируется как текст в браузере. Предпросмотр встроен ниже, а кнопка открывает PDF в отдельной вкладке.",
       pdfBuilding: "Собираем PDF…",
       pdfReady: "PDF готовы",
       pdfError: "Не удалось собрать PDF",
-      pdfOpen: "Открыть выделяемый PDF",
+      pdfOpen: "Открыть в новой вкладке",
+      pdfPreviewTitle: "Предпросмотр выделяемого PDF",
       pdfDownloadText: "Скачать выделяемый",
       pdfDownloadPath: "Скачать path-only",
       pdfPathOnly: "PDF только с путями",
@@ -109,11 +110,12 @@ const copy = ru
       mathmlTab: "MathML",
       pdfTag: "PDF layer",
       pdfTitle: "Selectable PDF",
-      pdfLead: "Two PDFs from the same layout. The selectable version adds Type3 glyphs and ToUnicode, so the formula can be selected and copied as text in the browser.",
+      pdfLead: "Two PDFs from the same layout. The selectable version adds Type3 glyphs and ToUnicode, so the formula can be selected and copied as text in the browser. The preview is embedded below, and the button opens the PDF in a separate tab.",
       pdfBuilding: "Building PDFs…",
       pdfReady: "PDFs ready",
       pdfError: "Could not build PDFs",
-      pdfOpen: "Open selectable PDF",
+      pdfOpen: "Open in new tab",
+      pdfPreviewTitle: "Selectable PDF preview",
       pdfDownloadText: "Download selectable",
       pdfDownloadPath: "Download path-only",
       pdfPathOnly: "Path-only PDF",
@@ -245,6 +247,12 @@ const data = {
             {copy.pdfDownloadPath}
           </button>
         </div>
+        <iframe
+          class="ex-text-pdf-frame"
+          data-text-pdf-frame
+          title={copy.pdfPreviewTitle}
+          hidden
+        ></iframe>
         <dl class="ex-text-facts">
           <div>
             <dt>{copy.pdfPathOnly}</dt>
@@ -316,6 +324,7 @@ const data = {
   const copyStatus = document.querySelector<HTMLElement>("[data-text-copy-status]");
   const pdfStatus = document.querySelector<HTMLElement>("[data-text-pdf-status]");
   const pdfOpenButton = document.querySelector<HTMLButtonElement>("[data-text-pdf-open]");
+  const pdfFrame = document.querySelector<HTMLIFrameElement>("[data-text-pdf-frame]");
   const pdfDownloadButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-text-pdf-download]"),
   );
@@ -330,6 +339,7 @@ const data = {
     codeNode &&
     pdfStatus &&
     pdfOpenButton &&
+    pdfFrame &&
     pdfPathSize &&
     pdfTextSize &&
     pdfToUnicode
@@ -442,6 +452,7 @@ const data = {
       if (!pdfStatus || !pdfOpenButton) return;
       pdfStatus.textContent = labels.pdfBuilding;
       setPdfButtonsEnabled(false);
+      pdfFrame.hidden = true;
       try {
         const engine = await ensurePdfEngine();
         const baseOptions = {
@@ -461,6 +472,8 @@ const data = {
         const textUrl = URL.createObjectURL(new Blob([textBytes], { type: "application/pdf" }));
         pdfUrls.set(source, { text: textUrl, path: pathUrl });
         const facts = inspectPdf(textBytes);
+        pdfFrame.src = textUrl;
+        pdfFrame.hidden = false;
         pdfStatus.textContent = labels.pdfReady;
         pdfPathSize.textContent = byteLabel(pathBytes);
         pdfTextSize.textContent = byteLabel(textBytes);
@@ -470,6 +483,8 @@ const data = {
         if (token !== pdfToken) return;
         pdfStatus.textContent = labels.pdfError;
         pdfToUnicode.textContent = labels.no;
+        pdfFrame.hidden = true;
+        pdfFrame.removeAttribute("src");
         setPdfButtonsEnabled(false);
       }
     };

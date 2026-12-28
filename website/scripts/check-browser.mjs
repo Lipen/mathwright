@@ -1539,6 +1539,8 @@ try {
       code: document.querySelector("[data-text-code]")?.textContent ?? "",
       label: document.querySelector("#text-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
       selectable: document.querySelector("#text-formula")?.shadowRoot?.querySelector(".mw-text-layer")?.textContent ?? "",
+      previewSrc: document.querySelector("[data-text-pdf-frame]")?.getAttribute("src") ?? "",
+      previewHidden: Boolean(document.querySelector("[data-text-pdf-frame]")?.hidden),
       input: document.querySelector("#text-label")?.value,
       pressed: Array.from(document.querySelectorAll("[data-text-preset]"))
         .filter((button) => button.getAttribute("aria-pressed") === "true")
@@ -1551,6 +1553,8 @@ try {
     assert.ok(initial.code.includes("\\sqrt"));
     assert.ok(initial.label?.includes("quadratic formula"));
     assert.ok(initial.selectable.includes("\\frac"), "live page selection layer carries canonical TeX");
+    assert.ok(initial.previewSrc.startsWith("blob:"), "selectable PDF preview is embedded from a blob URL");
+    assert.equal(initial.previewHidden, false, "embedded selectable PDF preview is visible");
     assert.equal(initial.input, initial.label);
     assert.deepEqual(initial.pressed, ["quadratic"]);
 

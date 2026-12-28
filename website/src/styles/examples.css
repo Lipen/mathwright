@@ -1581,6 +1581,19 @@ body[data-example="explorer"] .ex-result-card {
   cursor: not-allowed;
 }
 
+.ex-text-pdf-frame {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 52vh, 500px);
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.ex-text-pdf-frame[hidden] {
+  display: none;
+}
+
 .ex-text-stage .ex-controls-note {
   margin-top: 14px;
 }
