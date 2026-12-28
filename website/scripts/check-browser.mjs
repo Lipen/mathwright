@@ -1528,7 +1528,7 @@ try {
       const formula = document.querySelector("#text-formula");
       return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
         Boolean(formula?.shadowRoot?.querySelector(".mw-text-layer")) &&
-        document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim() === "yes" &&
+        document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim() === "all glyphs" &&
         !document.querySelector("[data-text-pdf-open]")?.disabled;
     });
     const initial = await page.evaluate(() => ({
@@ -1546,7 +1546,7 @@ try {
     }));
     assert.match(initial.pathSize ?? "", /\d[\d,]* B$/);
     assert.match(initial.textSize ?? "", /\d[\d,]* B$/);
-    assert.equal(initial.toUnicode, "yes");
+    assert.equal(initial.toUnicode, "all glyphs");
     assert.equal(initial.status, "PDFs ready");
     assert.ok(initial.code.includes("\\sqrt"));
     assert.ok(initial.label?.includes("quadratic formula"));
@@ -1621,7 +1621,7 @@ try {
       const formula = document.querySelector("#text-formula");
       return formula?.getAttribute("source") === source &&
         formula?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label") === "e to the i pi plus one equals zero." &&
-        document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim() === "yes" &&
+        document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim() === "all glyphs" &&
         !document.querySelector("[data-text-pdf-open]")?.disabled;
     }, eulerSource);
     await page.click('[data-text-tab="tex"]');

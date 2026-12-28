@@ -1413,20 +1413,16 @@ body[data-example="explorer"] .ex-result-card {
 }
 
 .ex-text-facts {
-  margin-top: 22px;
-  padding-top: 16px;
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
 }
 
-.ex-text-facts dl {
+.ex-text-facts > div {
   display: grid;
-  gap: 10px;
-  margin: 10px 0 0;
-}
-
-.ex-text-facts dl > div {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
+  grid-template-columns: 130px minmax(0, 1fr);
   align-items: baseline;
   gap: 10px;
 }
@@ -1917,7 +1913,7 @@ html[data-embed="true"] .ex-article-shell {
     min-height: 360px;
   }
 
-  .ex-text-facts dl > div {
+  .ex-text-facts > div {
     grid-template-columns: 1fr;
     gap: 2px;
   }

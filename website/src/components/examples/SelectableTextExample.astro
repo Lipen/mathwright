@@ -81,12 +81,12 @@ const copy = ru
       pdfOpen: "Открыть выделяемый PDF",
       pdfDownloadText: "Скачать выделяемый",
       pdfDownloadPath: "Скачать path-only",
-      pdfPathOnly: "Path-only",
-      pdfSelectable: "Выделяемый",
-      pdfToUnicode: "ToUnicode CMap",
-      yes: "да",
-      no: "нет",
-      note: "На странице выделение берёт прозрачный слой с каноническим TeX. В PDF браузерные просмотрщики выделяют глифы по ToUnicode, поэтому строка из PDF следует визуальному порядку глифов.",
+      pdfPathOnly: "PDF только с путями",
+      pdfSelectable: "Выделяемый PDF",
+      pdfToUnicode: "Карта Unicode",
+      yes: "все глифы",
+      no: "неполная",
+      note: "На странице выделение берёт прозрачный слой с каноническим TeX. В PDF браузерные просмотрщики выделяют глифы по ToUnicode, поэтому строка из PDF следует визуальному порядку глифов. Выделяемый PDF может быть меньше, потому что контур каждого глифа хранится один раз, а не повторяется при каждом использовании.",
     }
   : {
       kicker: "Live example · 06",
@@ -116,12 +116,12 @@ const copy = ru
       pdfOpen: "Open selectable PDF",
       pdfDownloadText: "Download selectable",
       pdfDownloadPath: "Download path-only",
-      pdfPathOnly: "Path-only",
-      pdfSelectable: "Selectable",
-      pdfToUnicode: "ToUnicode CMap",
-      yes: "yes",
-      no: "no",
-      note: "On the page, selection uses a transparent layer carrying canonical TeX. In the PDF, browser viewers select glyphs through ToUnicode, so copied text follows visual glyph order.",
+      pdfPathOnly: "Path-only PDF",
+      pdfSelectable: "Selectable PDF",
+      pdfToUnicode: "Text map",
+      yes: "all glyphs",
+      no: "incomplete",
+      note: "On the page, selection uses a transparent layer carrying canonical TeX. In the PDF, browser viewers select glyphs through ToUnicode, so copied text follows visual glyph order. The selectable PDF can be smaller because each glyph outline is stored once instead of repeated at every occurrence.",
     };
 
 const initial = presets[0];
