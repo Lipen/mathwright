@@ -120,6 +120,7 @@ fun inlineParagraph(engine: MathwrightEngine, tex: String, textSizePx: Float): C
 
 Передайте полученный `CharSequence` в `TextView` с нужным размером текста.
 Для display формулы используйте отдельный `ImageView` или блочный view, потому что `ReplacementSpan` относится к текстовой строке.
+Полный Java-пример находится в `android-demo/` в файлах `MainActivity.java` и `FormulaSpan.java`.
 Межстрочные интервалы и отступы блока считает хост.
 
 ## Apple attributed strings

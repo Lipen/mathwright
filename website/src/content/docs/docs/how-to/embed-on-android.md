@@ -40,7 +40,7 @@ The archive is written to `android/mathwright/build/outputs/aar/mathwright-andro
 It contains `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, consumer ProGuard rules, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` and `META-INF/mathwright-version.properties`.
 Release AARs are attached to GitHub Releases and can also be built locally. `tools/check_android_aar.py` verifies the archive entries, class list, ELF machine types, JNI symbols, version metadata and the absence of permission requests. `tools/check_android_surface.py` keeps `ErrorCode`, `NativeBridge` and the Rust JNI exports aligned with `include/mathwright.h`.
 
-`android-demo/` is a minimal application that consumes the release AAR as an external file dependency and renders one formula from an asset font:
+`android-demo/` is a minimal application that consumes the release AAR as an external file dependency and renders both an inline formula inside a paragraph and a display formula from an asset font. The inline example uses `FormulaSpan`, a `ReplacementSpan` aligned to the paragraph baseline. See [Compose formulas inside paragraphs](../compose-formulas-in-paragraphs/) for the metric rules:
 
 ```sh
 cd android && ./gradlew assembleRelease

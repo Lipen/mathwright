@@ -48,7 +48,7 @@ dependencies {
 ```
 
 Put an OpenType MATH font under `src/main/assets/fonts/` and read it with `FontLoader.readAsset`.
-The demo app in `android-demo/` consumes the external AAR, renders a formula and converts the result to an Android `Bitmap`.
+The demo app in `android-demo/` consumes the external AAR, renders an inline formula inside a paragraph with `FormulaSpan` and a display formula as a `Bitmap`.
 Its Gradle file points assets at the repository `fonts/` directory, while the AAR itself stays font-free.
 
 ## Minimal usage

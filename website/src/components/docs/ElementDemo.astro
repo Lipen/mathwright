@@ -5,6 +5,8 @@ const copy =
   locale === "ru"
     ? {
         inline: "Строчная формула",
+        inlineBefore: "Выражение",
+        inlineAfter: "стоит прямо в предложении и держится общей базовой линии.",
         textContent: "Исходник из textContent",
         display: "Выключная формула",
         colored: "Явный цвет",
@@ -20,6 +22,8 @@ const copy =
       }
     : {
         inline: "Inline formula",
+        inlineBefore: "The expression",
+        inlineAfter: "sits inside a sentence and keeps the text baseline.",
         textContent: "Text content fallback",
         display: "Display formula",
         colored: "Explicit color",
@@ -38,7 +42,10 @@ const copy =
 <div class="mw-element-demo not-content" data-locale={locale}>
   <div class="mw-element-demo__row">
     <span class="mw-element-demo__label">{copy.inline}</span>
-    <mathwright-formula source={copy.inlineText}></mathwright-formula>
+    <p class="mw-element-demo__prose">
+      {copy.inlineBefore} <mathwright-formula source={copy.inlineText}></mathwright-formula>{" "}
+      {copy.inlineAfter}
+    </p>
   </div>
   <div class="mw-element-demo__row">
     <span class="mw-element-demo__label">{copy.textContent}</span>
@@ -99,6 +106,10 @@ const copy =
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.5rem;
+  }
+  .mw-element-demo__prose {
+    margin: 0;
+    line-height: 1.9;
   }
   .mw-element-demo__muted {
     font-size: 0.75rem;

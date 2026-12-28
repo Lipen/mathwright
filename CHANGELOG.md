@@ -11,7 +11,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Added streaming mode to `<mathwright-formula>` with the `streaming` attribute, `appendSource()`, `finishStreaming()` and `getIncomplete()` for unfinished TeX and Typst math input, plus `complete`, `streaming` and `incomplete` fields on `mathwright-render` details, and a live streaming demo at `/demos/stream/`.
 - Added the opt-in `selectable` attribute to `<mathwright-formula>` and `selectable: true` to `renderFormulaHtml`, which append an `aria-hidden` transparent layer carrying canonical TeX after a strict render so dragging over a formula copies TeX.
-- Added live demos for Markdown documents with inline and display math and for selectable formula text with copyable TeX and MathML plus a PDF text layer, opened in a large modal from the demo catalog.
+- Added live demos for Markdown documents with inline and display math and for selectable formula text with copyable TeX and MathML plus a PDF text layer, opened in a large modal from the demo catalog, with an embedded selectable PDF preview.
+- Added inline paragraph examples to the web component docs and the Android demo with a baseline-aligned `ReplacementSpan` beside a display formula.
 - Added the optional `mathwright-speech` crate with the public `speech/1` schema, deterministic semantic normalization from Math IR, and a basic English reference renderer behind the facade `speech` feature.
 - Added the opt-in `pdfText` option to the WASM `renderPdf` API and a `Selectable PDF text` Playground toggle that emits Type3 glyphs with `ToUnicode` for PDF text selection.
 - Added `mathwright speech` and Node and OHOS `speech()` for the neutral `speech/1` plan and basic English text, plus the `speech` schema and output to capabilities.
