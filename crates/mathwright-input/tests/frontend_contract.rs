@@ -525,6 +525,48 @@ fn unicodemath_normalizes_unicode_scripts_and_ascii_aliases() {
 }
 
 #[test]
+fn unicodemath_strips_grouping_fences_around_fraction_operands() {
+    let parsed = parse(InputFormat::UnicodeMath, "(a+b)/(c+d)").unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!(
+            "expected root row, got {:?}",
+            parsed.document.expression.kind
+        );
+    };
+    let Some(fraction) = children
+        .iter()
+        .find(|child| matches!(child.kind, NodeKind::Fraction { .. }))
+    else {
+        panic!(
+            "expected fraction, got {:?}",
+            parsed.document.expression.kind
+        );
+    };
+    let NodeKind::Fraction {
+        numerator,
+        denominator,
+    } = &fraction.kind
+    else {
+        unreachable!();
+    };
+    assert!(matches!(numerator.kind, NodeKind::Row { .. }));
+    assert!(matches!(denominator.kind, NodeKind::Row { .. }));
+
+    let fenced = parse(InputFormat::UnicodeMath, "(a+b)").unwrap();
+    let NodeKind::Row { children } = &fenced.document.expression.kind else {
+        panic!(
+            "expected root row, got {:?}",
+            fenced.document.expression.kind
+        );
+    };
+    assert!(
+        children
+            .iter()
+            .any(|child| matches!(child.kind, NodeKind::Fenced { .. }))
+    );
+}
+
+#[test]
 fn limits_apply_to_all_frontends() {
     let limits = InputLimits {
         max_input_bytes: 4,

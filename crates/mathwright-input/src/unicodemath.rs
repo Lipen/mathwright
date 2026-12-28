@@ -264,6 +264,8 @@ impl<'a> Parser<'a> {
                 ));
             }
             let end = self.at;
+            let numerator = Self::strip_fraction_group(numerator);
+            let denominator = Self::strip_fraction_group(denominator);
             let numerator = self.wrap_row(numerator, start, end);
             let denominator = self.wrap_row(denominator, start, end);
             let mut node = self.node(
@@ -827,6 +829,29 @@ impl<'a> Parser<'a> {
             )
         } else {
             self.operator_node(&ch.to_string(), start, end, role_for_char(ch))
+        }
+    }
+
+    fn strip_fraction_group(node: IrNode) -> IrNode {
+        let mut node = node;
+        match node.kind {
+            NodeKind::Fenced {
+                left,
+                body,
+                right,
+                middle,
+            } if middle.is_empty()
+                && matches!(
+                    (left.glyph, right.glyph),
+                    (Some('('), Some(')')) | (Some('['), Some(']'))
+                ) =>
+            {
+                *body
+            }
+            other => {
+                node.kind = other;
+                node
+            }
         }
     }
 

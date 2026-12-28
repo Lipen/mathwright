@@ -344,7 +344,7 @@ const CASES: &[Case] = &[
         name: "fraction",
         tex: r"\frac{a+b}{c}",
         mathml: "<math><mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac></math>",
-        unicodemath: "{a+b}/c",
+        unicodemath: "(a+b)/c",
         omml: r#"<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a+b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:oMath>"#,
         losses: &[],
     },

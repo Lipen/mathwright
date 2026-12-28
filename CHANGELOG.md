@@ -20,6 +20,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- UnicodeMath now strips grouping parentheses and brackets around `/` operands, so `(a+b)/c` renders as a plain fraction without stray fences in the numerator.
 - Removed root `/ActualText` from PDF text mode because Chromium collapses the span to its first glyph, leaving only one character selectable; ToUnicode now drives selection in browsers.
 
 ## [0.9.0] - 2026-12-27
