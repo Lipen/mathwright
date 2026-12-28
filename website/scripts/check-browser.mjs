@@ -1382,6 +1382,24 @@ try {
     for (const tex of expectedFormulaTex) {
       assert.ok(copiedArticle.includes(tex), `copied prose should include inline formula ${tex}`);
     }
+    const exponentFormulaTex = await page.evaluate(() => {
+      const paragraph = Array.from(document.querySelectorAll(".ex-paper p")).find((node) =>
+        node.textContent?.includes("An antiderivative")
+      );
+      if (!paragraph) throw new Error("article paragraph with exponent formula not found");
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const formula = paragraph.querySelector("mathwright-formula");
+      return formula?.shadowRoot?.querySelector(".mw-text-layer")?.textContent ?? "";
+    });
+    await page.keyboard.press("Control+C");
+    const copiedExponent = await page.evaluate(() => navigator.clipboard.readText());
+    assert.equal(exponentFormulaTex, "e^{-x^2}");
+    assert.ok(copiedExponent.includes(exponentFormulaTex));
+    assert.ok(!copiedExponent.includes("\\mathord"));
   });
 
   await pageCheck(desktop, "/demos/formulas/", async (page) => {
@@ -1619,10 +1637,11 @@ try {
       return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
     });
     assert.ok(formulaBox && formulaBox.width > 0 && formulaBox.height > 0);
-    const dragY = formulaBox.y + formulaBox.height / 2;
-    await page.mouse.move(formulaBox.x + 3, dragY);
+    const dragY = formulaBox.y + 8;
+    await page.mouse.move(formulaBox.x + 2, dragY);
     await page.mouse.down();
-    await page.mouse.move(formulaBox.x + formulaBox.width - 3, dragY, { steps: 5 });
+    await page.mouse.move(formulaBox.x + formulaBox.width - 2, formulaBox.y + formulaBox.height - 8, { steps: 10 });
+    await page.mouse.move(formulaBox.x + formulaBox.width - 2, formulaBox.y + formulaBox.height - 2, { steps: 5 });
     await page.mouse.up();
     const dragged = await page.evaluate(() => window.getSelection()?.toString() ?? "");
     assert.ok(dragged.includes("\\frac"), "mouse drag selects canonical TeX from the live formula");

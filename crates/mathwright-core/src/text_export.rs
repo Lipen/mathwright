@@ -155,6 +155,23 @@ fn is_ascii_safe_symbol(ch: char) -> bool {
     ch.is_ascii() && !matches!(ch, '{' | '}' | '^' | '_' | '&' | '\\')
 }
 
+fn natural_binary_operator_emission(symbol: &str) -> bool {
+    let mut chars = symbol.chars();
+    let Some(ch) = chars.next() else {
+        return false;
+    };
+    if chars.next().is_some() {
+        return false;
+    }
+    if ch == '-' || ch == '−' {
+        return glyph_role('−') == MathRole::Binary;
+    }
+    if let Some(command) = symbol_command(ch) {
+        return !is_large_operator_command(command) && glyph_role(ch) == MathRole::Binary;
+    }
+    is_ascii_safe_symbol(ch) && !ch.is_ascii_alphabetic() && glyph_role(ch) == MathRole::Binary
+}
+
 fn role_command(role: MathRole) -> Option<&'static str> {
     match role {
         MathRole::Ordinary => Some("mathord"),
@@ -315,12 +332,75 @@ impl TexWriter {
     }
 
     fn write_children(&mut self, children: &[IrNode]) {
+        let mut previous_compact_unary = false;
         for (index, child) in children.iter().enumerate() {
-            if index > 0 {
+            if index > 0 && !previous_compact_unary {
                 self.raw(" ");
             }
-            self.write_atom(child);
+            let omitted_role = Self::omitted_ordinary_binary_role(children, index);
+            if let Some(body) = omitted_role {
+                self.write_atom(body);
+            } else {
+                self.write_atom(child);
+            }
+            previous_compact_unary = omitted_role.is_some();
         }
+    }
+
+    fn omitted_ordinary_binary_role(children: &[IrNode], index: usize) -> Option<&IrNode> {
+        let node = children.get(index)?;
+        if node.presentation != Presentation::default() || !node.extensions.is_empty() {
+            return None;
+        }
+        let NodeKind::RoleOverride {
+            role: MathRole::Ordinary,
+            body,
+        } = &node.kind
+        else {
+            return None;
+        };
+        if body.presentation != Presentation::default() || !body.extensions.is_empty() {
+            return None;
+        }
+        let NodeKind::Operator {
+            symbol,
+            variant: MathVariant::Normal,
+            role: MathRole::Binary,
+        } = &body.kind
+        else {
+            return None;
+        };
+        if !natural_binary_operator_emission(symbol) {
+            return None;
+        }
+        let before = Self::neighbor_role(children, index, true);
+        let after = Self::neighbor_role(children, index, false);
+        let unary = matches!(
+            before,
+            None | Some(MathRole::Binary)
+                | Some(MathRole::Operator)
+                | Some(MathRole::Relation)
+                | Some(MathRole::Opening)
+                | Some(MathRole::Punctuation)
+        );
+        let dangling = matches!(
+            after,
+            None | Some(MathRole::Relation) | Some(MathRole::Closing) | Some(MathRole::Punctuation)
+        );
+        (unary || dangling).then_some(body.as_ref())
+    }
+
+    fn neighbor_role(children: &[IrNode], index: usize, before: bool) -> Option<MathRole> {
+        let step = if before { -1 } else { 1 };
+        let mut cursor = index as isize + step;
+        while cursor >= 0 && (cursor as usize) < children.len() {
+            let node = &children[cursor as usize];
+            if !matches!(node.kind, NodeKind::Space { .. }) {
+                return Some(node.role());
+            }
+            cursor += step;
+        }
+        None
     }
 
     fn write_atom(&mut self, node: &IrNode) {

@@ -252,6 +252,19 @@ fn tex_export_round_trips_every_corpus_formula() {
 }
 
 #[test]
+fn tex_export_elides_redundant_mathord_for_unary_binary_operators() {
+    let engine = engine_with_lm();
+    let exponent = assert_tex_round_trip(&engine, "e^{-x^2}", false);
+    assert_eq!(exponent, "e^{-x^2}");
+    assert!(!exponent.contains("\\mathord"));
+    let integral = assert_tex_round_trip(&engine, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx", true);
+    assert!(!integral.contains("\\mathord"));
+    assert!(integral.contains("e^{-x^2}"));
+    let binary = assert_tex_round_trip(&engine, "a \\mathord{-} b", false);
+    assert!(binary.contains("\\mathord"));
+}
+
+#[test]
 fn tex_export_covers_tex_subset_constructs_without_losses() {
     let engine = engine_with_lm();
     let formulas = [
