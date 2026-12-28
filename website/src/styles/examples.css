@@ -1581,12 +1581,6 @@ body[data-example="explorer"] .ex-result-card {
   cursor: not-allowed;
 }
 
-.ex-text-facts {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
 .ex-text-stage .ex-controls-note {
   margin-top: 14px;
 }
