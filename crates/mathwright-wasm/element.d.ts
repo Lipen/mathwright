@@ -8,6 +8,13 @@ export interface ByteSpan {
   end: number;
 }
 
+export interface MathwrightFormulaIncomplete {
+  code: string;
+  message: string;
+  span: MathwrightFormulaSpan | null;
+  byte_span: ByteSpan | null;
+}
+
 export interface MathwrightFormulaError {
   name: "MathwrightError";
   status: number;
@@ -29,6 +36,9 @@ export interface MathwrightRenderDetail {
   format: string;
   svg: string;
   display: boolean;
+  complete: boolean;
+  streaming: boolean;
+  incomplete: MathwrightFormulaIncomplete[];
 }
 
 export interface MathwrightFormulaElementEventMap {
@@ -40,12 +50,16 @@ export interface MathwrightFormulaElement extends HTMLElement {
   source: string | null;
   format: string;
   display: boolean;
+  streaming: boolean;
   color: string | null;
   fontUrl: string | null;
   preamble: string | null;
   render(): Promise<void>;
+  appendSource(chunk: string): void;
+  finishStreaming(): Promise<void>;
   getMathML(): string | null;
   getTeX(): string | null;
+  getIncomplete(): MathwrightFormulaIncomplete[];
   addEventListener<K extends keyof MathwrightFormulaElementEventMap>(
     type: K,
     listener: (this: MathwrightFormulaElement, event: MathwrightFormulaElementEventMap[K]) => unknown,

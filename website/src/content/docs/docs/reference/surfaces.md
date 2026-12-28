@@ -248,7 +248,9 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `layout(input, opts)` returns `{ width, ascent, descent, warnings }` in `em`.
 - `layoutPartial(input, opts)` and `renderSvgPartial(input, opts, pxPerEm)` provide opt-in partial layout and SVG for unfinished `tex` and `typst-math` input, with `complete` and `incomplete` markers carrying UTF-16 `span` and UTF-8 `byte_span`. `renderSvgPartial` also returns `width`, `ascent` and `descent` in `em`.
 - `exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }` for any input format.
-- `<mathwright-formula>` exposes `.source`, `getMathML()`, `getTeX()` and an optional `aria-label`, and renders SVG inside a shadow root. SVG from source input carries the root source in `<title>` and `aria-label` when available.
+- `<mathwright-formula>` exposes `.source`, `getMathML()`, `getTeX()`, `streaming`, `appendSource(chunk)`, `finishStreaming()`, `getIncomplete()` and an optional `aria-label`, and renders SVG inside a shadow root.
+- Streaming mode renders unfinished `tex` and `typst-math` prefixes through partial layout and `finishStreaming()` performs the strict final render.
+- SVG from source input carries the root source in `<title>` and `aria-label` when available.
 - `renderFormulaSvg` from `@mathwright/wasm/ssr` returns `{ svg, mathml, tex, warnings }`.
 - `sceneToCommands` returns `draw-commands/1` with `schema_version`, `units`, `paint`, `stroke_width` and optional `px_per_em`.
 - `renderSvg`, `renderRgba` and `renderMathMl` return results with warnings, and SVG defaults to `currentColor` unless a resolved color is requested.

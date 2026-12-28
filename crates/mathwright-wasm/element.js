@@ -138,6 +138,31 @@ function enqueueRender(realm, task) {
   return run;
 }
 
+function normalizeIncomplete(parts) {
+  if (!Array.isArray(parts)) return [];
+  return parts.map((part) => ({
+    code: String(part?.code ?? "incomplete"),
+    message: String(part?.message ?? ""),
+    span:
+      part?.span && typeof part.span === "object"
+        ? { start: Number(part.span.start), end: Number(part.span.end) }
+        : null,
+    byte_span:
+      part?.byte_span && typeof part.byte_span === "object"
+        ? { start: Number(part.byte_span.start), end: Number(part.byte_span.end) }
+        : null,
+  }));
+}
+
+function copyIncomplete(parts) {
+  return parts.map((part) => ({
+    code: part.code,
+    message: part.message,
+    span: part.span ? { ...part.span } : null,
+    byte_span: part.byte_span ? { ...part.byte_span } : null,
+  }));
+}
+
 function parseSvg(svgText) {
   const document = globalThis.document;
   const parsed = new DOMParser().parseFromString(svgText, "image/svg+xml");
@@ -180,6 +205,7 @@ async function renderSnapshot(element, token) {
   const source = snapshotSource(element);
   const format = element.getAttribute("format") || DEFAULT_FORMAT;
   const display = element.hasAttribute("display");
+  const streaming = element.hasAttribute("streaming");
   const color = normalizeColor(element.getAttribute("color"));
   const preambleAttribute = element.getAttribute("preamble");
   const preamble = preambleAttribute && preambleAttribute.length > 0 ? preambleAttribute : null;
@@ -209,6 +235,23 @@ async function renderSnapshot(element, token) {
         options.colorMode = "resolved";
       }
       if (preamble !== null) options.preamble = preamble;
+      if (streaming) {
+        const partial = realm.engine.renderSvgPartial(source, options, DEFAULT_PX_PER_EM);
+        const svg = formatSvgMarkup(partial.svg, { descent: partial.descent, ariaLabel });
+        return {
+          source,
+          format,
+          display,
+          color,
+          preamble,
+          svg,
+          mathml: null,
+          tex: null,
+          complete: Boolean(partial.complete),
+          streaming: true,
+          incomplete: normalizeIncomplete(partial.incomplete),
+        };
+      }
       const svgResult = realm.engine.renderSvg(source, options, DEFAULT_PX_PER_EM);
       const layoutOptions = { format, display };
       if (preamble !== null) layoutOptions.preamble = preamble;
@@ -225,6 +268,9 @@ async function renderSnapshot(element, token) {
         svg,
         mathml: mathmlResult.mathml,
         tex: texResult.text,
+        complete: true,
+        streaming: false,
+        incomplete: [],
       };
     } catch (error) {
       throw normalizeError(error);
@@ -246,6 +292,7 @@ function applyRendered(element, result) {
   const svg = parseSvg(result.svg);
   element._mathml = result.mathml;
   element._tex = result.tex;
+  element._incomplete = result.incomplete ?? [];
   element._shadowRoot.replaceChildren(svg);
   if (element._errorAttributeSet) {
     element.removeAttribute("data-error");
@@ -257,7 +304,14 @@ function applyRendered(element, result) {
   element._ssrHydrated = false;
   element.dispatchEvent(
     new CustomEvent("mathwright-render", {
-      detail: { format: result.format, svg: result.svg, display: result.display },
+      detail: {
+        format: result.format,
+        svg: result.svg,
+        display: result.display,
+        complete: result.complete,
+        streaming: result.streaming,
+        incomplete: copyIncomplete(element._incomplete),
+      },
       bubbles: true,
       composed: true,
     }),
@@ -274,6 +328,7 @@ function applyError(element, source, error) {
   }
   element._mathml = null;
   element._tex = null;
+  element._incomplete = [];
   element.setAttribute("data-error", error.code);
   element._errorAttributeSet = true;
   if (element.hasAttribute("data-mathwright-ssr")) {
@@ -325,6 +380,7 @@ export function defineMathwrightElement() {
       this._scheduleId = 0;
       this._mathml = null;
       this._tex = null;
+      this._incomplete = [];
       this._errorAttributeSet = false;
       this._observer = null;
       this._ssrHydrated = false;
@@ -356,6 +412,15 @@ export function defineMathwrightElement() {
     set display(value) {
       if (value) this.setAttribute("display", "");
       else this.removeAttribute("display");
+    }
+
+    get streaming() {
+      return this.hasAttribute("streaming");
+    }
+
+    set streaming(value) {
+      if (value) this.setAttribute("streaming", "");
+      else this.removeAttribute("streaming");
     }
 
     get color() {
@@ -466,12 +531,26 @@ export function defineMathwrightElement() {
       return this._performRender(token).then(() => undefined);
     }
 
+    appendSource(chunk) {
+      const text = chunk === null || chunk === undefined ? "" : String(chunk);
+      this.source = (this.source ?? "") + text;
+    }
+
+    finishStreaming() {
+      if (this.hasAttribute("streaming")) this.removeAttribute("streaming");
+      return this.render();
+    }
+
     getMathML() {
       return this._mathml;
     }
 
     getTeX() {
       return this._tex;
+    }
+
+    getIncomplete() {
+      return copyIncomplete(this._incomplete);
     }
   }
 

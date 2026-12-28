@@ -77,10 +77,14 @@ import "@mathwright/wasm/element";
 | `color` | CSS color; defaults to inherited `currentColor` |
 | `font-url` | Optional custom OpenType MATH font URL |
 | `preamble` | Request-scoped TeX preamble for bounded macros |
+| `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input |
 | `aria-label` | Optional accessible name |
 
 - The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
 - The bundled Latin Modern Math font loads lazily on first render.
+- Set `streaming` to render unfinished `tex` or `typst-math` chunks through partial layout.
+- `appendSource(chunk)` appends input, `finishStreaming()` performs the strict final render, and `getIncomplete()` returns the last markers.
+- `mathwright-render` detail adds `complete`, `streaming` and `incomplete`, while `getMathML()` and `getTeX()` stay `null` until the strict final render.
 - `render()` returns a Promise, `getMathML()` returns MathML Core or `null`, `getTeX()` returns canonical TeX or `null`, and `mathwright-render` and `mathwright-error` events bubble across the shadow boundary.
 - Failed renders keep a safe text fallback with `data-error`.
 - The module exports `defineMathwrightElement()` and auto-defines the element when `customElements` exists.

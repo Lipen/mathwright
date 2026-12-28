@@ -54,6 +54,7 @@ import "@mathwright/wasm/element";
 | `color` | `color` | Необязательный CSS-цвет. Без него SVG наследует `currentColor`. |
 | `font-url` | `fontUrl` | Необязательный URL math-шрифта. Без него используется встроенный Latin Modern Math. |
 | `preamble` | `preamble` | Необязательная request-scoped TeX-преамбула с ограниченными макросами. Поддерживается только для формата `tex`. |
+| `streaming` | `streaming` | Булев потоковый режим для незавершённого ввода `tex` и `typst-math`. |
 | `aria-label` | | Необязательная доступная подпись для отрисованного SVG. |
 
 Все перечисленные атрибуты наблюдаются, а их изменения перерисовывают элемент коалесцированно через microtask.
@@ -77,12 +78,42 @@ import "@mathwright/wasm/element";
 Невалидная или слишком большая преамбула даёт нормализованную ошибку и обычный безопасный fallback.
 Непустой `preamble` для не-TeX формата отклоняется явной ошибкой.
 
+## Потоковая отрисовка незавершённого ввода
+
+Включите `streaming`, пока формула приходит кусками.
+Элемент рисует каждый префикс через partial layout, поэтому восстанавливаемые незавершённые команды, группы, окружения и вызовы не вызывают ошибку и fallback.
+Вызывайте `appendSource(chunk)` для добавления ввода, а затем `finishStreaming()`, чтобы выйти из потокового режима и выполнить строгий финальный рендер.
+
+```js
+const formula = document.createElement("mathwright-formula");
+formula.streaming = true;
+formula.display = true;
+document.body.append(formula);
+
+for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
+  formula.appendSource(chunk);
+  await formula.render();
+}
+await formula.finishStreaming();
+```
+
+Потоковый режим поддерживает явные входы `tex` и `typst-math`.
+Остальные форматы, включая `auto`, завершаются ошибкой `partial_unsupported`.
+Настоящие ошибки, например неизвестные команды, по-прежнему испускают `mathwright-error` и показывают безопасный fallback.
+Во время потока `getMathML()` и `getTeX()` возвращают `null`.
+`finishStreaming()` заполняет их после строгого финального рендера.
+`getIncomplete()` возвращает маркеры последнего частичного рендера.
+В `mathwright-render` кроме `format`, `svg` и `display` приходят `complete`, `streaming` и `incomplete`.
+
 ## Методы, события и ошибки
 
 - `render()` возвращает Promise, который завершается после успешного обновления или отклоняется нормализованным объектом `MathwrightError`.
-- `getMathML()` возвращает текущую строку MathML Core или `null` до первого успешного рендера.
-- `getTeX()` возвращает канонический однострочный TeX отрисованной формулы или `null` до первого успешного рендера.
-- `mathwright-render` срабатывает после успешного обновления с `{ format, svg, display }` в `detail`.
+- `appendSource(chunk)` дописывает кусок в `source` и планирует коалесцированный рендер.
+- `finishStreaming()` снимает потоковый режим и возвращает Promise строгого финального рендера.
+- `getMathML()` возвращает текущую строку MathML Core, `null` до первого успешного строгого рендера или `null` во время потока.
+- `getTeX()` возвращает канонический однострочный TeX отрисованной формулы, `null` до первого успешного строгого рендера или `null` во время потока.
+- `getIncomplete()` возвращает маркеры последнего частичного рендера с `code`, `message`, `span` и `byte_span`.
+- `mathwright-render` срабатывает после успешного обновления с `{ format, svg, display, complete, streaming, incomplete }` в `detail`.
 - `mathwright-error` срабатывает после неуспешного обновления с нормализованной ошибкой, содержащей `code`, `kind`, `offset` и `message`.
 - Оба события всплывают и пересекают границу shadow DOM.
 

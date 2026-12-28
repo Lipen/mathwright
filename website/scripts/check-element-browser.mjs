@@ -597,6 +597,180 @@ try {
   assert.ok(coalesced.title.includes("\\frac{3}{4}"), "stale renders do not overwrite the latest source");
   ok("coalesced attribute updates");
 
+  const streamingState = await page.evaluate(async () => {
+    const app = document.querySelector("#app");
+    const events = [];
+    const element = document.createElement("mathwright-formula");
+    element.streaming = true;
+    element.display = true;
+    element.color = "crimson";
+    element.preamble = "\\newcommand{\\R}{\\mathbb{R}}";
+    element.setAttribute("aria-label", "Streamed formula");
+    element.addEventListener("mathwright-render", (event) => {
+      events.push({
+        type: "render",
+        format: event.detail.format,
+        display: event.detail.display,
+        complete: event.detail.complete,
+        streaming: event.detail.streaming,
+        incomplete: event.detail.incomplete.map((part) => part.code),
+      });
+    });
+    element.addEventListener("mathwright-error", (event) => {
+      events.push({ type: "error", code: event.detail.code, message: event.detail.message });
+    });
+    app.append(element);
+    const steps = [];
+    for (const chunk of ["\\R", " + \\f", "rac{a+b", "}{c}"]) {
+      element.appendSource(chunk);
+      await element.render();
+      const svg = element.shadowRoot.querySelector("svg");
+      steps.push({
+        source: element.source,
+        hasSvg: Boolean(svg),
+        dataError: element.getAttribute("data-error"),
+        ariaLabel: svg?.getAttribute("aria-label") ?? null,
+        hasColor: svg?.innerHTML.includes("#dc143c") ?? false,
+        incomplete: element.getIncomplete().map((part) => part.code),
+        mathml: element.getMathML(),
+        tex: element.getTeX(),
+      });
+    }
+    const strict = document.createElement("mathwright-formula");
+    strict.display = true;
+    strict.color = "crimson";
+    strict.preamble = element.preamble;
+    strict.setAttribute("aria-label", "Streamed formula");
+    strict.source = element.source;
+    const strictRendered = new Promise((resolve, reject) => {
+      strict.addEventListener("mathwright-render", () => resolve(), { once: true });
+      strict.addEventListener("mathwright-error", (event) => reject(new Error(event.detail.message)), { once: true });
+    });
+    app.append(strict);
+    await strictRendered;
+    const strictSvg = strict.shadowRoot.querySelector("svg")?.outerHTML ?? "";
+    strict.remove();
+    const streamingSvg = element.shadowRoot.querySelector("svg")?.outerHTML ?? "";
+    const beforeFinish = {
+      streaming: element.streaming,
+      mathml: element.getMathML(),
+      tex: element.getTeX(),
+      incomplete: element.getIncomplete().map((part) => part.code),
+      svg: streamingSvg,
+      dataError: element.getAttribute("data-error"),
+    };
+    await element.finishStreaming();
+    const afterFinish = {
+      streaming: element.streaming,
+      attr: element.getAttribute("streaming"),
+      mathml: element.getMathML(),
+      tex: element.getTeX(),
+      incomplete: element.getIncomplete(),
+      svg: element.shadowRoot.querySelector("svg")?.outerHTML ?? "",
+      dataError: element.getAttribute("data-error"),
+      events,
+    };
+    element.remove();
+    return { steps, beforeFinish, afterFinish, strictSvg };
+  });
+  assert.equal(streamingState.steps.length, 4);
+  assert.ok(streamingState.steps.every((step) => step.hasSvg && step.dataError === null), "streaming prefixes render SVG without error fallback");
+  assert.ok(streamingState.steps.every((step) => step.ariaLabel === "Streamed formula" && step.hasColor), "streaming keeps aria-label and resolved color");
+  assert.ok(streamingState.steps.every((step) => step.mathml === null && step.tex === null), "streaming keeps canonical getters empty");
+  assert.deepEqual(streamingState.steps.map((step) => step.incomplete.some((code) => code === "incomplete_command")), [false, true, false, false]);
+  assert.ok(streamingState.steps[1].incomplete.includes("incomplete_command"), "streaming recovers partial command");
+  assert.ok(streamingState.steps[2].incomplete.includes("unclosed_group"), "streaming recovers unclosed group");
+  assert.equal(streamingState.steps[3].incomplete.length, 0, "complete streaming prefix has no markers");
+  assert.equal(streamingState.beforeFinish.streaming, true);
+  assert.equal(streamingState.beforeFinish.mathml, null);
+  assert.equal(streamingState.beforeFinish.tex, null);
+  assert.deepEqual(streamingState.beforeFinish.incomplete, []);
+  assert.equal(streamingState.beforeFinish.dataError, null);
+  assert.equal(streamingState.beforeFinish.svg, streamingState.strictSvg, "complete streaming SVG matches strict SVG");
+  assert.equal(streamingState.afterFinish.streaming, false);
+  assert.equal(streamingState.afterFinish.attr, null);
+  assert.equal(streamingState.afterFinish.dataError, null);
+  assert.ok(streamingState.afterFinish.mathml?.includes("<math"));
+  assert.ok(streamingState.afterFinish.tex?.includes("\\frac"), "finished streaming exposes canonical TeX");
+  assert.deepEqual(streamingState.afterFinish.incomplete, []);
+  assert.equal(streamingState.afterFinish.svg, streamingState.strictSvg, "finished streaming SVG matches strict SVG");
+  assert.equal(streamingState.afterFinish.events.some((event) => event.type === "error"), false, "incomplete prefixes do not emit errors");
+  assert.ok(streamingState.afterFinish.events.some((event) => event.type === "render" && event.streaming && !event.complete));
+  assert.equal(streamingState.afterFinish.events.at(-1).streaming, false);
+  assert.equal(streamingState.afterFinish.events.at(-1).complete, true);
+  ok("streaming TeX lifecycle, preamble, color and final parity");
+
+  const streamingEdgeState = await page.evaluate(async () => {
+    const app = document.querySelector("#app");
+    const typst = document.createElement("mathwright-formula");
+    typst.streaming = true;
+    typst.format = "typst-math";
+    typst.source = "frac(a,";
+    app.append(typst);
+    await typst.render();
+    const partial = {
+      hasSvg: Boolean(typst.shadowRoot.querySelector("svg")),
+      incomplete: typst.getIncomplete().map((part) => part.code),
+      dataError: typst.getAttribute("data-error"),
+    };
+    typst.source = "frac(a, b)";
+    await typst.render();
+    const complete = { mathml: typst.getMathML(), tex: typst.getTeX(), streaming: typst.streaming };
+    await typst.finishStreaming();
+    const final = { tex: typst.getTeX(), mathml: typst.getMathML() };
+    typst.remove();
+
+    const broken = document.createElement("mathwright-formula");
+    broken.streaming = true;
+    broken.source = "\\foo";
+    let errorCode = null;
+    broken.addEventListener("mathwright-error", (event) => {
+      errorCode = event.detail.code;
+    });
+    app.append(broken);
+    let rejected = null;
+    try {
+      await broken.render();
+    } catch (error) {
+      rejected = error.code;
+    }
+    const errorState = { rejected, errorCode, dataError: broken.getAttribute("data-error") };
+    broken.source = "x";
+    await broken.render();
+    const recovered = {
+      dataError: broken.getAttribute("data-error"),
+      hasSvg: Boolean(broken.shadowRoot.querySelector("svg")),
+    };
+    broken.remove();
+
+    const unsupported = document.createElement("mathwright-formula");
+    unsupported.streaming = true;
+    unsupported.format = "mathml";
+    unsupported.source = "<math><mi>x</mi></math>";
+    let unsupportedCode = null;
+    try {
+      await unsupported.render();
+    } catch (error) {
+      unsupportedCode = error.code;
+    }
+    unsupported.remove();
+    return { partial, complete, final, errorState, recovered, unsupportedCode };
+  });
+  assert.equal(streamingEdgeState.partial.hasSvg, true, "Typst streaming prefix renders SVG");
+  assert.equal(streamingEdgeState.partial.dataError, null);
+  assert.ok(streamingEdgeState.partial.incomplete.includes("unclosed_call"), "Typst streaming reports unclosed call");
+  assert.equal(streamingEdgeState.complete.tex, null, "Typst streaming keeps canonical getter empty");
+  assert.equal(streamingEdgeState.complete.streaming, true);
+  assert.ok(streamingEdgeState.final.mathml?.includes("<math"));
+  assert.ok(streamingEdgeState.final.tex?.includes("\\frac"), "Typst streaming final renders canonical TeX");
+  assert.equal(streamingEdgeState.errorState.rejected, "unsupported");
+  assert.equal(streamingEdgeState.errorState.errorCode, "unsupported");
+  assert.equal(streamingEdgeState.errorState.dataError, "unsupported");
+  assert.equal(streamingEdgeState.recovered.dataError, null, "streaming recovers after a genuine error");
+  assert.equal(streamingEdgeState.recovered.hasSvg, true);
+  assert.equal(streamingEdgeState.unsupportedCode, "partial_unsupported");
+  ok("streaming Typst and genuine error boundaries");
+
   const detachedState = await page.evaluate(async () => {
     const element = document.createElement("mathwright-formula");
     element.source = "x^2";

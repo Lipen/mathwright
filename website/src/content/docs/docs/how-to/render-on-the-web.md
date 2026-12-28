@@ -214,6 +214,8 @@ if (!partialSvg.complete) {
 Complete input matches the strict result, and incomplete input reports markers with `code`, `message`, a UTF-16 `span` and a UTF-8 `byte_span`.
 Recovery only handles unfinished end-of-input constructs, while genuine errors and resource limits still throw.
 An incomplete result renders SVG only, so PNG and PDF actions stay disabled until the input is complete.
+`<mathwright-formula>` uses the same partial path in its `streaming` mode with `appendSource()` chunks and `finishStreaming()` for the strict final render.
+See [Use the web component](../use-web-component/) for the element lifecycle and events.
 
 ## Errors
 

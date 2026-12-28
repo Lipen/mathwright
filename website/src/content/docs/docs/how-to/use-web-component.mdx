@@ -54,6 +54,7 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `color` | `color` | Optional CSS color. Without it the SVG inherits `currentColor`. |
 | `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
 | `preamble` | `preamble` | Optional request-scoped TeX preamble with bounded macros. Supported with the `tex` format only. |
+| `streaming` | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input. |
 | `aria-label` | | Optional accessible name for the rendered SVG. |
 
 All listed attributes are observed and changes re-render the element in a coalesced microtask.
@@ -77,12 +78,42 @@ The existing bounded preamble grammar supports `\newcommand`, `\renewcommand`, `
 Invalid or oversized preambles produce a normalized error and the usual safe fallback.
 Non-empty `preamble` on a non-TeX format is rejected with an explicit error.
 
+## Streaming unfinished input
+
+Set `streaming` while a formula arrives in chunks.
+The element renders each prefix through the partial layout path, so recoverable unfinished commands, groups, environments and calls do not trigger the error fallback.
+Call `appendSource(chunk)` to add input, then call `finishStreaming()` to leave streaming mode and perform the strict final render.
+
+```js
+const formula = document.createElement("mathwright-formula");
+formula.streaming = true;
+formula.display = true;
+document.body.append(formula);
+
+for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
+  formula.appendSource(chunk);
+  await formula.render();
+}
+await formula.finishStreaming();
+```
+
+Streaming mode supports explicit `tex` and `typst-math` input.
+Other formats, including `auto`, fail with `partial_unsupported`.
+Genuine errors such as unknown commands still emit `mathwright-error` and show the safe fallback.
+While streaming, `getMathML()` and `getTeX()` return `null`.
+`finishStreaming()` populates them after the strict final render.
+`getIncomplete()` returns the markers from the last partial render.
+`mathwright-render` includes `complete`, `streaming` and `incomplete` in addition to `format`, `svg` and `display`.
+
 ## Methods, events and errors
 
 - `render()` returns a Promise that resolves after a successful update or rejects with a normalized `MathwrightError` object.
-- `getMathML()` returns the current MathML Core string or `null` before the first successful render.
-- `getTeX()` returns canonical single-line TeX for the rendered formula or `null` before the first successful render.
-- `mathwright-render` fires after a successful update with `{ format, svg, display }` in `detail`.
+- `appendSource(chunk)` appends a chunk to `source` and schedules a coalesced render.
+- `finishStreaming()` clears streaming mode and returns the strict final render Promise.
+- `getMathML()` returns the current MathML Core string or `null` before the first successful strict render or while streaming.
+- `getTeX()` returns canonical single-line TeX for the rendered formula or `null` before the first successful strict render or while streaming.
+- `getIncomplete()` returns the last partial-render markers with `code`, `message`, `span` and `byte_span`.
+- `mathwright-render` fires after a successful update with `{ format, svg, display, complete, streaming, incomplete }` in `detail`.
 - `mathwright-error` fires after a failed update with a normalized error containing `code`, `kind`, `offset` and `message`.
 - Both events bubble and cross the shadow boundary.
 

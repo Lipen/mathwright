@@ -12,6 +12,7 @@ export const OBSERVED_ATTRIBUTES = [
   "font-url",
   "preamble",
   "aria-label",
+  "streaming",
 ];
 
 const NAMED_COLORS = Object.freeze({
