@@ -465,10 +465,10 @@ const data = {
         pdfTextSize.textContent = byteLabel(textBytes);
         pdfToUnicode.textContent = facts.hasToUnicode ? labels.yes : labels.no;
         setPdfButtonsEnabled(true);
-      } catch (error) {
+      } catch {
         if (token !== pdfToken) return;
         pdfStatus.textContent = labels.pdfError;
-        pdfToUnicode.textContent = error instanceof Error ? error.message : String(error);
+        pdfToUnicode.textContent = labels.no;
         setPdfButtonsEnabled(false);
       }
     };
