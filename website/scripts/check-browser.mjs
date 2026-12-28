@@ -1524,15 +1524,13 @@ try {
   });
 
   await pageCheck(desktop, "/demos/text/", async (page) => {
-    const initialSource = String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`;
-    await page.waitForFunction((source) => {
+    await page.waitForFunction(() => {
       const formula = document.querySelector("#text-formula");
       return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
-        document.querySelector("[data-text-pdf-actual]")?.textContent?.trim() === source &&
+        document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim() === "yes" &&
         !document.querySelector("[data-text-pdf-open]")?.disabled;
-    }, initialSource);
+    });
     const initial = await page.evaluate(() => ({
-      actual: document.querySelector("[data-text-pdf-actual]")?.textContent?.trim(),
       pathSize: document.querySelector("[data-text-pdf-path-size]")?.textContent?.trim(),
       textSize: document.querySelector("[data-text-pdf-text-size]")?.textContent?.trim(),
       toUnicode: document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim(),
@@ -1544,7 +1542,6 @@ try {
         .filter((button) => button.getAttribute("aria-pressed") === "true")
         .map((button) => button.getAttribute("data-text-preset")),
     }));
-    assert.equal(initial.actual, initialSource);
     assert.match(initial.pathSize ?? "", /\d[\d,]* B$/);
     assert.match(initial.textSize ?? "", /\d[\d,]* B$/);
     assert.equal(initial.toUnicode, "yes");
@@ -1567,11 +1564,20 @@ try {
       window.open = original;
       const bytes = new Uint8Array(await (await fetch(opened)).arrayBuffer());
       const head = String.fromCharCode(...bytes.subarray(0, 8));
-      return { opened, head, size: bytes.length };
+      const text = String.fromCharCode(...bytes);
+      return {
+        opened,
+        head,
+        size: bytes.length,
+        hasToUnicode: text.includes("/ToUnicode"),
+        hasActualText: text.includes("/ActualText"),
+      };
     });
     assert.ok(openedPdf.opened.startsWith("blob:"), "selectable PDF should open from a blob URL");
     assert.ok(openedPdf.head.startsWith("%PDF-1."), "opened artifact should be a PDF document");
     assert.ok(openedPdf.size > 500);
+    assert.equal(openedPdf.hasToUnicode, true, "selectable PDF has ToUnicode");
+    assert.equal(openedPdf.hasActualText, false, "selectable PDF omits root ActualText");
 
     await page.click('[data-text-tab="mathml"]');
     await page.waitForFunction(() => (document.querySelector("[data-text-code]")?.textContent ?? "").startsWith("<math"));
@@ -1596,7 +1602,7 @@ try {
       const formula = document.querySelector("#text-formula");
       return formula?.getAttribute("source") === source &&
         formula?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label") === "e to the i pi plus one equals zero." &&
-        document.querySelector("[data-text-pdf-actual]")?.textContent?.trim() === source &&
+        document.querySelector("[data-text-pdf-tounicode]")?.textContent?.trim() === "yes" &&
         !document.querySelector("[data-text-pdf-open]")?.disabled;
     }, eulerSource);
     await page.click('[data-text-tab="tex"]');

@@ -532,7 +532,7 @@ struct RenderArgs {
     /// Write a vector PDF document to this path.
     #[arg(long)]
     pdf: Option<PathBuf>,
-    /// Include Type3 text layer with ToUnicode and ActualText in PDF output.
+    /// Include Type3 text layer with ToUnicode in PDF output.
     #[arg(long)]
     pdf_text: bool,
     /// Write accessibility MathML to this path.

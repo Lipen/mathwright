@@ -1591,25 +1591,6 @@ body[data-example="explorer"] .ex-result-card {
   border-top: 1px solid var(--border);
 }
 
-.ex-text-actual-wrap {
-  margin-top: 16px;
-}
-
-.ex-text-actual {
-  max-height: 150px;
-  margin: 8px 0 0;
-  padding: 11px 12px;
-  overflow: auto;
-  border: 1px solid var(--border);
-  background: var(--plate-bg);
-  color: var(--plate-ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
 .ex-text-stage .ex-controls-note {
   margin-top: 14px;
 }

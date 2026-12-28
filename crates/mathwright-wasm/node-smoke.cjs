@@ -240,7 +240,7 @@ const textPdf = engine.renderPdf('\\frac{a}{b}', { pdfText: true }, 24);
 const textPdfBytes = Buffer.from(textPdf).toString('latin1');
 check(textPdfBytes.includes('/Subtype /Type3'), 'text pdf emits Type3 fonts');
 check(textPdfBytes.includes('/ToUnicode'), 'text pdf emits ToUnicode');
-check(textPdfBytes.includes('/ActualText'), 'text pdf emits ActualText');
+check(!textPdfBytes.includes('/ActualText'), 'text pdf omits root ActualText');
 const pathPdfAgain = engine.renderPdf('x^2', { pdfText: false }, 24);
 check(
   Buffer.compare(Buffer.from(pdf), Buffer.from(pathPdfAgain)) === 0,

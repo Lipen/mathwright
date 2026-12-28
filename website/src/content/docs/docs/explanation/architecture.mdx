@@ -29,7 +29,7 @@ Fonts have explicit `math` and `text` roles. `mathwright-font` reads tables and 
 
 Layout emits a Scene: glyph ids, rule rectangles, typed path commands and semantic groups in `em`. Render options choose the scale and the color mode, with `currentColor` for theme-aware SVG and resolved colors for raster and PDF output. SVG, PDF, PNG and Canvas commands draw the same outlines and paths, so every target has identical spacing. MathML Core is serialized from Math IR rather than reconstructed from geometry.
 
-SVG and path-only PDF emit no fonts and no `<text>` elements, so viewers cannot substitute a different font. PDF can optionally add a text layer with `ToUnicode` and `/ActualText` for search and copy. `draw-commands/1` gives Canvas and ArkTS hosts a versioned geometry list that can be repainted at any size or color.
+SVG and path-only PDF emit no fonts and no `<text>` elements, so viewers cannot substitute a different font. PDF can optionally add a Type3 text layer with `ToUnicode` for selection, search and copy. `draw-commands/1` gives Canvas and ArkTS hosts a versioned geometry list that can be repainted at any size or color.
 
 ## Contracts and implementations
 
@@ -52,7 +52,7 @@ A document system composes those outputs with prose, pages, selection and platfo
 | Concern | Mathwright provides | Host document layer provides |
 |---|---|---|
 | Copy source from a rendered formula | Root source in `SceneGroup`, SVG `<title>` and `aria-label` when available, `to_tex_document`, `exportText` in WASM, Node and OHOS, `<mathwright-formula>.source`, `getTeX()` and `getMathML()` | The Copy as TeX action, clipboard format and selection UI |
-| PDF prose plus formulas | Formula-level PDF output and optional `ToUnicode` plus root `/ActualText` in `PdfTextMode::Text` | Page composition, tagged PDF structure, reading order, cross-formula selection and viewer integration |
+| PDF prose plus formulas | Formula-level PDF output and optional `ToUnicode` in `PdfTextMode::Text` | Page composition, tagged PDF structure, reading order, cross-formula selection and viewer integration |
 | Screen readers and speech | MathML Core, `speech/1` plan, optional basic English text, SVG `role="img"` and `aria-label` | Accessible name choice, locale selection, TTS and platform accessibility tree |
 | Raster input | Frontends for all supported notation formats | An OCR or vision layer that produces notation for a frontend |
 

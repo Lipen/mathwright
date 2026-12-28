@@ -10,7 +10,7 @@ Vector PDF backend for Mathwright with path-only default and opt-in text layer.
 
 `PdfBackend` and `render_pdf` emit each formula as filled glyph outlines, rectangles and stroked paths by default.
 The default PDF embeds no fonts and no text objects, uses fixed object order and contains no timestamps, so output is deterministic for a given Scene and options.
-With `PdfTextMode::Text`, the backend emits Type3 fonts, ToUnicode and ActualText from `Scene.text_runs` for copy and search without embedding font programs.
+With `PdfTextMode::Text`, the backend emits Type3 fonts and ToUnicode from `Scene.text_runs` for browser selection, copy and search without embedding font programs.
 
 ## Usage
 

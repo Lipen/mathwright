@@ -160,7 +160,7 @@ const url = URL.createObjectURL(blob);
 
 `renderPdf` возвращает `Uint8Array` с полным векторным PDF-документом и resolved-цветами.
 Третий аргумент задаёт пункты на `em`.
-Передайте `pdfText: true` в опциях, чтобы добавить Type3-текстовый слой с `ToUnicode` и корневым TeX `/ActualText`, как в `PdfTextMode::Text` в Rust. По умолчанию остаётся path-only.
+Передайте `pdfText: true` в опциях, чтобы добавить Type3-текстовый слой с `ToUnicode` для выделения и копирования в браузере, как в `PdfTextMode::Text` в Rust. По умолчанию остаётся path-only.
 
 ## Отрисовка MathML для доступности
 

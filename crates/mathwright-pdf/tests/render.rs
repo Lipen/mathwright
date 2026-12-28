@@ -112,7 +112,7 @@ fn fixed_page_size_and_zero_scene_render() {
 }
 
 #[test]
-fn text_mode_emits_type3_tounicode_and_root_actualtext() {
+fn text_mode_emits_type3_and_tounicode_without_root_actualtext() {
     let engine = engine();
     let output = engine
         .layout(
@@ -131,8 +131,8 @@ fn text_mode_emits_type3_tounicode_and_root_actualtext() {
     assert!(text.contains("/Subtype /Type3"));
     assert!(text.contains("/ToUnicode"));
     assert!(text.contains("/FontMatrix [0.001 0 0 0.001 0 0]"));
-    assert!(text.contains("/ActualText"));
-    assert_eq!(text.matches("/Span").count(), 1);
+    assert!(!text.contains("/ActualText"));
+    assert_eq!(text.matches("/Span").count(), 0);
 
     if Command::new("qpdf").arg("--version").output().is_ok() {
         let path =
@@ -153,7 +153,7 @@ fn text_mode_emits_type3_tounicode_and_root_actualtext() {
         if let Some(extracted) = extracted {
             let extracted = String::from_utf8_lossy(&extracted.stdout);
             assert!(
-                extracted.contains(r"\left(\frac{\mathbb{R}+a}{b}\right)"),
+                extracted.contains('R') && extracted.contains('a') && extracted.contains('b'),
                 "pdftotext returned {extracted:?}"
             );
         }
@@ -174,7 +174,7 @@ fn text_mode_uses_scene_text_runs_and_font_fallback() {
     let text = String::from_utf8_lossy(&pdf);
     assert!(text.contains("<0052>"), "R text run must reach ToUnicode");
     assert!(text.contains("<0078>"), "x text run must reach ToUnicode");
-    assert_eq!(text.matches("/Span").count(), 1);
+    assert_eq!(text.matches("/Span").count(), 0);
 
     let mut no_runs = output.scene.clone();
     no_runs.text_runs.clear();

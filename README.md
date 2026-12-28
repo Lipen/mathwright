@@ -175,7 +175,7 @@ Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, mac
 | Output | Use it for | Behavior |
 |---|---|---|
 | SVG | Docs, SSR and `<img>` embeds | Vector glyph paths in `currentColor` by default or resolved colors with `ColorMode::Resolved` |
-| PDF | Print and attachments | Deterministic single-page vector output, path-only by default. `--pdf-text` adds a Type3 text layer with ToUnicode and ActualText |
+| PDF | Print and attachments | Deterministic single-page vector output, path-only by default. `--pdf-text` adds a Type3 text layer with ToUnicode |
 | PNG / RGBA | Thumbnails and native image APIs | Straight sRGB RGBA8 by default with optional premultiplied alpha |
 | Draw commands | Canvas, Path2D and ArkTS canvases | `draw-commands/1` with `px` or `em` units, resolved or theme paint, viewport and culling |
 | MathML Core | Accessibility and semantic search | Presentation MathML serialized directly from Math IR |

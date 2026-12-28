@@ -1518,7 +1518,7 @@ export interface LayoutOptions {
   premultiplied?: boolean;
   title?: string;
   paddingPt?: number;
-  /** Emit a Type3 text layer with ToUnicode and ActualText for renderPdf. */
+  /** Emit a Type3 text layer with ToUnicode for renderPdf. */
   pdfText?: boolean;
   mode?: "path";
 }

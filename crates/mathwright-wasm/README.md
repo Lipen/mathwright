@@ -48,7 +48,7 @@ The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScri
 - Zero is a literal limit and changing limits clears the cache.
 - `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, `renderRgba` returns raster metadata with `data`, and `renderPdf` returns PDF bytes.
 - `exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }` for any input format.
-- `renderPdf` is path-only by default and accepts `pdfText: true` to add Type3 glyphs with `ToUnicode` and root TeX `/ActualText`.
+- `renderPdf` is path-only by default and accepts `pdfText: true` to add Type3 glyphs with `ToUnicode` for browser selection and copy.
 
 Errors are JS `Error` instances named `MathwrightError` with `status`, `kind`, `code`, `stage`, `message`, `line`, `column`, UTF-16 `span`, `byte_span`, `format`, `path` and `details`.
 Status `12` is `io`, and invalid options, colors, preambles and limits are rejected before rendering.

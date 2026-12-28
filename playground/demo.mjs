@@ -312,8 +312,8 @@ function localizeStaticUi() {
   if (pdfTextControl) {
     pdfTextControl.title =
       isRu
-        ? "Добавить выделяемый текстовый слой PDF с ToUnicode и TeX ActualText"
-        : "Include a selectable PDF text layer with ToUnicode and TeX ActualText";
+        ? "Добавить выделяемый текстовый слой PDF с Type3 и ToUnicode"
+        : "Include a selectable PDF text layer with Type3 glyphs and ToUnicode";
   }
   for (const button of layoutButtons) {
     const isSide = button.dataset.layout === "side";

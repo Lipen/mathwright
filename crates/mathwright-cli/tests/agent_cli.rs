@@ -456,7 +456,7 @@ fn pdf_text_flag_emits_type3_and_requires_pdf() {
     let bytes = std::fs::read(&pdf).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("/Subtype /Type3"));
-    assert!(text.contains("/ActualText"));
+    assert!(!text.contains("/ActualText"));
     assert!(text.contains("/ToUnicode"));
 
     let missing = run(&["render", "x", "--pdf-text"]);

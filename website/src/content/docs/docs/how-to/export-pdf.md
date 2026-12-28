@@ -6,7 +6,7 @@ description: "Mathwright renders a Scene to a single-page PDF through the mathwr
 Mathwright renders a Scene to a single-page PDF through the `mathwright-pdf` crate.
 PDF output is path-only by default: glyphs become filled vector outlines, rules become rectangles and strokes become vector paths.
 No font is embedded and no text object is emitted, so browsers and print tools reproduce the exact geometry without installed math fonts.
-Pass `--pdf-text` (or set `PdfOptions.text = PdfTextMode::Text`) to add a Type3 text layer with ToUnicode and ActualText for copy and search without embedding font programs.
+Pass `--pdf-text` (or set `PdfOptions.text = PdfTextMode::Text`) to add a Type3 text layer with ToUnicode for browser selection, copy and search without embedding font programs.
 The document title defaults to the root TeX source and uses UTF-16BE hex when it contains non-ASCII characters.
 
 ## From the CLI
@@ -50,7 +50,7 @@ With a fixed page size the formula is aligned to the top-left margin given by `p
 
 Run `just playground` to build and serve the staged playground.
 The Download PDF button in the action row saves a document produced by `engine.renderPdf(tex, opts, ptPerEm)` and generates it on demand.
-Leave `Selectable PDF text` unchecked for path-only output, or enable it to pass `pdfText: true` and emit Type3 glyphs with `ToUnicode` and root TeX `/ActualText`.
+Leave `Selectable PDF text` unchecked for path-only output, or enable it to pass `pdfText: true` and emit Type3 glyphs with `ToUnicode`.
 
 ## From the desktop viewer
 
@@ -72,7 +72,9 @@ The crate tests also run `qpdf --check` automatically when `qpdf` is present on 
 
 This backend targets one formula per page and emits deterministic vector PDF output.
 Path-only output keeps formulas visually exact, while `PdfTextMode::Text` adds a selectable text layer.
-Opt-in `PdfTextMode::Text` emits ToUnicode from `Scene.text_runs` with a font reverse-map fallback for uncovered glyphs and adds root TeX ActualText, but extractor behavior varies: `pdftotext` honors ActualText, legacy PDF.js relies on ToUnicode and ignores ActualText, and PyMuPDF treats ActualText inconsistently.
+Opt-in `PdfTextMode::Text` emits `ToUnicode` from `Scene.text_runs` with a font reverse-map fallback for uncovered glyphs.
+Viewers select and copy the formula through `ToUnicode`, so copied text follows visual glyph order rather than TeX.
+The backend emits no root `/ActualText` span because Chromium collapses such a span to the first glyph, which leaves only one character selectable.
 For accessible formulas use MathML Core output alongside the PDF and embed it in the host document.
 For a guaranteed Copy as TeX action across browsers, expose a host button backed by `exportText` in WASM, Node or OHOS, `getTeX()` on `<mathwright-formula>` or `to_tex_document` in Rust instead of relying on PDF text extraction.
 
@@ -80,5 +82,5 @@ For a guaranteed Copy as TeX action across browsers, expose a host button backed
 
 The PDF backend renders one formula to one page.
 A document PDF writer that mixes prose and many formulas owns page composition, reading order, tagged PDF structure and selection across objects.
-Use `PdfTextMode::Text` when that layer can use `ActualText` and `ToUnicode` for a formula, or attach the root source and MathML Core metadata in the document writer.
+Use `PdfTextMode::Text` for a selectable Unicode text layer, or attach the root source and MathML Core metadata in the document writer.
 Mathwright supplies formula geometry, source text, MathML Core, text exports and `speech/1` outputs for that composition layer.

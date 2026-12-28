@@ -195,7 +195,7 @@ Shell quoting protects backslashes and primes.
 | `--svg <SVG>` | none | Write a self-contained SVG file |
 | `--png <PNG>` | none | Write an RGBA PNG file through tiny-skia |
 | `--pdf <PDF>` | none | Write a vector PDF document (path-only by default) |
-| `--pdf-text` | off | Add a Type3 text layer with ToUnicode and ActualText to PDF output. Requires `--pdf` |
+| `--pdf-text` | off | Add a Type3 text layer with ToUnicode to PDF output. Requires `--pdf` |
 | `--rgba <RGBA>` | none | Write raw straight RGBA bytes |
 | `--commands <COMMANDS>` | none | Write Canvas and Path2D draw commands as JSON |
 | `--mathml <MATHML>` | none | Write a MathML Core element |

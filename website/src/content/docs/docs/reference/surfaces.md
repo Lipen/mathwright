@@ -148,7 +148,7 @@ PDF requires resolved colors and does not accept `currentColor`.
 `PdfBackend` implements `RenderBackend`, so it shares glyph outline transformation and validation with SVG and raster backends.
 The facade re-exports the API under the `pdf` feature, enabled by default.
 `PdfTextMode::PathOnly` emits vector paths only.
-`PdfTextMode::Text` adds Type3 glyph procedures, `ToUnicode` from `Scene.text_runs` and root source `/ActualText` when available.
+`PdfTextMode::Text` adds Type3 glyph procedures and `ToUnicode` from `Scene.text_runs` for browser selection and copy.
 The backend renders one formula to one page, while a document PDF writer composes pages, reading order, tags and selection across formulas and prose.
 
 ## Rust API

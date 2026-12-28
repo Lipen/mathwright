@@ -195,7 +195,7 @@ mathwright render [OPTIONS] <INPUT>
 | `--svg <SVG>` | нет | Записать самодостаточный файл SVG |
 | `--png <PNG>` | нет | Записать файл PNG RGBA через tiny-skia |
 | `--pdf <PDF>` | нет | Записать векторный PDF-документ (по умолчанию только из контуров) |
-| `--pdf-text` | выкл | Добавить в PDF слой Type3 с ToUnicode и ActualText. Требует `--pdf` |
+| `--pdf-text` | выкл | Добавить в PDF слой Type3 с ToUnicode. Требует `--pdf` |
 | `--rgba <RGBA>` | нет | Записать сырые байты прямого RGBA |
 | `--commands <COMMANDS>` | нет | Записать команды отрисовки Canvas и Path2D как JSON |
 | `--mathml <MATHML>` | нет | Записать элемент MathML Core |

@@ -1,7 +1,7 @@
 //! Vector PDF backend for Mathwright Scenes.
 //!
 //! Formulas are emitted as filled glyph outlines, rectangles and stroked paths.
-//! Path-only output by default contains no embedded fonts and no text objects; `PdfTextMode::Text` adds Type3 glyphs with ToUnicode and ActualText while remaining self-contained and deterministic.
+//! Path-only output by default contains no embedded fonts and no text objects; `PdfTextMode::Text` adds Type3 glyphs with ToUnicode while remaining self-contained and deterministic.
 
 #![deny(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
@@ -19,7 +19,7 @@ pub enum PdfTextMode {
     /// Draw glyph outlines only; output contains no text objects or fonts.
     #[default]
     PathOnly,
-    /// Emit Type3 glyphs with ToUnicode and ActualText for extraction.
+    /// Emit Type3 glyphs with ToUnicode for browser and extractor selection.
     Text,
 }
 
@@ -378,41 +378,10 @@ impl PdfBackend {
             return;
         }
         let type3 = build_type3_state(scene, &fonts);
-        let root_tex = scene
-            .groups
-            .first()
-            .and_then(|group| group.tex.as_deref())
-            .filter(|tex| !tex.is_empty())
-            .map(str::to_string);
-        let mut opens: Vec<Option<String>> = vec![None; scene.items.len()];
-        let mut closes = vec![false; scene.items.len()];
-        if root_tex.is_none() {
-            for run in &scene.text_runs {
-                if run.range.len() > 1 {
-                    opens[run.range.start] = Some(format!(
-                        "/Span << /ActualText {} >> BDC\n",
-                        pdf_string(&run.text)
-                    ));
-                    closes[run.range.end - 1] = true;
-                }
-            }
-        }
-        if let Some(tex) = &root_tex {
-            let _ = writeln!(
-                self.content,
-                "/Span << /ActualText {} >> BDC",
-                pdf_string(tex)
-            );
-        }
         let origin_x = self.origin_x;
         let baseline_y = self.baseline_y;
         let pt_per_em = opts.px_per_em;
-        for (index, item) in scene.items.iter().enumerate() {
-            if root_tex.is_none()
-                && let Some(open) = &opens[index]
-            {
-                self.content.push_str(open);
-            }
+        for item in &scene.items {
             match item {
                 mathwright_scene::SceneItem::Glyph(glyph) => {
                     if let Some(&(font_index, code)) =
@@ -435,12 +404,6 @@ impl PdfBackend {
                 mathwright_scene::SceneItem::Rule(rule) => self.emit_rule_item(rule),
                 mathwright_scene::SceneItem::Path(path) => self.emit_path_item(path),
             }
-            if root_tex.is_none() && closes[index] {
-                self.content.push_str("EMC\n");
-            }
-        }
-        if root_tex.is_some() {
-            self.content.push_str("EMC\n");
         }
         self.type3 = Some(type3);
     }

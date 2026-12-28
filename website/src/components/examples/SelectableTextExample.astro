@@ -56,7 +56,7 @@ const copy = ru
   ? {
       kicker: "Живой пример · 06",
       title: "Формула, которую можно выделить",
-      lead: "Одна формула превращается в SVG, копируемые TeX и MathML и PDF с выделяемым текстовым слоем. Загляните в ActualText внутри готового PDF и откройте его, чтобы попробовать выделить формулу.",
+      lead: "Одна формула превращается в SVG, копируемые TeX и MathML и PDF с выделяемым текстовым слоем. Откройте PDF и попробуйте выделить формулу, а канонический TeX скопируйте кнопкой выше.",
       presetsTag: "Формулы",
       presetsTitle: "Выберите выражение",
       presetsLead: "Меняйте формулу и подпись. Визуальный SVG, текстовые представления и PDF перестраиваются вместе с ней.",
@@ -74,7 +74,7 @@ const copy = ru
       mathmlTab: "MathML",
       pdfTag: "PDF-слой",
       pdfTitle: "Выделяемый PDF",
-      pdfLead: "Два PDF из одной вёрстки. Выделяемый добавляет Type3-глифы, ToUnicode и корневой ActualText с исходным TeX.",
+      pdfLead: "Два PDF из одной вёрстки. Выделяемый добавляет Type3-глифы и ToUnicode, поэтому формула выделяется и копируется как текст в браузере.",
       pdfBuilding: "Собираем PDF…",
       pdfReady: "PDF готовы",
       pdfError: "Не удалось собрать PDF",
@@ -84,16 +84,14 @@ const copy = ru
       pdfPathOnly: "Path-only",
       pdfSelectable: "Выделяемый",
       pdfToUnicode: "ToUnicode CMap",
-      pdfActual: "ActualText в PDF",
-      pdfActualMissing: "не найден",
       yes: "да",
       no: "нет",
-      note: "pdftotext учитывает ActualText и возвращает исходный TeX. Встроенные просмотрщики браузеров ведут себя по-разному и могут опираться на ToUnicode. Копирование TeX выше остаётся надёжным кроссбраузерным способом.",
+      note: "Браузерные PDF-просмотрщики выделяют глифы по ToUnicode. Скопированная из PDF строка следует визуальному порядку глифов, а не TeX, поэтому для точного TeX используйте кнопку выше.",
     }
   : {
       kicker: "Live example · 06",
       title: "Formula that can be selected",
-      lead: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Inspect the actual ActualText inside the generated PDF and open it to try selecting the formula.",
+      lead: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Open the PDF and try selecting the formula, then copy canonical TeX with the button above.",
       presetsTag: "Formulas",
       presetsTitle: "Choose an expression",
       presetsLead: "Change the formula and its label. The visual SVG, text representations and PDFs rebuild together.",
@@ -111,7 +109,7 @@ const copy = ru
       mathmlTab: "MathML",
       pdfTag: "PDF layer",
       pdfTitle: "Selectable PDF",
-      pdfLead: "Two PDFs from the same layout. The selectable version adds Type3 glyphs, ToUnicode and a root ActualText span with the original TeX.",
+      pdfLead: "Two PDFs from the same layout. The selectable version adds Type3 glyphs and ToUnicode, so the formula can be selected and copied as text in the browser.",
       pdfBuilding: "Building PDFs…",
       pdfReady: "PDFs ready",
       pdfError: "Could not build PDFs",
@@ -121,11 +119,9 @@ const copy = ru
       pdfPathOnly: "Path-only",
       pdfSelectable: "Selectable",
       pdfToUnicode: "ToUnicode CMap",
-      pdfActual: "ActualText in PDF",
-      pdfActualMissing: "not found",
       yes: "yes",
       no: "no",
-      note: "pdftotext honors ActualText and returns the original TeX. Browser PDF viewers vary and may rely on ToUnicode instead. Copy TeX above stays a reliable cross-browser action.",
+      note: "Browser PDF viewers select glyphs through ToUnicode. Text copied from the PDF follows visual glyph order rather than TeX, so use the button above for exact TeX.",
     };
 
 const initial = presets[0];
@@ -139,7 +135,6 @@ const data = {
     pdfBuilding: copy.pdfBuilding,
     pdfReady: copy.pdfReady,
     pdfError: copy.pdfError,
-    pdfActualMissing: copy.pdfActualMissing,
     yes: copy.yes,
     no: copy.no,
   },
@@ -249,10 +244,6 @@ const data = {
             {copy.pdfDownloadPath}
           </button>
         </div>
-        <div class="ex-text-actual-wrap">
-          <span class="ex-section-tag">{copy.pdfActual}</span>
-          <pre class="ex-text-actual"><code data-text-pdf-actual>…</code></pre>
-        </div>
         <dl class="ex-text-facts">
           <div>
             <dt>{copy.pdfPathOnly}</dt>
@@ -291,7 +282,6 @@ const data = {
     pdfBuilding: string;
     pdfReady: string;
     pdfError: string;
-    pdfActualMissing: string;
     yes: string;
     no: string;
   }
@@ -331,7 +321,6 @@ const data = {
   const pdfPathSize = document.querySelector<HTMLElement>("[data-text-pdf-path-size]");
   const pdfTextSize = document.querySelector<HTMLElement>("[data-text-pdf-text-size]");
   const pdfToUnicode = document.querySelector<HTMLElement>("[data-text-pdf-tounicode]");
-  const pdfActual = document.querySelector<HTMLElement>("[data-text-pdf-actual]");
 
   if (
     dataNode &&
@@ -342,8 +331,7 @@ const data = {
     pdfOpenButton &&
     pdfPathSize &&
     pdfTextSize &&
-    pdfToUnicode &&
-    pdfActual
+    pdfToUnicode
   ) {
     const data = JSON.parse(dataNode.textContent ?? "{}") as TextData;
     const presets = data.presets;
@@ -402,56 +390,12 @@ const data = {
 
     const byteLabel = (bytes: Uint8Array): string => `${bytes.length.toLocaleString()} B`;
 
-    const decodePdfString = (token: string): string => {
-      if (token.startsWith("<")) {
-        const hex = token.slice(1, -1).replace(/\s+/g, "");
-        if (hex.toUpperCase().startsWith("FEFF")) {
-          let out = "";
-          for (let index = 4; index + 3 < hex.length; index += 4) {
-            out += String.fromCharCode(parseInt(hex.slice(index, index + 4), 16));
-          }
-          return out;
-        }
-        let out = "";
-        for (let index = 0; index + 1 < hex.length; index += 2) {
-          out += String.fromCharCode(parseInt(hex.slice(index, index + 2), 16));
-        }
-        return out;
-      }
-      const body = token.slice(1, -1);
-      return body.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (_match, escaped: string) => {
-        switch (escaped) {
-          case "n":
-            return "\n";
-          case "r":
-            return "\r";
-          case "t":
-            return "\t";
-          case "b":
-            return "\b";
-          case "f":
-            return "\f";
-          default:
-            if (/^[0-7]+$/.test(escaped)) {
-              return String.fromCharCode(parseInt(escaped, 8));
-            }
-            return escaped;
-        }
-      });
-    };
-
-    const inspectPdf = (
-      bytes: Uint8Array,
-    ): { actualText: string | null; hasToUnicode: boolean } => {
+    const inspectPdf = (bytes: Uint8Array): { hasToUnicode: boolean } => {
       let raw = "";
       for (let index = 0; index < bytes.length; index += 0x8000) {
         raw += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
       }
-      const match = raw.match(/\/ActualText\s+(\((?:\\.|[^\\()])*\)|<[0-9A-Fa-f\s]+>)/);
-      return {
-        actualText: match ? decodePdfString(match[1]) : null,
-        hasToUnicode: raw.includes("/ToUnicode"),
-      };
+      return { hasToUnicode: raw.includes("/ToUnicode") };
     };
 
     const ensurePdfEngine = (): Promise<PdfEngine> => {
@@ -520,12 +464,11 @@ const data = {
         pdfPathSize.textContent = byteLabel(pathBytes);
         pdfTextSize.textContent = byteLabel(textBytes);
         pdfToUnicode.textContent = facts.hasToUnicode ? labels.yes : labels.no;
-        pdfActual.textContent = facts.actualText ?? labels.pdfActualMissing;
         setPdfButtonsEnabled(true);
       } catch (error) {
         if (token !== pdfToken) return;
         pdfStatus.textContent = labels.pdfError;
-        pdfActual.textContent = error instanceof Error ? error.message : String(error);
+        pdfToUnicode.textContent = error instanceof Error ? error.message : String(error);
         setPdfButtonsEnabled(false);
       }
     };
