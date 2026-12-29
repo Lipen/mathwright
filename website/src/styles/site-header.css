@@ -264,6 +264,7 @@
 }
 
 .mw-head--docs .mw-head__inner {
+  max-width: none;
   height: 100%;
 }
 
