@@ -3,6 +3,7 @@ package org.mathwright.demo;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -30,6 +31,7 @@ import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.TranslateAnimation;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -90,6 +92,7 @@ public final class MainActivity extends Activity {
     private int outerPadding;
     private int maxFormulaWidth;
     private final List<TextView> navLabels = new ArrayList<>();
+    private final List<ImageView> navIcons = new ArrayList<>();
     private final List<View> navIndicators = new ArrayList<>();
 
     private EditText playgroundInput;
@@ -138,13 +141,13 @@ public final class MainActivity extends Activity {
             engine = new MathwrightEngine();
             int fontId = engine.registerFont("latinmodern", font);
             engine.setDefaultMathFont(fontId);
-            addPage("Gallery", buildGallery());
-            addPage("Reading", buildReading());
-            addPage("Playground", buildPlayground());
-            addPage("About", buildAbout());
+            addPage("Gallery", R.drawable.ic_nav_gallery, buildGallery());
+            addPage("Reading", R.drawable.ic_nav_reading, buildReading());
+            addPage("Playground", R.drawable.ic_nav_playground, buildPlayground());
+            addPage("About", R.drawable.ic_nav_about, buildAbout());
         } catch (Exception error) {
             Log.e(TAG, "demo failed", error);
-            addPage("Error", buildFailure(error));
+            addPage("Error", R.drawable.ic_nav_about, buildFailure(error));
         }
 
         selectPage(0, false);
@@ -399,7 +402,7 @@ public final class MainActivity extends Activity {
         return scroll;
     }
 
-    private void addPage(String navTitle, ScrollView page) {
+    private void addPage(String navTitle, int iconResource, ScrollView page) {
         int index = pager.getChildCount();
         pager.addView(page, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -407,20 +410,20 @@ public final class MainActivity extends Activity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER_HORIZONTAL);
-        item.setPadding(0, dp(10), 0, dp(10));
+        item.setPadding(0, dp(8), 0, dp(8));
 
-        View indicator = new View(this);
-        GradientDrawable pill = new GradientDrawable();
-        pill.setShape(GradientDrawable.RECTANGLE);
-        pill.setCornerRadius(dp(2));
-        pill.setColor(ACCENT);
-        indicator.setBackground(pill);
-        indicator.setVisibility(View.INVISIBLE);
-        item.addView(indicator, new LinearLayout.LayoutParams(dp(28), dp(3)));
+        FrameLayout pill = new FrameLayout(this);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                dp(22), dp(22), Gravity.CENTER);
+        pill.addView(icon, iconParams);
+        item.addView(pill, new LinearLayout.LayoutParams(dp(56), dp(30)));
 
-        TextView label = text(navTitle, 12f, MUTED, Typeface.DEFAULT);
+        TextView label = text(navTitle, 11f, MUTED, Typeface.DEFAULT);
         label.setGravity(Gravity.CENTER);
-        label.setPadding(0, dp(8), 0, 0);
+        label.setPadding(0, dp(4), 0, 0);
         item.addView(label, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -431,7 +434,8 @@ public final class MainActivity extends Activity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         navLabels.add(label);
-        navIndicators.add(indicator);
+        navIcons.add(icon);
+        navIndicators.add(pill);
     }
 
     private void selectPage(int index, boolean animate) {
@@ -466,7 +470,9 @@ public final class MainActivity extends Activity {
             TextView label = navLabels.get(tab);
             label.setTextColor(active ? ACCENT : MUTED);
             label.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            navIndicators.get(tab).setVisibility(active ? View.VISIBLE : View.INVISIBLE);
+            navIcons.get(tab).setImageTintList(ColorStateList.valueOf(active ? ACCENT : MUTED));
+            navIndicators.get(tab).setBackground(
+                    active ? roundedBox(ACCENT_SOFT, dp(16), 0, ACCENT_SOFT) : null);
         }
     }
 
