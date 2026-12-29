@@ -3,7 +3,6 @@ package org.mathwright.demo;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.graphics.Typeface;
@@ -30,14 +29,10 @@ import android.view.WindowInsets;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.TranslateAnimation;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ViewFlipper;
@@ -98,10 +93,12 @@ public final class MainActivity extends Activity {
     private final List<View> navIndicators = new ArrayList<>();
 
     private EditText playgroundInput;
-    private Spinner playgroundFormat;
-    private CheckBox playgroundDisplay;
     private ImageView playgroundPreview;
     private TextView playgroundStatus;
+    private int playgroundFormatIndex;
+    private boolean playgroundDisplayMode = true;
+    private final List<TextView> formatChoices = new ArrayList<>();
+    private final List<TextView> modeChoices = new ArrayList<>();
     private final Handler renderHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingRender;
 
@@ -257,44 +254,45 @@ public final class MainActivity extends Activity {
                 "Type TeX, see pixels",
                 "Every edit lays out and rasterizes through the embedded Rust engine.");
 
-        LinearLayout controls = new LinearLayout(this);
-        controls.setOrientation(LinearLayout.HORIZONTAL);
-        controls.setGravity(Gravity.CENTER_VERTICAL);
+        addBlockWithTop(content, label("INPUT FORMAT"), 18);
+        LinearLayout formatRow = new LinearLayout(this);
+        formatRow.setOrientation(LinearLayout.HORIZONTAL);
+        formatChoices.clear();
+        for (int index = 0; index < PLAYGROUND_FORMAT_NAMES.length; index++) {
+            int chosen = index;
+            TextView choice = choicePill(PLAYGROUND_FORMAT_NAMES[index]);
+            choice.setOnClickListener(view -> selectFormat(chosen));
+            addChoice(formatRow, choice, index);
+            formatChoices.add(choice);
+        }
+        addBlockWithTop(content, scrollRow(formatRow), 8);
+        updateChoiceStyles(formatChoices, playgroundFormatIndex);
 
-        Spinner formatSpinner = new Spinner(this);
-        formatSpinner.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, PLAYGROUND_FORMAT_NAMES);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        formatSpinner.setAdapter(adapter);
-        controls.addView(formatSpinner, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        addBlockWithTop(content, label("DISPLAY MODE"), 14);
+        LinearLayout modeRow = new LinearLayout(this);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        modeChoices.clear();
+        String[] modeNames = {"Inline", "Display"};
+        for (int index = 0; index < modeNames.length; index++) {
+            boolean display = index == 1;
+            TextView choice = choicePill(modeNames[index]);
+            choice.setOnClickListener(view -> selectDisplayMode(display));
+            addChoice(modeRow, choice, index);
+            modeChoices.add(choice);
+        }
+        addBlockWithTop(content, modeRow, 8);
+        updateChoiceStyles(modeChoices, playgroundDisplayMode ? 1 : 0);
 
-        CheckBox display = new CheckBox(this);
-        display.setText("Display");
-        display.setTextColor(INK);
-        display.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        display.setButtonTintList(ColorStateList.valueOf(ACCENT));
-        display.setChecked(true);
-        controls.addView(display);
-        addBlockWithTop(content, controls, 18);
-
+        addBlockWithTop(content, label("PRESETS"), 14);
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
         for (int index = 0; index < PRESET_NAMES.length; index++) {
             String preset = PRESET_TEX[index];
-            TextView chip = chip(PRESET_NAMES[index]);
-            chip.setOnClickListener(view -> applyPreset(preset));
-            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipParams.rightMargin = dp(8);
-            chips.addView(chip, chipParams);
+            TextView button = presetButton(PRESET_NAMES[index]);
+            button.setOnClickListener(view -> applyPreset(preset));
+            addChoice(chips, button, index);
         }
-        android.widget.HorizontalScrollView chipScroll =
-                new android.widget.HorizontalScrollView(this);
-        chipScroll.setHorizontalScrollBarEnabled(false);
-        chipScroll.addView(chips);
-        addBlockWithTop(content, chipScroll, 12);
+        addBlockWithTop(content, scrollRow(chips), 8);
 
         EditText input = new EditText(this);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
@@ -328,8 +326,6 @@ public final class MainActivity extends Activity {
         addCard(content, previewCard);
 
         playgroundInput = input;
-        playgroundFormat = formatSpinner;
-        playgroundDisplay = display;
         playgroundPreview = preview;
         playgroundStatus = status;
 
@@ -347,17 +343,6 @@ public final class MainActivity extends Activity {
                 schedulePlaygroundRender();
             }
         });
-        formatSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                schedulePlaygroundRender();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        display.setOnCheckedChangeListener((button, checked) -> schedulePlaygroundRender());
         renderPlaygroundNow();
         return scroll;
     }
@@ -593,11 +578,32 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void applyPreset(String tex) {
-        if (playgroundInput == null || playgroundFormat == null) {
+    private void selectFormat(int index) {
+        if (playgroundFormatIndex == index) {
             return;
         }
-        playgroundFormat.setSelection(0);
+        playgroundFormatIndex = index;
+        updateChoiceStyles(formatChoices, index);
+        schedulePlaygroundRender();
+    }
+
+    private void selectDisplayMode(boolean display) {
+        if (playgroundDisplayMode == display) {
+            return;
+        }
+        playgroundDisplayMode = display;
+        updateChoiceStyles(modeChoices, display ? 1 : 0);
+        schedulePlaygroundRender();
+    }
+
+    private void applyPreset(String tex) {
+        if (playgroundInput == null) {
+            return;
+        }
+        if (playgroundFormatIndex != 0) {
+            playgroundFormatIndex = 0;
+            updateChoiceStyles(formatChoices, 0);
+        }
         playgroundInput.setText(tex);
         playgroundInput.setSelection(tex.length());
     }
@@ -624,9 +630,10 @@ public final class MainActivity extends Activity {
             playgroundStatus.setText("Type a formula to render.");
             return;
         }
-        int position = Math.max(0, playgroundFormat.getSelectedItemPosition());
+        int position = Math.max(
+                0, Math.min(playgroundFormatIndex, PLAYGROUND_FORMATS.length - 1));
         InputFormat format = PLAYGROUND_FORMATS[position];
-        LayoutOptions layout = new LayoutOptions(playgroundDisplay.isChecked());
+        LayoutOptions layout = new LayoutOptions(playgroundDisplayMode);
         try (MathwrightScene scene = engine.layoutInput(format, source, layout)) {
             SceneMetrics metrics = scene.metrics();
             double desired = spToPx(30f);
@@ -679,13 +686,65 @@ public final class MainActivity extends Activity {
         return states;
     }
 
-    private TextView chip(String value) {
-        TextView chip = text(value, 13f, ACCENT, Typeface.DEFAULT);
-        chip.setPadding(dp(12), dp(8), dp(12), dp(8));
-        chip.setBackground(roundedBox(ACCENT_SOFT, dp(16), 0, ACCENT_SOFT));
-        chip.setClickable(true);
-        chip.setFocusable(true);
-        return chip;
+    private StateListDrawable choiceBackground() {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(
+                new int[] {android.R.attr.state_pressed},
+                roundedBox(ACCENT_SOFT, dp(12), dp(1), ACCENT));
+        states.addState(
+                new int[] {},
+                roundedBox(CARD, dp(12), dp(1), BORDER));
+        return states;
+    }
+
+    private TextView choicePill(String value) {
+        TextView choice = text(value, 12f, INK, Typeface.DEFAULT);
+        choice.setGravity(Gravity.CENTER);
+        choice.setPadding(dp(10), dp(9), dp(10), dp(9));
+        choice.setMinHeight(dp(38));
+        choice.setClickable(true);
+        choice.setFocusable(true);
+        return choice;
+    }
+
+    private TextView presetButton(String value) {
+        TextView button = text(value, 13f, INK, Typeface.DEFAULT);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(14), dp(9), dp(14), dp(9));
+        button.setMinHeight(dp(38));
+        button.setBackground(choiceBackground());
+        button.setClickable(true);
+        button.setFocusable(true);
+        return button;
+    }
+
+    private void updateChoiceStyles(List<TextView> choices, int selectedIndex) {
+        for (int index = 0; index < choices.size(); index++) {
+            boolean selected = index == selectedIndex;
+            TextView choice = choices.get(index);
+            choice.setTextColor(selected ? 0xFFFFFFFF : INK);
+            choice.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            choice.setBackground(selected
+                    ? roundedBox(ACCENT, dp(12), dp(1), ACCENT)
+                    : choiceBackground());
+        }
+    }
+
+    private void addChoice(LinearLayout row, TextView choice, int index) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (index > 0) {
+            params.leftMargin = dp(8);
+        }
+        row.addView(choice, params);
+    }
+
+    private View scrollRow(LinearLayout row) {
+        android.widget.HorizontalScrollView scroll =
+                new android.widget.HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.addView(row);
+        return scroll;
     }
 
     private void addCard(LinearLayout content, LinearLayout card) {
