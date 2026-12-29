@@ -139,6 +139,25 @@ A host that offers Copy as TeX can copy `getTeX()` for any input format, or `.so
 The server helper `renderFormulaSvg` returns the same canonical `tex` string for hosts that render Copy as TeX outside the browser.
 The SVG carries the root source in `<title>` and `aria-label` when available.
 An explicit `aria-label` attribute overrides the accessible name, so a page can supply a human-readable description or text produced from `speech/1`.
+
+For a spoken English label on a static site, generate it at build time with `mathwright speech` and pass it as `ariaLabel` to `renderFormulaHtml` or as `aria-label` on the element.
+
+```sh
+mathwright speech '\frac{a+b}{c}'
+```
+
+```js
+import { execFileSync } from "node:child_process";
+import { renderFormulaHtml } from "@mathwright/wasm/ssr";
+
+const source = "\\frac{a+b}{c}";
+const ariaLabel = execFileSync("mathwright", ["speech", source], { encoding: "utf8" }).trim();
+const html = await renderFormulaHtml(source, { ariaLabel });
+```
+
+The command returns `the fraction with numerator a plus b and denominator c` for this input.
+For client-side content, set `aria-label` from a localized `speech/1` text or a human-written description.
+
 The element renders inside a shadow root.
 By default the formula is path-only SVG, so the browser cannot select its glyph shapes.
 

@@ -139,6 +139,25 @@ const heightPx = (ascent + descent) * pxPerEm;
 Серверный помощник `renderFormulaSvg` возвращает ту же каноническую строку `tex` для хостов, которые готовят Copy as TeX вне браузера.
 SVG несёт корневой исходник в `<title>` и `aria-label`, когда они доступны.
 Явный атрибут `aria-label` заменяет доступное имя, поэтому страница может передать человекочитаемое описание или текст из `speech/1`.
+
+Для англоязычной озвученной подписи на статическом сайте сгенерируйте её на этапе сборки командой `mathwright speech` и передайте как `ariaLabel` в `renderFormulaHtml` или как `aria-label` на элементе.
+
+```sh
+mathwright speech '\frac{a+b}{c}'
+```
+
+```js
+import { execFileSync } from "node:child_process";
+import { renderFormulaHtml } from "@mathwright/wasm/ssr";
+
+const source = "\\frac{a+b}{c}";
+const ariaLabel = execFileSync("mathwright", ["speech", source], { encoding: "utf8" }).trim();
+const html = await renderFormulaHtml(source, { ariaLabel });
+```
+
+Для этого входа команда возвращает `the fraction with numerator a plus b and denominator c`.
+Для клиентского контента задавайте `aria-label` из локализованного текста `speech/1` или человекочитаемого описания.
+
 Элемент рисует внутри shadow root.
 По умолчанию формула является path-only SVG, поэтому браузер не может выделять её контуры как текст.
 

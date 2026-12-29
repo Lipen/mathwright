@@ -238,6 +238,9 @@ await assert.rejects(
   "SSR reports invalid preamble",
 );
 const ssrHtml = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { ariaLabel: "Fraction" });
+const speechLabel = "the fraction with numerator a plus b and denominator c";
+const ssrSpeechHtml = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { ariaLabel: speechLabel });
+assert.ok(ssrSpeechHtml.includes(`aria-label="${speechLabel}"`), "SSR HTML accepts a speech/1 accessible label");
 assert.ok(ssrHtml.startsWith("<mathwright-formula "), "SSR HTML has host element");
 assert.ok(ssrHtml.includes('<template shadowrootmode="open"><svg '), "SSR HTML has declarative shadow root");
 assert.ok(ssrHtml.includes('source="\\frac{a+b}{c}"'), "SSR HTML has source attribute");
