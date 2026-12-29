@@ -31,7 +31,7 @@ rustup target add aarch64-linux-android x86_64-linux-android
 
 ```sh
 cd android
-ANDROID_HOME=/path/to/android-sdk ./gradlew --no-daemon --console=plain \
+ANDROID_HOME=/path/to/android-sdk ./gradlew \
   :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
 ```
 
