@@ -75,6 +75,7 @@ public final class RenderOptions {
         return pxPerEm;
     }
 
+    /** Returns the resolved color as {@code 0xRRGGBBAA}. */
     public int rgbaColor() {
         return rgbaColor;
     }

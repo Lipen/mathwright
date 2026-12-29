@@ -12,7 +12,7 @@ public final class RgbaOptions {
     private final boolean premultiplied;
     private final Integer background;
 
-    /** Creates RGBA options with natural size and straight alpha. */
+    /** Creates RGBA options with natural size, straight alpha and a {@code 0xRRGGBBAA} color. */
     public RgbaOptions(double pxPerEm, int rgbaColor) {
         this(pxPerEm, rgbaColor, 0, 0, false, null);
     }
@@ -43,6 +43,7 @@ public final class RgbaOptions {
         return pxPerEm;
     }
 
+    /** Returns the resolved color as {@code 0xRRGGBBAA}. */
     public int rgbaColor() {
         return rgbaColor;
     }
