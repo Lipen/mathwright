@@ -586,13 +586,29 @@ public final class MainActivity extends Activity {
 
     private void addLink(LinearLayout content, String title, String url) {
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(16), dp(14), dp(16), dp(14));
         row.setBackground(roundedBox(CARD, dp(16), dp(1), BORDER));
         row.setClickable(true);
         row.setFocusable(true);
-        row.addView(text(title, 15f, ACCENT, Typeface.DEFAULT_BOLD));
-        addWithTop(row, text(url, 12f, MUTED, Typeface.DEFAULT), 4);
+
+        LinearLayout textColumn = new LinearLayout(this);
+        textColumn.setOrientation(LinearLayout.VERTICAL);
+        textColumn.addView(text(title, 15f, ACCENT, Typeface.DEFAULT_BOLD));
+        addWithTop(textColumn, text(url, 12f, MUTED, Typeface.DEFAULT), 4);
+        row.addView(textColumn, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView external = new ImageView(this);
+        external.setImageResource(R.drawable.ic_external_link);
+        external.setImageTintList(ColorStateList.valueOf(ACCENT));
+        external.setContentDescription("Opens in browser");
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+                dp(22), dp(22));
+        iconParams.leftMargin = dp(12);
+        row.addView(external, iconParams);
+
         row.setOnClickListener(view -> openUrl(url));
         addBlockWithTop(content, row, 10);
     }
