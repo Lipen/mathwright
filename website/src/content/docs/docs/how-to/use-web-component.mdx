@@ -53,6 +53,7 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `display` | `display` | Boolean document style mode, off by default. |
 | `color` | `color` | Optional CSS color. Without it the SVG inherits `currentColor`. |
 | `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
+| `text-font-url` | `textFontUrl` | Optional whitespace-separated ordered list of text font URLs for `\text{}` and text commands. The first URL is primary and the rest are fallbacks. |
 | `preamble` | `preamble` | Optional request-scoped TeX preamble with bounded macros. Supported with the `tex` format only. |
 | `streaming` | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input. |
 | `selectable` | `selectable` | Boolean opt-in selectable text layer carrying canonical TeX by default. Off by default. |
@@ -63,6 +64,18 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 All listed attributes are observed and changes re-render the element in a coalesced microtask.
 Text content is used only when `source` is absent.
 The bundled Latin Modern Math font is fetched lazily on the first render of any element and shared across the whole page.
+The math font and the text font are independent: keep Latin Modern Math as the math font and set `text-font-url` to a separate OTF or TTF font when `\text{...}` needs Cyrillic or another script.
+The first matching text font in the chain shapes each text cluster, while math glyphs never use text fallback.
+WOFF2 is not supported for text fonts.
+The element switches the text font chain before each synchronous render, so elements with different text fonts on one page stay isolated.
+
+```html
+<mathwright-formula
+  font-url="/fonts/latinmodern-math.otf"
+  text-font-url="/fonts/cyrillic-text.otf /fonts/latin-text.otf"
+  source="\text{Привет}, x^2"
+></mathwright-formula>
+```
 
 ## TeX preamble and macros
 
@@ -258,6 +271,7 @@ Its first mutation or `render()` call loads the client engine lazily and replace
 Without JavaScript modern browsers render the declarative shadow DOM SVG while older browsers show the source text.
 The scientific note demo at `/demos/article/` pre-renders its formulas at build time with this package, so it shows formulas without JavaScript, hydrates without initial WASM or font requests and keeps `currentColor` in both themes.
 Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, and the server never fetches external URLs.
+Text fonts are passed as an ordered `textFonts` array of `{ url, bytes }` objects, and `renderFormulaHtml` emits the matching `text-font-url` attribute for hydration.
 
 | Option | Meaning |
 |---|---|
@@ -270,6 +284,7 @@ Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, an
 | `preamble` | Optional request-scoped TeX preamble, rejected for non-TeX formats |
 | `font` | Optional math font bytes for server rendering |
 | `fontUrl` | Optional `font-url` attribute for SSR HTML, required with custom `font` bytes |
+| `textFonts` | Optional ordered array of `{ url, bytes }` text fonts for `\text{}` and the `text-font-url` attribute in SSR HTML |
 
 Invalid options, alpha colors, non-TeX preambles and resource-limit failures produce normalized `MathwrightError` objects with `code`, `kind`, `offset`, `details` and the common diagnostic fields.
 `renderFormulaHtml` emits escaped deterministic markup, and `renderFormulaSvg` returns deterministic SVG, MathML and measurements for the same input and options.

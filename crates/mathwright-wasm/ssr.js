@@ -7,6 +7,7 @@ import {
   DEFAULT_PX_PER_EM,
   SSR_SCHEMA,
   assetError,
+  canonicalTextFontUrl,
   computeSsrKey,
   escapeHtmlAttribute,
   escapeHtmlText,
@@ -46,6 +47,8 @@ async function ensureRealm() {
         engine,
         fontIds: new Map(),
         fontLoads: new Map(),
+        textFontIds: new Map(),
+        textFontLoads: new Map(),
         queue: Promise.resolve(),
       };
     })();
@@ -122,6 +125,73 @@ function customFontId(realm, bytes) {
   return realm.fontLoads.get(key);
 }
 
+function textFontIdForBytes(realm, bytes) {
+  const hash = hashBytes(bytes);
+  const key = `text:${hash}`;
+  if (realm.textFontIds.has(key)) return realm.textFontIds.get(key);
+  if (!realm.textFontLoads.has(key)) {
+    const load = (async () => {
+      let id;
+      try {
+        id = realm.engine.registerTextFont(`text-font-${hash.slice(0, 12)}`, bytes);
+      } catch (error) {
+        throw normalizeError(error);
+      }
+      realm.textFontIds.set(key, id);
+      return id;
+    })();
+    realm.textFontLoads.set(key, load);
+    load.catch(() => realm.textFontLoads.delete(key));
+  }
+  return realm.textFontLoads.get(key);
+}
+
+async function textFontIdsFor(realm, textFonts) {
+  const ids = [];
+  for (const item of textFonts) {
+    ids.push(await textFontIdForBytes(realm, item.bytes));
+  }
+  return ids;
+}
+
+function applyTextFontChain(realm, ids) {
+  if (ids.length === 0) {
+    realm.engine.clearDefaultTextFont();
+    realm.engine.clearTextFontFallbacks();
+    return;
+  }
+  realm.engine.setDefaultTextFont(ids[0]);
+  if (ids.length > 1) {
+    realm.engine.setTextFontFallbacks(ids.slice(1));
+  } else {
+    realm.engine.clearTextFontFallbacks();
+  }
+}
+
+function normalizeTextFonts(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) {
+    throw invalidArgumentError("textFonts must be an array of { url, bytes }");
+  }
+  const out = [];
+  const seen = new Set();
+  for (const item of value) {
+    if (item === null || typeof item !== "object") {
+      throw invalidArgumentError("textFonts entries must be objects with url and bytes");
+    }
+    const url = item.url === undefined || item.url === null ? "" : String(item.url).trim();
+    if (url.length === 0 || /\s/.test(url)) {
+      throw invalidArgumentError("textFonts entries must have a single non-empty url");
+    }
+    if (seen.has(url)) {
+      throw invalidArgumentError(`duplicate text font url ${JSON.stringify(url)}`);
+    }
+    seen.add(url);
+    out.push({ url, bytes: fontBytes(item.bytes) });
+  }
+  return out;
+}
+
 function normalizeOptions(options, { html }) {
   if (options === null || typeof options !== "object") {
     throw invalidArgumentError("options must be an object");
@@ -147,7 +217,8 @@ function normalizeOptions(options, { html }) {
   if (html && font !== null && fontUrl.length === 0) {
     throw invalidArgumentError("fontUrl is required with font for renderFormulaHtml");
   }
-  return { format, display, color, preamble, ariaLabel, selectable, copy, fontUrl, font };
+  const textFonts = normalizeTextFonts(options.textFonts);
+  return { format, display, color, preamble, ariaLabel, selectable, copy, fontUrl, font, textFonts };
 }
 
 async function renderInternal(input, normalized) {
@@ -156,9 +227,11 @@ async function renderInternal(input, normalized) {
   }
   const realm = await ensureRealm();
   const fontId = normalized.font === null ? await defaultFontId(realm) : await customFontId(realm, normalized.font);
+  const textFontIds = await textFontIdsFor(realm, normalized.textFonts);
   return enqueueRender(realm, () => {
     try {
       realm.engine.setDefaultMathFont(fontId);
+      applyTextFontChain(realm, textFontIds);
       const options = { format: normalized.format, display: normalized.display };
       if (normalized.color !== null) {
         options.color = normalized.color;
@@ -214,12 +287,14 @@ export async function renderFormulaHtml(input, options = {}) {
     throw invalidArgumentError("input must be a string");
   }
   const result = await renderInternal(input, normalized);
+  const textFontUrl = normalized.textFonts.map((item) => item.url).join(" ");
   const key = computeSsrKey({
     source: input,
     format: normalized.format,
     display: normalized.display,
     color: normalized.color,
     fontUrl: normalized.fontUrl,
+    textFontUrl,
     preamble: normalized.preamble,
     ariaLabel: normalized.ariaLabel ?? "",
     selectable: normalized.selectable,
@@ -232,6 +307,9 @@ export async function renderFormulaHtml(input, options = {}) {
   if (normalized.display) attributes.push('display=""');
   if (normalized.color !== null) attributes.push(`color="${escapeHtmlAttribute(normalized.color)}"`);
   if (normalized.fontUrl.length > 0) attributes.push(`font-url="${escapeHtmlAttribute(normalized.fontUrl)}"`);
+  if (textFontUrl.length > 0) {
+    attributes.push(`text-font-url="${escapeHtmlAttribute(canonicalTextFontUrl(textFontUrl))}"`);
+  }
   if (normalized.preamble.length > 0) attributes.push(`preamble="${escapeHtmlAttribute(normalized.preamble)}"`);
   if (normalized.ariaLabel !== null) attributes.push(`aria-label="${escapeHtmlAttribute(normalized.ariaLabel)}"`);
   if (normalized.selectable) attributes.push('selectable=""');

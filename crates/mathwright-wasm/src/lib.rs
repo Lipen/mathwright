@@ -868,6 +868,12 @@ impl MathwrightEngine {
             .map_err(|error| throw_error(&error, None, None))
     }
 
+    /// Clears the default text font selection.
+    #[wasm_bindgen(js_name = clearDefaultTextFont)]
+    pub fn clear_default_text_font(&mut self) {
+        self.engine.clear_default_text_font();
+    }
+
     /// Selects the default math font by id.
     #[wasm_bindgen(js_name = setDefaultMathFont)]
     pub fn set_default_math_font(&mut self, id: u32) -> Result<(), JsValue> {

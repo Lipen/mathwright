@@ -203,6 +203,15 @@ impl FontSet {
         self.refresh();
     }
 
+    /// Clears the primary text font so text shaping falls back to the default math font.
+    pub fn clear_default_text_font(&mut self) {
+        if self.default_text.is_none() {
+            return;
+        }
+        self.default_text = None;
+        self.refresh();
+    }
+
     fn require_text_font(&self, id: FontId) -> Result<(), MathwrightError> {
         match self.entries.get(id as usize) {
             Some(FontEntry::Text(_)) => Ok(()),

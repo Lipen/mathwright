@@ -10,6 +10,7 @@ export const OBSERVED_ATTRIBUTES = [
   "display",
   "color",
   "font-url",
+  "text-font-url",
   "preamble",
   "aria-label",
   "streaming",
@@ -317,6 +318,25 @@ export function normalizeCopyMode(value) {
   throw invalidArgumentError(`copy must be tex, source or unicodemath, got ${JSON.stringify(value)}`);
 }
 
+export function normalizeTextFontUrls(value) {
+  if (value === null || value === undefined) return [];
+  const raw = String(value).trim();
+  if (raw.length === 0) return [];
+  const urls = raw.split(/\s+/);
+  const seen = new Set();
+  for (const url of urls) {
+    if (seen.has(url)) {
+      throw invalidArgumentError(`duplicate text-font-url ${JSON.stringify(url)}`);
+    }
+    seen.add(url);
+  }
+  return urls;
+}
+
+export function canonicalTextFontUrl(value) {
+  return normalizeTextFontUrls(value).join(" ");
+}
+
 export function hashBytes(bytes) {
   let first = 0x811c9dc5;
   let second = 0x9e3779b9;
@@ -331,6 +351,7 @@ export function hashBytes(bytes) {
 export function computeSsrKey(options) {
   const selectable = Boolean(options.selectable);
   const copy = selectable ? normalizeCopyMode(options.copy ?? null) : "tex";
+  const textFontUrl = canonicalTextFontUrl(options.textFontUrl ?? "");
   const canonical = JSON.stringify([
     SSR_SCHEMA,
     options.source ?? "",
@@ -340,6 +361,7 @@ export function computeSsrKey(options) {
     options.fontUrl ?? "",
     options.preamble ?? "",
     options.ariaLabel ?? "",
+    ...(textFontUrl.length > 0 ? [textFontUrl] : []),
     ...(selectable ? [true, ...(copy !== "tex" ? [copy] : [])] : []),
   ]);
   let hash = 0x811c9dc5;

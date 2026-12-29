@@ -489,6 +489,12 @@ impl Engine {
         self.sync_cache_fingerprint();
     }
 
+    /// Clears the primary text font selection.
+    pub fn clear_default_text_font(&mut self) {
+        self.fonts.clear_default_text_font();
+        self.sync_cache_fingerprint();
+    }
+
     /// Returns the `fonts/1` report for the registered font set.
     pub fn fonts_report(&self) -> FontsReport {
         build_fonts_report(&self.fonts, &[])

@@ -271,6 +271,45 @@ const ssrStixHtml = await ssr.renderFormulaHtml("\\mathcal{ABC}", {
   fontUrl: "/fonts/STIXTwoMath-Regular.otf",
 });
 assert.ok(ssrStixHtml.includes('font-url="/fonts/STIXTwoMath-Regular.otf"'), "SSR HTML keeps custom font URL");
+const ssrTextFonts = [
+  { url: "/fonts/STIXTwoMath-Regular.otf", bytes: stixFontBytes },
+];
+const ssrTextSvg = await ssr.renderFormulaSvg("\\text{Привет}", { textFonts: ssrTextFonts });
+assert.ok(ssrTextSvg.svg.startsWith("<svg "), "SSR renders text with a separate text font");
+assert.equal(
+  ssrTextSvg.warnings.filter((warning) => warning.code === "text_missing_glyph").length,
+  0,
+  "SSR text font covers Cyrillic text",
+);
+const ssrTextHtml = await ssr.renderFormulaHtml("\\text{Привет}", { textFonts: ssrTextFonts });
+assert.ok(
+  ssrTextHtml.includes('text-font-url="/fonts/STIXTwoMath-Regular.otf"'),
+  "SSR HTML emits text-font-url for client hydration",
+);
+const ssrTextHtmlEmpty = await ssr.renderFormulaHtml("x", { textFonts: [] });
+const ssrTextHtmlDefault = await ssr.renderFormulaHtml("x");
+assert.equal(ssrTextHtmlEmpty, ssrTextHtmlDefault, "empty textFonts preserve the existing SSR markup and key");
+await assert.rejects(
+  () => ssr.renderFormulaSvg("x", { textFonts: [{ url: "/a.otf", bytes: new Uint8Array() }] }),
+  (error) => error.name === "MathwrightError",
+  "SSR rejects invalid text font bytes",
+);
+await assert.rejects(
+  () => ssr.renderFormulaSvg("x", { textFonts: [{ url: "", bytes: stixFontBytes }] }),
+  (error) => error.code === "invalid_argument",
+  "SSR rejects empty text font URL",
+);
+await assert.rejects(
+  () =>
+    ssr.renderFormulaSvg("x", {
+      textFonts: [
+        { url: "/a.otf", bytes: stixFontBytes },
+        { url: "/a.otf", bytes: stixFontBytes },
+      ],
+    }),
+  (error) => error.code === "invalid_argument",
+  "SSR rejects duplicate text font URLs",
+);
 const ssrTypst = await ssr.renderFormulaSvg("frac(a, b)", { format: "typst-math", display: true });
 assert.ok(ssrTypst.svg.startsWith("<svg "), "SSR renders Typst math");
 assert.ok(ssrTypst.mathml.includes("<math"), "SSR returns MathML for Typst math");
@@ -364,6 +403,10 @@ dynamicRoutes.set(
   "/ssr-font.html",
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR custom font</title><script type="module" src="/pkg/element.js"></script></head><body>${ssrStixHtml}</body></html>`,
 );
+dynamicRoutes.set(
+  "/ssr-text-font.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR text font</title><script type="module" src="/pkg/element.js"></script></head><body>${ssrTextHtml}</body></html>`,
+);
 const ssrMismatchMarkup = ssrHydrationMarkup.replace(/source="[^"]*"/, 'source="x^2"');
 dynamicRoutes.set(
   "/ssr-mismatch.html",
@@ -413,6 +456,7 @@ async function createElement(page, properties = {}) {
       else if (key === "display" || key === "color" || key === "aria-label") {
         if (value !== null) element.setAttribute(key === "aria-label" ? key : key, value === true ? "" : String(value));
       } else if (key === "fontUrl") element.setAttribute("font-url", value);
+      else if (key === "textFontUrl") element.setAttribute("text-font-url", value);
       else element.setAttribute(key, String(value));
     }
     document.querySelector("#app").append(element);
@@ -1072,12 +1116,14 @@ try {
     element.source = "x";
     element.preamble = "\\newcommand{\\R}{\\mathbb{R}}";
     element.fontUrl = "/fonts/STIXTwoMath-Regular.otf";
+    element.textFontUrl = "/fonts/STIXTwoMath-Regular.otf";
     element.color = "teal";
     element.display = true;
     const withValues = {
       source: element.source,
       preamble: element.preamble,
       fontUrl: element.fontUrl,
+      textFontUrl: element.textFontUrl,
       color: element.color,
       display: element.display,
     };
@@ -1085,6 +1131,7 @@ try {
     element.format = null;
     element.preamble = null;
     element.fontUrl = null;
+    element.textFontUrl = null;
     element.color = null;
     element.display = false;
     return {
@@ -1095,6 +1142,7 @@ try {
         formatValue: element.format,
         preamble: element.getAttribute("preamble"),
         fontUrl: element.getAttribute("font-url"),
+        textFontUrl: element.getAttribute("text-font-url"),
         color: element.getAttribute("color"),
         display: element.hasAttribute("display"),
       },
@@ -1104,6 +1152,7 @@ try {
     source: "x",
     preamble: "\\newcommand{\\R}{\\mathbb{R}}",
     fontUrl: "/fonts/STIXTwoMath-Regular.otf",
+    textFontUrl: "/fonts/STIXTwoMath-Regular.otf",
     color: "teal",
     display: true,
   });
@@ -1113,10 +1162,11 @@ try {
     formatValue: "tex",
     preamble: null,
     fontUrl: null,
+    textFontUrl: null,
     color: null,
     display: false,
   });
-  ok("property reflection for preamble, fontUrl and clearing");
+  ok("property reflection for preamble, fontUrl, textFontUrl and clearing");
 
   await page.evaluate(() => {
     const element = window.__element;
@@ -1598,6 +1648,62 @@ try {
   );
   ok("custom font-url");
 
+  const textFontState = await page.evaluate(async () => {
+    const app = document.querySelector("#app");
+    const create = (source, textFontUrl = null) => {
+      const element = document.createElement("mathwright-formula");
+      element.source = source;
+      if (textFontUrl !== null) element.textFontUrl = textFontUrl;
+      app.append(element);
+      return element;
+    };
+    const withCyrillic = create("\\text{Привет}", "/fonts/STIXTwoMath-Regular.otf");
+    const withoutCyrillic = create("\\text{Привет}");
+    await withCyrillic.render();
+    await withoutCyrillic.render();
+    const mathWithTextFont = create("x^2", "/fonts/STIXTwoMath-Regular.otf");
+    const mathWithoutTextFont = create("x^2");
+    await Promise.all([mathWithTextFont.render(), mathWithoutTextFont.render()]);
+    const duplicate = create("x", "/fonts/STIXTwoMath-Regular.otf /fonts/STIXTwoMath-Regular.otf");
+    let duplicateError = null;
+    try {
+      await duplicate.render();
+    } catch (error) {
+      duplicateError = { code: error.code, kind: error.kind };
+    }
+    const cyrillicWith = withCyrillic.shadowRoot?.querySelector("svg")?.innerHTML ?? "";
+    const cyrillicWithout = withoutCyrillic.shadowRoot?.querySelector("svg")?.innerHTML ?? "";
+    const mathWith = mathWithTextFont.shadowRoot?.querySelector("svg")?.innerHTML ?? "";
+    const mathWithout = mathWithoutTextFont.shadowRoot?.querySelector("svg")?.innerHTML ?? "";
+    const textFontUrl = withCyrillic.textFontUrl;
+    return {
+      cyrillicWith,
+      cyrillicWithout,
+      mathWith,
+      mathWithout,
+      textFontUrl,
+      duplicateError,
+      duplicateAttr: duplicate.getAttribute("data-error"),
+      measure: await withCyrillic.measure(),
+    };
+  });
+  assert.equal(textFontState.textFontUrl, "/fonts/STIXTwoMath-Regular.otf");
+  assert.ok(textFontState.cyrillicWith.length > 0, "separate text font renders Cyrillic text");
+  assert.notEqual(
+    textFontState.cyrillicWith,
+    textFontState.cyrillicWithout,
+    "text-font-url changes text glyph coverage without touching math fonts",
+  );
+  assert.equal(
+    textFontState.mathWith,
+    textFontState.mathWithout,
+    "text-font-url does not change math glyphs",
+  );
+  assert.equal(textFontState.duplicateError?.code, "invalid_argument");
+  assert.equal(textFontState.duplicateAttr, "invalid_argument");
+  assert.ok(textFontState.measure.width > 0, "measure works with a text font chain");
+  ok("text-font-url isolation and text fallback");
+
   const optOut = await context.newPage();
   watch(optOut);
   await optOut.goto(`${origin}/optout.html`, { waitUntil: "load" });
@@ -1831,6 +1937,40 @@ try {
   assert.ok(fontRequests.some((path) => path.endsWith("STIXTwoMath-Regular.otf")), "custom-font mutation loads font");
   await fontPage.close();
   ok("SSR custom font hydration");
+
+  const textFontPage = await context.newPage();
+  const textFontRequests = [];
+  watch(textFontPage);
+  textFontPage.on("request", (request) => textFontRequests.push(new URL(request.url()).pathname));
+  await textFontPage.goto(`${origin}/ssr-text-font.html`, { waitUntil: "load" });
+  await textFontPage.waitForFunction(() => Boolean(customElements.get("mathwright-formula")));
+  await textFontPage.waitForTimeout(80);
+  const textFontHydrated = await textFontPage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    return {
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      textFontUrl: element.getAttribute("text-font-url"),
+      mathml: element.getMathML(),
+    };
+  });
+  assert.ok(textFontHydrated.hostMarker?.startsWith("1-"));
+  assert.equal(textFontHydrated.textFontUrl, "/fonts/STIXTwoMath-Regular.otf");
+  assert.equal(textFontHydrated.mathml, null);
+  assert.equal(
+    textFontRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("STIXTwoMath-Regular.otf")).length,
+    0,
+    "text-font SSR hydration does not fetch WASM or text font before mutation",
+  );
+  await textFontPage.evaluate(async () => {
+    const element = document.querySelector("mathwright-formula");
+    element.source = "\\text{Мир}";
+    await element.render();
+  });
+  await textFontPage.waitForFunction(() => performance.getEntriesByType("resource").some((entry) => entry.name.endsWith("STIXTwoMath-Regular.otf")));
+  assert.ok(textFontRequests.some((path) => path.endsWith("mathwright_wasm_bg.wasm")), "text-font mutation loads WASM");
+  assert.ok(textFontRequests.some((path) => path.endsWith("STIXTwoMath-Regular.otf")), "text-font mutation loads text font");
+  await textFontPage.close();
+  ok("SSR text font hydration");
 
   const sourceSyncSsrPage = await context.newPage();
   watch(sourceSyncSsrPage);

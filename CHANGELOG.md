@@ -11,6 +11,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Redesigned the Android demo with bottom navigation across a large-type Gallery, selectable Reading page, live Playground with format-aware presets and About page with external links.
 - Added TeX symbol commands `\aleph`, `\bot`, `\models`, `\top`, `\triangle` and `\vdash`, with `△` treated as a binary operator while keeping `tex/1`.
+- Expanded the TeX math symbol battery with 226 AMS/amssymb style single-glyph commands covered by bundled Latin Modern Math, plus text-mode commands such as `\dag`, `\S`, `\P`, `\ae`, `\copyright`, `\pounds` and `\yen` with expansion inside `\text{...}`.
+- Added named TeX delimiters `\lbrack`, `\rbrack`, `\lgroup`, `\rgroup`, `\llbracket` and `\rrbracket`.
+- Added `text-font-url` to `<mathwright-formula>` and `textFonts` to the SSR helper for ordered text font fallback chains separate from the math font, with `clearDefaultTextFont` in core and WASM.
+- Added role-aware TeX symbol export so commands with the same glyph but different spacing roles round-trip without class wrappers.
+- Extended `mathwright verify-font` with a `tex_symbols` coverage section that reports glyph coverage for the TeX math symbol battery.
 - Added the C++ `Engine::placeholder` convenience helper that composes metrics with `em`/`theme` draw commands without introducing a new wire schema.
 - Added opt-in absolute source regions in core through `source_regions`, `SourceRegion` and `SourceRegions`, exposed as `MathwrightEngine.sourceRegions` in WASM, and `<mathwright-formula source-sync>` with an SVG overlay, pointer and keyboard `mathwright-source-hover`/`mathwright-source-pick` events, `getSourceRegions()`, `highlightSource()` and a live `/demos/sync/` demo.
 - Added `mw_engine_source_regions_json` and C++, JVM, Android and Apple wrappers for absolute source regions in em with UTF-8 byte spans.

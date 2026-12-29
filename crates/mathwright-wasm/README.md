@@ -78,6 +78,7 @@ import "@mathwright/wasm/element";
 | `display` | Boolean display style |
 | `color` | CSS color; defaults to inherited `currentColor` |
 | `font-url` | Optional custom OpenType MATH font URL |
+| `text-font-url` | Optional whitespace-separated ordered text font URL chain for `\text{}` |
 | `preamble` | Request-scoped TeX preamble for bounded macros |
 | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input |
 | `selectable` | Boolean opt-in selectable text layer carrying canonical TeX by default |
@@ -87,6 +88,7 @@ import "@mathwright/wasm/element";
 
 - The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
 - The bundled Latin Modern Math font loads lazily on first render.
+- `text-font-url` registers an ordered chain of OTF or TTF text fonts for `\text{}` without replacing the math font.
 - Set `streaming` to render unfinished `tex` or `typst-math` chunks through partial layout.
 - `appendSource(chunk)` appends input, `finishStreaming()` performs the strict final render, and `getIncomplete()` returns the last markers.
 - `mathwright-render` detail adds `complete`, `streaming` and `incomplete`, while `getMathML()` and `getTeX()` stay `null` until the strict final render.
@@ -121,6 +123,7 @@ const html = await renderFormulaHtml("\\R^n", {
 - `renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and source text fallback, and the browser element hydrates it without an initial WASM or font request.
 - `renderFormulaHtml` accepts `selectable: true` to include the same `aria-hidden` layer in the server-rendered shadow root, and `copy: "source" | "unicodemath"` selects its content instead of canonical TeX.
 - Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl` when needed.
+- Text fonts are passed as an ordered `textFonts` array of `{ url, bytes }` entries; `renderFormulaHtml` emits `text-font-url` for hydration.
 - Invalid options, alpha colors, non-TeX preambles and resource limits reject with normalized `MathwrightError` objects.
 
 [Source and issues](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-wasm) · [Full API reference](https://lipen.github.io/mathwright/docs/reference/surfaces/)

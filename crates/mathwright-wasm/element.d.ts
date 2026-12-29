@@ -77,6 +77,7 @@ export interface MathwrightFormulaElement extends HTMLElement {
   sourceSync: boolean;
   color: string | null;
   fontUrl: string | null;
+  textFontUrl: string | null;
   preamble: string | null;
   render(): Promise<void>;
   appendSource(chunk: string): void;

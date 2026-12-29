@@ -18,6 +18,7 @@ import {
   normalizeColor,
   normalizeCopyMode,
   normalizeError,
+  normalizeTextFontUrls,
 } from "./element-shared.js";
 
 const TAG_NAME = "mathwright-formula";
@@ -86,6 +87,8 @@ async function ensureRealm() {
         engine,
         fontIds: new Map(),
         fontLoads: new Map(),
+        textFontIds: new Map(),
+        textFontLoads: new Map(),
         queue: Promise.resolve(),
       };
     })();
@@ -97,20 +100,20 @@ async function ensureRealm() {
   return realmPromise;
 }
 
-async function fetchFontBytes(url) {
+async function fetchFontBytes(url, kind = "math") {
   let response;
   try {
     response = await fetch(url);
   } catch (error) {
-    throw assetError(`failed to load math font ${url}: ${errorMessage(error)}`, error);
+    throw assetError(`failed to load ${kind} font ${url}: ${errorMessage(error)}`, error);
   }
   if (!response.ok) {
-    throw assetError(`failed to load math font ${url}: HTTP ${response.status}`);
+    throw assetError(`failed to load ${kind} font ${url}: HTTP ${response.status}`);
   }
   try {
     return new Uint8Array(await response.arrayBuffer());
   } catch (error) {
-    throw assetError(`failed to read math font ${url}: ${errorMessage(error)}`, error);
+    throw assetError(`failed to read ${kind} font ${url}: ${errorMessage(error)}`, error);
   }
 }
 
@@ -135,6 +138,62 @@ async function fontIdFor(realm, url) {
     });
   }
   return realm.fontLoads.get(url);
+}
+
+async function textFontIdFor(realm, url) {
+  if (realm.textFontIds.has(url)) return realm.textFontIds.get(url);
+  if (!realm.textFontLoads.has(url)) {
+    const load = (async () => {
+      const bytes = await fetchFontBytes(url, "text");
+      let id;
+      try {
+        const name = new URL(url).pathname.split("/").pop() || "text-font";
+        id = realm.engine.registerTextFont(name, bytes);
+      } catch (error) {
+        throw normalizeError(error);
+      }
+      realm.textFontIds.set(url, id);
+      return id;
+    })();
+    realm.textFontLoads.set(url, load);
+    load.catch(() => {
+      realm.textFontLoads.delete(url);
+    });
+  }
+  return realm.textFontLoads.get(url);
+}
+
+function textFontUrlsFromElement(element) {
+  const urls = normalizeTextFontUrls(element.getAttribute("text-font-url"));
+  return urls.map((value) => {
+    try {
+      return new URL(value, document.baseURI).href;
+    } catch {
+      throw invalidArgumentError(`invalid text-font-url ${JSON.stringify(value)}`);
+    }
+  });
+}
+
+async function textFontIdsFor(realm, urls) {
+  const ids = [];
+  for (const url of urls) {
+    ids.push(await textFontIdFor(realm, url));
+  }
+  return ids;
+}
+
+function applyTextFontChain(realm, ids) {
+  if (ids.length === 0) {
+    realm.engine.clearDefaultTextFont();
+    realm.engine.clearTextFontFallbacks();
+    return;
+  }
+  realm.engine.setDefaultTextFont(ids[0]);
+  if (ids.length > 1) {
+    realm.engine.setTextFontFallbacks(ids.slice(1));
+  } else {
+    realm.engine.clearTextFontFallbacks();
+  }
 }
 
 function enqueueRender(realm, task) {
@@ -562,15 +621,27 @@ async function measureSnapshot(element) {
       throw invalidArgumentError(`invalid font-url ${JSON.stringify(fontUrlAttribute)}`);
     }
   }
+  const textFontUrls = textFontUrlsFromElement(element);
   const realm = await ensureRealm();
   const fontId = await fontIdFor(realm, fontUrl);
-  const cacheKey = JSON.stringify([source, format, display, preamble ?? "", fontUrl, fontId]);
+  const textFontIds = await textFontIdsFor(realm, textFontUrls);
+  const cacheKey = JSON.stringify([
+    source,
+    format,
+    display,
+    preamble ?? "",
+    fontUrl,
+    fontId,
+    textFontUrls,
+    textFontIds,
+  ]);
   if (element._measureCacheKey === cacheKey && element._measureCacheValue) {
     return cloneMeasurements(element._measureCacheValue);
   }
   const measurements = await enqueueRender(realm, () => {
     try {
       realm.engine.setDefaultMathFont(fontId);
+      applyTextFontChain(realm, textFontIds);
       const options = { display };
       if (preamble !== null) options.preamble = preamble;
       return realm.engine.measure(source, format, options);
@@ -609,6 +680,7 @@ function canHydrateFromSsr(element) {
       display: element.hasAttribute("display"),
       color: element.getAttribute("color"),
       fontUrl: element.getAttribute("font-url") ?? "",
+      textFontUrl: element.getAttribute("text-font-url") ?? "",
       preamble: element.getAttribute("preamble") ?? "",
       ariaLabel: element.getAttribute("aria-label") ?? "",
       selectable,
@@ -644,13 +716,16 @@ async function renderSnapshot(element, token) {
       throw invalidArgumentError(`invalid font-url ${JSON.stringify(fontUrlAttribute)}`);
     }
   }
+  const textFontUrls = textFontUrlsFromElement(element);
   const realm = await ensureRealm();
   const fontId = await fontIdFor(realm, fontUrl);
+  const textFontIds = await textFontIdsFor(realm, textFontUrls);
   if (token !== element._renderGeneration) return null;
   const result = await enqueueRender(realm, () => {
     if (token !== element._renderGeneration) return null;
     try {
       realm.engine.setDefaultMathFont(fontId);
+      applyTextFontChain(realm, textFontIds);
       const options = { format, display };
       if (color !== null) {
         options.color = color;
@@ -938,6 +1013,15 @@ export function defineMathwrightElement() {
     set fontUrl(value) {
       if (value === null || value === undefined) this.removeAttribute("font-url");
       else this.setAttribute("font-url", String(value));
+    }
+
+    get textFontUrl() {
+      return this.getAttribute("text-font-url");
+    }
+
+    set textFontUrl(value) {
+      if (value === null || value === undefined) this.removeAttribute("text-font-url");
+      else this.setAttribute("text-font-url", String(value));
     }
 
     get preamble() {

@@ -208,6 +208,7 @@ npm install @mathwright/wasm   # browser WASM
 
 `@mathwright/wasm/element` provides the `<mathwright-formula>` custom element with a bundled Latin Modern Math font.
 
+- **Text fonts:** `text-font-url` accepts an ordered text font chain for `\text{}` and text commands while the math font stays independent.
 - **Preamble:** the request-scoped `preamble` attribute accepts bounded TeX macros.
 - **Streaming:** `appendSource()`, `render()`, `getIncomplete()` and `finishStreaming()` draw unfinished TeX and Typst math until the strict final render.
 - **Selection:** the opt-in `selectable` layer copies canonical TeX with a configurable `copy` mode.

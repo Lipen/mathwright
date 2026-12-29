@@ -208,6 +208,7 @@ npm install @mathwright/wasm   # Браузерный WASM
 
 Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` со встроенным шрифтом Latin Modern Math.
 
+- **Текстовые шрифты:** `text-font-url` принимает упорядоченную цепочку текстовых шрифтов для `\text{}` и текстовых команд, независимо от math-шрифта.
 - **Преамбула:** request-scoped атрибут `preamble` принимает ограниченные TeX-макросы.
 - **Потоковый режим:** `appendSource()`, `render()`, `getIncomplete()` и `finishStreaming()` рисуют незавершённые TeX и Typst math до строгой финальной отрисовки.
 - **Выделение:** opt-in слой `selectable` копирует канонический TeX с настраиваемым режимом `copy`.

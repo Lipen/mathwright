@@ -1,5 +1,10 @@
 import type { Diagnostic, Measurements } from "./mathwright_wasm.js";
 
+export interface SsrTextFont {
+  url: string;
+  bytes: Uint8Array;
+}
+
 export interface SsrOptions {
   format?: string;
   display?: boolean;
@@ -10,6 +15,7 @@ export interface SsrOptions {
   preamble?: string;
   font?: Uint8Array;
   fontUrl?: string;
+  textFonts?: SsrTextFont[];
 }
 
 export interface FormulaSvgResult {
