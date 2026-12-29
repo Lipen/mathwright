@@ -14,7 +14,7 @@ use super::{BlockPlacement, LAYOUT_VERSION, layout_scene};
 use crate::canonical::lower_ir_to_expr;
 use crate::limits::Limits;
 
-fn scene_item_ink_bounds(item: &SceneItem, fonts: &FontSet) -> Option<InkBounds> {
+pub(crate) fn scene_item_ink_bounds(item: &SceneItem, fonts: &FontSet) -> Option<InkBounds> {
     match item {
         SceneItem::Glyph(glyph) => {
             let metrics = fonts.metrics(glyph.font, glyph.glyph)?;
@@ -82,7 +82,7 @@ fn path_ink_bounds(path: &PathItem) -> Option<InkBounds> {
     })
 }
 
-fn union_ink(existing: Option<InkBounds>, other: InkBounds) -> InkBounds {
+pub(crate) fn union_ink(existing: Option<InkBounds>, other: InkBounds) -> InkBounds {
     match existing {
         Some(ink) => InkBounds {
             left: ink.left.min(other.left),

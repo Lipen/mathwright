@@ -33,7 +33,9 @@ pub use inspect::{
     PixelMeasurements, build_fonts_report, collect_coverage_requests, filter_inspection,
     scale_measurements,
 };
-pub use layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
+pub use layout::{
+    LAYOUT_VERSION, LayoutOutput, SourceRegion, SourceRegions, layout_ir, source_regions,
+};
 pub use limits::{Limits, LimitsProfile};
 pub use mathml::{to_math_ml_document, to_math_ml_document_with_display, try_to_math_ml_document};
 pub use mathwright_font::{

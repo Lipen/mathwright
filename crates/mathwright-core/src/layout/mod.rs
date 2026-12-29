@@ -16,14 +16,17 @@ use mathwright_font::{
     Diagnostic, FontSet, GlyphChoice, GlyphRef, MathConstant, MathFont, MathFontProvider,
     MathStyle, MathwrightError, ResolvedGlyph, ShapedGlyph, TextStyle,
 };
-use mathwright_ir::MathIrDocument;
+use mathwright_ir::{MathIrDocument, NodeId, SourceSpan};
 use mathwright_model::{
-    BindingOrigin, BlockId, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
+    BindingOrigin, BlockId, BlockRole, InkBounds, ModelSceneBinding, ModelSceneGroupBinding,
+    VirtualModel,
 };
 use mathwright_scene::{
     Color, FontId, GlyphItem, PathCmd, PathItem, RuleItem, SCENE_FORMAT_VERSION, Scene, SceneGroup,
     SceneItem, Stroke, TextRun,
 };
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::ir::{AtomClass, Expr};
@@ -31,6 +34,133 @@ use crate::limits::Limits;
 
 /// Version of the visual layout rules, bumped on any layout output change.
 pub use mathwright_contract::LAYOUT_VERSION;
+
+/// Absolute source region for one span-bearing layout block.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SourceRegion {
+    /// Owning virtual-model block identifier.
+    pub block_id: BlockId,
+    /// Corresponding Math IR node when known.
+    pub ir_node: Option<NodeId>,
+    /// Semantic role of the block.
+    pub role: BlockRole,
+    /// Nesting depth in the virtual-model tree.
+    pub depth: u32,
+    /// Source span in input bytes.
+    pub span: SourceSpan,
+    /// Absolute ink bounds in scene `em` with y pointing up.
+    pub bounds: InkBounds,
+}
+
+/// Absolute source regions together with scene metrics.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SourceRegions {
+    /// Scene advance width in `em`.
+    pub width: f64,
+    /// Scene ascent above the baseline in `em`.
+    pub ascent: f64,
+    /// Scene descent below the baseline in `em`.
+    pub descent: f64,
+    /// Deterministic source regions in scene `em`.
+    pub regions: Vec<SourceRegion>,
+}
+
+/// Computes absolute source regions from Scene geometry and a validated virtual model.
+///
+/// Region bounds are absolute scene coordinates in `em` with y pointing up.
+/// Every span-bearing block with visible ink produces one region; wrapping rows and nested atoms are not merged.
+pub fn source_regions(
+    scene: &Scene,
+    model: &VirtualModel,
+    fonts: &FontSet,
+) -> Result<SourceRegions, MathwrightError> {
+    model
+        .validate()
+        .map_err(|error| MathwrightError::scene(error.to_string()))?;
+    let mut index_by_id = BTreeMap::new();
+    let mut parent = BTreeMap::new();
+    for (index, block) in model.blocks.iter().enumerate() {
+        index_by_id.insert(block.id, index);
+        for child in &block.children {
+            parent.insert(*child, block.id);
+        }
+    }
+    let mut owners = vec![model.root; scene.items.len()];
+    for binding in &model.scene_bindings {
+        if binding.item_range.end > scene.items.len() {
+            return Err(MathwrightError::scene(
+                "scene binding range is out of bounds",
+            ));
+        }
+        for slot in &mut owners[binding.item_range.clone()] {
+            *slot = binding.block_id;
+        }
+    }
+    let mut inks: Vec<Option<InkBounds>> = vec![None; model.blocks.len()];
+    for (item, owner) in scene.items.iter().zip(&owners) {
+        let Some(ink) = model::scene_item_ink_bounds(item, fonts) else {
+            continue;
+        };
+        let mut current = Some(*owner);
+        while let Some(block_id) = current {
+            if let Some(&index) = index_by_id.get(&block_id) {
+                inks[index] = Some(model::union_ink(inks[index], ink));
+            }
+            current = parent.get(&block_id).copied();
+        }
+    }
+    let depths: Vec<u32> = model
+        .blocks
+        .iter()
+        .map(|block| {
+            let mut depth = 0u32;
+            let mut current = block.id;
+            while let Some(parent_id) = parent.get(&current) {
+                depth = depth.saturating_add(1);
+                current = *parent_id;
+                if depth as usize > model.blocks.len() {
+                    break;
+                }
+            }
+            depth
+        })
+        .collect();
+    let mut regions: Vec<SourceRegion> = model
+        .blocks
+        .iter()
+        .enumerate()
+        .filter_map(|(index, block)| {
+            let span = block.source_span?;
+            let bounds = inks[index]?;
+            Some(SourceRegion {
+                block_id: block.id,
+                ir_node: block.ir_node,
+                role: block.role,
+                depth: depths[index],
+                span,
+                bounds,
+            })
+        })
+        .collect();
+    regions.sort_by(|left, right| {
+        left.span
+            .start
+            .cmp(&right.span.start)
+            .then_with(|| left.span.end.cmp(&right.span.end))
+            .then_with(|| left.bounds.left.total_cmp(&right.bounds.left))
+            .then_with(|| left.bounds.right.total_cmp(&right.bounds.right))
+            .then_with(|| left.bounds.top.total_cmp(&right.bounds.top))
+            .then_with(|| left.bounds.bottom.total_cmp(&right.bounds.bottom))
+            .then_with(|| left.depth.cmp(&right.depth))
+            .then_with(|| left.block_id.cmp(&right.block_id))
+    });
+    Ok(SourceRegions {
+        width: scene.width,
+        ascent: scene.ascent,
+        descent: scene.descent,
+        regions,
+    })
+}
 
 /// Output of a layout pass.
 #[derive(Clone, Debug, PartialEq)]

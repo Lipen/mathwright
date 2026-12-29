@@ -121,6 +121,51 @@ const layout = engine.layout('\\frac{a+b}{c}', { display: true });
 check(layout.width > 0 && layout.ascent > 0 && layout.descent > 0, 'layout metrics');
 check(Array.isArray(layout.warnings), 'layout warnings');
 
+const sourceRegionsTex = '\\frac{a}{b}^2 + \\sqrt{x}';
+const sourceRegions = engine.sourceRegions(sourceRegionsTex, { display: true });
+check(
+  sourceRegions.width > 0 && sourceRegions.ascent > 0 && sourceRegions.descent > 0,
+  'sourceRegions metrics',
+);
+check(Array.isArray(sourceRegions.warnings), 'sourceRegions warnings');
+check(
+  Array.isArray(sourceRegions.regions) && sourceRegions.regions.length > 0,
+  'sourceRegions returns regions',
+);
+const aStart = sourceRegionsTex.lastIndexOf('a');
+const aRegions = sourceRegions.regions.filter(
+  (region) => region.span.start === aStart && region.span.end === aStart + 1,
+);
+check(
+  aRegions.length === 2 &&
+    aRegions.some((region) => region.role === 'atom') &&
+    aRegions.some((region) => region.role === 'row'),
+  'sourceRegions keeps row wrapper and atom separate',
+);
+check(
+  sourceRegions.regions.every(
+    (region) =>
+      region.byte_span &&
+      typeof region.byte_span.start === 'number' &&
+      typeof region.span.start === 'number' &&
+      region.bounds.left <= region.bounds.right &&
+      region.bounds.bottom <= region.bounds.top,
+  ),
+  'sourceRegions keeps spans and absolute bounds',
+);
+const astralRegions = engine.sourceRegions('<math><mi>𝑥</mi></math>', { format: 'mathml' });
+const astralRegion = astralRegions.regions.find(
+  (region) => region.span.start === 6 && region.span.end === 17,
+);
+check(
+  astralRegion &&
+    astralRegion.span.start === 6 &&
+    astralRegion.span.end === 17 &&
+    astralRegion.byte_span.start === 6 &&
+    astralRegion.byte_span.end === 19,
+  'sourceRegions converts astral spans to UTF-16',
+);
+
 const svgResult = engine.renderSvg('x^2', null, 24);
 check(svgResult.svg.includes('<svg') && svgResult.svg.includes('<path'), 'svg render');
 check(svgResult.svg.includes('currentColor'), 'svg defaults to currentColor');

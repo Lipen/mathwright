@@ -32,6 +32,18 @@ fn layout_svg_commands_and_rgba_smoke() {
     assert!(ascent > 0.5, "ascent = {ascent}");
     assert!(js_sys::Array::is_array(&property(&info, "warnings")));
 
+    let regions = engine.source_regions(r"\frac{a+b}{c}", None).unwrap();
+    assert!(property(&regions, "width").as_f64().unwrap() > 1.0);
+    let region_list = js_sys::Array::from(&property(&regions, "regions"));
+    assert!(!region_list.is_empty());
+    let first = region_list.get(0);
+    let bounds = property(&first, "bounds");
+    assert!(
+        property(&bounds, "left").as_f64().unwrap() <= property(&bounds, "right").as_f64().unwrap()
+    );
+    assert!(property(&first, "span").is_object());
+    assert!(property(&first, "byte_span").is_object());
+
     let svg_result = engine
         .render_svg(r"\frac{a+b}{c}", None, Some(24.0))
         .unwrap();

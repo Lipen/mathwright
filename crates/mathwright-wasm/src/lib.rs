@@ -11,10 +11,10 @@ use std::sync::Arc;
 
 use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
 use mathwright_core::{
-    Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter,
-    Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportLoss,
-    TextExportOptions, parse_input_format, to_math_ml_document_with_display, to_omml_document,
-    to_tex_document, to_unicode_math_document,
+    BlockRole, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InkBounds, InputFormat,
+    InspectionFilter, Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat,
+    TextExportLoss, TextExportOptions, parse_input_format, source_regions,
+    to_math_ml_document_with_display, to_omml_document, to_tex_document, to_unicode_math_document,
 };
 use mathwright_pdf::{PdfOptions, PdfTextMode};
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -695,6 +695,26 @@ struct SceneInfo {
 }
 
 #[derive(Serialize)]
+struct SourceRegionView {
+    block_id: u32,
+    ir_node: Option<u32>,
+    role: BlockRole,
+    depth: u32,
+    span: PartialSpanView,
+    byte_span: PartialSpanView,
+    bounds: InkBounds,
+}
+
+#[derive(Serialize)]
+struct SourceRegionsView {
+    width: f64,
+    ascent: f64,
+    descent: f64,
+    warnings: Vec<Diagnostic>,
+    regions: Vec<SourceRegionView>,
+}
+
+#[derive(Serialize)]
 struct SvgOutput {
     svg: String,
     warnings: Vec<Diagnostic>,
@@ -1060,6 +1080,49 @@ impl MathwrightEngine {
             },
             limit,
         )
+    }
+
+    /// Opt-in: lays out any input format and returns absolute source regions in em.
+    ///
+    /// `span` offsets are UTF-16 code units for JavaScript, while `byte_span` carries UTF-8 bytes.
+    #[wasm_bindgen(js_name = sourceRegions, unchecked_return_type = "SourceRegionsResult")]
+    pub fn source_regions(&self, input: &str, opts: Option<JsValue>) -> Result<JsValue, JsValue> {
+        let options = parse_host_options(opts, self.engine.limits())?;
+        let format = resolve_format(None, &options, InputFormat::Tex)?;
+        let request = options.request(format);
+        let output = self
+            .engine
+            .layout_request(input.as_bytes(), &request)
+            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
+        let regions = source_regions(&output.scene, &output.model, self.engine.fonts())
+            .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
+        let view = SourceRegionsView {
+            width: regions.width,
+            ascent: regions.ascent,
+            descent: regions.descent,
+            warnings: output.warnings,
+            regions: regions
+                .regions
+                .into_iter()
+                .map(|region| SourceRegionView {
+                    block_id: region.block_id,
+                    ir_node: region.ir_node,
+                    role: region.role,
+                    depth: region.depth,
+                    span: PartialSpanView {
+                        start: utf16_offset(input, region.span.start),
+                        end: utf16_offset(input, region.span.end),
+                    },
+                    byte_span: PartialSpanView {
+                        start: u32::try_from(region.span.start).unwrap_or(u32::MAX),
+                        end: u32::try_from(region.span.end).unwrap_or(u32::MAX),
+                    },
+                    bounds: region.bounds,
+                })
+                .collect(),
+        };
+        let limit = effective_limits(&options, &self.engine).max_output_bytes;
+        to_js_value_checked(&view, limit)
     }
 
     /// Opt-in: lays out TeX or Typst math input and reports incomplete end constructs.
@@ -1532,6 +1595,27 @@ export interface SceneInfo {
   ascent: number;
   descent: number;
   warnings: Diagnostic[];
+}
+
+export interface SourceRegion {
+  block_id: number;
+  ir_node: number | null;
+  role: string;
+  depth: number;
+  /** Source range in UTF-16 code units. */
+  span: SourceSpan;
+  /** Source range in UTF-8 bytes. */
+  byte_span: SourceSpan;
+  /** Absolute scene bounds in `em` with y pointing up. */
+  bounds: InkBounds;
+}
+
+export interface SourceRegionsResult {
+  width: number;
+  ascent: number;
+  descent: number;
+  warnings: Diagnostic[];
+  regions: SourceRegion[];
 }
 
 export interface SvgResult {
