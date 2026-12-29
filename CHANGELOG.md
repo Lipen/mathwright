@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
 ### Added
 
 - Added streaming mode to `<mathwright-formula>` with the `streaming` attribute, `appendSource()`, `finishStreaming()` and `getIncomplete()` for unfinished TeX and Typst math input, plus `complete`, `streaming` and `incomplete` fields on `mathwright-render` details, and a live streaming demo at `/demos/stream/`.

@@ -131,7 +131,7 @@ Rust-фасад даёт прямой доступ к движку, а все о
 
 ```toml
 [dependencies]
-mathwright = { version = "0.9", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.10", features = ["svg", "pdf", "raster"] }
 ```
 
 ```rust

@@ -23,8 +23,8 @@ GitHub Releases предоставляют архивы общих библио�
 Linux x64 и arm64 поставляют `libmathwright_ffi.so.1` с симлинком `libmathwright_ffi.so`, macOS использует `@rpath/libmathwright_ffi.dylib`, а OHOS использует неверсионированную `libmathwright_ffi.so`.
 
 ```sh
-tar -xzf mathwright-0.9.0-linux-x64.tar.gz
-PREFIX="$PWD/mathwright-0.9.0-linux-x64"
+tar -xzf mathwright-0.10.0-linux-x64.tar.gz
+PREFIX="$PWD/mathwright-0.10.0-linux-x64"
 PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" pkg-config --cflags --libs mathwright
 ```
 
