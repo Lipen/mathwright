@@ -87,7 +87,7 @@ public final class MainActivity extends Activity {
 
     private void buildShowcase(LinearLayout content, MathwrightEngine engine, int maxFormulaWidth)
             throws Exception {
-        TextView kicker = text("MATHWRIGHT · ANDROID", 11f, ACCENT, Typeface.DEFAULT_BOLD);
+        TextView kicker = text("MATHWRIGHT ANDROID", 11f, ACCENT, Typeface.DEFAULT_BOLD);
         kicker.setLetterSpacing(0.14f);
         content.addView(kicker);
 
@@ -107,12 +107,12 @@ public final class MainActivity extends Activity {
         View rule = new View(this);
         rule.setBackgroundColor(ACCENT);
         hero.addView(rule, new LinearLayout.LayoutParams(dp(44), dp(4)));
-        addWithTop(hero, label("EULER IDENTITY · DISPLAY"), 16);
+        addWithTop(hero, label("EULER IDENTITY"), 16);
         Bitmap euler = renderFormula(
                 engine, "e^{i\\pi} + 1 = 0", spToPx(44f), INK_RGBA, maxFormulaWidth);
         addImage(hero, euler, 16);
         addWithTop(hero, text(
-                "44 sp · vector layout rasterized on device", 13f, MUTED, Typeface.DEFAULT), 12);
+                "Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
         addCard(content, hero);
 
         LinearLayout prose = card();
@@ -143,14 +143,14 @@ public final class MainActivity extends Activity {
         addFormulaCard(
                 content,
                 engine,
-                "BASEL PROBLEM · RESOLVED COLOR",
+                "BASEL PROBLEM",
                 "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
                 28f,
                 ACCENT_RGBA,
                 maxFormulaWidth);
 
         TextView footer = text(
-                "TeX → Math IR → Scene → Bitmap\nRust core · JNI bridge · Latin Modern Math",
+                "Rendered on device with Rust, JNI and Latin Modern Math.",
                 12f,
                 MUTED,
                 Typeface.DEFAULT);
