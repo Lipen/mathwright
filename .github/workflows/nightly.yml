@@ -278,9 +278,7 @@ jobs:
           nm -D target/aarch64-unknown-linux-ohos/release/libmathwright_ohos.so > /tmp/ohos-symbols.txt
           grep -q napi_register_module_v1 /tmp/ohos-symbols.txt
       - name: Package HAR
-        run: |
-          sdk=$(cargo ohos env --target aarch64-unknown-linux-ohos 2>/dev/null | sed -n '/^{/,$p' | jq -r '.env.CARGO_OHOS_SDK_NATIVE')
-          OHOS_SDK_NATIVE="$sdk" bash demos/ohos/tools/build-ohos.sh
+        run: bash demos/ohos/tools/build-ohos.sh
       - uses: actions/upload-artifact@v7
         with:
           name: mathwright-ohos-har

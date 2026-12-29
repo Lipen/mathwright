@@ -9,43 +9,6 @@ DIST="$ROOT/dist"
 HAR_STAGE="$DIST/har/package"
 HAR_FILE="$DIST/mathwright-ohos.har"
 
-find_sdk_native() {
-  if [ -n "${OHOS_SDK_NATIVE:-}" ] && [ -d "$OHOS_SDK_NATIVE" ]; then
-    printf '%s\n' "$OHOS_SDK_NATIVE"
-    return 0
-  fi
-  local root=""
-  if [ -n "${OHOS_SDK_HOME:-}" ] && [ -d "$OHOS_SDK_HOME" ]; then
-    root="$OHOS_SDK_HOME"
-  elif [ -n "${DEVECO_SDK_HOME:-}" ] && [ -d "$DEVECO_SDK_HOME" ]; then
-    root="$DEVECO_SDK_HOME"
-  elif [ -n "${OHOS_SDK_ROOT:-}" ] && [ -d "$OHOS_SDK_ROOT" ]; then
-    root="$OHOS_SDK_ROOT"
-  elif [ -d "$HOME/OpenHarmony/sdk" ]; then
-    root="$HOME/OpenHarmony/sdk"
-  elif [ -d "$HOME/ohos-sdk" ]; then
-    root="$HOME/ohos-sdk"
-  elif [ -d "${XDG_CACHE_HOME:-$HOME/.cache}/cargo-ohos/ohos-sdk" ]; then
-    root="${XDG_CACHE_HOME:-$HOME/.cache}/cargo-ohos/ohos-sdk"
-  fi
-  if [ -z "$root" ]; then
-    return 1
-  fi
-  if [ -d "$root/native" ]; then
-    printf '%s\n' "$root/native"
-    return 0
-  fi
-  local newest=""
-  while IFS= read -r candidate; do
-    newest="$candidate"
-  done < <(find "$root" -maxdepth 1 -mindepth 1 -type d | sort -V)
-  if [ -n "$newest" ] && [ -d "$newest/native" ]; then
-    printf '%s\n' "$newest/native"
-    return 0
-  fi
-  return 1
-}
-
 if ! command -v cargo >/dev/null 2>&1; then
   echo "cargo is required" >&2
   exit 2
@@ -54,14 +17,12 @@ if ! cargo ohos --help >/dev/null 2>&1; then
   echo "cargo-ohos is required: cargo install cargo-ohos --locked" >&2
   exit 2
 fi
-SDK_NATIVE="$(find_sdk_native || true)"
-if [ -z "$SDK_NATIVE" ]; then
+
+cd "$ROOT"
+if ! cargo ohos env --target aarch64-unknown-linux-ohos >/dev/null 2>&1; then
   echo "OpenHarmony SDK not found; set OHOS_SDK_HOME to the SDK root or run cargo ohos init sdk --api 20" >&2
   exit 2
 fi
-export OHOS_SDK_NATIVE="$SDK_NATIVE"
-
-cd "$ROOT"
 cargo ohos build --release -p mathwright-ohos --target aarch64-unknown-linux-ohos
 cargo ohos build --release -p mathwright-ohos --target x86_64-unknown-linux-ohos
 

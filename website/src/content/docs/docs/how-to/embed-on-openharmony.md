@@ -327,5 +327,5 @@ try {
 
 Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears the layout cache while the native handle and shared library stay loaded for the process.
 Exclude `armeabi-v7a` prebuilt libraries with `buildOption.nativeLib.filter.excludes` when shipping only two architectures.
-Set `OHOS_SDK_HOME` or `DEVECO_SDK_HOME` to the SDK root that contains version directories such as `20/`.
+Set `OHOS_SDK_HOME` to the SDK root that contains version directories such as `20/`.
 The demo project lives in `demos/ohos/` and carries the full integration example.
