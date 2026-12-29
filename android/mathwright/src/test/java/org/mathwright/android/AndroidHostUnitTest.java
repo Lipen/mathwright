@@ -247,6 +247,10 @@ public final class AndroidHostUnitTest {
                 assertTrue(emCommands.contains("\"units\":\"em\""));
                 assertTrue(emCommands.contains("\"paint\":\"theme\""));
                 assertTrue(emCommands.contains("currentColor"));
+                assertFalse(emCommands.contains("\"glyph\""));
+                assertFalse(emCommands.contains("\"font\""));
+                SceneMetrics sceneMetrics = scene.metrics();
+                assertTrue(sceneMetrics.width() > 0.0 && sceneMetrics.ascent() > 0.0);
                 String viewportCommands = scene.toCommands(
                         DrawOptions.DEFAULT.withViewport(0.0, 0.0, 10.0, 10.0).withCull(true));
                 assertTrue(viewportCommands.contains("\"width\":10"));

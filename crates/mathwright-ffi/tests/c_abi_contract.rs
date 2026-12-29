@@ -9,12 +9,13 @@ use mathwright_ffi::{
     MW_COLOR_MODE_RESOLVED, mw_buf_free, mw_draw_options_init, mw_draw_options_t,
     mw_engine_add_text_font_fallback, mw_engine_capabilities_json, mw_engine_create,
     mw_engine_destroy, mw_engine_export_text_json, mw_engine_fonts_json,
-    mw_engine_inspect_json_filtered, mw_engine_layout_input, mw_engine_options_init,
-    mw_engine_parse_json, mw_engine_register_font, mw_engine_register_text_font,
-    mw_engine_render_mathml, mw_engine_set_limits_profile, mw_engine_set_text_font_fallbacks,
-    mw_engine_validate_json, mw_inspection_filter_init, mw_inspection_filter_t, mw_limits_init,
-    mw_limits_t, mw_render_options_init, mw_render_options_t, mw_request_options_init,
-    mw_request_options_t, mw_scene_destroy, mw_scene_to_commands, mw_scene_warnings_json,
+    mw_engine_inspect_json_filtered, mw_engine_layout_input, mw_engine_measure_json,
+    mw_engine_options_init, mw_engine_parse_json, mw_engine_register_font,
+    mw_engine_register_text_font, mw_engine_render_mathml, mw_engine_set_limits_profile,
+    mw_engine_set_text_font_fallbacks, mw_engine_validate_json, mw_inspection_filter_init,
+    mw_inspection_filter_t, mw_limits_init, mw_limits_t, mw_render_options_init,
+    mw_render_options_t, mw_request_options_init, mw_request_options_t, mw_scene_destroy,
+    mw_scene_to_commands, mw_scene_warnings_json,
 };
 
 fn font_bytes(name: &str) -> Vec<u8> {
@@ -218,6 +219,37 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         assert_eq!(commands["paint"], "theme");
         assert!(commands["px_per_em"].is_null());
         assert_eq!(commands["items"][0]["fill"], "currentColor");
+
+        let mut measure_json = ptr::null_mut();
+        let mut measure_len = 0;
+        assert_eq!(
+            mw_engine_measure_json(
+                engine,
+                &request,
+                input.as_ptr(),
+                input.len(),
+                &mut measure_json,
+                &mut measure_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let measurements = take_json(measure_json, measure_len);
+        assert_eq!(measurements["schema_version"], "measurements/1");
+        assert_eq!(measurements["units"], "em");
+        assert_eq!(measurements["baseline"], measurements["ascent"]);
+        for field in ["width", "ascent", "descent"] {
+            let command = commands[field].as_f64().unwrap();
+            let measured = measurements[field].as_f64().unwrap();
+            assert!(
+                (command - measured).abs() < 2e-6,
+                "{field} mismatch: commands={command}, measurements={measured}"
+            );
+        }
+        for item in commands["items"].as_array().unwrap() {
+            assert!(item.get("glyph").is_none());
+            assert!(item.get("font").is_none());
+            assert!(item.get("glyph_id").is_none());
+        }
 
         let mut render = std::mem::MaybeUninit::<mw_render_options_t>::zeroed();
         mw_render_options_init(render.as_mut_ptr());

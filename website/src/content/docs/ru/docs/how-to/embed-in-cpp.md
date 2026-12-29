@@ -34,6 +34,7 @@ int main() {
 `Engine::layout` возвращает `Scene`, который можно переиспользовать для нескольких отрисовок, а `Engine::render_svg`, `Engine::render_rgba` и `Engine::to_commands` дают однострочные обёртки над вёрсткой.
 `RequestOptions` несёт `format`, `display`, `preamble` и лимиты на вызов, а `InspectOptions` несёт `sections`, `depth`, `limit` и `offset`.
 `Scene::warnings_json()` возвращает предупреждения вёрстки, а `Scene::to_commands(options)` возвращает `draw-commands/1`.
+`Engine::placeholder(input, request)` собирает метрики вёрстки с draw commands в `em`/`theme` в `mathwright::Placeholder` для host-controlled абзаца без новой wire-схемы.
 `Engine::limits()` возвращает типизированный снимок `mathwright::Limits`, `Engine::set_limits` принимает ту же структуру, а `set_limits_profile` или `limits_for_profile` выбирают `default` или `untrusted`.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` и `fonts_json` управляют текстовым fallback и отчётом о шрифтах.
 `Engine::set_preamble(std::string_view)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустой view очищает её.

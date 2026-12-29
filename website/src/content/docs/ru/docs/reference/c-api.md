@@ -183,6 +183,11 @@ Request-scoped преамбулы используют `mw_request_options_t.pre
 `precision_digits` ограничен шестью знаками.
 Поля viewport заданы в пикселях от левого верхнего угла сцены, а `MW_DRAW_CULL` отбрасывает элементы, не пересекающие viewport.
 
+Host-controlled placeholder использует существующие вызовы `mw_engine_measure_json` и `mw_scene_to_commands` без новой функции ABI и без новой схемы ответа.
+Задайте `mw_draw_options_t.units = MW_DRAW_UNITS_EM` и `mw_draw_options_t.paint_mode = MW_DRAW_PAINT_THEME` для векторного вывода с цветом темы.
+Метрики и draw commands совпадают по `width`, `ascent` и `descent`, а элементы draw commands не содержат glyph id и ссылок на шрифт.
+Смотрите [руководство по сборке формул в абзацах](../../how-to/compose-formulas-in-paragraphs/).
+
 `mw_render_options_t` несёт общие опции SVG и растра.
 `color_mode` принимает `MW_COLOR_MODE_RESOLVED` или `MW_COLOR_MODE_CURRENT`.
 `mw_render_options_init` ставит режим `currentColor` для SVG, поэтому SVG по умолчанию использует `currentColor`, как и остальные хосты.

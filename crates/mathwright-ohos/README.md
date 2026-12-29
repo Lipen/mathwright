@@ -42,6 +42,7 @@ console.log(result.svg, result.warnings);
 - `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }` with straight RGBA bytes.
 - Pass `result.data.buffer` to `image.createPixelMap` with `PixelMapPixelFormat.RGBA_8888` and `AlphaType.UNPREMUL`.
 - `renderPngDataUri` returns `{ dataUri, warnings }`, and `sceneToCommands` returns `draw-commands/1` paths for `Path2D`.
+- For host-controlled placeholders, compose `measure` with `sceneToCommands` using `units: 'em'` and `paint: 'theme'`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 
 ## Limits, preamble and errors
 

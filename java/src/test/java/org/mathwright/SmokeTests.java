@@ -289,6 +289,11 @@ public final class SmokeTests {
                         check(emCommands.contains("\"units\":\"em\""), "commands em units");
                         check(emCommands.contains("\"paint\":\"theme\""), "commands theme paint");
                         check(emCommands.contains("currentColor"), "theme commands use currentColor");
+                        check(!emCommands.contains("\"glyph\""), "commands omit glyph ids");
+                        check(!emCommands.contains("\"font\""), "commands omit font fields");
+                        SceneMetrics sceneMetrics = scene.metrics();
+                        check(sceneMetrics.width() > 0.0 && sceneMetrics.ascent() > 0.0,
+                                "scene metrics for placeholder");
                         String viewportCommands = scene.toCommands(
                                 DrawOptions.DEFAULT.withViewport(0.0, 0.0, 10.0, 10.0).withCull(true));
                         check(viewportCommands.contains("\"width\":10"), "viewport width");

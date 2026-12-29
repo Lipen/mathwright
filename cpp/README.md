@@ -39,14 +39,20 @@ int main() {
     draw.units = mathwright::DrawUnits::Em;
     draw.paint = mathwright::DrawPaint::Theme;
     std::string commands = scene.to_commands(draw);
+
+    mathwright::Placeholder placeholder = engine.placeholder(R"(\frac{a+b}{c})");
+    std::string em_theme_commands = placeholder.draw_commands;
 }
 ```
+
+`Engine::placeholder` composes layout metrics with `em`/`theme` draw commands and introduces no new wire schema.
+Use it when a host paragraph engine needs a baseline-aligned vector box with no font dependency at paint time.
 
 | Area | Wrapper support |
 |---|---|
 | Requests | `format` defaulting to TeX, `display`, `preamble`, limits override and `InspectOptions` filters |
 | Rendering | `RenderOptions`, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `Scene` render helpers and `warnings_json()` |
-| Engine | Font registration, text fallback chains, `fonts_json()`, limits and profiles, capabilities, MathML output and request-based parse, validate, inspect, measure, layout and MathML calls |
+| Engine | Font registration, text fallback chains, `fonts_json()`, limits and profiles, capabilities, MathML output, `placeholder()` and request-based parse, validate, inspect, measure, layout and MathML calls |
 | Errors | `Error` exposes `status()`, `code()`, `kind()`, `stage()`, `offset()`, `span_end()`, `format()`, `path()`, `details_json()`, `line()` and `column()` |
 
 SVG defaults to `currentColor`, while raster output requires `ColorMode::Resolved`.

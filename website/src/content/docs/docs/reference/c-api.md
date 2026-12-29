@@ -180,8 +180,13 @@ There is no engine-wide warning queue and no warning-take operation.
 `mw_scene_to_commands` takes `mw_draw_options_t` and writes `draw-commands/1` JSON with `schema_version`, `units`, `paint`, optional `px_per_em`, `width`, `height`, `ascent`, `descent` and `items` using `d`, `fill`, `stroke` and `stroke_width`.
 `units` selects `px` or `em`.
 `paint_mode` selects resolved colors or theme colors with `currentColor`.
-`precision_digits` is capped at six.
+`precision_digits` is capped at six digits.
 The viewport fields are pixels measured from the scene's top-left corner, and `MW_DRAW_CULL` drops items that do not intersect the viewport.
+
+A host-controlled placeholder uses the existing `mw_engine_measure_json` and `mw_scene_to_commands` calls without a new ABI function or response schema.
+Set `mw_draw_options_t.units = MW_DRAW_UNITS_EM` and `mw_draw_options_t.paint_mode = MW_DRAW_PAINT_THEME` for theme-controlled vector output.
+The measurements and draw commands agree on `width`, `ascent` and `descent`, and draw command items contain no glyph ids or font references.
+See the [paragraph composition guide](../../how-to/compose-formulas-in-paragraphs/).
 
 `mw_render_options_t` carries shared SVG and raster options.
 `color_mode` accepts `MW_COLOR_MODE_RESOLVED` or `MW_COLOR_MODE_CURRENT`.

@@ -23,6 +23,60 @@ Display формула использует `display: true` и занимает 
 - `sceneToCommands` для painter-а, который рисует прямо в layout хоста, например Skia или SkParagraph placeholder.
 - `renderMathMl` или `exportText`, когда хосту нужны семантический текст или MathML рядом с нарисованной формулой.
 
+## Встраивание в host-controlled layout
+
+Host-controlled placeholder формулы это композиция существующих публичных контрактов, а не новая JSON-схема и не новая запись в `capabilities`.
+
+1. Вызовите `measure` или `sceneMetrics` и прочитайте `measurements/1`.
+2. Вызовите `sceneToCommands` с `units: "em"` и `paint: "theme"`, или вызовите `mw_scene_to_commands` с `MW_DRAW_UNITS_EM` и `MW_DRAW_PAINT_THEME` на стороне C ABI.
+3. Используйте `draw-commands/1` для path-данных, `width`, `height`, `ascent` и `descent`.
+4. Масштабируйте результат на `pxPerEm` хоста и поставьте левый верхний угол в `baselineY - ascent * pxPerEm`.
+5. Нарисуйте каждый путь `item.d` в painter-е хоста и сопоставьте `currentColor` с цветом окружающего текста.
+6. Для выделения верните исходный текст или вызовите `exportText` для канонического TeX. Вызывайте `renderMathMl` или `speech` только если они нужны хосту.
+7. При ошибке покажите исходный текст в стиле fallback хоста и не рисуйте частичные команды.
+
+Две геометрические полезные нагрузки должны совпадать по `width`, `ascent` и `descent`.
+`measurements.baseline` равен `measurements.ascent`, а `draw-commands/1` в режиме `em` не содержит `px_per_em`.
+Элементы draw commands содержат только `d`, `fill`, `stroke` и `stroke_width`. Они не содержат glyph id и ссылок на шрифт, поэтому painter-у хоста не нужны math-шрифт и MATH-парсер.
+
+Этот host-neutral пример собирает существующий JavaScript API с painter-ом вроде Canvas:
+
+```js
+const tex = '\\frac{a + b}{c}';
+const measurements = engine.measure(tex, 'tex', { display: false });
+const commands = engine.sceneToCommands(tex, { display: false, units: 'em', paint: 'theme' }, null);
+
+const placeholder = {
+  width: measurements.width,
+  height: measurements.height,
+  baseline: measurements.ascent,
+  commands,
+};
+
+function paintPlaceholder(ctx, originX, baselineY, pxPerEm, textColor) {
+  ctx.save();
+  ctx.translate(originX, baselineY - placeholder.baseline * pxPerEm);
+  ctx.scale(pxPerEm, pxPerEm);
+  for (const item of placeholder.commands.items) {
+    const path = new Path2D(item.d);
+    if (item.fill) {
+      ctx.fillStyle = item.fill === 'currentColor' ? textColor : item.fill;
+      ctx.fill(path);
+    }
+    if (item.stroke) {
+      ctx.strokeStyle = item.stroke === 'currentColor' ? textColor : item.stroke;
+      ctx.lineWidth = item.stroke_width;
+      ctx.stroke(path);
+    }
+  }
+  ctx.restore();
+}
+```
+
+Для блочной формулы используйте `display: true` и оставьте центрирование и отступы хосту.
+C ABI следует тому же рецепту через `mw_engine_measure_json`, разложенную Scene и `mw_scene_to_commands`.
+Отдельная схема ответа placeholder не регистрируется, а существующие контракты `measurements/1` и `draw-commands/1` не меняются.
+
 ## Веб
 
 `<mathwright-formula>` является адаптером для inline и display формул в HTML.

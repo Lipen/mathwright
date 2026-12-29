@@ -106,6 +106,51 @@ fn layout_svg_commands_and_rgba_smoke() {
     );
     let items = property(&commands, "items");
     assert!(js_sys::Array::from(&items).length() >= 3);
+    let for_item = property(&items, "0");
+    assert!(property(&for_item, "glyph").is_undefined());
+    assert!(property(&for_item, "font").is_undefined());
+    assert!(property(&for_item, "glyph_id").is_undefined());
+
+    let measurements = engine
+        .measure(r"\frac{a+b}{c}", Some("tex".to_string()), None)
+        .unwrap();
+    let placeholder = engine
+        .scene_to_commands(
+            r"\frac{a+b}{c}",
+            Some(opts(r#"{"units":"em","paint":"theme"}"#)),
+            None,
+        )
+        .unwrap();
+    assert_eq!(
+        property(&placeholder, "schema_version")
+            .as_string()
+            .unwrap(),
+        "draw-commands/1"
+    );
+    assert_eq!(property(&placeholder, "units").as_string().unwrap(), "em");
+    assert_eq!(
+        property(&placeholder, "paint").as_string().unwrap(),
+        "theme"
+    );
+    assert!(property(&placeholder, "px_per_em").is_undefined());
+    assert!(
+        (property(&placeholder, "width").as_f64().unwrap()
+            - property(&measurements, "width").as_f64().unwrap())
+        .abs()
+            < 2e-6
+    );
+    assert!(
+        (property(&placeholder, "ascent").as_f64().unwrap()
+            - property(&measurements, "ascent").as_f64().unwrap())
+        .abs()
+            < 2e-6
+    );
+    assert!(
+        (property(&placeholder, "descent").as_f64().unwrap()
+            - property(&measurements, "descent").as_f64().unwrap())
+        .abs()
+            < 2e-6
+    );
 
     let rgba = engine
         .render_rgba(r"\frac{a+b}{c}", None, Some(24.0))

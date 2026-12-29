@@ -26,6 +26,13 @@ cargo build --release -p mathwright-ffi --features jni
 
 Android cross-builds pass `--target aarch64-linux-android` or `--target x86_64-linux-android` through the Android Gradle project in `android/`.
 
+## Host-controlled placeholder
+
+For a host-owned paragraph engine, compose `mw_engine_measure_json` with a laid-out Scene and `mw_scene_to_commands`.
+Use `MW_DRAW_UNITS_EM` and `MW_DRAW_PAINT_THEME` to get self-contained `draw-commands/1` paths in `em` with `currentColor` paint and no glyph ids.
+The measurements and command geometry agree on `width`, `ascent` and `descent`, so the host can create a baseline-aligned placeholder and paint paths with its own Skia, Canvas or CoreGraphics backend.
+See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
+
 ## C example
 
 ```c

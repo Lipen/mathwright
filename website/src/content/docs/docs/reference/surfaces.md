@@ -81,6 +81,14 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 Host extensions such as OHOS `renderRgbaAsync` and `renderPngDataUri`, Android `BitmapHelper` and `FontLoader`, JVM and Apple path-based font registration and Node `Buffer` PDF output stay host-local.
 They do not add entries to `capabilities/1`, and they do not change shared artifact bytes for the core operations.
 
+### Host-controlled formula placeholder
+
+A host-controlled formula placeholder composes existing operations instead of introducing a new payload schema.
+Call `measure` or `sceneMetrics` for `measurements/1`, then call `sceneToCommands` with `units = em` and `paint = theme` for `draw-commands/1`.
+The two payloads agree on `width`, `ascent` and `descent`, and `measurements.baseline` equals `measurements.ascent`.
+Paint-time draw items contain only path data and paint fields and need no math font or MATH parser.
+See the [paragraph composition guide](../../how-to/compose-formulas-in-paragraphs/).
+
 ## CLI commands
 
 | Command | Purpose |

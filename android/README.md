@@ -103,6 +103,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 | Lifecycle | `AutoCloseable` engines and scenes, repeated `close()` calls are safe, and a Scene keeps its fonts after the engine closes |
 
 `RequestOptions` carries format, display, a request-scoped preamble and limits override without mutating the engine.
+For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 `RgbaImage` stores straight RGBA bytes with positive width and height, exact `width * height * 4` length and row-major metadata.
 `BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap with the red, green and blue channels in the expected order.
 

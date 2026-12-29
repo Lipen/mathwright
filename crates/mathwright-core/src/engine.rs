@@ -691,24 +691,8 @@ impl Engine {
         input: &[u8],
         options: &RequestOptions,
     ) -> Result<Measurements, MathwrightError> {
-        let limits = self.effective_limits(options);
-        let preamble = self.effective_preamble(options, &limits)?;
-        let parsed = parse_input_with_preamble(
-            input,
-            options.format,
-            ParseOptions {
-                display: options.display,
-            },
-            &limits,
-            &preamble,
-        )?;
-        self.measure_ir_with_limits(
-            &parsed.document,
-            LayoutOptions {
-                display: options.display,
-            },
-            &limits,
-        )
+        let output = self.layout_request(input, options)?;
+        Ok(measurements_from_output(&output))
     }
 
     /// Lays out bytes from any input format and appends frontend warnings.
@@ -1130,8 +1114,8 @@ impl Engine {
         options: LayoutOptions,
         preamble: &Preamble,
     ) -> Result<Measurements, MathwrightError> {
-        let document = parse_tex_ir_with_preamble(tex, &self.limits, options.display, preamble)?;
-        self.measure_ir(&document, options)
+        let output = self.layout_with_preamble(tex, options, preamble)?;
+        Ok(measurements_from_output(&output))
     }
 
     /// Measures an existing canonical Math IR document without rendering.
@@ -1150,22 +1134,7 @@ impl Engine {
         limits: &Limits,
     ) -> Result<Measurements, MathwrightError> {
         let output = layout_ir(document, &self.fonts, limits, options.display)?;
-        let root = output.model.root_block();
-        let geometry = root.map(|block| block.geometry);
-        let ascent = geometry.map(|g| g.ascent).unwrap_or(output.scene.ascent);
-        Ok(Measurements {
-            schema_version: MEASUREMENTS_SCHEMA_VERSION.to_string(),
-            units: "em".to_string(),
-            width: geometry.map(|g| g.width).unwrap_or(output.scene.width),
-            ascent,
-            descent: geometry.map(|g| g.descent).unwrap_or(output.scene.descent),
-            height: geometry
-                .map(|g| g.height)
-                .unwrap_or(output.scene.ascent + output.scene.descent),
-            baseline: ascent,
-            ink_bounds: geometry.and_then(|g| g.ink_bounds),
-            layout_fingerprint: output.model.layout_fingerprint,
-        })
+        Ok(measurements_from_output(&output))
     }
 
     /// Returns the number of cached layouts (diagnostics helper).
@@ -1174,6 +1143,25 @@ impl Engine {
             .lock()
             .map(|cache| cache.entries.len())
             .unwrap_or(0)
+    }
+}
+
+fn measurements_from_output(output: &LayoutOutput) -> Measurements {
+    let root = output.model.root_block();
+    let geometry = root.map(|block| block.geometry);
+    let ascent = geometry.map(|g| g.ascent).unwrap_or(output.scene.ascent);
+    Measurements {
+        schema_version: MEASUREMENTS_SCHEMA_VERSION.to_string(),
+        units: "em".to_string(),
+        width: geometry.map(|g| g.width).unwrap_or(output.scene.width),
+        ascent,
+        descent: geometry.map(|g| g.descent).unwrap_or(output.scene.descent),
+        height: geometry
+            .map(|g| g.height)
+            .unwrap_or(output.scene.ascent + output.scene.descent),
+        baseline: ascent,
+        ink_bounds: geometry.and_then(|g| g.ink_bounds),
+        layout_fingerprint: output.model.layout_fingerprint.clone(),
     }
 }
 

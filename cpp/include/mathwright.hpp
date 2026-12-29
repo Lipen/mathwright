@@ -323,6 +323,14 @@ struct SceneMetrics {
     double descent = 0.0;
 };
 
+/// Host-controlled formula placeholder: metrics in em plus self-contained draw commands.
+struct Placeholder {
+    /// Formula metrics in em.
+    SceneMetrics metrics;
+    /// `draw-commands/1` JSON with path data and no glyph ids.
+    std::string draw_commands;
+};
+
 /// Straight RGBA raster image with explicit metadata.
 struct RgbaImage {
     /// Image width in pixels.
@@ -1084,6 +1092,24 @@ public:
     std::string to_commands(std::string_view input, const RequestOptions& request = {},
                             DrawOptions draw = {}) {
         return layout(input, request).to_commands(draw);
+    }
+
+    /// Lays out input and composes a host-controlled placeholder with em/theme draw commands.
+    Placeholder placeholder(std::string_view input, const RequestOptions& request = {}) {
+        DrawOptions draw;
+        draw.units = DrawUnits::Em;
+        draw.paint = DrawPaint::Theme;
+        return placeholder(input, request, draw);
+    }
+
+    /// Lays out input and composes a host-controlled placeholder with explicit draw options.
+    Placeholder placeholder(std::string_view input, const RequestOptions& request,
+                            const DrawOptions& draw) {
+        Scene scene = layout(input, request);
+        Placeholder result;
+        result.metrics = scene.metrics();
+        result.draw_commands = scene.to_commands(draw);
+        return result;
     }
 
 private:

@@ -60,6 +60,9 @@ Use `parseMathwrightError(error)` to read normalized fields or legacy `MW:` mess
 ## TypeScript
 
 `index.d.ts` declares typed inputs, options and results for capabilities, Math IR, inspection, measurements, validation, fonts, diagnostics and `draw-commands/1`.
+For host-controlled layout, compose `measure` with `sceneToCommands` using `units: 'em'` and `paint: 'theme'`.
+The two payloads agree on geometry and draw commands contain no glyph ids.
+See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 SVG uses `currentColor` by default, raster output returns straight RGBA metadata, and PDF returns a `Buffer`.
 
 [Source and issues](https://github.com/Lipen/mathwright/tree/master/crates/mathwright-node) · [Full API reference](https://lipen.github.io/mathwright/docs/reference/surfaces/#nodejs-n-api-api)

@@ -105,6 +105,7 @@ fun main() {
 | Outputs | SVG, RGBA/ARGB bitmap pixels, `draw-commands/1` and MathML Core |
 
 - `RequestOptions` carries request-scoped format, display, preamble and limits overrides without mutating the engine.
+- For host-controlled placeholders, compose `measure` or `MathwrightScene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 - `registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage the ordered text fallback chain and `fonts/1` report.
 - `MathwrightScene` exposes `warningsJson()` and keeps its native fonts independent of the engine lifecycle.
 - `DrawOptions` supports `px` and `em` units with `resolved` and `theme` paint modes, and `SvgOptions` defaults to `currentColor`.

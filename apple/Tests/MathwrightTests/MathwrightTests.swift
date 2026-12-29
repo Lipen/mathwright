@@ -403,6 +403,13 @@ final class MathwrightTests: XCTestCase {
         XCTAssertTrue(
             theme.items.contains { ($0.fill ?? "") == "currentColor" || ($0.stroke ?? "") == "currentColor" }
         )
+        let scene = try engine.layout("\\frac{a+b}{c}", layout: .displayStyle)
+        let sceneMetrics = try scene.metrics()
+        let sceneTheme = try scene.sceneToCommands(options: DrawOptions(units: .em, paint: .theme))
+        XCTAssertEqual(sceneTheme.width, sceneMetrics.width, accuracy: 1e-12)
+        XCTAssertEqual(sceneTheme.ascent, sceneMetrics.ascent, accuracy: 1e-12)
+        XCTAssertEqual(sceneTheme.descent, sceneMetrics.descent, accuracy: 1e-12)
+        XCTAssertTrue(sceneTheme.items.allSatisfy { $0.d.hasPrefix("M") })
     }
 
     func testRenderMathmlAndWarnings() throws {

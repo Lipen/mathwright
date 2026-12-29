@@ -194,6 +194,23 @@ void run(const char* font_path) {
     require(theme_commands.find("currentColor") != std::string::npos,
             "draw commands currentColor");
 
+    mathwright::Placeholder placeholder = engine.placeholder("\\frac{a+b}{c}");
+    require(placeholder.metrics.width > 0.0 && placeholder.metrics.ascent > 0.0 &&
+                placeholder.metrics.descent > 0.0,
+            "placeholder metrics");
+    require(placeholder.draw_commands.find("\"schema_version\":\"draw-commands/1\"") !=
+                std::string::npos,
+            "placeholder draw commands schema");
+    require(placeholder.draw_commands.find("\"units\":\"em\"") != std::string::npos,
+            "placeholder draw commands em units");
+    require(placeholder.draw_commands.find("\"paint\":\"theme\"") != std::string::npos,
+            "placeholder draw commands theme paint");
+    require(placeholder.draw_commands.find("currentColor") != std::string::npos,
+            "placeholder draw commands currentColor");
+    require(placeholder.draw_commands.find("\"glyph\"") == std::string::npos &&
+                placeholder.draw_commands.find("\"font\"") == std::string::npos,
+            "placeholder draw commands have no glyph or font fields");
+
     require(scene.warnings_json().find("[") != std::string::npos, "scene warnings json");
 
     mathwright::RequestOptions mathml_request;

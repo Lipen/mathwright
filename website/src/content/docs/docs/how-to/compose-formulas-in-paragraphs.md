@@ -23,6 +23,60 @@ Render the same formula to the artifact the host needs:
 - `sceneToCommands` for a painter that draws directly into host layout, such as Skia or SkParagraph placeholders.
 - `renderMathMl` or `exportText` when the host needs semantic text or MathML alongside the painted formula.
 
+## Embed in a host-controlled layout
+
+A host-controlled formula placeholder is a composition of existing public contracts, not a new JSON schema or a new `capabilities` entry.
+
+1. Call `measure` or `sceneMetrics` and read `measurements/1`.
+2. Call `sceneToCommands` with `units: "em"` and `paint: "theme"`, or call `mw_scene_to_commands` with `MW_DRAW_UNITS_EM` and `MW_DRAW_PAINT_THEME` on the C ABI.
+3. Use `draw-commands/1` for path data, `width`, `height`, `ascent` and `descent`.
+4. Scale the result by the host `pxPerEm` and place the top-left corner at `baselineY - ascent * pxPerEm`.
+5. Paint each `item.d` path in the host painter and map `currentColor` to the surrounding text color.
+6. For selection return the original source or call `exportText` for canonical TeX. Call `renderMathMl` or `speech` only when the host needs them.
+7. On an error show the original source in the host fallback style and do not paint partial commands.
+
+The two geometry payloads must agree on `width`, `ascent` and `descent`.
+`measurements.baseline` equals `measurements.ascent`, and `draw-commands/1` in `em` mode omits `px_per_em`.
+Draw command items contain only `d`, `fill`, `stroke` and `stroke_width`. They carry no glyph ids or font references, so the host painter needs no math font or MATH parser.
+
+This host-neutral example composes the existing JavaScript API with a Canvas-like painter:
+
+```js
+const tex = '\\frac{a + b}{c}';
+const measurements = engine.measure(tex, 'tex', { display: false });
+const commands = engine.sceneToCommands(tex, { display: false, units: 'em', paint: 'theme' }, null);
+
+const placeholder = {
+  width: measurements.width,
+  height: measurements.height,
+  baseline: measurements.ascent,
+  commands,
+};
+
+function paintPlaceholder(ctx, originX, baselineY, pxPerEm, textColor) {
+  ctx.save();
+  ctx.translate(originX, baselineY - placeholder.baseline * pxPerEm);
+  ctx.scale(pxPerEm, pxPerEm);
+  for (const item of placeholder.commands.items) {
+    const path = new Path2D(item.d);
+    if (item.fill) {
+      ctx.fillStyle = item.fill === 'currentColor' ? textColor : item.fill;
+      ctx.fill(path);
+    }
+    if (item.stroke) {
+      ctx.strokeStyle = item.stroke === 'currentColor' ? textColor : item.stroke;
+      ctx.lineWidth = item.stroke_width;
+      ctx.stroke(path);
+    }
+  }
+  ctx.restore();
+}
+```
+
+Use `display: true` for a block formula and let the host own its centering and margins.
+The C ABI follows the same recipe with `mw_engine_measure_json`, a laid-out Scene and `mw_scene_to_commands`.
+No separate placeholder response schema is registered, and the existing `measurements/1` and `draw-commands/1` contracts are unchanged.
+
 ## Web
 
 `<mathwright-formula>` is the inline and display adapter for HTML.

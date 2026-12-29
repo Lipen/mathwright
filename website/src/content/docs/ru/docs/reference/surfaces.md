@@ -81,6 +81,14 @@ C ABI принимает явную строку формата, при этом
 Хостовые расширения вроде OHOS `renderRgbaAsync` и `renderPngDataUri`, Android `BitmapHelper` и `FontLoader`, регистрации шрифтов по пути в JVM и Apple и вывода PDF как `Buffer` в Node остаются локальными для хоста.
 Они не добавляют записи в `capabilities/1` и не меняют байты общих артефактов для основных операций.
 
+### Host-controlled placeholder формулы
+
+Host-controlled placeholder формулы собирает существующие операции и не вводит новую схему полезной нагрузки.
+Вызовите `measure` или `sceneMetrics` для `measurements/1`, затем `sceneToCommands` с `units = em` и `paint = theme` для `draw-commands/1`.
+Обе полезные нагрузки совпадают по `width`, `ascent` и `descent`, а `measurements.baseline` равен `measurements.ascent`.
+Элементы draw commands для отрисовки содержат только path-данные и поля paint и не требуют math-шрифта или MATH-парсера.
+Смотрите [руководство по сборке формул в абзацах](../../how-to/compose-formulas-in-paragraphs/).
+
 ## Команды CLI
 
 | Команда | Назначение |

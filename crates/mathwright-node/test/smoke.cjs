@@ -226,6 +226,34 @@ check(
   themeCommands.items.some((item) => item.fill === 'currentColor' || item.stroke === 'currentColor'),
   'draw theme currentColor',
 );
+
+const placeholderInput = '\\frac{a+b}{c}';
+const placeholderMeasurements = engine.measure(placeholderInput, 'tex', { display: true });
+const placeholderCommands = engine.sceneToCommands(
+  placeholderInput,
+  { display: true, units: 'em', paint: 'theme' },
+  null,
+);
+check(
+  placeholderCommands.schema_version === 'draw-commands/1' &&
+    placeholderCommands.units === 'em' &&
+    placeholderCommands.paint === 'theme' &&
+    !('px_per_em' in placeholderCommands),
+  'placeholder draw commands em theme',
+);
+check(
+  placeholderMeasurements.baseline === placeholderMeasurements.ascent &&
+    Math.abs(placeholderCommands.width - placeholderMeasurements.width) < 2e-6 &&
+    Math.abs(placeholderCommands.ascent - placeholderMeasurements.ascent) < 2e-6 &&
+    Math.abs(placeholderCommands.descent - placeholderMeasurements.descent) < 2e-6,
+  'placeholder measurements match draw commands',
+);
+check(
+  placeholderCommands.items.every(
+    (item) => !('glyph' in item) && !('font' in item) && !('glyph_id' in item),
+  ),
+  'placeholder draw commands contain no glyph ids',
+);
 const viewportCommands = engine.sceneToCommands('x^2', { viewport: { x: 0, y: -0.2, width: 1, height: 1.5 }, cull: true }, 24);
 check(viewportCommands.width > 0 && viewportCommands.height > 0, 'draw viewport');
 

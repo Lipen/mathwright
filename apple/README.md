@@ -133,6 +133,7 @@ Show the returned image in SwiftUI with `Image(decorative: cgImage, scale: 1.0)`
 - `engine.limits()` reads the 16-field snapshot, `setLimits(_:)` replaces it and clears the layout cache, and `defaultLimits()` and `resetLimits()` expose defaults.
 - `limits(for:)` and `setLimitsProfile(_:)` select the `default` and `untrusted` profiles.
 - `RequestOptions` carries request-scoped format, display, preamble and complete limits overrides without mutating the engine.
+- For host-controlled placeholders, compose `measure` or `MathwrightScene.metrics()` with `sceneToCommands` using `DrawOptions(units: .em, paint: .theme)`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 - `engine.capabilities()` decodes `capabilities/1` with schemas, inputs, outputs, limits profiles, active limits, thread model and determinism.
 - Compare `engine.version()` with `capabilities.engineVersion` when validating a native library.
 

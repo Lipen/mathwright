@@ -1783,6 +1783,36 @@ mod tests {
     }
 
     #[test]
+    fn host_placeholder_draw_commands_json_has_path_fields_only() {
+        let commands = mathwright_render::DrawCommands {
+            schema_version: "draw-commands/1".to_string(),
+            units: DrawUnits::Em,
+            paint: DrawPaint::Theme,
+            px_per_em: None,
+            width: 1.25,
+            height: 2.0,
+            ascent: 1.5,
+            descent: 0.5,
+            items: vec![mathwright_render::DrawCommand {
+                d: "M0 0 L1 1".to_string(),
+                fill: Some("currentColor".to_string()),
+                stroke: None,
+                stroke_width: None,
+            }],
+        };
+        let value = draw_commands_json(&commands);
+        assert_eq!(value["schema_version"], "draw-commands/1");
+        assert_eq!(value["units"], "em");
+        assert_eq!(value["paint"], "theme");
+        assert!(value.get("px_per_em").is_none());
+        assert_eq!(value["width"], 1.25);
+        assert_eq!(value["ascent"], 1.5);
+        assert_eq!(value["items"][0]["fill"], "currentColor");
+        assert!(value["items"][0].get("glyph").is_none());
+        assert!(value["items"][0].get("font").is_none());
+    }
+
+    #[test]
     fn host_cancelled_constants_stay_host_local() {
         assert_eq!(HOST_CANCELLED_STATUS, 0);
         assert_eq!(HOST_CANCELLED_KIND, "host_cancelled");
