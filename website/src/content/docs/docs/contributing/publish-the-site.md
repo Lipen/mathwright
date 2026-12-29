@@ -40,7 +40,9 @@ npm run build
 npm run preview
 ```
 
-`npm run check` validates Astro and TypeScript sources. `npm run build` stages local assets, builds every English and Russian route into `website/dist/` and generates the Pagefind search index. `npm run preview` serves the production build locally.
+`npm run check` validates Astro and TypeScript sources.
+`npm run build` stages local assets, builds every English and Russian route into `website/dist/` and generates the Pagefind search index.
+`npm run preview` serves the production build locally.
 From the repository root, `just docs` builds WASM and starts the dev server, while `just docs-preview` builds the site and serves `website/dist/` on a free loopback port.
 Stop a background preview server with `cd website && npx astro preview stop`.
 
