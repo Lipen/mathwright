@@ -65,15 +65,19 @@ pub struct SourceRegions {
     pub regions: Vec<SourceRegion>,
 }
 
-/// Computes absolute source regions from Scene geometry and a validated virtual model.
+/// Computes absolute source regions from one layout output.
 ///
 /// Region bounds are absolute scene coordinates in `em` with y pointing up.
 /// Every span-bearing block with visible ink produces one region; wrapping rows and nested atoms are not merged.
 pub fn source_regions(
-    scene: &Scene,
-    model: &VirtualModel,
+    output: &LayoutOutput,
     fonts: &FontSet,
 ) -> Result<SourceRegions, MathwrightError> {
+    let scene = &output.scene;
+    let model = &output.model;
+    scene
+        .validate()
+        .map_err(|error| MathwrightError::scene(error.to_string()))?;
     model
         .validate()
         .map_err(|error| MathwrightError::scene(error.to_string()))?;

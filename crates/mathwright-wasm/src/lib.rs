@@ -1094,7 +1094,7 @@ impl MathwrightEngine {
             .engine
             .layout_request(input.as_bytes(), &request)
             .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
-        let regions = source_regions(&output.scene, &output.model, self.engine.fonts())
+        let regions = source_regions(&output, self.engine.fonts())
             .map_err(|error| throw_error(&error, Some(input), options.preamble.as_deref()))?;
         let view = SourceRegionsView {
             width: regions.width,

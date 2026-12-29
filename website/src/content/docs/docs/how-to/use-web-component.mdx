@@ -220,6 +220,7 @@ A region carries `block_id`, `ir_node`, `role`, `depth`, `span`, `byte_span` and
 `bounds` are absolute scene coordinates in `em` with the y axis pointing up.
 The element does not merge regions with the same span, so a wrapper row and its atom remain separate and the pointer selects the smallest containing region.
 `getSourceRegions()` returns a copy of the current regions, and `highlightSource(span)` highlights regions contained in the range or overlapping it when none are contained.
+Without `source-sync` the method validates the span and has no effect.
 The SVG receives `tabindex="0"` in this mode; arrow keys move between regions, Enter or Space emits a pick and Escape clears the hover highlight.
 `source-sync` is client-only: it skips SSR hydration because server markup contains no region overlay, and streaming renders omit regions until `finishStreaming()` completes.
 

@@ -28,7 +28,7 @@ fn source_regions_use_absolute_scene_geometry_and_keep_nested_blocks() {
     let engine = engine_with_lm();
     let tex = r"\frac{a}{b}^2 + \sqrt{x}";
     let output = engine.layout(tex, LayoutOptions::default()).unwrap();
-    let regions = source_regions(&output.scene, &output.model, engine.fonts()).unwrap();
+    let regions = source_regions(&output, engine.fonts()).unwrap();
     assert_eq!(regions.width, output.scene.width);
     assert_eq!(regions.ascent, output.scene.ascent);
     assert_eq!(regions.descent, output.scene.descent);
@@ -106,4 +106,18 @@ fn source_regions_use_absolute_scene_geometry_and_keep_nested_blocks() {
     assert!(x_region.bounds.right <= radical_region.bounds.right + 1e-6);
     assert!(x_region.bounds.bottom >= radical_region.bounds.bottom - 1e-6);
     assert!(x_region.bounds.top <= radical_region.bounds.top + 1e-6);
+}
+
+#[test]
+fn source_regions_reject_invalid_scene_payloads() {
+    let engine = engine_with_lm();
+    let mut output = engine
+        .layout(r"\frac{a}{b}", LayoutOptions::default())
+        .unwrap();
+    output.scene.version = 0;
+    let error = source_regions(&output, engine.fonts()).unwrap_err();
+    assert!(
+        error.to_string().contains("scene version"),
+        "unexpected error: {error}"
+    );
 }

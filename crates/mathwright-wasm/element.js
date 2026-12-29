@@ -1066,7 +1066,9 @@ export function defineMathwrightElement() {
     }
 
     highlightSource(span) {
-      this._sourceHighlightSpan = normalizeHighlightSpan(span);
+      const normalized = normalizeHighlightSpan(span);
+      if (!this.hasAttribute("source-sync")) return;
+      this._sourceHighlightSpan = normalized;
       updateSourceOverlay(this);
     }
 

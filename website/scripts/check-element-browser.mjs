@@ -757,6 +757,32 @@ try {
   assert.equal(sourceSyncStreaming.after.overlay, true, "finishStreaming restores the source overlay");
   ok("source-sync streaming boundaries");
 
+  const inactiveSourceSync = await page.evaluate(async () => {
+    const element = document.createElement("mathwright-formula");
+    element.source = "x";
+    document.querySelector("#app").append(element);
+    await element.render();
+    element.highlightSource({ start: 0, end: 1 });
+    let invalid = null;
+    try {
+      element.highlightSource({ start: 2, end: 1 });
+    } catch (error) {
+      invalid = { name: error.name, code: error.code };
+    }
+    const state = {
+      regions: element.getSourceRegions().length,
+      overlay: Boolean(element.shadowRoot.querySelector(".mw-source-overlay")),
+      invalid,
+    };
+    element.remove();
+    return state;
+  });
+  assert.equal(inactiveSourceSync.regions, 0);
+  assert.equal(inactiveSourceSync.overlay, false, "highlightSource without source-sync creates no overlay");
+  assert.equal(inactiveSourceSync.invalid?.name, "MathwrightError");
+  assert.equal(inactiveSourceSync.invalid?.code, "invalid_argument");
+  ok("source-sync inactive highlight is a no-op");
+
   const styledParityInput = "\\sum_{k=1}^{n} k";
   const styledSsr = await ssr.renderFormulaSvg(styledParityInput, {
     color: "crimson",
