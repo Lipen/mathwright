@@ -99,12 +99,13 @@ fun main() {
 | Area | Surface |
 |---|---|
 | Engine | `MathwrightEngine`, `EngineOptions`, font registration, text fallback chains, `fonts()`, `setPreamble`, `limits`, `setLimits`, `limitsProfile`, `capabilities` |
-| Inputs | `parse`, `validate`, `inspect`, `measure` with `InputFormat` defaulting to `InputFormat.TEX`, `InputFormat.AUTO` opt-in |
+| Inputs | `parse`, `validate`, `inspect`, `measure`, `sourceRegions` with `InputFormat` defaulting to `InputFormat.TEX`, `InputFormat.AUTO` opt-in |
 | Rendering | `renderSvg`, `renderBitmap`, `renderRgba`, `renderMathml`, `sceneToCommands` and `MathwrightScene` |
 | Requests | `RequestOptions`, `LayoutOptions`, `InspectOptions`, `RenderOptions`, `SvgOptions`, `RgbaOptions`, `DrawOptions` |
 | Outputs | SVG, RGBA/ARGB bitmap pixels, `draw-commands/1` and MathML Core |
 
 - `RequestOptions` carries request-scoped format, display, preamble and limits overrides without mutating the engine.
+- `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 - For host-controlled placeholders, compose `measure` or `MathwrightScene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 - `registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage the ordered text fallback chain and `fonts/1` report.
 - `MathwrightScene` exposes `warningsJson()` and keeps its native fonts independent of the engine lifecycle.

@@ -499,6 +499,28 @@ enum NativeSupport {
         }
     }
 
+    static func sourceRegionsJson(
+        handle: OpaquePointer,
+        data: Data,
+        options: RequestOptions,
+        source: String?
+    ) throws -> String {
+        try withRequestOptions(options) { requestPointer in
+            try withInputBytes(data) { base, count in
+                try jsonString(format: options.format, input: data, source: source) { outPtr, outLen in
+                    mw_engine_source_regions_json(
+                        handle,
+                        requestPointer,
+                        base,
+                        count,
+                        outPtr,
+                        outLen
+                    )
+                }
+            }
+        }
+    }
+
     static func renderSceneCommands(scene: OpaquePointer, options: DrawOptions) throws -> DrawCommands {
         var raw = try drawOptions(options)
         return try decodeJSON(DrawCommands.self) { outPtr, outLen in

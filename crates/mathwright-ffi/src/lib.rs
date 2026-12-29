@@ -17,8 +17,8 @@ use std::sync::Mutex;
 use mathwright_core::{
     Capabilities, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InspectionFilter,
     Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportOptions,
-    ThreadModel, parse_input_format, to_math_ml_document_with_display, to_omml_document,
-    to_tex_document, to_unicode_math_document,
+    ThreadModel, parse_input_format, source_regions, to_math_ml_document_with_display,
+    to_omml_document, to_tex_document, to_unicode_math_document,
 };
 use mathwright_font::FontSet;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -2387,6 +2387,43 @@ pub unsafe extern "C" fn mw_engine_export_text_json(
                     "format": export.format.as_str(),
                     "losses": export.losses,
                     "warnings": parsed.diagnostics,
+                }))
+            },
+        )
+    })
+}
+
+/// Computes absolute source regions for input in any supported format.
+///
+/// Returns JSON with `width`, `ascent`, `descent`, `warnings` and `regions`.
+/// Region `span` offsets are UTF-8 bytes and `bounds` are scene `em` with y pointing up.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_source_regions_json(
+    engine: *mut mw_engine,
+    opts: *const mw_request_options_t,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_source_regions_json",
+            |guard, bytes, request| {
+                let output = guard.layout_request(bytes, request)?;
+                let regions = source_regions(&output, guard.fonts())?;
+                Ok(serde_json::json!({
+                    "width": regions.width,
+                    "ascent": regions.ascent,
+                    "descent": regions.descent,
+                    "warnings": output.warnings,
+                    "regions": regions.regions,
                 }))
             },
         )

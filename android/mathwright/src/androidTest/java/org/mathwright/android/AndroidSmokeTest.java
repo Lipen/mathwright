@@ -164,6 +164,10 @@ public final class AndroidSmokeTest {
             MathmlResult mathml = engine.renderMathml(InputFormat.TEX, "x^2", false);
             assertTrue(mathml.markup().contains("<math"));
             assertTrue(mathml.warningsJson().startsWith("["));
+            String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);
+            assertTrue(regions.contains("\"regions\""));
+            assertTrue(regions.contains("\"role\":\"row\""));
+            assertTrue(regions.contains("\"bounds\""));
 
             MathwrightException invalidUtf8 = expectError(
                     "invalid UTF-8",

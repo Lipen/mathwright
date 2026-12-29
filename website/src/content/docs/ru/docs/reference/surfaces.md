@@ -142,6 +142,7 @@ C ABI выставляет явные операции с append-only опцио
 Запросы используют `mw_request_options_t` с явным форматом, необязательной request-scoped преамбулой и необязательным полным переопределением лимитов.
 Общей очереди предупреждений движка нет, предупреждения вёрстки принадлежат Scene через `mw_scene_warnings_json`, а предупреждения MathML возвращаются через необязательный буфер предупреждений `mw_engine_render_mathml`.
 `mw_engine_export_text_json` экспортирует любой вход в `tex`, `unicodemath` или `omml` и возвращает `{ text, format, losses, warnings }`; обёртки C++, JVM, Android и Apple выставляют ту же операцию.
+`mw_engine_source_regions_json` раскладывает любой вход и возвращает `{ width, ascent, descent, warnings, regions }` с байтовыми диапазонами UTF-8 и абсолютными `em` границами; обёртки C++, JVM, Android и Apple выставляют ту же операцию.
 Операции цепочки текстовых fallback-шрифтов, `mw_engine_fonts_json`, профили лимитов, фильтрованный inspect и `mw_draw_options_t` входят в поверхность 0.6.0.
 `mw_scene_serialize` и `mw_scene_deserialize` остаются внутренними помощниками без переносимости полезной нагрузки.
 `mw_render_options_init` по умолчанию использует SVG `currentColor`, а растр требует resolved-цветов и возвращает полные метаданные RGBA.
@@ -196,6 +197,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`.
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` и `renderMathml` это удобные методы с общими опциями рендера.
 - `exportText(target, input, options)` возвращает JSON канонического TeX, UnicodeMath или OMML с потерями и предупреждениями.
+- `sourceRegions(input, options)` возвращает JSON абсолютных исходных регионов с байтовыми диапазонами UTF-8 и границами в `em`.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы.
 - Нативные ошибки бросают проверяемый `MathwrightException` со `status`, `code`, `stage`, spans, `format`, `path`, картой details, `line`, `column` и сообщением.
@@ -214,6 +216,7 @@ Apple-хост живёт в `apple/` и является Swift 5.9 пакето
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `renderSvg`, `renderRgba` и `sceneToCommands`.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы над вёрсткой, а `renderMathml` возвращает MathML с предупреждениями.
 - `exportText(input, target, options)` возвращает декодированный `TextExportResult` с каноническим текстом, `losses` и `warnings`.
+- `sourceRegions(input, options)` возвращает декодированный `SourceRegionsResult` с метриками в `em`, предупреждениями и байтовыми диапазонами UTF-8.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` и `setPreamble` выставляют общее состояние движка.
 - `DrawCommands` декодирует snake_case схему `draw-commands/1` с полем `stroke_width`.
 - `RgbaImage` владеет прямыми или premultiplied байтами RGBA8 с метаданными формата пикселей и цветового пространства, а `makeCGImage()` строит sRGB `CGImage`.
@@ -234,6 +237,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `capabilities()` возвращает объект `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выходами, профилями лимитов, моделью потоков и флагом детерминизма.
 - `renderBitmap` отрисовывает прямо в Android `Bitmap` формата `ARGB_8888`.
 - `exportText(target, input, options)` возвращает JSON канонического TeX, UnicodeMath или OMML с потерями и предупреждениями.
+- `sourceRegions(input, options)` возвращает JSON абсолютных исходных регионов с байтовыми диапазонами UTF-8 и границами в `em`.
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с метриками, сериализацией, предупреждениями, SVG, RGBA и draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы.

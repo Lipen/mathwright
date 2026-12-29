@@ -138,7 +138,7 @@ Request options carry the explicit format, request-scoped preamble and optional 
 
 | Area | Contract |
 |---|---|
-| Operations | `mw_engine_layout_input`, parse, validate, inspect, measure, MathML and text export entry points using `mw_request_options_t` |
+| Operations | `mw_engine_layout_input`, parse, validate, inspect, measure, source regions, MathML and text export entry points using `mw_request_options_t` |
 | Rendering | SVG plain text, straight RGBA with raster metadata, `draw-commands/1` and MathML |
 | Fonts | Math and text font registration, default selection, ordered fallback chains and `mw_engine_fonts_json` |
 | Limits | Literal `mw_limits_t` fields, per-request overrides, named `default` and `untrusted` profiles and `capabilities/1` |
@@ -150,6 +150,7 @@ Limit, command and glyph details live in `details_json`.
 
 SVG defaults to `currentColor`, while raster rendering requires `MW_COLOR_MODE_RESOLVED` and reports `row_stride`, `pixel_format`, `color_space` and `premultiplied`.
 Warnings return with results: `mw_scene_warnings_json` reads Scene warnings, `mw_engine_render_mathml` writes parsed warnings to its optional output buffer, and `mw_engine_export_text_json` includes `warnings` with canonical `text`, `format` and `losses`.
+`mw_engine_source_regions_json` returns `{ width, ascent, descent, warnings, regions }` with UTF-8 byte spans and absolute `em` bounds.
 Release buffers with `mw_buf_free`, Scenes with `mw_scene_destroy` and engines with `mw_engine_destroy`.
 
 See the [C API reference](https://lipen.github.io/mathwright/docs/reference/c-api/), [embed via C ABI](https://lipen.github.io/mathwright/docs/how-to/embed-via-c-abi/) and [embed in C++](https://lipen.github.io/mathwright/docs/how-to/embed-in-cpp/).

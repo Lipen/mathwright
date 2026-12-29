@@ -221,6 +221,10 @@ public final class SmokeTests {
                     String exported = engine.exportText("tex", "\\frac{a+b}{c}", RequestOptions.DEFAULT);
                     check(exported.contains("\"format\":\"tex\""), "text export format");
                     check(exported.contains("\\frac{a + b}{c}"), "text export canonical TeX");
+                    String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);
+                    check(regions.contains("\"regions\""), "source regions list");
+                    check(regions.contains("\"role\":\"row\""), "source regions role");
+                    check(regions.contains("\"bounds\""), "source regions bounds");
                     check(MathwrightEngine.defaultLimits().maxInputBytes() > 4, "default limits");
                 }
             }

@@ -795,6 +795,19 @@ enum mw_status mw_engine_export_text_json(struct mw_engine_t *engine,
                                           size_t *out_len);
 
 /**
+ * Computes absolute source regions for input in any supported format.
+ *
+ * Returns JSON with `width`, `ascent`, `descent`, `warnings` and `regions`.
+ * Region `span` offsets are UTF-8 bytes and `bounds` are scene `em` with y pointing up.
+ */
+enum mw_status mw_engine_source_regions_json(struct mw_engine_t *engine,
+                                             const struct mw_request_options_t *opts,
+                                             const uint8_t *input,
+                                             size_t len,
+                                             uint8_t **out_json,
+                                             size_t *out_len);
+
+/**
  * Destroys a scene handle.
  */
 void mw_scene_destroy(struct mw_scene_t *scene);

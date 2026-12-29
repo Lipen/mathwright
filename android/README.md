@@ -97,12 +97,13 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 | Area | Surface |
 |---|---|
 | Engine | `MathwrightEngine`, `EngineOptions`, `registerFont`, `registerTextFont`, default and fallback font methods, `setPreamble`, `limits`, `setLimits`, `limitsProfile`, `capabilities` |
-| Parsing | `parse`, `validate`, `inspect` and `measure` with `InputFormat` defaulting to `InputFormat.TEX` |
+| Parsing | `parse`, `validate`, `inspect`, `measure` and `sourceRegions` with `InputFormat` defaulting to `InputFormat.TEX` |
 | Rendering | `renderBitmap`, `renderRgba`, `renderSvg`, `renderMathml`, `sceneToCommands` and `MathwrightScene` |
 | Output helpers | `BitmapHelper`, `RgbaImage`, `FontLoader`, `SceneFormat`, `SceneMetrics` |
 | Lifecycle | `AutoCloseable` engines and scenes, repeated `close()` calls are safe, and a Scene keeps its fonts after the engine closes |
 
 `RequestOptions` carries format, display, a request-scoped preamble and limits override without mutating the engine.
+`sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 `RgbaImage` stores straight RGBA bytes with positive width and height, exact `width * height * 4` length and row-major metadata.
 `BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap with the red, green and blue channels in the expected order.

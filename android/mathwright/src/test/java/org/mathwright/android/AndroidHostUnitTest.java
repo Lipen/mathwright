@@ -140,6 +140,10 @@ public final class AndroidHostUnitTest {
             String exported = engine.exportText("tex", "\\frac{a+b}{c}", RequestOptions.DEFAULT);
             assertTrue(exported.contains("\"format\":\"tex\""));
             assertTrue(exported.contains("\\frac{a + b}{c}"));
+            String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);
+            assertTrue(regions.contains("\"regions\""));
+            assertTrue(regions.contains("\"role\":\"row\""));
+            assertTrue(regions.contains("\"bounds\""));
 
             MathwrightException invalidUtf8 = expectError(
                     "invalid UTF-8",

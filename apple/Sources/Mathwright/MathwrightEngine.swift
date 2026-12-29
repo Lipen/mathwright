@@ -418,6 +418,43 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
+    /// Computes absolute source regions for UTF-8 input with request-scoped options.
+    public func sourceRegions(
+        _ input: String,
+        options: RequestOptions = RequestOptions()
+    ) throws -> SourceRegionsResult {
+        try sourceRegions(Data(input.utf8), options: options, source: input)
+    }
+
+    /// Computes absolute source regions for input bytes with request-scoped options.
+    public func sourceRegions(
+        _ data: Data,
+        options: RequestOptions = RequestOptions()
+    ) throws -> SourceRegionsResult {
+        try sourceRegions(data, options: options, source: nil)
+    }
+
+    private func sourceRegions(
+        _ data: Data,
+        options: RequestOptions,
+        source: String?
+    ) throws -> SourceRegionsResult {
+        try NativeSupport.validateInput(data)
+        return try withOpenHandle { handle in
+            let json = try NativeSupport.sourceRegionsJson(
+                handle: handle,
+                data: data,
+                options: options,
+                source: source
+            )
+            return try NativeSupport.decodeJSON(
+                SourceRegionsResult.self,
+                text: json,
+                format: options.format
+            )
+        }
+    }
+
     /// Lays out a TeX formula into an owned Scene.
     public func layout(_ tex: String, options: LayoutOptions = LayoutOptions()) throws -> MathwrightScene {
         try layout(tex, options: RequestOptions(layout: options))

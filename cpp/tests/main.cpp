@@ -213,6 +213,12 @@ void run(const char* font_path) {
 
     require(scene.warnings_json().find("[") != std::string::npos, "scene warnings json");
 
+    std::string source_regions = engine.source_regions_json("\\frac{a+b}{c} == \\sqrt{x}");
+    require(source_regions.find("\"regions\"") != std::string::npos, "source regions list");
+    require(source_regions.find("\"role\":\"row\"") != std::string::npos, "source region role");
+    require(source_regions.find("\"bounds\"") != std::string::npos, "source region bounds");
+    require(source_regions.find("\"warnings\"") != std::string::npos, "source region warnings");
+
     mathwright::RequestOptions mathml_request;
     mathml_request.display = true;
     mathwright::MathmlOutput mathml = engine.render_mathml("x^2", mathml_request);

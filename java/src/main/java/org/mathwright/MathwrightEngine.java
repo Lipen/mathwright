@@ -439,6 +439,31 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
+    /** Computes absolute source regions for UTF-8 input as JSON with request options. */
+    public String sourceRegions(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return sourceRegionsInternal(options, input.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Computes absolute source regions for input bytes as JSON with request options. */
+    public String sourceRegions(byte[] input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return sourceRegionsInternal(options, input);
+    }
+
+    private synchronized String sourceRegionsInternal(RequestOptions options, byte[] input)
+            throws MathwrightException {
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment outLen = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = binding.sourceRegionsJson(handle, options, input, outPtr, outLen);
+            return finishJson(status, outPtr, outLen, input);
+        }
+    }
+
     /** Lays out a TeX formula into an owned Scene. */
     public MathwrightScene layout(String tex, LayoutOptions options) throws MathwrightException {
         Objects.requireNonNull(tex, "tex");

@@ -197,6 +197,7 @@ final class NativeBinding {
     private final MethodHandle mwEngineLayoutInput;
     private final MethodHandle mwEngineRenderMathml;
     private final MethodHandle mwEngineExportTextJson;
+    private final MethodHandle mwEngineSourceRegionsJson;
     private final MethodHandle mwSceneDestroy;
     private final MethodHandle mwSceneMetrics;
     private final MethodHandle mwSceneItemCount;
@@ -310,6 +311,9 @@ final class NativeBinding {
         this.mwEngineExportTextJson = downcall(
                 linker, lookup, "mw_engine_export_text_json",
                 FunctionDescriptor.of(i32, address, address, address, address, sizeT, address, address));
+        this.mwEngineSourceRegionsJson = downcall(
+                linker, lookup, "mw_engine_source_regions_json",
+                FunctionDescriptor.of(i32, address, address, address, sizeT, address, address));
         this.mwSceneDestroy = downcall(
                 linker, lookup, "mw_scene_destroy", FunctionDescriptor.ofVoid(address));
         this.mwSceneMetrics = downcall(
@@ -686,6 +690,26 @@ final class NativeBinding {
                     engine,
                     opts,
                     targetSegment,
+                    inputSegment,
+                    (long) input.length,
+                    outPtr,
+                    outLen);
+        }
+    }
+
+    int sourceRegionsJson(
+            MemorySegment engine,
+            RequestOptions options,
+            byte[] input,
+            MemorySegment outPtr,
+            MemorySegment outLen) {
+        try (Arena local = Arena.ofConfined()) {
+            MemorySegment opts = allocateRequestOptions(local, options);
+            MemorySegment inputSegment = allocateBytes(local, input);
+            return callInt(
+                    mwEngineSourceRegionsJson,
+                    engine,
+                    opts,
                     inputSegment,
                     (long) input.length,
                     outPtr,

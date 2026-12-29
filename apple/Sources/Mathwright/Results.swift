@@ -197,6 +197,45 @@ public struct InkBounds: Decodable, Equatable, Sendable {
     public let top: Double
 }
 
+/// One span-bearing layout block and its absolute ink bounds in scene em.
+public struct SourceRegion: Decodable, Equatable, Sendable {
+    /// Owning virtual-model block identifier.
+    public let blockID: Int
+    /// Corresponding Math IR node identifier when known.
+    public let irNode: Int?
+    /// Semantic role of the block.
+    public let role: String
+    /// Nesting depth in the virtual-model tree.
+    public let depth: Int
+    /// Source span in UTF-8 bytes.
+    public let span: SourceSpan
+    /// Absolute ink bounds in scene em with y pointing up.
+    public let bounds: InkBounds
+
+    private enum CodingKeys: String, CodingKey {
+        case blockID = "block_id"
+        case irNode = "ir_node"
+        case role
+        case depth
+        case span
+        case bounds
+    }
+}
+
+/// Absolute source regions together with scene metrics and layout warnings.
+public struct SourceRegionsResult: Decodable, Equatable, Sendable {
+    /// Scene advance width in em.
+    public let width: Double
+    /// Scene ascent above the baseline in em.
+    public let ascent: Double
+    /// Scene descent below the baseline in em.
+    public let descent: Double
+    /// Layout warnings emitted while parsing and laying out the input.
+    public let warnings: [Diagnostic]
+    /// Deterministic source regions in scene em.
+    public let regions: [SourceRegion]
+}
+
 /// Inline layout measurements in em units.
 public struct Measurements: Decodable, Equatable, Sendable {
     /// Measurements schema version.

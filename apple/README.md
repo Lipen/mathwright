@@ -112,9 +112,9 @@ Show the returned image in SwiftUI with `Image(decorative: cgImage, scale: 1.0)`
 | Area | Surface |
 |---|---|
 | Engine | `MathwrightEngine`, `MathwrightScene`, font registration and fallback chains, `fonts()`, `setPreamble`, limits and profiles, `capabilities()` |
-| Inputs | `parse`, `validate`, `inspect`, `inspectJson`, `measure` with `format` defaulting to TeX and explicit `"auto"` detection |
+| Inputs | `parse`, `validate`, `inspect`, `inspectJson`, `measure`, `sourceRegions` with `format` defaulting to TeX and explicit `"auto"` detection |
 | Rendering | `renderSvg`, `renderRgba`, `renderMathml`, `sceneToCommands`, `makeCGImage()` |
-| Types and options | Typed result structs, `JSONValue` for schema-driven payloads, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `RequestOptions`, `InspectOptions` |
+| Types and options | Typed result structs including `SourceRegionsResult`, `JSONValue` for schema-driven payloads, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `RequestOptions`, `InspectOptions` |
 
 - `registerFont` and `registerTextFont` copy font bytes into the native engine, so the source `Data` can be released after the call.
 - Math glyphs have no system fallback and a missing math glyph returns `ErrorCode.missingGlyph`.

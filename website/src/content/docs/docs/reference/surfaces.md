@@ -142,6 +142,7 @@ The C ABI exposes explicit operations with append-only option structs and init f
 Requests use `mw_request_options_t` with explicit format, optional request-scoped preamble and optional complete limits override.
 There is no engine-wide warning queue, layout warnings belong to the Scene through `mw_scene_warnings_json`, and MathML warnings return through `mw_engine_render_mathml`'s optional warnings buffer.
 `mw_engine_export_text_json` exports any input to `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }`; C++, JVM, Android and Apple wrappers expose the same operation.
+`mw_engine_source_regions_json` lays out any input and returns `{ width, ascent, descent, warnings, regions }` with UTF-8 byte spans and absolute `em` bounds; C++, JVM, Android and Apple wrappers expose the same operation.
 Font fallback chain operations, `mw_engine_fonts_json`, limits profiles, filtered inspect and `mw_draw_options_t` are part of the 0.6.0 surface.
 `mw_scene_serialize` and `mw_scene_deserialize` remain internal helpers with no payload portability.
 `mw_render_options_init` defaults to SVG `currentColor`, while raster requires resolved colors and returns full RGBA metadata.
@@ -196,6 +197,7 @@ The host checks the native version against the expected engine version and expos
 - `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` and `renderMathml` are convenience methods with shared render options.
 - `exportText(target, input, options)` returns canonical TeX, UnicodeMath or OMML JSON with losses and warnings.
+- `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
 - Native failures throw checked `MathwrightException` with `status`, `code`, `stage`, spans, `format`, `path`, a details map, `line`, `column` and message.
@@ -214,6 +216,7 @@ The host checks the native version and exposes `version()` and `abiVersion()`.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `renderSvg`, `renderRgba` and `sceneToCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over layout, and `renderMathml` returns MathML with warnings.
 - `exportText(input, target, options)` returns a decoded `TextExportResult` with canonical text, `losses` and `warnings`.
+- `sourceRegions(input, options)` returns a decoded `SourceRegionsResult` with `em` metrics, warnings and UTF-8 byte spans.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` and `setPreamble` expose the shared engine state.
 - `DrawCommands` decodes the snake_case `draw-commands/1` schema with `stroke_width`.
 - `RgbaImage` owns straight or premultiplied RGBA8 bytes with pixel format and color space metadata, and `makeCGImage()` builds a sRGB `CGImage`.
@@ -234,6 +237,7 @@ The version is read from the workspace `Cargo.toml`, and capabilities report hos
 - `capabilities()` returns a `Capabilities` object with the raw `capabilities/1` JSON, host `android-jni`, outputs, limits profiles, thread model and determinism flag.
 - `renderBitmap` renders straight to an `ARGB_8888` Android `Bitmap`.
 - `exportText(target, input, options)` returns canonical TeX, UnicodeMath or OMML JSON with losses and warnings.
+- `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with metrics, serialization, warnings, SVG, RGBA and draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.

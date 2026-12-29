@@ -12,10 +12,10 @@ use mathwright_ffi::{
     mw_engine_inspect_json_filtered, mw_engine_layout_input, mw_engine_measure_json,
     mw_engine_options_init, mw_engine_parse_json, mw_engine_register_font,
     mw_engine_register_text_font, mw_engine_render_mathml, mw_engine_set_limits_profile,
-    mw_engine_set_text_font_fallbacks, mw_engine_validate_json, mw_inspection_filter_init,
-    mw_inspection_filter_t, mw_limits_init, mw_limits_t, mw_render_options_init,
-    mw_render_options_t, mw_request_options_init, mw_request_options_t, mw_scene_destroy,
-    mw_scene_to_commands, mw_scene_warnings_json,
+    mw_engine_set_text_font_fallbacks, mw_engine_source_regions_json, mw_engine_validate_json,
+    mw_inspection_filter_init, mw_inspection_filter_t, mw_limits_init, mw_limits_t,
+    mw_render_options_init, mw_render_options_t, mw_request_options_init, mw_request_options_t,
+    mw_scene_destroy, mw_scene_to_commands, mw_scene_warnings_json,
 };
 
 fn font_bytes(name: &str) -> Vec<u8> {
@@ -245,6 +245,40 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
                 "{field} mismatch: commands={command}, measurements={measured}"
             );
         }
+
+        let mut regions_json = ptr::null_mut();
+        let mut regions_len = 0;
+        assert_eq!(
+            mw_engine_source_regions_json(
+                engine,
+                &request,
+                input.as_ptr(),
+                input.len(),
+                &mut regions_json,
+                &mut regions_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let regions = take_json(regions_json, regions_len);
+        assert_eq!(regions["warnings"], serde_json::json!([]));
+        for field in ["width", "ascent", "descent"] {
+            let measured = measurements[field].as_f64().unwrap();
+            let region_metric = regions[field].as_f64().unwrap();
+            assert!(
+                (measured - region_metric).abs() < 1e-12,
+                "{field} mismatch: regions={region_metric}, measurements={measured}"
+            );
+        }
+        let region_list = regions["regions"].as_array().unwrap();
+        assert!(!region_list.is_empty());
+        let root_region = region_list
+            .iter()
+            .find(|region| region["role"] == "row")
+            .unwrap();
+        assert_eq!(root_region["span"]["start"], 0);
+        assert_eq!(root_region["span"]["end"], input.len());
+        assert!(root_region["bounds"]["left"].as_f64().is_some());
+        assert!(root_region["bounds"]["top"].as_f64().is_some());
         for item in commands["items"].as_array().unwrap() {
             assert!(item.get("glyph").is_none());
             assert!(item.get("font").is_none());
