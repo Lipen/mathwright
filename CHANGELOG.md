@@ -23,6 +23,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- Android JNI now stores engine and scene handles as raw 64-bit pointer values, so pointers with a tagged high byte no longer fail with `native handle is out of range`.
 - Integral side scripts and stacked limits now use the glyph italic correction from OpenType `MATH`, tucking lower limits under the slanted integral with an additional modest optical tuck and shifting stacked limits by half the correction.
 
 ## [0.10.0] - 2026-12-29

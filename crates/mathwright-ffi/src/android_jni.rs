@@ -307,26 +307,25 @@ fn new_java_string_array(env: &mut JNIEnv, values: &[&str]) -> Result<jobjectArr
 }
 
 fn engine_pointer(handle: jlong) -> Result<*mut mw_engine, Failure> {
-    if handle <= 0 {
+    if handle == 0 {
         return Err(Failure::invalid("engine handle is null or closed"));
     }
-    let address =
-        usize::try_from(handle).map_err(|_| Failure::invalid("engine handle is out of range"))?;
+    let address = usize::try_from(handle as u64)
+        .map_err(|_| Failure::invalid("engine handle is out of range"))?;
     Ok(address as *mut mw_engine)
 }
 
 fn scene_pointer(handle: jlong) -> Result<*mut mw_scene, Failure> {
-    if handle <= 0 {
+    if handle == 0 {
         return Err(Failure::invalid("scene handle is null or closed"));
     }
-    let address =
-        usize::try_from(handle).map_err(|_| Failure::invalid("scene handle is out of range"))?;
+    let address = usize::try_from(handle as u64)
+        .map_err(|_| Failure::invalid("scene handle is out of range"))?;
     Ok(address as *mut mw_scene)
 }
 
-fn pointer_to_jlong<T>(pointer: *mut T) -> Result<jlong, Failure> {
-    let address = pointer as usize;
-    jlong::try_from(address).map_err(|_| Failure::internal("native handle is out of range"))
+fn pointer_to_jlong<T>(pointer: *mut T) -> jlong {
+    pointer as usize as jlong
 }
 
 fn check_status(status: mw_status) -> Result<(), Failure> {
@@ -621,7 +620,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_createEngine<'lo
         if engine.is_null() {
             return Err(Failure::internal("failed to create engine"));
         }
-        pointer_to_jlong(engine)
+        Ok(pointer_to_jlong(engine))
     })
 }
 
@@ -1246,7 +1245,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_layout<'local>(
         if scene.is_null() {
             return Err(Failure::internal("native layout returned a null scene"));
         }
-        pointer_to_jlong(scene)
+        Ok(pointer_to_jlong(scene))
     })
 }
 
@@ -1275,7 +1274,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_layoutInput<'loc
         if scene.is_null() {
             return Err(Failure::internal("native layout returned a null scene"));
         }
-        pointer_to_jlong(scene)
+        Ok(pointer_to_jlong(scene))
     })
 }
 
@@ -1453,7 +1452,7 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_sceneDeserialize
                 "native scene deserialization returned a null scene",
             ));
         }
-        pointer_to_jlong(scene)
+        Ok(pointer_to_jlong(scene))
     })
 }
 
@@ -1730,4 +1729,40 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_renderRgba<'loca
         .map_err(|error| jni_failure(&error))?;
         Ok(array)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{engine_pointer, pointer_to_jlong, scene_pointer};
+
+    #[cfg(target_pointer_width = "64")]
+    const TAGGED_ADDRESS: usize = 0xb400_7e12_3456_7890;
+
+    #[cfg(not(target_pointer_width = "64"))]
+    const TAGGED_ADDRESS: usize = 0x1234_5678;
+
+    #[test]
+    fn tagged_handles_roundtrip() {
+        let handle = pointer_to_jlong(TAGGED_ADDRESS as *mut u8);
+        match engine_pointer(handle) {
+            Ok(pointer) => assert_eq!(pointer as usize, TAGGED_ADDRESS),
+            Err(error) => panic!("tagged engine handle rejected: {}", error.message),
+        }
+        match scene_pointer(handle) {
+            Ok(pointer) => assert_eq!(pointer as usize, TAGGED_ADDRESS),
+            Err(error) => panic!("tagged scene handle rejected: {}", error.message),
+        }
+    }
+
+    #[test]
+    fn zero_handles_are_rejected() {
+        match engine_pointer(0) {
+            Ok(_) => panic!("zero engine handle accepted"),
+            Err(error) => assert!(error.message.contains("engine handle is null or closed")),
+        }
+        match scene_pointer(0) {
+            Ok(_) => panic!("zero scene handle accepted"),
+            Err(error) => assert!(error.message.contains("scene handle is null or closed")),
+        }
+    }
 }
