@@ -18,7 +18,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- Integral side scripts and stacked limits now use the glyph italic correction from OpenType `MATH`, tucking lower limits under the slanted integral and shifting stacked limits by half the correction.
+- Integral side scripts and stacked limits now use the glyph italic correction from OpenType `MATH`, tucking lower limits under the slanted integral with an additional modest optical tuck and shifting stacked limits by half the correction.
 
 ## [0.10.0] - 2026-12-29
 

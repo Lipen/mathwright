@@ -122,7 +122,7 @@ expression: scene_json
       "Glyph": {
         "font": 0,
         "glyph": 17,
-        "x": 5.955411111111112,
+        "x": 5.866761111111112,
         "y": -1.061,
         "size": 0.7,
         "color": null
@@ -221,7 +221,7 @@ expression: scene_json
       "Glyph": {
         "font": 0,
         "glyph": 1272,
-        "x": 12.941300000000002,
+        "x": 12.852650000000002,
         "y": -1.061,
         "size": 0.7,
         "color": null

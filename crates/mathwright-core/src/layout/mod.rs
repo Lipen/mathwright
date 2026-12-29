@@ -35,6 +35,9 @@ use crate::limits::Limits;
 /// Version of the visual layout rules, bumped on any layout output change.
 pub use mathwright_contract::LAYOUT_VERSION;
 
+/// Extra left tuck for side subscripts of slanted large operators, as a fraction of italic correction.
+const LARGE_OPERATOR_SUBSCRIPT_TUCK: f64 = 0.15;
+
 /// Absolute source region for one span-bearing layout block.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SourceRegion {
@@ -1582,7 +1585,7 @@ fn script_box(
         None => base.width.max(advance + italic) + gap,
     };
     let sub_x = if large_operator {
-        script_x - base_italic
+        script_x - base_italic * (1.0 + LARGE_OPERATOR_SUBSCRIPT_TUCK)
     } else {
         script_x
     };

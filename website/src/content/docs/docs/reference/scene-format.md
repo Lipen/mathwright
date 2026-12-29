@@ -13,7 +13,7 @@ Coordinates above the baseline are positive and coordinates below the baseline a
 ## Internal status
 
 `SCENE_FORMAT_VERSION` is `1` and is stored in `Scene.version`.
-`LAYOUT_VERSION` is `3` and is an internal algorithm version.
+`LAYOUT_VERSION` is `4` and is an internal algorithm version.
 Both internal versions stay internal and are not exposed in `capabilities/1`.
 Internal versions are not listed in `capabilities.schemas` and are not public contracts.
 
