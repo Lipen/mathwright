@@ -50,7 +50,7 @@ With a fixed page size the formula is aligned to the top-left margin given by `p
 
 Run `just playground` to build and serve the staged playground.
 The Download PDF button in the action row saves a document produced by `engine.renderPdf(tex, opts, ptPerEm)` and generates it on demand.
-Leave `Selectable PDF text` unchecked for path-only output, or enable it to pass `pdfText: true` and emit Type3 glyphs with `ToUnicode`.
+Leave `PDF text` unchecked for path-only output, or enable it to pass `pdfText: true` and emit Type3 glyphs with `ToUnicode`.
 
 ## From the desktop viewer
 

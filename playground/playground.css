@@ -307,22 +307,24 @@ main.app {
   color: var(--ink);
 }
 
-/* Toolbar */
+/* Contextual controls */
 
-.toolbar {
+.source-controls,
+.panel-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 14px;
-  padding: 15px 16px 14px;
-  background: var(--panel-2);
-  border-bottom: 1px solid var(--border-strong);
+  align-items: center;
+  gap: 8px;
 }
 
-.control {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.source-controls {
+  margin-left: auto;
+}
+
+.inline-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   min-width: 0;
   color: var(--muted);
   font-family: var(--mono);
@@ -332,12 +334,12 @@ main.app {
   text-transform: uppercase;
 }
 
-.control select,
-.control input[type="number"] {
-  height: 38px;
-  padding: 0 11px;
+.inline-control select,
+.inline-control input[type="number"] {
+  height: 32px;
+  padding: 0 10px;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -349,19 +351,18 @@ main.app {
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 
-.control select {
-  min-width: 162px;
-  padding-right: 28px;
+.inline-control select {
+  min-width: 132px;
+  padding-right: 26px;
 }
 
-.control select:hover,
-.control input[type="number"]:hover,
-.number-field:hover {
+.inline-control select:hover,
+.inline-control input[type="number"]:hover {
   border-color: var(--accent);
 }
 
 .control-size {
-  width: 94px;
+  width: auto;
 }
 
 .number-field {
@@ -371,7 +372,7 @@ main.app {
 }
 
 .number-field input {
-  width: 64px;
+  width: 58px;
   border-radius: 0;
 }
 
@@ -383,24 +384,32 @@ main.app {
   text-transform: none;
 }
 
-.toggles {
+.output-settings {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.output-settings .inline-control select {
+  min-width: 154px;
 }
 
 .check {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 38px;
-  padding: 0 12px;
+  height: 32px;
+  padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: 0;
   background: var(--panel);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -415,6 +424,17 @@ main.app {
 
 .check:active {
   transform: translateY(1px);
+}
+
+.check:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.check:has(input:disabled):hover {
+  border-color: var(--border-strong);
+  background: var(--panel);
+  color: var(--muted);
 }
 
 .check:has(input:checked) {
@@ -500,34 +520,6 @@ main.app {
   box-shadow: none;
 }
 
-#render {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin-left: auto;
-  min-width: 116px;
-  height: 38px;
-  padding: 0 20px;
-  border: 1px solid var(--accent);
-  border-radius: 0;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-size: 13px;
-  font-weight: 750;
-  letter-spacing: 0.01em;
-  box-shadow: none;
-}
-
-#render:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-}
-
-#render:active {
-  transform: translateY(1px);
-}
-
 /* Workspace panels */
 
 .workspace {
@@ -535,10 +527,6 @@ main.app {
   grid-template-columns: minmax(320px, 380px) minmax(0, 1fr);
   gap: 0;
   align-items: stretch;
-}
-
-.app[data-layout="stack"] .workspace {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .panel {
@@ -557,13 +545,9 @@ main.app {
   border-right: 1px solid var(--border-strong);
 }
 
-.app[data-layout="stack"] .input-panel {
-  border-right: 0;
-  border-bottom: 1px solid var(--border-strong);
-}
-
 .panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -588,31 +572,6 @@ main.app {
   letter-spacing: 0.085em;
   text-transform: uppercase;
 }
-
-.format-chip {
-  --fmt-color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border: 1px solid color-mix(in srgb, var(--fmt-color) 42%, transparent);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--fmt-color) 12%, transparent);
-  color: var(--fmt-color);
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  line-height: 1.45;
-}
-
-.format-chip[data-format="tex"] { --fmt-color: var(--fmt-tex); }
-.format-chip[data-format="typst-math"] { --fmt-color: var(--fmt-typst); }
-.format-chip[data-format="unicodemath"] { --fmt-color: var(--fmt-unicodemath); }
-.format-chip[data-format="asciimath"] { --fmt-color: var(--fmt-asciimath); }
-.format-chip[data-format="mathml"] { --fmt-color: var(--fmt-mathml); }
-.format-chip[data-format="omml"] { --fmt-color: var(--fmt-omml); }
-.format-chip[data-format="ast-json"] { --fmt-color: var(--fmt-ast); }
-.format-chip[data-format="auto"] { --fmt-color: var(--accent-text); }
 
 .hint {
   display: inline-flex;
@@ -1327,10 +1286,29 @@ kbd {
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
   margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid var(--border);
+}
+
+.action-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdf-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdf-action .check {
+  height: 34px;
 }
 
 .action-button {
@@ -1604,12 +1582,6 @@ kbd {
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
-  .layout-switch {
-    display: none;
-  }
-  #render {
-    margin-left: 0;
-  }
   .source-editor {
     min-height: 220px;
   }
@@ -1631,36 +1603,56 @@ kbd {
   .brand p {
     display: none;
   }
-  .toolbar {
-    align-items: stretch;
-    padding: 12px;
+  .source-link {
+    padding: 8px 10px;
   }
   .panel {
     padding: 12px;
   }
-  .control,
-  .control select,
-  .control-size,
-  .number-field {
-    width: 100%;
+  .source-head {
+    align-items: stretch;
   }
-  .control select {
+  .source-controls {
+    width: 100%;
+    margin-left: 0;
+  }
+  .source-controls .inline-control {
+    flex: 1 1 140px;
+  }
+  .source-controls select {
+    flex: 1 1 auto;
     min-width: 0;
-  }
-  .number-field input {
-    flex: 1 1 auto;
-    width: auto;
-  }
-  .toggles {
     width: 100%;
-    flex-wrap: wrap;
   }
-  .check {
-    flex: 1 1 auto;
+  .source-controls .check {
+    flex: 0 0 auto;
     justify-content: center;
   }
-  #render {
+  .inline-control {
     width: 100%;
+  }
+  .inline-control select,
+  .inline-control input[type="number"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+  .number-field {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+  .output-settings {
+    align-items: stretch;
+  }
+  .output-settings .inline-control {
+    flex: 1 1 100%;
+  }
+  .output-settings .control-size {
+    flex: 1 1 140px;
+  }
+  .output-settings .check {
+    flex: 1 1 auto;
+    justify-content: center;
   }
   .source-editor {
     min-height: 200px;
@@ -1681,6 +1673,29 @@ kbd {
   }
   .stage.canvas-stage {
     height: 340px;
+  }
+  .actions {
+    align-items: stretch;
+  }
+  .actions > .action-button,
+  .action-downloads,
+  .pdf-action {
+    width: 100%;
+  }
+  .actions > .action-button,
+  .action-downloads .action-button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .pdf-action {
+    flex-wrap: wrap;
+  }
+  .pdf-action .action-button {
+    flex: 1 1 auto;
+  }
+  .pdf-action .check {
+    flex: 0 0 auto;
+    justify-content: center;
   }
   .samples-dialog {
     width: calc(100vw - 16px);

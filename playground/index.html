@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="./playground.css" />
   </head>
   <body>
-    <main class="app" data-layout="side">
+    <main class="app">
       <header class="app-header">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">
@@ -29,71 +29,31 @@
       </header>
 
       <div class="app-shell">
-      <section class="toolbar" aria-label="Playground controls">
-        <label class="control">
-          <span>Format</span>
-          <select id="format">
-            <option value="tex">TeX</option>
-            <option value="typst-math">Typst math</option>
-            <option value="unicodemath">UnicodeMath</option>
-            <option value="asciimath">AsciiMath</option>
-            <option value="mathml">MathML Core</option>
-            <option value="omml">OMML</option>
-            <option value="ast-json">AST JSON</option>
-            <option value="auto">Auto-detect</option>
-          </select>
-        </label>
-
-        <label class="control">
-          <span>Font</span>
-          <select id="font">
-            <option value="latinmodern">Latin Modern Math</option>
-            <option value="stix">STIX Two Math</option>
-          </select>
-        </label>
-
-        <label class="control control-size">
-          <span>Size</span>
-          <span class="number-field">
-            <input id="size" type="number" value="32" min="8" max="160" />
-            <span>px</span>
-          </span>
-        </label>
-
-        <div class="toggles">
-          <label class="check"><input id="display" type="checkbox" checked /> Display</label>
-          <label class="check"><input id="live" type="checkbox" checked /> Live</label>
-          <label class="check check-partial" title="Partial rendering for unfinished TeX and Typst math">
-            <input id="partial" type="checkbox" />
-            <span class="check-label">Partial preview</span>
-          </label>
-          <label class="check check-pdf-text" title="Include a selectable PDF text layer with Type3 glyphs and ToUnicode">
-            <input id="pdf-text" type="checkbox" />
-            <span class="check-label">Selectable PDF text</span>
-          </label>
-        </div>
-
-        <div class="layout-switch segmented" id="layout-switch" role="group" aria-label="Render position">
-          <button type="button" data-layout="side" aria-pressed="true" title="Render to the right">Right</button>
-          <button type="button" data-layout="stack" aria-pressed="false" title="Render below">Below</button>
-        </div>
-
-        <button id="render" class="primary" type="button">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
-            <path d="M7 4.5v15l12-7.5-12-7.5Z" />
-          </svg>
-          Render
-        </button>
-      </section>
-
       <div class="workspace" id="workspace">
         <section class="panel input-panel" aria-labelledby="input-heading">
-          <div class="panel-head">
+          <div class="panel-head source-head">
             <div class="panel-title">
               <h2 id="input-heading">Source</h2>
-              <span id="source-format" class="format-chip" data-format="tex">TeX</span>
             </div>
-            <span class="hint"><kbd>Ctrl</kbd> <span>+</span> <kbd>Enter</kbd></span>
+            <div class="source-controls">
+              <label class="inline-control control-format">
+                <span>Format</span>
+                <select id="format">
+                  <option value="tex">TeX</option>
+                  <option value="typst-math">Typst math</option>
+                  <option value="unicodemath">UnicodeMath</option>
+                  <option value="asciimath">AsciiMath</option>
+                  <option value="mathml">MathML Core</option>
+                  <option value="omml">OMML</option>
+                  <option value="ast-json">AST JSON</option>
+                  <option value="auto">Auto-detect</option>
+                </select>
+              </label>
+              <label class="check check-partial" title="Render unfinished TeX and Typst math while typing">
+                <input id="partial" type="checkbox" />
+                <span class="check-label">Partial</span>
+              </label>
+            </div>
           </div>
           <div class="source-editor" id="source-editor">
             <pre id="source-highlight" class="source-highlight" aria-hidden="true"></pre>
@@ -109,13 +69,14 @@
               </svg>
               Examples
             </button>
+            <span class="hint"><kbd>Ctrl</kbd> <span>+</span> <kbd>Enter</kbd></span>
           </div>
         </section>
 
         <section class="panel output-panel" aria-label="Output">
           <div class="panel-head output-head">
             <div class="mode-switch segmented" id="modes" role="tablist" aria-label="Playground mode">
-              <button type="button" role="tab" data-mode="render" aria-selected="true">Render</button>
+              <button type="button" role="tab" data-mode="render" aria-selected="true">Preview</button>
               <button type="button" role="tab" data-mode="data" aria-selected="false">Inspect</button>
             </div>
             <div class="tabs" id="tabs" role="tablist" aria-label="Output view">
@@ -133,6 +94,27 @@
             </div>
           </div>
 
+          <div class="output-settings" id="output-settings" aria-label="Render settings">
+            <label class="inline-control control-font">
+              <span>Font</span>
+              <select id="font">
+                <option value="latinmodern">Latin Modern Math</option>
+                <option value="stix">STIX Two Math</option>
+              </select>
+            </label>
+            <label class="inline-control control-size">
+              <span>Size</span>
+              <span class="number-field">
+                <input id="size" type="number" value="32" min="8" max="160" />
+                <span>px</span>
+              </span>
+            </label>
+            <label class="check check-display" title="Use display math style">
+              <input id="display" type="checkbox" checked />
+              <span class="check-label">Display</span>
+            </label>
+          </div>
+
           <div class="stage-wrap" id="stage-wrap">
             <div id="stage-tools" class="stage-tools hidden"></div>
             <div id="stage" class="stage"></div>
@@ -148,24 +130,32 @@
               </svg>
               Copy TeX
             </button>
-            <button id="download-svg" class="action-button" type="button" disabled>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
-              </svg>
-              Download SVG
-            </button>
-            <button id="download-png" class="action-button" type="button" disabled>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
-              </svg>
-              Download PNG
-            </button>
-            <button id="download-pdf" class="action-button" type="button" disabled>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
-              </svg>
-              Download PDF
-            </button>
+            <div class="action-downloads">
+              <button id="download-svg" class="action-button" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
+                </svg>
+                Download SVG
+              </button>
+              <button id="download-png" class="action-button" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
+                </svg>
+                Download PNG
+              </button>
+              <div class="pdf-action">
+                <button id="download-pdf" class="action-button" type="button" disabled>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12m0 0-4.2-4.2M12 15l4.2-4.2M4 19.5h16" />
+                  </svg>
+                  Download PDF
+                </button>
+                <label class="check check-pdf-text" title="Include a selectable PDF text layer with Type3 glyphs and ToUnicode">
+                  <input id="pdf-text" type="checkbox" />
+                  <span class="check-label">PDF text</span>
+                </label>
+              </div>
+            </div>
           </div>
         </section>
       </div>

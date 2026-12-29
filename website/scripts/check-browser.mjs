@@ -1112,14 +1112,38 @@ try {
       copyTexDisabled: document.getElementById("copy-tex")?.disabled,
       copyTexLabel: document.getElementById("copy-tex")?.textContent?.trim(),
       tag: document.querySelector(".experimental-tag"),
+      modeLabel: document.querySelector('#modes [data-mode="render"]')?.textContent?.trim(),
+      renderButton: document.getElementById("render"),
+      liveToggle: document.getElementById("live"),
+      toolbar: document.querySelector(".toolbar"),
+      formatInSource: Boolean(document.querySelector(".input-panel #format")),
+      partialInSource: Boolean(document.querySelector(".input-panel #partial")),
+      examplesInSource: Boolean(document.querySelector(".input-panel #open-samples")),
+      fontInOutput: Boolean(document.querySelector(".output-panel #font")),
+      sizeInOutput: Boolean(document.querySelector(".output-panel #size")),
+      displayInOutput: Boolean(document.querySelector(".output-panel #display")),
+      pdfTextInActions: Boolean(document.querySelector(".actions #pdf-text")),
+      layoutToggle: document.getElementById("layout-toggle"),
     }));
-    assert.equal(initial.checked, false, "partial preview should be off by default");
-    assert.equal(initial.label, "Partial preview");
-    assert.equal(initial.pdfTextChecked, false, "selectable PDF text should be off by default");
-    assert.equal(initial.pdfTextLabel, "Selectable PDF text");
+    assert.equal(initial.checked, false, "partial should be off by default");
+    assert.equal(initial.label, "Partial");
+    assert.equal(initial.pdfTextChecked, false, "PDF text should be off by default");
+    assert.equal(initial.pdfTextLabel, "PDF text");
     assert.equal(initial.copyTexDisabled, false, "Copy TeX should be enabled after a valid render");
     assert.equal(initial.copyTexLabel, "Copy TeX");
     assert.equal(initial.tag, null);
+    assert.equal(initial.modeLabel, "Preview");
+    assert.equal(initial.renderButton, null, "Playground should not render a global Render button");
+    assert.equal(initial.liveToggle, null, "Playground should not render a Live toggle");
+    assert.equal(initial.toolbar, null, "Playground should not render a global toolbar");
+    assert.equal(initial.formatInSource, true, "format control should sit in the source panel");
+    assert.equal(initial.partialInSource, true, "partial toggle should sit in the source panel");
+    assert.equal(initial.examplesInSource, true, "examples button should sit in the source panel");
+    assert.equal(initial.fontInOutput, true, "font control should sit in the output panel");
+    assert.equal(initial.sizeInOutput, true, "size control should sit in the output panel");
+    assert.equal(initial.displayInOutput, true, "display toggle should sit in the output panel");
+    assert.equal(initial.pdfTextInActions, true, "PDF text toggle should sit beside the PDF action");
+    assert.equal(initial.layoutToggle, null, "Playground should rely on responsive layout instead of a layout toggle");
 
     await page.fill("#source", "\\frac{a}{");
     await page.waitForFunction(
@@ -1195,26 +1219,30 @@ try {
       lang: document.documentElement.lang,
       nav: Array.from(document.querySelectorAll(".mw-nav a")).map((a) => a.textContent?.trim()),
       active: document.querySelector(".mw-head .mw-lang-tabs a[aria-current='page']")?.textContent?.trim(),
-      render: document.getElementById("render")?.textContent?.trim(),
+      renderButton: document.getElementById("render"),
+      modeLabel: document.querySelector('#modes [data-mode="render"]')?.textContent?.trim(),
       sourceHeading: document.getElementById("input-heading")?.textContent?.trim(),
       examples: document.getElementById("open-samples")?.textContent?.trim(),
       formatLabel: document.getElementById("format")?.closest("label")?.querySelector(":scope > span")?.textContent?.trim(),
       formatValue: document.getElementById("format")?.selectedOptions?.[0]?.textContent?.trim(),
       partialLabel: document.querySelector(".check-partial .check-label")?.textContent?.trim(),
       pdfTextLabel: document.querySelector(".check-pdf-text .check-label")?.textContent?.trim(),
+      displayLabel: document.querySelector(".check-display .check-label")?.textContent?.trim(),
       copyTexLabel: document.getElementById("copy-tex")?.textContent?.trim(),
       experimentalTag: document.querySelector(".experimental-tag"),
     }));
     assert.equal(info.lang, "ru");
     assert.deepEqual(info.nav, ["Главная", "Документация", "Демо", "Playground"]);
     assert.equal(info.active, "RU");
-    assert.equal(info.render, "Отрисовать");
+    assert.equal(info.renderButton, null, "Playground should not render a global Render button");
+    assert.equal(info.modeLabel, "Просмотр");
     assert.equal(info.sourceHeading, "Исходник");
     assert.equal(info.examples, "Примеры");
     assert.equal(info.formatLabel, "Формат");
     assert.equal(info.formatValue, "TeX");
-    assert.equal(info.partialLabel, "Частичный предпросмотр");
-    assert.equal(info.pdfTextLabel, "Выделяемый текст PDF");
+    assert.equal(info.partialLabel, "Частичный");
+    assert.equal(info.pdfTextLabel, "Текст PDF");
+    assert.equal(info.displayLabel, "Отдельной строкой");
     assert.equal(info.copyTexLabel, "Копировать TeX");
     assert.equal(info.experimentalTag, null);
     await assertNoOverflow(page, "/ru/playground/");

@@ -7,6 +7,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- Reworked the Playground controls around the panels they affect: format and Partial moved to Source, font, size and display moved to output settings, and PDF text moved beside Download PDF.
+- Playground rendering now runs automatically on edits, with the Render button and layout switcher removed, the Render view renamed to Preview and shorter Partial and PDF text labels.
+
 ### Fixed
 
 - Integral side scripts and stacked limits now use the glyph italic correction from OpenType `MATH`, tucking lower limits under the slanted integral and shifting stacked limits by half the correction.

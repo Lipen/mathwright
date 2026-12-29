@@ -13,13 +13,10 @@ const stage = document.getElementById("stage");
 const stageBadge = document.getElementById("stage-badge");
 const metricsBox = document.getElementById("metrics");
 const errorBox = document.getElementById("error");
-const liveInput = document.getElementById("live");
 const partialInput = document.getElementById("partial");
 const pdfTextInput = document.getElementById("pdf-text");
 const tabs = Array.from(document.querySelectorAll("#tabs button"));
 const modes = Array.from(document.querySelectorAll("#modes button"));
-const app = document.querySelector("main.app");
-const layoutButtons = Array.from(document.querySelectorAll("#layout-switch button"));
 const samplesDialog = document.getElementById("samples-dialog");
 const samplesContent = document.getElementById("samples-content");
 const openSamplesButton = document.getElementById("open-samples");
@@ -135,10 +132,14 @@ const RU_TEXT = {
   "Format": "Формат",
   "Font": "Шрифт",
   "Size": "Размер",
-  "Live": "Живой",
-  "Right": "Справа",
-  "Below": "Снизу",
-  "Render": "Отрисовать",
+  "Display": "Отдельной строкой",
+  "Use display math style": "Показывать формулу отдельной строкой",
+  "Preview": "Просмотр",
+  "Partial": "Частичный",
+  "PDF text": "Текст PDF",
+  "Render unfinished TeX and Typst math while typing": "Частичный рендер незавершённых формул TeX и Typst math",
+  "Partial is available only for TeX and Typst math": "Частичный рендер доступен только для TeX и Typst math",
+  "Render settings": "Настройки рендера",
   "Source": "Исходник",
   "Examples": "Примеры",
   "Inspect": "Инспекция",
@@ -239,7 +240,6 @@ const RU_TEXT = {
   "Capabilities": "Возможности",
   "Exports": "Экспорт",
   "Partial preview": "Частичный предпросмотр",
-  "Selectable PDF text": "Выделяемый текст PDF",
   "incomplete": "незавершённых",
   "Partial preview shows SVG only": "Частичный предпросмотр доступен только как SVG",
   "partial preview": "частичный предпросмотр",
@@ -247,27 +247,27 @@ const RU_TEXT = {
 
 const tr = (value) => (isRu ? (RU_TEXT[value] ?? value) : value);
 
+function syncPartialAvailability() {
+  if (!partialInput) return;
+  const supported = formatSelect.value === "tex" || formatSelect.value === "typst-math";
+  if (!supported && partialInput.checked) {
+    partialInput.checked = false;
+  }
+  partialInput.disabled = !supported;
+  const control = partialInput.closest(".check-partial");
+  if (control) {
+    control.title = supported
+      ? tr("Render unfinished TeX and Typst math while typing")
+      : tr("Partial is available only for TeX and Typst math");
+  }
+}
+
 function localizeStaticUi() {
   if (!isRu) return;
-  const setText = (selector, text) => {
-    document.querySelectorAll(selector).forEach((element) => {
-      element.textContent = text;
-    });
-  };
   const setLabelText = (control, text) => {
     const label = document.querySelector(control)?.closest("label");
     const span = label?.querySelector(":scope > span");
     if (span) span.textContent = text;
-  };
-  const setCheckedLabel = (inputId, text) => {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-    for (const node of input.parentElement.childNodes) {
-      if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-        node.textContent = ` ${text}`;
-        return;
-      }
-    }
   };
   const setButtonText = (buttonId, text) => {
     const button = document.getElementById(buttonId);
@@ -284,6 +284,10 @@ function localizeStaticUi() {
   setLabelText("#font", tr("Font"));
   const sizeLabel = document.querySelector(".control-size > span");
   if (sizeLabel) sizeLabel.textContent = tr("Size");
+  const displayLabel = document.querySelector(".check-display .check-label");
+  if (displayLabel) displayLabel.textContent = tr("Display");
+  const displayControl = document.querySelector(".check-display");
+  if (displayControl) displayControl.title = tr("Use display math style");
   const formatOptions = {
     tex: "TeX",
     unicodemath: "UnicodeMath",
@@ -296,18 +300,10 @@ function localizeStaticUi() {
   for (const option of formatSelect.options) {
     if (formatOptions[option.value]) option.textContent = formatOptions[option.value];
   }
-  setCheckedLabel("live", tr("Live"));
   const partialLabel = document.querySelector(".check-partial .check-label");
-  if (partialLabel) partialLabel.textContent = tr("Partial preview");
-  const partialControl = partialInput?.closest(".check-partial");
-  if (partialControl) {
-    partialControl.title =
-      isRu
-        ? "Частичный рендер незавершённых формул TeX и Typst math"
-        : "Partial rendering for unfinished TeX and Typst math";
-  }
+  if (partialLabel) partialLabel.textContent = tr("Partial");
   const pdfTextLabel = document.querySelector(".check-pdf-text .check-label");
-  if (pdfTextLabel) pdfTextLabel.textContent = tr("Selectable PDF text");
+  if (pdfTextLabel) pdfTextLabel.textContent = tr("PDF text");
   const pdfTextControl = pdfTextInput?.closest(".check-pdf-text");
   if (pdfTextControl) {
     pdfTextControl.title =
@@ -315,12 +311,6 @@ function localizeStaticUi() {
         ? "Добавить выделяемый текстовый слой PDF с Type3 и ToUnicode"
         : "Include a selectable PDF text layer with Type3 glyphs and ToUnicode";
   }
-  for (const button of layoutButtons) {
-    const isSide = button.dataset.layout === "side";
-    button.textContent = isSide ? tr("Right") : tr("Below");
-    button.title = isSide ? "Рендер справа" : "Рендер снизу";
-  }
-  setButtonText("render", tr("Render"));
   const inputHeading = document.getElementById("input-heading");
   if (inputHeading) inputHeading.textContent = tr("Source");
   setButtonText("open-samples", tr("Examples"));
@@ -328,7 +318,7 @@ function localizeStaticUi() {
   setButtonText("download-svg", tr("Download SVG"));
   setButtonText("download-png", tr("Download PNG"));
   setButtonText("download-pdf", tr("Download PDF"));
-  const modesLabels = { render: "Отрисовка", data: tr("Inspect") };
+  const modesLabels = { render: tr("Preview"), data: tr("Inspect") };
   for (const button of modes) button.textContent = modesLabels[button.dataset.mode] || button.textContent;
   const dataTabs = {
     parse: tr("Parse"),
@@ -349,42 +339,22 @@ function localizeStaticUi() {
     closeSamplesButton.setAttribute("aria-label", "Закрыть примеры");
     closeSamplesButton.title = "Закрыть";
   }
-  const toolbar = document.querySelector(".toolbar");
-  if (toolbar) toolbar.setAttribute("aria-label", "Управление Playground");
+  const outputSettings = document.getElementById("output-settings");
+  if (outputSettings) outputSettings.setAttribute("aria-label", tr("Render settings"));
   const outputPanel = document.querySelector(".output-panel");
   if (outputPanel) outputPanel.setAttribute("aria-label", "Вывод");
-  const layoutSwitch = document.getElementById("layout-switch");
-  if (layoutSwitch) layoutSwitch.setAttribute("aria-label", "Положение рендера");
   const modesGroup = document.getElementById("modes");
   if (modesGroup) modesGroup.setAttribute("aria-label", "Режим Playground");
   const tabsGroup = document.getElementById("tabs");
   if (tabsGroup) tabsGroup.setAttribute("aria-label", "Вид вывода");
+  syncPartialAvailability();
 }
 
 localizeStaticUi();
+syncPartialAvailability();
 
-const sourceFormatBadge = document.getElementById("source-format");
 const sourceHighlight = document.getElementById("source-highlight");
 const sourceEditor = sourceInput.closest(".source-editor");
-const SOURCE_FORMAT_LABELS = {
-  tex: "TeX",
-  "typst-math": "Typst math",
-  unicodemath: "UnicodeMath",
-  asciimath: "AsciiMath",
-  mathml: "MathML",
-  omml: "OMML",
-  "ast-json": "AST JSON",
-  auto: isRu ? "Авто" : "Auto",
-};
-
-function syncSourceFormatBadge() {
-  if (!sourceFormatBadge) {
-    return;
-  }
-  const value = formatSelect.value;
-  sourceFormatBadge.dataset.format = value;
-  sourceFormatBadge.textContent = SOURCE_FORMAT_LABELS[value] || value;
-}
 
 function syncSourceScroll() {
   if (!sourceHighlight) {
@@ -403,7 +373,6 @@ function updateSourceHighlight() {
   syncSourceScroll();
 }
 
-syncSourceFormatBadge();
 updateSourceHighlight();
 
 const ICON_PATHS = {
@@ -565,37 +534,6 @@ let pngCustomBackground = "#f5f3ff";
 let activeCodeCleanup = null;
 const previewCache = new Map();
 
-function readLayoutPreference() {
-  try {
-    return window.localStorage.getItem("mw-playground-layout");
-  } catch (_error) {
-    return null;
-  }
-}
-
-function writeLayoutPreference(layout) {
-  try {
-    window.localStorage.setItem("mw-playground-layout", layout);
-  } catch (_error) {
-    // Storage can be unavailable in private or embedded contexts.
-  }
-}
-
-function setLayout(layout, persist = true) {
-  const value = layout === "stack" ? "stack" : "side";
-  if (app) {
-    app.dataset.layout = value;
-  }
-  layoutButtons.forEach((button) =>
-    button.setAttribute("aria-pressed", String(button.dataset.layout === value)),
-  );
-  if (persist) {
-    writeLayoutPreference(value);
-  }
-}
-
-setLayout(readLayoutPreference() === "stack" ? "stack" : "side", false);
-
 function applyTheme(scheme) {
   document.documentElement.dataset.theme = scheme === "dark" ? "dark" : "light";
   document.documentElement.style.colorScheme = scheme === "dark" ? "dark" : "light";
@@ -661,7 +599,7 @@ function buildSamplesDialog() {
       card.addEventListener("click", () => {
         formatSelect.value = sample.format;
         sourceInput.value = sample.input;
-        syncSourceFormatBadge();
+        syncPartialAvailability();
         updateSourceHighlight();
         samplesDialog.close();
         scheduleRenderNow();
@@ -1868,9 +1806,6 @@ async function computeExports(result) {
 }
 
 function scheduleRender() {
-  if (!liveInput.checked) {
-    return;
-  }
   clearTimeout(liveTimer);
   liveTimer = setTimeout(() => {
     liveTimer = null;
@@ -2248,7 +2183,6 @@ function toCanvas(image, background = null) {
   return canvas;
 }
 
-document.getElementById("render").addEventListener("click", scheduleRenderNow);
 sourceInput.addEventListener("input", () => {
   updateSourceHighlight();
   scheduleRender();
@@ -2259,13 +2193,8 @@ sourceInput.addEventListener("keydown", (event) => {
     scheduleRenderNow();
   }
 });
-liveInput.addEventListener("change", () => {
-  if (liveInput.checked) {
-    scheduleRenderNow();
-  }
-});
 formatSelect.addEventListener("change", () => {
-  syncSourceFormatBadge();
+  syncPartialAvailability();
   updateSourceHighlight();
   scheduleRenderNow();
 });
@@ -2276,9 +2205,6 @@ pdfTextInput.addEventListener("change", scheduleRenderNow);
 sizeInput.addEventListener("change", scheduleRenderNow);
 modes.forEach((button) => {
   button.addEventListener("click", () => setMode(button.dataset.mode || "render"));
-});
-layoutButtons.forEach((button) => {
-  button.addEventListener("click", () => setLayout(button.dataset.layout || "side"));
 });
 tabs.forEach((button) => {
   button.addEventListener("click", () => {
