@@ -940,6 +940,22 @@ fn non_tex_exports_report_losses_whenever_reparse_changes_ir() {
 }
 
 #[test]
+fn added_tex_symbols_round_trip_to_expected_commands() {
+    let engine = engine_with_lm();
+    for (input, expected) in [
+        (r"\models", r"\models"),
+        (r"\vdash", r"\vdash"),
+        (r"\aleph", r"\aleph"),
+        (r"\top", r"\top"),
+        (r"\bot", r"\bot"),
+        (r"\triangle", r"\triangle"),
+    ] {
+        let exported = assert_tex_round_trip(&engine, input, false);
+        assert_eq!(exported, expected, "{input}");
+    }
+}
+
+#[test]
 fn operator_large_glyphs_and_standalone_middle_report_losses() {
     let integral = node(
         1,

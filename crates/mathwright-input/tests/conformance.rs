@@ -6,7 +6,7 @@ use mathwright_input::{
     InputFormat, LossKind, MathMlFrontend, ParseOptions, ParsedInput, UnicodeMathFrontend,
     parse_with_format,
 };
-use mathwright_ir::{IrNode, MathIrDocument, NodeKind};
+use mathwright_ir::{IrNode, MathIrDocument, MathRole, NodeKind};
 
 fn limits() -> InputLimits {
     InputLimits {
@@ -812,4 +812,51 @@ fn tex_frontend_does_not_depend_on_layout_or_fonts() {
     assert!(caps.supported.iter().any(|item| item.contains("fractions")));
     let _ = MathMlFrontend;
     let _ = UnicodeMathFrontend;
+}
+
+#[test]
+fn tex_symbol_commands_parse_with_expected_roles() {
+    for (input, symbol, role) in [
+        (r"\models", "⊨", MathRole::Relation),
+        (r"\vdash", "⊢", MathRole::Relation),
+        (r"\bot", "⊥", MathRole::Relation),
+        (r"\top", "⊤", MathRole::Ordinary),
+    ] {
+        let parsed = parse(InputFormat::Tex, input);
+        let NodeKind::Row { children } = &parsed.document.expression.kind else {
+            panic!("{input}: expected a row");
+        };
+        let NodeKind::Operator {
+            symbol: actual_symbol,
+            role: actual_role,
+            ..
+        } = &children[0].kind
+        else {
+            panic!("{input}: expected an operator");
+        };
+        assert_eq!(actual_symbol, symbol, "{input}");
+        assert_eq!(*actual_role, role, "{input}");
+    }
+
+    let parsed = parse(InputFormat::Tex, r"\aleph");
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("\\aleph: expected a row");
+    };
+    let NodeKind::Identifier {
+        text: actual_text, ..
+    } = &children[0].kind
+    else {
+        panic!("\\aleph: expected an identifier");
+    };
+    assert_eq!(actual_text, "ℵ");
+
+    let parsed = parse(InputFormat::Tex, r"A \triangle B");
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("\\triangle: expected a row");
+    };
+    let NodeKind::Operator { symbol, role, .. } = &children[1].kind else {
+        panic!("\\triangle: expected an operator");
+    };
+    assert_eq!(symbol, "△");
+    assert_eq!(*role, MathRole::Binary);
 }

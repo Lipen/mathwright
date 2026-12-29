@@ -5,7 +5,7 @@ use mathwright_ir::{IrColor as Color, MathRole};
 use super::ir::AtomClass;
 
 /// Binary operator characters (spacing class `Bin`).
-pub const BIN_CHARS: &str = "+−-±∓×÷·∗⋆∘∪∩∧∨⊕⊗∖";
+pub const BIN_CHARS: &str = "+−-±∓×÷·∗⋆∘∪∩∧∨⊕⊗∖△";
 /// Relation characters (spacing class `Rel`).
 pub const REL_CHARS: &str = "=<>≤≥≈≠≡∼≃≅∝≪≫→←↔⇒⇐⇔⟶⟵⟷⟸⟹⟺↦↑↓↕⇑⇓↪↩⇌∈∉∋⊂⊆⊃⊇⊊⊋∣∥⊥⊢⊨";
 /// Punctuation characters (spacing class `Punct`).
@@ -312,6 +312,7 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("Vert", "‖"),
     ("Xi", "Ξ"),
     ("_", "_"),
+    ("aleph", "ℵ"),
     ("alpha", "α"),
     ("angle", "∠"),
     ("approx", "≈"),
@@ -327,6 +328,7 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("biguplus", "⨄"),
     ("bigvee", "⋁"),
     ("bigwedge", "⋀"),
+    ("bot", "⊥"),
     ("bullet", "•"),
     ("cap", "∩"),
     ("cdot", "·"),
@@ -388,6 +390,7 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("lvert", "|"),
     ("mapsto", "↦"),
     ("mid", "|"),
+    ("models", "⊨"),
     ("mp", "∓"),
     ("mu", "μ"),
     ("nabla", "∇"),
@@ -439,6 +442,8 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("theta", "θ"),
     ("times", "×"),
     ("to", "→"),
+    ("top", "⊤"),
+    ("triangle", "△"),
     ("uparrow", "↑"),
     ("updownarrow", "↕"),
     ("upsilon", "υ"),
@@ -449,6 +454,7 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("varrho", "ϱ"),
     ("varsigma", "ς"),
     ("vartheta", "ϑ"),
+    ("vdash", "⊢"),
     ("vdots", "⋮"),
     ("vee", "∨"),
     ("vert", "|"),
