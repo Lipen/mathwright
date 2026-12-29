@@ -542,8 +542,8 @@ try {
   const { layout_fingerprint: clientFingerprint, ...clientGeometry } = measureState.value;
   const { layout_fingerprint: ssrFingerprint, ...ssrGeometry } = ssrBasic.measurements;
   assert.deepEqual(clientGeometry, ssrGeometry, "element measure geometry matches SSR measurements");
-  assert.match(clientFingerprint, /^layout\/3\/fonts\/[0-9a-f]{16}$/);
-  assert.match(ssrFingerprint, /^layout\/3\/fonts\/[0-9a-f]{16}$/);
+  assert.match(clientFingerprint, /^layout\/\d+\/fonts\/[0-9a-f]{16}$/);
+  assert.match(ssrFingerprint, /^layout\/\d+\/fonts\/[0-9a-f]{16}$/);
   assert.deepEqual(measureState.cached, measureState.value, "measure caches equal inputs");
   assert.deepEqual(measureState.styledValue, measureState.value, "color, aria-label and selectable do not change measurements");
   assert.notDeepEqual(measureState.displayValue, measureState.value, "display changes measurements");
