@@ -15,7 +15,9 @@ find_sdk_native() {
     return 0
   fi
   local root=""
-  if [ -n "${DEVECO_SDK_HOME:-}" ] && [ -d "$DEVECO_SDK_HOME" ]; then
+  if [ -n "${OHOS_SDK_HOME:-}" ] && [ -d "$OHOS_SDK_HOME" ]; then
+    root="$OHOS_SDK_HOME"
+  elif [ -n "${DEVECO_SDK_HOME:-}" ] && [ -d "$DEVECO_SDK_HOME" ]; then
     root="$DEVECO_SDK_HOME"
   elif [ -n "${OHOS_SDK_ROOT:-}" ] && [ -d "$OHOS_SDK_ROOT" ]; then
     root="$OHOS_SDK_ROOT"
@@ -23,6 +25,8 @@ find_sdk_native() {
     root="$HOME/OpenHarmony/sdk"
   elif [ -d "$HOME/ohos-sdk" ]; then
     root="$HOME/ohos-sdk"
+  elif [ -d "${XDG_CACHE_HOME:-$HOME/.cache}/cargo-ohos/ohos-sdk" ]; then
+    root="${XDG_CACHE_HOME:-$HOME/.cache}/cargo-ohos/ohos-sdk"
   fi
   if [ -z "$root" ]; then
     return 1
@@ -52,7 +56,7 @@ if ! cargo ohos --help >/dev/null 2>&1; then
 fi
 SDK_NATIVE="$(find_sdk_native || true)"
 if [ -z "$SDK_NATIVE" ]; then
-  echo "OpenHarmony SDK not found, set OHOS_SDK_NATIVE to the SDK native directory" >&2
+  echo "OpenHarmony SDK not found; set OHOS_SDK_HOME to the SDK root or run cargo ohos init sdk --api 20" >&2
   exit 2
 fi
 export OHOS_SDK_NATIVE="$SDK_NATIVE"

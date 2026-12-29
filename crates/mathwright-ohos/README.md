@@ -15,10 +15,12 @@ It exposes the same math IR, layout, limits and structured errors as the other M
 
 ```sh
 cargo install cargo-ohos --version 0.3.7 --locked
-export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+cargo ohos init sdk --api 20
 bash demos/ohos/tools/build-ohos.sh
 ```
 
+`cargo ohos init sdk` caches the SDK in `~/.cache/cargo-ohos/ohos-sdk`.
+If the SDK is already installed elsewhere, set `OHOS_SDK_HOME` to its root directory.
 The script builds `arm64-v8a` and `x86_64` libraries, stages the module and writes `dist/mathwright-ohos.har`.
 
 ## Usage

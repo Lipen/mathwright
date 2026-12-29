@@ -11,12 +11,32 @@ See [native hosts versus the web renderer](../../explanation/platform-adapters/)
 
 ## Build the HAR
 
-Install `cargo-ohos` and set the SDK native directory.
-The helper script builds both targets, stages the package and zips `dist/mathwright-ohos.har`.
+Install `cargo-ohos` and install the OpenHarmony SDK for API 20:
 
 ```sh
 cargo install cargo-ohos --locked
-export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+cargo ohos init sdk --api 20
+```
+
+`cargo ohos init sdk` downloads SDK components into `~/.cache/cargo-ohos/ohos-sdk`.
+Keep the default `--components all` when you also plan to assemble the demo HAP with `hvigor`.
+`--components native` is enough for the cross-compiled HAR.
+
+To use an SDK that is already installed elsewhere, set `OHOS_SDK_HOME` to its root directory:
+
+```sh
+export OHOS_SDK_HOME="$HOME/OpenHarmony/sdk"
+```
+
+Verify the environment from the repository root:
+
+```sh
+cargo ohos env --target aarch64-unknown-linux-ohos
+```
+
+The helper script builds both targets, stages the package and zips `dist/mathwright-ohos.har`:
+
+```sh
 bash demos/ohos/tools/build-ohos.sh
 ```
 
@@ -307,5 +327,5 @@ try {
 
 Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears the layout cache while the native handle and shared library stay loaded for the process.
 Exclude `armeabi-v7a` prebuilt libraries with `buildOption.nativeLib.filter.excludes` when shipping only two architectures.
-Set `DEVECO_SDK_HOME` to the SDK root that contains version directories such as `20/`.
+Set `OHOS_SDK_HOME` or `DEVECO_SDK_HOME` to the SDK root that contains version directories such as `20/`.
 The demo project lives in `demos/ohos/` and carries the full integration example.

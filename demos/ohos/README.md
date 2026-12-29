@@ -7,13 +7,18 @@ The module wraps the same Rust engine as the C ABI and WASM adapters.
 
 ## Build the library and HAR
 
-Install `cargo-ohos` and point the environment at the OpenHarmony native SDK.
+Install `cargo-ohos` and the OpenHarmony SDK for API 20, then run the helper script from the repository root:
 
 ```sh
 cargo install cargo-ohos --locked
-export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+cargo ohos init sdk --api 20
 bash demos/ohos/tools/build-ohos.sh
 ```
+
+`cargo ohos init sdk` caches the SDK in `~/.cache/cargo-ohos/ohos-sdk`.
+Keep the default `--components all` when you also assemble the demo HAP.
+`--components native` is enough for the HAR.
+If the SDK is already installed elsewhere, set `OHOS_SDK_HOME` to its root directory.
 
 The script builds `arm64-v8a` and `x86_64` libraries with `cargo ohos build`, stages the HAR layout under `dist/har/package`, writes `dist/mathwright-ohos.har`, and copies the HAR and `fonts/latinmodern-math.otf` into the demo.
 When `ohpm` and `hvigorw` are available it also assembles the demo HAP.

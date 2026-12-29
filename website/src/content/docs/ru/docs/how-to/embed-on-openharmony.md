@@ -11,12 +11,32 @@ description: "Крейт mathwright-ohos представляет собой N-A
 
 ## Собрать HAR
 
-Установите `cargo-ohos` и укажите каталог SDK native.
-Вспомогательный скрипт собирает обе цели, готовит пакет и упаковывает его в архив `dist/mathwright-ohos.har`.
+Установите `cargo-ohos` и SDK OpenHarmony для API 20:
 
 ```sh
 cargo install cargo-ohos --locked
-export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
+cargo ohos init sdk --api 20
+```
+
+`cargo ohos init sdk` скачивает компоненты SDK в `~/.cache/cargo-ohos/ohos-sdk`.
+Оставьте `--components all` по умолчанию, если позже собираетесь собрать демо-HAP через `hvigor`.
+Для кросс-компиляции HAR достаточно `--components native`.
+
+Если SDK уже установлен в другом месте, укажите `OHOS_SDK_HOME` на его корневой каталог:
+
+```sh
+export OHOS_SDK_HOME="$HOME/OpenHarmony/sdk"
+```
+
+Проверьте окружение из корня репозитория:
+
+```sh
+cargo ohos env --target aarch64-unknown-linux-ohos
+```
+
+Вспомогательный скрипт собирает обе цели, готовит пакет и упаковывает его в архив `dist/mathwright-ohos.har`:
+
+```sh
 bash demos/ohos/tools/build-ohos.sh
 ```
 
@@ -307,5 +327,5 @@ try {
 
 Не рассчитывайте на выгрузку Rust-библиотеки `.so`: эмулированный TLS в OHOS приводит к падению при `dlclose`. `dispose()` очищает кэш вёрстки, а нативный дескриптор и библиотека остаются загруженными на всё время процесса.
 Исключите предсобранные библиотеки `armeabi-v7a` через `buildOption.nativeLib.filter.excludes`, если поставляете только две архитектуры.
-Укажите в `DEVECO_SDK_HOME` корень SDK, который содержит каталоги версий вроде `20/`.
+Укажите в `OHOS_SDK_HOME` или `DEVECO_SDK_HOME` корень SDK, который содержит каталоги версий вроде `20/`.
 Демонстрационный проект находится в `demos/ohos/` и содержит полный пример интеграции.
