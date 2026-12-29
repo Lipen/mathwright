@@ -82,6 +82,7 @@ Use `gh workflow run`, `gh run list` and `gh run watch` directly for other refs 
 | `just docs-render-assets` | Regenerate the README showcase pairs and landing example SVGs from `website/assets/formulas.tsv` |
 | `just check-docs-assets` | Verify committed README and landing renders match the current layout |
 | `just docs-build` | Build the Astro and Starlight site into `website/dist/` |
+| `just docs-preview` | Build the site and serve `website/dist/` on a free loopback port |
 | `just check-docs` | Check assets, types, build output, documented versions, LLM links, internal links, anchors, all README publication URLs, schema `$id` targets, bilingual page parity and browser pages |
 | `just check-agent-examples` | Run documented agent CLI examples and validate published JSON schemas |
 | `just docs` | Serve the Astro documentation site on a free loopback port, replacing a background dev server |
