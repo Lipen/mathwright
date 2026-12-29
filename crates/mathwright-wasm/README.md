@@ -35,7 +35,7 @@ The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScri
 | Area | Methods |
 |---|---|
 | Parse and inspect | `parse`, `validate`, `inspect`, `measure` |
-| Layout and Canvas | `layout`, `sceneToCommands` |
+| Layout and Canvas | `layout`, `sourceRegions`, `sceneToCommands` |
 | Partial input | `layoutPartial`, `renderSvgPartial` |
 | Render | `renderSvg`, `renderMathMl`, `renderRgba`, `renderPdf` |
 | Text export | `exportText` |
@@ -45,6 +45,7 @@ The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScri
 - Convenience methods default to `tex`. Pass `format` for `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml`, `ast-json` or `auto`.
 - Request options support `display`, `preamble`, partial request-scoped `limits`, `inspect` filters and render settings such as `colorMode`, `background`, `units`, `paint` and `viewport`.
 - `layoutPartial` and `renderSvgPartial` opt into unfinished end-of-input TeX and Typst math with `complete` and `incomplete` markers using UTF-16 `span` and UTF-8 `byte_span`. `renderSvgPartial` also returns `width`, `ascent` and `descent` in `em` for one-call live previews.
+- `sourceRegions(input, opts)` returns opt-in absolute source regions with `block_id`, `ir_node`, `role`, `depth`, UTF-16 `span`, UTF-8 `byte_span` and `bounds` in scene `em`.
 - Zero is a literal limit and changing limits clears the cache.
 - `renderSvg` returns `{ svg, warnings }`, `renderMathMl` returns `{ mathml, warnings }`, `renderRgba` returns raster metadata with `data`, and `renderPdf` returns PDF bytes.
 - `exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }` for any input format.
@@ -80,6 +81,7 @@ import "@mathwright/wasm/element";
 | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input |
 | `selectable` | Boolean opt-in selectable text layer carrying canonical TeX by default |
 | `copy` | Selectable layer content: `tex`, `source` or `unicodemath`; ignored without `selectable` |
+| `source-sync` | Boolean opt-in source region overlay, hover/pick events and `highlightSource()` API |
 | `aria-label` | Optional accessible name |
 
 - The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
@@ -88,6 +90,8 @@ import "@mathwright/wasm/element";
 - `appendSource(chunk)` appends input, `finishStreaming()` performs the strict final render, and `getIncomplete()` returns the last markers.
 - `mathwright-render` detail adds `complete`, `streaming` and `incomplete`, while `getMathML()` and `getTeX()` stay `null` until the strict final render.
 - `selectable` adds an `aria-hidden` transparent layer after a strict render, so dragging over the formula selects TeX without changing the default path-only SVG; `copy` selects `tex`, `source` or `unicodemath` content for that layer.
+- `source-sync` adds a transparent SVG overlay and emits `mathwright-source-hover` and `mathwright-source-pick` with `{ block_id, ir_node, role, depth, span, byte_span, bounds }`; `getSourceRegions()` returns the regions and `highlightSource(span)` highlights a UTF-16 source range.
+- Source-sync is client-only and skips SSR hydration; streaming renders omit regions until `finishStreaming()` completes.
 - `render()` returns a Promise, `getMathML()` returns MathML Core or `null`, `getTeX()` returns canonical TeX or `null`, and `measure()` returns `measurements/1` in `em` without mutating the DOM.
 - `mathwright-render` and `mathwright-error` events bubble across the shadow boundary.
 - Failed renders keep a safe text fallback with `data-error`.

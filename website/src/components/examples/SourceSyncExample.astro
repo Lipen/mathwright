@@ -1,0 +1,236 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const initialSource = String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`;
+const initialAria = ru
+  ? "Формула корней квадратного уравнения: x равен минус b плюс-минус квадратный корень из b в квадрате минус четыре a c, всё делить на два a."
+  : "The quadratic formula: x equals negative b plus or minus the square root of b squared minus four a c, all divided by two a.";
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 07",
+      title: "Формула, связанная с исходником",
+      lead: "Наведите или кликните по символу в формуле, чтобы увидеть его диапазон в TeX, а выделение в исходнике подсветит соответствующую область формулы.",
+      sourceTag: "Исходник",
+      sourceTitle: "TeX и регионы",
+      sourceLead: "Меняйте формулу или выделяйте символы в тексте. Формула остаётся интерактивной и отвечает на наведение и клик.",
+      sourceLabel: "TeX-исходник",
+      sourceHelp: "Выделите фрагмент, чтобы подсветить его в формуле. Наведение и клик по формуле обновляют диапазон ниже.",
+      stageTag: "Живой SVG",
+      spanTag: "Диапазон",
+      ready: "Наведите на символ или выделите текст",
+      badgeIdle: "source-sync",
+      badgePrefix: "span",
+      hoverRole: "hover",
+      selectionRole: "selection",
+      pickRole: "pick",
+      note: "Элемент получает абсолютные регионы из Scene через opt-in sourceRegions, переводит их в координаты SVG и не меняет обычный рендер без атрибута source-sync.",
+    }
+  : {
+      kicker: "Live example · 07",
+      title: "Formula tied to its source",
+      lead: "Hover or click a symbol in the formula to see its TeX span, and select text in the source to highlight the matching region in the formula.",
+      sourceTag: "Source",
+      sourceTitle: "TeX and regions",
+      sourceLead: "Edit the formula or select characters in the text. The formula stays interactive and responds to hover and click.",
+      sourceLabel: "TeX source",
+      sourceHelp: "Select a range to highlight it in the formula. Hovering and clicking the formula update the span below.",
+      stageTag: "Live SVG",
+      spanTag: "Span",
+      ready: "Hover a symbol or select source text",
+      badgeIdle: "source-sync",
+      badgePrefix: "span",
+      hoverRole: "hover",
+      selectionRole: "selection",
+      pickRole: "pick",
+      note: "The element receives absolute regions from Scene through opt-in sourceRegions, maps them to SVG coordinates and leaves the default render unchanged without the source-sync attribute.",
+    };
+
+const data = {
+  initialSource,
+  labels: {
+    ready: copy.ready,
+    badgeIdle: copy.badgeIdle,
+    badgePrefix: copy.badgePrefix,
+    hoverRole: copy.hoverRole,
+    selectionRole: copy.selectionRole,
+    pickRole: copy.pickRole,
+  },
+};
+---
+
+<section class="ex-hero ex-hero--compact">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell ex-text-layout">
+    <aside class="ex-panel ex-text-controls">
+      <span class="ex-section-tag">{copy.sourceTag}</span>
+      <h2>{copy.sourceTitle}</h2>
+      <p>{copy.sourceLead}</p>
+      <label class="ex-text-label" for="sync-source">{copy.sourceLabel}</label>
+      <p class="ex-text-help">{copy.sourceHelp}</p>
+      <textarea
+        id="sync-source"
+        class="ex-text-input ex-sync-input"
+        rows="7"
+        spellcheck="false"
+      >{initialSource}</textarea>
+      <div class="ex-sync-readout">
+        <span class="ex-section-tag">{copy.spanTag}</span>
+        <p class="ex-sync-status" data-sync-status>{copy.ready}</p>
+        <pre class="ex-text-code ex-sync-code"><code data-sync-code><span data-sync-before>{initialSource}</span><mark class="ex-sync-mark" data-sync-mark></mark><span data-sync-after></span></code></pre>
+      </div>
+    </aside>
+
+    <div class="ex-panel ex-panel--shadow ex-text-stage">
+      <div class="ex-text-head">
+        <span class="ex-section-tag">{copy.stageTag}</span>
+        <span class="ex-sync-badge" data-sync-badge>{copy.badgeIdle}</span>
+      </div>
+      <div class="ex-text-formula-wrap ex-sync-stage">
+        <mathwright-formula
+          id="sync-formula"
+          class="ex-formula ex-sync-formula"
+          display
+          source-sync
+          source={initialSource}
+          aria-label={initialAria}
+        >{initialSource}</mathwright-formula>
+      </div>
+      <p class="ex-controls-note">{copy.note}</p>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="sync-data" set:html={JSON.stringify(data)}></script>
+
+<script>
+  interface SourceSpan {
+    start: number;
+    end: number;
+  }
+
+  interface SourceRegionDetail {
+    block_id: number;
+    role: string;
+    span: SourceSpan;
+  }
+
+  interface SyncData {
+    initialSource: string;
+    labels: {
+      ready: string;
+      badgeIdle: string;
+      badgePrefix: string;
+      hoverRole: string;
+      selectionRole: string;
+      pickRole: string;
+    };
+  }
+
+  interface FormulaElement extends HTMLElement {
+    source: string | null;
+    highlightSource(span: SourceSpan | null): void;
+  }
+
+  const dataNode = document.getElementById("sync-data");
+  const formula = document.getElementById("sync-formula") as FormulaElement | null;
+  const textarea = document.getElementById("sync-source") as HTMLTextAreaElement | null;
+  const beforeNode = document.querySelector<HTMLElement>("[data-sync-before]");
+  const markNode = document.querySelector<HTMLElement>("[data-sync-mark]");
+  const afterNode = document.querySelector<HTMLElement>("[data-sync-after]");
+  const statusNode = document.querySelector<HTMLElement>("[data-sync-status]");
+  const badgeNode = document.querySelector<HTMLElement>("[data-sync-badge]");
+
+  if (
+    dataNode &&
+    formula &&
+    textarea &&
+    beforeNode &&
+    markNode &&
+    afterNode &&
+    statusNode &&
+    badgeNode
+  ) {
+    const data = JSON.parse(dataNode.textContent ?? "{}") as SyncData;
+    const labels = data.labels;
+    let hoverSpan: SourceSpan | null = null;
+    let selectedSpan: SourceSpan | null = null;
+    let pickedSpan: SourceSpan | null = null;
+
+    const renderReadout = (span: SourceSpan | null, role: string | null): void => {
+      const value = textarea.value;
+      if (!span || span.end <= span.start || span.start < 0 || span.end > value.length) {
+        beforeNode.textContent = value;
+        markNode.textContent = "";
+        afterNode.textContent = "";
+        statusNode.textContent = labels.ready;
+        badgeNode.textContent = labels.badgeIdle;
+        return;
+      }
+      beforeNode.textContent = value.slice(0, span.start);
+      markNode.textContent = value.slice(span.start, span.end);
+      afterNode.textContent = value.slice(span.end);
+      statusNode.textContent = `${span.start}..${span.end} · ${role}`;
+      badgeNode.textContent = `${labels.badgePrefix} ${span.start}..${span.end}`;
+    };
+
+    const updateReadout = (): void => {
+      if (hoverSpan) {
+        renderReadout(hoverSpan, labels.hoverRole);
+        return;
+      }
+      if (selectedSpan) {
+        renderReadout(selectedSpan, labels.selectionRole);
+        return;
+      }
+      renderReadout(pickedSpan, labels.pickRole);
+    };
+
+    const updateSelection = (): void => {
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      selectedSpan = end > start ? { start, end } : null;
+      formula.highlightSource(selectedSpan ?? pickedSpan);
+      updateReadout();
+    };
+
+    textarea.addEventListener("input", () => {
+      hoverSpan = null;
+      selectedSpan = null;
+      pickedSpan = null;
+      formula.source = textarea.value;
+      formula.highlightSource(null);
+      renderReadout(null, null);
+    });
+    textarea.addEventListener("select", updateSelection);
+    textarea.addEventListener("mouseup", updateSelection);
+    textarea.addEventListener("keyup", updateSelection);
+
+    formula.addEventListener("mathwright-source-hover", (event) => {
+      const detail = (event as CustomEvent<SourceRegionDetail | null>).detail;
+      hoverSpan = detail ? detail.span : null;
+      updateReadout();
+    });
+    formula.addEventListener("mathwright-source-pick", (event) => {
+      const detail = (event as CustomEvent<SourceRegionDetail>).detail;
+      if (!detail) return;
+      pickedSpan = detail.span;
+      formula.highlightSource(pickedSpan);
+      updateReadout();
+    });
+
+    renderReadout(null, null);
+  }
+</script>

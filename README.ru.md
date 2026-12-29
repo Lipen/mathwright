@@ -124,7 +124,7 @@ Mathwright отвечает за формульный слой.
 [Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки.
 Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
 
-Шесть живых демо показывают публичный веб-компонент в настоящих страницах:
+Семь живых демо показывают публичный веб-компонент в настоящих страницах:
 
 - [Научная заметка](https://lipen.github.io/mathwright/ru/demos/article/) заранее рендерит формулы в декларативном shadow DOM и гидрируется без первого запроса WASM или шрифта.
 - [Галерея формул](https://lipen.github.io/mathwright/ru/demos/formulas/) переключает запись формулы на лету, сохраняя вёрстку.
@@ -132,6 +132,7 @@ Mathwright отвечает за формульный слой.
 - [Формула переживает поток](https://lipen.github.io/mathwright/ru/demos/stream/) рисует незавершённые куски TeX и Typst без мигания ошибками.
 - [Математика в Markdown](https://lipen.github.io/mathwright/ru/demos/notes/) пересобирает строчные и выключные формулы прямо при вводе.
 - [Выделяемый текст](https://lipen.github.io/mathwright/ru/demos/text/) отдаёт канонический TeX, копируемый MathML и текстовый слой PDF.
+- [Формула, связанная с исходником](https://lipen.github.io/mathwright/ru/demos/sync/) связывает символы формулы с точными диапазонами TeX в обе стороны.
 
 [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 
@@ -210,6 +211,7 @@ npm install @mathwright/wasm   # Браузерный WASM
 - **Преамбула:** request-scoped атрибут `preamble` принимает ограниченные TeX-макросы.
 - **Потоковый режим:** `appendSource()`, `render()`, `getIncomplete()` и `finishStreaming()` рисуют незавершённые TeX и Typst math до строгой финальной отрисовки.
 - **Выделение:** opt-in слой `selectable` копирует канонический TeX с настраиваемым режимом `copy`.
+- **Синхронизация с исходником:** opt-in режим `source-sync` испускает `mathwright-source-hover` и `mathwright-source-pick`, а `getSourceRegions()` и `highlightSource()` связывают символы формулы с точными диапазонами TeX.
 - **Измерения:** `await formula.measure()` возвращает детерминированную геометрию `measurements/1`.
 - **Канонический TeX:** `getTeX()` возвращает канонический TeX.
 

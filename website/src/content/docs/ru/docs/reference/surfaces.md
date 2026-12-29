@@ -247,10 +247,12 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `parse`, `inspect`, `measure` и `validate` принимают `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или явный `auto` и возвращают типизированные объекты с `schema_version`.
 - `layout(input, opts)` возвращает `{ width, ascent, descent, warnings }` в `em`.
 - `layoutPartial(input, opts)` и `renderSvgPartial(input, opts, pxPerEm)` дают opt-in частичную вёрстку и SVG незавершённого ввода `tex` и `typst-math` с маркерами `complete` и `incomplete`, несущими UTF-16 `span` и UTF-8 `byte_span`. `renderSvgPartial` также возвращает `width`, `ascent` и `descent` в `em`.
+- `sourceRegions(input, opts)` возвращает opt-in абсолютные исходные регионы с `block_id`, `ir_node`, `role`, `depth`, UTF-16 `span`, UTF-8 `byte_span` и `bounds` в `em` Scene.
 - `exportText(input, target, opts)` принимает `tex`, `unicodemath` или `omml` и возвращает `{ text, format, losses, warnings }` для любого входного формата.
-- `<mathwright-formula>` выставляет `.source`, `getMathML()`, `getTeX()`, `streaming`, `selectable`, `copy`, `appendSource(chunk)`, `finishStreaming()`, `getIncomplete()`, `measure()` и необязательный `aria-label`, а SVG рисует внутри shadow root.
+- `<mathwright-formula>` выставляет `.source`, `getMathML()`, `getTeX()`, `streaming`, `selectable`, `copy`, `sourceSync`, `appendSource(chunk)`, `finishStreaming()`, `getIncomplete()`, `getSourceRegions()`, `highlightSource(span)`, `measure()` и необязательный `aria-label`, а SVG рисует внутри shadow root.
 - Потоковый режим рисует незавершённые префиксы `tex` и `typst-math` через partial layout, а `finishStreaming()` выполняет строгий финальный рендер.
 - Opt-in слой `selectable` добавляет после строгого рендера прозрачный `aria-hidden` span с каноническим TeX, `copy="source"` и `copy="unicodemath"` выбирают другое содержимое слоя, а `renderFormulaHtml` может выдать такой же слой для SSR.
+- Opt-in режим `source-sync` добавляет прозрачный SVG overlay и испускает события `mathwright-source-hover` и `mathwright-source-pick` с абсолютными исходными регионами; `getSourceRegions()` отдаёт список регионов, а `highlightSource()` подсвечивает диапазон исходника.
 - SVG из исходного текста несёт корневой исходник в `<title>` и `aria-label`, когда они доступны.
 - `renderFormulaSvg` из `@mathwright/wasm/ssr` возвращает `{ svg, mathml, tex, measurements, warnings }`.
 - `sceneToCommands` возвращает `draw-commands/1` с `schema_version`, `units`, `paint`, `stroke_width` и необязательным `px_per_em`.

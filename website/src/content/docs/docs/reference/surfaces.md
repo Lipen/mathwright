@@ -247,10 +247,12 @@ Convenience options default `format` to `tex`, and `auto` is explicit.
 - `parse`, `inspect`, `measure` and `validate` accept `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or explicit `auto`, and return typed objects with `schema_version`.
 - `layout(input, opts)` returns `{ width, ascent, descent, warnings }` in `em`.
 - `layoutPartial(input, opts)` and `renderSvgPartial(input, opts, pxPerEm)` provide opt-in partial layout and SVG for unfinished `tex` and `typst-math` input, with `complete` and `incomplete` markers carrying UTF-16 `span` and UTF-8 `byte_span`. `renderSvgPartial` also returns `width`, `ascent` and `descent` in `em`.
+- `sourceRegions(input, opts)` returns opt-in absolute source regions with `block_id`, `ir_node`, `role`, `depth`, UTF-16 `span`, UTF-8 `byte_span` and `bounds` in scene `em`.
 - `exportText(input, target, opts)` accepts `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }` for any input format.
-- `<mathwright-formula>` exposes `.source`, `getMathML()`, `getTeX()`, `streaming`, `selectable`, `copy`, `appendSource(chunk)`, `finishStreaming()`, `getIncomplete()`, `measure()` and an optional `aria-label`, and renders SVG inside a shadow root.
+- `<mathwright-formula>` exposes `.source`, `getMathML()`, `getTeX()`, `streaming`, `selectable`, `copy`, `sourceSync`, `appendSource(chunk)`, `finishStreaming()`, `getIncomplete()`, `getSourceRegions()`, `highlightSource(span)`, `measure()` and an optional `aria-label`, and renders SVG inside a shadow root.
 - Streaming mode renders unfinished `tex` and `typst-math` prefixes through partial layout and `finishStreaming()` performs the strict final render.
 - The opt-in `selectable` layer adds an `aria-hidden` transparent span with canonical TeX after a strict render, `copy="source"` and `copy="unicodemath"` choose other layer content, and `renderFormulaHtml` can emit the same layer for SSR.
+- The opt-in `source-sync` mode adds a transparent SVG overlay and emits `mathwright-source-hover` and `mathwright-source-pick` events with absolute source regions; `getSourceRegions()` exposes the region list and `highlightSource()` highlights a source span.
 - SVG from source input carries the root source in `<title>` and `aria-label` when available.
 - `renderFormulaSvg` from `@mathwright/wasm/ssr` returns `{ svg, mathml, tex, measurements, warnings }`.
 - `sceneToCommands` returns `draw-commands/1` with `schema_version`, `units`, `paint`, `stroke_width` and optional `px_per_em`.

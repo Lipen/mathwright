@@ -57,6 +57,7 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `streaming` | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input. |
 | `selectable` | `selectable` | Boolean opt-in selectable text layer carrying canonical TeX by default. Off by default. |
 | `copy` | `copy` | Content of the selectable layer when `selectable` is enabled: `tex`, `source` or `unicodemath`. Ignored without `selectable`. |
+| `source-sync` | `sourceSync` | Boolean opt-in mode that links rendered formula regions to UTF-16 source spans through events and an SVG overlay. Off by default. |
 | `aria-label` | | Optional accessible name for the rendered SVG. |
 
 All listed attributes are observed and changes re-render the element in a coalesced microtask.
@@ -115,10 +116,14 @@ While streaming, `getMathML()` and `getTeX()` return `null`.
 - `getMathML()` returns the current MathML Core string or `null` before the first successful strict render or while streaming.
 - `getTeX()` returns canonical single-line TeX for the rendered formula or `null` before the first successful strict render or while streaming.
 - `getIncomplete()` returns the last partial-render markers with `code`, `message`, `span` and `byte_span`.
+- `getSourceRegions()` returns the absolute source regions of the current strict render in `em` scene coordinates.
+- `highlightSource(span)` highlights the matching formula regions for a UTF-16 source range, and `highlightSource(null)` clears it.
 - `measure()` returns a Promise with `measurements/1` in `em`, including `baseline`, `ink_bounds` and `layout_fingerprint`. It waits for the math font, ignores `color`, `aria-label`, `selectable` and `streaming`, and does not mutate the DOM or emit events.
 - `mathwright-render` fires after a successful update with `{ format, svg, display, complete, streaming, incomplete }` in `detail`.
 - `mathwright-error` fires after a failed update with a normalized error containing `code`, `kind`, `offset` and `message`.
-- Both events bubble and cross the shadow boundary.
+- `mathwright-source-hover` fires with a `SourceRegion` or `null` when the pointer or keyboard moves between regions.
+- `mathwright-source-pick` fires with a `SourceRegion` on a click or Enter and Space in the keyboard flow.
+- All events bubble and cross the shadow boundary.
 
 On an error the element keeps a safe text fallback in its shadow root and sets `data-error` on the host.
 The fallback shows the source as text, so HTML-looking input cannot execute.
@@ -176,6 +181,47 @@ An unknown `copy` value on a selectable formula produces an `invalid_argument` e
 ```html
 <mathwright-formula selectable copy="unicodemath" source="\frac{a+b}{c}"></mathwright-formula>
 ```
+
+## Source-synced formula
+
+Set `source-sync` when a page shows a formula next to its editable TeX source.
+The element requests absolute source regions from the Scene through the opt-in `sourceRegions` WASM method, draws a transparent overlay inside the SVG and emits events when the pointer or keyboard moves across regions.
+
+```html
+<mathwright-formula
+  id="linked-formula"
+  display
+  source-sync
+  source="\frac{a}{b}^2 + \sqrt{x}"
+></mathwright-formula>
+```
+
+```js
+const formula = document.getElementById("linked-formula");
+const source = formula.source;
+
+formula.addEventListener("mathwright-source-hover", (event) => {
+  const region = event.detail;
+  if (!region) return;
+  const text = source.slice(region.span.start, region.span.end);
+  console.log(region.role, region.span, text);
+});
+
+formula.addEventListener("mathwright-source-pick", (event) => {
+  const region = event.detail;
+  console.log("picked", source.slice(region.span.start, region.span.end));
+});
+
+formula.highlightSource({ start: 6, end: 7 });
+```
+
+A region carries `block_id`, `ir_node`, `role`, `depth`, `span`, `byte_span` and `bounds`.
+`span` offsets are UTF-16 code units that match JavaScript strings, while `byte_span` keeps UTF-8 bytes.
+`bounds` are absolute scene coordinates in `em` with the y axis pointing up.
+The element does not merge regions with the same span, so a wrapper row and its atom remain separate and the pointer selects the smallest containing region.
+`getSourceRegions()` returns a copy of the current regions, and `highlightSource(span)` highlights regions contained in the range or overlapping it when none are contained.
+The SVG receives `tabindex="0"` in this mode; arrow keys move between regions, Enter or Space emits a pick and Escape clears the hover highlight.
+`source-sync` is client-only: it skips SSR hydration because server markup contains no region overlay, and streaming renders omit regions until `finishStreaming()` completes.
 
 ## Theme, scaling and SSR
 

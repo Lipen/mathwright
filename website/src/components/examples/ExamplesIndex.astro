@@ -19,7 +19,7 @@ const copy = ru
       kicker: "Живые примеры",
       title: "Полноценные демо,",
       accent: "настоящие формулы.",
-      lead: "Шесть живых демо собираются из одного тега <mathwright-formula>. Кликните по любой карточке, чтобы открыть большое интерактивное демо без перезагрузки страницы. Внутри нет фреймворка формул, отдельной сборки и лишних зависимостей.",
+      lead: "Семь живых демо собираются из одного тега <mathwright-formula>. Кликните по любой карточке, чтобы открыть большое интерактивное демо без перезагрузки страницы. Внутри нет фреймворка формул, отдельной сборки и лишних зависимостей.",
       primary: "Открыть Playground",
       secondary: "Руководство по компоненту",
       cardCta: "Открыть демо",
@@ -27,7 +27,7 @@ const copy = ru
       modalOpenPage: "Открыть страницей ↗",
       modalLoading: "Загрузка демо…",
       noteStrong: "Внутри один тег.",
-      noteBody: "Все шесть демо открываются в одной большой модалке на текущей странице. Прямые маршруты остаются для ссылок и работы без JavaScript. Каждая демка использует один и тот же <mathwright-formula> из @mathwright/wasm.",
+      noteBody: "Все семь демо открываются в одной большой модалке на текущей странице. Прямые маршруты остаются для ссылок и работы без JavaScript. Каждая демка использует один и тот же <mathwright-formula> из @mathwright/wasm.",
       noteLink: "Как устроен веб-компонент →",
       cards: [
         {
@@ -84,13 +84,22 @@ const copy = ru
           formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["selectable слой с каноническим TeX", "PDF text layer и ToUnicode", "Копирование TeX и MathML"],
         },
+        {
+          slug: "sync",
+          num: "07",
+          tag: "Синхронизация",
+          title: "Формула, связанная с исходником",
+          description: "Наведите или кликните по символу в формуле, и диапазон в TeX подсветится. Выделите фрагмент TeX, и та же область загорится в формуле.",
+          formula: String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+          bullets: ["Hover и click по регионам", "Обратное выделение из TeX", "Абсолютные регионы без layout-взлома"],
+        },
       ],
     }
   : {
       kicker: "Live examples",
       title: "Full demos,",
       accent: "real formulas.",
-      lead: "Six live demos built from one <mathwright-formula> tag. Click any card to open a complete interactive demo in a large window without reloading the page. No formula framework, no separate formula build, and the site theme works out of the box.",
+      lead: "Seven live demos built from one <mathwright-formula> tag. Click any card to open a complete interactive demo in a large window without reloading the page. No formula framework, no separate formula build, and the site theme works out of the box.",
       primary: "Open Playground",
       secondary: "Component guide",
       cardCta: "Open demo",
@@ -98,7 +107,7 @@ const copy = ru
       modalOpenPage: "Open as page ↗",
       modalLoading: "Loading demo…",
       noteStrong: "One tag under the hood.",
-      noteBody: "All six demos open in one large modal on the current page. Standalone routes remain for direct links and no-JavaScript fallback. Every demo uses the same <mathwright-formula> from @mathwright/wasm.",
+      noteBody: "All seven demos open in one large modal on the current page. Standalone routes remain for direct links and no-JavaScript fallback. Every demo uses the same <mathwright-formula> from @mathwright/wasm.",
       noteLink: "How the web component works →",
       cards: [
         {
@@ -154,6 +163,15 @@ const copy = ru
           description: "One formula becomes an SVG, copyable TeX and MathML, and a PDF with a selectable text layer. Select the formula on the page or open the PDF and select it with the mouse.",
           formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["Selectable layer with canonical TeX", "PDF text layer and ToUnicode", "Copy TeX and MathML"],
+        },
+        {
+          slug: "sync",
+          num: "07",
+          tag: "Source sync",
+          title: "Formula tied to its source",
+          description: "Hover or click a symbol in the formula and its TeX range lights up. Select a fragment of TeX and the same region lights up inside the formula.",
+          formula: String.raw`\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+          bullets: ["Hover and click regions", "Reverse highlight from TeX", "Absolute regions without layout hacks"],
         },
       ],
     };

@@ -1263,6 +1263,8 @@ try {
     "/ru/demos/notes/",
     "/demos/text/",
     "/ru/demos/text/",
+    "/demos/sync/",
+    "/ru/demos/sync/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1285,7 +1287,7 @@ try {
   }
 
   await pageCheck(desktop, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 6);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 7);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
@@ -1304,6 +1306,7 @@ try {
       `${base}demos/stream/`,
       `${base}demos/notes/`,
       `${base}demos/text/`,
+      `${base}demos/sync/`,
     ]);
     assert.ok(gallery.cards.every((card) => card.tag === "A"), "whole demo card should be a link");
     assert.ok(gallery.cards.every((card) => card.nestedLinks === 0), "cards should not nest links");
@@ -1390,7 +1393,7 @@ try {
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Полноценные демо/);
-    assert.equal(await page.locator(".ex-card").count(), 6);
+    assert.equal(await page.locator(".ex-card").count(), 7);
     const zoom = await page.locator('[data-demo-slug="text"]').getAttribute("href");
     assert.equal(zoom, `${base}ru/demos/text/`);
   });
@@ -1901,6 +1904,119 @@ try {
     assert.equal(euler.errors, null);
   });
 
+  await pageCheck(desktop, "/demos/sync/", async (page) => {
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#sync-formula");
+      return Boolean(formula?.shadowRoot?.querySelector(".mw-source-overlay")) &&
+        formula?.getSourceRegions?.().length > 0;
+    });
+    const initial = await page.evaluate(() => {
+      const formula = document.querySelector("#sync-formula");
+      return {
+        source: formula.source,
+        regions: formula.getSourceRegions().length,
+        overlay: Boolean(formula.shadowRoot.querySelector(".mw-source-overlay")),
+        status: document.querySelector("[data-sync-status]")?.textContent?.trim(),
+        badge: document.querySelector("[data-sync-badge]")?.textContent?.trim(),
+        mark: document.querySelector("[data-sync-mark]")?.textContent ?? "",
+        errors: formula.getAttribute("data-error"),
+      };
+    });
+    assert.equal(initial.source, "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}");
+    assert.ok(initial.regions > 0);
+    assert.equal(initial.overlay, true);
+    assert.equal(initial.status, "Hover a symbol or select source text");
+    assert.equal(initial.badge, "source-sync");
+    assert.equal(initial.mark, "");
+    assert.equal(initial.errors, null);
+
+    const target = await page.evaluate(async () => {
+      const formula = document.querySelector("#sync-formula");
+      const svg = formula.shadowRoot.querySelector("svg");
+      const regions = formula.getSourceRegions();
+      const region = regions.find((item) => item.role === "atom" && item.span.end > item.span.start);
+      if (!region) throw new Error("source-sync atom region not found");
+      const metrics = await formula.measure();
+      const point = svg.createSVGPoint();
+      point.x = ((region.bounds.left + region.bounds.right) / 2) * 16;
+      point.y = (metrics.ascent - (region.bounds.top + region.bounds.bottom) / 2) * 16;
+      const client = point.matrixTransform(svg.getScreenCTM());
+      return { clientX: client.x, clientY: client.y, span: region.span };
+    });
+
+    await page.mouse.move(target.clientX, target.clientY);
+    await page.waitForFunction(() => (document.querySelector("[data-sync-status]")?.textContent ?? "").includes("hover"));
+    const hover = await page.evaluate((span) => {
+      const formula = document.querySelector("#sync-formula");
+      return {
+        mark: document.querySelector("[data-sync-mark]")?.textContent ?? "",
+        expected: formula.source.slice(span.start, span.end),
+        status: document.querySelector("[data-sync-status]")?.textContent?.trim(),
+        badge: document.querySelector("[data-sync-badge]")?.textContent?.trim(),
+        path: formula.shadowRoot.querySelector(".mw-source-hover")?.getAttribute("d") ?? "",
+      };
+    }, target.span);
+    assert.equal(hover.mark, hover.expected, "hovering the formula highlights the matching TeX substring");
+    assert.ok(hover.status.includes("hover"), "hover status names the interaction");
+    assert.ok(hover.badge.includes("span"), "hover updates the span badge");
+    assert.ok(hover.path.length > 0, "hover draws a formula region");
+
+    await page.mouse.click(target.clientX, target.clientY);
+    await page.mouse.move(2, 2);
+    await page.waitForFunction(() => (document.querySelector("[data-sync-status]")?.textContent ?? "").includes("pick"));
+    const picked = await page.evaluate(() => {
+      const formula = document.querySelector("#sync-formula");
+      return {
+        status: document.querySelector("[data-sync-status]")?.textContent?.trim(),
+        mark: document.querySelector("[data-sync-mark]")?.textContent ?? "",
+        path: formula.shadowRoot.querySelector(".mw-source-highlight")?.getAttribute("d") ?? "",
+      };
+    });
+    assert.ok(picked.status.includes("pick"), "click pins the picked region");
+    assert.ok(picked.mark.length > 0);
+    assert.ok(picked.path.length > 0, "picked region stays highlighted after the pointer leaves");
+
+    await page.evaluate(() => {
+      const textarea = document.querySelector("#sync-source");
+      textarea.focus();
+      textarea.setSelectionRange(0, 1);
+      textarea.dispatchEvent(new Event("select", { bubbles: true }));
+    });
+    const selected = await page.evaluate(() => ({
+      status: document.querySelector("[data-sync-status]")?.textContent?.trim(),
+      mark: document.querySelector("[data-sync-mark]")?.textContent ?? "",
+      badge: document.querySelector("[data-sync-badge]")?.textContent?.trim(),
+      path: document.querySelector("#sync-formula")?.shadowRoot?.querySelector(".mw-source-highlight")?.getAttribute("d") ?? "",
+    }));
+    assert.ok(selected.status.includes("selection"), "source selection updates the readout");
+    assert.equal(selected.mark, "x");
+    assert.equal(selected.badge, "span 0..1");
+    assert.ok(selected.path.length > 0, "source selection highlights the formula");
+
+    await page.fill("#sync-source", "\\sqrt{y}");
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#sync-formula");
+      return formula?.getAttribute("source") === "\\sqrt{y}" &&
+        formula?.getSourceRegions?.().length > 0 &&
+        document.querySelector("[data-sync-status]")?.textContent?.trim() === "Hover a symbol or select source text";
+    });
+    const edited = await page.evaluate(() => {
+      const formula = document.querySelector("#sync-formula");
+      return {
+        source: formula.source,
+        mark: document.querySelector("[data-sync-mark]")?.textContent ?? "",
+        overlay: Boolean(formula.shadowRoot.querySelector(".mw-source-overlay")),
+        regions: formula.getSourceRegions().length,
+        error: formula.getAttribute("data-error"),
+      };
+    });
+    assert.equal(edited.source, "\\sqrt{y}");
+    assert.equal(edited.mark, "");
+    assert.equal(edited.overlay, true);
+    assert.ok(edited.regions > 0);
+    assert.equal(edited.error, null);
+  });
+
   await pageCheck(desktop, "/missing-page/", async (page) => {
     await page.waitForSelector("body");
     await assertNoOverflow(page, "/missing-page/");
@@ -2037,6 +2153,7 @@ try {
     "/demos/stream/",
     "/demos/notes/",
     "/demos/text/",
+    "/demos/sync/",
   ]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -2049,7 +2166,7 @@ try {
   }
 
   await pageCheck(mobile, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 6);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 7);
     await page.locator('[data-demo-slug="text"] .ex-card__stage').click();
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
     await page.frameLocator("#demo-modal iframe").locator("#text-formula").waitFor();

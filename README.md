@@ -124,7 +124,7 @@ Every renderer and exporter consumes that same structure, so an SVG, a PDF and a
 [Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything.
 Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.
 
-The six live demos exercise the public web component in real pages:
+The seven live demos exercise the public web component in real pages:
 
 - [Scientific note](https://lipen.github.io/mathwright/demos/article/) pre-renders formulas with declarative shadow DOM and hydrates without an initial WASM or font request.
 - [Formula gallery](https://lipen.github.io/mathwright/demos/formulas/) switches notation live while keeping the layout.
@@ -132,6 +132,7 @@ The six live demos exercise the public web component in real pages:
 - [Streaming formula](https://lipen.github.io/mathwright/demos/stream/) draws unfinished TeX and Typst chunks without error flashes.
 - [Markdown notes](https://lipen.github.io/mathwright/demos/notes/) rebuilds inline and display math while you type.
 - [Selectable text](https://lipen.github.io/mathwright/demos/text/) exposes canonical TeX, copyable MathML and a PDF text layer.
+- [Source-synced formula](https://lipen.github.io/mathwright/demos/sync/) links rendered symbols to exact TeX spans in both directions.
 
 [Code examples](https://lipen.github.io/mathwright/docs/examples/) map common operations across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 
@@ -210,6 +211,7 @@ npm install @mathwright/wasm   # browser WASM
 - **Preamble:** the request-scoped `preamble` attribute accepts bounded TeX macros.
 - **Streaming:** `appendSource()`, `render()`, `getIncomplete()` and `finishStreaming()` draw unfinished TeX and Typst math until the strict final render.
 - **Selection:** the opt-in `selectable` layer copies canonical TeX with a configurable `copy` mode.
+- **Source sync:** the opt-in `source-sync` mode emits `mathwright-source-hover` and `mathwright-source-pick`, while `getSourceRegions()` and `highlightSource()` link rendered symbols to exact TeX spans.
 - **Measurement:** `await formula.measure()` returns deterministic `measurements/1` geometry.
 - **Canonical TeX:** `getTeX()` returns canonical TeX.
 

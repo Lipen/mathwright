@@ -1604,6 +1604,49 @@ body.ex-body {
   margin-top: 14px;
 }
 
+/* Source-synced formula */
+
+.ex-sync-readout {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.ex-sync-status {
+  margin: 6px 0 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ex-sync-code {
+  min-height: 54px;
+}
+
+.ex-sync-mark {
+  padding: 0;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: inherit;
+}
+
+.ex-sync-badge {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ex-sync-stage {
+  min-height: 260px;
+}
+
+.ex-sync-formula {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
 /* Demo modal */
 
 html.ex-modal-open,

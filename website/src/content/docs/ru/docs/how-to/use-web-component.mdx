@@ -57,6 +57,7 @@ import "@mathwright/wasm/element";
 | `streaming` | `streaming` | Булев потоковый режим для незавершённого ввода `tex` и `typst-math`. |
 | `selectable` | `selectable` | Булев opt-in слой выделения с каноническим TeX по умолчанию. По умолчанию выключен. |
 | `copy` | `copy` | Содержимое слоя выделения при включённом `selectable`: `tex`, `source` или `unicodemath`. Без `selectable` игнорируется. |
+| `source-sync` | `sourceSync` | Булев opt-in режим, связывающий регионы отрисованной формулы с UTF-16 диапазонами исходника через события и SVG overlay. По умолчанию выключен. |
 | `aria-label` | | Необязательная доступная подпись для отрисованного SVG. |
 
 Все перечисленные атрибуты наблюдаются, а их изменения перерисовывают элемент коалесцированно через microtask.
@@ -115,10 +116,14 @@ await formula.finishStreaming();
 - `getMathML()` возвращает текущую строку MathML Core, `null` до первого успешного строгого рендера или `null` во время потока.
 - `getTeX()` возвращает канонический однострочный TeX отрисованной формулы, `null` до первого успешного строгого рендера или `null` во время потока.
 - `getIncomplete()` возвращает маркеры последнего частичного рендера с `code`, `message`, `span` и `byte_span`.
+- `getSourceRegions()` возвращает абсолютные исходные регионы текущего строгого рендера в координатах Scene `em`.
+- `highlightSource(span)` подсвечивает подходящие регионы формулы для UTF-16 диапазона исходника, а `highlightSource(null)` снимает подсветку.
 - `measure()` возвращает Promise с `measurements/1` в `em`, включая `baseline`, `ink_bounds` и `layout_fingerprint`. Он ждёт загрузку math-шрифта, не зависит от `color`, `aria-label`, `selectable` и `streaming` и не меняет DOM и события.
 - `mathwright-render` срабатывает после успешного обновления с `{ format, svg, display, complete, streaming, incomplete }` в `detail`.
 - `mathwright-error` срабатывает после неуспешного обновления с нормализованной ошибкой, содержащей `code`, `kind`, `offset` и `message`.
-- Оба события всплывают и пересекают границу shadow DOM.
+- `mathwright-source-hover` срабатывает с `SourceRegion` или `null`, когда указатель или клавиатура переходят между регионами.
+- `mathwright-source-pick` срабатывает с `SourceRegion` по клику или по Enter и Space в клавиатурном сценарии.
+- Все события всплывают и пересекают границу shadow DOM.
 
 При ошибке элемент показывает безопасный текстовый fallback в shadow root и ставит `data-error` на host.
 Fallback выводит исходник как текст, поэтому HTML-подобный ввод не может выполниться.
@@ -176,6 +181,47 @@ const html = await renderFormulaHtml(source, { ariaLabel });
 ```html
 <mathwright-formula selectable copy="unicodemath" source="\frac{a+b}{c}"></mathwright-formula>
 ```
+
+## Формула, синхронная с исходником
+
+Включите `source-sync`, когда страница показывает формулу рядом с редактируемым TeX-исходником.
+Элемент запрашивает абсолютные исходные регионы из Scene через opt-in метод WASM `sourceRegions`, рисует прозрачный overlay внутри SVG и испускает события при переходе указателя или клавиатуры между регионами.
+
+```html
+<mathwright-formula
+  id="linked-formula"
+  display
+  source-sync
+  source="\frac{a}{b}^2 + \sqrt{x}"
+></mathwright-formula>
+```
+
+```js
+const formula = document.getElementById("linked-formula");
+const source = formula.source;
+
+formula.addEventListener("mathwright-source-hover", (event) => {
+  const region = event.detail;
+  if (!region) return;
+  const text = source.slice(region.span.start, region.span.end);
+  console.log(region.role, region.span, text);
+});
+
+formula.addEventListener("mathwright-source-pick", (event) => {
+  const region = event.detail;
+  console.log("picked", source.slice(region.span.start, region.span.end));
+});
+
+formula.highlightSource({ start: 6, end: 7 });
+```
+
+Регион содержит `block_id`, `ir_node`, `role`, `depth`, `span`, `byte_span` и `bounds`.
+Смещения `span` заданы в единицах UTF-16 и совпадают со строками JavaScript, а `byte_span` хранит UTF-8 байты.
+`bounds` заданы в абсолютных координатах Scene в `em` с осью `y` вверх.
+Элемент не сливает регионы с одинаковым span, поэтому строка-обёртка и её атом остаются отдельными, а указатель выбирает наименьший содержащий регион.
+`getSourceRegions()` возвращает копию текущих регионов, а `highlightSource(span)` подсвечивает регионы, содержащиеся в диапазоне, или пересекающиеся с ним, если таких нет.
+SVG получает `tabindex="0"` в этом режиме, стрелки переходят между регионами, Enter или Space испускают pick, а Escape снимает hover-подсветку.
+`source-sync` работает только на клиенте: он пропускает SSR-гидратацию, потому что серверная разметка не содержит overlay, а потоковые рендеры не отдают регионы до завершения `finishStreaming()`.
 
 ## Тема, масштабирование и SSR
 
