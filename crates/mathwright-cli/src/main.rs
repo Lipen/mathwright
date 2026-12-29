@@ -2137,11 +2137,27 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
             }
         }
     }
+    let symbol_entries: Vec<_> = mathwright_input::tex::all_symbols().collect();
+    let symbol_missing: Vec<String> = symbol_entries
+        .iter()
+        .filter_map(|(name, value)| {
+            let mut chars = value.chars();
+            let glyph = chars.next()?;
+            (chars.next().is_none() && font.glyph(glyph, MathStyle::Roman).is_none())
+                .then(|| (*name).to_string())
+        })
+        .collect();
+    let symbol_coverage = serde_json::json!({
+        "covered": symbol_entries.len() - symbol_missing.len(),
+        "total": symbol_entries.len(),
+        "missing": symbol_missing,
+    });
     let report = serde_json::json!({
         "font": args.font.display().to_string(),
         "glyphs": font.num_glyphs(),
         "unicode_code_points": font.charmap_len(),
         "plane1_coverage": style_coverage,
+        "tex_symbols": symbol_coverage,
         "constants": constants,
         "vertical_constructions": vertical,
         "horizontal_constructions": horizontal,
@@ -2153,6 +2169,11 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
         println!("font: {}", args.font.display());
         println!("glyphs: {}", font.num_glyphs());
         println!("unicode code points: {}", font.charmap_len());
+        println!(
+            "tex symbols: {}/{}",
+            symbol_coverage["covered"].as_u64().unwrap_or(0),
+            symbol_coverage["total"].as_u64().unwrap_or(0)
+        );
         println!("plane-1 coverage:");
         for (style, value) in &style_coverage {
             println!(

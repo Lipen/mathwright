@@ -725,6 +725,40 @@ fn tex_frontend_reports_new_command_errors_with_ranges() {
 }
 
 #[test]
+fn tex_named_delimiters_parse_and_unknown_moustache_stays_unsupported() {
+    use mathwright_input::tex::{delimiter_glyph, delimiter_source};
+
+    for (name, glyph, source) in [
+        ("lbrack", '[', "["),
+        ("rbrack", ']', "]"),
+        ("lgroup", '⟮', "\\lgroup"),
+        ("rgroup", '⟯', "\\rgroup"),
+        ("llbracket", '⟦', "\\llbracket"),
+        ("rrbracket", '⟧', "\\rrbracket"),
+    ] {
+        assert_eq!(delimiter_glyph(name), Some(glyph), "{name}");
+        assert_eq!(delimiter_source(glyph), Some(source), "{name}");
+    }
+
+    for input in [
+        r"\left\lgroup x \right\rgroup",
+        r"\left\llbracket x \right\rrbracket",
+        r"\bigl\lbrack x \bigr\rbrack",
+    ] {
+        parse(InputFormat::Tex, input).unwrap();
+    }
+
+    let input = r"\left\lmoustache x \right\rmoustache";
+    let error = parse(InputFormat::Tex, input).unwrap_err();
+    assert_eq!(error.code, "parse", "{input}");
+    assert!(
+        error.message.contains("unknown delimiter"),
+        "{}",
+        error.message
+    );
+}
+
+#[test]
 fn tex_delimiters_and_unicode_follow_strict_subset() {
     parse(InputFormat::Tex, r"\left\lang x \middle| y \right\rang").unwrap();
     parse(InputFormat::Tex, r"\neg x").unwrap();

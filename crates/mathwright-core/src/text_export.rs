@@ -7,7 +7,9 @@
 
 use std::fmt;
 
-use mathwright_input::tex::{delimiter_source, glyph_role, symbol_command};
+use mathwright_input::tex::{
+    delimiter_source, glyph_role, symbol_command, symbol_command_for_role,
+};
 use mathwright_input::unicodemath::{
     is_operator_character, operator_character_role, recognized_operator_word,
 };
@@ -986,6 +988,8 @@ impl TexWriter {
                 );
             }
             Base::Raw('-', glyph_role('−'))
+        } else if let Some(command) = symbol_command_for_role(ch, role) {
+            Base::Command(command, role)
         } else if let Some(command) = symbol_command(ch) {
             Base::Command(command, glyph_role(ch))
         } else if is_ascii_safe_symbol(ch) && !ch.is_ascii_alphabetic() {
@@ -1080,6 +1084,10 @@ impl TexWriter {
     }
 
     fn write_glyph_as_operator(&mut self, node: &IrNode, glyph: char, role: MathRole) {
+        if let Some(symbol) = symbol_command_for_role(glyph, role) {
+            self.command(symbol);
+            return;
+        }
         if let Some(symbol) = symbol_command(glyph) {
             if role != glyph_role(glyph) {
                 if let Some(class) = role_command(role) {
@@ -1266,10 +1274,13 @@ impl TexWriter {
             '⋀' => Some(("bigwedge", true)),
             '⨄' => Some(("biguplus", true)),
             '⨆' => Some(("bigsqcup", true)),
+            '⨀' => Some(("bigodot", true)),
             '∫' => Some(("int", false)),
             '∬' => Some(("iint", false)),
             '∭' => Some(("iiint", false)),
             '∮' => Some(("oint", false)),
+            '∯' => Some(("oiint", false)),
+            '∰' => Some(("oiiint", false)),
             _ => None,
         };
         if let Some((command, expected_limits)) = mapped {

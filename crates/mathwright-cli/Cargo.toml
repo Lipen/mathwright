@@ -22,6 +22,7 @@ doc = false
 mathwright = { path = "../..", version = "0.10.0", features = ["svg", "raster", "speech"] }
 mathwright-agent = { workspace = true, features = ["render"] }
 mathwright-core = { workspace = true }
+mathwright-input = { workspace = true }
 mathwright-render = { workspace = true }
 mathwright-scene = { workspace = true }
 clap = { workspace = true }

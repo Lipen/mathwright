@@ -860,3 +860,57 @@ fn tex_symbol_commands_parse_with_expected_roles() {
     assert_eq!(symbol, "△");
     assert_eq!(*role, MathRole::Binary);
 }
+
+#[test]
+fn additional_tex_symbols_have_expected_roles_and_text_commands_expand() {
+    for (input, symbol, role) in [
+        (r"\prec", "≺", MathRole::Relation),
+        (r"\lhd", "⊲", MathRole::Binary),
+        (r"\unlhd", "⊴", MathRole::Binary),
+        (r"\trianglelefteq", "⊴", MathRole::Relation),
+        (r"\cdotp", "⋅", MathRole::Punctuation),
+        (r"\ldotp", ".", MathRole::Punctuation),
+        (r"\And", "&", MathRole::Binary),
+    ] {
+        let source = format!("A {input} B");
+        let parsed = parse(InputFormat::Tex, &source);
+        let NodeKind::Row { children } = &parsed.document.expression.kind else {
+            panic!("{input}: expected a row");
+        };
+        let NodeKind::Operator {
+            symbol: actual_symbol,
+            role: actual_role,
+            ..
+        } = &children[1].kind
+        else {
+            panic!("{input}: expected an operator");
+        };
+        assert_eq!(actual_symbol, symbol, "{input}");
+        assert_eq!(*actual_role, role, "{input}");
+    }
+
+    let parsed = parse(InputFormat::Tex, r"\bigodot");
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("\\bigodot: expected a row");
+    };
+    let NodeKind::LargeOperator { symbol, .. } = &children[0].kind else {
+        panic!("\\bigodot: expected a large operator");
+    };
+    assert_eq!(symbol, &'⨀');
+
+    for (input, expected) in [
+        (r"\dag", "†"),
+        (r"\S", "§"),
+        (r"\copyright", "©"),
+        (r"\text{\dag\ and \S}", "† and §"),
+    ] {
+        let parsed = parse(InputFormat::Tex, input);
+        let NodeKind::Row { children } = &parsed.document.expression.kind else {
+            panic!("{input}: expected a row");
+        };
+        let NodeKind::Text { text } = &children[0].kind else {
+            panic!("{input}: expected text");
+        };
+        assert_eq!(text, expected, "{input}");
+    }
+}

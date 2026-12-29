@@ -3,6 +3,10 @@
 use mathwright_ir::{IrColor as Color, MathRole};
 
 use super::ir::AtomClass;
+use super::symbol_battery::{
+    ADDITIONAL_BIN_CHARS, ADDITIONAL_REL_CHARS, ADDITIONAL_SYMBOLS, SYMBOL_CLASS_OVERRIDES,
+    TEXT_SYMBOLS,
+};
 
 /// Binary operator characters (spacing class `Bin`).
 pub const BIN_CHARS: &str = "+−-±∓×÷·∗⋆∘∪∩∧∨⊕⊗∖△";
@@ -20,14 +24,30 @@ pub fn char_class(ch: char) -> AtomClass {
     match ch {
         '−' => AtomClass::Bin,
         ':' | ';' | ',' => AtomClass::Punct,
+        '⨀' => AtomClass::Op,
         '|' => AtomClass::Ord,
-        _ if REL_CHARS.contains(ch) => AtomClass::Rel,
-        _ if BIN_CHARS.contains(ch) => AtomClass::Bin,
+        _ if REL_CHARS.contains(ch) || ADDITIONAL_REL_CHARS.contains(ch) => AtomClass::Rel,
+        _ if BIN_CHARS.contains(ch) || ADDITIONAL_BIN_CHARS.contains(ch) => AtomClass::Bin,
         _ if PUNCT_CHARS.contains(ch) => AtomClass::Punct,
         _ if OPEN_CHARS.contains(ch) => AtomClass::Open,
         _ if CLOSE_CHARS.contains(ch) => AtomClass::Close,
         _ => AtomClass::Ord,
     }
+}
+
+/// Returns a command-specific spacing class when a glyph has multiple TeX meanings.
+pub fn symbol_class(name: &str) -> Option<AtomClass> {
+    SYMBOL_CLASS_OVERRIDES.iter().find_map(|(command, class)| {
+        (*command == name).then_some(match *class {
+            "Rel" => AtomClass::Rel,
+            "Bin" => AtomClass::Bin,
+            "Open" => AtomClass::Open,
+            "Close" => AtomClass::Close,
+            "Punct" => AtomClass::Punct,
+            "Inner" => AtomClass::Inner,
+            _ => AtomClass::Ord,
+        })
+    })
 }
 
 /// Returns the neutral spacing role for one rendered TeX glyph.
@@ -59,6 +79,12 @@ pub fn is_command_prefix(prefix: &str) -> bool {
         "rfloor",
         "lceil",
         "rceil",
+        "lbrack",
+        "rbrack",
+        "lgroup",
+        "rgroup",
+        "llbracket",
+        "rrbracket",
         "backslash",
         "setminus",
         "uparrow",
@@ -135,16 +161,25 @@ pub fn is_command_prefix(prefix: &str) -> bool {
         .any(|name| name.len() > prefix.len() && name.starts_with(prefix))
         || SYMBOLS_TABLE
             .iter()
+            .chain(ADDITIONAL_SYMBOLS.iter())
+            .chain(TEXT_SYMBOLS.iter())
             .any(|(name, _)| name.len() > prefix.len() && name.starts_with(prefix))
 }
 
 /// Returns one canonical TeX command name that renders a single glyph.
 ///
-/// The table is sorted by command name, so the result is deterministic.
+/// Existing commands win over additional aliases, and each table is sorted by
+/// command name, so the result is deterministic.
 pub fn symbol_command(glyph: char) -> Option<&'static str> {
-    SYMBOLS_TABLE.iter().find_map(|(name, value)| {
+    let matches = |(name, value): &(&'static str, &'static str)| {
         let mut chars = value.chars();
         (chars.next() == Some(glyph) && chars.next().is_none()).then_some(*name)
+    };
+    SYMBOLS_TABLE.iter().find_map(matches).or_else(|| {
+        ADDITIONAL_SYMBOLS
+            .iter()
+            .filter(|(_, value)| !value.is_ascii())
+            .find_map(matches)
     })
 }
 
@@ -158,6 +193,10 @@ pub fn delimiter_source(glyph: char) -> Option<&'static str> {
         ')' => Some(")"),
         '[' => Some("["),
         ']' => Some("]"),
+        '⟮' => Some("\\lgroup"),
+        '⟯' => Some("\\rgroup"),
+        '⟦' => Some("\\llbracket"),
+        '⟧' => Some("\\rrbracket"),
         '|' => Some("|"),
         '/' => Some("/"),
         '<' => Some("<"),
@@ -182,6 +221,40 @@ pub fn delimiter_source(glyph: char) -> Option<&'static str> {
     }
 }
 
+/// Returns one canonical TeX command name for a glyph and operator role.
+pub fn symbol_command_for_role(glyph: char, role: MathRole) -> Option<&'static str> {
+    for table in [SYMBOLS_TABLE, ADDITIONAL_SYMBOLS] {
+        for &(name, value) in table {
+            let mut chars = value.chars();
+            if chars.next() != Some(glyph) || chars.next().is_some() {
+                continue;
+            }
+            let class = if table == ADDITIONAL_SYMBOLS {
+                symbol_class(name).unwrap_or_else(|| char_class(glyph))
+            } else {
+                char_class(glyph)
+            };
+            if glyph_role_from_class(class) == role {
+                return Some(name);
+            }
+        }
+    }
+    None
+}
+
+fn glyph_role_from_class(class: AtomClass) -> MathRole {
+    match class {
+        AtomClass::Ord => MathRole::Ordinary,
+        AtomClass::Op => MathRole::Operator,
+        AtomClass::Bin => MathRole::Binary,
+        AtomClass::Rel => MathRole::Relation,
+        AtomClass::Open => MathRole::Opening,
+        AtomClass::Close => MathRole::Closing,
+        AtomClass::Punct => MathRole::Punctuation,
+        AtomClass::Inner => MathRole::Inner,
+    }
+}
+
 /// Returns whether `prefix` is a strict prefix of a known TeX delimiter name.
 pub(crate) fn is_delimiter_prefix(prefix: &str) -> bool {
     const NAMES: &[&str] = &[
@@ -202,6 +275,12 @@ pub(crate) fn is_delimiter_prefix(prefix: &str) -> bool {
         "rfloor",
         "lceil",
         "rceil",
+        "lbrack",
+        "rbrack",
+        "lgroup",
+        "rgroup",
+        "llbracket",
+        "rrbracket",
         "backslash",
         "setminus",
         "uparrow",
@@ -274,6 +353,12 @@ pub fn delimiter_glyph(name: &str) -> Option<char> {
         "rfloor" => Some('⌋'),
         "lceil" => Some('⌈'),
         "rceil" => Some('⌉'),
+        "lbrack" => Some('['),
+        "rbrack" => Some(']'),
+        "lgroup" => Some('⟮'),
+        "rgroup" => Some('⟯'),
+        "llbracket" => Some('⟦'),
+        "rrbracket" => Some('⟧'),
         "backslash" => Some('\\'),
         "setminus" => Some('∖'),
         "uparrow" => Some('↑'),
@@ -466,12 +551,30 @@ pub static SYMBOLS_TABLE: &[(&str, &str)] = &[
     ("}", "}"),
 ];
 
-/// Looks up a command name in the symbol table.
-pub fn symbol(name: &str) -> Option<&'static str> {
+/// Iterates over all math symbol commands and their glyphs.
+pub fn all_symbols() -> impl Iterator<Item = (&'static str, &'static str)> {
     SYMBOLS_TABLE
+        .iter()
+        .chain(ADDITIONAL_SYMBOLS.iter())
+        .copied()
+}
+
+/// Looks up a command name in the symbol tables.
+pub fn symbol(name: &str) -> Option<&'static str> {
+    for table in [SYMBOLS_TABLE, ADDITIONAL_SYMBOLS] {
+        if let Ok(index) = table.binary_search_by(|(key, _)| (*key).cmp(name)) {
+            return Some(table[index].1);
+        }
+    }
+    None
+}
+
+/// Looks up a text-mode TeX command by name.
+pub fn text_symbol(name: &str) -> Option<&'static str> {
+    TEXT_SYMBOLS
         .binary_search_by(|(key, _)| (*key).cmp(name))
         .ok()
-        .map(|index| SYMBOLS_TABLE[index].1)
+        .map(|index| TEXT_SYMBOLS[index].1)
 }
 
 /// Large operators displayed above and below their limits in display style.
@@ -489,16 +592,19 @@ pub fn is_large_operator(name: &str) -> bool {
             | "bigwedge"
             | "biguplus"
             | "bigsqcup"
+            | "bigodot"
     )
 }
 
 /// Integral operators (limits suppressed by default) mapped to their glyph.
 pub fn integral_operator(name: &str) -> Option<&'static str> {
     match name {
-        "int" => Some("∫"),
+        "int" | "intop" | "smallint" => Some("∫"),
         "iint" => Some("∬"),
         "iiint" => Some("∭"),
         "oint" => Some("∮"),
+        "oiint" => Some("∯"),
+        "oiiint" => Some("∰"),
         _ => None,
     }
 }

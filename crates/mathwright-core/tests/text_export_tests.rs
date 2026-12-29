@@ -956,6 +956,28 @@ fn added_tex_symbols_round_trip_to_expected_commands() {
 }
 
 #[test]
+fn additional_tex_symbols_round_trip_through_ir_and_scene() {
+    let engine = engine_with_lm();
+    for tex in [
+        r"\prec",
+        r"\lhd",
+        r"\trianglelefteq",
+        r"\bigodot",
+        r"\oiint",
+        r"\preccurlyeq",
+        r"\nparallel",
+        r"\longmapsto",
+    ] {
+        let exported = assert_tex_round_trip(&engine, tex, false);
+        assert!(!exported.is_empty(), "{tex}");
+    }
+    for tex in [r"A \unlhd B", r"A \cdotp B", r"A \ldotp B", r"A \And B"] {
+        let exported = assert_tex_round_trip(&engine, tex, false);
+        assert!(!exported.is_empty(), "{tex}");
+    }
+}
+
+#[test]
 fn operator_large_glyphs_and_standalone_middle_report_losses() {
     let integral = node(
         1,

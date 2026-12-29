@@ -18,6 +18,8 @@ The `default`, `strict` and `all` profiles are described in `capabilities.inputs
 | `\ ` and `\,` `\;` `\:` `\!` | Spacing as fixed em multiples: `\,` is `3/18`, `\:` is `4/18`, `\;` is `5/18`, `\!` is `-3/18` and `\ ` is `1/3` |
 | `\quad` `\qquad` | `1em` and `2em` hard spaces |
 
+The math symbol battery includes the common Greek alphabet, operators, relations, arrows, sets, logic, geometry and `AMS`/`amssymb` single-glyph commands whose glyphs exist in bundled Latin Modern Math.
+
 ## Fractions and roots
 
 - `\frac{a}{b}`, `\dfrac{a}{b}` and `\tfrac{a}{b}`.
@@ -46,11 +48,13 @@ The `default`, `strict` and `all` profiles are described in `capabilities.inputs
 ## Delimiters and matrix-like environments
 
 - `\left` and `\right` with parentheses, brackets, braces, `|`, `\|`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil`, `\setminus`, `\lang` and `\rang`.
+- Named delimiters also include `\lbrack`, `\rbrack`, `\lgroup`, `\rgroup`, `\llbracket` and `\rrbracket`.
 - `\middle` inside `\left...\right` inserts a stretchable middle delimiter with the same height and axis as the outer group.
 - `\middle` outside `\left...\right`, an extra `\right` or a missing closing `\right` returns a `parse` error with a byte range.
 - `\lang` and `\rang` map to stretchable `⟨` and `⟩` angle delimiters and also work as ordinary symbols.
 - Missing delimiters use `.` and render nothing.
-- Delimiter arguments accept only delimiter characters and delimiter commands such as `\langle`, `\rangle`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil`, `\lvert`, `\rvert`, `\lVert`, `\rVert`, `\{`, `\}`, `\|` and `\backslash`.
+- Delimiter arguments accept only delimiter characters and delimiter commands such as `\langle`, `\rangle`, `\lfloor`, `\rfloor`, `\lceil`, `\rceil`, `\lvert`, `\rvert`, `\lVert`, `\rVert`, `\lbrack`, `\rbrack`, `\lgroup`, `\rgroup`, `\llbracket`, `\rrbracket`, `\{`, `\}`, `\|` and `\backslash`.
+- Fixed delimiter sizes use `\big`, `\Big`, `\bigg` and `\Bigg`, with `l`, `r` and `m` variants for opening, closing and relation spacing.
 - Non-delimiter symbols such as `\neg` report `unknown delimiter` when used after `\left`, `\right`, `\middle` or `\genfrac`.
 - Stretchy glyph selection consults `MATH` variants and assemblies, with prebuilt sizes preferred first.
 - A missing stretched variant falls back to a scaled base glyph with a warning.
@@ -92,7 +96,10 @@ The default TeX profile enables selected math-mode extensions from `amsmath` and
 ## Text
 
 - `\text{...}`, `\textrm{...}`, `\textbf{...}`, `\textit{...}` and `\mbox{...}`.
+- Text commands such as `\dag`, `\ddag`, `\S`, `\P`, `\ae`, `\AE`, `\oe`, `\OE`, `\o`, `\O`, `\ss`, `\copyright`, `\pounds`, `\yen` and `\checkmark` produce text nodes and use the text font chain.
+- Text commands also expand inside `\text{...}`.
 - Text is shaped with HarfRust using the default text font or the active math font when no text font is registered.
+- The web component accepts a whitespace-separated ordered text font chain through `text-font-url`, independent from the math `font-url`.
 - Spaces inside text are preserved and ligatures are enabled.
 
 ## Colors and sizing
@@ -111,7 +118,6 @@ The default TeX profile enables selected math-mode extensions from `amsmath` and
 - `\includegraphics`, `\href` and file or URL commands.
 - `\mathchoice` and dynamic TeX programming primitives.
 - Direct Unicode math input outside `\text{}`, including Unicode delimiters such as `⟦` and `⟧` and sub- or superscript characters such as `₂` and `²`.
-- TeX has no `\llbracket` or `\rrbracket` command. Use MathML or AST JSON when the exact `⟦` and `⟧` symbols are required.
 
 Unsupported commands produce `MathwrightError::Unsupported` with the command name and byte offset, and the message `unsupported command: \name`.
 New command diagnostics report byte spans, the command or argument name and the `input` stage.

@@ -3,6 +3,7 @@
 mod convert;
 mod ir;
 mod parser;
+mod symbol_battery;
 mod vocabulary;
 
 use mathwright_ir::{MathIrDocument, NodeId, SourceSpan};
@@ -16,7 +17,10 @@ use crate::limits::{InputLimits, validate_ir_limits};
 use crate::partial::IncompletePart;
 use crate::preamble::Preamble;
 
-pub use vocabulary::{delimiter_glyph, delimiter_source, glyph_role, symbol_command};
+pub use vocabulary::{
+    all_symbols, delimiter_glyph, delimiter_source, glyph_role, symbol_command,
+    symbol_command_for_role,
+};
 
 /// Stable format identifier for TeX.
 pub const TEX_INPUT_FORMAT: &str = "tex";

@@ -1840,6 +1840,7 @@ dependencies = [
  "mathwright",
  "mathwright-agent",
  "mathwright-core",
+ "mathwright-input",
  "mathwright-render",
  "mathwright-scene",
  "proptest",

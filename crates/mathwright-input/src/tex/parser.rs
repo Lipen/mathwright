@@ -948,6 +948,15 @@ impl<'a> Parser<'a> {
                 class,
             })));
         }
+        if let Some(value) = vocabulary::text_symbol(command_str) {
+            return Ok(Step::Atom(Some(ParsedAtom {
+                expr: Expr::Text {
+                    value: value.to_string(),
+                    style: TextStyle::NORMAL,
+                },
+                class: AtomClass::Ord,
+            })));
+        }
         if let Some(resolved) = self.registry.resolve_binding(InputFormat::Tex, command_str)
             && self.extension_pack_enabled(resolved.pack_id)
             && let Some(step) =
@@ -1222,7 +1231,7 @@ impl<'a> Parser<'a> {
                 let raw = self.parse_raw_group()?;
                 return Ok(Step::Atom(Some(ParsedAtom {
                     expr: Expr::Text {
-                        value: raw,
+                        value: expand_text_commands(&raw),
                         style: TextStyle::NORMAL,
                     },
                     class: AtomClass::Ord,
@@ -1232,7 +1241,7 @@ impl<'a> Parser<'a> {
                 let raw = self.parse_raw_group()?;
                 return Ok(Step::Atom(Some(ParsedAtom {
                     expr: Expr::Text {
-                        value: raw,
+                        value: expand_text_commands(&raw),
                         style: TextStyle {
                             bold: true,
                             ..TextStyle::NORMAL
@@ -1245,7 +1254,7 @@ impl<'a> Parser<'a> {
                 let raw = self.parse_raw_group()?;
                 return Ok(Step::Atom(Some(ParsedAtom {
                     expr: Expr::Text {
-                        value: raw,
+                        value: expand_text_commands(&raw),
                         style: TextStyle {
                             italic: true,
                             ..TextStyle::NORMAL
@@ -1258,7 +1267,7 @@ impl<'a> Parser<'a> {
                 let raw = self.parse_raw_group()?;
                 return Ok(Step::Atom(Some(ParsedAtom {
                     expr: Expr::Text {
-                        value: raw,
+                        value: expand_text_commands(&raw),
                         style: TextStyle {
                             mono: true,
                             ..TextStyle::NORMAL
@@ -1764,7 +1773,8 @@ impl<'a> Parser<'a> {
         let Some(glyph) = single_char(symbol) else {
             return Err(self.unsupported(command_str, command_start));
         };
-        let class = vocabulary::char_class(glyph);
+        let class =
+            vocabulary::symbol_class(command_str).unwrap_or_else(|| vocabulary::char_class(glyph));
         Ok(Step::Atom(Some(ParsedAtom {
             expr: Expr::Symbol {
                 ch: glyph,
@@ -2693,6 +2703,44 @@ fn is_ascii_delimiter(ch: char) -> bool {
         ch,
         '(' | ')' | '[' | ']' | '{' | '}' | '|' | '/' | '<' | '>'
     )
+}
+
+fn expand_text_commands(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut chars = raw.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            out.push(ch);
+            continue;
+        }
+        let mut name = String::new();
+        while let Some(&next) = chars.peek() {
+            if next.is_ascii_alphabetic() {
+                name.push(next);
+                chars.next();
+            } else {
+                break;
+            }
+        }
+        if !name.is_empty() {
+            if let Some(value) = vocabulary::text_symbol(&name) {
+                out.push_str(value);
+            } else {
+                out.push('\\');
+                out.push_str(&name);
+            }
+        } else if let Some(next) = chars.next() {
+            if next.is_ascii_whitespace() {
+                out.push(' ');
+            } else {
+                out.push('\\');
+                out.push(next);
+            }
+        } else {
+            out.push('\\');
+        }
+    }
+    out
 }
 
 fn single_char(symbol: &str) -> Option<char> {

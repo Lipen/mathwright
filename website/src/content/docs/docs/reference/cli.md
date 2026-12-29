@@ -278,7 +278,7 @@ mathwright verify-font [OPTIONS] <FONT>
 | `--corpus <CORPUS>` | Compare candidate Scenes against a reference font over a corpus directory |
 | `--reference <REFERENCE>` | Reference font for `--corpus`, defaults to the embedded Latin Modern Math |
 
-The text report lists glyph count, Unicode code point count, plane-1 style coverage, `MATH` constants and vertical and horizontal stretchy constructions.
+The text report lists glyph count, Unicode code point count, TeX symbol coverage, plane-1 style coverage, `MATH` constants and vertical and horizontal stretchy constructions.
 With `--corpus`, every top-level formula is laid out with both fonts and compared as postcard bytes.
 Any mismatch is printed to stderr and the command exits with code 1.
 
