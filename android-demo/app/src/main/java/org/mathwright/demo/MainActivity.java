@@ -839,8 +839,23 @@ public final class MainActivity extends Activity {
                 TypedValue.COMPLEX_UNIT_SP, value, getResources().getDisplayMetrics());
     }
 
+    private boolean startsInPlaygroundInput(MotionEvent event) {
+        if (playgroundInput == null || !playgroundInput.isShown()) {
+            return false;
+        }
+        int[] location = new int[2];
+        playgroundInput.getLocationOnScreen(location);
+        float x = event.getRawX();
+        float y = event.getRawY();
+        return x >= location[0]
+                && x <= location[0] + playgroundInput.getWidth()
+                && y >= location[1]
+                && y <= location[1] + playgroundInput.getHeight();
+    }
+
     private final class SwipeFlipper extends ViewFlipper {
         private final GestureDetector detector;
+        private boolean ignoreGesture;
 
         SwipeFlipper(Activity activity) {
             super(activity);
@@ -876,7 +891,12 @@ public final class MainActivity extends Activity {
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
-            detector.onTouchEvent(event);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                ignoreGesture = startsInPlaygroundInput(event);
+            }
+            if (!ignoreGesture) {
+                detector.onTouchEvent(event);
+            }
             return super.dispatchTouchEvent(event);
         }
     }
