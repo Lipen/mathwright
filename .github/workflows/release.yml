@@ -10,6 +10,10 @@ on:
         description: "Promote an already-published npm version from next to latest"
         required: false
         type: string
+      publish_npm_tag:
+        description: "Build and publish npm packages for an existing release tag"
+        required: false
+        type: string
 
 concurrency:
   group: release
@@ -48,7 +52,7 @@ jobs:
 
   c-abi-build:
     name: Build C ABI ${{ matrix.id }}
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -168,7 +172,7 @@ jobs:
 
   c-abi-clean-smoke:
     name: Clean C ABI consumer (${{ matrix.platform }}, no Rust)
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
     needs: c-abi-build
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
@@ -207,7 +211,7 @@ jobs:
 
   android-package:
     name: Package Android AAR
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -254,7 +258,7 @@ jobs:
 
   apple-package:
     name: Package Apple XCFramework
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -291,7 +295,7 @@ jobs:
 
   ohos-package:
     name: Package OpenHarmony HAR
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -439,7 +443,7 @@ jobs:
 
   npm-build:
     name: Build npm ${{ matrix.id }}
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -456,13 +460,15 @@ jobs:
             runner: macos-15-intel
             target: x86_64-apple-darwin
           - id: darwin-arm64
-            runner: macos-15
+            runner: macos-15-intel
             target: aarch64-apple-darwin
           - id: win32-x64-msvc
             runner: windows-latest
             target: x86_64-pc-windows-msvc
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -500,7 +506,7 @@ jobs:
 
   npm-wasm:
     name: Build npm wasm package
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != '')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -508,6 +514,8 @@ jobs:
       CARGO_PROFILE_RELEASE_LTO: "true"
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -529,7 +537,7 @@ jobs:
 
   npm-publish:
     name: Publish npm packages under next
-    if: github.event_name == 'push'
+    if: always() && ((github.event_name == 'push' && needs.publish.result == 'success' && needs.c-abi-release.result == 'success' && needs.npm-build.result == 'success' && needs.npm-wasm.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != '' && needs.npm-build.result == 'success' && needs.npm-wasm.result == 'success'))
     needs: [publish, npm-build, npm-wasm, c-abi-release]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -539,6 +547,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -555,9 +565,11 @@ jobs:
           name: main-generated
           path: crates/mathwright-node
       - name: Verify version and metadata
+        env:
+          RELEASE_TAG: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref_name }}
         run: |
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
-          test "${GITHUB_REF_NAME}" = "v${version}"
+          test "${RELEASE_TAG}" = "v${version}"
           node tools/check-npm.mjs
           node tools/check-node-dts.mjs
           sh tools/check-bridge-surface.sh
@@ -602,12 +614,14 @@ jobs:
 
   npm-verify:
     name: Verify published npm packages
-    if: github.event_name == 'push'
+    if: always() && needs.npm-publish.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != ''))
     needs: npm-publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -618,7 +632,7 @@ jobs:
 
   npm-promote:
     name: Promote npm packages to latest
-    if: github.event_name == 'push'
+    if: always() && needs.npm-verify.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != ''))
     needs: npm-verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -628,6 +642,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -640,7 +656,7 @@ jobs:
 
   npm-promote-manual:
     name: Promote published npm packages manually
-    if: github.event_name == 'workflow_dispatch' && inputs.promote_version != ''
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_version != '' && inputs.publish_npm_tag == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: release
@@ -660,7 +676,7 @@ jobs:
         run: sh tools/npm-promote.sh "$PROMOTE_VERSION"
 
   verify-trustpub:
-    if: github.event_name == 'workflow_dispatch' && inputs.promote_version == ''
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == ''
     runs-on: ubuntu-latest
     environment: release
     permissions:
