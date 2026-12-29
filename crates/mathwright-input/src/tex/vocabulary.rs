@@ -577,6 +577,18 @@ pub fn text_symbol(name: &str) -> Option<&'static str> {
         .map(|index| TEXT_SYMBOLS[index].1)
 }
 
+/// Returns the shortest canonical text command for one glyph.
+pub fn text_command(glyph: char) -> Option<&'static str> {
+    TEXT_SYMBOLS
+        .iter()
+        .filter(|(_, value)| {
+            let mut chars = value.chars();
+            chars.next() == Some(glyph) && chars.next().is_none()
+        })
+        .min_by_key(|(name, _)| (name.len(), *name))
+        .map(|(name, _)| *name)
+}
+
 /// Large operators displayed above and below their limits in display style.
 pub fn is_large_operator(name: &str) -> bool {
     matches!(

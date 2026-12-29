@@ -2143,7 +2143,7 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
         .filter_map(|(name, value)| {
             let mut chars = value.chars();
             let glyph = chars.next()?;
-            (chars.next().is_none() && font.glyph(glyph, MathStyle::Roman).is_none())
+            (chars.next().is_none() && font.glyph(glyph, MathStyle::Base).is_none())
                 .then(|| (*name).to_string())
         })
         .collect();

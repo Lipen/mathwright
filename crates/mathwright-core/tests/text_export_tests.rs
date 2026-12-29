@@ -978,6 +978,21 @@ fn additional_tex_symbols_round_trip_through_ir_and_scene() {
 }
 
 #[test]
+fn text_commands_export_with_canonical_command_names() {
+    let engine = engine_with_lm();
+    for (tex, expected) in [
+        (r"\dag", r"\dag"),
+        (r"\S", r"\S"),
+        (r"\ae", r"\ae"),
+        (r"\copyright", r"\copyright"),
+        (r"\text{†}", r"\dag"),
+    ] {
+        let exported = assert_tex_round_trip(&engine, tex, false);
+        assert_eq!(exported, expected, "{tex}");
+    }
+}
+
+#[test]
 fn operator_large_glyphs_and_standalone_middle_report_losses() {
     let integral = node(
         1,

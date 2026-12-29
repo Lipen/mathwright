@@ -19,7 +19,7 @@ use crate::preamble::Preamble;
 
 pub use vocabulary::{
     all_symbols, delimiter_glyph, delimiter_source, glyph_role, symbol_command,
-    symbol_command_for_role,
+    symbol_command_for_role, text_command,
 };
 
 /// Stable format identifier for TeX.

@@ -11,7 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Redesigned the Android demo with bottom navigation across a large-type Gallery, selectable Reading page, live Playground with format-aware presets and About page with external links.
 - Added TeX symbol commands `\aleph`, `\bot`, `\models`, `\top`, `\triangle` and `\vdash`, with `△` treated as a binary operator while keeping `tex/1`.
-- Expanded the TeX math symbol battery with 226 AMS/amssymb style single-glyph commands covered by bundled Latin Modern Math, plus text-mode commands such as `\dag`, `\S`, `\P`, `\ae`, `\copyright`, `\pounds` and `\yen` with expansion inside `\text{...}`.
+- Expanded the TeX math symbol battery with 227 AMS/amssymb style single-glyph commands covered by bundled Latin Modern Math, plus text-mode commands such as `\dag`, `\S`, `\P`, `\ae`, `\copyright`, `\pounds` and `\yen` with expansion inside `\text{...}`.
 - Added named TeX delimiters `\lbrack`, `\rbrack`, `\lgroup`, `\rgroup`, `\llbracket` and `\rrbracket`.
 - Added `text-font-url` to `<mathwright-formula>` and `textFonts` to the SSR helper for ordered text font fallback chains separate from the math font, with `clearDefaultTextFont` in core and WASM.
 - Added role-aware TeX symbol export so commands with the same glyph but different spacing roles round-trip without class wrappers.

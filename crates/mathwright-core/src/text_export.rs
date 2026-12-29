@@ -8,7 +8,7 @@
 use std::fmt;
 
 use mathwright_input::tex::{
-    delimiter_source, glyph_role, symbol_command, symbol_command_for_role,
+    delimiter_source, glyph_role, symbol_command, symbol_command_for_role, text_command,
 };
 use mathwright_input::unicodemath::{
     is_operator_character, operator_character_role, recognized_operator_word,
@@ -1668,6 +1668,15 @@ impl TexWriter {
 
     fn write_text(&mut self, node: &IrNode, text: &str) {
         let style = node.presentation.text_style.unwrap_or(TextStyle::NORMAL);
+        if style == TextStyle::NORMAL {
+            let mut chars = text.chars();
+            if let (Some(ch), None) = (chars.next(), chars.next())
+                && let Some(command) = text_command(ch)
+            {
+                self.command(command);
+                return;
+            }
+        }
         let command = if style.mono && !style.bold && !style.italic {
             "texttt"
         } else if style.bold && !style.italic && !style.mono {
