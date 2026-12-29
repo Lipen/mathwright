@@ -9,7 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
-- Redesigned the Android demo as a large-type showcase with card layout, inline prose formulas, display gallery formulas and an accent-colored resolved render.
+- Redesigned the Android demo with bottom navigation across a large-type Gallery, selectable Reading page, live Playground and About page with external links.
 - Added TeX symbol commands `\aleph`, `\bot`, `\models`, `\top`, `\triangle` and `\vdash`, with `△` treated as a binary operator while keeping `tex/1`.
 - Added the C++ `Engine::placeholder` convenience helper that composes metrics with `em`/`theme` draw commands without introducing a new wire schema.
 - Added opt-in absolute source regions in core through `source_regions`, `SourceRegion` and `SourceRegions`, exposed as `MathwrightEngine.sourceRegions` in WASM, and `<mathwright-formula source-sync>` with an SVG overlay, pointer and keyboard `mathwright-source-hover`/`mathwright-source-pick` events, `getSourceRegions()`, `highlightSource()` and a live `/demos/sync/` demo.

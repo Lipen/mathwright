@@ -1,26 +1,52 @@
 package org.mathwright.demo;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.TranslateAnimation;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.widget.ViewFlipper;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import org.mathwright.android.BitmapHelper;
 import org.mathwright.android.FontLoader;
+import org.mathwright.android.InputFormat;
 import org.mathwright.android.LayoutOptions;
 import org.mathwright.android.MathwrightEngine;
 import org.mathwright.android.MathwrightScene;
@@ -28,7 +54,7 @@ import org.mathwright.android.RgbaImage;
 import org.mathwright.android.RgbaOptions;
 import org.mathwright.android.SceneMetrics;
 
-/** Visual showcase of inline and display formulas rendered by the Android AAR. */
+/** Interactive showcase, reading demo, live playground and project links for Mathwright. */
 public final class MainActivity extends Activity {
     private static final String TAG = "MathwrightDemo";
 
@@ -38,167 +64,632 @@ public final class MainActivity extends Activity {
     private static final int INK = 0xFF11100D;
     private static final int MUTED = 0xFF6B6458;
     private static final int ACCENT = 0xFF2563EB;
+    private static final int ACCENT_SOFT = 0xFFE9F0FE;
+    private static final int ERROR = 0xFFB42318;
     private static final int INK_RGBA = 0x11100DFF;
     private static final int ACCENT_RGBA = 0x2563EBFF;
+
+    private static final InputFormat[] PLAYGROUND_FORMATS = {
+        InputFormat.TEX,
+        InputFormat.UNICODEMATH,
+        InputFormat.TYPST_MATH,
+        InputFormat.ASCIIMATH,
+    };
+    private static final String[] PLAYGROUND_FORMAT_NAMES = {
+        "TeX", "UnicodeMath", "Typst math", "AsciiMath",
+    };
+    private static final String DEFAULT_PLAYGROUND_TEX =
+            "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}";
+    private static final String[] PRESET_NAMES = {"Fraction", "Integral", "Series", "Matrix"};
+    private static final String[] PRESET_TEX = {
+        "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+        "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+        "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
+        "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+    };
+
+    private MathwrightEngine engine;
+    private SwipeFlipper pager;
+    private LinearLayout navBar;
+    private int selectedPage;
+    private int outerPadding;
+    private int maxFormulaWidth;
+    private final List<TextView> navLabels = new ArrayList<>();
+    private final List<View> navIndicators = new ArrayList<>();
+
+    private EditText playgroundInput;
+    private Spinner playgroundFormat;
+    private CheckBox playgroundDisplay;
+    private ImageView playgroundPreview;
+    private TextView playgroundStatus;
+    private final Handler renderHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingRender;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        int outerPadding = dp(20);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(PAPER);
-        scroll.setPadding(outerPadding, outerPadding, outerPadding, outerPadding);
-        applySystemBarsInsets(scroll, outerPadding);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(
-                content,
-                new ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        int maxFormulaWidth = Math.max(
+        outerPadding = dp(20);
+        maxFormulaWidth = Math.max(
                 dp(180),
                 getResources().getDisplayMetrics().widthPixels
                         - 2 * outerPadding
                         - 2 * dp(20));
 
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(PAPER);
+        applySystemBarsInsets(root, 0);
+
+        pager = new SwipeFlipper(this);
+        pager.setBackgroundColor(PAPER);
+        root.addView(pager, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        View navDivider = new View(this);
+        navDivider.setBackgroundColor(BORDER);
+        root.addView(navDivider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        navBar = new LinearLayout(this);
+        navBar.setOrientation(LinearLayout.HORIZONTAL);
+        navBar.setBackgroundColor(CARD);
+        root.addView(navBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         try {
             byte[] font = FontLoader.readAsset(getAssets(), "latinmodern-math.otf");
-            try (MathwrightEngine engine = new MathwrightEngine()) {
-                int fontId = engine.registerFont("latinmodern", font);
-                engine.setDefaultMathFont(fontId);
-                buildShowcase(content, engine, maxFormulaWidth);
-            }
+            engine = new MathwrightEngine();
+            int fontId = engine.registerFont("latinmodern", font);
+            engine.setDefaultMathFont(fontId);
+            addPage("Gallery", buildGallery());
+            addPage("Reading", buildReading());
+            addPage("Playground", buildPlayground());
+            addPage("About", buildAbout());
         } catch (Exception error) {
             Log.e(TAG, "demo failed", error);
-            LinearLayout failure = card();
-            TextView message = text("Mathwright demo failed: " + error, 16f, INK, Typeface.DEFAULT);
-            failure.addView(message);
-            addCard(content, failure);
+            addPage("Error", buildFailure(error));
         }
 
-        setContentView(scroll);
+        selectPage(0, false);
+        setContentView(root);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            scroll.requestApplyInsets();
+            root.requestApplyInsets();
         }
     }
 
-    private void buildShowcase(LinearLayout content, MathwrightEngine engine, int maxFormulaWidth)
-            throws Exception {
-        TextView kicker = text("MATHWRIGHT ANDROID", 11f, ACCENT, Typeface.DEFAULT_BOLD);
-        kicker.setLetterSpacing(0.14f);
-        content.addView(kicker);
+    @Override
+    protected void onDestroy() {
+        if (pendingRender != null) {
+            renderHandler.removeCallbacks(pendingRender);
+            pendingRender = null;
+        }
+        if (engine != null) {
+            engine.close();
+            engine = null;
+        }
+        super.onDestroy();
+    }
 
-        TextView title = text("Beautiful math,\nnative on Android.", 32f, INK, Typeface.DEFAULT_BOLD);
-        addWithTop(content, title, 10);
-
-        TextView subtitle = text(
+    private ScrollView buildGallery() throws Exception {
+        ScrollView scroll = page();
+        LinearLayout content = pageContent(scroll);
+        pageHeader(
+                content,
+                "MATHWRIGHT ANDROID",
+                "Beautiful math,\nnative on Android.",
                 "Rust layout and JNI turn TeX into crisp glyph geometry. "
-                        + "Latin Modern Math ships inside the APK, with no network and no system fonts.",
-                16f,
-                MUTED,
-                Typeface.DEFAULT);
-        subtitle.setLineSpacing(0f, 1.25f);
-        addWithTop(content, subtitle, 12);
+                        + "Latin Modern Math ships inside the APK, with no network and no system fonts.");
 
         LinearLayout hero = card();
         View rule = new View(this);
         rule.setBackgroundColor(ACCENT);
         hero.addView(rule, new LinearLayout.LayoutParams(dp(44), dp(4)));
         addWithTop(hero, label("EULER IDENTITY"), 16);
-        Bitmap euler = renderFormula(
-                engine, "e^{i\\pi} + 1 = 0", spToPx(44f), INK_RGBA, maxFormulaWidth);
+        Bitmap euler = renderBitmap(
+                InputFormat.TEX,
+                "e^{i\\pi} + 1 = 0",
+                LayoutOptions.DISPLAY,
+                spToPx(44f),
+                INK_RGBA,
+                maxFormulaWidth);
         addImage(hero, euler, 16);
-        addWithTop(hero, text(
-                "Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
+        addWithTop(hero, text("Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
         addCard(content, hero);
 
         LinearLayout prose = card();
         prose.addView(label("INLINE IN PROSE"));
         TextView body = text("", 18f, INK, Typeface.DEFAULT);
         body.setLineSpacing(0f, 1.35f);
-        body.setText(inlineParagraph(engine, spToPx(18f)));
+        body.setText(inlineParagraph(spToPx(18f)));
         addWithTop(prose, body, 14);
         addCard(content, prose);
 
         addWithTop(content, label("DISPLAY GALLERY"), 8);
         addFormulaCard(
                 content,
-                engine,
                 "QUADRATIC FORMULA",
                 "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
                 28f,
-                INK_RGBA,
-                maxFormulaWidth);
+                INK_RGBA);
         addFormulaCard(
                 content,
-                engine,
                 "GAUSSIAN INTEGRAL",
                 "\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}",
                 28f,
-                INK_RGBA,
-                maxFormulaWidth);
+                INK_RGBA);
         addFormulaCard(
                 content,
-                engine,
                 "BASEL PROBLEM",
                 "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
                 28f,
-                ACCENT_RGBA,
-                maxFormulaWidth);
+                ACCENT_RGBA);
+        addFooter(content, "Rendered on device with Rust, JNI and Latin Modern Math.");
+        return scroll;
+    }
 
-        TextView footer = text(
-                "Rendered on device with Rust, JNI and Latin Modern Math.",
-                12f,
-                MUTED,
+    private ScrollView buildReading() throws Exception {
+        ScrollView scroll = page();
+        LinearLayout content = pageContent(scroll);
+        pageHeader(
+                content,
+                "READING",
+                "Formulas in running text",
+                "Inline math shares the text baseline. Long-press a paragraph to copy its TeX source.");
+
+        addParagraph(content, readingFirstParagraph(spToPx(17f)));
+        addFormulaCard(
+                content,
+                "GAUSSIAN INTEGRAL",
+                "\\int_0^\\infty e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}",
+                26f,
+                INK_RGBA);
+        addParagraph(content, readingSecondParagraph(spToPx(17f)));
+        addFooter(content, "Inline formulas sit on the text baseline, while display blocks center in their own row.");
+        return scroll;
+    }
+
+    private ScrollView buildPlayground() throws Exception {
+        ScrollView scroll = page();
+        LinearLayout content = pageContent(scroll);
+        pageHeader(
+                content,
+                "PLAYGROUND",
+                "Type TeX, see pixels",
+                "Every edit lays out and rasterizes through the embedded Rust engine.");
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+
+        Spinner formatSpinner = new Spinner(this);
+        formatSpinner.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, PLAYGROUND_FORMAT_NAMES);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        formatSpinner.setAdapter(adapter);
+        controls.addView(formatSpinner, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        CheckBox display = new CheckBox(this);
+        display.setText("Display");
+        display.setTextColor(INK);
+        display.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        display.setButtonTintList(ColorStateList.valueOf(ACCENT));
+        display.setChecked(true);
+        controls.addView(display);
+        addBlockWithTop(content, controls, 18);
+
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        for (int index = 0; index < PRESET_NAMES.length; index++) {
+            String preset = PRESET_TEX[index];
+            TextView chip = chip(PRESET_NAMES[index]);
+            chip.setOnClickListener(view -> applyPreset(preset));
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            chipParams.rightMargin = dp(8);
+            chips.addView(chip, chipParams);
+        }
+        android.widget.HorizontalScrollView chipScroll =
+                new android.widget.HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.addView(chips);
+        addBlockWithTop(content, chipScroll, 12);
+
+        EditText input = new EditText(this);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        input.setTextColor(INK);
+        input.setTypeface(Typeface.MONOSPACE);
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setBackground(inputBackground());
+        input.setPadding(dp(14), dp(12), dp(14), dp(12));
+        input.setMinLines(3);
+        input.setHorizontallyScrolling(false);
+        input.setText(DEFAULT_PLAYGROUND_TEX);
+        addBlockWithTop(content, input, 14);
+
+        LinearLayout previewCard = card();
+        previewCard.addView(label("PREVIEW"));
+        ImageView preview = new ImageView(this);
+        preview.setAdjustViewBounds(true);
+        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        preview.setMinimumHeight(dp(110));
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        previewParams.topMargin = dp(14);
+        previewParams.gravity = Gravity.CENTER_HORIZONTAL;
+        previewCard.addView(preview, previewParams);
+        TextView status = text("", 12f, MUTED, Typeface.DEFAULT);
+        status.setPadding(0, dp(12), 0, 0);
+        previewCard.addView(status);
+        addCard(content, previewCard);
+
+        playgroundInput = input;
+        playgroundFormat = formatSpinner;
+        playgroundDisplay = display;
+        playgroundPreview = preview;
+        playgroundStatus = status;
+
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                schedulePlaygroundRender();
+            }
+        });
+        formatSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                schedulePlaygroundRender();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+        display.setOnCheckedChangeListener((button, checked) -> schedulePlaygroundRender());
+        renderPlaygroundNow();
+        return scroll;
+    }
+
+    private ScrollView buildAbout() throws Exception {
+        ScrollView scroll = page();
+        LinearLayout content = pageContent(scroll);
+        pageHeader(
+                content,
+                "ABOUT",
+                "Mathwright",
+                "A cross-platform math formula rendering engine written in Rust.");
+
+        TextView summary = text(
+                "Mathwright lowers TeX, MathML, UnicodeMath, Typst math and OMML into a canonical "
+                        + "Math IR, then into a deterministic Scene that backends turn into SVG, PDF, "
+                        + "raster or draw commands. The Android host wraps the C ABI through JNI and "
+                        + "ships this demo as an AAR consumer.",
+                16f,
+                INK,
                 Typeface.DEFAULT);
-        footer.setLineSpacing(0f, 1.35f);
-        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        footerParams.topMargin = dp(8);
-        footerParams.bottomMargin = dp(16);
-        content.addView(footer, footerParams);
+        summary.setLineSpacing(0f, 1.35f);
+        addWithTop(content, summary, 16);
+
+        LinearLayout facts = card();
+        addFact(
+                facts,
+                "Deterministic layout",
+                "Finite f64 arithmetic and fixed object ordering give bit-identical Scenes.");
+        addFact(
+                facts,
+                "One Scene contract",
+                "SVG, PDF, raster and draw commands consume the same geometry.");
+        addFact(
+                facts,
+                "Offline by design",
+                "Fonts ship in the app and rendering makes no network requests.");
+        addCard(content, facts);
+
+        addWithTop(content, label("LINKS"), 8);
+        addLink(content, "Documentation", "https://lipen.github.io/mathwright/docs/");
+        addLink(content, "Web playground", "https://lipen.github.io/mathwright/playground/");
+        addLink(content, "Live demos", "https://lipen.github.io/mathwright/demos/");
+        addLink(content, "GitHub repository", "https://github.com/Lipen/mathwright");
+
+        addFooter(content, "Mathwright " + engine.version() + ", C ABI " + engine.abiVersion());
+        return scroll;
+    }
+
+    private ScrollView buildFailure(Exception error) {
+        ScrollView scroll = page();
+        LinearLayout content = pageContent(scroll);
+        pageHeader(content, "ERROR", "Mathwright demo failed", String.valueOf(error));
+        return scroll;
+    }
+
+    private void addPage(String navTitle, ScrollView page) {
+        int index = pager.getChildCount();
+        pager.addView(page, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER_HORIZONTAL);
+        item.setPadding(0, dp(10), 0, dp(10));
+
+        View indicator = new View(this);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setShape(GradientDrawable.RECTANGLE);
+        pill.setCornerRadius(dp(2));
+        pill.setColor(ACCENT);
+        indicator.setBackground(pill);
+        indicator.setVisibility(View.INVISIBLE);
+        item.addView(indicator, new LinearLayout.LayoutParams(dp(28), dp(3)));
+
+        TextView label = text(navTitle, 12f, MUTED, Typeface.DEFAULT);
+        label.setGravity(Gravity.CENTER);
+        label.setPadding(0, dp(8), 0, 0);
+        item.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setOnClickListener(view -> selectPage(index, true));
+        navBar.addView(item, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        navLabels.add(label);
+        navIndicators.add(indicator);
+    }
+
+    private void selectPage(int index, boolean animate) {
+        int count = pager.getChildCount();
+        if (index < 0 || index >= count) {
+            return;
+        }
+        if (index != selectedPage) {
+            int direction = index > selectedPage ? 1 : -1;
+            int width = pager.getWidth();
+            if (width <= 0) {
+                width = getResources().getDisplayMetrics().widthPixels;
+            }
+            if (animate) {
+                TranslateAnimation in = new TranslateAnimation(direction * width, 0, 0, 0);
+                TranslateAnimation out = new TranslateAnimation(0, -direction * width, 0, 0);
+                in.setDuration(200);
+                out.setDuration(200);
+                in.setInterpolator(new DecelerateInterpolator());
+                out.setInterpolator(new AccelerateInterpolator());
+                pager.setInAnimation(in);
+                pager.setOutAnimation(out);
+            } else {
+                pager.setInAnimation(null);
+                pager.setOutAnimation(null);
+            }
+            selectedPage = index;
+            pager.setDisplayedChild(index);
+        }
+        for (int tab = 0; tab < navLabels.size(); tab++) {
+            boolean active = tab == selectedPage;
+            TextView label = navLabels.get(tab);
+            label.setTextColor(active ? ACCENT : MUTED);
+            label.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            navIndicators.get(tab).setVisibility(active ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    private ScrollView page() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(PAPER);
+        scroll.setPadding(outerPadding, dp(20), outerPadding, outerPadding);
+        return scroll;
+    }
+
+    private LinearLayout pageContent(ScrollView scroll) {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(content, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return content;
+    }
+
+    private void pageHeader(
+            LinearLayout content,
+            String kickerText,
+            String titleText,
+            String subtitleText) {
+        TextView kicker = label(kickerText);
+        kicker.setLetterSpacing(0.14f);
+        content.addView(kicker);
+
+        TextView title = text(titleText, 28f, INK, Typeface.DEFAULT_BOLD);
+        addWithTop(content, title, 8);
+
+        if (subtitleText != null && !subtitleText.isEmpty()) {
+            TextView subtitle = text(subtitleText, 15f, MUTED, Typeface.DEFAULT);
+            subtitle.setLineSpacing(0f, 1.25f);
+            addWithTop(content, subtitle, 10);
+        }
     }
 
     private void addFormulaCard(
             LinearLayout content,
-            MathwrightEngine engine,
             String title,
             String tex,
             float sizeSp,
-            int colorRgba,
-            int maxWidthPx)
+            int colorRgba)
             throws Exception {
         LinearLayout card = card();
         card.addView(label(title));
-        Bitmap bitmap = renderFormula(engine, tex, spToPx(sizeSp), colorRgba, maxWidthPx);
+        Bitmap bitmap = renderBitmap(
+                InputFormat.TEX,
+                tex,
+                LayoutOptions.DISPLAY,
+                spToPx(sizeSp),
+                colorRgba,
+                maxFormulaWidth);
         addImage(card, bitmap, 14);
         addCard(content, card);
+    }
+
+    private void addParagraph(LinearLayout content, CharSequence value) {
+        TextView paragraph = text("", 17f, INK, Typeface.DEFAULT);
+        paragraph.setLineSpacing(0f, 1.45f);
+        paragraph.setText(value);
+        paragraph.setTextIsSelectable(true);
+        addWithTop(content, paragraph, 18);
+    }
+
+    private void addFooter(LinearLayout content, String value) {
+        TextView footer = text(value, 12f, MUTED, Typeface.DEFAULT);
+        footer.setLineSpacing(0f, 1.35f);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(20);
+        params.bottomMargin = dp(16);
+        content.addView(footer, params);
+    }
+
+    private void addFact(LinearLayout card, String title, String body) {
+        TextView titleView = text(title, 14f, INK, Typeface.DEFAULT_BOLD);
+        if (card.getChildCount() > 0) {
+            addWithTop(card, titleView, 14);
+        } else {
+            card.addView(titleView);
+        }
+        TextView bodyView = text(body, 14f, MUTED, Typeface.DEFAULT);
+        bodyView.setLineSpacing(0f, 1.3f);
+        addWithTop(card, bodyView, 4);
+    }
+
+    private void addLink(LinearLayout content, String title, String url) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(16), dp(14), dp(16), dp(14));
+        row.setBackground(roundedBox(CARD, dp(16), dp(1), BORDER));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.addView(text(title, 15f, ACCENT, Typeface.DEFAULT_BOLD));
+        addWithTop(row, text(url, 12f, MUTED, Typeface.DEFAULT), 4);
+        row.setOnClickListener(view -> openUrl(url));
+        addBlockWithTop(content, row, 10);
+    }
+
+    private void openUrl(String url) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException error) {
+            Log.e(TAG, "no browser for " + url, error);
+            Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void applyPreset(String tex) {
+        if (playgroundInput == null || playgroundFormat == null) {
+            return;
+        }
+        playgroundFormat.setSelection(0);
+        playgroundInput.setText(tex);
+        playgroundInput.setSelection(tex.length());
+    }
+
+    private void schedulePlaygroundRender() {
+        if (pendingRender != null) {
+            renderHandler.removeCallbacks(pendingRender);
+        }
+        pendingRender = () -> {
+            pendingRender = null;
+            renderPlaygroundNow();
+        };
+        renderHandler.postDelayed(pendingRender, 120);
+    }
+
+    private void renderPlaygroundNow() {
+        if (engine == null || playgroundInput == null) {
+            return;
+        }
+        String source = playgroundInput.getText().toString();
+        if (source.trim().isEmpty()) {
+            playgroundPreview.setImageDrawable(null);
+            playgroundStatus.setTextColor(MUTED);
+            playgroundStatus.setText("Type a formula to render.");
+            return;
+        }
+        int position = Math.max(0, playgroundFormat.getSelectedItemPosition());
+        InputFormat format = PLAYGROUND_FORMATS[position];
+        LayoutOptions layout = new LayoutOptions(playgroundDisplay.isChecked());
+        try (MathwrightScene scene = engine.layoutInput(format, source, layout)) {
+            SceneMetrics metrics = scene.metrics();
+            double desired = spToPx(30f);
+            double pxPerEm = desired;
+            if (metrics.width() > 0.0) {
+                pxPerEm = Math.min(pxPerEm, maxFormulaWidth / metrics.width());
+            }
+            RgbaImage image = scene.renderRgba(new RgbaOptions(pxPerEm, INK_RGBA));
+            playgroundPreview.setImageBitmap(BitmapHelper.toBitmap(image));
+            playgroundStatus.setTextColor(MUTED);
+            playgroundStatus.setText(String.format(
+                    Locale.US,
+                    "%s, %s, %.2f em wide.",
+                    PLAYGROUND_FORMAT_NAMES[position],
+                    layout.display() ? "display" : "inline",
+                    metrics.width()));
+        } catch (Exception error) {
+            playgroundPreview.setImageDrawable(null);
+            playgroundStatus.setTextColor(ERROR);
+            playgroundStatus.setText(error.getMessage());
+        }
     }
 
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(20), dp(20), dp(20));
-        GradientDrawable background = new GradientDrawable();
-        background.setShape(GradientDrawable.RECTANGLE);
-        background.setCornerRadius(dp(20));
-        background.setColor(CARD);
-        background.setStroke(dp(1), BORDER);
-        card.setBackground(background);
+        card.setBackground(roundedBox(CARD, dp(20), dp(1), BORDER));
         card.setElevation(dp(2));
         return card;
     }
 
+    private GradientDrawable roundedBox(int color, int radiusPx, int strokePx, int strokeColor) {
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.RECTANGLE);
+        background.setCornerRadius(radiusPx);
+        background.setColor(color);
+        background.setStroke(strokePx, strokeColor);
+        return background;
+    }
+
+    private StateListDrawable inputBackground() {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(
+                new int[] {android.R.attr.state_focused},
+                roundedBox(CARD, dp(14), dp(2), ACCENT));
+        states.addState(
+                new int[] {},
+                roundedBox(CARD, dp(14), dp(1), BORDER));
+        return states;
+    }
+
+    private TextView chip(String value) {
+        TextView chip = text(value, 13f, ACCENT, Typeface.DEFAULT);
+        chip.setPadding(dp(12), dp(8), dp(12), dp(8));
+        chip.setBackground(roundedBox(ACCENT_SOFT, dp(16), 0, ACCENT_SOFT));
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        return chip;
+    }
+
     private void addCard(LinearLayout content, LinearLayout card) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(20);
-        content.addView(card, params);
+        addBlockWithTop(content, card, 20);
     }
 
     private TextView label(String text) {
@@ -218,8 +709,14 @@ public final class MainActivity extends Activity {
 
     private void addWithTop(LinearLayout parent, View child, int topDp) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(topDp);
+        parent.addView(child, params);
+    }
+
+    private void addBlockWithTop(LinearLayout parent, View child, int topDp) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(topDp);
         parent.addView(child, params);
     }
@@ -230,21 +727,21 @@ public final class MainActivity extends Activity {
         view.setAdjustViewBounds(true);
         view.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(topDp);
         params.gravity = Gravity.CENTER_HORIZONTAL;
         parent.addView(view, params);
     }
 
-    private Bitmap renderFormula(
-            MathwrightEngine engine,
-            String tex,
+    private Bitmap renderBitmap(
+            InputFormat format,
+            String source,
+            LayoutOptions options,
             float desiredPxPerEm,
             int colorRgba,
             int maxWidthPx)
             throws Exception {
-        try (MathwrightScene scene = engine.layout(tex, LayoutOptions.DISPLAY)) {
+        try (MathwrightScene scene = engine.layoutInput(format, source, options)) {
             SceneMetrics metrics = scene.metrics();
             double pxPerEm = desiredPxPerEm;
             if (metrics.width() > 0.0) {
@@ -255,34 +752,56 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static CharSequence inlineParagraph(MathwrightEngine engine, float textSizePx)
-            throws Exception {
+    private CharSequence inlineParagraph(float textSizePx) throws Exception {
         SpannableStringBuilder builder = new SpannableStringBuilder();
         builder.append("Euler's identity ");
-        appendInlineFormula(builder, engine, "e^{i\\pi} + 1 = 0", textSizePx);
+        appendInlineFormula(builder, "e^{i\\pi} + 1 = 0", textSizePx);
         builder.append(" links five constants. Calculus compresses change into ");
-        appendInlineFormula(builder, engine, "\\frac{d}{dx} e^{x^2} = 2x e^{x^2}", textSizePx);
+        appendInlineFormula(builder, "\\frac{d}{dx} e^{x^2} = 2x e^{x^2}", textSizePx);
         builder.append(" and returns it as area, all typeset on the text baseline.");
         return builder;
     }
 
-    private static void appendInlineFormula(
+    private CharSequence readingFirstParagraph(float textSizePx) throws Exception {
+        SpannableStringBuilder builder = new SpannableStringBuilder();
+        builder.append("The quadratic formula ");
+        appendInlineFormula(
+                builder,
+                "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+                textSizePx);
+        builder.append(" solves every second-degree equation. When the discriminant ");
+        appendInlineFormula(builder, "b^2 - 4ac", textSizePx);
+        builder.append(" is negative, the roots form a complex conjugate pair.");
+        return builder;
+    }
+
+    private CharSequence readingSecondParagraph(float textSizePx) throws Exception {
+        SpannableStringBuilder builder = new SpannableStringBuilder();
+        builder.append("Series turn a smooth function into infinitely many simple terms. The "
+                + "exponential function expands as ");
+        appendInlineFormula(builder, "e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", textSizePx);
+        builder.append(" and converges for every real ");
+        appendInlineFormula(builder, "x", textSizePx);
+        builder.append(". Mathwright keeps baselines, scripts and delimiters in em units before "
+                + "any backend converts them to pixels.");
+        return builder;
+    }
+
+    private void appendInlineFormula(
             SpannableStringBuilder builder,
-            MathwrightEngine engine,
             String tex,
             float textSizePx)
             throws Exception {
         int start = builder.length();
         builder.append(tex);
-        FormulaSpan span = formulaSpan(engine, tex, textSizePx);
-        builder.setSpan(span, start, builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        builder.setSpan(
+                formulaSpan(tex, textSizePx),
+                start,
+                builder.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
-    private static FormulaSpan formulaSpan(
-            MathwrightEngine engine,
-            String tex,
-            float textSizePx)
-            throws Exception {
+    private FormulaSpan formulaSpan(String tex, float textSizePx) throws Exception {
         try (MathwrightScene scene = engine.layout(tex, LayoutOptions.DEFAULT)) {
             SceneMetrics metrics = scene.metrics();
             RgbaImage image = scene.renderRgba(new RgbaOptions(textSizePx, INK_RGBA));
@@ -318,5 +837,47 @@ public final class MainActivity extends Activity {
     private float spToPx(float value) {
         return TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP, value, getResources().getDisplayMetrics());
+    }
+
+    private final class SwipeFlipper extends ViewFlipper {
+        private final GestureDetector detector;
+
+        SwipeFlipper(Activity activity) {
+            super(activity);
+            detector = new GestureDetector(activity, new GestureDetector.SimpleOnGestureListener() {
+                @Override
+                public boolean onDown(MotionEvent event) {
+                    return true;
+                }
+
+                @Override
+                public boolean onFling(
+                        MotionEvent first,
+                        MotionEvent second,
+                        float velocityX,
+                        float velocityY) {
+                    if (first == null || second == null) {
+                        return false;
+                    }
+                    float dx = second.getX() - first.getX();
+                    float dy = second.getY() - first.getY();
+                    if (Math.abs(dx) < dp(56) || Math.abs(dx) < Math.abs(dy) * 1.4f) {
+                        return false;
+                    }
+                    int next = dx < 0 ? selectedPage + 1 : selectedPage - 1;
+                    if (next < 0 || next >= getChildCount()) {
+                        return false;
+                    }
+                    selectPage(next, true);
+                    return true;
+                }
+            });
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent event) {
+            detector.onTouchEvent(event);
+            return super.dispatchTouchEvent(event);
+        }
     }
 }
