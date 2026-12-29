@@ -41,7 +41,8 @@ npm run preview
 ```
 
 `npm run check` проверяет исходники Astro и TypeScript. `npm run build` подготавливает локальные ассеты, собирает все английские и русские маршруты в `website/dist/` и генерирует поисковый индекс Pagefind. `npm run preview` локально обслуживает продакшен-сборку.
-Из корня репозитория `just docs` собирает WASM и запускает dev-сервер, а `just docs-preview` собирает сайт и обслуживает `website/dist/` на свободном loopback-порту. Остановить фоновый preview-сервер можно командой `cd website && npx astro preview stop`.
+Из корня репозитория `just docs` собирает WASM и запускает dev-сервер, а `just docs-preview` собирает сайт и обслуживает `website/dist/` на свободном loopback-порту.
+Остановить фоновый preview-сервер можно командой `cd website && npx astro preview stop`.
 
 ## Шаги задач docs и deploy
 

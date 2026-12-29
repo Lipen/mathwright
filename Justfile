@@ -201,14 +201,14 @@ check-docs-assets:
 docs-build: web-build
     cd website && npm run build
 
-# Build the site and serve the production build on a free loopback port.
+# Build the site and serve the production build on a loopback port.
 [group('docs')]
-docs-preview: docs-build
+docs-preview port="0": docs-build
     #!/usr/bin/env bash
     set -euo pipefail
     cd website
     npx astro preview stop >/dev/null 2>&1 || true
-    npm run preview -- --port 0
+    npm run preview -- --port {{ port }}
 
 # Build the documentation site and check assets, types, links, guards and browser pages.
 [group('check')]
