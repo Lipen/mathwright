@@ -32,13 +32,16 @@
 
 </div>
 
-**Mathwright** это детерминированный движок вёрстки и рендеринга математики на Rust.
-Он превращает TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML и AST JSON в один канонический Math IR, верстает формулы по таблицам OpenType `MATH` выбранного вами шрифта и отдаёт результат в SVG, PDF, PNG, RGBA, командах Canvas или MathML Core.
-Одна и та же формула, байты шрифта, опции и версия вёрстки дают побайтово идентичный вывод на любой платформе.
+**Mathwright** это движок вёрстки и рендеринга математики на Rust.
+Он разбирает TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML и AST JSON в один канонический Math IR, верстает формулы по таблицам OpenType `MATH` выбранного вами шрифта и рисует SVG, PDF, PNG, RGBA и команды Canvas из одной Scene.
+Тот же Math IR экспортируется в MathML Core, TeX, UnicodeMath, OMML и нейтральный план `speech/1`.
+Движку не нужны браузер, установка LaTeX, системные шрифты или метрики шрифтов платформы.
+Одна и та же формула, байты шрифта, опции и версия вёрстки дают побайтово идентичный вывод на Linux, macOS, Windows, Android, iOS, OpenHarmony и в WebAssembly.
 
 ## Быстрый старт
 
 CLI `mathwright` требует Rust 1.88 или новее и содержит встроенный Latin Modern Math.
+Чтобы посмотреть движок без установки, откройте [Playground](https://lipen.github.io/mathwright/ru/playground/) или выберите одно из [живых демо](https://lipen.github.io/mathwright/ru/demos/).
 
 ```sh
 cargo install mathwright-cli --locked
@@ -62,14 +65,39 @@ mathwright export '\frac{a+b}{c}' --to omml
 Используйте `--format` для `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` или `ast-json`, `--font` для выбора другого шрифта OpenType MATH и `--preamble` для ограниченных макросов TeX.
 [Руководство по CLI](https://lipen.github.io/mathwright/ru/docs/how-to/use-the-cli/) описывает JSON, вывод для агентов и проверочные команды.
 
-## Почему Mathwright
+## Что отличает Mathwright
 
-- **Типографика из шрифта.** Высота оси, толщина правил, масштаб индексов, варианты разделителей и растяжимые сборки берутся из таблицы OpenType `MATH` зарегистрированного шрифта. Математические глифы остаются строгими, а `\text{}` следует упорядоченным цепочкам текстовых шрифтов.
-- **Детерминизм по построению.** Одна и та же формула, байты шрифта, опции и версия вёрстки дают идентичный вывод в каждом хосте. Ключ кэша включает шрифт, преамбулу, действующие лимиты и версию вёрстки.
-- **Одна вёрстка, все выходы.** SVG, PDF только из путей или с текстовым слоем, PNG/RGBA, команды Canvas и MathML Core разделяют одну Scene. Math IR также экспортируется в TeX, UnicodeMath и OMML с явными записями потерь.
-- **Встраивание куда угодно.** Одно ядро на Rust поставляется как CLI, Rust-фасад, библиотеки C и C++, JVM-библиотека, пакет Apple, библиотека Android, модуль OpenHarmony, браузерный WASM, аддон Node.js и MCP-сервер с общими лимитами, структурированными ошибками и capabilities.
+### Шрифт задаёт вёрстку
 
-Mathwright отвечает за формульный слой. Текстовые экспорты, MathML, планы `speech/1` и цели рендеринга питают документные хосты, а компоновка страниц, выделение, OCR и TTS остаются в слоях хоста.
+Mathwright читает высоту оси, толщину линеек, масштаб индексов, варианты разделителей и рецепты растяжения из таблицы OpenType `MATH` зарегистрированного шрифта.
+У движка нет собственных жёстко заданных метрик глифов, и он никогда не подставляет системный шрифт для математики.
+Отсутствующий математический глиф даёт типизированную ошибку, а `\text{}` шейпит по кластерам в упорядоченной цепочке текстовых шрифтов и сообщает о непокрытых символах предупреждением.
+
+### Одна Scene, все выходы
+
+Вёрстка остаётся в единицах `em` и ничего не знает о пикселях, платформах, файлах шрифтов или путях.
+SVG, растровый рендерер, PDF и Canvas получают одну Scene и сами меняют направление оси и раскрашивают геометрию, поэтому каждый выход описывает одну формулу.
+MathML Core сериализуется из Math IR, а TeX, UnicodeMath и OMML экспортируются из Math IR с явными записями потерь.
+
+### Детерминизм как часть API
+
+Одна формула, байты шрифта, опции и версия вёрстки дают побайтово идентичный вывод на каждом поддерживаемом хосте.
+Ключ кэша включает отпечаток шрифта, отпечаток преамбулы, действующие лимиты и версию вёрстки, поэтому строгий запрос никогда не переиспользует более мягкий результат.
+Вёрстка использует детерминированную арифметику `f64` в одном потоке, а отсутствующий математический глиф приводит к ошибке вместо тихой подмены формулы.
+
+### Поток, SSR и выделение в одном теге
+
+`<mathwright-formula>` рисует незавершённые TeX и Typst math, пока по нему приходят куски.
+`appendSource()` верстает каждый префикс, `getIncomplete()` показывает открытые конструкции, а `finishStreaming()` завершает работу строгим финальным рендером.
+Тот же элемент умеет включать выделяемый слой с каноническим TeX, отдавать детерминированную геометрию `measurements/1` через `measure()` и гидрироваться из декларативного shadow DOM, отрендеренного через `@mathwright/wasm/ssr`, без первого запроса WASM или шрифта.
+
+### Хосты, а не обёртки
+
+Одно ядро на Rust поставляется как CLI, Rust-фасад, C ABI, header-only C++, JVM-библиотека, Apple Swift-пакет, Android AAR, OpenHarmony HAR, браузерный WASM, аддон Node.js и stdio MCP-сервер.
+Каждая поверхность отдаёт структурированную диагностику, общие коды статуса, профили лимитов и версионированный документ `capabilities/1`.
+
+Mathwright отвечает за формульный слой.
+Текстовые экспорты, MathML, планы `speech/1` и цели рендеринга питают документные хосты, а компоновка страниц, выделение, OCR и TTS остаются в слоях хоста.
 
 ## Конвейер
 
@@ -81,8 +109,9 @@ Mathwright отвечает за формульный слой. Текстовы
 </picture>
 </div>
 
-Адаптеры входных форматов заканчиваются на одном каноническом Math IR.
-Вёрстка управляется шрифтом и не зависит от формата, а одна Scene питает все рендереры и экспортёры.
+Адаптеры входных форматов заканчиваются на одном каноническом Math IR с общей диагностикой и диапазонами исходника.
+Вёрстка читает данные OpenType `MATH`, хранит id глифов, линейки и пути в единицах `em` и не зависит от формата и платформы.
+Все рендереры и экспортёры получают одну структуру, поэтому SVG, PDF и кадр Canvas описывают одну геометрию.
 
 ## Playground
 
@@ -92,9 +121,19 @@ Mathwright отвечает за формульный слой. Текстовы
 </a>
 </div>
 
-[Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить тот же WASM-движок в браузере без установки.
+[Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки.
 Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
-[Живые демо](https://lipen.github.io/mathwright/ru/demos/) показывают страницы с `<mathwright-formula>`, а [примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
+
+Шесть живых демо показывают публичный веб-компонент в настоящих страницах:
+
+- [Научная заметка](https://lipen.github.io/mathwright/ru/demos/article/) заранее рендерит формулы в декларативном shadow DOM и гидрируется без первого запроса WASM или шрифта.
+- [Галерея формул](https://lipen.github.io/mathwright/ru/demos/formulas/) переключает запись формулы на лету, сохраняя вёрстку.
+- [Исследователь квадратного уравнения](https://lipen.github.io/mathwright/ru/demos/explorer/) обновляет формулы и SVG-график ползунками.
+- [Формула переживает поток](https://lipen.github.io/mathwright/ru/demos/stream/) рисует незавершённые куски TeX и Typst без мигания ошибками.
+- [Математика в Markdown](https://lipen.github.io/mathwright/ru/demos/notes/) пересобирает строчные и выключные формулы прямо при вводе.
+- [Выделяемый текст](https://lipen.github.io/mathwright/ru/demos/text/) отдаёт канонический TeX, копируемый MathML и текстовый слой PDF.
+
+[Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 
 ### Галерея
 
@@ -164,9 +203,34 @@ npm install @mathwright/core   # Нативный аддон Node.js
 npm install @mathwright/wasm   # Браузерный WASM
 ```
 
-Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` с request-scoped атрибутом `preamble` для ограниченных макросов TeX, каноническим методом `getTeX()`, потоковым режимом `streaming`, который рисует незавершённые куски TeX и Typst math до строгого финального рендера через `finishStreaming()`, и opt-in слоем `selectable` для копирования канонического TeX перетаскиванием по формуле.
-Подпуть `@mathwright/wasm/ssr` рисует SVG, MathML, канонический TeX и разметку с декларативным shadow DOM в Node, чтобы элемент гидрировался без начального запроса WASM.
-WASM, Node и OHOS выставляют `exportText` для канонического TeX, UnicodeMath и OMML, а CLI, Node и OHOS выставляют план `speech/1` с базовым английским текстом.
+Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>`.
+Он поддерживает ограниченные TeX-преамбулы через request-scoped атрибут `preamble`, канонический `getTeX()`, потоковый режим с `appendSource()` и `finishStreaming()`, opt-in слой `selectable` с настраиваемым `copy`, `measure()` для детерминированной геометрии `measurements/1` и встроенный шрифт Latin Modern Math.
+Точке входа сборщика достаточно одного `import "@mathwright/wasm/element"`. Обычная HTML-страница раздаёт каталог пакета и импортирует `./vendor/mathwright/element.js` рядом со своей разметкой.
+
+```html
+<script type="module">
+  import "./vendor/mathwright/element.js";
+</script>
+
+<mathwright-formula display selectable source="\int_0^1 x^2\,dx"></mathwright-formula>
+```
+
+```js
+const formula = document.createElement("mathwright-formula");
+formula.display = true;
+formula.streaming = true;
+document.body.append(formula);
+
+for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
+  formula.appendSource(chunk);
+  await formula.render();
+}
+await formula.finishStreaming();
+```
+
+Подпуть `@mathwright/wasm/ssr` экспортирует `renderFormulaSvg` и `renderFormulaHtml`, которые в Node отдают SVG, MathML, канонический TeX и декларативный shadow DOM, чтобы формула гидрировалась без первого запроса WASM или шрифта.
+Браузерный API также предоставляет `renderSvgPartial`, `layoutPartial`, `renderRgba` и `renderPdf` с opt-in опцией `pdfText`.
+WASM, Node и OHOS предоставляют `exportText` для канонического TeX, UnicodeMath и OMML, а CLI, Node и OHOS отдают план `speech/1` с базовым английским текстом.
 Кастомные фронтенды и рендереры подключаются на этапе компиляции через `NamedFrontend` и `RenderBackend`.
 Готовые архивы shared-библиотек C и C++ для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64, а также Android AAR, пакет Apple Swift XCFramework и OpenHarmony HAR публикуются в [GitHub Releases](https://github.com/Lipen/mathwright/releases).
 
@@ -175,7 +239,7 @@ WASM, Node и OHOS выставляют `exportText` для каноническ
 | Выход | Для чего | Поведение |
 |---|---|---|
 | SVG | Документация, SSR и встраивание через `<img>` | Векторные контуры глифов в `currentColor` по умолчанию или resolved-цветах с `ColorMode::Resolved` |
-| PDF | Печать и вложения | Детерминированный одностраничный векторный вывод, по умолчанию только из путей. `--pdf-text` добавляет слой Type3 с ToUnicode |
+| PDF | Печать и вложения | Детерминированный одностраничный векторный вывод, по умолчанию только из путей. `--pdf-text` или `pdfText` добавляет слой Type3 с ToUnicode |
 | PNG / RGBA | Превью и нативные image API | Прямой sRGB RGBA8 по умолчанию с опциональной предумноженной альфой |
 | Команды отрисовки | Canvas, Path2D и холсты ArkTS | `draw-commands/1` с единицами `px` или `em`, resolved или theme-цветами, viewport и отсечением |
 | MathML Core | Доступность и семантический поиск | Presentation MathML, сериализованный напрямую из Math IR |
@@ -198,19 +262,35 @@ Mathwright верстает одну формулу за раз.
 | OMML | `omml/1` | Отдельные XML-фрагменты Word и Office `oMath` и `oMathPara` |
 | AST JSON | `ast-json/1` | Строгий версионированный конверт вокруг канонических узлов Math IR для программного входа |
 
-Все фронтенды разделяют диагностику, исходные spans, ресурсные лимиты и один Math IR.
+Все фронтенды разделяют диагностику, диапазоны исходника, ресурсные лимиты и один Math IR.
+AsciiMath доступен только явно и никогда не выбирается через `auto`.
 [Входные форматы](https://lipen.github.io/mathwright/ru/docs/reference/input-formats/) · [Подмножество TeX](https://lipen.github.io/mathwright/ru/docs/reference/tex-subset/) · [Подмножество Typst math](https://lipen.github.io/mathwright/ru/docs/reference/typst-math-subset/) · [Расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/)
+
+## Агенты и автоматизация
+
+CLI и Rust API предоставляют одни и те же операции, а каждое `--json`-обращение возвращает один конверт `agent-response/1` с `ok`, `result`, `diagnostics`, `artifacts` и идентификацией движка.
+`capabilities/1` сообщает публичные схемы, входы, выходы, активные лимиты, профили `default` и `untrusted`, модель потоков и детерминизм текущего хоста.
+Stdio-сервер `mathwright-mcp` оборачивает те же операции, ограничивает файловые пути каталогом из `MATHWRIGHT_MCP_ROOT` и по умолчанию использует профиль `untrusted`.
+Компактная карта документации для моделей лежит в [`llms.txt`](https://lipen.github.io/mathwright/llms.txt).
 
 ## Как Mathwright сравнивается
 
-MathJax и KaTeX рисуют математику внутри веб-страниц, а Typst является полноценным компилятором документов.
-Mathwright это движок вёрстки и рендеринга на Rust, который встраивается в браузеры, серверы и нативные приложения, вычисляет одну детерминированную Scene и экспортирует её во все цели.
+| Проект | Основная задача | Чем отличается Mathwright |
+|---|---|---|
+| MathJax | Широкий TeX, MathML и AsciiMath через DOM-адаптеры браузера | У Mathwright нет зависимости от DOM или шрифтов браузера. Он верстает в Rust и отдаёт одну Scene в SVG, PDF, PNG, Canvas и MathML. |
+| KaTeX | Быстрый синхронный HTML- и CSS-рендеринг для веб-страниц | Mathwright это нативный движок с детерминированной геометрией вместо CSS-вёрстки и метрик шрифтов браузера. |
+| Typst | Полноценный компилятор документов с современным синтаксисом математики | Mathwright это формульный слой: одно общее IR, семь входных форматов и множество выходов для любого хоста. |
+| LaTeX и TeX | Полная вёрстка документов и экосистема макросов | Mathwright поддерживает math-mode TeX, ограниченную преамбулу и выбранные команды `amsmath` и `mathtools`, но не классы документов и пакеты. |
+| MathML Core | Веб-стандарт семантической разметки математики | Mathwright принимает и отдаёт MathML Core, а также даёт детерминированную геометрию SVG, PDF, PNG и Canvas. |
+| MathLive | Интерактивный веб-редактор формул | MathLive редактирует выражения. Mathwright верстает и рисует их за небольшим встраиваемым API. |
+
 [Подробное сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) охватывает MathJax, KaTeX, Typst, LaTeX, MathML Core и MathLive.
 
 ## Документация
 
 - [Главная документации](https://lipen.github.io/mathwright/ru/docs/) с туториалами, руководствами, справочником и объяснениями.
 - [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) и [справочник CLI](https://lipen.github.io/mathwright/ru/docs/reference/cli/) для рендеринга, инспекции и проверки формул.
+- [Живые демо](https://lipen.github.io/mathwright/ru/demos/) с научной заметкой, галереей формул, исследователем квадратного уравнения, потоковой формулой, Markdown-заметками и выделяемым текстом.
 - [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 - [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) и [использование из агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) описывают JSON-сценарии и MCP.
 - [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/), [детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/), [расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/) и [сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) объясняют устройство и компромиссы.
