@@ -22,6 +22,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Moved the native demo applications to `demos/android/` and `demos/ohos/`, keeping platform hosts at the repository root.
 - Documented host-controlled formula placeholders as a composition of the existing `measurements/1` and `draw-commands/1` contracts and added cross-host composition checks.
 - `measure` now reuses the layout cache, so composing measure with draw commands does not lay out a formula twice when the cache is warm.
 - Reworked the Playground controls around the panels they affect: format and Partial moved to Source, font, size and display moved to output settings, and PDF text moved beside Download PDF.

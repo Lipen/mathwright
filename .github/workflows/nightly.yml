@@ -187,7 +187,7 @@ jobs:
       - name: Verify AAR contents and native symbols
         run: python3 tools/check_android_aar.py
       - name: Build demo application against the AAR
-        working-directory: android-demo
+        working-directory: demos/android
         shell: bash
         run: ./gradlew assembleDebug --no-daemon --console=plain
       # Instrumented emulator smoke runs weekly and on manual dispatch in android-emulator.yml.
@@ -280,7 +280,7 @@ jobs:
       - name: Package HAR
         run: |
           sdk=$(cargo ohos env --target aarch64-unknown-linux-ohos 2>/dev/null | sed -n '/^{/,$p' | jq -r '.env.CARGO_OHOS_SDK_NATIVE')
-          OHOS_SDK_NATIVE="$sdk" bash ohos-demo/tools/build-ohos.sh
+          OHOS_SDK_NATIVE="$sdk" bash demos/ohos/tools/build-ohos.sh
       - uses: actions/upload-artifact@v7
         with:
           name: mathwright-ohos-har

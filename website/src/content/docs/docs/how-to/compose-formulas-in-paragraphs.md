@@ -174,7 +174,7 @@ fun inlineParagraph(engine: MathwrightEngine, tex: String, textSizePx: Float): C
 
 Set that `CharSequence` on a `TextView` with the desired text size.
 Use a separate `ImageView` or a block view for a display formula, because a `ReplacementSpan` belongs to a text line.
-The complete Java example lives in `android-demo/` as `MainActivity.java` and `FormulaSpan.java`.
+The complete Java example lives in `demos/android/` as `MainActivity.java` and `FormulaSpan.java`.
 The host owns line spacing and paragraph margins around the block.
 
 ## Apple attributed strings

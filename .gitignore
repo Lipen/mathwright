@@ -22,13 +22,13 @@
 /crates/mathwright-wasm/pkg
 /crates/mathwright-wasm/pkg-node
 /dist
-/ohos-demo/libs
-/ohos-demo/entry/build
-/ohos-demo/entry/.cxx
-/ohos-demo/entry/oh_modules
-/ohos-demo/oh_modules
-/ohos-demo/.hvigor
-/ohos-demo/entry/src/main/resources/rawfile/fonts/*.otf
+/demos/ohos/libs
+/demos/ohos/entry/build
+/demos/ohos/entry/.cxx
+/demos/ohos/entry/oh_modules
+/demos/ohos/oh_modules
+/demos/ohos/.hvigor
+/demos/ohos/entry/src/main/resources/rawfile/fonts/*.otf
 
 
 /website/node_modules
@@ -49,8 +49,8 @@
 /android/build
 /android/mathwright/build
 /android/local.properties
-/android-demo/.gradle
-/android-demo/app/build
-/android-demo/local.properties
+/demos/android/.gradle
+/demos/android/app/build
+/demos/android/local.properties
 !/android/gradle/wrapper/gradle-wrapper.jar
-!/android-demo/gradle/wrapper/gradle-wrapper.jar
+!/demos/android/gradle/wrapper/gradle-wrapper.jar

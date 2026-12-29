@@ -17,7 +17,7 @@ description: "Крейт mathwright-ohos представляет собой N-A
 ```sh
 cargo install cargo-ohos --locked
 export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
-bash ohos-demo/tools/build-ohos.sh
+bash demos/ohos/tools/build-ohos.sh
 ```
 
 Структура пакета:
@@ -308,4 +308,4 @@ try {
 Не рассчитывайте на выгрузку Rust-библиотеки `.so`: эмулированный TLS в OHOS приводит к падению при `dlclose`. `dispose()` очищает кэш вёрстки, а нативный дескриптор и библиотека остаются загруженными на всё время процесса.
 Исключите предсобранные библиотеки `armeabi-v7a` через `buildOption.nativeLib.filter.excludes`, если поставляете только две архитектуры.
 Укажите в `DEVECO_SDK_HOME` корень SDK, который содержит каталоги версий вроде `20/`.
-Демонстрационный проект находится в `ohos-demo/` и содержит полный пример интеграции.
+Демонстрационный проект находится в `demos/ohos/` и содержит полный пример интеграции.

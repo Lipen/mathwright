@@ -3,8 +3,8 @@
 # stages the HAR package, and optionally assembles the demo HAP.
 set -euo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-DEMO="$ROOT/ohos-demo"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
+DEMO="$ROOT/demos/ohos"
 DIST="$ROOT/dist"
 HAR_STAGE="$DIST/har/package"
 HAR_FILE="$DIST/mathwright-ohos.har"

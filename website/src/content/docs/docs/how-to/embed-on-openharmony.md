@@ -17,7 +17,7 @@ The helper script builds both targets, stages the package and zips `dist/mathwri
 ```sh
 cargo install cargo-ohos --locked
 export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
-bash ohos-demo/tools/build-ohos.sh
+bash demos/ohos/tools/build-ohos.sh
 ```
 
 The package layout is:
@@ -308,4 +308,4 @@ try {
 Never rely on unloading the Rust `.so`, because OHOS emulated TLS makes `dlclose` crash. `dispose()` clears the layout cache while the native handle and shared library stay loaded for the process.
 Exclude `armeabi-v7a` prebuilt libraries with `buildOption.nativeLib.filter.excludes` when shipping only two architectures.
 Set `DEVECO_SDK_HOME` to the SDK root that contains version directories such as `20/`.
-The demo project lives in `ohos-demo/` and carries the full integration example.
+The demo project lives in `demos/ohos/` and carries the full integration example.

@@ -40,11 +40,11 @@ Gradle-сборка компилирует `mathwright-ffi` с `--locked --relea
 Он содержит `classes.jar`, `AndroidManifest.xml`, `jni/arm64-v8a/libmathwright_ffi.so`, `jni/x86_64/libmathwright_ffi.so`, правила ProGuard для потребителей, `README.md`, `LICENSE-MIT`, `LICENSE-APACHE` и `META-INF/mathwright-version.properties`.
 Release AAR прикладываются к GitHub Releases и также собираются локально. `tools/check_android_aar.py` проверяет записи архива, список классов, типы машин ELF, символы JNI, версию и отсутствие запросов разрешений. `tools/check_android_surface.py` держит `ErrorCode`, `NativeBridge` и Rust JNI-экспорты согласованными с `include/mathwright.h`.
 
-`android-demo/` это минимальное приложение, которое использует release AAR как внешнюю файловую зависимость и рисует и строчную формулу в абзаце, и выключную формулу из шрифта в assets. Встроенный пример использует `FormulaSpan`, `ReplacementSpan`, выровненный по базовой линии абзаца. Правила метрик смотрите в разделе [Формулы внутри абзацев](../compose-formulas-in-paragraphs/):
+`demos/android/` это минимальное приложение, которое использует release AAR как внешнюю файловую зависимость и рисует и строчную формулу в абзаце, и выключную формулу из шрифта в assets. Встроенный пример использует `FormulaSpan`, `ReplacementSpan`, выровненный по базовой линии абзаца. Правила метрик смотрите в разделе [Формулы внутри абзацев](../compose-formulas-in-paragraphs/):
 
 ```sh
 cd android && ./gradlew assembleRelease
-cd ../android-demo && ./gradlew assembleDebug
+cd ../demos/android && ./gradlew assembleDebug
 ```
 
 ## Добавьте AAR в Android-приложение

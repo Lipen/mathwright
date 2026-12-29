@@ -53,7 +53,7 @@ jobs:
       - name: Verify AAR contents and native symbols
         run: python3 tools/check_android_aar.py
       - name: Build demo application against the AAR
-        working-directory: android-demo
+        working-directory: demos/android
         shell: bash
         run: ./gradlew assembleDebug --no-daemon --console=plain
       - name: Instrumented Android smoke on emulator
@@ -68,5 +68,5 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           disable-animations: true
           script: |
-            cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain
-            cd android-demo && ./gradlew connectedDebugAndroidTest --no-daemon --console=plain
+            (cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain)
+            (cd demos/android && ./gradlew connectedDebugAndroidTest --no-daemon --console=plain)

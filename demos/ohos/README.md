@@ -12,7 +12,7 @@ Install `cargo-ohos` and point the environment at the OpenHarmony native SDK.
 ```sh
 cargo install cargo-ohos --locked
 export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
-bash ohos-demo/tools/build-ohos.sh
+bash demos/ohos/tools/build-ohos.sh
 ```
 
 The script builds `arm64-v8a` and `x86_64` libraries with `cargo ohos build`, stages the HAR layout under `dist/har/package`, writes `dist/mathwright-ohos.har`, and copies the HAR and `fonts/latinmodern-math.otf` into the demo.

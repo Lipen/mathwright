@@ -1,6 +1,6 @@
 import java.io.File
 
-val repoRoot = rootProject.projectDir.parentFile
+val repoRoot = rootProject.projectDir.parentFile.parentFile
 val cargoToml = File(repoRoot, "Cargo.toml").readText()
 val mathwrightVersion = Regex("(?m)^version\\s*=\\s*\"([^\"]+)\"")
     .find(cargoToml)

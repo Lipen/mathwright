@@ -35,10 +35,10 @@ VERSION="$version" perl -pi -e 's/mathwright-[0-9]+\.[0-9]+\.[0-9]+-linux-(x64|a
     website/src/content/docs/docs/how-to/embed-in-cpp.md \
     website/src/content/docs/ru/docs/how-to/embed-in-cpp.md
 version_code=$((10#$major * 1000000000 + 10#$minor * 1000000 + 10#$patch * 1000))
-VERSION="$version" perl -pi -e 's/"versionName": "[^"]+"/"versionName": "$ENV{VERSION}"/' ohos-demo/AppScope/app.json5
-VERSION_CODE="$version_code" perl -pi -e 's/"versionCode": [0-9]+/"versionCode": $ENV{VERSION_CODE}/' ohos-demo/AppScope/app.json5
+VERSION="$version" perl -pi -e 's/"versionName": "[^"]+"/"versionName": "$ENV{VERSION}"/' demos/ohos/AppScope/app.json5
+VERSION_CODE="$version_code" perl -pi -e 's/"versionCode": [0-9]+/"versionCode": $ENV{VERSION_CODE}/' demos/ohos/AppScope/app.json5
 VERSION="$version" perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/' \
-    ohos-demo/entry/oh-package.json5 ohos/oh-package.json5
+    demos/ohos/entry/oh-package.json5 ohos/oh-package.json5
 VERSION="$version" perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/' \
     crates/mathwright-node/package.json packaging/npm-bridge/package.json
 VERSION="$version" perl -pi -e 's/("\@mathwright\/core"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/' \

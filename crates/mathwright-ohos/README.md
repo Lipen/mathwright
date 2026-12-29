@@ -16,7 +16,7 @@ It exposes the same math IR, layout, limits and structured errors as the other M
 ```sh
 cargo install cargo-ohos --version 0.3.7 --locked
 export OHOS_SDK_NATIVE="$HOME/OpenHarmony/sdk/20/native"
-bash ohos-demo/tools/build-ohos.sh
+bash demos/ohos/tools/build-ohos.sh
 ```
 
 The script builds `arm64-v8a` and `x86_64` libraries, stages the module and writes `dist/mathwright-ohos.har`.
