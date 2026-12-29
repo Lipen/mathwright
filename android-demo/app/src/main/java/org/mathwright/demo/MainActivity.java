@@ -380,35 +380,19 @@ public final class MainActivity extends Activity {
                 content,
                 "ABOUT",
                 "Mathwright",
-                "A cross-platform math formula rendering engine written in Rust.");
+                "Math formula rendering engine written in Rust.");
 
         TextView summary = text(
-                "Mathwright lowers TeX, MathML, UnicodeMath, Typst math and OMML into a canonical "
-                        + "Math IR, then into a deterministic Scene that backends turn into SVG, PDF, "
-                        + "raster or draw commands. The Android host wraps the C ABI through JNI and "
-                        + "ships this demo as an AAR consumer.",
+                "Mathwright parses TeX, MathML, UnicodeMath, Typst math and OMML into one Math IR, "
+                        + "lays it out into a Scene and renders SVG, PDF, raster or draw commands. "
+                        + "This app consumes the Android AAR, which exposes the C ABI through JNI.",
                 16f,
                 INK,
                 Typeface.DEFAULT);
         summary.setLineSpacing(0f, 1.35f);
         addWithTop(content, summary, 16);
 
-        LinearLayout facts = card();
-        addFact(
-                facts,
-                "Deterministic layout",
-                "Finite f64 arithmetic and fixed object ordering give bit-identical Scenes.");
-        addFact(
-                facts,
-                "One Scene contract",
-                "SVG, PDF, raster and draw commands consume the same geometry.");
-        addFact(
-                facts,
-                "Offline by design",
-                "Fonts ship in the app and rendering makes no network requests.");
-        addCard(content, facts);
-
-        addWithTop(content, label("LINKS"), 8);
+        addWithTop(content, label("LINKS"), 24);
         addLink(content, "Documentation", "https://lipen.github.io/mathwright/docs/");
         addLink(content, "Web playground", "https://lipen.github.io/mathwright/playground/");
         addLink(content, "Live demos", "https://lipen.github.io/mathwright/demos/");
@@ -570,18 +554,6 @@ public final class MainActivity extends Activity {
         params.topMargin = dp(20);
         params.bottomMargin = dp(16);
         content.addView(footer, params);
-    }
-
-    private void addFact(LinearLayout card, String title, String body) {
-        TextView titleView = text(title, 14f, INK, Typeface.DEFAULT_BOLD);
-        if (card.getChildCount() > 0) {
-            addWithTop(card, titleView, 14);
-        } else {
-            card.addView(titleView);
-        }
-        TextView bodyView = text(body, 14f, MUTED, Typeface.DEFAULT);
-        bodyView.setLineSpacing(0f, 1.3f);
-        addWithTop(card, bodyView, 4);
     }
 
     private void addLink(LinearLayout content, String title, String url) {
