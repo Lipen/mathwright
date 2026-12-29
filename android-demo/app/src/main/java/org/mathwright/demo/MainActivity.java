@@ -27,6 +27,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.TranslateAnimation;
@@ -107,6 +108,7 @@ public final class MainActivity extends Activity {
     private SwipeFlipper pager;
     private LinearLayout navBar;
     private int selectedPage;
+    private int playgroundPageIndex = -1;
     private int outerPadding;
     private int maxFormulaWidth;
     private final List<TextView> navLabels = new ArrayList<>();
@@ -416,6 +418,9 @@ public final class MainActivity extends Activity {
 
     private void addPage(String navTitle, int iconResource, ScrollView page) {
         int index = pager.getChildCount();
+        if ("Playground".equals(navTitle)) {
+            playgroundPageIndex = index;
+        }
         pager.addView(page, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -475,6 +480,10 @@ public final class MainActivity extends Activity {
                 pager.setOutAnimation(null);
             }
             selectedPage = index;
+            if (index != playgroundPageIndex) {
+                dismissPlaygroundKeyboard();
+                pager.post(this::dismissPlaygroundKeyboard);
+            }
             pager.setDisplayedChild(index);
         }
         for (int tab = 0; tab < navLabels.size(); tab++) {
@@ -954,6 +963,18 @@ public final class MainActivity extends Activity {
                 && y <= location[1] + playgroundInput.getHeight();
     }
 
+    private void dismissPlaygroundKeyboard() {
+        if (playgroundInput == null) {
+            return;
+        }
+        playgroundInput.clearFocus();
+        InputMethodManager manager =
+                (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (manager != null) {
+            manager.hideSoftInputFromWindow(playgroundInput.getWindowToken(), 0);
+        }
+    }
+
     private final class SwipeFlipper extends ViewFlipper {
         private final GestureDetector detector;
         private boolean ignoreGesture;
@@ -993,7 +1014,9 @@ public final class MainActivity extends Activity {
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                ignoreGesture = startsInPlaygroundInput(event);
+                ignoreGesture = startsInPlaygroundInput(event)
+                        && playgroundInput != null
+                        && playgroundInput.hasFocus();
             }
             if (!ignoreGesture) {
                 detector.onTouchEvent(event);
