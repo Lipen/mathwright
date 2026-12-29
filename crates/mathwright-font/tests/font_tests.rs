@@ -133,6 +133,39 @@ fn text_shaping_produces_em_positions() {
 }
 
 #[test]
+fn text_shaping_applies_gpos_kerning() {
+    let mut fonts = FontSet::new();
+    let math = fonts
+        .register_math_font("lm-math", bundled("latinmodern-math.otf"))
+        .unwrap();
+    fonts.set_default_math_font(math).unwrap();
+    let text = fonts
+        .register_text_font("lmroman", bundled("lmroman10-regular.otf"))
+        .unwrap();
+    fonts.set_default_text_font(text).unwrap();
+
+    let pair = fonts
+        .shape_text_with_fallback("AV", &TextStyle::NORMAL)
+        .glyphs;
+    let single_a = fonts
+        .shape_text_with_fallback("A", &TextStyle::NORMAL)
+        .glyphs;
+    let single_v = fonts
+        .shape_text_with_fallback("V", &TextStyle::NORMAL)
+        .glyphs;
+    assert_eq!(pair.len(), 2);
+    assert_eq!(single_a.len(), 1);
+    assert_eq!(single_v.len(), 1);
+
+    let pair_advance: f64 = pair.iter().map(|glyph| glyph.x_advance).sum();
+    let unkerned_advance: f64 = single_a[0].x_advance + single_v[0].x_advance;
+    assert!(
+        pair_advance < unkerned_advance - 1e-3,
+        "GPOS kerning must tighten AV: pair={pair_advance}, unkerned={unkerned_advance}"
+    );
+}
+
+#[test]
 fn fontset_fingerprint_and_errors() {
     let mut fonts = FontSet::new();
     assert!(fonts.default_math().is_none());
