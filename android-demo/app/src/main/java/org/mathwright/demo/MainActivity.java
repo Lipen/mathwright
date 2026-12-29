@@ -79,26 +79,26 @@ public final class MainActivity extends Activity {
     private static final String[][] PRESET_SOURCES = {
         {
             "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
-            "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
-            "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
+            "\\int_0^1 x^2\\,dx = \\frac{1}{3}",
+            "\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}",
             "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
         },
         {
             "(a+b)/c = √(x² + y²)",
-            "int_0^infinity e^(-x²) dx = (√π)/2",
-            "∑_{n=1}^infinity 1/(n²) = π²/6",
+            "int_0^1 x² dx = 1/3",
+            "∑_{k=1}^n k = (n(n+1))/2",
             "■(a&b@c&d)",
         },
         {
             "frac(a + b, c) = sqrt(x^2 + y^2)",
-            "integral_0^infinity e^(-x^2) d x = frac(sqrt(pi), 2)",
-            "sum_(n=1)^infinity 1/n^2 = pi^2/6",
+            "integral_0^1 x^2 d x = 1/3",
+            "sum_(k=1)^n k = (n(n+1))/2",
             "mat(a, b; c, d)",
         },
         {
             "(a+b)/c = sqrt(x^2 + y^2)",
-            "int_0^oo e^(-x^2) dx = sqrt(pi)/2",
-            "sum_(n=1)^oo 1/n^2 = pi^2/6",
+            "int_0^1 x^2 dx = 1/3",
+            "sum_(k=1)^n k = (n(n+1))/2",
             "[[a,b],[c,d]]",
         },
     };
@@ -122,6 +122,7 @@ public final class MainActivity extends Activity {
     private boolean playgroundDisplayMode = true;
     private final List<TextView> formatChoices = new ArrayList<>();
     private final List<TextView> modeChoices = new ArrayList<>();
+    private final List<TextView> presetButtons = new ArrayList<>();
     private final Handler renderHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingRender;
 
@@ -309,12 +310,15 @@ public final class MainActivity extends Activity {
         addBlockWithTop(content, label("PRESETS"), 14);
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
+        presetButtons.clear();
         for (int index = 0; index < PRESET_NAMES.length; index++) {
             int preset = index;
             TextView button = presetButton(PRESET_NAMES[index]);
             button.setOnClickListener(view -> applyPreset(preset));
             addChoice(chips, button, index);
+            presetButtons.add(button);
         }
+        updatePresetStyles(playgroundConcept);
         addBlockWithTop(content, scrollRow(chips), 8);
 
         EditText input = new EditText(this);
@@ -363,8 +367,9 @@ public final class MainActivity extends Activity {
 
             @Override
             public void afterTextChanged(Editable text) {
-                if (!updatingPlaygroundInput) {
+                if (!updatingPlaygroundInput && playgroundConcept != -1) {
                     playgroundConcept = -1;
+                    updatePresetStyles(-1);
                 }
                 schedulePlaygroundRender();
             }
@@ -621,8 +626,21 @@ public final class MainActivity extends Activity {
             return;
         }
         playgroundConcept = preset;
+        updatePresetStyles(playgroundConcept);
         setPlaygroundInput(PRESET_SOURCES[playgroundFormatIndex][preset]);
         schedulePlaygroundRender();
+    }
+
+    private void updatePresetStyles(int selected) {
+        for (int index = 0; index < presetButtons.size(); index++) {
+            boolean active = index == selected;
+            TextView button = presetButtons.get(index);
+            button.setTextColor(active ? ACCENT : INK);
+            button.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            button.setBackground(active
+                    ? roundedBox(ACCENT_SOFT, dp(12), dp(1), ACCENT)
+                    : choiceBackground());
+        }
     }
 
     private void setPlaygroundInput(String source) {
