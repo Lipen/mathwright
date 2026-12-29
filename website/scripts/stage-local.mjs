@@ -72,4 +72,4 @@ for (const schemasTarget of [
   }
 }
 
-console.log("stage-local: staged public/playground, public/assets and schema copies");
+console.log("stage-local: staged public/playground, .generated/mathwright-wasm, public/assets and schema copies");

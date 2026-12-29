@@ -1,5 +1,5 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "public/playground", "public/assets"]
+  "exclude": ["dist", ".generated", "public/playground", "public/assets"]
 }
