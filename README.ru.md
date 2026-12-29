@@ -203,9 +203,17 @@ npm install @mathwright/core   # Нативный аддон Node.js
 npm install @mathwright/wasm   # Браузерный WASM
 ```
 
-Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>`.
-Он поддерживает ограниченные TeX-преамбулы через request-scoped атрибут `preamble`, канонический `getTeX()`, потоковый режим с `appendSource()` и `finishStreaming()`, opt-in слой `selectable` с настраиваемым `copy`, `await formula.measure()` для детерминированной геометрии `measurements/1` и встроенный шрифт Latin Modern Math.
-Точке входа сборщика достаточно одного `import "@mathwright/wasm/element"`. Обычная HTML-страница раздаёт каталог пакета и импортирует `./vendor/mathwright/element.js` рядом со своей разметкой.
+### Веб-компонент
+
+Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` со встроенным шрифтом Latin Modern Math.
+
+- **Преамбула:** request-scoped атрибут `preamble` принимает ограниченные TeX-макросы.
+- **Потоковый режим:** `appendSource()`, `render()`, `getIncomplete()` и `finishStreaming()` рисуют незавершённые TeX и Typst math до строгой финальной отрисовки.
+- **Выделение:** opt-in слой `selectable` копирует канонический TeX с настраиваемым режимом `copy`.
+- **Измерения:** `await formula.measure()` возвращает детерминированную геометрию `measurements/1`.
+- **Канонический TeX:** `getTeX()` возвращает канонический TeX.
+
+Импортируйте `@mathwright/wasm/element` один раз из сборщика или раздайте каталог пакета и импортируйте `./vendor/mathwright/element.js` в обычной HTML-странице.
 
 ```html
 <script type="module">
@@ -228,11 +236,18 @@ for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
 await formula.finishStreaming();
 ```
 
-Подпуть `@mathwright/wasm/ssr` экспортирует `renderFormulaSvg` и `renderFormulaHtml`, которые в Node отдают SVG, MathML, канонический TeX и декларативный shadow DOM, чтобы формула гидрировалась без первого запроса WASM или шрифта.
-Браузерный API также предоставляет `renderSvgPartial`, `layoutPartial`, `renderRgba` и `renderPdf` с opt-in опцией `pdfText`.
-WASM, Node и OHOS предоставляют `exportText` для канонического TeX, UnicodeMath и OMML, а CLI, Node и OHOS отдают план `speech/1` с базовым английским текстом.
-Кастомные фронтенды и рендереры подключаются на этапе компиляции через `NamedFrontend` и `RenderBackend`.
-Готовые архивы shared-библиотек C и C++ для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64, а также Android AAR, пакет Apple Swift XCFramework и OpenHarmony HAR публикуются в [GitHub Releases](https://github.com/Lipen/mathwright/releases).
+### SSR и браузерный API
+
+- `@mathwright/wasm/ssr` экспортирует `renderFormulaSvg` и `renderFormulaHtml`, которые в Node отдают SVG, MathML, канонический TeX и декларативный shadow DOM, чтобы формула гидрировалась без первого запроса WASM или шрифта.
+- Браузерный API предоставляет `renderSvgPartial`, `layoutPartial`, `renderRgba` и `renderPdf` с opt-in опцией `pdfText`.
+
+### Экспорт и релизы
+
+- WASM, Node и OHOS предоставляют `exportText` для канонического TeX, UnicodeMath и OMML.
+- CLI, Node и OHOS отдают план `speech/1` с базовым английским текстом.
+- Кастомные фронтенды и рендереры подключаются на этапе компиляции через `NamedFrontend` и `RenderBackend`.
+- Готовые архивы shared-библиотек C и C++ для Linux x64/arm64, Windows x64, macOS x64/arm64 и OpenHarmony arm64/x64 публикуются в [GitHub Releases](https://github.com/Lipen/mathwright/releases).
+- Там же публикуются Android AAR, пакет Apple Swift XCFramework и OpenHarmony HAR.
 
 ## Выходы
 

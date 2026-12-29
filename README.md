@@ -203,9 +203,17 @@ npm install @mathwright/core   # Node.js native addon
 npm install @mathwright/wasm   # browser WASM
 ```
 
-The `@mathwright/wasm/element` subpath provides the `<mathwright-formula>` custom element.
-It supports bounded TeX preambles through the request-scoped `preamble` attribute, canonical `getTeX()`, streaming with `appendSource()` and `finishStreaming()`, the opt-in `selectable` layer with a configurable `copy` mode, `await formula.measure()` for deterministic `measurements/1` geometry, and a bundled Latin Modern Math font.
-A bundler entry point imports `@mathwright/wasm/element` once. A plain HTML page serves the package directory and imports `./vendor/mathwright/element.js` beside its markup.
+### Web component
+
+`@mathwright/wasm/element` provides the `<mathwright-formula>` custom element with a bundled Latin Modern Math font.
+
+- **Preamble:** the request-scoped `preamble` attribute accepts bounded TeX macros.
+- **Streaming:** `appendSource()`, `render()`, `getIncomplete()` and `finishStreaming()` draw unfinished TeX and Typst math until the strict final render.
+- **Selection:** the opt-in `selectable` layer copies canonical TeX with a configurable `copy` mode.
+- **Measurement:** `await formula.measure()` returns deterministic `measurements/1` geometry.
+- **Canonical TeX:** `getTeX()` returns canonical TeX.
+
+Import `@mathwright/wasm/element` once from a bundler, or serve the package directory and import `./vendor/mathwright/element.js` on a plain HTML page.
 
 ```html
 <script type="module">
@@ -228,11 +236,18 @@ for (const chunk of ["\\f", "rac{a+b", "}{c}"]) {
 await formula.finishStreaming();
 ```
 
-The `@mathwright/wasm/ssr` subpath exports `renderFormulaSvg` and `renderFormulaHtml`, which emit SVG, MathML, canonical TeX and declarative shadow DOM in Node so a formula hydrates without a first WASM or font request.
-The browser API also exposes `renderSvgPartial`, `layoutPartial`, `renderRgba` and `renderPdf` with opt-in `pdfText`.
-WASM, Node and OHOS expose `exportText` for canonical TeX, UnicodeMath and OMML, while CLI, Node and OHOS expose the `speech/1` plan with basic English text.
-Custom frontends and renderers can link at compile time through `NamedFrontend` and `RenderBackend`.
-Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64, plus the Android AAR, Apple Swift XCFramework package and OpenHarmony HAR, ship on [GitHub Releases](https://github.com/Lipen/mathwright/releases).
+### SSR and browser APIs
+
+- `@mathwright/wasm/ssr` exports `renderFormulaSvg` and `renderFormulaHtml`, which emit SVG, MathML, canonical TeX and declarative shadow DOM in Node so a formula hydrates without a first WASM or font request.
+- The browser API exposes `renderSvgPartial`, `layoutPartial`, `renderRgba` and `renderPdf` with opt-in `pdfText`.
+
+### Exports and releases
+
+- WASM, Node and OHOS expose `exportText` for canonical TeX, UnicodeMath and OMML.
+- CLI, Node and OHOS expose the `speech/1` plan with basic English text.
+- Custom frontends and renderers link at compile time through `NamedFrontend` and `RenderBackend`.
+- Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 ship on [GitHub Releases](https://github.com/Lipen/mathwright/releases).
+- The same release page carries the Android AAR, Apple Swift XCFramework package and OpenHarmony HAR.
 
 ## Outputs
 
