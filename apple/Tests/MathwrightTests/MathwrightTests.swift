@@ -409,7 +409,7 @@ final class MathwrightTests: XCTestCase {
         XCTAssertTrue(
             theme.items.contains { ($0.fill ?? "") == "currentColor" || ($0.stroke ?? "") == "currentColor" }
         )
-        let scene = try engine.layout("\\frac{a+b}{c}", layout: .displayStyle)
+        let scene = try engine.layout("\\frac{a+b}{c}", options: .displayStyle)
         let sceneMetrics = try scene.metrics()
         let sceneTheme = try scene.sceneToCommands(options: DrawOptions(units: .em, paint: .theme))
         XCTAssertEqual(sceneTheme.width, sceneMetrics.width, accuracy: 1e-12)
