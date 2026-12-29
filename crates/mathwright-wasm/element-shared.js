@@ -15,6 +15,7 @@ export const OBSERVED_ATTRIBUTES = [
   "streaming",
   "selectable",
   "copy",
+  "source-sync",
 ];
 
 export const TEXT_LAYER_CLASS = "mw-text-layer";

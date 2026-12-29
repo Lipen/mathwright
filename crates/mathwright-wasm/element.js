@@ -22,6 +22,10 @@ import {
 
 const TAG_NAME = "mathwright-formula";
 const DEFAULT_FONT_URL = new URL("./fonts/latinmodern-math.otf", import.meta.url).href;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const SOURCE_OVERLAY_CLASS = "mw-source-overlay";
+const SOURCE_HOVER_CLASS = "mw-source-hover";
+const SOURCE_HIGHLIGHT_CLASS = "mw-source-highlight";
 
 let realmPromise = null;
 let sharedShadowSheet;
@@ -33,7 +37,7 @@ function getShadowSheet() {
   try {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(
-      `:host { display: inline-block; max-width: 100%; position: relative; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; } ${TEXT_LAYER_CSS}`,
+      `:host { display: inline-block; max-width: 100%; position: relative; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; } svg.mw-source-svg:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } ${TEXT_LAYER_CSS}`,
     );
     sharedShadowSheet = sheet;
   } catch {
@@ -167,6 +171,347 @@ function copyIncomplete(parts) {
   }));
 }
 
+function cloneSourceRegion(region) {
+  return {
+    block_id: region.block_id,
+    ir_node: region.ir_node,
+    role: region.role,
+    depth: region.depth,
+    span: { ...region.span },
+    byte_span: { ...region.byte_span },
+    bounds: { ...region.bounds },
+  };
+}
+
+function cloneSourceRegions(regions) {
+  return (regions ?? []).map((region) => cloneSourceRegion(region));
+}
+
+function normalizeSourceRegions(value) {
+  const list = Array.isArray(value) ? value : Array.isArray(value?.regions) ? value.regions : [];
+  return list.map((region) => ({
+    block_id: Number(region?.block_id ?? 0),
+    ir_node:
+      region?.ir_node === null || region?.ir_node === undefined ? null : Number(region.ir_node),
+    role: String(region?.role ?? ""),
+    depth: Number(region?.depth ?? 0),
+    span: {
+      start: Number(region?.span?.start ?? 0),
+      end: Number(region?.span?.end ?? 0),
+    },
+    byte_span: {
+      start: Number(region?.byte_span?.start ?? 0),
+      end: Number(region?.byte_span?.end ?? 0),
+    },
+    bounds: {
+      left: Number(region?.bounds?.left ?? 0),
+      right: Number(region?.bounds?.right ?? 0),
+      bottom: Number(region?.bounds?.bottom ?? 0),
+      top: Number(region?.bounds?.top ?? 0),
+    },
+  }));
+}
+
+function normalizeHighlightSpan(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "object") {
+    throw invalidArgumentError("source highlight span must be an object or null");
+  }
+  const start = Number(value.start);
+  const end = Number(value.end);
+  if (
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start < 0 ||
+    end < start
+  ) {
+    throw invalidArgumentError("source highlight span must have non-negative integer start and end");
+  }
+  return { start, end };
+}
+
+function formatSourceCoordinate(value) {
+  if (!Number.isFinite(value)) return "0";
+  return String(Number(value.toFixed(4)));
+}
+
+function sourceRectPath(region, ascent) {
+  const { bounds } = region;
+  const x = bounds.left * DEFAULT_PX_PER_EM;
+  const y = (ascent - bounds.top) * DEFAULT_PX_PER_EM;
+  const width = (bounds.right - bounds.left) * DEFAULT_PX_PER_EM;
+  const height = (bounds.top - bounds.bottom) * DEFAULT_PX_PER_EM;
+  if (!(width > 0) || !(height > 0)) return "";
+  if (![x, y, width, height].every(Number.isFinite)) return "";
+  return `M${formatSourceCoordinate(x)} ${formatSourceCoordinate(y)}H${formatSourceCoordinate(x + width)}V${formatSourceCoordinate(y + height)}H${formatSourceCoordinate(x)}Z`;
+}
+
+function sourceRegionsForSpan(regions, span) {
+  if (!span || span.start === span.end) return [];
+  const contained = regions.filter(
+    (region) =>
+      region.span.end > region.span.start &&
+      region.span.start >= span.start &&
+      region.span.end <= span.end,
+  );
+  if (contained.length > 0) return contained;
+  return regions.filter(
+    (region) =>
+      region.span.end > region.span.start &&
+      region.span.start < span.end &&
+      region.span.end > span.start,
+  );
+}
+
+function updateSourceOverlay(element) {
+  const hoverPath = element._sourceHoverPath;
+  const highlightPath = element._sourceHighlightPath;
+  const ascent = element._sourceMetrics?.ascent;
+  if (!hoverPath || !highlightPath || !Number.isFinite(ascent)) return;
+  const setPath = (path, regions) => {
+    const d = regions.map((region) => sourceRectPath(region, ascent)).join("");
+    if (d.length > 0) path.setAttribute("d", d);
+    else path.removeAttribute("d");
+  };
+  setPath(hoverPath, element._sourceHoverRegion ? [element._sourceHoverRegion] : []);
+  setPath(
+    highlightPath,
+    element._sourceHighlightSpan
+      ? sourceRegionsForSpan(element._sourceRegions ?? [], element._sourceHighlightSpan)
+      : [],
+  );
+}
+
+function sameSourceRegion(left, right) {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return (
+    left.block_id === right.block_id &&
+    left.span.start === right.span.start &&
+    left.span.end === right.span.end &&
+    left.bounds.left === right.bounds.left &&
+    left.bounds.right === right.bounds.right &&
+    left.bounds.bottom === right.bounds.bottom &&
+    left.bounds.top === right.bounds.top
+  );
+}
+
+function setSourceHover(element, region) {
+  if (sameSourceRegion(element._sourceHoverRegion, region)) return;
+  element._sourceHoverRegion = region;
+  updateSourceOverlay(element);
+  element.dispatchEvent(
+    new CustomEvent("mathwright-source-hover", {
+      detail: region ? cloneSourceRegion(region) : null,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+function pickSourceRegion(regions, x, y) {
+  let best = null;
+  let bestArea = Infinity;
+  for (const region of regions) {
+    const bounds = region.bounds;
+    if (
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      x < bounds.left ||
+      x > bounds.right ||
+      y < bounds.bottom ||
+      y > bounds.top
+    ) {
+      continue;
+    }
+    const area = (bounds.right - bounds.left) * (bounds.top - bounds.bottom);
+    if (!best) {
+      best = region;
+      bestArea = area;
+      continue;
+    }
+    const closerArea = area < bestArea - 1e-12;
+    const sameArea = Math.abs(area - bestArea) <= 1e-12;
+    if (
+      closerArea ||
+      (sameArea &&
+        (region.depth > best.depth ||
+          (region.depth === best.depth && region.block_id < best.block_id)))
+    ) {
+      best = region;
+      bestArea = area;
+    }
+  }
+  return best;
+}
+
+function sourcePointFromEvent(element, event) {
+  const svg = element._sourceSvg;
+  const ascent = element._sourceMetrics?.ascent;
+  if (!svg || !Number.isFinite(ascent) || typeof svg.createSVGPoint !== "function") return null;
+  const matrix = svg.getScreenCTM();
+  if (!matrix) return null;
+  let local;
+  try {
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    local = point.matrixTransform(matrix.inverse());
+  } catch {
+    return null;
+  }
+  return {
+    x: local.x / DEFAULT_PX_PER_EM,
+    y: ascent - local.y / DEFAULT_PX_PER_EM,
+  };
+}
+
+function handleSourcePointerMove(element, event) {
+  if (!element.hasAttribute("source-sync")) return;
+  if (!element._sourceSvg || !Number.isFinite(element._sourceMetrics?.ascent)) {
+    setSourceHover(element, null);
+    return;
+  }
+  const point = sourcePointFromEvent(element, event);
+  const region = point ? pickSourceRegion(element._sourceRegions ?? [], point.x, point.y) : null;
+  setSourceHover(element, region);
+}
+
+function handleSourcePointerLeave(element) {
+  if (element.hasAttribute("source-sync")) setSourceHover(element, null);
+}
+
+function emitSourcePick(element, region) {
+  if (!region) return;
+  element.dispatchEvent(
+    new CustomEvent("mathwright-source-pick", {
+      detail: cloneSourceRegion(region),
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
+function handleSourceClick(element, event) {
+  if (!element.hasAttribute("source-sync")) return;
+  const point = sourcePointFromEvent(element, event);
+  if (!point) return;
+  const region = pickSourceRegion(element._sourceRegions ?? [], point.x, point.y);
+  if (region) emitSourcePick(element, region);
+}
+
+function handleSourceKeydown(element, event) {
+  if (!element.hasAttribute("source-sync")) return;
+  const seen = new Set();
+  const regions = [];
+  for (const region of element._sourceRegions ?? []) {
+    const key = `${region.span.start}:${region.span.end}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    regions.push(region);
+  }
+  if (regions.length === 0) return;
+  const current = element._sourceHoverRegion;
+  let currentIndex = current
+    ? regions.findIndex(
+        (region) =>
+          region.span.start === current.span.start &&
+          region.span.end === current.span.end &&
+          region.block_id === current.block_id,
+      )
+    : -1;
+  if (currentIndex < 0 && current) {
+    currentIndex = regions.findIndex(
+      (region) =>
+        region.span.start === current.span.start && region.span.end === current.span.end,
+    );
+  }
+  switch (event.key) {
+    case "ArrowRight":
+    case "ArrowDown": {
+      const index = currentIndex < 0 ? 0 : Math.min(currentIndex + 1, regions.length - 1);
+      setSourceHover(element, regions[index]);
+      event.preventDefault();
+      break;
+    }
+    case "ArrowLeft":
+    case "ArrowUp": {
+      const index =
+        currentIndex < 0 ? regions.length - 1 : Math.max(currentIndex - 1, 0);
+      setSourceHover(element, regions[index]);
+      event.preventDefault();
+      break;
+    }
+    case "Enter":
+    case " ": {
+      if (current) {
+        emitSourcePick(element, current);
+        event.preventDefault();
+      }
+      break;
+    }
+    case "Escape": {
+      setSourceHover(element, null);
+      event.preventDefault();
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+function ensureSourceOverlay(element, svg, metrics, regions) {
+  const group = document.createElementNS(SVG_NS, "g");
+  group.setAttribute("class", SOURCE_OVERLAY_CLASS);
+  group.setAttribute("aria-hidden", "true");
+  group.setAttribute("pointer-events", "none");
+  const hoverPath = document.createElementNS(SVG_NS, "path");
+  hoverPath.setAttribute("class", SOURCE_HOVER_CLASS);
+  hoverPath.setAttribute("fill", "currentColor");
+  hoverPath.setAttribute("fill-opacity", "0.10");
+  const highlightPath = document.createElementNS(SVG_NS, "path");
+  highlightPath.setAttribute("class", SOURCE_HIGHLIGHT_CLASS);
+  highlightPath.setAttribute("fill", "currentColor");
+  highlightPath.setAttribute("fill-opacity", "0.18");
+  group.appendChild(hoverPath);
+  group.appendChild(highlightPath);
+  svg.appendChild(group);
+  svg.setAttribute("tabindex", "0");
+  svg.classList.add("mw-source-svg");
+  svg.addEventListener("keydown", (event) => handleSourceKeydown(element, event));
+  svg.addEventListener("blur", () => {
+    if (element._sourceHoverRegion) setSourceHover(element, null);
+  });
+  element._sourceSvg = svg;
+  element._sourceMetrics = metrics;
+  element._sourceRegions = regions;
+  element._sourceOverlay = group;
+  element._sourceHoverPath = hoverPath;
+  element._sourceHighlightPath = highlightPath;
+  updateSourceOverlay(element);
+}
+
+function resetSourceState(element) {
+  const hadHover = Boolean(element._sourceHoverRegion);
+  element._sourceSvg = null;
+  element._sourceMetrics = null;
+  element._sourceRegions = [];
+  element._sourceOverlay = null;
+  element._sourceHoverPath = null;
+  element._sourceHighlightPath = null;
+  element._sourceHoverRegion = null;
+  element._sourceHighlightSpan = null;
+  if (hadHover) {
+    element.dispatchEvent(
+      new CustomEvent("mathwright-source-hover", {
+        detail: null,
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+}
+
 function parseSvg(svgText) {
   const document = globalThis.document;
   const parsed = new DOMParser().parseFromString(svgText, "image/svg+xml");
@@ -240,6 +585,7 @@ async function measureSnapshot(element) {
 
 function canHydrateFromSsr(element) {
   if (!element._shadowRoot) return false;
+  if (element.hasAttribute("source-sync")) return false;
   const marker = element.getAttribute("data-mathwright-ssr");
   if (!marker) return false;
   const selectable = element.hasAttribute("selectable");
@@ -280,6 +626,7 @@ async function renderSnapshot(element, token) {
   const display = element.hasAttribute("display");
   const streaming = element.hasAttribute("streaming");
   const selectable = element.hasAttribute("selectable");
+  const sourceSync = element.hasAttribute("source-sync") && !streaming;
   const copy = selectable ? normalizeCopyMode(element.getAttribute("copy")) : null;
   const color = normalizeColor(element.getAttribute("color"));
   const preambleAttribute = element.getAttribute("preamble");
@@ -324,13 +671,18 @@ async function renderSnapshot(element, token) {
           tex: null,
           complete: Boolean(partial.complete),
           streaming: true,
+          sourceSync: false,
+          sourceRegions: null,
           incomplete: normalizeIncomplete(partial.incomplete),
         };
       }
       const svgResult = realm.engine.renderSvg(source, options, DEFAULT_PX_PER_EM);
       const layoutOptions = { format, display };
       if (preamble !== null) layoutOptions.preamble = preamble;
-      const metrics = realm.engine.layout(source, layoutOptions);
+      const sourceRegionsResult = sourceSync
+        ? realm.engine.sourceRegions(source, layoutOptions)
+        : null;
+      const metrics = sourceRegionsResult ?? realm.engine.layout(source, layoutOptions);
       const mathmlResult = realm.engine.renderMathMl(source, layoutOptions);
       const texResult = realm.engine.exportText(source, "tex", layoutOptions);
       const copyText = selectable
@@ -353,6 +705,8 @@ async function renderSnapshot(element, token) {
         copyText,
         complete: true,
         streaming: false,
+        sourceSync: Boolean(sourceRegionsResult),
+        sourceRegions: sourceRegionsResult,
         incomplete: [],
       };
     } catch (error) {
@@ -372,7 +726,21 @@ function applyRendered(element, result) {
       status: 3,
     });
   }
+  resetSourceState(element);
   const svg = parseSvg(result.svg);
+  const sourceSync = Boolean(result.sourceSync);
+  const sourceRegions = sourceSync ? normalizeSourceRegions(result.sourceRegions) : [];
+  const sourceMetrics =
+    sourceSync && result.sourceRegions
+      ? {
+          width: Number(result.sourceRegions.width),
+          ascent: Number(result.sourceRegions.ascent),
+          descent: Number(result.sourceRegions.descent),
+        }
+      : null;
+  if (sourceSync && sourceMetrics && !result.streaming && result.complete) {
+    ensureSourceOverlay(element, svg, sourceMetrics, sourceRegions);
+  }
   element._mathml = result.mathml;
   element._tex = result.tex;
   element._incomplete = result.incomplete ?? [];
@@ -411,6 +779,7 @@ function applyRendered(element, result) {
 }
 
 function applyError(element, source, error) {
+  resetSourceState(element);
   if (element._shadowRoot) {
     const fallback = document.createElement("span");
     fallback.setAttribute("data-error", error.code);
@@ -473,6 +842,15 @@ export function defineMathwrightElement() {
       this._mathml = null;
       this._tex = null;
       this._incomplete = [];
+      this._sourceSvg = null;
+      this._sourceMetrics = null;
+      this._sourceRegions = [];
+      this._sourceOverlay = null;
+      this._sourceHoverPath = null;
+      this._sourceHighlightPath = null;
+      this._sourceHoverRegion = null;
+      this._sourceHighlightSpan = null;
+      this._sourceListenersBound = false;
       this._measureCacheKey = null;
       this._measureCacheValue = null;
       this._errorAttributeSet = false;
@@ -535,6 +913,15 @@ export function defineMathwrightElement() {
       else this.setAttribute("copy", String(value));
     }
 
+    get sourceSync() {
+      return this.hasAttribute("source-sync");
+    }
+
+    set sourceSync(value) {
+      if (value) this.setAttribute("source-sync", "");
+      else this.removeAttribute("source-sync");
+    }
+
     get color() {
       return this.getAttribute("color");
     }
@@ -567,6 +954,15 @@ export function defineMathwrightElement() {
       if (!ensureShadowRoot(this)) {
         reportShadowRootUnavailable(this);
         return;
+      }
+      if (!this._sourceListenersBound && this._shadowRoot) {
+        this._sourceListenersBound = true;
+        this._shadowRoot.addEventListener("pointermove", (event) =>
+          handleSourcePointerMove(this, event),
+        );
+        this._shadowRoot.addEventListener("click", (event) => handleSourceClick(this, event));
+        this.addEventListener("pointerleave", () => handleSourcePointerLeave(this));
+        this.addEventListener("pointercancel", () => handleSourcePointerLeave(this));
       }
       if (!this._observer) {
         this._observer = new MutationObserver(() => {
@@ -663,6 +1059,15 @@ export function defineMathwrightElement() {
 
     getIncomplete() {
       return copyIncomplete(this._incomplete);
+    }
+
+    getSourceRegions() {
+      return cloneSourceRegions(this._sourceRegions);
+    }
+
+    highlightSource(span) {
+      this._sourceHighlightSpan = normalizeHighlightSpan(span);
+      updateSourceOverlay(this);
     }
 
     measure() {

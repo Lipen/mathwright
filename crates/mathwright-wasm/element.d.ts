@@ -43,9 +43,28 @@ export interface MathwrightRenderDetail {
   incomplete: MathwrightFormulaIncomplete[];
 }
 
+export interface MathwrightSourceBounds {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+}
+
+export interface MathwrightSourceRegion {
+  block_id: number;
+  ir_node: number | null;
+  role: string;
+  depth: number;
+  span: MathwrightFormulaSpan;
+  byte_span: ByteSpan;
+  bounds: MathwrightSourceBounds;
+}
+
 export interface MathwrightFormulaElementEventMap {
   "mathwright-render": CustomEvent<MathwrightRenderDetail>;
   "mathwright-error": CustomEvent<MathwrightFormulaError>;
+  "mathwright-source-hover": CustomEvent<MathwrightSourceRegion | null>;
+  "mathwright-source-pick": CustomEvent<MathwrightSourceRegion>;
 }
 
 export interface MathwrightFormulaElement extends HTMLElement {
@@ -55,6 +74,7 @@ export interface MathwrightFormulaElement extends HTMLElement {
   streaming: boolean;
   selectable: boolean;
   copy: string | null;
+  sourceSync: boolean;
   color: string | null;
   fontUrl: string | null;
   preamble: string | null;
@@ -64,6 +84,8 @@ export interface MathwrightFormulaElement extends HTMLElement {
   getMathML(): string | null;
   getTeX(): string | null;
   getIncomplete(): MathwrightFormulaIncomplete[];
+  getSourceRegions(): MathwrightSourceRegion[];
+  highlightSource(span: MathwrightFormulaSpan | null): void;
   measure(): Promise<Measurements>;
   addEventListener<K extends keyof MathwrightFormulaElementEventMap>(
     type: K,

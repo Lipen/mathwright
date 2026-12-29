@@ -333,6 +333,13 @@ dynamicRoutes.set(
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR events</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrHydrationMarkup}</body></html>`,
 );
 const ssrSelectableMarkup = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, ariaLabel: "Selectable formula" });
+const ssrSourceSyncMarkup = (
+  await ssr.renderFormulaHtml("x^2 + 1", { ariaLabel: "Source sync SSR formula" })
+).replace("<mathwright-formula ", "<mathwright-formula source-sync ");
+dynamicRoutes.set(
+  "/ssr-source-sync.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR source sync</title><script type="module" src="/pkg/element.js"></script></head><body>${ssrSourceSyncMarkup}</body></html>`,
+);
 dynamicRoutes.set(
   "/ssr-selectable.html",
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR selectable</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrSelectableMarkup}</body></html>`,
@@ -535,8 +542,8 @@ try {
   const { layout_fingerprint: clientFingerprint, ...clientGeometry } = measureState.value;
   const { layout_fingerprint: ssrFingerprint, ...ssrGeometry } = ssrBasic.measurements;
   assert.deepEqual(clientGeometry, ssrGeometry, "element measure geometry matches SSR measurements");
-  assert.match(clientFingerprint, /^layout\/2\/fonts\/[0-9a-f]{16}$/);
-  assert.match(ssrFingerprint, /^layout\/2\/fonts\/[0-9a-f]{16}$/);
+  assert.match(clientFingerprint, /^layout\/3\/fonts\/[0-9a-f]{16}$/);
+  assert.match(ssrFingerprint, /^layout\/3\/fonts\/[0-9a-f]{16}$/);
   assert.deepEqual(measureState.cached, measureState.value, "measure caches equal inputs");
   assert.deepEqual(measureState.styledValue, measureState.value, "color, aria-label and selectable do not change measurements");
   assert.notDeepEqual(measureState.displayValue, measureState.value, "display changes measurements");
@@ -568,8 +575,187 @@ try {
       tag: element.tagName.toLowerCase(),
     };
   });
-  assert.deepEqual(preserved, { id: "user-element-id", className: "user-element-class", dataUser: "keep-me", tag: "mathwright-formula" });
+  assert.equal(preserved.id, "user-element-id");
+  assert.equal(preserved.className, "user-element-class");
+  assert.equal(preserved.dataUser, "keep-me");
+  assert.equal(preserved.tag, "mathwright-formula");
+  assert.equal(bubbled.some((event) => event.type === "mathwright-render" && event.bubbles && event.composed), true, "render event bubbles and crosses shadow boundary");
   ok("basic render and Promise");
+
+  const sourceSyncSetup = await page.evaluate(async () => {
+    const element = document.createElement("mathwright-formula");
+    element.id = "source-sync-element";
+    element.source = "\\frac{a}{b}^2 + \\sqrt{x}";
+    element.sourceSync = true;
+    window.__sourceEvents = [];
+    for (const type of ["mathwright-source-hover", "mathwright-source-pick"]) {
+      element.addEventListener(type, (event) => {
+        window.__sourceEvents.push({
+          type,
+          detail: event.detail
+            ? {
+                block_id: event.detail.block_id,
+                role: event.detail.role,
+                span: { ...event.detail.span },
+                bounds: { ...event.detail.bounds },
+              }
+            : null,
+        });
+      });
+    }
+    const rendered = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("source-sync render timed out")), 5000);
+      element.addEventListener("mathwright-render", () => {
+        clearTimeout(timer);
+        resolve();
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+    });
+    document.querySelector("#app").append(element);
+    await rendered;
+    const shadow = element.shadowRoot;
+    const svg = shadow.querySelector("svg");
+    const overlay = svg.querySelector("g.mw-source-overlay");
+    const regions = element.getSourceRegions();
+    const aStart = element.source.lastIndexOf("a");
+    const aRegions = regions.filter(
+      (region) => region.span.start === aStart && region.span.end === aStart + 1,
+    );
+    const aRegion = aRegions.find((region) => region.role === "atom");
+    const metrics = await element.measure();
+    const x = ((aRegion.bounds.left + aRegion.bounds.right) / 2) * 16;
+    const y = (metrics.ascent - (aRegion.bounds.top + aRegion.bounds.bottom) / 2) * 16;
+    const point = svg.createSVGPoint();
+    point.x = x;
+    point.y = y;
+    const client = point.matrixTransform(svg.getScreenCTM());
+    return {
+      aStart,
+      aSpan: aRegion.span,
+      aRegions: aRegions.map((region) => region.role),
+      regionCount: regions.length,
+      boundsFinite: regions.every(
+        (region) =>
+          Number.isFinite(region.bounds.left) &&
+          Number.isFinite(region.bounds.right) &&
+          Number.isFinite(region.bounds.bottom) &&
+          Number.isFinite(region.bounds.top) &&
+          region.bounds.left <= region.bounds.right &&
+          region.bounds.bottom <= region.bounds.top,
+      ),
+      hasOverlay: Boolean(overlay),
+      overlayAria: overlay?.getAttribute("aria-hidden") ?? null,
+      overlayPointerEvents: overlay?.getAttribute("pointer-events") ?? null,
+      hasHoverPath: Boolean(overlay?.querySelector(".mw-source-hover")),
+      hasHighlightPath: Boolean(overlay?.querySelector(".mw-source-highlight")),
+      svgTabindex: svg.getAttribute("tabindex"),
+      shadowChildren: shadow.children.length,
+      clientX: client.x,
+      clientY: client.y,
+    };
+  });
+  assert.equal(sourceSyncSetup.aSpan.start, sourceSyncSetup.aStart);
+  assert.equal(sourceSyncSetup.aSpan.end, sourceSyncSetup.aStart + 1);
+  assert.deepEqual(sourceSyncSetup.aRegions.sort(), ["atom", "row"], "source-sync keeps nested row and atom regions");
+  assert.ok(sourceSyncSetup.regionCount >= 6, "source-sync exposes formula regions");
+  assert.equal(sourceSyncSetup.boundsFinite, true, "source-sync bounds are finite and ordered");
+  assert.equal(sourceSyncSetup.hasOverlay, true, "source-sync adds an overlay group");
+  assert.equal(sourceSyncSetup.overlayAria, "true", "source-sync overlay is hidden from accessibility");
+  assert.equal(sourceSyncSetup.overlayPointerEvents, "none", "source-sync overlay does not intercept pointer events");
+  assert.equal(sourceSyncSetup.hasHoverPath, true);
+  assert.equal(sourceSyncSetup.hasHighlightPath, true);
+  assert.equal(sourceSyncSetup.svgTabindex, "0", "source-sync SVG is keyboard focusable");
+  assert.equal(sourceSyncSetup.shadowChildren, 1, "source-sync keeps one SVG child");
+
+  await page.mouse.move(sourceSyncSetup.clientX, sourceSyncSetup.clientY);
+  await page.waitForFunction(() => window.__sourceEvents.some((event) => event.type === "mathwright-source-hover"));
+  const sourceSyncHover = await page.evaluate(() => ({
+    events: window.__sourceEvents.filter((event) => event.type === "mathwright-source-hover"),
+    path: document.querySelector("#source-sync-element").shadowRoot.querySelector(".mw-source-hover")?.getAttribute("d") ?? "",
+  }));
+  const hoverDetail = sourceSyncHover.events.at(-1)?.detail;
+  assert.equal(hoverDetail?.span.start, sourceSyncSetup.aSpan.start, "hover reports the source start of the picked atom");
+  assert.equal(hoverDetail?.span.end, sourceSyncSetup.aSpan.end, "hover reports the source end of the picked atom");
+  assert.ok(sourceSyncHover.path.length > 0, "hover draws a source region path");
+
+  await page.mouse.click(sourceSyncSetup.clientX, sourceSyncSetup.clientY);
+  const sourceSyncPick = await page.evaluate(() =>
+    window.__sourceEvents.filter((event) => event.type === "mathwright-source-pick"),
+  );
+  assert.equal(sourceSyncPick.length, 1, "click emits one source pick");
+  assert.equal(sourceSyncPick[0].detail.span.start, sourceSyncSetup.aSpan.start);
+  assert.equal(sourceSyncPick[0].detail.span.end, sourceSyncSetup.aSpan.end);
+
+  const highlightState = await page.evaluate(() => {
+    const element = document.querySelector("#source-sync-element");
+    const highlight = element.shadowRoot.querySelector(".mw-source-highlight");
+    element.highlightSource({ start: 0, end: 0 });
+    const empty = highlight.getAttribute("d") ?? "";
+    element.highlightSource({ start: 0, end: element.source.length });
+    const full = highlight.getAttribute("d") ?? "";
+    element.highlightSource(null);
+    const cleared = highlight.getAttribute("d") ?? "";
+    let invalid = null;
+    try {
+      element.highlightSource({ start: 3, end: 2 });
+    } catch (error) {
+      invalid = { name: error.name, code: error.code };
+    }
+    return { empty, full, cleared, invalid };
+  });
+  assert.equal(highlightState.empty, "");
+  assert.ok(highlightState.full.length > 0, "highlightSource draws matching regions");
+  assert.equal(highlightState.cleared, "", "highlightSource(null) clears the highlight");
+  assert.equal(highlightState.invalid?.name, "MathwrightError");
+  assert.equal(highlightState.invalid?.code, "invalid_argument");
+
+  const beforeKeyboard = await page.evaluate(() => {
+    window.__sourceEvents = [];
+    const svg = document.querySelector("#source-sync-element").shadowRoot.querySelector("svg");
+    svg.focus();
+    return document.activeElement?.id === "source-sync-element";
+  });
+  assert.equal(beforeKeyboard, true, "source-sync SVG can receive keyboard focus");
+  await page.keyboard.press("ArrowRight");
+  const keyboardHover = await page.evaluate(() => window.__sourceEvents.filter((event) => event.type === "mathwright-source-hover"));
+  assert.equal(keyboardHover.length, 1, "ArrowRight picks a source region");
+  assert.ok(keyboardHover[0].detail?.span.end > keyboardHover[0].detail?.span.start);
+  await page.keyboard.press("Enter");
+  const keyboardPick = await page.evaluate(() => window.__sourceEvents.filter((event) => event.type === "mathwright-source-pick"));
+  assert.equal(keyboardPick.length, 1, "Enter emits a source pick for the keyboard region");
+  await page.keyboard.press("Escape");
+  const keyboardCleared = await page.evaluate(() => window.__sourceEvents.filter((event) => event.type === "mathwright-source-hover"));
+  assert.equal(keyboardCleared.at(-1)?.detail, null, "Escape clears keyboard hover");
+  await page.evaluate(() => document.querySelector("#source-sync-element")?.remove());
+  ok("source-sync regions, pointer, highlight and keyboard");
+
+  const sourceSyncStreaming = await page.evaluate(async () => {
+    const element = document.createElement("mathwright-formula");
+    element.source = "\\frac{a}{b}";
+    element.sourceSync = true;
+    element.streaming = true;
+    document.querySelector("#app").append(element);
+    await element.render();
+    const during = {
+      regions: element.getSourceRegions().length,
+      overlay: Boolean(element.shadowRoot.querySelector(".mw-source-overlay")),
+    };
+    await element.finishStreaming();
+    const after = {
+      regions: element.getSourceRegions().length,
+      overlay: Boolean(element.shadowRoot.querySelector(".mw-source-overlay")),
+    };
+    element.remove();
+    return { during, after };
+  });
+  assert.equal(sourceSyncStreaming.during.regions, 0, "streaming source-sync exposes no regions");
+  assert.equal(sourceSyncStreaming.during.overlay, false, "streaming source-sync omits the overlay");
+  assert.ok(sourceSyncStreaming.after.regions > 0, "finishStreaming restores source regions");
+  assert.equal(sourceSyncStreaming.after.overlay, true, "finishStreaming restores the source overlay");
+  ok("source-sync streaming boundaries");
 
   const styledParityInput = "\\sum_{k=1}^{n} k";
   const styledSsr = await ssr.renderFormulaSvg(styledParityInput, {
@@ -1619,6 +1805,37 @@ try {
   assert.ok(fontRequests.some((path) => path.endsWith("STIXTwoMath-Regular.otf")), "custom-font mutation loads font");
   await fontPage.close();
   ok("SSR custom font hydration");
+
+  const sourceSyncSsrPage = await context.newPage();
+  watch(sourceSyncSsrPage);
+  await sourceSyncSsrPage.goto(`${origin}/ssr-source-sync.html`, { waitUntil: "load" });
+  await sourceSyncSsrPage.waitForFunction(() => {
+    const element = document.querySelector("mathwright-formula");
+    return (
+      Boolean(customElements.get("mathwright-formula")) &&
+      element?.getSourceRegions().length > 0
+    );
+  }, { timeout: 20000 });
+  const sourceSyncSsrState = await sourceSyncSsrPage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    const svg = element.shadowRoot?.querySelector("svg");
+    return {
+      hydrated: element._ssrHydrated === true,
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      svgMarker: svg?.getAttribute("data-mathwright-ssr") ?? null,
+      overlay: Boolean(svg?.querySelector(".mw-source-overlay")),
+      regions: element.getSourceRegions().length,
+      svgCount: element.shadowRoot?.querySelectorAll("svg").length ?? 0,
+    };
+  });
+  assert.equal(sourceSyncSsrState.hydrated, false, "source-sync skips SSR hydration");
+  assert.equal(sourceSyncSsrState.hostMarker, null, "source-sync removes the SSR host marker after rendering");
+  assert.equal(sourceSyncSsrState.svgMarker, null, "source-sync replaces the SSR SVG marker");
+  assert.equal(sourceSyncSsrState.overlay, true, "source-sync renders its overlay after client rendering");
+  assert.ok(sourceSyncSsrState.regions > 0, "source-sync exposes regions after SSR fallback render");
+  assert.equal(sourceSyncSsrState.svgCount, 1);
+  await sourceSyncSsrPage.close();
+  ok("SSR source-sync re-renders on the client");
 
   const mismatchPage = await context.newPage();
   const mismatchRequests = [];
