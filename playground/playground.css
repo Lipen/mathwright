@@ -32,7 +32,7 @@
   --warning-soft: #f7ead8;
   --stage: #faf9f5;
   --stage-grid: #cec8bb;
-  --shadow-teal: #0e5b52;
+  --shadow-teal: color-mix(in srgb, #2d4a46 40%, transparent);
   --fmt-tex: #1b4bc4;
   --fmt-typst: #9a3412;
   --fmt-unicodemath: #0b5a4e;
@@ -82,7 +82,7 @@
     --warning-soft: #2b2110;
     --stage: #0f0d0a;
     --stage-grid: #3b3428;
-    --shadow-teal: #2f7a73;
+    --shadow-teal: color-mix(in srgb, #8fa8a3 38%, transparent);
     --fmt-tex: #8da9ff;
     --fmt-typst: #ff9f6e;
     --fmt-unicodemath: #5dd3c1;
@@ -125,7 +125,7 @@
   --warning-soft: #2b2110;
   --stage: #0f0d0a;
   --stage-grid: #3b3428;
-  --shadow-teal: #2f7a73;
+  --shadow-teal: color-mix(in srgb, #8fa8a3 38%, transparent);
   --fmt-tex: #8da9ff;
   --fmt-typst: #ff9f6e;
   --fmt-unicodemath: #5dd3c1;

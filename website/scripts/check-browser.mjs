@@ -295,7 +295,7 @@ try {
     const secondaryCta = page.locator(".mw-actions .mw-btn:not(.mw-btn--primary)");
     assert.equal(await secondaryCta.count(), 1, "landing should expose one secondary docs CTA");
     const secondaryRest = await secondaryCta.evaluate((el) => getComputedStyle(el).boxShadow);
-    assert.equal(secondaryRest, "rgb(14, 91, 82) 3px 3px 0px 0px", "secondary CTA should carry a 3px teal shadow");
+    assert.equal(secondaryRest, "rgba(45, 74, 70, 0.4) 3px 3px 0px 0px", "secondary CTA should carry a 3px muted teal shadow");
     await secondaryCta.hover();
     await page.waitForTimeout(260);
     const secondaryHover = await secondaryCta.evaluate((el) => {
