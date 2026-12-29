@@ -55,7 +55,8 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
 | `preamble` | `preamble` | Optional request-scoped TeX preamble with bounded macros. Supported with the `tex` format only. |
 | `streaming` | `streaming` | Boolean streaming mode for unfinished `tex` and `typst-math` input. |
-| `selectable` | `selectable` | Boolean opt-in selectable text layer carrying canonical TeX. Off by default. |
+| `selectable` | `selectable` | Boolean opt-in selectable text layer carrying canonical TeX by default. Off by default. |
+| `copy` | `copy` | Content of the selectable layer when `selectable` is enabled: `tex`, `source` or `unicodemath`. Ignored without `selectable`. |
 | `aria-label` | | Optional accessible name for the rendered SVG. |
 
 All listed attributes are observed and changes re-render the element in a coalesced microtask.
@@ -147,6 +148,14 @@ Dragging across the formula selects that TeX, while screen readers keep using th
 Streaming renders skip the layer until `finishStreaming()` completes, and errors keep the safe text fallback only.
 The layer also works for inline formulas inside prose, so selecting a paragraph copies its formulas together with the surrounding text.
 
+`copy` selects what the layer carries: `tex` uses canonical TeX from `getTeX()`, `source` keeps the exact input text and `unicodemath` uses the canonical UnicodeMath export.
+`selectable` remains a boolean attribute, so its own value is ignored and `copy` stays the only mode switch.
+An unknown `copy` value on a selectable formula produces an `invalid_argument` error, while `copy` without `selectable` has no effect.
+
+```html
+<mathwright-formula selectable copy="unicodemath" source="\frac{a+b}{c}"></mathwright-formula>
+```
+
 ## Theme, scaling and SSR
 
 The rendered SVG uses `currentColor` by default, so light and dark site themes work without extra CSS.
@@ -188,7 +197,8 @@ Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, an
 | `display` | Boolean display-style mode, off by default |
 | `color` | Opaque CSS color, or `currentColor` when omitted |
 | `ariaLabel` | Optional accessible name for SVG and SSR HTML |
-| `selectable` | Optional selectable text layer with canonical TeX in SSR HTML |
+| `selectable` | Optional selectable text layer in SSR HTML, carrying canonical TeX by default |
+| `copy` | Optional content mode for the selectable layer: `tex`, `source` or `unicodemath`; ignored without `selectable` |
 | `preamble` | Optional request-scoped TeX preamble, rejected for non-TeX formats |
 | `font` | Optional math font bytes for server rendering |
 | `fontUrl` | Optional `font-url` attribute for SSR HTML, required with custom `font` bytes |

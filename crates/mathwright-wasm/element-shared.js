@@ -14,6 +14,7 @@ export const OBSERVED_ATTRIBUTES = [
   "aria-label",
   "streaming",
   "selectable",
+  "copy",
 ];
 
 export const TEXT_LAYER_CLASS = "mw-text-layer";
@@ -307,6 +308,14 @@ export function textLayerMarkup(text) {
   return `<span class="${TEXT_LAYER_CLASS}" aria-hidden="true" style="${TEXT_LAYER_STYLE}">${escapeHtmlText(text)}</span>`;
 }
 
+export function normalizeCopyMode(value) {
+  if (value === null || value === undefined) return "tex";
+  const raw = String(value).trim().toLowerCase();
+  if (raw.length === 0 || raw === "tex") return "tex";
+  if (raw === "source" || raw === "unicodemath") return raw;
+  throw invalidArgumentError(`copy must be tex, source or unicodemath, got ${JSON.stringify(value)}`);
+}
+
 export function hashBytes(bytes) {
   let first = 0x811c9dc5;
   let second = 0x9e3779b9;
@@ -319,6 +328,8 @@ export function hashBytes(bytes) {
 }
 
 export function computeSsrKey(options) {
+  const selectable = Boolean(options.selectable);
+  const copy = selectable ? normalizeCopyMode(options.copy ?? null) : "tex";
   const canonical = JSON.stringify([
     SSR_SCHEMA,
     options.source ?? "",
@@ -328,7 +339,7 @@ export function computeSsrKey(options) {
     options.fontUrl ?? "",
     options.preamble ?? "",
     options.ariaLabel ?? "",
-    ...(options.selectable ? [true] : []),
+    ...(selectable ? [true, ...(copy !== "tex" ? [copy] : [])] : []),
   ]);
   let hash = 0x811c9dc5;
   for (let index = 0; index < canonical.length; index += 1) {

@@ -178,6 +178,24 @@ assert.ok(
   "selectable SSR styles selection as a translucent highlight",
 );
 assert.ok(ssrSelectable.includes(ssrBasic.tex), "selectable layer carries canonical TeX");
+const ssrSelectableTex = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, copy: "tex" });
+assert.equal(ssrSelectableTex, ssrSelectable, "explicit tex copy preserves the default SSR markup and key");
+const ssrCopySource = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, copy: "source" });
+assert.ok(ssrCopySource.includes('copy="source"'), "SSR HTML exposes copy mode");
+assert.ok(ssrCopySource.includes(">\\frac{a+b}{c}</span>"), "source copy keeps the original input");
+const ssrCopyUnicode = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, copy: "unicodemath" });
+assert.ok(ssrCopyUnicode.includes('copy="unicodemath"'), "SSR HTML exposes unicodemath copy mode");
+assert.ok(ssrCopyUnicode.includes(">{a + b}/{c}</span>"), "unicodemath copy uses canonical text export");
+const ssrCopyIgnored = await ssr.renderFormulaHtml("x^2", { copy: "bogus" });
+assert.ok(!ssrCopyIgnored.includes("copy="), "copy without selectable is ignored");
+assert.ok(!ssrCopyIgnored.includes("mw-text-layer"), "copy without selectable does not add a conditionally absent layer");
+await assert.rejects(
+  () => ssr.renderFormulaHtml("x", { selectable: true, copy: "bogus" }),
+  (error) => error.name === "MathwrightError" && error.kind === "invalid_argument",
+  "SSR rejects unknown copy mode when selectable is enabled",
+);
+const ssrSvgCopy = await ssr.renderFormulaSvg("x^2", { copy: "source" });
+assert.ok(!("copyText" in ssrSvgCopy), "renderFormulaSvg keeps its existing result shape for copy");
 const ssrNotSelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}");
 assert.ok(!ssrNotSelectable.includes('class="mw-text-layer"'), "default SSR omits selectable layer");
 const ssrSelectableEmpty = await ssr.renderFormulaHtml("", { selectable: true });
@@ -320,6 +338,13 @@ const ssrSelectableStaticMarkup = await ssr.renderFormulaHtml("x^2 + 1 = 0", { s
 dynamicRoutes.set(
   "/ssr-selectable-static.html",
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR selectable static</title></head><body>${ssrSelectableStaticMarkup}</body></html>`,
+);
+const ssrCopyMarkup =
+  (await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, copy: "source" })) +
+  (await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, copy: "unicodemath" }));
+dynamicRoutes.set(
+  "/ssr-copy.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR copy modes</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrCopyMarkup}</body></html>`,
 );
 dynamicRoutes.set(
   "/ssr-color.html",
@@ -696,6 +721,92 @@ try {
   assert.equal(selectableStreaming.after.text, selectableStreaming.after.tex);
   assert.equal(selectableStreaming.after.children, 2);
   ok("selectable layer follows strict render boundaries");
+
+  const copyState = await page.evaluate(async () => {
+    const waitRender = (element) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("copy render timed out")), 5000);
+        element.addEventListener("mathwright-render", () => {
+          clearTimeout(timer);
+          resolve();
+        }, { once: true });
+        element.addEventListener("mathwright-error", (event) => {
+          clearTimeout(timer);
+          reject(new Error(event.detail.message));
+        }, { once: true });
+      });
+    const element = document.createElement("mathwright-formula");
+    element.source = "\\frac{a+b}{c}";
+    element.selectable = true;
+    element.copy = "source";
+    const sourceRender = waitRender(element);
+    document.querySelector("#app").append(element);
+    await sourceRender;
+    const source = {
+      copyProperty: element.copy,
+      copyAttribute: element.getAttribute("copy"),
+      layer: element.shadowRoot.querySelector(".mw-text-layer")?.textContent ?? "",
+      tex: element.getTeX(),
+    };
+    element.copy = "unicodemath";
+    const unicodeRender = waitRender(element);
+    await unicodeRender;
+    const unicode = {
+      copyProperty: element.copy,
+      layer: element.shadowRoot.querySelector(".mw-text-layer")?.textContent ?? "",
+      tex: element.getTeX(),
+    };
+    element.copy = "bogus";
+    let invalid = null;
+    try {
+      await element.render();
+    } catch (error) {
+      invalid = { name: error.name, code: error.code, kind: error.kind };
+    }
+    const invalidState = {
+      error: invalid,
+      dataError: element.getAttribute("data-error"),
+    };
+    element.remove();
+
+    const booleanSelectable = document.createElement("mathwright-formula");
+    booleanSelectable.source = "\\frac{a+b}{c}";
+    booleanSelectable.setAttribute("selectable", "source");
+    const booleanRender = waitRender(booleanSelectable);
+    document.querySelector("#app").append(booleanSelectable);
+    await booleanRender;
+    const booleanValue = booleanSelectable.shadowRoot.querySelector(".mw-text-layer")?.textContent ?? "";
+    booleanSelectable.remove();
+
+    const noSelectable = document.createElement("mathwright-formula");
+    noSelectable.source = "x^2";
+    noSelectable.copy = "source";
+    const noSelectRender = waitRender(noSelectable);
+    document.querySelector("#app").append(noSelectable);
+    await noSelectRender;
+    const noSelectState = {
+      copy: noSelectable.copy,
+      layer: Boolean(noSelectable.shadowRoot.querySelector(".mw-text-layer")),
+      children: noSelectable.shadowRoot.children.length,
+    };
+    noSelectable.remove();
+    return { source, unicode, invalidState, booleanValue, noSelectState };
+  });
+  assert.equal(copyState.source.copyProperty, "source");
+  assert.equal(copyState.source.copyAttribute, "source");
+  assert.equal(copyState.source.layer, "\\frac{a+b}{c}", "source copy keeps exact input");
+  assert.equal(copyState.source.tex, "\\frac{a + b}{c}");
+  assert.equal(copyState.unicode.copyProperty, "unicodemath");
+  assert.equal(copyState.unicode.layer, "{a + b}/{c}", "unicodemath copy uses canonical text export");
+  assert.equal(copyState.unicode.tex, "\\frac{a + b}{c}");
+  assert.equal(copyState.invalidState.error?.name, "MathwrightError");
+  assert.equal(copyState.invalidState.error?.kind, "invalid_argument");
+  assert.equal(copyState.invalidState.dataError, "invalid_argument");
+  assert.equal(copyState.booleanValue, "\\frac{a + b}{c}", "selectable remains boolean when its value is not tex");
+  assert.equal(copyState.noSelectState.copy, "source");
+  assert.equal(copyState.noSelectState.layer, false, "copy without selectable does not create a layer");
+  assert.equal(copyState.noSelectState.children, 1, "copy without selectable leaves one SVG child");
+  ok("copy modes for selectable layer");
 
   const propertyResult = await page.evaluate(async () => {
     const element = window.__element;
@@ -1403,6 +1514,34 @@ try {
   assert.equal(selectableStatic.selected, "x^2 + 1 = 0", "selectable SSR text works without JavaScript");
   await selectableStaticPage.close();
   ok("SSR selectable text without JavaScript");
+
+  const copyPage = await context.newPage();
+  const copyRequests = [];
+  watch(copyPage);
+  copyPage.on("request", (request) => copyRequests.push(new URL(request.url()).pathname));
+  await copyPage.goto(`${origin}/ssr-copy.html`, { waitUntil: "load" });
+  await copyPage.waitForFunction(() => document.querySelectorAll("mathwright-formula").length === 2 && Array.from(document.querySelectorAll("mathwright-formula")).every((element) => element._ssrHydrated === true));
+  await copyPage.waitForTimeout(80);
+  const copyHydrated = await copyPage.evaluate(() => {
+    const formulas = Array.from(document.querySelectorAll("mathwright-formula"));
+    return {
+      attrs: formulas.map((formula) => formula.getAttribute("copy")),
+      layers: formulas.map((formula) => formula.shadowRoot?.querySelector(".mw-text-layer")?.textContent ?? ""),
+      events: window.__ssrEvents,
+      hostMarkers: formulas.map((formula) => formula.getAttribute("data-mathwright-ssr")),
+    };
+  });
+  assert.deepEqual(copyHydrated.attrs, ["source", "unicodemath"]);
+  assert.deepEqual(copyHydrated.layers, ["\\frac{a+b}{c}", "{a + b}/{c}"]);
+  assert.deepEqual(copyHydrated.events, [], "copy SSR hydration emits no render or error events");
+  assert.ok(copyHydrated.hostMarkers.every((marker) => marker?.startsWith("1-")));
+  assert.equal(
+    copyRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("latinmodern-math.otf")).length,
+    0,
+    "copy SSR hydration does not fetch WASM or font before mutation",
+  );
+  await copyPage.close();
+  ok("SSR copy modes hydration");
 
   const colorPage = await context.newPage();
   const colorRequests = [];

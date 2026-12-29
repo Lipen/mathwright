@@ -14,6 +14,7 @@ import {
   hashBytes,
   invalidArgumentError,
   normalizeColor,
+  normalizeCopyMode,
   normalizeError,
   textLayerMarkup,
   TEXT_LAYER_CSS,
@@ -137,6 +138,7 @@ function normalizeOptions(options, { html }) {
   }
   const ariaLabel = options.ariaLabel === undefined || options.ariaLabel === null ? null : String(options.ariaLabel);
   const selectable = Boolean(options.selectable);
+  const copy = html && selectable ? normalizeCopyMode(options.copy) : null;
   const fontUrl = options.fontUrl === undefined || options.fontUrl === null ? "" : String(options.fontUrl);
   const font = options.font === undefined || options.font === null ? null : fontBytes(options.font);
   if (fontUrl.length > 0 && font === null) {
@@ -145,7 +147,7 @@ function normalizeOptions(options, { html }) {
   if (html && font !== null && fontUrl.length === 0) {
     throw invalidArgumentError("fontUrl is required with font for renderFormulaHtml");
   }
-  return { format, display, color, preamble, ariaLabel, selectable, fontUrl, font };
+  return { format, display, color, preamble, ariaLabel, selectable, copy, fontUrl, font };
 }
 
 async function renderInternal(input, normalized) {
@@ -170,6 +172,18 @@ async function renderInternal(input, normalized) {
       const measurements = realm.engine.measure(input, normalized.format, extraOptions);
       const mathmlResult = realm.engine.renderMathMl(input, extraOptions);
       const texResult = realm.engine.exportText(input, "tex", extraOptions);
+      const unicodemathResult =
+        normalized.copy === "unicodemath"
+          ? realm.engine.exportText(input, "unicodemath", extraOptions)
+          : null;
+      const copyText =
+        normalized.copy === null
+          ? null
+          : normalized.copy === "source"
+            ? input
+            : normalized.copy === "unicodemath"
+              ? unicodemathResult.text
+              : texResult.text;
       const svg = formatSvgMarkup(svgResult.svg, {
         descent: metrics.descent,
         ariaLabel: normalized.ariaLabel,
@@ -180,6 +194,7 @@ async function renderInternal(input, normalized) {
         mathml: mathmlResult.mathml,
         tex: texResult.text,
         measurements,
+        ...(copyText === null ? {} : { copyText }),
         warnings: svgResult.warnings ?? [],
       };
     } catch (error) {
@@ -208,6 +223,7 @@ export async function renderFormulaHtml(input, options = {}) {
     preamble: normalized.preamble,
     ariaLabel: normalized.ariaLabel ?? "",
     selectable: normalized.selectable,
+    copy: normalized.copy,
   });
   const attributes = [
     `source="${escapeHtmlAttribute(input)}"`,
@@ -219,9 +235,12 @@ export async function renderFormulaHtml(input, options = {}) {
   if (normalized.preamble.length > 0) attributes.push(`preamble="${escapeHtmlAttribute(normalized.preamble)}"`);
   if (normalized.ariaLabel !== null) attributes.push(`aria-label="${escapeHtmlAttribute(normalized.ariaLabel)}"`);
   if (normalized.selectable) attributes.push('selectable=""');
+  if (normalized.selectable && normalized.copy !== "tex") {
+    attributes.push(`copy="${escapeHtmlAttribute(normalized.copy)}"`);
+  }
   attributes.push(`data-mathwright-ssr="${escapeHtmlAttribute(key)}"`);
   const shadow = normalized.selectable
-    ? `<style>:host{position:relative}${TEXT_LAYER_CSS}</style>${result.svg}${textLayerMarkup(result.tex)}`
+    ? `<style>:host{position:relative}${TEXT_LAYER_CSS}</style>${result.svg}${textLayerMarkup(result.copyText ?? result.tex)}`
     : result.svg;
   return `<mathwright-formula ${attributes.join(" ")}><template shadowrootmode="open">${shadow}</template>${escapeHtmlText(input)}</mathwright-formula>`;
 }

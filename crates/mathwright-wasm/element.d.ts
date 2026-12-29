@@ -54,6 +54,7 @@ export interface MathwrightFormulaElement extends HTMLElement {
   display: boolean;
   streaming: boolean;
   selectable: boolean;
+  copy: string | null;
   color: string | null;
   fontUrl: string | null;
   preamble: string | null;

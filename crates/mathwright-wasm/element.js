@@ -17,6 +17,7 @@ import {
   hashBytes,
   invalidArgumentError,
   normalizeColor,
+  normalizeCopyMode,
   normalizeError,
 } from "./element-shared.js";
 
@@ -266,6 +267,7 @@ function canHydrateFromSsr(element) {
       preamble: element.getAttribute("preamble") ?? "",
       ariaLabel: element.getAttribute("aria-label") ?? "",
       selectable,
+      copy: element.getAttribute("copy"),
     });
     return key === marker;
   } catch {
@@ -278,6 +280,8 @@ async function renderSnapshot(element, token) {
   const format = element.getAttribute("format") || DEFAULT_FORMAT;
   const display = element.hasAttribute("display");
   const streaming = element.hasAttribute("streaming");
+  const selectable = element.hasAttribute("selectable");
+  const copy = selectable ? normalizeCopyMode(element.getAttribute("copy")) : null;
   const color = normalizeColor(element.getAttribute("color"));
   const preambleAttribute = element.getAttribute("preamble");
   const preamble = preambleAttribute && preambleAttribute.length > 0 ? preambleAttribute : null;
@@ -330,6 +334,13 @@ async function renderSnapshot(element, token) {
       const metrics = realm.engine.layout(source, layoutOptions);
       const mathmlResult = realm.engine.renderMathMl(source, layoutOptions);
       const texResult = realm.engine.exportText(source, "tex", layoutOptions);
+      const copyText = selectable
+        ? copy === "source"
+          ? source
+          : copy === "unicodemath"
+            ? realm.engine.exportText(source, "unicodemath", layoutOptions).text
+            : texResult.text
+        : null;
       const svg = formatSvgMarkup(svgResult.svg, { descent: metrics.descent, ariaLabel });
       return {
         source,
@@ -340,6 +351,7 @@ async function renderSnapshot(element, token) {
         svg,
         mathml: mathmlResult.mathml,
         tex: texResult.text,
+        copyText,
         complete: true,
         streaming: false,
         incomplete: [],
@@ -370,9 +382,9 @@ function applyRendered(element, result) {
     element.hasAttribute("selectable") &&
     !result.streaming &&
     result.complete &&
-    typeof result.tex === "string"
+    typeof result.copyText === "string"
   ) {
-    children.push(createSelectableLayer(result.tex));
+    children.push(createSelectableLayer(result.copyText));
   }
   element._shadowRoot.replaceChildren(...children);
   if (element._errorAttributeSet) {
@@ -513,6 +525,15 @@ export function defineMathwrightElement() {
     set selectable(value) {
       if (value) this.setAttribute("selectable", "");
       else this.removeAttribute("selectable");
+    }
+
+    get copy() {
+      return this.getAttribute("copy");
+    }
+
+    set copy(value) {
+      if (value === null || value === undefined) this.removeAttribute("copy");
+      else this.setAttribute("copy", String(value));
     }
 
     get color() {

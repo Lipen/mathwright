@@ -6,6 +6,7 @@ export interface SsrOptions {
   color?: string;
   ariaLabel?: string;
   selectable?: boolean;
+  copy?: string;
   preamble?: string;
   font?: Uint8Array;
   fontUrl?: string;
