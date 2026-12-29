@@ -29,9 +29,10 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 ```
 
-Установите нужные пакеты SDK через Android CLI:
+Обновите command-line tools до последней версии и установите нужные пакеты SDK через Android CLI:
 
 ```sh
+android sdk update cmdline-tools/latest
 android sdk install platforms/android-36
 android sdk install build-tools/36.0.0
 android sdk install platform-tools
