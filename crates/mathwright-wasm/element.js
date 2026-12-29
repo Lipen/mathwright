@@ -14,6 +14,7 @@ import {
   elementError,
   errorMessage,
   formatSvgMarkup,
+  hashBytes,
   invalidArgumentError,
   normalizeColor,
   normalizeError,
@@ -116,7 +117,7 @@ async function fontIdFor(realm, url) {
       const bytes = await fetchFontBytes(url);
       let id;
       try {
-        const name = new URL(url).pathname.split("/").pop() || "math-font";
+        const name = url === DEFAULT_FONT_URL ? "latinmodern-math" : `font-${hashBytes(bytes).slice(0, 12)}`;
         id = realm.engine.registerFont(name, bytes);
       } catch (error) {
         throw normalizeError(error);
@@ -188,6 +189,53 @@ function createSelectableLayer(tex) {
 function snapshotSource(element) {
   const sourceAttribute = element.getAttribute("source");
   return sourceAttribute !== null ? sourceAttribute : (element.textContent ?? "");
+}
+
+function cloneMeasurements(value) {
+  const clone = { ...value };
+  if (value?.ink_bounds && typeof value.ink_bounds === "object") {
+    clone.ink_bounds = { ...value.ink_bounds };
+  }
+  return clone;
+}
+
+async function measureSnapshot(element) {
+  const source = snapshotSource(element);
+  const format = element.getAttribute("format") || DEFAULT_FORMAT;
+  const display = element.hasAttribute("display");
+  const preambleAttribute = element.getAttribute("preamble");
+  const preamble = preambleAttribute && preambleAttribute.length > 0 ? preambleAttribute : null;
+  if (preamble !== null && format !== "tex") {
+    throw invalidArgumentError(`preamble is only supported with tex format, got ${JSON.stringify(format)}`);
+  }
+  const fontUrlAttribute = element.getAttribute("font-url");
+  let fontUrl = DEFAULT_FONT_URL;
+  if (fontUrlAttribute && fontUrlAttribute.trim().length > 0) {
+    try {
+      fontUrl = new URL(fontUrlAttribute.trim(), document.baseURI).href;
+    } catch {
+      throw invalidArgumentError(`invalid font-url ${JSON.stringify(fontUrlAttribute)}`);
+    }
+  }
+  const realm = await ensureRealm();
+  const fontId = await fontIdFor(realm, fontUrl);
+  const cacheKey = JSON.stringify([source, format, display, preamble ?? "", fontUrl, fontId]);
+  if (element._measureCacheKey === cacheKey && element._measureCacheValue) {
+    return cloneMeasurements(element._measureCacheValue);
+  }
+  const measurements = await enqueueRender(realm, () => {
+    try {
+      realm.engine.setDefaultMathFont(fontId);
+      const options = { display };
+      if (preamble !== null) options.preamble = preamble;
+      return realm.engine.measure(source, format, options);
+    } catch (error) {
+      throw normalizeError(error);
+    }
+  });
+  element._measureCacheKey = cacheKey;
+  element._measureCacheValue = measurements;
+  return cloneMeasurements(measurements);
 }
 
 function canHydrateFromSsr(element) {
@@ -414,6 +462,8 @@ export function defineMathwrightElement() {
       this._mathml = null;
       this._tex = null;
       this._incomplete = [];
+      this._measureCacheKey = null;
+      this._measureCacheValue = null;
       this._errorAttributeSet = false;
       this._observer = null;
       this._ssrHydrated = false;
@@ -593,6 +643,12 @@ export function defineMathwrightElement() {
 
     getIncomplete() {
       return copyIncomplete(this._incomplete);
+    }
+
+    measure() {
+      return measureSnapshot(this).catch((error) => {
+        throw normalizeError(error);
+      });
     }
   }
 

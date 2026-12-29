@@ -167,6 +167,7 @@ async function renderInternal(input, normalized) {
       const extraOptions = { format: normalized.format, display: normalized.display };
       if (normalized.preamble.length > 0) extraOptions.preamble = normalized.preamble;
       const metrics = realm.engine.layout(input, extraOptions);
+      const measurements = realm.engine.measure(input, normalized.format, extraOptions);
       const mathmlResult = realm.engine.renderMathMl(input, extraOptions);
       const texResult = realm.engine.exportText(input, "tex", extraOptions);
       const svg = formatSvgMarkup(svgResult.svg, {
@@ -178,6 +179,7 @@ async function renderInternal(input, normalized) {
         svg,
         mathml: mathmlResult.mathml,
         tex: texResult.text,
+        measurements,
         warnings: svgResult.warnings ?? [],
       };
     } catch (error) {

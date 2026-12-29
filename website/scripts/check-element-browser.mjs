@@ -163,6 +163,10 @@ assert.match(ssrBasic.svg, /vertical-align:-[0-9.]+em/, "SSR SVG carries baselin
 assert.ok(ssrBasic.svg.includes("currentColor"), "SSR SVG defaults to currentColor");
 assert.ok(ssrBasic.mathml.includes("<math"), "SSR returns MathML");
 assert.equal(ssrBasic.tex, "\\frac{a + b}{c}", "SSR returns canonical TeX");
+assert.equal(ssrBasic.measurements.schema_version, "measurements/1", "SSR returns measurements schema");
+assert.equal(ssrBasic.measurements.units, "em", "SSR measurements use em");
+assert.ok(ssrBasic.measurements.width > 0 && ssrBasic.measurements.ascent > 0, "SSR measurements report geometry");
+assert.equal(typeof ssrBasic.measurements.layout_fingerprint, "string", "SSR measurements include font fingerprint");
 assert.ok(Array.isArray(ssrBasic.warnings));
 const ssrSelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true });
 assert.ok(ssrSelectable.includes('selectable=""'), "SSR HTML exposes selectable attribute");
@@ -433,6 +437,88 @@ try {
   assert.ok(basic.events[0].svgLength > 0);
   assert.equal(basic.events[0].svg, ssrBasic.svg.replace(' data-mathwright-ssr="1"', ""), "client and SSR SVG match");
   assert.ok(basic.renderPromise, "render() returns a Promise");
+  const measureState = await page.evaluate(async () => {
+    const make = (source) => {
+      const element = document.createElement("mathwright-formula");
+      element.source = source;
+      return element;
+    };
+    const early = make("\\frac{a+b}{c}");
+    const earlyBefore = {
+      shadowRoot: early.shadowRoot,
+      children: early.shadowRoot?.children.length ?? null,
+    };
+    const value = await early.measure();
+    const cached = await early.measure();
+    const earlyAfter = {
+      shadowRoot: early.shadowRoot,
+      children: early.shadowRoot?.children.length ?? null,
+    };
+    const styled = make("\\frac{a+b}{c}");
+    styled.setAttribute("color", "crimson");
+    styled.setAttribute("aria-label", "Measure label");
+    styled.setAttribute("selectable", "");
+    const styledValue = await styled.measure();
+    const display = make("\\frac{a+b}{c}");
+    display.display = true;
+    const displayValue = await display.measure();
+    const preamble = make("\\R^n");
+    preamble.setAttribute("preamble", "\\newcommand{\\R}{\\mathbb{R}}");
+    const preambleValue = await preamble.measure();
+    const invalid = make("\\frac{");
+    let invalidError = null;
+    try {
+      await invalid.measure();
+    } catch (error) {
+      invalidError = { name: error.name, code: error.code, kind: error.kind, stage: error.stage };
+    }
+    const streaming = make("\\frac{a+b}{c}");
+    streaming.streaming = true;
+    const streamingValue = await streaming.measure();
+    const invalidStreaming = make("\\frac{");
+    invalidStreaming.streaming = true;
+    let streamingError = null;
+    try {
+      await invalidStreaming.measure();
+    } catch (error) {
+      streamingError = { name: error.name, code: error.code, kind: error.kind };
+    }
+    const customFont = make("\\mathcal{ABC}");
+    const customBase = await customFont.measure();
+    customFont.setAttribute("font-url", "/fonts/STIXTwoMath-Regular.otf");
+    const customFontValue = await customFont.measure();
+    return {
+      value,
+      cached,
+      earlyBefore,
+      earlyAfter,
+      styledValue,
+      displayValue,
+      preambleValue,
+      invalidError,
+      streamingValue,
+      streamingError,
+      customBase,
+      customFontValue,
+    };
+  });
+  assert.equal(measureState.earlyBefore.shadowRoot, null, "measure works before the first render");
+  assert.equal(measureState.earlyAfter.shadowRoot, null, "measure does not create shadow DOM");
+  assert.deepEqual(measureState.value, ssrBasic.measurements, "element measure matches SSR measurements");
+  assert.deepEqual(measureState.cached, measureState.value, "measure caches equal inputs");
+  assert.deepEqual(measureState.styledValue, measureState.value, "color, aria-label and selectable do not change measurements");
+  assert.notDeepEqual(measureState.displayValue, measureState.value, "display changes measurements");
+  assert.ok(measureState.preambleValue.width > 0, "measure applies request-scoped preamble");
+  assert.equal(measureState.invalidError?.name, "MathwrightError");
+  assert.equal(measureState.invalidError?.kind, "parse");
+  assert.deepEqual(measureState.streamingValue, measureState.value, "measure ignores streaming mode");
+  assert.equal(measureState.streamingError?.kind, "parse", "invalid streaming source still rejects in measure");
+  assert.notEqual(
+    measureState.customFontValue.layout_fingerprint,
+    measureState.customBase.layout_fingerprint,
+    "changing font-url changes measurement fingerprint",
+  );
+  ok("measure API");
   const bubbled = await page.evaluate(() => window.__bubbled);
   assert.ok(bubbled.some((event) => event.type === "mathwright-render" && event.bubbles && event.composed), "render event bubbles and crosses shadow boundary");
   await page.evaluate(() => window.__element.render());

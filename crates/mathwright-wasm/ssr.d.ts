@@ -1,4 +1,4 @@
-import type { Diagnostic } from "./mathwright_wasm.js";
+import type { Diagnostic, Measurements } from "./mathwright_wasm.js";
 
 export interface SsrOptions {
   format?: string;
@@ -15,6 +15,7 @@ export interface FormulaSvgResult {
   svg: string;
   mathml: string;
   tex: string;
+  measurements: Measurements;
   warnings: Diagnostic[];
 }
 

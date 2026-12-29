@@ -114,12 +114,22 @@ While streaming, `getMathML()` and `getTeX()` return `null`.
 - `getMathML()` returns the current MathML Core string or `null` before the first successful strict render or while streaming.
 - `getTeX()` returns canonical single-line TeX for the rendered formula or `null` before the first successful strict render or while streaming.
 - `getIncomplete()` returns the last partial-render markers with `code`, `message`, `span` and `byte_span`.
+- `measure()` returns a Promise with `measurements/1` in `em`, including `baseline`, `ink_bounds` and `layout_fingerprint`. It waits for the math font, ignores `color`, `aria-label`, `selectable` and `streaming`, and does not mutate the DOM or emit events.
 - `mathwright-render` fires after a successful update with `{ format, svg, display, complete, streaming, incomplete }` in `detail`.
 - `mathwright-error` fires after a failed update with a normalized error containing `code`, `kind`, `offset` and `message`.
 - Both events bubble and cross the shadow boundary.
 
 On an error the element keeps a safe text fallback in its shadow root and sets `data-error` on the host.
 The fallback shows the source as text, so HTML-looking input cannot execute.
+
+`measure()` works before the first render and returns deterministic geometry for one formula in `em`.
+Multiply the values by the host `font-size` to scale them to pixels, while the host layout system still handles paragraph line breaking.
+
+```js
+const { width, ascent, descent } = await formula.measure();
+const widthPx = width * pxPerEm;
+const heightPx = (ascent + descent) * pxPerEm;
+```
 
 ## Source, MathML and accessible names
 
@@ -164,7 +174,7 @@ const html = await renderFormulaHtml("\\R^n", {
 });
 ```
 
-`renderFormulaSvg` returns deterministic SVG, MathML Core, canonical TeX and warnings.
+`renderFormulaSvg` returns deterministic SVG, MathML Core, canonical TeX, `measurements/1` in `em` and warnings.
 `renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root and the source text as fallback.
 The element recognizes this pre-rendered markup and skips the initial WASM and font requests.
 Its first mutation or `render()` call loads the client engine lazily and replaces the server SVG.
@@ -184,7 +194,7 @@ Custom server fonts are passed as `Uint8Array` bytes together with `fontUrl`, an
 | `fontUrl` | Optional `font-url` attribute for SSR HTML, required with custom `font` bytes |
 
 Invalid options, alpha colors, non-TeX preambles and resource-limit failures produce normalized `MathwrightError` objects with `code`, `kind`, `offset`, `details` and the common diagnostic fields.
-`renderFormulaHtml` emits escaped deterministic markup, and `renderFormulaSvg` returns deterministic SVG and MathML for the same input and options.
+`renderFormulaHtml` emits escaped deterministic markup, and `renderFormulaSvg` returns deterministic SVG, MathML and measurements for the same input and options.
 
 ## Local preview
 

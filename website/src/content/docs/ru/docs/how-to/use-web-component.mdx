@@ -114,12 +114,22 @@ await formula.finishStreaming();
 - `getMathML()` возвращает текущую строку MathML Core, `null` до первого успешного строгого рендера или `null` во время потока.
 - `getTeX()` возвращает канонический однострочный TeX отрисованной формулы, `null` до первого успешного строгого рендера или `null` во время потока.
 - `getIncomplete()` возвращает маркеры последнего частичного рендера с `code`, `message`, `span` и `byte_span`.
+- `measure()` возвращает Promise с `measurements/1` в `em`, включая `baseline`, `ink_bounds` и `layout_fingerprint`. Он ждёт загрузку math-шрифта, не зависит от `color`, `aria-label`, `selectable` и `streaming` и не меняет DOM и события.
 - `mathwright-render` срабатывает после успешного обновления с `{ format, svg, display, complete, streaming, incomplete }` в `detail`.
 - `mathwright-error` срабатывает после неуспешного обновления с нормализованной ошибкой, содержащей `code`, `kind`, `offset` и `message`.
 - Оба события всплывают и пересекают границу shadow DOM.
 
 При ошибке элемент показывает безопасный текстовый fallback в shadow root и ставит `data-error` на host.
 Fallback выводит исходник как текст, поэтому HTML-подобный ввод не может выполниться.
+
+`measure()` работает до первого рендера и возвращает детерминированную геометрию одной формулы в `em`.
+Умножьте значения на `font-size` host-элемента для перевода в пиксели, а переносы строк по-прежнему остаются задачей layout-системы хоста.
+
+```js
+const { width, ascent, descent } = await formula.measure();
+const widthPx = width * pxPerEm;
+const heightPx = (ascent + descent) * pxPerEm;
+```
 
 ## Исходник, MathML и доступные имена
 
@@ -164,7 +174,7 @@ const html = await renderFormulaHtml("\\R^n", {
 });
 ```
 
-`renderFormulaSvg` возвращает детерминированные SVG, MathML Core, канонический TeX и предупреждения.
+`renderFormulaSvg` возвращает детерминированные SVG, MathML Core, канонический TeX, `measurements/1` в `em` и предупреждения.
 `renderFormulaHtml` возвращает host `<mathwright-formula>` с декларативным shadow root и исходным текстом как fallback.
 Элемент распознаёт такую разметку и пропускает начальные запросы WASM и шрифта.
 Первое изменение атрибута или вызов `render()` лениво загружает клиентский движок и заменяет серверный SVG.
@@ -184,7 +194,7 @@ const html = await renderFormulaHtml("\\R^n", {
 | `fontUrl` | Необязательный атрибут `font-url` для SSR HTML, обязателен при пользовательских байтах `font` |
 
 Невалидные опции, цвета с alpha, преамбула не для TeX и превышение лимитов возвращают нормализованные объекты `MathwrightError` с `code`, `kind`, `offset`, `details` и общими диагностическими полями.
-`renderFormulaHtml` выдаёт экранированную детерминированную разметку, а `renderFormulaSvg` возвращает детерминированные SVG и MathML для одинакового входа и опций.
+`renderFormulaHtml` выдаёт экранированную детерминированную разметку, а `renderFormulaSvg` возвращает детерминированные SVG, MathML и метрики для одинакового входа и опций.
 
 ## Локальный просмотр
 

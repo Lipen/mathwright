@@ -195,6 +195,7 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 `layout` возвращает `{ width, ascent, descent, warnings }` в `em`.
 Умножьте на `pxPerEm`, чтобы задать размер встроенного canvas или изображения.
 `measure` возвращает `measurements/1` с `baseline`, `ink_bounds` и `layout_fingerprint`.
+Элемент `<mathwright-formula>` отдаёт тот же результат через `await formula.measure()`.
 
 ## Отрисовка незавершённого ввода
 

@@ -1,3 +1,5 @@
+import type { Measurements } from "./mathwright_wasm.js";
+
 export interface MathwrightFormulaSpan {
   start: number;
   end: number;
@@ -61,6 +63,7 @@ export interface MathwrightFormulaElement extends HTMLElement {
   getMathML(): string | null;
   getTeX(): string | null;
   getIncomplete(): MathwrightFormulaIncomplete[];
+  measure(): Promise<Measurements>;
   addEventListener<K extends keyof MathwrightFormulaElementEventMap>(
     type: K,
     listener: (this: MathwrightFormulaElement, event: MathwrightFormulaElementEventMap[K]) => unknown,

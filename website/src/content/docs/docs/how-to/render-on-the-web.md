@@ -195,6 +195,7 @@ const baselineFromTop = metrics.ascent * pxPerEm;
 `layout` returns `{ width, ascent, descent, warnings }` in `em`.
 Multiply by `pxPerEm` to size an inline canvas or image.
 `measure` returns `measurements/1` with `baseline`, `ink_bounds` and `layout_fingerprint`.
+The `<mathwright-formula>` element exposes the same result through `await formula.measure()`.
 
 ## Render unfinished input
 
