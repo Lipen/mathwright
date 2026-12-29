@@ -105,7 +105,7 @@ Text exports, MathML, `speech/1` plans and render targets feed document hosts, w
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/pipeline-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/pipeline-light.svg">
-  <img src="website/assets/readme/pipeline-light.svg" alt="Mathwright pipeline from input formats through frontend adapters and Math IR to OpenType MATH layout, Scene, SVG, PDF, PNG, Canvas and MathML Core." width="820">
+  <img src="website/assets/readme/pipeline-light.svg" alt="Mathwright pipeline: seven input formats converge into Math IR, then geometry flows through OpenType MATH layout and Scene to SVG, PDF, PNG and Canvas while semantics export directly from Math IR to MathML Core, TeX, UnicodeMath, OMML and speech/1." width="820">
 </picture>
 </div>
 
