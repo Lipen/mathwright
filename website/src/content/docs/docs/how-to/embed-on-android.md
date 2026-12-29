@@ -19,6 +19,27 @@ See [native hosts versus the web renderer](../../explanation/platform-adapters/)
 - Supported ABIs: `arm64-v8a` for devices and `x86_64` for the emulator.
 - The AAR version is read from the workspace `Cargo.toml`, so `just bump` updates the Gradle artifact version automatically.
 
+## Install the Android toolchain
+
+Install the Android command-line tools under `$ANDROID_HOME/cmdline-tools/latest`.
+Add the SDK location and tool directories to your shell profile so `android`, `adb` and Gradle find them in new terminals:
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+```
+
+Install the required SDK packages with the Android CLI:
+
+```sh
+android sdk install platforms/android-36
+android sdk install build-tools/36.0.0
+android sdk install platform-tools
+android sdk install ndk/27.3.13750724
+```
+
+Run `android sdk list` to verify the installed packages.
+
 ## Build the AAR without Android Studio
 
 Install the Rust targets once:
@@ -31,8 +52,7 @@ Build the release AAR, run the local unit tests and verify the archive:
 
 ```sh
 cd android
-ANDROID_HOME=/path/to/android-sdk ./gradlew \
-  :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
+./gradlew :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
 ```
 
 The Gradle build compiles `mathwright-ffi` with `--locked --release --features jni` using the NDK clang linkers and the same `Cargo.lock` as every other FFI build.

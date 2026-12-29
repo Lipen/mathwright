@@ -17,13 +17,33 @@ The Android host contains no parser, layout engine or renderer logic.
 - Rust targets `aarch64-linux-android` and `x86_64-linux-android`.
 - AAR ABIs: `arm64-v8a` for devices and `x86_64` for the emulator.
 
+## Install the Android toolchain
+
+Install the Android command-line tools under `$ANDROID_HOME/cmdline-tools/latest`.
+Add the SDK location and tool directories to your shell profile so `android`, `adb` and Gradle find them in new terminals:
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+```
+
+Install the required SDK packages with the Android CLI:
+
+```sh
+android sdk install platforms/android-36
+android sdk install build-tools/36.0.0
+android sdk install platform-tools
+android sdk install ndk/27.3.13750724
+```
+
+Run `android sdk list` to verify the installed packages.
+
 ## Build and test
 
 ```sh
 rustup target add aarch64-linux-android x86_64-linux-android
 cd android
-ANDROID_HOME=/path/to/android-sdk ./gradlew \
-  :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
+./gradlew :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
 ```
 
 The AAR is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar`.

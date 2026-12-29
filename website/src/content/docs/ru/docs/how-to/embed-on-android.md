@@ -19,6 +19,27 @@ JNI-экспорты живут в `crates/mathwright-ffi/src/android_jni.rs` з
 - Поддерживаемые ABI: `arm64-v8a` для устройств и `x86_64` для эмулятора.
 - Версия AAR читается из корневого `Cargo.toml`, поэтому `just bump` автоматически обновляет версию Gradle-артефакта.
 
+## Установите Android-тулчейн
+
+Установите Android command-line tools в `$ANDROID_HOME/cmdline-tools/latest`.
+Добавьте путь к SDK и каталоги инструментов в профиль оболочки, чтобы `android`, `adb` и Gradle находили их в новых терминалах:
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+```
+
+Установите нужные пакеты SDK через Android CLI:
+
+```sh
+android sdk install platforms/android-36
+android sdk install build-tools/36.0.0
+android sdk install platform-tools
+android sdk install ndk/27.3.13750724
+```
+
+Команда `android sdk list` показывает установленные пакеты.
+
 ## Сборка AAR без Android Studio
 
 Установите Rust-таргеты один раз:
@@ -31,8 +52,7 @@ rustup target add aarch64-linux-android x86_64-linux-android
 
 ```sh
 cd android
-ANDROID_HOME=/path/to/android-sdk ./gradlew \
-  :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
+./gradlew :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
 ```
 
 Gradle-сборка компилирует `mathwright-ffi` с `--locked --release --features jni` через clang-линкеры NDK и тот же `Cargo.lock`, что и остальные FFI-сборки.
