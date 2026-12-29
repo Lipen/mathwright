@@ -14,7 +14,6 @@ import {
   elementError,
   errorMessage,
   formatSvgMarkup,
-  hashBytes,
   invalidArgumentError,
   normalizeColor,
   normalizeCopyMode,
@@ -118,7 +117,7 @@ async function fontIdFor(realm, url) {
       const bytes = await fetchFontBytes(url);
       let id;
       try {
-        const name = url === DEFAULT_FONT_URL ? "latinmodern-math" : `font-${hashBytes(bytes).slice(0, 12)}`;
+        const name = new URL(url).pathname.split("/").pop() || "math-font";
         id = realm.engine.registerFont(name, bytes);
       } catch (error) {
         throw normalizeError(error);

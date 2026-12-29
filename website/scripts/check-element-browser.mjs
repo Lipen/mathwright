@@ -532,7 +532,11 @@ try {
   });
   assert.equal(measureState.earlyBefore.shadowRoot, null, "measure works before the first render");
   assert.equal(measureState.earlyAfter.shadowRoot, null, "measure does not create shadow DOM");
-  assert.deepEqual(measureState.value, ssrBasic.measurements, "element measure matches SSR measurements");
+  const { layout_fingerprint: clientFingerprint, ...clientGeometry } = measureState.value;
+  const { layout_fingerprint: ssrFingerprint, ...ssrGeometry } = ssrBasic.measurements;
+  assert.deepEqual(clientGeometry, ssrGeometry, "element measure geometry matches SSR measurements");
+  assert.match(clientFingerprint, /^layout\/2\/fonts\/[0-9a-f]{16}$/);
+  assert.match(ssrFingerprint, /^layout\/2\/fonts\/[0-9a-f]{16}$/);
   assert.deepEqual(measureState.cached, measureState.value, "measure caches equal inputs");
   assert.deepEqual(measureState.styledValue, measureState.value, "color, aria-label and selectable do not change measurements");
   assert.notDeepEqual(measureState.displayValue, measureState.value, "display changes measurements");

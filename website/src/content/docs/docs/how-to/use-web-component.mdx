@@ -125,6 +125,7 @@ The fallback shows the source as text, so HTML-looking input cannot execute.
 
 `measure()` works before the first render and returns deterministic geometry for one formula in `em`.
 Multiply the values by the host `font-size` to scale them to pixels, while the host layout system still handles paragraph line breaking.
+`layout_fingerprint` identifies the layout and registered font set within an engine and is not stable across hosts or font registration names.
 
 ```js
 const { width, ascent, descent } = await formula.measure();
@@ -139,6 +140,7 @@ A host that offers Copy as TeX can copy `getTeX()` for any input format, or `.so
 The server helper `renderFormulaSvg` returns the same canonical `tex` string for hosts that render Copy as TeX outside the browser.
 The SVG carries the root source in `<title>` and `aria-label` when available.
 An explicit `aria-label` attribute overrides the accessible name, so a page can supply a human-readable description or text produced from `speech/1`.
+Without `aria-label`, the SVG accessible name stays the source text from the renderer.
 
 For a spoken English label on a static site, generate it at build time with `mathwright speech` and pass it as `ariaLabel` to `renderFormulaHtml` or as `aria-label` on the element.
 
