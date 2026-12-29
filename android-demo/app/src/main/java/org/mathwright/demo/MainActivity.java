@@ -75,14 +75,32 @@ public final class MainActivity extends Activity {
     private static final String[] PLAYGROUND_FORMAT_NAMES = {
         "TeX", "UnicodeMath", "Typst math", "AsciiMath",
     };
-    private static final String DEFAULT_PLAYGROUND_TEX =
-            "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}";
     private static final String[] PRESET_NAMES = {"Fraction", "Integral", "Series", "Matrix"};
-    private static final String[] PRESET_TEX = {
-        "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
-        "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
-        "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
-        "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+    private static final String[][] PRESET_SOURCES = {
+        {
+            "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+            "\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}",
+            "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
+            "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+        },
+        {
+            "(a+b)/c = √(x² + y²)",
+            "int_0^infinity e^(-x²) dx = (√π)/2",
+            "∑_{n=1}^infinity 1/(n²) = π²/6",
+            "■(a&b@c&d)",
+        },
+        {
+            "frac(a + b, c) = sqrt(x^2 + y^2)",
+            "integral_0^infinity e^(-x^2) d x = frac(sqrt(pi), 2)",
+            "sum_(n=1)^infinity 1/n^2 = pi^2/6",
+            "mat(a, b; c, d)",
+        },
+        {
+            "(a+b)/c = sqrt(x^2 + y^2)",
+            "int_0^oo e^(-x^2) dx = sqrt(pi)/2",
+            "sum_(n=1)^oo 1/n^2 = pi^2/6",
+            "[[a,b],[c,d]]",
+        },
     };
 
     private MathwrightEngine engine;
@@ -99,6 +117,8 @@ public final class MainActivity extends Activity {
     private ImageView playgroundPreview;
     private TextView playgroundStatus;
     private int playgroundFormatIndex;
+    private int playgroundConcept = 1;
+    private boolean updatingPlaygroundInput;
     private boolean playgroundDisplayMode = true;
     private final List<TextView> formatChoices = new ArrayList<>();
     private final List<TextView> modeChoices = new ArrayList<>();
@@ -290,7 +310,7 @@ public final class MainActivity extends Activity {
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
         for (int index = 0; index < PRESET_NAMES.length; index++) {
-            String preset = PRESET_TEX[index];
+            int preset = index;
             TextView button = presetButton(PRESET_NAMES[index]);
             button.setOnClickListener(view -> applyPreset(preset));
             addChoice(chips, button, index);
@@ -309,7 +329,7 @@ public final class MainActivity extends Activity {
         input.setPadding(dp(14), dp(12), dp(14), dp(12));
         input.setMinLines(3);
         input.setHorizontallyScrolling(false);
-        input.setText(DEFAULT_PLAYGROUND_TEX);
+        input.setText(PRESET_SOURCES[playgroundFormatIndex][playgroundConcept]);
         addBlockWithTop(content, input, 14);
 
         LinearLayout previewCard = card();
@@ -343,6 +363,9 @@ public final class MainActivity extends Activity {
 
             @Override
             public void afterTextChanged(Editable text) {
+                if (!updatingPlaygroundInput) {
+                    playgroundConcept = -1;
+                }
                 schedulePlaygroundRender();
             }
         });
@@ -590,6 +613,9 @@ public final class MainActivity extends Activity {
         }
         playgroundFormatIndex = index;
         updateChoiceStyles(formatChoices, index);
+        if (playgroundConcept >= 0 && playgroundInput != null) {
+            setPlaygroundInput(PRESET_SOURCES[index][playgroundConcept]);
+        }
         schedulePlaygroundRender();
     }
 
@@ -602,16 +628,20 @@ public final class MainActivity extends Activity {
         schedulePlaygroundRender();
     }
 
-    private void applyPreset(String tex) {
+    private void applyPreset(int preset) {
         if (playgroundInput == null) {
             return;
         }
-        if (playgroundFormatIndex != 0) {
-            playgroundFormatIndex = 0;
-            updateChoiceStyles(formatChoices, 0);
-        }
-        playgroundInput.setText(tex);
-        playgroundInput.setSelection(tex.length());
+        playgroundConcept = preset;
+        setPlaygroundInput(PRESET_SOURCES[playgroundFormatIndex][preset]);
+        schedulePlaygroundRender();
+    }
+
+    private void setPlaygroundInput(String source) {
+        updatingPlaygroundInput = true;
+        playgroundInput.setText(source);
+        playgroundInput.setSelection(source.length());
+        updatingPlaygroundInput = false;
     }
 
     private void schedulePlaygroundRender() {
