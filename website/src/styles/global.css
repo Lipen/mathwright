@@ -296,8 +296,8 @@ svg {
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
-.mw-btn:hover,
-.mw-btn:focus-visible {
+.mw-btn:hover:not(:disabled),
+.mw-btn:focus-visible:not(:disabled) {
   border-color: var(--ink);
   transform: translate(-1px, -1px);
   box-shadow: 4px 4px 0 var(--shadow-teal);
@@ -310,13 +310,24 @@ svg {
   box-shadow: 4px 4px 0 var(--shadow-ink);
 }
 
-.mw-btn--primary:hover,
-.mw-btn--primary:focus-visible {
+.mw-btn--primary:hover:not(:disabled),
+.mw-btn--primary:focus-visible:not(:disabled) {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
   color: var(--accent-ink);
   transform: translate(-2px, -2px);
   box-shadow: 6px 6px 0 var(--shadow-ink);
+}
+
+.mw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: 3px 3px 0 var(--shadow-teal);
+}
+
+.mw-btn--primary:disabled {
+  box-shadow: 4px 4px 0 var(--shadow-ink);
 }
 
 /* Live editor card */

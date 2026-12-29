@@ -400,8 +400,8 @@ body.ex-body {
   cursor: pointer;
 }
 
-.ex-chip:hover,
-.ex-chip:focus-visible {
+.ex-chip:hover:not(:disabled),
+.ex-chip:focus-visible:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent-text);
 }
@@ -411,6 +411,11 @@ body.ex-body {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--panel);
+}
+
+.ex-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Article example */
@@ -1030,7 +1035,7 @@ body.ex-body {
   line-height: 1.1;
 }
 
-.ex-stream-controls p {
+.ex-stream-controls > p:not(.ex-controls-note) {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
@@ -1374,7 +1379,7 @@ body.ex-body {
   line-height: 1.1;
 }
 
-.ex-text-controls p {
+.ex-text-controls > p:not(.ex-text-help) {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
@@ -1580,11 +1585,6 @@ body.ex-body {
 .ex-text-pdf-actions .mw-btn,
 .ex-text-pdf-actions .ex-chip {
   text-decoration: none;
-}
-
-.ex-text-pdf-actions button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .ex-text-pdf-frame {
