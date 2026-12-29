@@ -625,6 +625,30 @@ fn large_operators_use_limits_in_display_style() {
 }
 
 #[test]
+fn integral_scripts_use_italic_correction() {
+    let engine = engine_with_lm();
+    let side = layout_display(&engine, r"\int_0^\infty").scene;
+    let scripts: Vec<_> = side.glyphs().filter(|glyph| glyph.size < 0.95).collect();
+    assert_eq!(scripts.len(), 2);
+    let sup = scripts.iter().find(|glyph| glyph.y > 0.0).unwrap();
+    let sub = scripts.iter().find(|glyph| glyph.y < 0.0).unwrap();
+    assert!((sup.x - 0.999).abs() < 1e-3, "superscript x = {}", sup.x);
+    assert!((sub.x - 0.408).abs() < 1e-3, "subscript x = {}", sub.x);
+    assert!((sup.x - sub.x - 0.591).abs() < 1e-3);
+
+    let stacked = layout_display(&engine, r"\int\limits_0^0").scene;
+    let stacked_scripts: Vec<_> = stacked.glyphs().filter(|glyph| glyph.size < 0.95).collect();
+    assert_eq!(stacked_scripts.len(), 2);
+    let stacked_sup = stacked_scripts.iter().find(|glyph| glyph.y > 0.0).unwrap();
+    let stacked_sub = stacked_scripts.iter().find(|glyph| glyph.y < 0.0).unwrap();
+    assert!(
+        (stacked_sup.x - stacked_sub.x - 0.591).abs() < 1e-3,
+        "stacked limit shift = {}",
+        stacked_sup.x - stacked_sub.x
+    );
+}
+
+#[test]
 fn accents_braces_and_annotations_render() {
     let engine = engine_with_lm();
     for formula in [

@@ -705,7 +705,6 @@ impl<'a> Layout<'a> {
             None => self.glyph_box(&base_resolved, self.math_font, ctx, Some(text)),
         };
         base.script_reach = Some(base.ink_right.unwrap_or(base.width));
-        base.italic_correction = Some(0.0);
         Ok(base)
     }
 
@@ -860,13 +859,20 @@ impl<'a> Layout<'a> {
                 }
             }
         };
+        let large_operator = matches!(base.untag(), Expr::BigOp { .. });
         if use_limits {
-            Ok(limits_box(
+            let italic_shift = if large_operator {
+                base_box.italic_correction.unwrap_or(0.0) / 2.0
+            } else {
+                0.0
+            };
+            Ok(limits_box_shifted(
                 &base_box,
                 sup_box.as_ref(),
                 sub_box.as_ref(),
                 ctx.scale,
                 0.14,
+                italic_shift,
             ))
         } else {
             Ok(script_box(
@@ -876,6 +882,7 @@ impl<'a> Layout<'a> {
                 ctx.scale,
                 self,
                 ctx.cramped,
+                large_operator,
             ))
         }
     }
@@ -1322,11 +1329,54 @@ pub(crate) fn limits_box(
     size: f64,
     gap_factor: f64,
 ) -> Box {
+    limits_box_shifted(base, sup, sub, size, gap_factor, 0.0)
+}
+
+fn limits_box_shifted(
+    base: &Box,
+    sup: Option<&Box>,
+    sub: Option<&Box>,
+    size: f64,
+    gap_factor: f64,
+    italic_shift: f64,
+) -> Box {
     let gap = gap_factor * size;
-    let width = base
+    let center_width = base
         .width
         .max(sup.map(|value| value.width).unwrap_or(0.0))
         .max(sub.map(|value| value.width).unwrap_or(0.0));
+    let (width, base_x, sup_x, sub_x) = if italic_shift == 0.0 {
+        (
+            center_width,
+            (center_width - base.width) / 2.0,
+            sup.map(|value| centered_x(center_width, value)),
+            sub.map(|value| centered_x(center_width, value)),
+        )
+    } else {
+        let base_x = (center_width - base.width) / 2.0;
+        let sup_x = sup.map(|value| centered_x(center_width, value) + italic_shift);
+        let sub_x = sub.map(|value| centered_x(center_width, value) - italic_shift);
+        let min_x = 0.0_f64
+            .min(base_x)
+            .min(sup_x.unwrap_or(0.0))
+            .min(sub_x.unwrap_or(0.0));
+        let max_x = center_width
+            .max(base_x + base.width)
+            .max(
+                sup.map(|value| sup_x.unwrap_or(0.0) + value.width)
+                    .unwrap_or(0.0),
+            )
+            .max(
+                sub.map(|value| sub_x.unwrap_or(0.0) + value.width)
+                    .unwrap_or(0.0),
+            );
+        (
+            max_x - min_x,
+            base_x - min_x,
+            sup_x.map(|value| value - min_x),
+            sub_x.map(|value| value - min_x),
+        )
+    };
     let mut items = Vec::new();
     let mut text_runs = Vec::new();
     let mut item_bindings = Vec::new();
@@ -1337,7 +1387,7 @@ pub(crate) fn limits_box(
         &mut item_bindings,
         &mut placements,
         base,
-        (width - base.width) / 2.0,
+        base_x,
         0.0,
     );
     let mut ascent = base.ascent;
@@ -1350,7 +1400,7 @@ pub(crate) fn limits_box(
             &mut item_bindings,
             &mut placements,
             sup,
-            centered_x(width, sup),
+            sup_x.unwrap_or(0.0),
             sup_baseline,
         );
         ascent = ascent.max(sup_baseline + sup.ascent);
@@ -1363,7 +1413,7 @@ pub(crate) fn limits_box(
             &mut item_bindings,
             &mut placements,
             sub,
-            centered_x(width, sub),
+            sub_x.unwrap_or(0.0),
             sub_baseline,
         );
         descent = descent.max(-sub_baseline + sub.descent);
@@ -1382,18 +1432,26 @@ fn script_box(
     size: f64,
     layout: &Layout<'_>,
     cramped: bool,
+    large_operator: bool,
 ) -> Box {
     let gap = layout.constant(MathConstant::SpaceAfterScript, size, 0.06);
-    let italic = if sup.map(|value| value.width == 0.0).unwrap_or(true) {
+    let base_italic = base.italic_correction.unwrap_or(0.0);
+    let italic = if large_operator || sup.map(|value| value.width == 0.0).unwrap_or(true) {
         0.0
     } else {
-        base.italic_correction.unwrap_or(0.0)
+        base_italic
     };
     let advance = base.advance.unwrap_or(base.width);
     let script_x = match base.script_reach {
-        Some(reach) => reach + italic,
-        None => base.width.max(advance + italic),
-    } + gap;
+        Some(reach) if large_operator => reach + gap,
+        Some(reach) => reach + italic + gap,
+        None => base.width.max(advance + italic) + gap,
+    };
+    let sub_x = if large_operator {
+        script_x - base_italic
+    } else {
+        script_x
+    };
     let mut sup_shift = 0.0;
     if let Some(sup) = sup {
         let min_up = if cramped {
@@ -1423,10 +1481,10 @@ fn script_box(
             sup_shift += gap_min - gap_here;
         }
     }
-    let script_width = sup
-        .map(|value| value.width)
+    let script_right = sup
+        .map(|value| script_x + value.width)
         .unwrap_or(0.0)
-        .max(sub.map(|value| value.width).unwrap_or(0.0));
+        .max(sub.map(|value| sub_x + value.width).unwrap_or(0.0));
     let mut items = Vec::new();
     let mut text_runs = Vec::new();
     let mut item_bindings = Vec::new();
@@ -1458,7 +1516,7 @@ fn script_box(
             &mut item_bindings,
             &mut placements,
             sub,
-            script_x,
+            sub_x,
             -sub_shift,
         );
     }
@@ -1466,8 +1524,8 @@ fn script_box(
         text_runs,
         item_bindings,
         placements,
-        width: if script_width > 0.0 {
-            base.width.max(script_x + script_width)
+        width: if script_right > 0.0 {
+            base.width.max(script_right)
         } else {
             base.width
         },

@@ -78,8 +78,8 @@ def main() -> int:
         fail("TEX_INPUT_VERSION must be tex/1")
     if constants.get("SCENE_FORMAT_VERSION") != 1:
         fail("SCENE_FORMAT_VERSION must be 1")
-    if constants.get("LAYOUT_VERSION") != 2:
-        fail("LAYOUT_VERSION must be 2")
+    if constants.get("LAYOUT_VERSION") != 3:
+        fail("LAYOUT_VERSION must be 3")
     if constants.get("C_ABI_VERSION") != 1:
         fail("C_ABI_VERSION must be 1")
     print(

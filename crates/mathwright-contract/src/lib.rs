@@ -11,7 +11,7 @@ pub const C_ABI_VERSION: u32 = 1;
 pub const SCENE_FORMAT_VERSION: u32 = 1;
 
 /// Internal layout algorithm version.
-pub const LAYOUT_VERSION: u32 = 2;
+pub const LAYOUT_VERSION: u32 = 3;
 
 /// Canonical Math IR schema identifier.
 pub const MATH_IR_SCHEMA_VERSION: &str = "math-ir/1";
