@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
 ### Added
 
 - Redesigned the Android demo with bottom navigation across a large-type Gallery, selectable Reading page, live Playground with format-aware presets and About page with external links.

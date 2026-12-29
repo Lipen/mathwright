@@ -25,7 +25,7 @@ cargo install --path crates/mathwright-mcp --locked
 Install directly from GitHub without cloning:
 
 ```sh
-cargo install --git https://github.com/Lipen/mathwright --tag v0.10.0 --locked mathwright-mcp
+cargo install --git https://github.com/Lipen/mathwright --tag v0.11.0 --locked mathwright-mcp
 ```
 
 Cargo installs the binary into its bin directory: `/home/you/.cargo/bin/mathwright-mcp` on Linux, `/Users/you/.cargo/bin/mathwright-mcp` on macOS and `C:\Users\you\.cargo\bin\mathwright-mcp.exe` on Windows.

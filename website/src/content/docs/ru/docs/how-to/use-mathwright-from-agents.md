@@ -139,7 +139,7 @@ cargo install --path crates/mathwright-mcp --locked
 Установите напрямую с GitHub без клонирования.
 
 ```sh
-cargo install --git https://github.com/Lipen/mathwright --tag v0.10.0 --locked mathwright-mcp
+cargo install --git https://github.com/Lipen/mathwright --tag v0.11.0 --locked mathwright-mcp
 ```
 
 Сборка из клона создаёт `target/release/mathwright-mcp` внутри репозитория, например `/home/you/src/mathwright/target/release/mathwright-mcp`.

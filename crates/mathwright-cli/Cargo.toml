@@ -19,7 +19,7 @@ path = "src/main.rs"
 doc = false
 
 [dependencies]
-mathwright = { path = "../..", version = "0.10.0", features = ["svg", "raster", "speech"] }
+mathwright = { path = "../..", version = "0.11.0", features = ["svg", "raster", "speech"] }
 mathwright-agent = { workspace = true, features = ["render"] }
 mathwright-core = { workspace = true }
 mathwright-input = { workspace = true }
