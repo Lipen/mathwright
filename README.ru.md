@@ -204,7 +204,7 @@ npm install @mathwright/wasm   # Браузерный WASM
 ```
 
 Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>`.
-Он поддерживает ограниченные TeX-преамбулы через request-scoped атрибут `preamble`, канонический `getTeX()`, потоковый режим с `appendSource()` и `finishStreaming()`, opt-in слой `selectable` с настраиваемым `copy`, `measure()` для детерминированной геометрии `measurements/1` и встроенный шрифт Latin Modern Math.
+Он поддерживает ограниченные TeX-преамбулы через request-scoped атрибут `preamble`, канонический `getTeX()`, потоковый режим с `appendSource()` и `finishStreaming()`, opt-in слой `selectable` с настраиваемым `copy`, `await formula.measure()` для детерминированной геометрии `measurements/1` и встроенный шрифт Latin Modern Math.
 Точке входа сборщика достаточно одного `import "@mathwright/wasm/element"`. Обычная HTML-страница раздаёт каталог пакета и импортирует `./vendor/mathwright/element.js` рядом со своей разметкой.
 
 ```html

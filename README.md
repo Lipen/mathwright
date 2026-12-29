@@ -204,7 +204,7 @@ npm install @mathwright/wasm   # browser WASM
 ```
 
 The `@mathwright/wasm/element` subpath provides the `<mathwright-formula>` custom element.
-It supports bounded TeX preambles through the request-scoped `preamble` attribute, canonical `getTeX()`, streaming with `appendSource()` and `finishStreaming()`, the opt-in `selectable` layer with a configurable `copy` mode, `measure()` for deterministic `measurements/1` geometry, and a bundled Latin Modern Math font.
+It supports bounded TeX preambles through the request-scoped `preamble` attribute, canonical `getTeX()`, streaming with `appendSource()` and `finishStreaming()`, the opt-in `selectable` layer with a configurable `copy` mode, `await formula.measure()` for deterministic `measurements/1` geometry, and a bundled Latin Modern Math font.
 A bundler entry point imports `@mathwright/wasm/element` once. A plain HTML page serves the package directory and imports `./vendor/mathwright/element.js` beside its markup.
 
 ```html
