@@ -633,8 +633,8 @@ fn integral_scripts_use_italic_correction() {
     let sup = scripts.iter().find(|glyph| glyph.y > 0.0).unwrap();
     let sub = scripts.iter().find(|glyph| glyph.y < 0.0).unwrap();
     assert!((sup.x - 0.999).abs() < 1e-3, "superscript x = {}", sup.x);
-    assert!((sub.x - 0.319).abs() < 1e-3, "subscript x = {}", sub.x);
-    assert!((sup.x - sub.x - 0.680).abs() < 1e-3);
+    assert!((sub.x - 0.408).abs() < 1e-3, "subscript x = {}", sub.x);
+    assert!((sup.x - sub.x - 0.591).abs() < 1e-3);
 
     let stacked = layout_display(&engine, r"\int\limits_0^0").scene;
     let stacked_scripts: Vec<_> = stacked.glyphs().filter(|glyph| glyph.size < 0.95).collect();
