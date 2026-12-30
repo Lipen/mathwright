@@ -22,6 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.TranslateAnimation;
@@ -44,7 +45,7 @@ import org.mathwright.android.RgbaImage;
 import org.mathwright.android.RgbaOptions;
 import org.mathwright.android.SceneMetrics;
 
-/** Mathwright showcase, selectable reader, Compose workbench and project links. */
+/** Mathwright specimen gallery, selectable reader, Compose workbench and project links. */
 public final class MainActivity extends ComponentActivity {
     private static final String TAG = "MathwrightDemo";
 
@@ -105,7 +106,7 @@ public final class MainActivity extends ComponentActivity {
             engine = new MathwrightEngine();
             int fontId = engine.registerFont("latinmodern", font);
             engine.setDefaultMathFont(fontId);
-            addPage("Showcase", R.drawable.ic_nav_gallery, buildGallery());
+            addPage("Gallery", R.drawable.ic_nav_gallery, buildGallery());
             addPage("Reader", R.drawable.ic_nav_reading, buildReading());
             addPage("Studio", R.drawable.ic_nav_studio, new StudioPageView(this, engine));
             addPage("About", R.drawable.ic_nav_about, buildAbout());
@@ -135,10 +136,10 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout content = pageContent(scroll);
         pageHeader(
                 content,
-                "SHOWCASE",
-                "Beautiful math,\nnative on Android.",
-                "Rust layout and JNI turn TeX into crisp glyph geometry. "
-                        + "Latin Modern Math ships inside the APK, with no network and no system fonts.");
+                "GALLERY",
+                "Rendered specimens",
+                "A visual catalog of vector glyphs and layout. No running prose, no selection: "
+                        + "each card is one formula rendered from TeX on device.");
 
         LinearLayout hero = card();
         View rule = new View(this);
@@ -156,15 +157,6 @@ public final class MainActivity extends ComponentActivity {
         addWithTop(hero, text("Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
         addCard(content, hero);
 
-        LinearLayout prose = card();
-        prose.addView(label("INLINE IN PROSE"));
-        TextView body = text("", 18f, INK, Typeface.DEFAULT);
-        body.setLineSpacing(0f, 1.35f);
-        body.setText(inlineParagraph(spToPx(18f)));
-        addWithTop(prose, body, 14);
-        addCard(content, prose);
-
-        addWithTop(content, label("DISPLAY GALLERY"), 8);
         addFormulaCard(
                 content,
                 "QUADRATIC FORMULA",
@@ -183,7 +175,15 @@ public final class MainActivity extends ComponentActivity {
                 "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
                 28f,
                 ACCENT_RGBA);
-        addFooter(content, "Rendered on device with Rust, JNI and Latin Modern Math.");
+        addFormulaCard(
+                content,
+                "PRODUCT MATRIX",
+                "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}"
+                        + "\\begin{pmatrix} x \\\\ y \\end{pmatrix}"
+                        + "= \\begin{pmatrix} ax + by \\\\ cx + dy \\end{pmatrix}",
+                24f,
+                INK_RGBA);
+        addFooter(content, "For selectable running text and inline formulas, open Reader.");
         return scroll;
     }
 
@@ -193,8 +193,8 @@ public final class MainActivity extends ComponentActivity {
         pageHeader(
                 content,
                 "READER",
-                "Formulas in running text",
-                "Inline math shares the text baseline. Select any paragraph to copy its TeX source.");
+                "Selectable running text",
+                "A short article with inline formulas on the text baseline. Select any paragraph to copy its TeX source; display formulas stay in flow as cards.");
 
         addParagraph(content, readingFirstParagraph(spToPx(17f)));
         addFormulaCard(
@@ -235,9 +235,9 @@ public final class MainActivity extends ComponentActivity {
 
         addWithTop(content, label("THIS DEMO"), 24);
         LinearLayout overview = card();
-        addConceptRow(overview, "SHOWCASE", "Read-only exhibit of vector math, inline prose and display cards.");
+        addConceptRow(overview, "GALLERY", "Static specimen cards for judging vector glyph quality and layout at a glance.");
         addConceptRow(overview, "READER", "Selectable paragraphs with inline formulas on the shared text baseline.");
-        addConceptRow(overview, "STUDIO", "Live workbench with inline preview, display controls, formats and examples.");
+        addConceptRow(overview, "STUDIO", "Offline Playground workbench: edit once, inspect display and inline math, then export with configurable background, resolution and margin.");
         addConceptRow(overview, "QUICK FORMULA", "Compact converter from Share, selected text or the Quick Settings tile.");
         addCard(content, overview);
 
@@ -311,6 +311,10 @@ public final class MainActivity extends ComponentActivity {
         if (index < 0 || index >= count) {
             return;
         }
+        View previous = pager.getCurrentView();
+        if (previous instanceof StudioPageView) {
+            ((StudioPageView) previous).clearEditorFocus();
+        }
         if (index != selectedPage) {
             int direction = index > selectedPage ? 1 : -1;
             int width = pager.getWidth();
@@ -333,6 +337,16 @@ public final class MainActivity extends ComponentActivity {
             selectedPage = index;
             pager.setDisplayedChild(index);
         }
+        hideImeAndClearFocus();
+        pager.post(this::hideImeAndClearFocus);
+        pager.postDelayed(this::hideImeAndClearFocus, 80);
+        if (index == studioPageIndex) {
+            View current = pager.getChildAt(index);
+            if (current instanceof StudioPageView) {
+                current.post(((StudioPageView) current)::clearEditorFocus);
+                current.postDelayed(((StudioPageView) current)::clearEditorFocus, 80);
+            }
+        }
         for (int tab = 0; tab < navLabels.size(); tab++) {
             boolean active = tab == selectedPage;
             TextView label = navLabels.get(tab);
@@ -341,6 +355,21 @@ public final class MainActivity extends ComponentActivity {
             navIcons.get(tab).setImageTintList(ColorStateList.valueOf(active ? ACCENT : MUTED));
             navIndicators.get(tab).setBackground(
                     active ? box(ACCENT_SOFT, 0, ACCENT_SOFT) : null);
+        }
+    }
+
+    private void hideImeAndClearFocus() {
+        View focused = getCurrentFocus();
+        if (focused != null) {
+            focused.clearFocus();
+        }
+        View current = pager.getCurrentView();
+        if (current != null) {
+            current.clearFocus();
+        }
+        InputMethodManager input = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (input != null) {
+            input.hideSoftInputFromWindow(pager.getWindowToken(), 0);
         }
     }
 
@@ -534,18 +563,6 @@ public final class MainActivity extends ComponentActivity {
             RgbaImage image = scene.renderRgba(new RgbaOptions(pxPerEm, colorRgba));
             return BitmapHelper.toBitmap(image);
         }
-    }
-
-    private CharSequence inlineParagraph(float textSizePx) throws Exception {
-        SpannableStringBuilder builder = new SpannableStringBuilder();
-        builder.append("Euler's identity ");
-        appendInlineFormula(builder, "e^{i\\pi} + 1 = 0", textSizePx);
-        builder.append(" links five constants. Calculus compresses change into a derivative ");
-        appendInlineFormula(builder, "f'(x)", textSizePx);
-        builder.append(" or the area under ");
-        appendInlineFormula(builder, "y = x^2", textSizePx);
-        builder.append(", all typeset on the text baseline.");
-        return builder;
     }
 
     private CharSequence readingFirstParagraph(float textSizePx) throws Exception {

@@ -79,16 +79,23 @@ class FormulaActionHandler(
         return result
     }
 
-    fun copyImage(info: FormulaInfo): Uri {
-        val file = createPngFile(info)
+    fun copyImage(
+        info: FormulaInfo,
+        settings: ExportSettings = ExportSettingsStore.load(context),
+    ): Uri {
+        val file = createPngFile(info, settings)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val clip = ClipData.newUri(context.contentResolver, "Mathwright formula", uri)
         clipboard.setPrimaryClip(clip)
         return uri
     }
 
-    fun shareImage(info: FormulaInfo, svg: Boolean = false) {
-        val file = if (svg) createSvgFile(info) else createPngFile(info)
+    fun shareImage(
+        info: FormulaInfo,
+        svg: Boolean = false,
+        settings: ExportSettings = ExportSettingsStore.load(context),
+    ) {
+        val file = if (svg) createSvgFile(info, settings) else createPngFile(info, settings)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val mime = if (svg) "image/svg+xml" else "image/png"
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -116,10 +123,10 @@ class FormulaActionHandler(
         context.startActivity(chooser)
     }
 
-    private fun createPngFile(info: FormulaInfo): File {
+    private fun createPngFile(info: FormulaInfo, settings: ExportSettings): File {
         val scene = engine.layout(info.source, request(info))
         val image = try {
-            scene.renderRgba(exportRenderOptions(scene))
+            scene.renderRgba(exportRenderOptions(scene, settings))
         } finally {
             scene.close()
         }
@@ -132,10 +139,10 @@ class FormulaActionHandler(
         return file
     }
 
-    private fun createSvgFile(info: FormulaInfo): File {
+    private fun createSvgFile(info: FormulaInfo, settings: ExportSettings): File {
         val scene = engine.layout(info.source, request(info))
         val svg = try {
-            scene.renderSvg(exportRenderOptions(scene))
+            scene.renderSvg(exportRenderOptions(scene, settings))
         } finally {
             scene.close()
         }
@@ -144,11 +151,12 @@ class FormulaActionHandler(
         return file
     }
 
-    private fun exportRenderOptions(scene: MathwrightScene): RenderOptions {
+    private fun exportRenderOptions(scene: MathwrightScene, settings: ExportSettings): RenderOptions {
         val metrics = scene.metrics()
-        val marginPx = (EXPORT_PX_PER_EM * EXPORT_MARGIN_EM).roundToInt()
-        val naturalWidthPx = ceil(metrics.width() * EXPORT_PX_PER_EM).toInt()
-        val naturalHeightPx = ceil((metrics.ascent() + metrics.descent()) * EXPORT_PX_PER_EM).toInt()
+        val pxPerEm = settings.scale.pxPerEm
+        val marginPx = (pxPerEm * settings.margin.em).roundToInt()
+        val naturalWidthPx = ceil(metrics.width() * pxPerEm).toInt()
+        val naturalHeightPx = ceil((metrics.ascent() + metrics.descent()) * pxPerEm).toInt()
         val viewport = Viewport(
             -marginPx.toDouble(),
             -marginPx.toDouble(),
@@ -156,10 +164,10 @@ class FormulaActionHandler(
             (naturalHeightPx + marginPx * 2).toDouble(),
         )
         return RenderOptions(
-            EXPORT_PX_PER_EM,
+            pxPerEm,
             INK_RGBA,
             ColorMode.RESOLVED,
-            PAPER_RGBA,
+            settings.background.rgba,
             3,
             0,
             0,
@@ -181,8 +189,5 @@ class FormulaActionHandler(
 
     private companion object {
         const val INK_RGBA = 0x11100DFF.toInt()
-        const val PAPER_RGBA = 0xF6F1E7FF.toInt()
-        const val EXPORT_PX_PER_EM = 48.0
-        const val EXPORT_MARGIN_EM = 0.5
     }
 }

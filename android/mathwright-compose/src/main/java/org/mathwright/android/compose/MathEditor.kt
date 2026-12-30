@@ -20,8 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -52,6 +54,14 @@ fun MathEditor(
 ) {
     val inkColor = resolveInkColor(textStyle, color)
     var debouncedSource by remember { mutableStateOf(source) }
+    var fieldValue by remember {
+        mutableStateOf(TextFieldValue(source, selection = TextRange(source.length)))
+    }
+    val currentValue = if (fieldValue.text == source) {
+        fieldValue
+    } else {
+        TextFieldValue(source, selection = TextRange(source.length))
+    }
     var error by remember(source, format, display, preamble) { mutableStateOf<MathError?>(null) }
 
     LaunchedEffect(source, debounceMillis) {
@@ -87,8 +97,13 @@ fun MathEditor(
     val editor: @Composable (Modifier) -> Unit = { editorModifier ->
         Column(modifier = editorModifier) {
             BasicTextField(
-                value = source,
-                onValueChange = onSourceChange,
+                value = currentValue,
+                onValueChange = { updated ->
+                    fieldValue = updated
+                    if (updated.text != source) {
+                        onSourceChange(updated.text)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
                 readOnly = readOnly,
                 textStyle = editorStyle,

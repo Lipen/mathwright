@@ -16,11 +16,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- Redesigned the Android demo around four clear roles: Showcase, Reader, Studio and About. Removed the duplicate raster Playground, connected Studio inline `MathText` to the live source and format, added `AUTO` and format-aware examples, a `Quick sheet` entry and tighter Reader paragraph spacing.
+- Redesigned the Android demo around four clear roles: Gallery, Reader, Studio and About. Removed the duplicate raster Playground, turned Gallery into static specimens, made Studio an offline Playground workbench with display and live inline previews, TeX-first format-aware examples, and moved export settings into a dedicated sheet with white background as the default.
+- Studio opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, and replaces an untouched example with the same concept when the input format changes.
 
 ### Fixed
 
-- Fixed Android PNG and SVG export colors so formula ink and paper background use the `0xRRGGBBAA` option format instead of Android `ARGB`, and added a half-em paper margin around exported formulas.
+- Fixed Android PNG and SVG export colors so formula ink and background use the `0xRRGGBBAA` option format instead of Android `ARGB`, default to a white background, and apply a configurable margin and resolution.
 
 ## [0.11.0] - 2026-12-29
 

@@ -1,8 +1,10 @@
 package org.mathwright.demo
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -69,6 +72,58 @@ internal enum class FormulaAlignment(val title: String, val iconRes: Int) {
     LEFT("Left", R.drawable.ic_align_left),
     CENTER("Center", R.drawable.ic_align_center),
     RIGHT("Right", R.drawable.ic_align_right),
+}
+
+enum class ExportBackground(val title: String, val rgba: Int?) {
+    WHITE("White", 0xFFFFFFFF.toInt()),
+    PAPER("Paper", 0xF6F1E7FF.toInt()),
+    TRANSPARENT("Transparent", null),
+}
+
+enum class ExportScale(val title: String, val pxPerEm: Double) {
+    SMALL("Small", 32.0),
+    STANDARD("Standard", 48.0),
+    LARGE("Large", 64.0),
+}
+
+enum class ExportMargin(val title: String, val em: Double) {
+    TIGHT("Tight", 0.25),
+    STANDARD("Standard", 0.5),
+    WIDE("Wide", 0.75),
+}
+
+data class ExportSettings(
+    val background: ExportBackground = ExportBackground.WHITE,
+    val scale: ExportScale = ExportScale.STANDARD,
+    val margin: ExportMargin = ExportMargin.STANDARD,
+)
+
+internal object ExportSettingsStore {
+    private const val PREFS = "mathwright_demo_export"
+    private const val KEY_BACKGROUND = "background"
+    private const val KEY_SCALE = "scale"
+    private const val KEY_MARGIN = "margin"
+
+    fun load(context: Context): ExportSettings {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return ExportSettings(
+            background = enumValue(prefs.getString(KEY_BACKGROUND, null), ExportBackground.WHITE),
+            scale = enumValue(prefs.getString(KEY_SCALE, null), ExportScale.STANDARD),
+            margin = enumValue(prefs.getString(KEY_MARGIN, null), ExportMargin.STANDARD),
+        )
+    }
+
+    fun save(context: Context, settings: ExportSettings) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_BACKGROUND, settings.background.name)
+            .putString(KEY_SCALE, settings.scale.name)
+            .putString(KEY_MARGIN, settings.margin.name)
+            .apply()
+    }
+
+    private inline fun <reified T : Enum<T>> enumValue(raw: String?, fallback: T): T =
+        enumValues<T>().firstOrNull { it.name == raw } ?: fallback
 }
 
 internal fun formatTitle(format: InputFormat): String = when (format) {
@@ -252,16 +307,136 @@ internal fun FormulaPreviewCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+internal fun ExportSettingsSheet(
+    settings: ExportSettings,
+    onSettingsChange: (ExportSettings) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Card,
+        shape = RectangleShape,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 28.dp),
+        ) {
+            Text(
+                text = "Export settings",
+                style = MaterialTheme.typography.titleLarge,
+                color = Ink,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Applies to PNG and SVG exports across the demo.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            Spacer(Modifier.height(18.dp))
+
+            ExportChoiceRow(
+                title = "BACKGROUND",
+                options = ExportBackground.entries,
+                selected = settings.background,
+                label = { it.title },
+                onSelect = { onSettingsChange(settings.copy(background = it)) },
+            )
+            Spacer(Modifier.height(18.dp))
+            ExportChoiceRow(
+                title = "RESOLUTION",
+                options = ExportScale.entries,
+                selected = settings.scale,
+                label = { it.title },
+                onSelect = { onSettingsChange(settings.copy(scale = it)) },
+            )
+            Spacer(Modifier.height(18.dp))
+            ExportChoiceRow(
+                title = "MARGIN",
+                options = ExportMargin.entries,
+                selected = settings.margin,
+                label = { it.title },
+                onSelect = { onSettingsChange(settings.copy(margin = it)) },
+            )
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "PNG and SVG use the same pixel viewport, ink and background. Transparent drops the background fill.",
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun <T> ExportChoiceRow(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    Text(
+        text = title,
+        color = Accent,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.4.sp,
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        options.forEach { option ->
+            val active = option == selected
+            Surface(
+                shape = RectangleShape,
+                color = if (active) Accent else Card,
+                border = BorderStroke(1.dp, if (active) Accent else Border),
+                modifier = Modifier
+                    .weight(1f)
+                    .selectable(
+                        selected = active,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(option) },
+                    ),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label(option),
+                        color = if (active) Color.White else Ink,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun FormulaActionSheet(
     info: FormulaInfo,
     handler: FormulaActionHandler,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     var status by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSource by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var shareMenu by remember { mutableStateOf(false) }
+    var showExportSettings by remember { mutableStateOf(false) }
+    var exportSettings by remember { mutableStateOf(ExportSettingsStore.load(context)) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -313,7 +488,7 @@ fun FormulaActionSheet(
                     .onFailure { error = it.message ?: "Could not copy TeX" }
             }
             FormulaActionButton("Copy as image", iconRes = R.drawable.ic_image) {
-                runCatching { handler.copyImage(info) }
+                runCatching { handler.copyImage(info, settings = exportSettings) }
                     .onSuccess {
                         error = null
                         status = "PNG image copied"
@@ -331,7 +506,9 @@ fun FormulaActionSheet(
                         text = { Text("PNG image") },
                         onClick = {
                             shareMenu = false
-                            runCatching { handler.shareImage(info, svg = false) }
+                            runCatching {
+                                handler.shareImage(info, svg = false, settings = exportSettings)
+                            }
                                 .onSuccess {
                                     error = null
                                     status = "Opened app chooser for PNG"
@@ -343,7 +520,9 @@ fun FormulaActionSheet(
                         text = { Text("SVG") },
                         onClick = {
                             shareMenu = false
-                            runCatching { handler.shareImage(info, svg = true) }
+                            runCatching {
+                                handler.shareImage(info, svg = true, settings = exportSettings)
+                            }
                                 .onSuccess {
                                     error = null
                                     status = "Opened app chooser for SVG"
@@ -373,6 +552,13 @@ fun FormulaActionSheet(
                                     status = "Opened app chooser for UnicodeMath"
                                 }
                                 .onFailure { error = it.message ?: "Could not share UnicodeMath" }
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Export settings") },
+                        onClick = {
+                            shareMenu = false
+                            showExportSettings = true
                         },
                     )
                 }
@@ -433,5 +619,16 @@ fun FormulaActionSheet(
                 Text(it, color = ErrorRed, fontSize = 13.sp)
             }
         }
+    }
+
+    if (showExportSettings) {
+        ExportSettingsSheet(
+            settings = exportSettings,
+            onSettingsChange = { updated ->
+                exportSettings = updated
+                ExportSettingsStore.save(context, updated)
+            },
+            onDismiss = { showExportSettings = false },
+        )
     }
 }

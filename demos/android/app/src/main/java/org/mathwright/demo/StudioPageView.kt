@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,8 +67,8 @@ import org.mathwright.android.compose.MathTextPart
 private data class StudioExample(val title: String, val source: String)
 
 private val STUDIO_FORMATS = listOf(
-    InputFormat.AUTO,
     InputFormat.TEX,
+    InputFormat.AUTO,
     InputFormat.UNICODEMATH,
     InputFormat.TYPST_MATH,
     InputFormat.ASCIIMATH,
@@ -109,19 +113,23 @@ private val STUDIO_SOURCES = mapOf(
     ),
 )
 
+private fun studioExampleFormat(format: InputFormat): InputFormat =
+    if (format == InputFormat.AUTO) InputFormat.TEX else format
+
 private fun studioExamples(format: InputFormat): List<StudioExample> {
-    val key = if (format == InputFormat.AUTO) InputFormat.TEX else format
-    val sources = STUDIO_SOURCES[key] ?: STUDIO_SOURCES.getValue(InputFormat.TEX)
+    val sources = STUDIO_SOURCES[studioExampleFormat(format)] ?: STUDIO_SOURCES.getValue(InputFormat.TEX)
     return STUDIO_CONCEPTS.zip(sources) { title, source -> StudioExample(title, source) }
 }
 
 class StudioPageView(context: Context, private val engine: MathwrightEngine) : FrameLayout(context) {
+    private var focusSignal by mutableStateOf(0)
+
     init {
         val compose = ComposeView(context)
         compose.setContent {
             CompositionLocalProvider(LocalMathwrightEngine provides engine) {
                 MathwrightDemoTheme {
-                    StudioScreen(engine)
+                    StudioScreen(engine, focusSignal)
                 }
             }
         }
@@ -130,12 +138,18 @@ class StudioPageView(context: Context, private val engine: MathwrightEngine) : F
             LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
     }
+
+    /** Drops editor focus when the page becomes visible or the tab is left. */
+    fun clearEditorFocus() {
+        focusSignal += 1
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StudioScreen(engine: MathwrightEngine) {
+private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val handler = remember(engine, context) { FormulaActionHandler(context, engine) }
     val initial = studioExamples(InputFormat.TEX).first().source
     var source by remember { mutableStateOf(initial) }
@@ -149,14 +163,21 @@ private fun StudioScreen(engine: MathwrightEngine) {
     var showExamples by remember { mutableStateOf(false) }
     var showShare by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+    var exportSettings by remember { mutableStateOf(ExportSettingsStore.load(context)) }
+    var showExportSettings by remember { mutableStateOf(false) }
 
     val examples = remember(format) { studioExamples(format) }
-    val inlineSource = previewSource.ifBlank { examples.first().source }
 
     LaunchedEffect(source) {
         if (source != previewSource) {
             delay(100)
             previewSource = source
+        }
+    }
+
+    LaunchedEffect(focusSignal) {
+        if (focusSignal > 0) {
+            focusManager.clearFocus(force = true)
         }
     }
 
@@ -192,126 +213,15 @@ private fun StudioScreen(engine: MathwrightEngine) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "One live formula across inline prose, display preview and system actions.",
+                text = "An offline Playground: type once, inspect display and inline math, then export.",
                 color = Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Card, RectangleShape)
-                    .border(1.dp, Border, RectangleShape)
-                    .padding(14.dp),
-            ) {
-                Text(
-                    text = "LIVE INLINE PREVIEW",
-                    color = Muted,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp,
-                )
-                Spacer(Modifier.height(8.dp))
-                MathText(
-                    parts = listOf(
-                        MathTextPart.Text("Inline math "),
-                        MathTextPart.Formula(inlineSource, format = format),
-                        MathTextPart.Text(" shares the text baseline and follows the editor."),
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = TextStyle(fontSize = 17.sp, color = Ink, lineHeight = 25.sp),
-                    color = Ink,
-                    engine = engine,
-                    onFormulaLongClick = { selectedInfo = it },
-                )
-            }
-            Spacer(Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box {
-                    TextButton(onClick = { formatMenu = true }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatTitle(format), color = Accent)
-                            Icon(
-                                painter = painterResource(R.drawable.ic_chevron_down),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = Accent,
-                            )
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = formatMenu,
-                        onDismissRequest = { formatMenu = false },
-                    ) {
-                        STUDIO_FORMATS.forEach { item ->
-                            DropdownMenuItem(
-                                text = { Text(formatTitle(item)) },
-                                onClick = {
-                                    formatMenu = false
-                                    status = null
-                                    if (item == format) {
-                                        return@DropdownMenuItem
-                                    }
-                                    format = item
-                                    val concept = conceptIndex
-                                    if (item != InputFormat.AUTO && concept != null) {
-                                        val target = studioExamples(item).getOrNull(concept)
-                                        if (target != null) {
-                                            source = target.source
-                                            previewSource = target.source
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-                TextButton(onClick = { showExamples = true }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_list),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = Accent,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Examples", color = Accent)
-                    }
-                }
-                TextButton(
-                    enabled = source.isNotBlank(),
-                    onClick = {
-                        val intent = Intent(context, ConvertActivity::class.java).apply {
-                            action = Intent.ACTION_SEND
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, inlineSource)
-                        }
-                        context.startActivity(intent)
-                    },
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_code),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = Accent,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Quick sheet", color = Accent)
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(4.dp))
+            WorkbenchSection("01", "PREVIEW")
+            Spacer(Modifier.height(8.dp))
             FormulaPreviewCard(
                 source = previewSource,
                 format = format,
@@ -322,23 +232,157 @@ private fun StudioScreen(engine: MathwrightEngine) {
                 fontSize = 28.sp,
                 onLongClick = { selectedInfo = it },
             )
-            Spacer(Modifier.height(10.dp))
-            MathEditor(
-                source = source,
-                onSourceChange = { updated ->
-                    source = updated
-                    val concept = conceptIndex
-                    if (concept != null && studioExamples(format).getOrNull(concept)?.source != updated) {
-                        conceptIndex = null
+            Spacer(Modifier.height(20.dp))
+
+            WorkbenchSection("02", "SOURCE")
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Card, RectangleShape)
+                    .border(1.dp, Border, RectangleShape)
+                    .padding(14.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box {
+                        TextButton(onClick = { formatMenu = true }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(formatTitle(format), color = Accent)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_chevron_down),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = Accent,
+                                )
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = formatMenu,
+                            onDismissRequest = { formatMenu = false },
+                        ) {
+                            STUDIO_FORMATS.forEach { item ->
+                                DropdownMenuItem(
+                                    text = { Text(formatTitle(item)) },
+                                    onClick = {
+                                        formatMenu = false
+                                        status = null
+                                        if (item == format) {
+                                            return@DropdownMenuItem
+                                        }
+                                        val concept = conceptIndex
+                                        format = item
+                                        if (item != InputFormat.AUTO && concept != null) {
+                                            val target = studioExamples(item).getOrNull(concept)
+                                            if (target != null) {
+                                                source = target.source
+                                                previewSource = target.source
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                format = format,
-                display = display,
-                engine = engine,
-                textStyle = TextStyle(fontSize = 15.sp, color = Ink),
-                color = Ink,
-                showPreview = false,
+                    TextButton(onClick = { showExamples = true }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_list),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = Accent,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Examples", color = Accent)
+                        }
+                    }
+                    TextButton(
+                        enabled = source.isNotBlank(),
+                        onClick = {
+                            val intent = Intent(context, ConvertActivity::class.java).apply {
+                                action = Intent.ACTION_SEND
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, source)
+                            }
+                            context.startActivity(intent)
+                        },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_code),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = Accent,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Quick sheet", color = Accent)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                MathEditor(
+                    source = source,
+                    onSourceChange = { updated ->
+                        if (updated != source) {
+                            source = updated
+                            val concept = conceptIndex
+                            if (
+                                concept != null &&
+                                studioExamples(format).getOrNull(concept)?.source != updated
+                            ) {
+                                conceptIndex = null
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    format = format,
+                    display = display,
+                    engine = engine,
+                    textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+                    color = Ink,
+                    showPreview = false,
+                )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "LIVE INLINE",
+                    color = Muted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp,
+                )
+                Spacer(Modifier.height(8.dp))
+                if (previewSource.isBlank()) {
+                    Text(
+                        text = "Inline preview appears here.",
+                        color = Muted,
+                        fontSize = 14.sp,
+                    )
+                } else {
+                    MathText(
+                        parts = listOf(
+                            MathTextPart.Text("Inline math "),
+                            MathTextPart.Formula(previewSource, format = format),
+                            MathTextPart.Text(" shares the text baseline and follows the source."),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        style = TextStyle(fontSize = 17.sp, color = Ink, lineHeight = 25.sp),
+                        color = Ink,
+                        engine = engine,
+                        onFormulaLongClick = { selectedInfo = it },
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "Formats and integration actions are shared with Quick sheet and long-press menus.",
+                color = Muted,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
             )
         }
 
@@ -361,7 +405,8 @@ private fun StudioScreen(engine: MathwrightEngine) {
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Button(
                         onClick = { showShare = true },
@@ -376,6 +421,23 @@ private fun StudioScreen(engine: MathwrightEngine) {
                         )
                         Spacer(Modifier.width(6.dp))
                         Text("Share")
+                    }
+                    Surface(
+                        shape = RectangleShape,
+                        color = Card,
+                        border = BorderStroke(1.dp, Border),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clickable(role = Role.Button) { showExportSettings = true },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = "Export settings",
+                                modifier = Modifier.size(20.dp),
+                                tint = Ink,
+                            )
+                        }
                     }
                     OutlinedButton(
                         onClick = {
@@ -457,7 +519,14 @@ private fun StudioScreen(engine: MathwrightEngine) {
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 28.dp),
             ) {
-                Text("Share formula", style = MaterialTheme.typography.titleLarge, color = Ink)
+                Text("Share & export", style = MaterialTheme.typography.titleLarge, color = Ink)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Current look: ${exportSettings.background.title} background, "
+                        + "${exportSettings.scale.title.lowercase()} resolution.",
+                    color = Muted,
+                    fontSize = 12.sp,
+                )
                 Spacer(Modifier.height(8.dp))
                 Text("Image", color = Muted, fontSize = 12.sp)
                 FormulaActionButton(
@@ -466,7 +535,11 @@ private fun StudioScreen(engine: MathwrightEngine) {
                     iconRes = R.drawable.ic_image,
                 ) {
                     runCatching {
-                        handler.shareImage(FormulaInfo(source, format, display), svg = false)
+                        handler.shareImage(
+                            FormulaInfo(source, format, display),
+                            svg = false,
+                            settings = exportSettings,
+                        )
                     }.onSuccess {
                         showShare = false
                         status = "Opened app chooser for PNG"
@@ -476,7 +549,11 @@ private fun StudioScreen(engine: MathwrightEngine) {
                 }
                 FormulaActionButton("SVG", iconRes = R.drawable.ic_image) {
                     runCatching {
-                        handler.shareImage(FormulaInfo(source, format, display), svg = true)
+                        handler.shareImage(
+                            FormulaInfo(source, format, display),
+                            svg = true,
+                            settings = exportSettings,
+                        )
                     }.onSuccess {
                         showShare = false
                         status = "Opened app chooser for SVG"
@@ -519,8 +596,24 @@ private fun StudioScreen(engine: MathwrightEngine) {
                         status = it.message ?: "Could not share MathML"
                     }
                 }
+                Spacer(Modifier.height(4.dp))
+                FormulaActionButton("Export settings", iconRes = R.drawable.ic_settings) {
+                    showShare = false
+                    showExportSettings = true
+                }
             }
         }
+    }
+
+    if (showExportSettings) {
+        ExportSettingsSheet(
+            settings = exportSettings,
+            onSettingsChange = { updated ->
+                exportSettings = updated
+                ExportSettingsStore.save(context, updated)
+            },
+            onDismiss = { showExportSettings = false },
+        )
     }
 
     selectedInfo?.let { info ->
@@ -528,6 +621,37 @@ private fun StudioScreen(engine: MathwrightEngine) {
             info = info,
             handler = handler,
             onDismiss = { selectedInfo = null },
+        )
+    }
+}
+
+@Composable
+private fun WorkbenchSection(index: String, title: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = index,
+            color = Accent,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.2.sp,
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = title,
+            color = Ink,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.4.sp,
+        )
+        Spacer(Modifier.width(10.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(Border),
         )
     }
 }

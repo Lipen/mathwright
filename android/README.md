@@ -70,8 +70,8 @@ dependencies {
 ```
 
 Put an OpenType MATH font under `src/main/assets/fonts/` and read it with `FontLoader.readAsset`.
-The demo app in `demos/android/` consumes the external AAR and is organized around four tabs: Showcase, Reader, Studio and About.
-Showcase presents read-only vector math, Reader demonstrates selectable inline formulas with `FormulaSpan`, Studio is a Compose workbench whose live inline preview follows the current source and format, and About explains the demo and links to the project.
+The demo app in `demos/android/` consumes the external AAR and is organized around four tabs: Gallery, Reader, Studio and About.
+Gallery presents static rendered specimens for judging vector glyph quality and layout, Reader demonstrates selectable inline formulas with `FormulaSpan`, Studio is an offline Playground workbench whose display and live inline previews follow the current source and format, and About explains the demo and links to the project.
 Its Gradle file points assets at the repository `fonts/` directory, while the AAR itself stays font-free.
 
 ## Minimal usage
@@ -131,8 +131,10 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 `mathwright-compose` is an optional Android AAR built on top of the base host.
 It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas, `MathEditor` with debounced validation, and shared formula action models without WebView.
-The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises the Showcase, Reader and Studio tabs, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
-Studio supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a live inline preview tied to the current source and a `Quick sheet` entry into the converter.
+The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises the Gallery, Reader and Studio tabs, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
+Studio defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a live inline preview tied to the current source and a `Quick sheet` entry into the converter.
+Studio opens without focusing the editor or raising the keyboard, and switching format replaces an untouched example with the same concept in the new language.
+The export settings sheet controls white, paper or transparent background, resolution and margin for PNG and SVG exports, with white as the default background.
 The Android demo keeps OMML in the API while hiding it from the primary mobile UI and exposes TeX, UnicodeMath and MathML through progressive disclosure.
 
 `RgbaImage` stores straight RGBA bytes with positive width and height, exact `width * height * 4` length and row-major metadata.

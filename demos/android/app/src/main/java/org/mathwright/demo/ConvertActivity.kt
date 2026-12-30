@@ -197,6 +197,8 @@ private fun ConvertScreen(
     var previewError by remember { mutableStateOf<String?>(null) }
     var actionStatus by remember { mutableStateOf<String?>(null) }
     var showOutput by remember { mutableStateOf(false) }
+    var exportSettings by remember { mutableStateOf(ExportSettingsStore.load(context)) }
+    var showExportSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(source) {
         if (source != previewSource) {
@@ -306,7 +308,9 @@ private fun ConvertScreen(
                                 text = { Text("PNG image") },
                                 onClick = {
                                     shareMenu = false
-                                    runCatching { handler.shareImage(requestInfo, svg = false) }
+                                    runCatching {
+                                        handler.shareImage(requestInfo, svg = false, settings = exportSettings)
+                                    }
                                         .onSuccess { actionStatus = "Opened app chooser for PNG" }
                                         .onFailure { actionStatus = it.message ?: "Could not share PNG" }
                                 },
@@ -315,7 +319,9 @@ private fun ConvertScreen(
                                 text = { Text("SVG") },
                                 onClick = {
                                     shareMenu = false
-                                    runCatching { handler.shareImage(requestInfo, svg = true) }
+                                    runCatching {
+                                        handler.shareImage(requestInfo, svg = true, settings = exportSettings)
+                                    }
                                         .onSuccess { actionStatus = "Opened app chooser for SVG" }
                                         .onFailure { actionStatus = it.message ?: "Could not share SVG" }
                                 },
@@ -340,6 +346,13 @@ private fun ConvertScreen(
                                 },
                             )
                         }
+                    }
+                    IconButton(onClick = { showExportSettings = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings),
+                            contentDescription = "Export settings",
+                            tint = Ink,
+                        )
                     }
                     IconButton(onClick = onClose) {
                         Icon(
@@ -548,5 +561,16 @@ private fun ConvertScreen(
                 }
             }
         }
+    }
+
+    if (showExportSettings) {
+        ExportSettingsSheet(
+            settings = exportSettings,
+            onSettingsChange = { updated ->
+                exportSettings = updated
+                ExportSettingsStore.save(context, updated)
+            },
+            onDismiss = { showExportSettings = false },
+        )
     }
 }
