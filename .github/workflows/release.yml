@@ -243,9 +243,11 @@ jobs:
       - name: Android unit tests and AAR packaging
         working-directory: android
         shell: bash
-        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar --no-daemon --console=plain
+        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar :mathwright-compose:assembleRelease --no-daemon --console=plain
       - name: Verify AAR contents and native symbols
-        run: python3 tools/check_android_aar.py
+        run: |
+          python3 tools/check_android_aar.py
+          python3 tools/check_android_compose_aar.py
       - name: Build demo application against the AAR
         working-directory: demos/android
         shell: bash
@@ -253,7 +255,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: mathwright-android-aar
-          path: android/mathwright/build/outputs/aar/*-release.aar
+          path: |
+            android/mathwright/build/outputs/aar/*-release.aar
+            android/mathwright-compose/build/outputs/aar/*-release.aar
           if-no-files-found: error
 
   apple-package:
@@ -378,8 +382,8 @@ jobs:
           android_files=(dist/mobile/android/*-release.aar)
           apple_files=(dist/mobile/apple/mathwright-apple-*.zip)
           ohos_files=(dist/mobile/ohos/mathwright-ohos.har)
-          if [ ${#android_files[@]} -ne 1 ]; then
-            echo "expected one Android AAR, found ${#android_files[@]}" >&2
+          if [ ${#android_files[@]} -ne 2 ]; then
+            echo "expected two Android AARs, found ${#android_files[@]}" >&2
             exit 1
           fi
           if [ ${#apple_files[@]} -ne 1 ]; then
@@ -390,7 +394,7 @@ jobs:
             echo "expected one OpenHarmony HAR, found ${#ohos_files[@]}" >&2
             exit 1
           fi
-          cp "${android_files[0]}" dist/release/
+          cp "${android_files[@]}" dist/release/
           cp "${apple_files[0]}" dist/release/
           cp "${ohos_files[0]}" "dist/release/mathwright-ohos-${TAG#v}.har"
       - name: Build release checksums
@@ -435,7 +439,7 @@ jobs:
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Mathwright $TAG" \
-              --notes "Prebuilt C ABI packages for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 plus Android AAR, Apple Swift XCFramework zip and OpenHarmony HAR packages, with headers, shared libraries, CMake and pkg-config metadata, bundled Latin Modern fonts, licenses and SHA-256 checksums."
+              --notes "Prebuilt C ABI packages for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 plus Android host and Compose AARs, Apple Swift XCFramework zip and OpenHarmony HAR packages, with headers, shared libraries, CMake and pkg-config metadata, bundled Latin Modern fonts, licenses and SHA-256 checksums."
           fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/release/* --clobber
 

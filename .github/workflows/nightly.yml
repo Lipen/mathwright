@@ -183,9 +183,11 @@ jobs:
       - name: Android unit tests and AAR packaging
         working-directory: android
         shell: bash
-        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar --no-daemon --console=plain
+        run: ./gradlew check :mathwright:assembleRelease :mathwright:verifyAar :mathwright-compose:assembleRelease --no-daemon --console=plain
       - name: Verify AAR contents and native symbols
-        run: python3 tools/check_android_aar.py
+        run: |
+          python3 tools/check_android_aar.py
+          python3 tools/check_android_compose_aar.py
       - name: Build demo application against the AAR
         working-directory: demos/android
         shell: bash

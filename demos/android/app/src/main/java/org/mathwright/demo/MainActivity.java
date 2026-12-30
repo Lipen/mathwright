@@ -1,6 +1,7 @@
 package org.mathwright.demo;
 
 import android.app.Activity;
+import androidx.activity.ComponentActivity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -53,7 +54,7 @@ import org.mathwright.android.RgbaOptions;
 import org.mathwright.android.SceneMetrics;
 
 /** Interactive showcase, reading demo, live playground and project links for Mathwright. */
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final String TAG = "MathwrightDemo";
 
     private static final int PAPER = 0xFFF6F1E7;
@@ -166,6 +167,7 @@ public final class MainActivity extends Activity {
             engine.setDefaultMathFont(fontId);
             addPage("Gallery", R.drawable.ic_nav_gallery, buildGallery());
             addPage("Reading", R.drawable.ic_nav_reading, buildReading());
+            addPage("Studio", R.drawable.ic_nav_studio, new StudioPageView(this, engine));
             addPage("Playground", R.drawable.ic_nav_playground, buildPlayground());
             addPage("About", R.drawable.ic_nav_about, buildAbout());
         } catch (Exception error) {
@@ -416,7 +418,7 @@ public final class MainActivity extends Activity {
         return scroll;
     }
 
-    private void addPage(String navTitle, int iconResource, ScrollView page) {
+    private void addPage(String navTitle, int iconResource, View page) {
         int index = pager.getChildCount();
         if ("Playground".equals(navTitle)) {
             playgroundPageIndex = index;

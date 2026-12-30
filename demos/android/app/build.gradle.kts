@@ -17,9 +17,20 @@ if (!aar.isFile) {
             "Run `cd android && ./gradlew assembleRelease` first.",
     )
 }
+val composeAar = File(
+    repoRoot,
+    "android/mathwright-compose/build/outputs/aar/mathwright-compose-$mathwrightVersion-release.aar",
+)
+if (!composeAar.isFile) {
+    error(
+        "Mathwright Compose AAR is missing at ${composeAar.absolutePath}. " +
+            "Run `cd android && ./gradlew :mathwright-compose:assembleRelease` first.",
+    )
+}
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -40,6 +51,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        compose = true
+    }
+
     sourceSets {
         getByName("main").assets.directories.add(File(repoRoot, "fonts").absolutePath)
     }
@@ -47,6 +62,13 @@ android {
 
 dependencies {
     implementation(files(aar))
+    implementation(files(composeAar))
+    implementation(platform("androidx.compose:compose-bom:2025.12.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.12.4")
+    implementation("androidx.core:core:1.16.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }

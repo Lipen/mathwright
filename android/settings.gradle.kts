@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "mathwright-android"
 include(":mathwright")
+include(":mathwright-compose")
