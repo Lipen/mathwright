@@ -349,8 +349,8 @@ internal fun FormulaPreviewCard(
                 Box(
                     modifier = Modifier
                         .height(34.dp)
-                        .background(AccentSoft, RectangleShape)
-                        .border(1.dp, Accent, RectangleShape)
+                        .background(Card, RectangleShape)
+                        .border(1.dp, Border, RectangleShape)
                         .semantics {
                             contentDescription = "Alignment"
                             stateDescription = alignment.title
