@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Minimal dependency-free JSON parser for structured error details objects. */
+/** Minimal dependency-free JSON parser and serializer for Android host internals. */
 final class JsonDetails {
     private static final Map<String, Object> EMPTY = Collections.emptyMap();
     private final String text;

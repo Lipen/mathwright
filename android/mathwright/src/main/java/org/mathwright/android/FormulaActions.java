@@ -30,13 +30,13 @@ public final class FormulaActions {
         this(context, engine, null);
     }
 
-    /** Creates actions with optional request-scoped limits and the default FileProvider authority. */
+    /** Creates actions with optional request-scoped limits and the default MathwrightFileProvider authority. */
     public FormulaActions(Context context, MathwrightEngine engine, Limits limits) {
         this(context, engine, limits, null);
     }
 
     /**
-     * Creates actions with optional limits and an explicit FileProvider authority.
+     * Creates actions with optional limits and an explicit MathwrightFileProvider authority.
      *
      * When {@code providerAuthority} is null the helper uses
      * {@code <packageName>.mathwright.provider}, which the AAR manifest declares.
