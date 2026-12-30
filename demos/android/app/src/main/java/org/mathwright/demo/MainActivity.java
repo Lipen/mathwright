@@ -1025,7 +1025,7 @@ public final class MainActivity extends ComponentActivity {
                         MotionEvent second,
                         float velocityX,
                         float velocityY) {
-                    if (first == null || second == null || selectedPage == playgroundPageIndex) {
+                    if (first == null || second == null) {
                         return false;
                     }
                     float dx = second.getX() - first.getX();

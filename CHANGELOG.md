@@ -36,6 +36,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Canonical TeX export emits closing `\rvert` for absolute value bars and ASCII `<`/`>` for angle relations.
 - Fixed Android PNG and SVG export colors so formula ink and background use the `0xRRGGBBAA` option format instead of Android `ARGB`, default to a white background, and apply a configurable margin and resolution.
+- Restored horizontal tab swiping from the Android Playground tab.
 
 ## [0.11.0] - 2026-12-29
 
