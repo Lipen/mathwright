@@ -294,8 +294,8 @@ internal fun FormulaPreviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val modeBackground = if (display) Accent else Card
-                val modeBorder = if (display) Accent else Border
+                val modeBackground = if (display) Accent else AccentSoft
+                val modeBorder = Accent
                 val modeText = if (display) Color.White else Ink
                 Box(
                     modifier = Modifier
