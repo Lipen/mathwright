@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +67,25 @@ import org.mathwright.android.compose.FormulaInfo
 import org.mathwright.android.compose.FormulaTextFormat
 import org.mathwright.android.compose.LocalMathwrightEngine
 import org.mathwright.android.compose.MathEditor
+
+@Composable
+private fun CompactSelector(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, color = Accent, fontSize = 12.sp)
+        Spacer(Modifier.width(2.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_down),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = Accent,
+        )
+    }
+}
 
 class ConvertActivity : ComponentActivity() {
     companion object {
@@ -450,24 +471,14 @@ private fun ConvertScreen(
                     )
                     Spacer(Modifier.weight(1f))
                     ExamplesButton { showExamples = true }
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(2.dp))
                     Box {
-                        TextButton(onClick = { inputMenu = true }) {
-                            val suffix = when {
-                                inputFormat == InputFormat.AUTO && resolvedFormat != null ->
-                                    "${formatTitle(InputFormat.AUTO)} → ${formatTitle(resolvedFormat)}"
-                                else -> formatTitle(inputFormat)
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(suffix, color = Accent)
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_chevron_down),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = Accent,
-                                )
-                            }
+                        val suffix = when {
+                            inputFormat == InputFormat.AUTO && resolvedFormat != null ->
+                                "${formatTitle(InputFormat.AUTO)} → ${formatTitle(resolvedFormat)}"
+                            else -> formatTitle(inputFormat)
                         }
+                        CompactSelector(label = suffix) { inputMenu = true }
                         DropdownMenu(
                             expanded = inputMenu,
                             onDismissRequest = { inputMenu = false },
@@ -511,7 +522,7 @@ private fun ConvertScreen(
                     Text(it, color = ErrorRed, fontSize = 12.sp)
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -525,17 +536,7 @@ private fun ConvertScreen(
                     )
                     Spacer(Modifier.weight(1f))
                     Box {
-                        TextButton(onClick = { targetMenu = true }) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(target.title, color = Accent)
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_chevron_down),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = Accent,
-                                )
-                            }
-                        }
+                        CompactSelector(label = target.title) { targetMenu = true }
                         DropdownMenu(
                             expanded = targetMenu,
                             onDismissRequest = { targetMenu = false },

@@ -198,14 +198,14 @@ internal fun FormulaActionButton(
 internal fun ExamplesButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .size(28.dp)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_list),
             contentDescription = "Examples",
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(16.dp),
             tint = Accent,
         )
     }
@@ -259,12 +259,16 @@ internal fun FormulaPreviewCard(
         color = Paper,
         border = BorderStroke(1.dp, Border),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 124.dp),
+        ) {
             Box(
                 modifier = Modifier
+                    .align(Alignment.Center)
                     .fillMaxWidth()
-                    .heightIn(min = 128.dp)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 46.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (source.isBlank()) {
@@ -286,6 +290,7 @@ internal fun FormulaPreviewCard(
             }
             Row(
                 modifier = Modifier
+                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -303,10 +308,10 @@ internal fun FormulaPreviewCard(
                 ) {
                     Text(
                         text = if (display) "Display" else "Inline",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         color = if (display) Color.White else Ink,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                     )
                 }
                 val nextAlignment =
@@ -323,13 +328,13 @@ internal fun FormulaPreviewCard(
                         .clickable(role = Role.Button) { onAlignmentChange(nextAlignment) },
                 ) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(alignment.iconRes),
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                             tint = Ink,
                         )
                     }
