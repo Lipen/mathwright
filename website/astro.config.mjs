@@ -10,7 +10,7 @@ const structuredData = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Mathwright",
-  description: "Deterministic math typesetting in Rust for TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON.",
+  description: "Deterministic math layout and interchange runtime in Rust for TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON.",
   url: new URL(basePath, site).href,
   codeRepository: "https://github.com/Lipen/mathwright",
   programmingLanguage: "Rust",
@@ -66,7 +66,7 @@ export default defineConfig({
     starlight({
       title: "Mathwright",
       description:
-        "Deterministic math typesetting in Rust for TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML and AST JSON with OpenType MATH layout, SVG, PDF, PNG, Canvas and accessible MathML.",
+        "Deterministic math layout and interchange runtime in Rust for TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML and AST JSON with OpenType MATH layout, SVG, PDF, PNG, Canvas and accessible MathML.",
       expressiveCode: {
         shiki: {
           langAlias: { meson: "python" },

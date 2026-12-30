@@ -32,7 +32,7 @@
 
 </div>
 
-**Mathwright** это движок вёрстки и рендеринга математики на Rust.
+**Mathwright** это движок детерминированной вёрстки и обмена математикой на Rust.
 Он разбирает TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML и AST JSON в один канонический Math IR, верстает формулы по таблицам OpenType `MATH` выбранного вами шрифта и рисует SVG, PDF, PNG, RGBA и команды Canvas из одной Scene.
 Тот же Math IR экспортируется в MathML Core, TeX, UnicodeMath, OMML и нейтральный план `speech/1`.
 Движку не нужны браузер, установка LaTeX, системные шрифты или метрики шрифтов платформы.
@@ -315,4 +315,4 @@ Stdio-сервер `mathwright-mcp` оборачивает те же опера�
 - [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/), [детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/), [расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/) и [сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) объясняют устройство и компромиссы.
 - [Встраивание в Rust](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-rust/), [C ABI](https://lipen.github.io/mathwright/ru/docs/how-to/embed-via-c-abi/), [C++](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-cpp/), [JVM](https://lipen.github.io/mathwright/ru/docs/how-to/embed-in-jvm/), [Apple](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-apple/), [Android](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-android/), [OpenHarmony](https://lipen.github.io/mathwright/ru/docs/how-to/embed-on-openharmony/), [Web и Node.js](https://lipen.github.io/mathwright/ru/docs/how-to/render-on-the-web/) и [веб-компонент](https://lipen.github.io/mathwright/ru/docs/how-to/use-web-component/).
 
-[MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [Лицензии шрифтов](fonts/PROVENANCE.md)
+[MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [Лицензии шрифтов](fonts/PROVENANCE.md) · [Участие в разработке](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)

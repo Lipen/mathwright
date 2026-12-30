@@ -1,7 +1,7 @@
 {
   "name": "mathwright",
   "version": "0.11.0",
-  "description": "Unscoped Mathwright package forwarding to @mathwright/core",
+  "description": "Deterministic math layout and interchange runtime for Node.js",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://lipen.github.io/mathwright/",
   "repository": {

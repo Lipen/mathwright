@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added a root contributing guide, pull request template and issue forms for bug reports, feature requests and integration proposals.
 - Added the `@mathwright/wasm/slim` browser and Node WASM entry with every input format and SVG, MathML, draw-command and text-export APIs without PDF or raster backends, used internally by `<mathwright-formula>` and `@mathwright/wasm/ssr`; the root `@mathwright/wasm` entry keeps the full API and separate raw and gzip size budgets are enforced in CI.
 - Added `mw_engine_speech_json` to the C ABI with `speech` output in C ABI capabilities, plus C++, JVM, Android and Apple wrappers that return the neutral `speech/1` plan, basic English text and parse warnings without synthesizing audio.
 - Added `mathwright-compose`, an optional Android AAR with `MathBlock`, inline `MathText`, `MathEditor` and an expanded demo Studio screen using vector draw commands without WebView.
@@ -17,6 +18,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- Described Mathwright consistently as a deterministic math layout and interchange runtime in README metadata, site metadata and npm package descriptions.
 - Redesigned the Android demo around four clear roles: Gallery, Reader, Studio and About. Removed the duplicate raster Playground, turned Gallery into static specimens, made Studio an offline Playground workbench with display and live inline previews, TeX-first format-aware examples, and moved export settings into a dedicated sheet with white background as the default.
 - Studio opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, replaces an untouched example with the same concept when the input format changes, and no longer opens the separate Quick Formula sheet because its own preview, share and export actions cover the same work.
 - Expanded the Android Gallery to 22 specimens grouped into Analysis, Algebra, Typesetting and Physics, including aligned systems, matrices, piecewise cases, braces, large operators, blackboard and calligraphic letters, and inline color.

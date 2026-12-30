@@ -89,9 +89,11 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Deterministic math typesetting engine in Rust"
+description = "Deterministic math layout and interchange runtime in Rust"
 homepage.workspace = true
 repository.workspace = true
+keywords = ["math", "latex", "tex", "mathml", "typesetting"]
+categories = ["mathematics", "rendering", "text-processing", "wasm"]
 readme = "README.md"
 include = ["/src/**", "/Cargo.toml", "/README.md", "/README.ru.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 

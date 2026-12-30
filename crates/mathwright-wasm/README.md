@@ -1,6 +1,6 @@
 # @mathwright/wasm
 
-Browser and bundler WebAssembly build of [Mathwright](https://lipen.github.io/mathwright/), a deterministic math typesetting and rendering engine written in Rust.
+Browser and bundler WebAssembly build of [Mathwright](https://lipen.github.io/mathwright/), a deterministic math layout and interchange runtime written in Rust.
 It renders TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON to SVG, MathML, RGBA, PDF and Canvas commands, and ships the `<mathwright-formula>` custom element.
 
 [Documentation](https://lipen.github.io/mathwright/docs/) · [Web guide](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/) · [Web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/) · [Playground](https://lipen.github.io/mathwright/playground/)

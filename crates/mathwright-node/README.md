@@ -1,6 +1,6 @@
 # @mathwright/core
 
-Native Node.js addon for [Mathwright](https://lipen.github.io/mathwright/), a deterministic math typesetting and rendering engine written in Rust.
+Native Node.js addon for [Mathwright](https://lipen.github.io/mathwright/), a deterministic math layout and interchange runtime written in Rust.
 It works in Node.js, Electron and worker threads and renders TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON to SVG, MathML, RGBA, PDF and Canvas commands.
 
 [Documentation](https://lipen.github.io/mathwright/docs/) · [Node.js guide](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/#use-from-nodejs) · [Examples](https://lipen.github.io/mathwright/docs/examples/) · [Playground](https://lipen.github.io/mathwright/playground/)

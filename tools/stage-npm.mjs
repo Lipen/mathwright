@@ -225,7 +225,17 @@ function stageWasm(args) {
     name: "@mathwright/wasm",
     version,
     type: "module",
-    description: "WASM adapter for Mathwright",
+    description: "Deterministic math layout and interchange runtime for the browser",
+    keywords: [
+      "math",
+      "latex",
+      "tex",
+      "mathml",
+      "typst",
+      "typesetting",
+      "wasm",
+      "web-component",
+    ],
     license: "MIT OR Apache-2.0",
     homepage: "https://lipen.github.io/mathwright/",
     repository: {
