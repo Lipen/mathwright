@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -194,17 +195,24 @@ internal fun FormulaActionButton(
 
 @Composable
 internal fun ExamplesButton(onClick: () -> Unit) {
-    Box(
+    Row(
         modifier = Modifier
-            .size(28.dp)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_list),
-            contentDescription = "Examples",
+            contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = Accent,
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            text = "Examples",
+            color = Accent,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -266,7 +274,7 @@ internal fun FormulaPreviewCard(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .fillMaxWidth()
-                    .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 46.dp),
+                    .padding(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 52.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 if (source.isBlank()) {
@@ -299,6 +307,7 @@ internal fun FormulaPreviewCard(
                 val modeText = if (display) Color.White else Ink
                 Box(
                     modifier = Modifier
+                        .height(34.dp)
                         .background(modeBackground, RectangleShape)
                         .border(1.dp, modeBorder, RectangleShape)
                         .toggleable(
@@ -306,10 +315,11 @@ internal fun FormulaPreviewCard(
                             role = Role.Switch,
                             onValueChange = onDisplayChange,
                         ),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = if (display) "Display" else "Inline",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp),
                         color = modeText,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
@@ -323,22 +333,24 @@ internal fun FormulaPreviewCard(
                         val active = option == alignment
                         Surface(
                             shape = RectangleShape,
-                            color = if (active) Accent else Card,
-                            border = BorderStroke(1.dp, if (active) Accent else Border),
-                            modifier = Modifier.selectable(
-                                selected = active,
-                                role = Role.RadioButton,
-                                onClick = { onAlignmentChange(option) },
-                            ),
+                            color = if (active) Accent else AccentSoft,
+                            border = BorderStroke(1.dp, Accent),
+                            modifier = Modifier
+                                .size(34.dp)
+                                .selectable(
+                                    selected = active,
+                                    role = Role.RadioButton,
+                                    onClick = { onAlignmentChange(option) },
+                                ),
                         ) {
                             Box(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     painter = painterResource(option.iconRes),
                                     contentDescription = option.title,
-                                    modifier = Modifier.size(16.dp),
+                                    modifier = Modifier.size(18.dp),
                                     tint = if (active) Color.White else Ink,
                                 )
                             }

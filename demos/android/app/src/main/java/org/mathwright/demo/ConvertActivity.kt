@@ -469,9 +469,9 @@ private fun ConvertScreen(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.4.sp,
                     )
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
                     ExamplesButton { showExamples = true }
-                    Spacer(Modifier.width(2.dp))
+                    Spacer(Modifier.weight(1f))
                     Box {
                         val suffix = when {
                             inputFormat == InputFormat.AUTO && resolvedFormat != null ->
