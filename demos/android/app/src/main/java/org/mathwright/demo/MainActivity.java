@@ -141,13 +141,14 @@ public final class MainActivity extends ComponentActivity {
                 "GALLERY",
                 "Rendered specimens",
                 "A visual catalog of vector glyphs, complex layout and color. No running prose, no selection: "
-                        + "each card is one formula rendered from TeX on device. Tap any specimen to open it in Studio.");
+                        + "each card is one formula rendered from TeX on device. Long-press a specimen, "
+                        + "or tap its Studio icon, to open it in Studio.");
 
         LinearLayout hero = card();
         View rule = new View(this);
         rule.setBackgroundColor(ACCENT);
         hero.addView(rule, new LinearLayout.LayoutParams(dp(44), dp(4)));
-        addSpecimenHeader(hero, "EULER IDENTITY", 16);
+        ImageView heroOpen = addSpecimenHeader(hero, "EULER IDENTITY", 16);
         Bitmap euler = renderBitmap(
                 InputFormat.TEX,
                 "e^{i\\pi} + 1 = 0",
@@ -157,7 +158,7 @@ public final class MainActivity extends ComponentActivity {
                 maxFormulaWidth);
         addImage(hero, euler, 16);
         addWithTop(hero, text("Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
-        makeOpenInStudio(hero, "e^{i\\pi} + 1 = 0");
+        makeOpenInStudio(hero, heroOpen, "e^{i\\pi} + 1 = 0");
         addCard(content, hero);
 
         addSpecimenSection(
@@ -559,7 +560,7 @@ public final class MainActivity extends ComponentActivity {
             int topDp)
             throws Exception {
         LinearLayout card = card();
-        addSpecimenHeader(card, title, 0);
+        ImageView open = addSpecimenHeader(card, title, 0);
         Bitmap bitmap = renderBitmap(
                 InputFormat.TEX,
                 tex,
@@ -568,11 +569,11 @@ public final class MainActivity extends ComponentActivity {
                 colorRgba,
                 maxFormulaWidth);
         addImage(card, bitmap, 14);
-        makeOpenInStudio(card, tex);
+        makeOpenInStudio(card, open, tex);
         addBlockWithTop(content, card, topDp);
     }
 
-    private void addSpecimenHeader(LinearLayout card, String title, int topDp) {
+    private ImageView addSpecimenHeader(LinearLayout card, String title, int topDp) {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -583,23 +584,29 @@ public final class MainActivity extends ComponentActivity {
         open.setImageResource(R.drawable.ic_nav_studio);
         open.setImageTintList(ColorStateList.valueOf(MUTED));
         open.setContentDescription("Open in Studio");
-        header.addView(open, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        open.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int inset = dp(11);
+        open.setPadding(inset, inset, inset, inset);
+        header.addView(open, new LinearLayout.LayoutParams(dp(40), dp(40)));
         addBlockWithTop(card, header, topDp);
+        return open;
     }
 
-    private void makeOpenInStudio(LinearLayout card, String tex) {
-        card.setClickable(true);
+    private void makeOpenInStudio(LinearLayout card, ImageView open, String tex) {
         card.setFocusable(true);
         TypedValue ripple = new TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
         if (ripple.resourceId != 0) {
             card.setForeground(getDrawable(ripple.resourceId));
+            open.setBackground(getDrawable(ripple.resourceId));
         }
-        card.setOnClickListener(view -> openInStudio(tex));
         card.setOnLongClickListener(view -> {
             openInStudio(tex);
             return true;
         });
+        open.setClickable(true);
+        open.setFocusable(true);
+        open.setOnClickListener(view -> openInStudio(tex));
     }
 
     private void openInStudio(String tex) {

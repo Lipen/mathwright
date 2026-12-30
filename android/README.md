@@ -132,7 +132,7 @@ For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `s
 `mathwright-compose` is an optional Android AAR built on top of the base host.
 It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas, `MathEditor` with debounced validation, and shared formula action models without WebView.
 The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises the Gallery, Reader and Studio tabs, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
-Tapping or long-pressing a Gallery specimen or a Reader formula card loads that formula into Studio.
+Long-pressing a Gallery specimen or a Reader formula card, or tapping its Studio icon, loads that formula into Studio.
 Studio defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a live inline preview tied to the current source, share and export settings and long-press formula actions.
 In the demo UI, `AUTO` first uses strict core detection and then falls back to an explicit TeX parse so ordinary input such as `a + b` or `x^2` renders as TeX instead of failing as ambiguous; the core `auto` contract stays strict and the demo does not guess across other formats that TeX might accept as a wrong expression.
 Studio opens without focusing the editor or raising the keyboard, and switching format replaces an untouched example with the same concept in the new language.
