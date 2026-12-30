@@ -311,7 +311,7 @@ public final class MainActivity extends ComponentActivity {
                 "READER",
                 "Selectable running text",
                 "A short article with inline formulas on the text baseline and display formulas in flow. "
-                        + "Select any paragraph to copy its TeX source.");
+                        + "Select text or a display formula to copy its TeX source.");
 
         float textSizePx = spToPx(18f);
         addParagraph(content, readingDiscriminantParagraph(textSizePx));
@@ -322,7 +322,7 @@ public final class MainActivity extends ComponentActivity {
         addParagraph(content, readingGaussianParagraph(textSizePx));
         addDisplayFormula(content, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\, dx = \\sqrt{\\pi}", 24f);
         addParagraph(content, readingLinearAlgebraParagraph(textSizePx));
-        addFooter(content, "Inline formulas sit on the text baseline, while display formulas center in flow without cards.");
+        addFooter(content, "Inline formulas sit on the text baseline, while selectable display formulas center in flow without cards.");
         return scroll;
     }
 
@@ -638,17 +638,17 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void addDisplayFormula(LinearLayout content, String tex, float sizeSp) throws Exception {
-        Bitmap bitmap = renderBitmap(
-                InputFormat.TEX,
-                tex,
-                LayoutOptions.DISPLAY,
-                spToPx(sizeSp),
-                INK_RGBA,
-                maxFormulaWidth);
-        ImageView view = new ImageView(this);
-        view.setImageBitmap(bitmap);
-        view.setAdjustViewBounds(true);
-        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        TextView view = text(tex, sizeSp, INK, Typeface.DEFAULT);
+        view.setIncludeFontPadding(false);
+        view.setGravity(Gravity.CENTER_HORIZONTAL);
+        view.setTextIsSelectable(true);
+        SpannableStringBuilder builder = new SpannableStringBuilder(tex);
+        builder.setSpan(
+                formulaSpan(tex, spToPx(sizeSp), LayoutOptions.DISPLAY, true),
+                0,
+                tex.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        view.setText(builder);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(18);
@@ -862,12 +862,30 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private FormulaSpan formulaSpan(String tex, float textSizePx) throws Exception {
-        try (MathwrightScene scene = engine.layout(tex, LayoutOptions.DEFAULT)) {
+        return formulaSpan(tex, textSizePx, LayoutOptions.DEFAULT, false);
+    }
+
+    private FormulaSpan formulaSpan(
+            String tex,
+            float textSizePx,
+            LayoutOptions options,
+            boolean clamp) throws Exception {
+        try (MathwrightScene scene = engine.layout(tex, options)) {
             SceneMetrics metrics = scene.metrics();
-            RgbaImage image = scene.renderRgba(new RgbaOptions(textSizePx, INK_RGBA));
+            double pxPerEm = textSizePx;
+            if (clamp) {
+                if (metrics.width() > 0.0) {
+                    pxPerEm = Math.min(pxPerEm, maxFormulaWidth / metrics.width());
+                }
+                double height = metrics.ascent() + metrics.descent();
+                if (height > 0.0) {
+                    pxPerEm = Math.min(pxPerEm, maxFormulaHeight / height);
+                }
+            }
+            RgbaImage image = scene.renderRgba(new RgbaOptions(pxPerEm, INK_RGBA));
             Bitmap bitmap = BitmapHelper.toBitmap(image);
-            int ascentPx = (int) Math.round(metrics.ascent() * textSizePx);
-            int descentPx = (int) Math.round(metrics.descent() * textSizePx);
+            int ascentPx = (int) Math.round(metrics.ascent() * pxPerEm);
+            int descentPx = (int) Math.round(metrics.descent() * pxPerEm);
             return new FormulaSpan(bitmap, ascentPx, descentPx);
         }
     }

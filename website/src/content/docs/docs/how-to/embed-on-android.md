@@ -172,8 +172,8 @@ The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `Reque
 `mathwright-compose` is an optional AAR that depends on the base Android host and provides `MathBlock`, inline `MathText` and `MathEditor`.
 Formulas are drawn as Compose paths from `draw-commands/1`, so they remain vector-sharp in light, dark and dynamic themes without WebView.
 The base AAR still has no Compose dependency.
-The expanded `demos/android/` app consumes both AARs and is organized around four roles: Gallery presents static rendered specimens, Reader demonstrates selectable inline formulas in running text, Studio is an offline Playground workbench that connects the editor to display and live inline previews, format-aware examples, export settings and formula actions, and About explains the demo and links to the project.
-Long-pressing a Gallery specimen or tapping its Studio icon loads that formula into Studio, while Reader keeps its formulas selectable in running prose.
+The expanded `demos/android/` app consumes both AARs and is organized around four roles: Gallery presents static rendered specimens, Reader demonstrates selectable inline and display formulas in running text, Studio is an offline Playground workbench that connects the editor to display and live inline previews, format-aware examples, export settings and formula actions, and About explains the demo and links to the project.
+Long-pressing a Gallery specimen or tapping its Studio icon loads that formula into Studio, while Reader keeps inline and display formulas selectable so Copy copies their TeX source.
 Studio defaults to TeX, opens without focusing the editor or raising the keyboard, and replaces an untouched example with the same concept when the input format changes.
 The compact Quick Formula converter is reached from `ACTION_SEND`, `ACTION_PROCESS_TEXT` and the Quick Settings tile, while Studio shares PNG, SVG, TeX, UnicodeMath and MathML directly and exposes the same actions from long-press menus.
 
