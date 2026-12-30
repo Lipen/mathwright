@@ -194,6 +194,23 @@ internal fun FormulaActionButton(
     }
 }
 
+@Composable
+internal fun PasteButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_paste),
+            contentDescription = "Paste from clipboard",
+            modifier = Modifier.size(20.dp),
+            tint = Muted.copy(alpha = 0.55f),
+        )
+    }
+}
+
 /**
  * Preview-first formula card with display/inline and alignment controls.
  *

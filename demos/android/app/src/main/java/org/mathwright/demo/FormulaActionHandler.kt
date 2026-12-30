@@ -89,6 +89,17 @@ class FormulaActionHandler(
         }
     }
 
+    fun readClipboardText(): String? {
+        val clip = clipboard.primaryClip ?: return null
+        if (clip.itemCount == 0) {
+            return null
+        }
+        return clip.getItemAt(0)
+            .coerceToText(context)
+            .toString()
+            .takeIf { it.isNotBlank() }
+    }
+
     private fun copyPlainText(text: String, label: String) {
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
     }

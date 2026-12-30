@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -51,6 +52,7 @@ fun MathEditor(
     showPreview: Boolean = true,
     onLongClick: ((FormulaInfo) -> Unit)? = null,
     onError: ((MathError) -> Unit)? = null,
+    emptyTrailing: (@Composable () -> Unit)? = null,
 ) {
     val inkColor = resolveInkColor(textStyle, color)
     var debouncedSource by remember { mutableStateOf(source) }
@@ -122,6 +124,14 @@ fun MathEditor(
                             )
                         }
                         innerTextField()
+                        if (source.isEmpty() && emptyTrailing != null) {
+                            Box(
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                emptyTrailing()
+                            }
+                        }
                     }
                 },
             )

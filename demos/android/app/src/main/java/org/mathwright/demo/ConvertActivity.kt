@@ -493,6 +493,14 @@ private fun ConvertScreen(
                     color = Ink,
                     readOnly = false,
                     showPreview = false,
+                    emptyTrailing = {
+                        PasteButton {
+                            handler.readClipboardText()?.let { pasted ->
+                                source = pasted
+                                previewSource = pasted
+                            }
+                        }
+                    },
                 )
 
                 conversionError?.takeIf { previewError == null || it != previewError }?.let {

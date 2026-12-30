@@ -360,6 +360,18 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                     textStyle = TextStyle(fontSize = 15.sp, color = Ink),
                     color = Ink,
                     showPreview = false,
+                    emptyTrailing = {
+                        PasteButton {
+                            handler.readClipboardText()?.let { pasted ->
+                                source = pasted
+                                previewSource = pasted
+                                val expected = studioExamples(exampleFormat)
+                                    .getOrNull(exampleIndex)
+                                    ?.source
+                                examplePristine = expected != null && pasted == expected
+                            }
+                        }
+                    },
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
