@@ -48,6 +48,7 @@
 /android/.gradle
 /android/build
 /android/mathwright/build
+/android/mathwright-compose/build
 /android/local.properties
 /demos/android/.gradle
 /demos/android/app/build
