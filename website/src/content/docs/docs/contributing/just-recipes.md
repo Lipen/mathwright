@@ -43,7 +43,7 @@ It forwards positional arguments through quoted shell variables, so TeX containi
 
 | Recipe | Purpose |
 |---|---|
-| `just web-build` | Build the browser WASM package and enforce raw and gzip size gates |
+| `just web-build` | Build the full and slim browser WASM packages and enforce raw and gzip size budgets |
 | `just playground [PORT]` | Build WASM, stage the Playground into `target/playground` and serve it with `python3` on a free loopback port, or an explicit port when given |
 | `just viewer` | Run the desktop viewer |
 

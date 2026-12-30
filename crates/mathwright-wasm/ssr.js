@@ -1,5 +1,5 @@
 // Node-only server rendering helper for Mathwright formulas.
-// The module uses the same WASM binary, bundled font and pure formatting helpers as the browser element.
+// The module uses the same slim WASM binary, bundled font and pure formatting helpers as the browser element.
 
 import { readFileSync } from "node:fs";
 import {
@@ -21,7 +21,7 @@ import {
   TEXT_LAYER_CSS,
 } from "./element-shared.js";
 
-const WASM_PATH = new URL("./mathwright_wasm_bg.wasm", import.meta.url);
+const WASM_PATH = new URL("./slim/mathwright_wasm_bg.wasm", import.meta.url);
 const DEFAULT_FONT_PATH = new URL("./fonts/latinmodern-math.otf", import.meta.url);
 
 let realmPromise = null;
@@ -31,7 +31,7 @@ async function ensureRealm() {
     realmPromise = (async () => {
       let module;
       try {
-        module = await import("./mathwright_wasm.js");
+        module = await import("./slim/mathwright_wasm.js");
         const wasmBytes = new Uint8Array(readFileSync(WASM_PATH));
         await module.default({ module_or_path: wasmBytes });
       } catch (error) {

@@ -28,7 +28,13 @@ console.log(svg, warnings);
 ```
 
 Serve the bundled `fonts/latinmodern-math.otf` at that path or pass your own OpenType MATH font.
-The package contains the generated wasm-bindgen module, `.wasm` binary, TypeScript declarations, the custom element, SSR helpers and the bundled Latin Modern Math font.
+The package contains the full engine at the root and the `slim/` engine used by the custom element and SSR helpers.
+
+- `@mathwright/wasm` exposes every input format and includes `renderPdf` and `renderRgba`.
+- `@mathwright/wasm/slim` keeps every input format plus SVG, MathML, draw commands and text export, without `renderPdf` or `renderRgba`.
+- The `<mathwright-formula>` element and `@mathwright/wasm/ssr` use the slim engine internally.
+
+The package also contains the generated wasm-bindgen modules, `.wasm` binaries, TypeScript declarations, the custom element, SSR helpers and the bundled Latin Modern Math font.
 
 ## API overview
 
@@ -103,7 +109,7 @@ import "@mathwright/wasm/element";
 
 ## Server-side rendering
 
-The Node-only `@mathwright/wasm/ssr` subpath renders with the same WASM binary, bundled font and formatting helpers without a DOM.
+The Node-only `@mathwright/wasm/ssr` subpath renders with the same slim WASM binary, bundled font and formatting helpers without a DOM.
 
 ```js
 import { renderFormulaSvg, renderFormulaHtml } from "@mathwright/wasm/ssr";

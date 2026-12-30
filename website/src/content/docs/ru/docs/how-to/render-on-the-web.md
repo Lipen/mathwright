@@ -28,8 +28,9 @@ CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true \
   wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
 ```
 
-CI-гейт размера требует raw не более 2.5 MiB и gzip не более 1 MiB.
-Измеренный размер после wasm-opt меньше 2.5 MiB raw и меньше 1 MiB gzip.
+Бюджет полной сборки в CI: не более 3 MiB raw и 1.25 MiB gzip.
+Бюджет `@mathwright/wasm/slim`: не более 2.5 MiB raw и 1 MiB gzip; она сохраняет все входные форматы и убирает только PDF- и raster-бэкенды.
+Элемент `<mathwright-formula>` и `@mathwright/wasm/ssr` используют slim-движок внутри.
 
 Раздавайте `mathwright_wasm.js` и `mathwright_wasm_bg.wasm` из одного каталога или позвольте bundler-у выложить asset `.wasm`.
 
@@ -69,7 +70,7 @@ const id = engine.registerFont("lm-math", fontBytes);
 engine.setDefaultMathFont(id);
 ```
 
-Пакет содержит `mathwright_wasm.js`, `mathwright_wasm_bg.wasm`, оба файла деклараций и README.
+Пакет содержит полные `mathwright_wasm.js`, `mathwright_wasm_bg.wasm` и декларации в корне, slim-вариант в каталоге `slim/` и README.
 Манифест подготовленного пакета имеет имя `@mathwright/wasm` и версию, равную версии рабочего пространства.
 WASM-сборка не содержит данных шрифта, и хост должен получить или включить OpenType MATH шрифт и передать его байты.
 `registerFont` автоматически выбирает шрифт по умолчанию, когда его ещё нет.

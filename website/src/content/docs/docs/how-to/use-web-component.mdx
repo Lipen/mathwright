@@ -26,7 +26,7 @@ import "@mathwright/wasm/element";
 ```
 
 For a plain HTML page without a bundler, serve the installed package files yourself and import the element module directly.
-The module loads `mathwright_wasm.js`, `mathwright_wasm_bg.wasm` and `fonts/latinmodern-math.otf` from the same package directory.
+The module loads the slim engine from `slim/` and `fonts/latinmodern-math.otf` from the same package directory.
 
 ```html
 <script type="module" src="/vendor/mathwright/element.js"></script>
@@ -248,7 +248,7 @@ Formula layout still happens in the browser through WASM when only the browser e
 
 ## Server-side rendering and static HTML
 
-The Node-only subpath `@mathwright/wasm/ssr` renders with the same WASM binary, bundled font and visual rules as the browser element.
+The Node-only subpath `@mathwright/wasm/ssr` renders with the same slim WASM binary, bundled font and visual rules as the browser element.
 It does not need a DOM, a browser or a native add-on.
 
 ```js

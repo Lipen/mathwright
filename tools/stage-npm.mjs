@@ -3,7 +3,7 @@
 //
 //   node tools/stage-npm.mjs core <dest> [--release]
 //   node tools/stage-npm.mjs platform <platform-id> <node-file> <dest>
-//   node tools/stage-npm.mjs wasm <wasm-pkg-dir> <dest>
+//   node tools/stage-npm.mjs wasm <wasm-pkg-dir> <wasm-slim-pkg-dir> <dest>
 //
 // Core staging copies only the files from package.json files. Release staging
 // injects the five optionalDependencies with the exact workspace version.
@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { WASM_PACKAGE_FILES } from "./npm-wasm-files.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -46,24 +47,7 @@ const PLATFORMS = {
 
 const PLATFORM_IDS = Object.keys(PLATFORMS);
 
-const WASM_FILES = [
-  "mathwright_wasm.js",
-  "mathwright_wasm_bg.wasm",
-  "mathwright_wasm.d.ts",
-  "mathwright_wasm_bg.wasm.d.ts",
-  "README.md",
-  "element.js",
-  "element.d.ts",
-  "element-shared.js",
-  "ssr.js",
-  "ssr.d.ts",
-  "fonts/latinmodern-math.otf",
-  "fonts/GUST-FONT-LICENSE.txt",
-  "LICENSE-APACHE",
-  "LICENSE-MIT",
-];
-
-function wasmSourceFile(file, pkgDir) {
+function wasmSourceFile(file, pkgDir, slimPkgDir) {
   if (file === "README.md") {
     return path.join(root, "crates", "mathwright-wasm", "README.md");
   }
@@ -76,13 +60,16 @@ function wasmSourceFile(file, pkgDir) {
   if (file.startsWith("fonts/")) {
     return path.join(root, file);
   }
+  if (file.startsWith("slim/")) {
+    return path.join(slimPkgDir, file.slice("slim/".length));
+  }
   return path.join(pkgDir, file);
 }
 
 function usage() {
   console.error("usage: stage-npm.mjs core <dest> [--release]");
   console.error("       stage-npm.mjs platform <platform-id> <node-file> <dest>");
-  console.error("       stage-npm.mjs wasm <wasm-pkg-dir> <dest>");
+  console.error("       stage-npm.mjs wasm <wasm-pkg-dir> <wasm-slim-pkg-dir> <dest>");
   process.exit(2);
 }
 
@@ -210,21 +197,23 @@ function stagePlatform(args) {
 }
 
 function stageWasm(args) {
-  if (args.length !== 2) {
+  if (args.length !== 3) {
     usage();
   }
-  const [pkgDirArg, destArg] = args;
+  const [pkgDirArg, slimPkgDirArg, destArg] = args;
   const pkgDir = path.resolve(pkgDirArg);
+  const slimPkgDir = path.resolve(slimPkgDirArg);
   const dest = path.resolve(destArg);
-  for (const file of WASM_FILES) {
-    const source = wasmSourceFile(file, pkgDir);
+  for (const file of WASM_PACKAGE_FILES) {
+    const source = wasmSourceFile(file, pkgDir, slimPkgDir);
     if (!fs.existsSync(source)) {
-      throw new Error(`@mathwright/wasm is missing required file ${file} from ${pkgDir}`);
+      throw new Error(`@mathwright/wasm is missing required file ${file} from ${path.dirname(source)}`);
     }
   }
   resetDirectory(dest);
-  for (const file of WASM_FILES) {
-    const source = wasmSourceFile(file, pkgDir);
+  for (const file of WASM_PACKAGE_FILES) {
+    if (file === "package.json") continue;
+    const source = wasmSourceFile(file, pkgDir, slimPkgDir);
     if (file === "README.md") {
       copyReadme(source, path.join(dest, file));
     } else {
@@ -244,28 +233,17 @@ function stageWasm(args) {
       url: "https://github.com/Lipen/mathwright.git",
       directory: "crates/mathwright-wasm",
     },
-    files: [
-      "mathwright_wasm.js",
-      "mathwright_wasm_bg.wasm",
-      "mathwright_wasm.d.ts",
-      "mathwright_wasm_bg.wasm.d.ts",
-      "README.md",
-      "element.js",
-      "element.d.ts",
-      "element-shared.js",
-      "ssr.js",
-      "ssr.d.ts",
-      "fonts/latinmodern-math.otf",
-      "fonts/GUST-FONT-LICENSE.txt",
-      "LICENSE-APACHE",
-      "LICENSE-MIT",
-    ],
+    files: WASM_PACKAGE_FILES.filter((file) => file !== "package.json"),
     main: "mathwright_wasm.js",
     types: "mathwright_wasm.d.ts",
     exports: {
       ".": {
         types: "./mathwright_wasm.d.ts",
         import: "./mathwright_wasm.js",
+      },
+      "./slim": {
+        types: "./slim/mathwright_wasm.d.ts",
+        import: "./slim/mathwright_wasm.js",
       },
       "./element": {
         types: "./element.d.ts",

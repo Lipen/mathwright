@@ -106,24 +106,10 @@ golden-update:
 report:
     {{ cli }} report --out target/mathwright-report.html
 
-# Build the browser WASM package and enforce CI size gates.
+# Build the full and slim browser WASM packages and enforce size budgets.
 [group('web')]
 web-build:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    CARGO_PROFILE_RELEASE_OPT_LEVEL=z CARGO_PROFILE_RELEASE_LTO=true wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
-    wasm="crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm"
-    raw=$(stat -c%s "$wasm")
-    gz=$(gzip -c "$wasm" | wc -c | tr -d ' ')
-    echo "raw=$raw gzip=$gz"
-    if ((raw > 2621440 || gz > 1048576)); then
-        echo "wasm size gate failed: raw=$raw (max 2621440), gzip=$gz (max 1048576)" >&2
-        exit 1
-    fi
-    cp crates/mathwright-wasm/element.js crates/mathwright-wasm/element.d.ts crates/mathwright-wasm/element-shared.js \
-        crates/mathwright-wasm/ssr.js crates/mathwright-wasm/ssr.d.ts crates/mathwright-wasm/pkg/
-    mkdir -p crates/mathwright-wasm/pkg/fonts
-    cp fonts/latinmodern-math.otf fonts/GUST-FONT-LICENSE.txt crates/mathwright-wasm/pkg/fonts/
+    tools/build-web-package.sh crates/mathwright-wasm/pkg
 
 # Build WASM, stage and serve the standalone Playground on a free loopback port.
 [group('web')]

@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added the `@mathwright/wasm/slim` browser and Node WASM entry with every input format and SVG, MathML, draw-command and text-export APIs without PDF or raster backends, used internally by `<mathwright-formula>` and `@mathwright/wasm/ssr`; the root `@mathwright/wasm` entry keeps the full API and separate raw and gzip size budgets are enforced in CI.
 - Added `mw_engine_speech_json` to the C ABI with `speech` output in C ABI capabilities, plus C++, JVM, Android and Apple wrappers that return the neutral `speech/1` plan, basic English text and parse warnings without synthesizing audio.
 - Added `mathwright-compose`, an optional Android AAR with `MathBlock`, inline `MathText`, `MathEditor` and an expanded demo Studio screen using vector draw commands without WebView.
 - Added Android Formula Actions with long-press formula menus, TeX-first copy and share actions, `ACTION_PROCESS_TEXT` replacement, `ACTION_SEND`, a Quick Settings converter tile and a compact progressive format picker that keeps OMML out of the mobile UI, plus a preview-first converter sheet with single-button Display/Inline toggle and cycling alignment controls, icon actions, sharp press-sheet styling and an English demo UI.

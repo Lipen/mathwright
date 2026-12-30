@@ -6,6 +6,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { WASM_PACKAGE_FILES } from "./npm-wasm-files.mjs";
 
 const PLATFORMS = {
   "linux-x64-gnu": { os: "linux", cpu: "x64", libc: "glibc" },
@@ -82,34 +83,27 @@ if (wasmDir) {
     fail(`bad staged wasm package ${wasm.name}@${wasm.version}`);
   }
   const expectedWasm = [
-    "mathwright_wasm.js",
-    "mathwright_wasm_bg.wasm",
-    "mathwright_wasm.d.ts",
-    "mathwright_wasm_bg.wasm.d.ts",
-    "README.md",
-    "element.js",
-    "element.d.ts",
-    "element-shared.js",
-    "ssr.js",
-    "ssr.d.ts",
-    "fonts",
-    "LICENSE-APACHE",
-    "LICENSE-MIT",
-    "package.json",
-  ];
+    ...new Set(
+      WASM_PACKAGE_FILES.map((file) =>
+        file.includes("/") ? file.slice(0, file.indexOf("/")) : file,
+      ),
+    ),
+  ].sort();
   const actualWasm = fs.readdirSync(wasmDir).sort();
-  if (JSON.stringify(actualWasm) !== JSON.stringify(expectedWasm.sort())) {
+  if (JSON.stringify(actualWasm) !== JSON.stringify(expectedWasm)) {
     fail(`staged wasm files ${actualWasm.join(", ")} do not match expected ${expectedWasm.join(", ")}`);
   }
-  for (const file of [
-    "fonts/latinmodern-math.otf",
-    "fonts/GUST-FONT-LICENSE.txt",
-    "LICENSE-APACHE",
-    "LICENSE-MIT",
-  ]) {
+  for (const file of WASM_PACKAGE_FILES) {
     if (!fs.existsSync(path.join(wasmDir, file))) fail(`staged wasm package missing ${file}`);
   }
+  const declaredFiles = new Set(wasm.files ?? []);
+  for (const file of WASM_PACKAGE_FILES) {
+    if (file !== "package.json" && !declaredFiles.has(file)) {
+      fail(`staged wasm manifest files is missing ${file}`);
+    }
+  }
   if (!wasm.exports?.["./element"]) fail("staged wasm package missing ./element export");
+  if (!wasm.exports?.["./slim"]) fail("staged wasm package missing ./slim export");
   if (!wasm.exports?.["./ssr"]) fail("staged wasm package missing ./ssr export");
   if (wasm.optionalDependencies) fail("staged @mathwright/wasm must not declare optionalDependencies");
 }

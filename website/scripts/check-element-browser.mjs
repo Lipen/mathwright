@@ -21,7 +21,7 @@ const elementShared = join(repoRoot, "crates", "mathwright-wasm", "element-share
 const ssrSource = join(repoRoot, "crates", "mathwright-wasm", "ssr.js");
 const fontsRoot = join(repoRoot, "fonts");
 
-if (!existsSync(join(pkgRoot, "mathwright_wasm.js"))) {
+if (!existsSync(join(pkgRoot, "mathwright_wasm.js")) || !existsSync(join(pkgRoot, "slim", "mathwright_wasm.js"))) {
   console.error("check-element-browser: crates/mathwright-wasm/pkg is missing, run `just web-build` first");
   process.exit(1);
 }
@@ -144,8 +144,7 @@ ok("ssr import");
 // Stage a temporary package directory for the Node SSR helper. This keeps the source checkout layout independent
 // from the generated pkg/ asset copies and lets the test run with plain wasm-pack artifacts in CI.
 const ssrDir = mkdtempSync(join(tmpdir(), "mathwright-ssr-"));
-cpSync(join(pkgRoot, "mathwright_wasm.js"), join(ssrDir, "mathwright_wasm.js"));
-cpSync(join(pkgRoot, "mathwright_wasm_bg.wasm"), join(ssrDir, "mathwright_wasm_bg.wasm"));
+cpSync(join(pkgRoot, "slim"), join(ssrDir, "slim"), { recursive: true });
 cpSync(elementShared, join(ssrDir, "element-shared.js"));
 cpSync(ssrSource, join(ssrDir, "ssr.js"));
 mkdirSync(join(ssrDir, "fonts"), { recursive: true });

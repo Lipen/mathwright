@@ -150,6 +150,7 @@ const wasmPkg = JSON.parse(fs.readFileSync(path.join(wasmDir, 'package.json'), '
 assert.equal(wasmPkg.name, '@mathwright/wasm');
 assert.equal(wasmPkg.version, version);
 assert.ok(wasmPkg.exports?.['./element'], 'wasm ./element export');
+assert.ok(wasmPkg.exports?.['./slim'], 'wasm ./slim export');
 assert.ok(wasmPkg.exports?.['./ssr'], 'wasm ./ssr export');
 for (const file of [
   'mathwright_wasm.js',
@@ -162,6 +163,10 @@ for (const file of [
   'element-shared.js',
   'ssr.js',
   'ssr.d.ts',
+  'slim/mathwright_wasm.js',
+  'slim/mathwright_wasm_bg.wasm',
+  'slim/mathwright_wasm.d.ts',
+  'slim/mathwright_wasm_bg.wasm.d.ts',
   'fonts/latinmodern-math.otf',
   'fonts/GUST-FONT-LICENSE.txt',
 ]) {
@@ -185,8 +190,12 @@ import assert from 'node:assert/strict';
 import { MathwrightEngine, abiVersion, version } from 'mathwright';
 import { defineMathwrightElement } from '@mathwright/wasm/element';
 import { renderFormulaHtml, renderFormulaSvg } from '@mathwright/wasm/ssr';
+import { MathwrightEngine as SlimMathwrightEngine } from '@mathwright/wasm/slim';
 
 assert.equal(typeof MathwrightEngine, 'function');
+assert.equal(typeof SlimMathwrightEngine, 'function');
+assert.equal(SlimMathwrightEngine.prototype.renderPdf, undefined);
+assert.equal(SlimMathwrightEngine.prototype.renderRgba, undefined);
 assert.equal(abiVersion(), 1);
 assert.match(version(), /^\d+\.\d+\.\d+/);
 assert.equal(typeof defineMathwrightElement, 'function');

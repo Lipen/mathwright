@@ -12,13 +12,18 @@ readme = "README.md"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = ["pdf", "raster"]
+pdf = ["dep:mathwright-pdf"]
+raster = ["dep:mathwright-raster"]
+
 [dependencies]
 mathwright-core = { workspace = true }
 mathwright-render = { workspace = true, features = ["serde"] }
-mathwright-pdf = { workspace = true }
+mathwright-pdf = { workspace = true, optional = true }
 mathwright-scene = { workspace = true }
 mathwright-svg = { workspace = true }
-mathwright-raster = { workspace = true }
+mathwright-raster = { workspace = true, optional = true }
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 serde-wasm-bindgen = { workspace = true }

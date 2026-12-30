@@ -242,7 +242,8 @@ await formula.finishStreaming();
 ### SSR and browser APIs
 
 - `@mathwright/wasm/ssr` exports `renderFormulaSvg` and `renderFormulaHtml`, which emit SVG, MathML, canonical TeX and declarative shadow DOM in Node so a formula hydrates without a first WASM or font request.
-- The browser API exposes `renderSvgPartial`, `layoutPartial`, `renderRgba` and `renderPdf` with opt-in `pdfText`.
+- The full browser API exposes `renderSvgPartial`, `layoutPartial`, `renderRgba` and `renderPdf` with opt-in `pdfText`.
+- `@mathwright/wasm/slim` keeps every input format and the SVG, MathML, draw-command and text-export APIs without the PDF and raster backends; `<mathwright-formula>` and `@mathwright/wasm/ssr` use it internally.
 
 ### Exports and releases
 

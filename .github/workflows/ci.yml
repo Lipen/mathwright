@@ -92,7 +92,7 @@ jobs:
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked
       - name: Build web package
-        run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+        run: tools/build-web-package.sh crates/mathwright-wasm/pkg
       - name: Element SSR import
         run: node --input-type=module -e "import { defineMathwrightElement } from './crates/mathwright-wasm/element.js'; if (typeof defineMathwrightElement !== 'function' || defineMathwrightElement() !== undefined) process.exit(1);"
       - uses: actions/upload-artifact@v7

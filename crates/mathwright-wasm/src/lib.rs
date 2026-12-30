@@ -9,14 +9,18 @@
 
 use std::sync::Arc;
 
-use js_sys::{ArrayBuffer, Error, Reflect, Uint8Array};
+#[cfg(feature = "raster")]
+use js_sys::{ArrayBuffer, Uint8Array};
+use js_sys::{Error, Reflect};
 use mathwright_core::{
     BlockRole, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InkBounds, InputFormat,
     InspectionFilter, Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat,
     TextExportLoss, TextExportOptions, parse_input_format, source_regions,
     to_math_ml_document_with_display, to_omml_document, to_tex_document, to_unicode_math_document,
 };
+#[cfg(feature = "pdf")]
 use mathwright_pdf::{PdfOptions, PdfTextMode};
+#[cfg(feature = "raster")]
 use mathwright_raster::{RasterBackend, RasterOptions};
 use mathwright_render::{
     ColorMode, DrawOptions, DrawPaint, DrawUnits, Rect, RenderOptions,
@@ -314,11 +318,17 @@ struct HostOptions {
     cull: bool,
     viewport: Option<Rect>,
     px_per_em: Option<f64>,
+    #[cfg_attr(not(feature = "raster"), allow(dead_code))]
     width_px: Option<u32>,
+    #[cfg_attr(not(feature = "raster"), allow(dead_code))]
     height_px: Option<u32>,
+    #[cfg_attr(not(feature = "raster"), allow(dead_code))]
     premultiplied: bool,
+    #[cfg_attr(not(feature = "pdf"), allow(dead_code))]
     title: Option<String>,
+    #[cfg_attr(not(feature = "pdf"), allow(dead_code))]
     padding_pt: Option<f64>,
+    #[cfg_attr(not(feature = "pdf"), allow(dead_code))]
     pdf_text: bool,
 }
 
@@ -640,6 +650,7 @@ fn effective_limits(options: &HostOptions, engine: &Engine) -> Limits {
         .unwrap_or_else(|| engine.limits().clone())
 }
 
+#[cfg(feature = "raster")]
 fn raster_options(options: &HostOptions, limits: &Limits) -> RasterOptions {
     RasterOptions {
         width_px: options.width_px,
@@ -680,6 +691,7 @@ fn to_js_value_checked<T: Serialize>(value: &T, limit: u64) -> Result<JsValue, J
     Ok(js)
 }
 
+#[cfg(feature = "raster")]
 fn bytes_to_array_buffer(data: &[u8]) -> ArrayBuffer {
     let array = Uint8Array::new_with_length(data.len() as u32);
     array.copy_from(data);
@@ -968,9 +980,16 @@ impl MathwrightEngine {
         let mut capabilities = self
             .engine
             .host_capabilities("wasm-browser")
-            .with_output("svg")
-            .with_output("pdf")
-            .with_output("rgba")
+            .with_output("svg");
+        #[cfg(feature = "pdf")]
+        {
+            capabilities = capabilities.with_output("pdf");
+        }
+        #[cfg(feature = "raster")]
+        {
+            capabilities = capabilities.with_output("rgba");
+        }
+        capabilities = capabilities
             .with_output("canvas-commands")
             .with_output("mathml")
             .with_output("tex")
@@ -1253,6 +1272,7 @@ impl MathwrightEngine {
     }
 
     /// Lays out any input format and renders a complete vector PDF document.
+    #[cfg(feature = "pdf")]
     #[wasm_bindgen(js_name = renderPdf)]
     #[allow(non_snake_case)]
     pub fn render_pdf(
@@ -1431,6 +1451,7 @@ impl MathwrightEngine {
     }
 
     /// Lays out any input format and renders straight RGBA pixels with metadata and warnings.
+    #[cfg(feature = "raster")]
     #[wasm_bindgen(js_name = renderRgba, unchecked_return_type = "RgbaResult")]
     #[allow(non_snake_case)]
     pub fn render_rgba(

@@ -21,6 +21,7 @@
 /verification/kani/target
 /crates/mathwright-wasm/pkg
 /crates/mathwright-wasm/pkg-node
+/crates/mathwright-wasm/pkg-slim
 /dist
 /demos/ohos/libs
 /demos/ohos/entry/build

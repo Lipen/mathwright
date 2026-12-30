@@ -72,7 +72,7 @@ async function ensureRealm() {
     realmPromise = (async () => {
       let module;
       try {
-        module = await import("./mathwright_wasm.js");
+        module = await import("./slim/mathwright_wasm.js");
         await module.default();
       } catch (error) {
         throw assetError(`failed to initialize Mathwright WASM: ${errorMessage(error)}`, error);

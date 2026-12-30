@@ -9,9 +9,9 @@ const publicRoot = join(websiteRoot, "public");
 const playgroundRoot = join(publicRoot, "playground");
 
 const wasmSource = join(repoRoot, "crates", "mathwright-wasm", "pkg");
-if (!existsSync(join(wasmSource, "mathwright_wasm.js"))) {
+if (!existsSync(join(wasmSource, "mathwright_wasm.js")) || !existsSync(join(wasmSource, "slim", "mathwright_wasm.js"))) {
   console.error("stage-local: crates/mathwright-wasm/pkg is missing.");
-  console.error("stage-local: run `just web-build` (or wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg) first.");
+  console.error("stage-local: run `just web-build` first.");
   process.exit(1);
 }
 
@@ -39,6 +39,7 @@ mkdirSync(join(generatedRoot, "fonts"), { recursive: true });
 for (const file of ["mathwright_wasm.js", "mathwright_wasm_bg.wasm"]) {
   cpSync(join(wasmSource, file), join(generatedRoot, file));
 }
+cpSync(join(wasmSource, "slim"), join(generatedRoot, "slim"), { recursive: true });
 for (const file of ["element-shared.js", "ssr.js", "ssr.d.ts"]) {
   cpSync(join(repoRoot, "crates", "mathwright-wasm", file), join(generatedRoot, file));
 }

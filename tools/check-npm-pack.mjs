@@ -2,18 +2,33 @@
 // Check that `npm pack --dry-run` includes exactly the expected files.
 //
 //   node tools/check-npm-pack.mjs <package-dir> <comma-separated-expected-files>
+//   node tools/check-npm-pack.mjs --wasm <package-dir>
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { WASM_PACKAGE_FILES } from "./npm-wasm-files.mjs";
 
-const [dirArg, expectedArg] = process.argv.slice(2);
-if (!dirArg || !expectedArg) {
-  console.error("usage: check-npm-pack.mjs <package-dir> <comma-separated-files>");
-  process.exit(2);
+const args = process.argv.slice(2);
+let dirArg;
+let expected;
+if (args[0] === "--wasm") {
+  if (args.length !== 2) {
+    console.error("usage: check-npm-pack.mjs --wasm <package-dir>");
+    process.exit(2);
+  }
+  dirArg = args[1];
+  expected = [...WASM_PACKAGE_FILES].sort();
+} else {
+  const [packageDirArg, expectedArg] = args;
+  if (!packageDirArg || !expectedArg) {
+    console.error("usage: check-npm-pack.mjs <package-dir> <comma-separated-files>");
+    process.exit(2);
+  }
+  dirArg = packageDirArg;
+  expected = expectedArg.split(",").filter(Boolean).sort();
 }
 const dir = path.resolve(dirArg);
-const expected = expectedArg.split(",").filter(Boolean).sort();
 if (!fs.existsSync(path.join(dir, "package.json"))) {
   console.error(`check-npm-pack: no package.json in ${dir}`);
   process.exit(1);

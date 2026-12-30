@@ -77,7 +77,7 @@ The PDF backend tests also verify fixed page sizes, colors, alpha ExtGState reso
 just web-build
 ```
 
-`just web-build` enforces the CI limits of 2.5 MiB raw and 1 MiB gzip.
+`just web-build` builds both browser profiles and enforces a 3 MiB raw and 1.25 MiB gzip budget for the full engine and a 2.5 MiB raw and 1 MiB gzip budget for the slim engine.
 The WASM class can be smoke-tested under Node with a Node.js target build.
 
 ```sh

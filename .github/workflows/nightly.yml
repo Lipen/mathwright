@@ -314,21 +314,18 @@ jobs:
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked
       - name: Build web package
-        run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+        run: tools/build-web-package.sh crates/mathwright-wasm/pkg
       - name: Element SSR import
         run: node --input-type=module -e "import { defineMathwrightElement } from './crates/mathwright-wasm/element.js'; if (typeof defineMathwrightElement !== 'function' || defineMathwrightElement() !== undefined) process.exit(1);"
+      - name: Verify size gates
+        run: |
+          tools/check-wasm-size.sh full crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm
+          tools/check-wasm-size.sh slim crates/mathwright-wasm/pkg/slim/mathwright_wasm_bg.wasm
       - name: Stage npm wasm package
         run: |
-          node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
+          node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg crates/mathwright-wasm/pkg/slim target/npm/wasm
           node tools/check-npm-stage.mjs --wasm target/npm/wasm
-          node tools/check-npm-pack.mjs target/npm/wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,element.js,element.d.ts,element-shared.js,ssr.js,ssr.d.ts,fonts/latinmodern-math.otf,fonts/GUST-FONT-LICENSE.txt,LICENSE-APACHE,LICENSE-MIT,package.json
-      - name: Size gate
-        run: |
-          raw=$(stat -c%s crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm)
-          gz=$(gzip -c crates/mathwright-wasm/pkg/mathwright_wasm_bg.wasm | wc -c)
-          echo "raw=$raw gzip=$gz"
-          test "$raw" -le 2621440
-          test "$gz" -le 1048576
+          node tools/check-npm-pack.mjs --wasm target/npm/wasm
       - name: Upload WASM package
         uses: actions/upload-artifact@v7
         with:
@@ -337,10 +334,14 @@ jobs:
           if-no-files-found: error
       - name: Browser smoke
         run: wasm-pack test --headless --chrome --release crates/mathwright-wasm
-      - name: Build Node.js WASM package
-        run: wasm-pack build crates/mathwright-wasm --target nodejs --release --out-dir pkg-node
+      - name: Build Node.js WASM packages
+        run: |
+          tools/build-wasm.sh full nodejs crates/mathwright-wasm/pkg-node
+          tools/build-wasm.sh slim nodejs target/wasm-pkg-node-slim
       - name: Node.js WASM smoke
-        run: node crates/mathwright-wasm/node-smoke.cjs crates/mathwright-wasm/pkg-node fonts/latinmodern-math.otf
+        run: |
+          node crates/mathwright-wasm/node-smoke.cjs crates/mathwright-wasm/pkg-node fonts/latinmodern-math.otf
+          node crates/mathwright-wasm/node-smoke-slim.cjs crates/mathwright-wasm/pkg-node target/wasm-pkg-node-slim fonts/latinmodern-math.otf
       - name: Playground syntax
         run: node --check playground/demo.mjs
 

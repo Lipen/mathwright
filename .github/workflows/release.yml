@@ -535,9 +535,9 @@ jobs:
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked
       - name: Build web package
-        run: wasm-pack build crates/mathwright-wasm --target web --release --out-dir pkg
+        run: tools/build-web-package.sh crates/mathwright-wasm/pkg
       - name: Stage @mathwright/wasm
-        run: node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg target/npm/wasm
+        run: node tools/stage-npm.mjs wasm crates/mathwright-wasm/pkg crates/mathwright-wasm/pkg/slim target/npm/wasm
       - name: Upload staged wasm package
         uses: actions/upload-artifact@v7
         with:
@@ -596,7 +596,7 @@ jobs:
             --platform darwin-arm64=target/npm/npm-darwin-arm64 \
             --platform win32-x64-msvc=target/npm/npm-win32-x64-msvc
           node tools/check-npm-pack.mjs target/npm/core index.js,index.d.ts,binding.cjs,README.md,package.json
-          node tools/check-npm-pack.mjs target/npm/npm-wasm mathwright_wasm.js,mathwright_wasm_bg.wasm,mathwright_wasm.d.ts,mathwright_wasm_bg.wasm.d.ts,README.md,element.js,element.d.ts,element-shared.js,ssr.js,ssr.d.ts,fonts/latinmodern-math.otf,fonts/GUST-FONT-LICENSE.txt,LICENSE-APACHE,LICENSE-MIT,package.json
+          node tools/check-npm-pack.mjs --wasm target/npm/npm-wasm
           node tools/check-npm-pack.mjs target/npm/npm-linux-x64-gnu index.node,package.json
           node tools/check-npm-pack.mjs packaging/npm-bridge index.js,index.d.ts,README.md,package.json
       - name: Publish platform packages under next

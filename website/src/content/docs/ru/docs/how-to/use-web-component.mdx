@@ -26,7 +26,7 @@ import "@mathwright/wasm/element";
 ```
 
 Для обычной HTML-страницы без сборщика разместите файлы установленного пакета у себя и импортируйте модуль элемента напрямую.
-Модуль загружает `mathwright_wasm.js`, `mathwright_wasm_bg.wasm` и `fonts/latinmodern-math.otf` из того же каталога пакета.
+Модуль загружает slim-движок из каталога `slim/` и `fonts/latinmodern-math.otf` из того же каталога пакета.
 
 ```html
 <script type="module" src="/vendor/mathwright/element.js"></script>
@@ -248,7 +248,7 @@ Shadow DOM изолирует SVG от стилей сайта и позволя
 
 ## SSR и статический HTML
 
-Node-подпуть `@mathwright/wasm/ssr` рисует тем же WASM-бинарником, встроенным шрифтом и визуальными правилами, что и браузерный элемент.
+Node-подпуть `@mathwright/wasm/ssr` рисует тем же slim WASM-бинарником, встроенным шрифтом и визуальными правилами, что и браузерный элемент.
 Ему не нужны DOM, браузер или нативный аддон.
 
 ```js
