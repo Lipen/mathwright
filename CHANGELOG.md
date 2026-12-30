@@ -16,7 +16,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
-- Fixed Android PNG and SVG export colors so formula ink and paper background use the `0xRRGGBBAA` option format instead of Android `ARGB`.
+- Fixed Android PNG and SVG export colors so formula ink and paper background use the `0xRRGGBBAA` option format instead of Android `ARGB`, and added a half-em paper margin around exported formulas.
 
 ## [0.11.0] - 2026-12-29
 
