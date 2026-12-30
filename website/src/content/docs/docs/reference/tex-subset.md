@@ -12,7 +12,8 @@ The `default`, `strict` and `all` profiles are described in `capabilities.inputs
 | Input | Result |
 |---|---|
 | ASCII letters and digits | `Symbol` with math italic letters and upright digits |
-| Greek letters `\alpha` to `\omega`, `\Gamma` to `\Omega` | Greek Unicode symbols |
+| Greek letters `\alpha` to `\omega` | Math italic Greek Unicode glyphs |
+| Uppercase Greek letters `\Gamma` to `\Omega` | Upright Greek Unicode glyphs |
 | Decimal literals such as `3.14` | Single number token when integral to valid math |
 | Escaped characters `\{ \} \% \$ \& \# \_` | Literal symbols |
 | `\ ` and `\,` `\;` `\:` `\!` | Spacing as fixed em multiples: `\,` is `3/18`, `\:` is `4/18`, `\;` is `5/18`, `\!` is `-3/18` and `\ ` is `1/3` |

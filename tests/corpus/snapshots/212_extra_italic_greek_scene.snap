@@ -4,14 +4,14 @@ expression: scene_json
 ---
 {
   "version": 1,
-  "width": 0.641,
+  "width": 0.64,
   "ascent": 0.442,
   "descent": 0.011,
   "items": [
     {
       "Glyph": {
         "font": 0,
-        "glyph": 4178,
+        "glyph": 4459,
         "x": 0.0,
         "y": 0.0,
         "size": 1.0,

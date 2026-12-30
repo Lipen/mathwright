@@ -4,14 +4,14 @@ expression: scene_json
 ---
 {
   "version": 1,
-  "width": 2.4240000000000004,
+  "width": 2.585,
   "ascent": 0.705,
   "descent": 0.216,
   "items": [
     {
       "Glyph": {
         "font": 0,
-        "glyph": 4185,
+        "glyph": 4466,
         "x": 0.0,
         "y": 0.0,
         "size": 1.0,
@@ -21,8 +21,8 @@ expression: scene_json
     {
       "Glyph": {
         "font": 0,
-        "glyph": 4186,
-        "x": 0.488,
+        "glyph": 4467,
+        "x": 0.469,
         "y": 0.0,
         "size": 1.0,
         "color": null
@@ -31,8 +31,8 @@ expression: scene_json
     {
       "Glyph": {
         "font": 0,
-        "glyph": 4187,
-        "x": 0.8,
+        "glyph": 4468,
+        "x": 0.823,
         "y": 0.0,
         "size": 1.0,
         "color": null
@@ -41,8 +41,8 @@ expression: scene_json
     {
       "Glyph": {
         "font": 0,
-        "glyph": 4189,
-        "x": 1.33,
+        "glyph": 4470,
+        "x": 1.399,
         "y": 0.0,
         "size": 1.0,
         "color": null
@@ -51,8 +51,8 @@ expression: scene_json
     {
       "Glyph": {
         "font": 0,
-        "glyph": 4190,
-        "x": 1.8940000000000001,
+        "glyph": 4471,
+        "x": 1.982,
         "y": 0.0,
         "size": 1.0,
         "color": null

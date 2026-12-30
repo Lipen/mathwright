@@ -1025,10 +1025,15 @@ impl<'a> Parser<'a> {
         }
         if is_greek_character(ch) {
             self.bump();
+            let variant = if ch.is_lowercase() {
+                MathVariant::Italic
+            } else {
+                MathVariant::Normal
+            };
             return Ok(self.node(
                 NodeKind::Identifier {
                     text: ch.to_string(),
-                    variant: MathVariant::Normal,
+                    variant,
                     role: MathRole::Ordinary,
                 },
                 self.span(start, self.pos),
@@ -1230,10 +1235,15 @@ impl<'a> Parser<'a> {
             ));
         }
         if let Some((_, glyph)) = GREEK_WORDS.iter().find(|(candidate, _)| *candidate == word) {
+            let variant = if is_greek_character(*glyph) && glyph.is_lowercase() {
+                MathVariant::Italic
+            } else {
+                MathVariant::Normal
+            };
             return Ok(self.node(
                 NodeKind::Identifier {
                     text: glyph.to_string(),
-                    variant: MathVariant::Normal,
+                    variant,
                     role: MathRole::Ordinary,
                 },
                 self.span(start, end),

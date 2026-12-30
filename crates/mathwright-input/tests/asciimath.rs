@@ -182,7 +182,7 @@ fn asciimath_parses_greek_symbols_and_unknown_word_split() {
     let children = root_children(&parsed.document.expression);
     assert_eq!(children.len(), 5);
     assert!(
-        matches!(&children[0].kind, NodeKind::Identifier { text, variant: MathVariant::Normal, .. } if text == "α")
+        matches!(&children[0].kind, NodeKind::Identifier { text, variant: MathVariant::Italic, .. } if text == "α")
     );
     assert!(matches!(&children[2].kind, NodeKind::Identifier { text, .. } if text == "β"));
     assert!(

@@ -55,7 +55,7 @@ impl MathStyle {
 
 /// Maps a character into the styled Unicode code point.
 ///
-/// Returns `None` when the style has no mapping for this character (punctuation, Greek, ...) so the caller can render it in the base style without inventing a code point.
+/// Returns `None` when the style has no mapping for this character so the caller can render it in the base style without inventing a code point.
 pub fn styled_code_point(ch: char, style: MathStyle) -> Option<u32> {
     let cp = ch as u32;
     match style {
@@ -80,6 +80,16 @@ pub fn styled_code_point(ch: char, style: MathStyle) -> Option<u32> {
                     Some(0x1D44E + (cp - 0x61))
                 }
             }
+            0x0391..=0x03A9 => Some(0x1D6E2 + (cp - 0x0391)),
+            0x03B1..=0x03C9 => Some(0x1D6FC + (cp - 0x03B1)),
+            0x03D1 => Some(0x1D717),
+            0x03D5 => Some(0x1D719),
+            0x03D6 => Some(0x1D71B),
+            0x03F0 => Some(0x1D718),
+            0x03F1 => Some(0x1D71A),
+            0x03F4 => Some(0x1D6F3),
+            0x03F5 => Some(0x1D716),
+            0x2202 => Some(0x1D715),
             _ => None,
         },
         MathStyle::Blackboard => match cp {
@@ -231,6 +241,8 @@ mod tests {
         );
         assert_eq!(styled_code_point('g', MathStyle::Fraktur), Some(0x1D524));
         assert_eq!(styled_code_point('7', MathStyle::Typewriter), Some(0x1D7FD));
+        assert_eq!(styled_code_point('π', MathStyle::Italic), Some(0x1D70B));
+        assert_eq!(styled_code_point('ϖ', MathStyle::Italic), Some(0x1D71B));
         assert_eq!(styled_code_point('(', MathStyle::Bold), None);
     }
 

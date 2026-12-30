@@ -71,6 +71,12 @@ fn plane_one_styles_resolve_when_covered() {
     assert!(font.glyph('A', MathStyle::Bold).is_some());
     assert!(font.glyph('F', MathStyle::Calligraphic).is_some());
     assert!(font.glyph('g', MathStyle::Fraktur).is_some());
+    let italic_pi = font.glyph('π', MathStyle::Italic).unwrap();
+    let roman_pi = font.glyph('π', MathStyle::Roman).unwrap();
+    assert_ne!(
+        italic_pi.glyph, roman_pi.glyph,
+        "italic pi must use the mathematical italic glyph"
+    );
     assert!(font.glyph('(', MathStyle::Bold).is_none());
 }
 

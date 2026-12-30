@@ -478,10 +478,15 @@ impl<'a> Parser<'a> {
             _ if is_greek(ch) => {
                 self.bump();
                 let end = self.at;
+                let variant = if ch.is_lowercase() {
+                    MathVariant::Italic
+                } else {
+                    MathVariant::Normal
+                };
                 Ok(self.node(
                     NodeKind::Identifier {
                         text: ch.to_string(),
-                        variant: MathVariant::Normal,
+                        variant,
                         role: MathRole::Ordinary,
                     },
                     SourceSpan { start, end },

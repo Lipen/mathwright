@@ -252,7 +252,7 @@ The supported subset is documented below and is intentionally smaller than full 
 | Construct | Syntax | Math IR |
 |---|---|---|
 | ASCII letters | `x`, `abc` | Single-letter identifiers in italic, split unless a function name |
-| Greek letters | `α`, `π` | Identifiers with normal variant |
+| Greek letters | `α`, `π` | Lowercase identifiers are italic, uppercase are upright |
 | Digits | `1`, `2` | One `Number` node per digit |
 | Binary and relation operators | `+`, `−`, `-`, `=`, `≤`, `→`, `×`, `·` | `Operator` with neutral role |
 | Extension relation symbols | `≔`, `≕`, `∷` | `Operator` with `Relation` role from the built-in mathtools battery |
@@ -284,7 +284,7 @@ The subset is intentionally smaller than the full JavaScript ASCIIMathML parser 
 | Construct | Syntax | Math IR |
 |---|---|---|
 | Identifiers and numbers | `x`, `ab`, `2.5` | Italic single-letter identifiers, split letter words, one `Number` node per numeric literal |
-| Greek names | `alpha`, `pi`, `Gamma`, `Omega` | Identifiers with normal variant |
+| Greek names | `alpha`, `pi`, `Gamma`, `Omega` | Lowercase identifiers are italic, uppercase are upright |
 | Operators and relations | `+`, `-`, `*`, `**`, `***`, `xx`, `-:`, `+-`, `//`, `\\`, `setminus`, `<=`, `>=`, `!=`, `->`, `=>`, `<=>`, `in`, `sub`, `prop` | `Operator` with neutral binary or relation role |
 | Fences | `(a+b)`, `[a+b]`, `{a+b}`, `\|x\|`, `\|\|x\|\|`, `(:x:)`, `<<x>>`, `{:(a,b):}` | `Fenced` with visible or invisible delimiters |
 | Fractions | `(a+b)/c`, `{a+b}/c`, `frac(a+b)(c)`, `binom(n)(k)` | `Fraction` with a bar or fenced barless binomial |

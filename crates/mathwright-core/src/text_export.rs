@@ -153,6 +153,14 @@ fn is_greek(ch: char) -> bool {
     ('\u{0370}'..='\u{03FF}').contains(&ch) && ch.is_alphabetic()
 }
 
+fn greek_default_variant(ch: char) -> MathVariant {
+    if is_greek(ch) && ch.is_lowercase() {
+        MathVariant::Italic
+    } else {
+        MathVariant::Normal
+    }
+}
+
 fn is_ascii_safe_symbol(ch: char) -> bool {
     ch.is_ascii() && !matches!(ch, '{' | '}' | '^' | '_' | '&' | '\\')
 }
@@ -767,7 +775,7 @@ impl TexWriter {
         } else if ch.is_alphabetic()
             && let Some(command) = symbol_command(ch)
         {
-            Base::Command(command, MathVariant::Normal, MathRole::Ordinary, None)
+            Base::Command(command, greek_default_variant(ch), MathRole::Ordinary, None)
         } else if ch.is_alphabetic() {
             Base::Text(
                 ch,
@@ -3058,7 +3066,7 @@ impl UnicodeMathWriter {
             self.token(&ch.to_string());
         } else if ch.is_alphabetic() {
             let expected = if is_greek(ch) {
-                MathVariant::Normal
+                greek_default_variant(ch)
             } else {
                 MathVariant::Italic
             };

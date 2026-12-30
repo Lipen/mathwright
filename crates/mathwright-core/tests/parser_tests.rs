@@ -31,6 +31,26 @@ fn parses_empty_and_single_letter() {
 }
 
 #[test]
+fn lowercase_greek_commands_are_italic_and_uppercase_are_upright() {
+    assert_eq!(
+        parse_ok(r"\pi"),
+        row(vec![Expr::Symbol {
+            ch: 'π',
+            class: AtomClass::Ord,
+            style: MathStyle::Italic,
+        }])
+    );
+    assert_eq!(
+        parse_ok(r"\Pi"),
+        row(vec![Expr::Symbol {
+            ch: 'Π',
+            class: AtomClass::Ord,
+            style: MathStyle::Roman,
+        }])
+    );
+}
+
+#[test]
 fn parses_fraction_and_scripts() {
     let expr = parse_ok(r"\frac{a+b}{c}");
     let Expr::Row { atoms } = expr else {

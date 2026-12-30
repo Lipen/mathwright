@@ -1779,7 +1779,7 @@ impl<'a> Parser<'a> {
             expr: Expr::Symbol {
                 ch: glyph,
                 class,
-                style: MathStyle::Roman,
+                style: command_symbol_style(glyph),
             },
             class,
         })))
@@ -2750,6 +2750,14 @@ fn single_char(symbol: &str) -> Option<char> {
         None
     } else {
         Some(first)
+    }
+}
+
+fn command_symbol_style(ch: char) -> MathStyle {
+    if ('\u{0370}'..='\u{03FF}').contains(&ch) && ch.is_lowercase() {
+        MathStyle::Italic
+    } else {
+        MathStyle::Roman
     }
 }
 

@@ -5,7 +5,7 @@ use mathwright_input::{
     AST_JSON_SCHEMA_VERSION, Frontend, InputFormat, InputLimits, LossKind, ParseOptions, frontends,
     parse_auto, parse_with_format,
 };
-use mathwright_ir::{MathIrDocument, NodeKind};
+use mathwright_ir::{MathIrDocument, MathVariant, NodeKind};
 use proptest::prelude::*;
 
 fn parse(
@@ -507,6 +507,19 @@ fn unicodemath_normalizes_unicode_scripts_and_ascii_aliases() {
         panic!("expected row");
     };
     assert!(matches!(children[0].kind, NodeKind::Scripts { .. }));
+
+    let parsed = parse(InputFormat::UnicodeMath, "π Π").unwrap();
+    let NodeKind::Row { children } = &parsed.document.expression.kind else {
+        panic!("expected row");
+    };
+    assert!(matches!(
+        &children[0].kind,
+        NodeKind::Identifier { text, variant: MathVariant::Italic, .. } if text == "π"
+    ));
+    assert!(matches!(
+        &children[1].kind,
+        NodeKind::Identifier { text, variant: MathVariant::Normal, .. } if text == "Π"
+    ));
 
     let parsed = parse(InputFormat::UnicodeMath, "x <= 1 != 2").unwrap();
     assert_eq!(parsed.losses.len(), 2);
