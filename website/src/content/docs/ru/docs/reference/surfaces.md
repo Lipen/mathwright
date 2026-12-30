@@ -72,7 +72,7 @@ C ABI принимает явную строку формата, при этом
 | `renderRgba` | Отрисовать Scene в RGBA с полными метаданными растра и resolved-цветами |
 | `renderMathMl` | Отрисовать вход в MathML Core с предупреждениями |
 | `exportText` | Экспортировать любой вход в канонический TeX, UnicodeMath или OMML с потерями и предупреждениями; в CLI это команда `export` |
-| `speech` | Построить нейтральный план `speech/1` и базовый английский текст речи; доступно в CLI, Node и OHOS |
+| `speech` | Построить нейтральный план `speech/1` и базовый английский текст речи; доступно в CLI, Node, OHOS, C ABI, C++, JVM, Android и Apple |
 | `clearCache` | Очистить кэшированные вёрстки |
 | `dispose` | Освободить handle хоста там, где рантайму нужно явное освобождение |
 | `sceneSerialize`, `sceneDeserialize` | Внутренние помощники Scene без переносимости полезной нагрузки |
@@ -180,7 +180,7 @@ PDF требует resolved-цветов и не принимает `currentColo
 Опциональная feature `speech` фасада `mathwright` реэкспортирует speech-крейт, включая `to_english_text` как базовый reference-рендерер.
 `speech/1` это смысловой план для речевого вывода, а синтез аудио выполняется на стороне хоста.
 Опциональная feature `english` добавляет небольшой детерминированный текстовый рендерер, а TTS, выбор локали и внешние движки вроде SRE или MathCAT остаются адаптерами хоста.
-CLI `speech`, Node `speech(input, opts)` и OHOS `speech(input, opts)` выставляют и документ `speech/1`, и базовый английский текст; WASM по умолчанию speech не включает.
+CLI `speech`, Node `speech(input, opts)`, OHOS `speech(input, opts)`, C ABI `mw_engine_speech_json` и обёртки C++, JVM, Android и Apple выставляют и документ `speech/1`, и базовый английский текст; WASM по умолчанию speech не включает.
 
 ## JVM API
 
@@ -197,6 +197,7 @@ Java 22+ хост живёт в `java/` и оборачивает C ABI чере
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`.
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` и `renderMathml` это удобные методы с общими опциями рендера.
 - `exportText(target, input, options)` возвращает JSON канонического TeX, UnicodeMath или OMML с потерями и предупреждениями.
+- `speech(input, options)` возвращает `{ text, document, warnings }` с нейтральным планом `speech/1` и базовым английским текстом.
 - `sourceRegions(input, options)` возвращает JSON абсолютных исходных регионов с байтовыми диапазонами UTF-8 и границами в `em`.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
 - `setPreamble` компилирует и атомарно заменяет или очищает engine-scoped TeX-преамбулу, а опции запроса несут request-scoped преамбулы.
@@ -216,6 +217,7 @@ Apple-хост живёт в `apple/` и является Swift 5.9 пакето
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `renderSvg`, `renderRgba` и `sceneToCommands`.
 - `renderSvg`, `renderRgba` и `sceneToCommands` это удобные методы над вёрсткой, а `renderMathml` возвращает MathML с предупреждениями.
 - `exportText(input, target, options)` возвращает декодированный `TextExportResult` с каноническим текстом, `losses` и `warnings`.
+- `speech(input, options)` возвращает декодированный `SpeechResult` с `text`, документом `speech/1` и `warnings`.
 - `sourceRegions(input, options)` возвращает декодированный `SourceRegionsResult` с метриками в `em`, предупреждениями и байтовыми диапазонами UTF-8.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` и `setPreamble` выставляют общее состояние движка.
 - `DrawCommands` декодирует snake_case схему `draw-commands/1` с полем `stroke_width`.
@@ -237,6 +239,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `capabilities()` возвращает объект `Capabilities` с сырым JSON `capabilities/1`, хостом `android-jni`, выходами, профилями лимитов, моделью потоков и флагом детерминизма.
 - `renderBitmap` отрисовывает прямо в Android `Bitmap` формата `ARGB_8888`.
 - `exportText(target, input, options)` возвращает JSON канонического TeX, UnicodeMath или OMML с потерями и предупреждениями.
+- `speech(input, options)` возвращает `{ text, document, warnings }` с нейтральным планом `speech/1` и базовым английским текстом.
 - `sourceRegions(input, options)` возвращает JSON абсолютных исходных регионов с байтовыми диапазонами UTF-8 и границами в `em`.
 - `layout` и `layoutInput` возвращают принадлежащую вызывающему `MathwrightScene` с метриками, сериализацией, предупреждениями, SVG, RGBA и draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` и `clearCache` выставляют контракт лимитов C ABI.
@@ -244,6 +247,7 @@ Android-хост живёт в `android/` и собирает AAR для `arm64-
 - `RgbaImage` несёт RGBA с явными метаданными, `BitmapHelper.toBitmap` возвращает `ARGB_8888` bitmap, а `FontLoader` читает assets, файлы и пути.
 - Нативные ошибки бросают проверяемый `MathwrightException` со `status`, `code`, `stage`, spans, `format`, `path`, картой details, `line`, `column` и сообщением.
 
+Опциональный AAR `mathwright-compose` добавляет `MathBlock`, инлайн `MathText` и `MathEditor` поверх базового хоста и не тянет Compose-зависимости в базовый AAR.
 Локальные JVM unit-тесты и инструментированные emulator smoke-тесты покрывают API, а CI собирает и проверяет AAR.
 
 ## WebAssembly API

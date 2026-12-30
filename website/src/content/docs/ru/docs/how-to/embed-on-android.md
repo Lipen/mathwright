@@ -64,7 +64,7 @@ Release AAR прикладываются к GitHub Releases и также соб
 `demos/android/` это минимальное приложение, которое использует release AAR как внешнюю файловую зависимость и рисует и строчную формулу в абзаце, и выключную формулу из шрифта в assets. Встроенный пример использует `FormulaSpan`, `ReplacementSpan`, выровненный по базовой линии абзаца. Правила метрик смотрите в разделе [Формулы внутри абзацев](../compose-formulas-in-paragraphs/):
 
 ```sh
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew :mathwright:assembleRelease :mathwright-compose:assembleRelease
 cd ../demos/android && ./gradlew assembleDebug
 ```
 
@@ -152,9 +152,13 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     String validated = engine.validate("\\frac{a+b}{c}", InputFormat.AUTO);
     String inspected = engine.inspect("\\frac{a+b}{c}", InputFormat.TEX, true);
     String measured = engine.measure("\\frac{a+b}{c}", InputFormat.TEX, true);
+    String speech = engine.speech("\\frac{a+b}{c}", RequestOptions.DEFAULT);
     Capabilities capabilities = engine.capabilities();
 }
 ```
+
+`speech(input, options)` возвращает `{ text, document, warnings }`, где `document` это нейтральный план [`speech/1`](../../reference/schemas/), а `text` это базовый английский reference-текст.
+Метод не синтезирует аудио и не выбирает голос; хост передаёт текст в `TextToSpeech` или использует `document` с собственным речевым движком.
 
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
 Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
@@ -162,6 +166,17 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions`, у `inspect` есть перегрузка с `InspectOptions` для фильтрации, все по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`.
 К публичным типам также относятся `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
+
+## Compose-компоненты и действия с формулами
+
+`mathwright-compose` это опциональный AAR поверх базового Android-хоста с `MathBlock`, инлайн `MathText` и `MathEditor`.
+Формулы рисуются путями Compose из `draw-commands/1`, поэтому остаются векторно-чёткими в светлой, тёмной и динамической теме без WebView.
+Базовый AAR при этом не получает Compose-зависимость.
+Расширенное приложение `demos/android/` подключает оба AAR и содержит выделяемую страницу Reading, Compose-редактор Studio с инлайн `MathText` и меню действий, а также листы действий с формулами.
+
+Демка также принимает формулы из других приложений через `ACTION_PROCESS_TEXT` и `ACTION_SEND`, предлагает плитку Quick Settings и делится PNG, SVG или TeX через системный лист Android.
+Компактная политика форматов оставляет TeX основным текстовым форматом, прячет UnicodeMath и MathML за прогрессивным раскрытием, оставляет OMML в API хоста, но не в основном мобильном UI, и использует PNG как основной формат картинки для шаринга.
+Внешний ввод разбирается с request-scoped лимитами `untrusted`, а приложение не делает сетевых запросов.
 
 ## Шрифты и конвертация Bitmap
 
@@ -191,7 +206,7 @@ engine.clearCache();
 
 `engine.limits()` читает нативный снимок всех 16 полей `mw_limits_t`, `setLimits()` заменяет их и очищает кэш вёрстки, а каждое поле буквально включая ноль. `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` и `limitsForProfile(LimitsProfile)` выставляют значения по умолчанию и именованные профили. `capabilities()` возвращает JSON-документ [`capabilities/1`](../../reference/schemas/) с хостом `android-jni`, выводами, активными лимитами, профилями лимитов, моделью потоков и флагом детерминизма.
 Все общие вызовы C ABI, доступные хосту, выставлены на Android.
-Android-хост предоставляет SVG, RGBA, `draw-commands/1`, fonts, Scene и MathML.
+Android-хост предоставляет SVG, RGBA, `draw-commands/1`, fonts, Scene, MathML, канонические текстовые экспорты и вывод `speech/1`.
 Обёртки синхронизируют вызовы одного дескриптора движка, независимые движки работают параллельно, а нативный движок реализует `Send + Sync`.
 Хост не делает сетевых запросов, а манифест AAR не запрашивает разрешения.
 

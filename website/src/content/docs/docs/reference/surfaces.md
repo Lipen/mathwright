@@ -72,7 +72,7 @@ All hosts accept UTF-8 strings or bytes, apply the same `Limits` semantics and r
 | `renderRgba` | Render a Scene to RGBA with full raster metadata and resolved colors |
 | `renderMathMl` | Render input to MathML Core with warnings |
 | `exportText` | Export any input to canonical TeX, UnicodeMath or OMML with losses and warnings; CLI uses `export` |
-| `speech` | Build the neutral `speech/1` plan and basic English speech text; exposed by CLI, Node and OHOS |
+| `speech` | Build the neutral `speech/1` plan and basic English speech text; exposed by CLI, Node, OHOS, C ABI, C++, JVM, Android and Apple |
 | `clearCache` | Clear cached layouts |
 | `dispose` | Release a host handle where the runtime needs explicit disposal |
 | `sceneSerialize`, `sceneDeserialize` | Internal Scene helpers with no payload portability |
@@ -180,7 +180,7 @@ The `speech/1` schema lives in `website/assets/schemas/speech-1.json` and `SPEEC
 The optional `speech` feature on the `mathwright` facade re-exports the speech crate, including `to_english_text` as a basic reference renderer.
 `speech/1` is a semantic plan for speech output, while audio synthesis belongs to the host.
 The optional `english` feature adds a small deterministic text renderer, while TTS, locale selection and external engines such as SRE or MathCAT are host adapters.
-CLI `speech`, Node `speech(input, opts)` and OHOS `speech(input, opts)` expose both the `speech/1` document and basic English text; WASM does not include speech by default.
+CLI `speech`, Node `speech(input, opts)`, OHOS `speech(input, opts)`, C ABI `mw_engine_speech_json` and the C++, JVM, Android and Apple wrappers expose both the `speech/1` document and basic English text; WASM does not include speech by default.
 
 ## JVM API
 
@@ -197,6 +197,7 @@ The host checks the native version against the expected engine version and expos
 - `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`.
 - `renderSvg`, `renderRgba`, `renderBitmap`, `sceneToCommands` and `renderMathml` are convenience methods with shared render options.
 - `exportText(target, input, options)` returns canonical TeX, UnicodeMath or OMML JSON with losses and warnings.
+- `speech(input, options)` returns `{ text, document, warnings }` with the neutral `speech/1` plan and basic English text.
 - `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
 - `setPreamble` compiles and atomically replaces or clears the engine-scoped TeX preamble, and request options carry request-scoped preambles.
@@ -216,6 +217,7 @@ The host checks the native version and exposes `version()` and `abiVersion()`.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize(format:)`, `warningsJson`, `warnings()`, `renderSvg`, `renderRgba` and `sceneToCommands`.
 - `renderSvg`, `renderRgba` and `sceneToCommands` are convenience methods over layout, and `renderMathml` returns MathML with warnings.
 - `exportText(input, target, options)` returns a decoded `TextExportResult` with canonical text, `losses` and `warnings`.
+- `speech(input, options)` returns a decoded `SpeechResult` with `text`, the `speech/1` `document` and `warnings`.
 - `sourceRegions(input, options)` returns a decoded `SourceRegionsResult` with `em` metrics, warnings and UTF-8 byte spans.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `clearCache` and `setPreamble` expose the shared engine state.
 - `DrawCommands` decodes the snake_case `draw-commands/1` schema with `stroke_width`.
@@ -237,6 +239,7 @@ The version is read from the workspace `Cargo.toml`, and capabilities report hos
 - `capabilities()` returns a `Capabilities` object with the raw `capabilities/1` JSON, host `android-jni`, outputs, limits profiles, thread model and determinism flag.
 - `renderBitmap` renders straight to an `ARGB_8888` Android `Bitmap`.
 - `exportText(target, input, options)` returns canonical TeX, UnicodeMath or OMML JSON with losses and warnings.
+- `speech(input, options)` returns `{ text, document, warnings }` with the neutral `speech/1` plan and basic English text.
 - `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 - `layout` and `layoutInput` return an owned `MathwrightScene` with metrics, serialization, warnings, SVG, RGBA and draw commands.
 - `limits`, `setLimits`, `defaultLimits`, `resetLimits`, `setLimitsProfile`, `limitsForProfile` and `clearCache` expose the C ABI limits contract.
@@ -244,6 +247,7 @@ The version is read from the workspace `Cargo.toml`, and capabilities report hos
 - `RgbaImage` carries RGBA with explicit metadata, `BitmapHelper.toBitmap` returns an `ARGB_8888` bitmap, and `FontLoader` reads assets, files and paths.
 - Native failures throw checked `MathwrightException` with `status`, `code`, `stage`, spans, `format`, `path`, a details map, `line`, `column` and message.
 
+The optional `mathwright-compose` AAR adds `MathBlock`, inline `MathText` and `MathEditor` over the base host and keeps Compose dependencies out of the base AAR.
 Local JVM unit tests and instrumented emulator smoke tests cover the API, and CI builds and verifies the AAR.
 
 ## WebAssembly API

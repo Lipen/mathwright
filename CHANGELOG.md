@@ -7,6 +7,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Added `mw_engine_speech_json` to the C ABI with `speech` output in C ABI capabilities, plus C++, JVM, Android and Apple wrappers that return the neutral `speech/1` plan, basic English text and parse warnings without synthesizing audio.
+- Added `mathwright-compose`, an optional Android AAR with `MathBlock`, inline `MathText`, `MathEditor` and an expanded demo Studio screen using vector draw commands without WebView.
+- Added Android Formula Actions with long-press formula menus, TeX-first copy and share actions, `ACTION_PROCESS_TEXT` replacement, `ACTION_SEND`, a Quick Settings converter tile, and a compact progressive format picker that keeps OMML out of the mobile UI.
+- Added canonical shareable links to the web Playground with live URL synchronization, a Share link action, Web Share fallback to clipboard and restored `display` and `size` query parameters.
+
 ## [0.11.0] - 2026-12-29
 
 ### Added

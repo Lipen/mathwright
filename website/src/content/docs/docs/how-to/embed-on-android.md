@@ -64,7 +64,7 @@ Release AARs are attached to GitHub Releases and can also be built locally. `too
 `demos/android/` is a minimal application that consumes the release AAR as an external file dependency and renders both an inline formula inside a paragraph and a display formula from an asset font. The inline example uses `FormulaSpan`, a `ReplacementSpan` aligned to the paragraph baseline. See [Compose formulas inside paragraphs](../compose-formulas-in-paragraphs/) for the metric rules:
 
 ```sh
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew :mathwright:assembleRelease :mathwright-compose:assembleRelease
 cd ../demos/android && ./gradlew assembleDebug
 ```
 
@@ -152,9 +152,13 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
     String validated = engine.validate("\\frac{a+b}{c}", InputFormat.AUTO);
     String inspected = engine.inspect("\\frac{a+b}{c}", InputFormat.TEX, true);
     String measured = engine.measure("\\frac{a+b}{c}", InputFormat.TEX, true);
+    String speech = engine.speech("\\frac{a+b}{c}", RequestOptions.DEFAULT);
     Capabilities capabilities = engine.capabilities();
 }
 ```
+
+`speech(input, options)` returns `{ text, document, warnings }` where `document` is the neutral [`speech/1`](../../reference/schemas/) plan and `text` is basic English reference speech.
+It does not synthesize audio or choose a voice; the host passes the text to `TextToSpeech` or consumes `document` with its own speech engine.
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
@@ -162,6 +166,17 @@ Closed engines and scenes reject further use with `IllegalStateException`.
 A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `RequestOptions`, `inspect` has an `InspectOptions` overload for filtering, all default to `InputFormat.TEX`, and `InputFormat.AUTO` selects auto-detection.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage text fallback and the `fonts/1` report.
 The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
+
+## Compose components and formula actions
+
+`mathwright-compose` is an optional AAR that depends on the base Android host and provides `MathBlock`, inline `MathText` and `MathEditor`.
+Formulas are drawn as Compose paths from `draw-commands/1`, so they remain vector-sharp in light, dark and dynamic themes without WebView.
+The base AAR still has no Compose dependency.
+The expanded `demos/android/` app consumes both AARs and includes a selectable Reading page, a Compose Studio editor with inline `MathText` and header actions, and formula action sheets.
+
+The demo app also receives formulas from other apps through `ACTION_PROCESS_TEXT` and `ACTION_SEND`, offers a Quick Settings converter tile and shares PNG, SVG or TeX results through Android's share sheet.
+Its compact format policy keeps TeX as the primary text format, leaves UnicodeMath and MathML behind progressive disclosure, keeps OMML in the host API but out of the primary mobile UI and uses PNG as the primary image share format.
+External input is parsed with request-scoped `untrusted` limits and the app makes no network requests.
 
 ## Fonts and Bitmap conversion
 
@@ -191,7 +206,7 @@ engine.clearCache();
 
 `engine.limits()` reads the native snapshot of all 16 `mw_limits_t` fields, `setLimits()` replaces them and clears the layout cache, and every field is literal including zero. `defaultLimits()`, `resetLimits()`, `setLimitsProfile(LimitsProfile)` and `limitsForProfile(LimitsProfile)` expose defaults and named profiles. `capabilities()` returns the [`capabilities/1`](../../reference/schemas/) JSON document with host `android-jni`, outputs, active limits, limits profiles, thread model and the determinism flag.
 Every shared C ABI call available to the host is exposed on Android.
-The Android host exposes SVG, RGBA, `draw-commands/1`, fonts, Scene and MathML output.
+The Android host exposes SVG, RGBA, `draw-commands/1`, fonts, Scene, MathML, canonical text exports and `speech/1` output.
 The wrappers synchronize calls on one engine handle, independent engines can run in parallel, and the native engine is `Send + Sync`.
 The host makes no network requests and the AAR manifest requests no permissions.
 

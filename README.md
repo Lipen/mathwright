@@ -247,7 +247,7 @@ await formula.finishStreaming();
 ### Exports and releases
 
 - WASM, Node and OHOS expose `exportText` for canonical TeX, UnicodeMath and OMML.
-- CLI, Node and OHOS expose the `speech/1` plan with basic English text.
+- CLI, Node, OHOS, C ABI, C++, JVM, Android and Apple expose the `speech/1` plan with basic English text.
 - Custom frontends and renderers link at compile time through `NamedFrontend` and `RenderBackend`.
 - Prebuilt C and C++ shared-library archives for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 ship on [GitHub Releases](https://github.com/Lipen/mathwright/releases).
 - The same release page carries the Android AAR, Apple Swift XCFramework package and OpenHarmony HAR.

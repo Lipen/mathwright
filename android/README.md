@@ -45,6 +45,7 @@ Run `android sdk list` to verify the installed packages.
 rustup target add aarch64-linux-android x86_64-linux-android
 cd android
 ./gradlew :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
+./gradlew :mathwright-compose:assembleRelease
 ```
 
 The AAR is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar`.
@@ -120,12 +121,18 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 | Engine | `MathwrightEngine`, `EngineOptions`, `registerFont`, `registerTextFont`, default and fallback font methods, `setPreamble`, `limits`, `setLimits`, `limitsProfile`, `capabilities` |
 | Parsing | `parse`, `validate`, `inspect`, `measure` and `sourceRegions` with `InputFormat` defaulting to `InputFormat.TEX` |
 | Rendering | `renderBitmap`, `renderRgba`, `renderSvg`, `renderMathml`, `sceneToCommands` and `MathwrightScene` |
+| Speech | `speech(input, options)` returns `{ text, document, warnings }` with the neutral `speech/1` plan and basic English text; it does not synthesize audio |
 | Output helpers | `BitmapHelper`, `RgbaImage`, `FontLoader`, `SceneFormat`, `SceneMetrics` |
 | Lifecycle | `AutoCloseable` engines and scenes, repeated `close()` calls are safe, and a Scene keeps its fonts after the engine closes |
 
 `RequestOptions` carries format, display, a request-scoped preamble and limits override without mutating the engine.
 `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
+`mathwright-compose` is an optional Android AAR built on top of the base host.
+It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas, `MathEditor` with debounced validation, and shared formula action models without WebView.
+The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises Reading, Studio, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
+The Android demo keeps OMML in the API while hiding it from the primary mobile UI and exposes TeX, UnicodeMath and MathML through progressive disclosure.
+
 `RgbaImage` stores straight RGBA bytes with positive width and height, exact `width * height * 4` length and row-major metadata.
 `BitmapHelper.toBitmap` creates an `ARGB_8888` bitmap with the red, green and blue channels in the expected order.
 
@@ -136,7 +143,7 @@ For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `s
 - Library load failures and ABI mismatches throw `MathwrightLoadException`.
 - Closed or zero handles are rejected, and wrappers reject use after close with `IllegalStateException`.
 - Limits keep all 16 fields literal, including zero, and expose `default` and `untrusted` profiles.
-- Capabilities return `capabilities/1` with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands` and `mathml`, active limits and the shared schemas.
+- Capabilities return `capabilities/1` with host `android-jni`, outputs `svg`, `rgba`, `canvas-commands`, `mathml`, `tex`, `unicodemath`, `omml` and `speech`, active limits and the shared schemas.
 - One engine handle serializes calls, independent engines run in parallel, and rendering makes no network requests or manifest permission requests.
 
 See the [Android host guide](https://lipen.github.io/mathwright/docs/how-to/embed-on-android/) for the full contract and demo setup.
