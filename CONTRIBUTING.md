@@ -106,7 +106,7 @@ A renderer consumes Scene and does not parse input or redefine layout rules.
 
 A new host wraps the existing engine and reports the same schemas, error kinds, limits, capabilities and determinism rules as the other hosts.
 Prefer extending C ABI, WASM or an existing adapter over adding a new runtime.
-Every new host needs a smoke test, documentation and a named owner for future updates.
+Every new host should include a smoke test, documentation and a clear maintainer for future updates.
 Capabilities must honestly describe what the host supports.
 
 ### Website and documentation
@@ -135,13 +135,14 @@ That is normal for a codebase with a shared engine and several host surfaces.
 ## Reporting bugs and requesting features
 
 Use the GitHub issue templates and include the smallest reproducible input.
+If a template does not fit, open a plain issue and describe the problem in your own words.
 For rendering bugs, include the formula, format, options, font information, host and version.
 For conversion bugs, include the source input and the exported output or loss diagnostics.
 For host bugs, include the platform, package version and the command or code path that failed.
-For a new integration, describe the target ecosystem and who will maintain the integration after it lands.
+For an integration idea, include the target ecosystem and the workflow you want to support.
 
 ## Where to ask
 
-Open a GitHub issue for bugs, feature requests and integration proposals.
+Open a GitHub issue for bugs, feature requests and integration ideas.
 Use pull request discussions for questions about a specific change.
 The public documentation, Playground and live demos are the fastest way to confirm expected behavior.

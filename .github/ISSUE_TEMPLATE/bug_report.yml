@@ -5,13 +5,35 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a problem.
-        Include the smallest formula and setup that reproduces it.
+        Share the smallest formula or setup that reproduces the problem.
         Remove secrets and private files before posting.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the result and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Formula or input
+      description: Paste the exact source and input format.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to reproduce
+      description: Add commands, code, options, font file or a minimal repository link.
+      render: shell
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
-      label: Mathwright version
+      label: Version
       description: Package version, release tag or commit.
       placeholder: 0.11.0
     validations:
@@ -20,7 +42,7 @@ body:
     id: host
     attributes:
       label: Host
-      description: Where did the problem occur?
+      description: Optional. Where did you see the problem?
       options:
         - CLI
         - Rust API
@@ -34,40 +56,8 @@ body:
         - MCP server
         - Documentation site or Playground
         - Other
-    validations:
-      required: true
-  - type: textarea
-    id: input
-    attributes:
-      label: Minimal input
-      description: Paste the exact formula and input format.
-      render: text
-    validations:
-      required: true
-  - type: textarea
-    id: reproduction
-    attributes:
-      label: Reproduction
-      description: Include commands, code, options, font file and steps or a minimal repository link.
-      render: shell
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected behavior
-      description: What did you expect to happen?
-    validations:
-      required: true
-  - type: textarea
-    id: actual
-    attributes:
-      label: Actual behavior
-      description: Include diagnostics, error kind, code, stage and details when available.
-    validations:
-      required: true
   - type: textarea
     id: context
     attributes:
       label: Additional context
-      description: Platform, browser, screenshots, logs or related issues.
+      description: Platform, browser, diagnostics, screenshots or logs.

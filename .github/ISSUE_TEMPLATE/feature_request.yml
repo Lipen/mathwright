@@ -1,26 +1,25 @@
 name: Feature request
-description: Propose a new capability, input rule or output improvement.
+description: Suggest a capability, input rule, output improvement or integration.
 title: "[feature] "
 body:
   - type: textarea
-    id: use_case
+    id: workflow
     attributes:
-      label: Use case
-      description: What are you trying to build, and what blocks you today?
-      placeholder: Describe the product, formula and workflow.
+      label: What are you trying to do?
+      description: Describe the formula, product or workflow that is blocked.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed behavior
-      description: Include a concrete formula, input format, expected output or API shape when possible.
-    validations:
-      required: true
+      label: What would help?
+      description: Add an example, expected output, API shape or integration idea if you have one.
+      placeholder: Optional.
   - type: dropdown
     id: area
     attributes:
       label: Area
+      description: Optional. Pick the closest match.
       options:
         - TeX input
         - Typst math input
@@ -34,16 +33,5 @@ body:
         - Web component or Playground
         - Native host or binding
         - Documentation or examples
+        - Integration recipe
         - Other
-    validations:
-      required: true
-  - type: textarea
-    id: workaround
-    attributes:
-      label: Current workaround
-      description: How do you handle this today, if at all?
-  - type: textarea
-    id: scope
-    attributes:
-      label: Boundaries and alternatives
-      description: Which existing contract or component could cover this, and what alternatives did you consider?
