@@ -12,7 +12,7 @@ The Android host contains no parser, layout engine or renderer logic.
 
 - Minimum Android API 24.
 - Compile SDK 36, build tools 36.0.0 and NDK 27.3.13750724.
-- Gradle 9.9.3 with Android Gradle Plugin 9.5.3.
+- Gradle 9.9.4 with Android Gradle Plugin 9.5.3.
 - Java 17 for the Android Gradle build.
 - Rust targets `aarch64-linux-android` and `x86_64-linux-android`.
 - AAR ABIs: `arm64-v8a` for devices and `x86_64` for the emulator.

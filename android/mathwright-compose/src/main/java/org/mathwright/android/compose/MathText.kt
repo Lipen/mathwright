@@ -92,7 +92,7 @@ private fun layoutMathText(
 ): InlineLayout {
     val effectiveStyle = if (style.color.isSpecified) style else style.copy(color = inkColor)
     val baseLayout = textMeasurer.measure("Ag", effectiveStyle)
-    val baseAscent = baseLayout.firstBaseline.toFloat().takeIf { it.isFinite() } ?: baseLayout.size.height.toFloat()
+    val baseAscent = baseLayout.firstBaseline.takeIf { it.isFinite() } ?: baseLayout.size.height.toFloat()
     val baseDescent = (baseLayout.size.height - baseAscent).coerceAtLeast(0f)
 
     val lines = ArrayList<Line>()
@@ -125,7 +125,7 @@ private fun layoutMathText(
         if (width <= 0f) {
             return
         }
-        val ascent = measured.firstBaseline.toFloat().takeIf { it.isFinite() } ?: measured.size.height.toFloat()
+        val ascent = measured.firstBaseline.takeIf { it.isFinite() } ?: measured.size.height.toFloat()
         val descent = (measured.size.height - ascent).coerceAtLeast(0f)
         if (allowBreakBefore && !token.all { it.isWhitespace() } && current.items.isNotEmpty() && x + width > maxWidthPx) {
             startNewLine()
@@ -178,7 +178,7 @@ private fun layoutMathText(
                     )
                     val measured = textMeasurer.measure(part.source, fallbackStyle)
                     val width = measured.size.width.toFloat()
-                    val ascent = measured.firstBaseline.toFloat().takeIf { it.isFinite() } ?: measured.size.height.toFloat()
+                    val ascent = measured.firstBaseline.takeIf { it.isFinite() } ?: measured.size.height.toFloat()
                     val descent = (measured.size.height - ascent).coerceAtLeast(0f)
                     addRun(InlineRun.TextRun(measured), width, ascent, descent)
                     speechParts.add(part.source)

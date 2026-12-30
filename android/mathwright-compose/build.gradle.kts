@@ -37,7 +37,7 @@ android {
 
 dependencies {
     compileOnly(project(":mathwright"))
-    api(platform("androidx.compose:compose-bom:2025.12.01"))
+    api(platform("androidx.compose:compose-bom:2026.06.01"))
     api("androidx.compose.ui:ui")
     api("androidx.compose.foundation:foundation")
 }

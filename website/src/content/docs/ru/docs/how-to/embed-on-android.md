@@ -13,7 +13,7 @@ JNI-экспорты живут в `crates/mathwright-ffi/src/android_jni.rs` з
 
 - Минимальный Android API 24 при compile SDK 36 и build tools 36.0.0.
 - Android NDK 27.3.13750724.
-- Gradle 9.9.3 и Android Gradle Plugin 9.5.3.
+- Gradle 9.9.4 и Android Gradle Plugin 9.5.3.
 - Java 17 для сборки Gradle и никаких runtime-зависимостей Java кроме платформы Android.
 - Rust-таргеты `aarch64-linux-android` и `x86_64-linux-android`.
 - Поддерживаемые ABI: `arm64-v8a` для устройств и `x86_64` для эмулятора.

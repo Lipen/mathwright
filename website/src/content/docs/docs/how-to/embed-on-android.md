@@ -13,7 +13,7 @@ See [native hosts versus the web renderer](../../explanation/platform-adapters/)
 
 - Minimum Android API 24 with compile SDK 36 and build tools 36.0.0.
 - Android NDK 27.3.13750724.
-- Gradle 9.9.3 and Android Gradle Plugin 9.5.3.
+- Gradle 9.9.4 and Android Gradle Plugin 9.5.3.
 - Java 17 for the Gradle build, and no runtime Java dependencies beyond the Android platform.
 - Rust targets `aarch64-linux-android` and `x86_64-linux-android`.
 - Supported ABIs: `arm64-v8a` for devices and `x86_64` for the emulator.
