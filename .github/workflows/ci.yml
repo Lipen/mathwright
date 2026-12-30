@@ -87,6 +87,8 @@ jobs:
       - uses: ./.github/actions/rust-cache
         with:
           sccache: "false"
+      - name: Check WASM tests
+        run: cargo check --locked -p mathwright-wasm --tests --target wasm32-unknown-unknown
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked
       - name: Build web package
