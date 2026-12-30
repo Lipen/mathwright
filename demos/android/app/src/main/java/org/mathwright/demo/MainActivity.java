@@ -335,7 +335,11 @@ public final class MainActivity extends ComponentActivity {
                 pager.setOutAnimation(null);
             }
             selectedPage = index;
+            pager.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             pager.setDisplayedChild(index);
+            pager.postDelayed(
+                    () -> pager.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS),
+                    120);
         }
         hideImeAndClearFocus();
         pager.post(this::hideImeAndClearFocus);
