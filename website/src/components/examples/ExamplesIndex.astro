@@ -19,7 +19,7 @@ const copy = ru
       kicker: "Живые примеры",
       title: "Полноценные демо,",
       accent: "настоящие формулы.",
-      lead: "Восемь живых демо собираются из одного тега <mathwright-formula>. Кликните по любой карточке, чтобы открыть большое интерактивное демо без перезагрузки страницы. Внутри нет фреймворка формул, отдельной сборки и лишних зависимостей.",
+      lead: "Девять живых демо собираются из одного тега <mathwright-formula>. Кликните по любой карточке, чтобы открыть большое интерактивное демо без перезагрузки страницы. Внутри нет фреймворка формул, отдельной сборки и лишних зависимостей.",
       primary: "Открыть Playground",
       secondary: "Руководство по компоненту",
       cardCta: "Открыть демо",
@@ -27,7 +27,7 @@ const copy = ru
       modalOpenPage: "Открыть страницей ↗",
       modalLoading: "Загрузка демо…",
       noteStrong: "Внутри один тег.",
-      noteBody: "Все восемь демо открываются в одной большой модалке на текущей странице. Прямые маршруты остаются для ссылок и работы без JavaScript. Каждая демка использует один и тот же <mathwright-formula> из @mathwright/wasm.",
+      noteBody: "Все девять демо открываются в одной большой модалке на текущей странице. Прямые маршруты остаются для ссылок и работы без JavaScript. Каждая демка использует один и тот же <mathwright-formula> из @mathwright/wasm.",
       noteLink: "Как устроен веб-компонент →",
       cards: [
         {
@@ -102,13 +102,22 @@ const copy = ru
           formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
           bullets: ["SVG и нативный MathML рядом", "Редактируемый TeX-исходник", "Копирование MathML Core"],
         },
+        {
+          slug: "formats",
+          num: "09",
+          tag: "Обмен",
+          title: "Одна формула, много форматов",
+          description: "Один TeX-исходник превращается в канонический TeX, UnicodeMath, OMML и MathML, а отчёт показывает, какие конструкции теряют смысл по дороге.",
+          formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+          bullets: ["Четыре целевых формата", "Редактируемый TeX и пресеты", "Отчёт о потерях и предупреждениях"],
+        },
       ],
     }
   : {
       kicker: "Live examples",
       title: "Full demos,",
       accent: "real formulas.",
-      lead: "Eight live demos built from one <mathwright-formula> tag. Click any card to open a complete interactive demo in a large window without reloading the page. No formula framework, no separate formula build, and the site theme works out of the box.",
+      lead: "Nine live demos built from one <mathwright-formula> tag. Click any card to open a complete interactive demo in a large window without reloading the page. No formula framework, no separate formula build, and the site theme works out of the box.",
       primary: "Open Playground",
       secondary: "Component guide",
       cardCta: "Open demo",
@@ -116,7 +125,7 @@ const copy = ru
       modalOpenPage: "Open as page ↗",
       modalLoading: "Loading demo…",
       noteStrong: "One tag under the hood.",
-      noteBody: "All eight demos open in one large modal on the current page. Standalone routes remain for direct links and no-JavaScript fallback. Every demo uses the same <mathwright-formula> from @mathwright/wasm.",
+      noteBody: "All nine demos open in one large modal on the current page. Standalone routes remain for direct links and no-JavaScript fallback. Every demo uses the same <mathwright-formula> from @mathwright/wasm.",
       noteLink: "How the web component works →",
       cards: [
         {
@@ -190,6 +199,15 @@ const copy = ru
           description: "One formula as a deterministic SVG and native browser MathML. Edit the TeX and compare both outputs.",
           formula: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
           bullets: ["SVG and native MathML side by side", "Editable TeX source", "Copy MathML Core"],
+        },
+        {
+          slug: "formats",
+          num: "09",
+          tag: "Interchange",
+          title: "One formula, many formats",
+          description: "One TeX source becomes canonical TeX, UnicodeMath, OMML and MathML, with a loss report that names every approximation.",
+          formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+          bullets: ["Four target formats", "Editable TeX and presets", "Loss and warning diagnostics"],
         },
       ],
     };

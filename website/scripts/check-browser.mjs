@@ -1323,6 +1323,8 @@ try {
     "/ru/demos/sync/",
     "/demos/mathml/",
     "/ru/demos/mathml/",
+    "/demos/formats/",
+    "/ru/demos/formats/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1345,7 +1347,7 @@ try {
   }
 
   await pageCheck(desktop, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 8);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 9);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
@@ -1366,6 +1368,7 @@ try {
       `${base}demos/text/`,
       `${base}demos/sync/`,
       `${base}demos/mathml/`,
+      `${base}demos/formats/`,
     ]);
     assert.ok(gallery.cards.every((card) => card.tag === "A"), "whole demo card should be a link");
     assert.ok(gallery.cards.every((card) => card.nestedLinks === 0), "cards should not nest links");
@@ -1437,6 +1440,26 @@ try {
     await page.click("[data-demo-close]");
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
     assert.ok(!page.url().includes("#demo-mathml"), "closing the MathML demo should restore the catalog URL");
+
+    await page.locator('[data-demo-slug="formats"] .ex-card__stage').click();
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
+    assert.ok(page.url().endsWith("/demos/#demo-formats"));
+    const formatsFrame = page.frameLocator("#demo-modal iframe");
+    await formatsFrame.locator('[data-formats-badge="omml"][data-loss-count]').waitFor();
+    const formatsModal = await formatsFrame.locator("html").evaluate(() => ({
+      embed: document.documentElement.dataset.embed,
+      title: document.querySelector(".ex-title")?.textContent?.trim(),
+      outputs: Array.from(document.querySelectorAll("[data-formats-output]")).map(
+        (node) => node.textContent?.trim() ?? "",
+      ),
+    }));
+    assert.equal(formatsModal.embed, "true");
+    assert.equal(formatsModal.title, "One formula, many formats");
+    assert.equal(formatsModal.outputs.length, 4);
+    assert.ok(formatsModal.outputs.every((text) => text.length > 0 && text !== "…"));
+    await page.click("[data-demo-close]");
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
+    assert.ok(!page.url().includes("#demo-formats"), "closing the formats demo should restore the catalog URL");
   });
 
   await pageCheck(desktop, "/demos/#demo-explorer", async (page) => {
@@ -1469,9 +1492,11 @@ try {
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Полноценные демо/);
-    assert.equal(await page.locator(".ex-card").count(), 8);
+    assert.equal(await page.locator(".ex-card").count(), 9);
     const zoom = await page.locator('[data-demo-slug="text"]').getAttribute("href");
     assert.equal(zoom, `${base}ru/demos/text/`);
+    const formats = await page.locator('[data-demo-slug="formats"]').getAttribute("href");
+    assert.equal(formats, `${base}ru/demos/formats/`);
   });
 
   await pageCheck(desktop, "/demos/article/", async (page) => {
@@ -1580,6 +1605,21 @@ try {
   assert.equal(noJsMathMl.nativeTag, "math", "MathML demo should ship native MathML without JavaScript");
   assert.equal(noJsMathMl.nativeFraction, "mfrac");
   assert.ok(noJsMathMl.code.startsWith("<math"));
+  const noJsFormatsPage = await noJsLightContext.newPage();
+  await noJsFormatsPage.goto(urlFor("/demos/formats/"), { waitUntil: "load" });
+  const noJsFormats = await noJsFormatsPage.evaluate(() => {
+    const formula = document.querySelector("#formats-formula");
+    return {
+      svg: Boolean(formula?.shadowRoot?.querySelector("svg")),
+      tex: document.querySelector('[data-formats-output="tex"]')?.textContent ?? "",
+      mathml: document.querySelector('[data-formats-output="mathml"]')?.textContent ?? "",
+      summary: document.querySelector("[data-formats-summary]")?.textContent?.trim() ?? "",
+    };
+  });
+  assert.equal(noJsFormats.svg, true, "formats demo should render SVG without JavaScript");
+  assert.ok(noJsFormats.tex.includes("e^{i \\pi}"));
+  assert.ok(noJsFormats.mathml.startsWith("<math"));
+  assert.match(noJsFormats.summary, /computed in the browser/);
   await noJsLightContext.close();
 
   const noJsDarkContext = await browser.newContext({
@@ -2186,6 +2226,127 @@ try {
     assert.equal(invalid.code, "…");
   });
 
+  await pageCheck(desktop, "/demos/formats/", async (page) => {
+    await page.waitForFunction(() => {
+      const root = document.querySelector("[data-formats-root]");
+      const outputs = ["tex", "unicodemath", "omml", "mathml"].map(
+        (key) => document.querySelector(`[data-formats-output="${key}"]`)?.textContent?.trim() ?? "",
+      );
+      return root?.getAttribute("data-state") === "ready" &&
+        outputs.every((text) => text.length > 0 && text !== "…") &&
+        Boolean(document.querySelector("#formats-formula")?.shadowRoot?.querySelector("svg")) &&
+        document.querySelectorAll("[data-formats-diagnostic]").length === 0;
+    });
+    const initial = await page.evaluate(() => {
+      const output = (key) => document.querySelector(`[data-formats-output="${key}"]`)?.textContent ?? "";
+      const loss = (key) => document.querySelector(`[data-formats-badge="${key}"]`)?.getAttribute("data-loss-count");
+      return {
+        source: document.querySelector("#formats-source")?.value ?? "",
+        pressed: Array.from(document.querySelectorAll("[data-formats-preset]"))
+          .filter((button) => button.getAttribute("aria-pressed") === "true")
+          .map((button) => button.getAttribute("data-formats-preset")),
+        tex: output("tex"),
+        unicodemath: output("unicodemath"),
+        omml: output("omml"),
+        mathml: output("mathml"),
+        losses: { tex: loss("tex"), unicodemath: loss("unicodemath"), omml: loss("omml") },
+        summary: document.querySelector("[data-formats-summary]")?.textContent?.trim(),
+        status: document.querySelector("[data-formats-status]")?.textContent?.trim(),
+      };
+    });
+    assert.deepEqual(initial.pressed, ["euler"]);
+    assert.ok(initial.source.includes("e^{i\\pi}"));
+    assert.ok(initial.tex.includes("e^{i \\pi}"));
+    assert.ok(initial.unicodemath.includes("e^{i π}") && !initial.unicodemath.includes("\\frac"));
+    assert.ok(initial.omml.startsWith("<m:oMathPara") && initial.omml.includes("<m:oMath>") && initial.omml.includes("<m:sSup>"));
+    assert.ok(initial.mathml.startsWith("<math") && initial.mathml.includes("<msup>"));
+    assert.deepEqual(initial.losses, { tex: "0", unicodemath: "0", omml: "0" });
+    assert.equal(initial.summary, "No losses or warnings for this formula.");
+    assert.equal(initial.status, "Formats ready");
+
+    await page.click('[data-formats-preset="mean"]');
+    await page.waitForFunction(() => {
+      const root = document.querySelector("[data-formats-root]");
+      const diagnostics = Array.from(document.querySelectorAll("[data-formats-diagnostic]"));
+      return root?.getAttribute("data-state") === "ready" &&
+        document.querySelector("#formats-source")?.value.includes("\\bar{x}") &&
+        document.querySelector('[data-formats-output="tex"]')?.textContent.includes("\\bar{x}") &&
+        document.querySelector('[data-formats-output="unicodemath"]')?.textContent.includes("bar{") &&
+        document.querySelector('[data-formats-output="omml"]')?.textContent.includes("<m:bar>") &&
+        document.querySelector('[data-formats-badge="unicodemath"]')?.getAttribute("data-loss-count") === "1" &&
+        document.querySelector('[data-formats-badge="omml"]')?.getAttribute("data-loss-count") === "1" &&
+        diagnostics.some((item) => item.dataset.format === "unicodemath" && item.textContent.includes("accent_as_notation")) &&
+        diagnostics.some((item) => item.dataset.format === "omml" && item.textContent.includes("accent_approx"));
+    });
+    const mean = await page.evaluate(() => ({
+      pressed: Array.from(document.querySelectorAll("[data-formats-preset]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-formats-preset")),
+      diagnostics: document.querySelectorAll("[data-formats-diagnostic]").length,
+      summary: document.querySelector("[data-formats-summary]")?.textContent?.trim(),
+      source: document.querySelector("#formats-source")?.value ?? "",
+    }));
+    assert.deepEqual(mean.pressed, ["mean"]);
+    assert.ok(mean.source.includes("\\bar{x}"));
+    assert.ok(mean.diagnostics >= 2);
+    assert.match(mean.summary ?? "", /Losses: 2/);
+
+    await page.click('[data-formats-preset="cases"]');
+    await page.waitForFunction(() => {
+      const diagnostics = Array.from(document.querySelectorAll("[data-formats-diagnostic]"));
+      return document.querySelector("#formats-source")?.value.includes("\\begin{cases}") &&
+        Number(document.querySelector('[data-formats-badge="unicodemath"]')?.getAttribute("data-loss-count")) >= 1 &&
+        Number(document.querySelector('[data-formats-badge="omml"]')?.getAttribute("data-loss-count")) >= 1 &&
+        diagnostics.some((item) => item.dataset.format === "unicodemath" && item.textContent.includes("grid_kind_approx")) &&
+        diagnostics.some((item) => item.dataset.format === "omml" && item.textContent.includes("grid_kind_approx"));
+    });
+
+    await page.fill("#formats-source", "\\sqrt{y}");
+    await page.waitForFunction(() => {
+      const root = document.querySelector("[data-formats-root]");
+      return root?.getAttribute("data-state") === "ready" &&
+        document.querySelector('[data-formats-output="tex"]')?.textContent.trim() === "\\sqrt{y}" &&
+        document.querySelector('[data-formats-output="mathml"]')?.textContent.includes("<msqrt>") &&
+        document.querySelectorAll("[data-formats-diagnostic]").length === 0 &&
+        Array.from(document.querySelectorAll("[data-formats-preset]")).every(
+          (button) => button.getAttribute("aria-pressed") === "false",
+        );
+    });
+    const edited = await page.evaluate(() => ({
+      tex: document.querySelector('[data-formats-output="tex"]')?.textContent?.trim(),
+      unicodemath: document.querySelector('[data-formats-output="unicodemath"]')?.textContent?.trim(),
+      omml: document.querySelector('[data-formats-output="omml"]')?.textContent?.trim(),
+      mathml: document.querySelector('[data-formats-output="mathml"]')?.textContent?.trim(),
+      ariaLabel: document.querySelector("#formats-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
+    }));
+    assert.equal(edited.tex, "\\sqrt{y}");
+    assert.ok(edited.unicodemath?.includes("√"));
+    assert.ok(edited.omml?.startsWith("<m:oMathPara") && edited.omml?.includes("<m:rad>"));
+    assert.ok(edited.mathml?.includes("<msqrt>"));
+    assert.equal(edited.ariaLabel, "\\sqrt{y}");
+
+    await page.fill("#formats-source", "\\frac{a}{");
+    await page.waitForFunction(() => {
+      const root = document.querySelector("[data-formats-root]");
+      const error = document.querySelector('[data-formats-diagnostic][data-kind="error"]');
+      return root?.getAttribute("data-state") === "error" &&
+        document.querySelector("#formats-formula")?.hasAttribute("data-error") === true &&
+        Boolean(error) &&
+        document.querySelector('[data-formats-output="tex"]')?.textContent?.trim() === "…" &&
+        document.querySelector("[data-formats-status]")?.textContent?.trim() === "TeX error";
+    });
+    const invalid = await page.evaluate(() => ({
+      summary: document.querySelector("[data-formats-summary]")?.textContent?.trim(),
+      errorCode: document.querySelector('[data-formats-diagnostic][data-kind="error"] code')?.textContent ?? "",
+      outputs: Array.from(document.querySelectorAll("[data-formats-output]")).map(
+        (node) => node.textContent?.trim() ?? "",
+      ),
+    }));
+    assert.match(invalid.summary ?? "", /Fix the TeX source/);
+    assert.ok(invalid.errorCode.length > 0);
+    assert.ok(invalid.outputs.every((text) => text === "…"));
+  });
+
   await pageCheck(desktop, "/missing-page/", async (page) => {
     await page.waitForSelector("body");
     await assertNoOverflow(page, "/missing-page/");
@@ -2324,6 +2485,8 @@ try {
     "/demos/text/",
     "/demos/sync/",
     "/demos/mathml/",
+    "/demos/formats/",
+    "/ru/demos/formats/",
   ]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -2336,7 +2499,7 @@ try {
   }
 
   await pageCheck(mobile, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 8);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 9);
     await page.locator('[data-demo-slug="text"] .ex-card__stage').click();
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
     await page.frameLocator("#demo-modal iframe").locator("#text-formula").waitFor();

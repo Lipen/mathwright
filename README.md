@@ -125,7 +125,7 @@ Every renderer and exporter consumes that same structure, so an SVG, a PDF and a
 [Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything.
 Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.
 
-The eight live demos exercise the public web component in real pages:
+The nine live demos exercise the public web component in real pages:
 
 - [Scientific note](https://lipen.github.io/mathwright/demos/article/) pre-renders formulas with declarative shadow DOM and hydrates without an initial WASM or font request.
 - [Formula gallery](https://lipen.github.io/mathwright/demos/formulas/) switches notation live while keeping the layout.
@@ -135,6 +135,7 @@ The eight live demos exercise the public web component in real pages:
 - [Selectable text](https://lipen.github.io/mathwright/demos/text/) exposes canonical TeX, copyable MathML and a PDF text layer.
 - [Source-synced formula](https://lipen.github.io/mathwright/demos/sync/) links rendered symbols to exact TeX spans in both directions.
 - [MathML beside the render](https://lipen.github.io/mathwright/demos/mathml/) compares deterministic SVG with native browser MathML and exposes copyable MathML Core.
+- [One formula, many formats](https://lipen.github.io/mathwright/demos/formats/) exports one TeX source to canonical TeX, UnicodeMath, OMML and MathML and reports every loss and warning.
 
 [Code examples](https://lipen.github.io/mathwright/docs/examples/) map common operations across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 
@@ -313,7 +314,7 @@ See the [detailed comparison](https://lipen.github.io/mathwright/docs/explanatio
 
 - [Documentation home](https://lipen.github.io/mathwright/docs/) with tutorials, guides, reference and explanations.
 - [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/) and [CLI reference](https://lipen.github.io/mathwright/docs/reference/cli/) to render, inspect and verify formulas.
-- [Live demos](https://lipen.github.io/mathwright/demos/) for the scientific note, formula gallery, quadratic explorer, streaming formula, Markdown notes, selectable text, source sync and MathML comparison pages.
+- [Live demos](https://lipen.github.io/mathwright/demos/) for the scientific note, formula gallery, quadratic explorer, streaming formula, Markdown notes, selectable text, source sync, MathML comparison and format interchange pages.
 - [Code examples](https://lipen.github.io/mathwright/docs/examples/) map one operation across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 - [Agent surface](https://lipen.github.io/mathwright/docs/reference/agent-surface/) and [use from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/) cover JSON workflows and MCP.
 - [Architecture](https://lipen.github.io/mathwright/docs/explanation/architecture/), [determinism and performance](https://lipen.github.io/mathwright/docs/explanation/determinism-and-performance/), [extensions](https://lipen.github.io/mathwright/docs/explanation/extensions/) and [comparison](https://lipen.github.io/mathwright/docs/explanation/comparison/) describe design and tradeoffs.

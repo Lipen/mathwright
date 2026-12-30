@@ -1,0 +1,664 @@
+---
+import { renderFormulaSsr } from "../../lib/ssr-formula";
+
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const presets = ru
+  ? [
+      {
+        id: "euler",
+        label: "Тождество Эйлера",
+        source: String.raw`e^{i\pi} + 1 = 0`,
+        ariaLabel: "e в степени i пи плюс один равно нулю.",
+      },
+      {
+        id: "mean",
+        label: "Выборочное среднее",
+        source: String.raw`\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i`,
+        ariaLabel:
+          "Выборочное среднее: x с чертой равно единице, делённой на n, умножить на сумму от i равно один до n по x с индексом i.",
+      },
+      {
+        id: "cases",
+        label: "Кусочная функция",
+        source: String.raw`f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}`,
+        ariaLabel:
+          "Кусочная функция f от x равна x в квадрате при x больше или равно нулю и минус x при x меньше нуля.",
+      },
+    ]
+  : [
+      {
+        id: "euler",
+        label: "Euler's identity",
+        source: String.raw`e^{i\pi} + 1 = 0`,
+        ariaLabel: "e to the i pi plus one equals zero.",
+      },
+      {
+        id: "mean",
+        label: "Sample mean",
+        source: String.raw`\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i`,
+        ariaLabel:
+          "The sample mean: x bar equals one over n times the sum from i equals one to n of x sub i.",
+      },
+      {
+        id: "cases",
+        label: "Piecewise function",
+        source: String.raw`f(x) = \begin{cases} x^2 & x \ge 0 \\ -x & x < 0 \end{cases}`,
+        ariaLabel:
+          "The piecewise function f of x equals x squared when x is greater than or equal to zero and negative x when x is less than zero.",
+      },
+    ];
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 09",
+      title: "Одна формула, много форматов",
+      lead: "Один TeX-исходник превращается в канонический TeX, UnicodeMath, OMML и MathML. Меняйте формулу или выбирайте готовый пример и смотрите, какие конструкции теряют смысл по дороге.",
+      sourceTag: "Исходник",
+      sourceTitle: "TeX и форматы",
+      sourceLead: "Введите TeX или выберите формулу. SVG-предпросмотр и четыре вывода пересобираются из одного Math IR, а отчёт о потерях перечисляет все приближения.",
+      presetsLabel: "Выбрать формулу",
+      sourceLabel: "TeX-исходник",
+      sourceHelp: "Предпросмотр рисует Mathwright со встроенным шрифтом Latin Modern Math. Текстовые выводы и MathML строит WASM-движок в браузере.",
+      stageTag: "Живой SVG",
+      statusInitial: "TeX → 4 формата",
+      statusReady: "Форматы готовы",
+      statusLoading: "Обновляем форматы…",
+      statusError: "Ошибка TeX",
+      texLabel: "Канонический TeX",
+      unicodeLabel: "UnicodeMath",
+      ommlLabel: "OMML",
+      mathmlLabel: "MathML",
+      diagnosticsTag: "Отчёт о потерях",
+      diagnosticsPending: "Отчёт о потерях строится в браузере.",
+      noDiagnostics: "Потерь и предупреждений нет.",
+      summaryLosses: "Потерь: {losses}, предупреждений: {warnings}",
+      clean: "Без потерь",
+      lossOne: "1 потеря",
+      lossMany: "Потерь: {n}",
+      warningOne: "1 предупреждение",
+      warningMany: "Предупреждений: {n}",
+      warningTag: "Предупреждение",
+      errorTag: "Ошибка",
+      copy: "Копировать",
+      copied: "Скопировано",
+      copyFailed: "Не удалось скопировать",
+      pending: "…",
+      invalid: "Исправьте TeX-исходник, чтобы обновить SVG-предпросмотр и выводы.",
+      note: "Экспорт в TeX и UnicodeMath остаётся в пределах собственных подмножеств, а OMML выдаёт Office Math XML. Потеря не считается ошибкой: вывод всё равно разбирается обратно, но отчёт называет каждую приближённую или отброшенную конструкцию.",
+    }
+  : {
+      kicker: "Live example · 09",
+      title: "One formula, many formats",
+      lead: "One TeX source becomes canonical TeX, UnicodeMath, OMML and MathML. Edit the formula or pick a preset to see each target update and which constructs lose meaning on the way.",
+      sourceTag: "Source",
+      sourceTitle: "TeX and targets",
+      sourceLead: "Type TeX or choose a formula. The SVG preview and four exports rebuild from the same Math IR, and the loss report lists every approximation.",
+      presetsLabel: "Choose a formula",
+      sourceLabel: "TeX source",
+      sourceHelp: "The preview uses Mathwright with the bundled Latin Modern Math font. Text exports and MathML come from the browser WASM engine.",
+      stageTag: "Live SVG",
+      statusInitial: "TeX → 4 formats",
+      statusReady: "Formats ready",
+      statusLoading: "Updating formats…",
+      statusError: "TeX error",
+      texLabel: "Canonical TeX",
+      unicodeLabel: "UnicodeMath",
+      ommlLabel: "OMML",
+      mathmlLabel: "MathML",
+      diagnosticsTag: "Loss report",
+      diagnosticsPending: "The loss report is computed in the browser.",
+      noDiagnostics: "No losses or warnings for this formula.",
+      summaryLosses: "Losses: {losses}, warnings: {warnings}",
+      clean: "Clean",
+      lossOne: "1 loss",
+      lossMany: "{n} losses",
+      warningOne: "1 warning",
+      warningMany: "{n} warnings",
+      warningTag: "Warning",
+      errorTag: "Error",
+      copy: "Copy",
+      copied: "Copied",
+      copyFailed: "Copy failed",
+      pending: "…",
+      invalid: "Fix the TeX source to rebuild the SVG preview and exports.",
+      note: "TeX and UnicodeMath exports stay inside their own accepted subsets, and OMML emits Office Math XML. A loss is not an error: the export still parses back, but the report names every construct that was approximated or dropped.",
+    };
+
+const formatTags = {
+  tex: "TeX",
+  unicodemath: "UnicodeMath",
+  omml: "OMML",
+  mathml: "MathML",
+};
+
+const initial = presets[0];
+const ssr = await renderFormulaSsr(initial.source, {
+  display: true,
+  ariaLabel: initial.ariaLabel,
+  selectable: false,
+});
+const data = {
+  presets,
+  labels: {
+    statusReady: copy.statusReady,
+    statusLoading: copy.statusLoading,
+    statusError: copy.statusError,
+    noDiagnostics: copy.noDiagnostics,
+    summaryLosses: copy.summaryLosses,
+    clean: copy.clean,
+    lossOne: copy.lossOne,
+    lossMany: copy.lossMany,
+    warningOne: copy.warningOne,
+    warningMany: copy.warningMany,
+    warningTag: copy.warningTag,
+    errorTag: copy.errorTag,
+    copied: copy.copied,
+    copyFailed: copy.copyFailed,
+    pending: copy.pending,
+    invalid: copy.invalid,
+  },
+  formatTags,
+};
+---
+
+<section class="ex-hero ex-hero--compact">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell ex-text-layout">
+    <aside class="ex-panel ex-text-controls">
+      <span class="ex-section-tag">{copy.sourceTag}</span>
+      <h2>{copy.sourceTitle}</h2>
+      <p>{copy.sourceLead}</p>
+      <div class="ex-btn-row ex-text-presets" role="group" aria-label={copy.presetsLabel}>
+        {
+          presets.map((preset, index) => (
+            <button
+              type="button"
+              class="ex-chip"
+              data-formats-preset={preset.id}
+              aria-pressed={index === 0 ? "true" : "false"}
+            >
+              {preset.label}
+            </button>
+          ))
+        }
+      </div>
+      <label class="ex-text-label" for="formats-source">{copy.sourceLabel}</label>
+      <p class="ex-text-help">{copy.sourceHelp}</p>
+      <textarea
+        id="formats-source"
+        class="ex-text-input"
+        rows="5"
+        spellcheck="false"
+      >{initial.source}</textarea>
+    </aside>
+
+    <div class="ex-panel ex-panel--shadow ex-text-stage" data-formats-root data-state="ready">
+      <div class="ex-text-head ex-formats-head">
+        <span class="ex-section-tag">{copy.stageTag}</span>
+        <div class="ex-formats-meta">
+          <span
+            class="ex-formats-copy-status"
+            role="status"
+            aria-live="polite"
+            data-formats-copy-status
+          ></span>
+          <span
+            class="ex-formats-status"
+            role="status"
+            aria-live="polite"
+            data-formats-status
+          >{copy.statusInitial}</span>
+        </div>
+      </div>
+
+      <div class="ex-text-formula-wrap">
+        <mathwright-formula
+          id="formats-formula"
+          class="ex-formula ex-text-formula"
+          display
+          source={initial.source}
+          aria-label={initial.ariaLabel}
+          data-mathwright-ssr={ssr.key}
+        >
+          <template shadowrootmode="open" set:html={ssr.shadowHtml}></template>
+          {initial.source}
+        </mathwright-formula>
+      </div>
+
+      <div class="ex-formats-grid">
+        <article class="ex-formats-panel">
+          <div class="ex-formats-panel__head">
+            <span class="ex-section-tag">{copy.texLabel}</span>
+            <span class="ex-formats-loss-badge" data-formats-badge="tex">{copy.pending}</span>
+          </div>
+          <pre class="ex-formats-code"><code data-formats-output="tex">{ssr.tex}</code></pre>
+          <div class="ex-formats-panel__foot">
+            <button
+              type="button"
+              class="ex-chip"
+              data-formats-copy="tex"
+              aria-label={`${copy.copy} ${copy.texLabel}`}
+            >{copy.copy}</button>
+          </div>
+        </article>
+        <article class="ex-formats-panel">
+          <div class="ex-formats-panel__head">
+            <span class="ex-section-tag">{copy.unicodeLabel}</span>
+            <span class="ex-formats-loss-badge" data-formats-badge="unicodemath">{copy.pending}</span>
+          </div>
+          <pre class="ex-formats-code"><code data-formats-output="unicodemath">{copy.pending}</code></pre>
+          <div class="ex-formats-panel__foot">
+            <button
+              type="button"
+              class="ex-chip"
+              data-formats-copy="unicodemath"
+              aria-label={`${copy.copy} ${copy.unicodeLabel}`}
+            >{copy.copy}</button>
+          </div>
+        </article>
+        <article class="ex-formats-panel">
+          <div class="ex-formats-panel__head">
+            <span class="ex-section-tag">{copy.ommlLabel}</span>
+            <span class="ex-formats-loss-badge" data-formats-badge="omml">{copy.pending}</span>
+          </div>
+          <pre class="ex-formats-code"><code data-formats-output="omml">{copy.pending}</code></pre>
+          <div class="ex-formats-panel__foot">
+            <button
+              type="button"
+              class="ex-chip"
+              data-formats-copy="omml"
+              aria-label={`${copy.copy} ${copy.ommlLabel}`}
+            >{copy.copy}</button>
+          </div>
+        </article>
+        <article class="ex-formats-panel">
+          <div class="ex-formats-panel__head">
+            <span class="ex-section-tag">{copy.mathmlLabel}</span>
+            <span class="ex-formats-loss-badge" data-formats-badge="mathml">{copy.pending}</span>
+          </div>
+          <pre class="ex-formats-code"><code data-formats-output="mathml">{ssr.mathml}</code></pre>
+          <div class="ex-formats-panel__foot">
+            <button
+              type="button"
+              class="ex-chip"
+              data-formats-copy="mathml"
+              aria-label={`${copy.copy} ${copy.mathmlLabel}`}
+            >{copy.copy}</button>
+          </div>
+        </article>
+      </div>
+
+      <section class="ex-formats-diagnostics" data-formats-diagnostics>
+        <div class="ex-formats-diagnostics__head">
+          <span class="ex-section-tag">{copy.diagnosticsTag}</span>
+          <span class="ex-formats-diagnostics__summary" data-formats-summary>
+            {copy.diagnosticsPending}
+          </span>
+        </div>
+        <ul class="ex-formats-diagnostics__list" data-formats-diagnostic-list></ul>
+      </section>
+
+      <p class="ex-controls-note">{copy.note}</p>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="formats-data" set:html={JSON.stringify(data)}></script>
+
+<script>
+  interface FormatsPreset {
+    id: string;
+    label: string;
+    source: string;
+    ariaLabel: string;
+  }
+
+  interface FormatsLabels {
+    statusReady: string;
+    statusLoading: string;
+    statusError: string;
+    noDiagnostics: string;
+    summaryLosses: string;
+    clean: string;
+    lossOne: string;
+    lossMany: string;
+    warningOne: string;
+    warningMany: string;
+    warningTag: string;
+    errorTag: string;
+    copied: string;
+    copyFailed: string;
+    pending: string;
+    invalid: string;
+  }
+
+  interface FormatsData {
+    presets: FormatsPreset[];
+    labels: FormatsLabels;
+    formatTags: Record<FormatKey, string>;
+  }
+
+  type FormatKey = "tex" | "unicodemath" | "omml" | "mathml";
+
+  interface TextExportLoss {
+    code: string;
+    node_id: number;
+    message: string;
+  }
+
+  interface Diagnostic {
+    code: string;
+    stage: string;
+    severity: string;
+    message: string;
+  }
+
+  interface TextExportResult {
+    text: string;
+    format: string;
+    losses: TextExportLoss[];
+    warnings: Diagnostic[];
+  }
+
+  interface MathMlResult {
+    mathml: string;
+    warnings: Diagnostic[];
+  }
+
+  interface ExportEngine {
+    exportText(
+      input: string,
+      target: "tex" | "unicodemath" | "omml",
+      opts?: { display?: boolean },
+    ): TextExportResult;
+    renderMathMl(input: string, opts?: { display?: boolean }): MathMlResult;
+  }
+
+  interface DiagnosticEntry {
+    kind: "loss" | "warning" | "error";
+    format?: FormatKey;
+    code: string;
+    message: string;
+  }
+
+  const dataNode = document.getElementById("formats-data");
+  const root = document.querySelector<HTMLElement>("[data-formats-root]");
+  const sourceInput = document.getElementById("formats-source") as HTMLTextAreaElement | null;
+  const formula = document.getElementById("formats-formula") as HTMLElement | null;
+  const statusNode = document.querySelector<HTMLElement>("[data-formats-status]");
+  const summaryNode = document.querySelector<HTMLElement>("[data-formats-summary]");
+  const listNode = document.querySelector<HTMLElement>("[data-formats-diagnostic-list]");
+  const diagnosticsNode = document.querySelector<HTMLElement>("[data-formats-diagnostics]");
+  const copyStatus = document.querySelector<HTMLElement>("[data-formats-copy-status]");
+  const presetButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-formats-preset]"),
+  );
+  const copyButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-formats-copy]"),
+  );
+  const outputNodes: Record<FormatKey, HTMLElement | null> = {
+    tex: document.querySelector<HTMLElement>('[data-formats-output="tex"]'),
+    unicodemath: document.querySelector<HTMLElement>('[data-formats-output="unicodemath"]'),
+    omml: document.querySelector<HTMLElement>('[data-formats-output="omml"]'),
+    mathml: document.querySelector<HTMLElement>('[data-formats-output="mathml"]'),
+  };
+  const badgeNodes: Record<FormatKey, HTMLElement | null> = {
+    tex: document.querySelector<HTMLElement>('[data-formats-badge="tex"]'),
+    unicodemath: document.querySelector<HTMLElement>('[data-formats-badge="unicodemath"]'),
+    omml: document.querySelector<HTMLElement>('[data-formats-badge="omml"]'),
+    mathml: document.querySelector<HTMLElement>('[data-formats-badge="mathml"]'),
+  };
+
+  if (dataNode && root && sourceInput && formula && statusNode && summaryNode && listNode) {
+    const data = JSON.parse(dataNode.textContent ?? "{}") as FormatsData;
+    const labels = data.labels;
+    const formatKeys: FormatKey[] = ["tex", "unicodemath", "omml", "mathml"];
+    const baseRaw = import.meta.env.BASE_URL;
+    const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+    let renderToken = 0;
+    let enginePromise: Promise<ExportEngine> | null = null;
+
+    const ensureEngine = (): Promise<ExportEngine> => {
+      if (!enginePromise) {
+        enginePromise = (async () => {
+          const wasm = (await import(
+            /* @vite-ignore */ `${base}playground/pkg/slim/mathwright_wasm.js`
+          )) as {
+            default: () => Promise<unknown>;
+            MathwrightEngine: new () => ExportEngine;
+          };
+          await wasm.default();
+          return new wasm.MathwrightEngine();
+        })();
+        enginePromise = enginePromise.catch((error) => {
+          enginePromise = null;
+          throw error;
+        });
+      }
+      return enginePromise;
+    };
+
+    const plural = (count: number, one: string, many: string): string =>
+      count === 1 ? one : many.replace("{n}", String(count));
+
+    const lossLabel = (count: number): string =>
+      count === 0 ? labels.clean : plural(count, labels.lossOne, labels.lossMany);
+
+    const warningLabel = (count: number): string =>
+      count === 0 ? labels.clean : plural(count, labels.warningOne, labels.warningMany);
+
+    const setState = (state: "loading" | "ready" | "error"): void => {
+      root.setAttribute("data-state", state);
+      statusNode.textContent =
+        state === "error"
+          ? labels.statusError
+          : state === "loading"
+            ? labels.statusLoading
+            : labels.statusReady;
+      diagnosticsNode?.setAttribute("data-state", state);
+    };
+
+    const resetBadge = (key: FormatKey): void => {
+      const badge = badgeNodes[key];
+      if (!badge) return;
+      badge.textContent = labels.pending;
+      delete badge.dataset.lossCount;
+      delete badge.dataset.warningCount;
+    };
+
+    const setLossBadge = (key: FormatKey, count: number): void => {
+      const badge = badgeNodes[key];
+      if (!badge) return;
+      badge.dataset.lossCount = String(count);
+      delete badge.dataset.warningCount;
+      badge.textContent = lossLabel(count);
+    };
+
+    const setWarningBadge = (key: FormatKey, count: number): void => {
+      const badge = badgeNodes[key];
+      if (!badge) return;
+      badge.dataset.warningCount = String(count);
+      delete badge.dataset.lossCount;
+      badge.textContent = warningLabel(count);
+    };
+
+    const dedupeWarnings = (warnings: Diagnostic[]): Diagnostic[] => {
+      const seen = new Set<string>();
+      const unique: Diagnostic[] = [];
+      for (const warning of warnings) {
+        const key = `${warning.code}\u0000${warning.message}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(warning);
+      }
+      return unique;
+    };
+
+    const renderDiagnostics = (entries: DiagnosticEntry[]): void => {
+      listNode.replaceChildren();
+      for (const entry of entries) {
+        const item = document.createElement("li");
+        item.className = "ex-formats-diagnostic";
+        item.dataset.formatsDiagnostic = "";
+        item.dataset.kind = entry.kind;
+        if (entry.format) item.dataset.format = entry.format;
+        const tag = document.createElement("span");
+        tag.className = "ex-formats-diagnostic__tag";
+        tag.textContent =
+          entry.kind === "error"
+            ? labels.errorTag
+            : entry.kind === "warning"
+              ? labels.warningTag
+              : data.formatTags[entry.format ?? "tex"];
+        const code = document.createElement("code");
+        code.className = "ex-formats-diagnostic__code";
+        code.textContent = entry.code;
+        const message = document.createElement("span");
+        message.className = "ex-formats-diagnostic__message";
+        message.textContent = entry.message;
+        item.append(tag, code, message);
+        listNode.append(item);
+      }
+    };
+
+    const setCopyStatus = (text: string): void => {
+      if (copyStatus) copyStatus.textContent = text;
+    };
+
+    const copyText = async (text: string): Promise<boolean> => {
+      if (!navigator.clipboard?.writeText) return false;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const setPresetPressed = (source: string): void => {
+      for (const button of presetButtons) {
+        const preset = data.presets.find((item) => item.id === button.dataset.formatsPreset);
+        button.setAttribute("aria-pressed", String(preset?.source === source));
+      }
+    };
+
+    const refresh = async (source: string): Promise<void> => {
+      const token = ++renderToken;
+      setState("loading");
+      try {
+        const engine = await ensureEngine();
+        if (token !== renderToken) return;
+        const opts = { display: true };
+        const tex = engine.exportText(source, "tex", opts);
+        const unicodemath = engine.exportText(source, "unicodemath", opts);
+        const omml = engine.exportText(source, "omml", opts);
+        const mathml = engine.renderMathMl(source, opts);
+        if (token !== renderToken) return;
+        if (outputNodes.tex) outputNodes.tex.textContent = tex.text;
+        if (outputNodes.unicodemath) outputNodes.unicodemath.textContent = unicodemath.text;
+        if (outputNodes.omml) outputNodes.omml.textContent = omml.text;
+        if (outputNodes.mathml) outputNodes.mathml.textContent = mathml.mathml;
+        setLossBadge("tex", tex.losses.length);
+        setLossBadge("unicodemath", unicodemath.losses.length);
+        setLossBadge("omml", omml.losses.length);
+        setWarningBadge("mathml", mathml.warnings.length);
+        const warnings = dedupeWarnings([
+          ...tex.warnings,
+          ...unicodemath.warnings,
+          ...omml.warnings,
+          ...mathml.warnings,
+        ]);
+        const entries: DiagnosticEntry[] = [];
+        for (const loss of tex.losses) {
+          entries.push({ kind: "loss", format: "tex", code: loss.code, message: loss.message });
+        }
+        for (const loss of unicodemath.losses) {
+          entries.push({
+            kind: "loss",
+            format: "unicodemath",
+            code: loss.code,
+            message: loss.message,
+          });
+        }
+        for (const loss of omml.losses) {
+          entries.push({ kind: "loss", format: "omml", code: loss.code, message: loss.message });
+        }
+        for (const warning of warnings) {
+          entries.push({ kind: "warning", code: warning.code, message: warning.message });
+        }
+        renderDiagnostics(entries);
+        const lossTotal = tex.losses.length + unicodemath.losses.length + omml.losses.length;
+        summaryNode.textContent =
+          entries.length === 0
+            ? labels.noDiagnostics
+            : labels.summaryLosses
+                .replace("{losses}", String(lossTotal))
+                .replace("{warnings}", String(warnings.length));
+        setState("ready");
+      } catch (error) {
+        if (token !== renderToken) return;
+        for (const key of formatKeys) {
+          if (outputNodes[key]) outputNodes[key].textContent = labels.pending;
+          resetBadge(key);
+        }
+        const info = error as { code?: unknown; message?: unknown };
+        const code = typeof info?.code === "string" ? info.code : "parse_error";
+        const message =
+          typeof info?.message === "string" && info.message ? info.message : String(error);
+        renderDiagnostics([{ kind: "error", code, message }]);
+        summaryNode.textContent = labels.invalid;
+        setState("error");
+      }
+    };
+
+    for (const button of presetButtons) {
+      button.addEventListener("click", () => {
+        const preset = data.presets.find((item) => item.id === button.dataset.formatsPreset);
+        if (!preset) return;
+        sourceInput.value = preset.source;
+        setPresetPressed(preset.source);
+        formula.setAttribute("aria-label", preset.ariaLabel);
+        formula.setAttribute("source", preset.source);
+        setCopyStatus("");
+        void refresh(preset.source);
+      });
+    }
+
+    sourceInput.addEventListener("input", () => {
+      const source = sourceInput.value;
+      setPresetPressed(source);
+      formula.removeAttribute("aria-label");
+      formula.setAttribute("source", source);
+      setCopyStatus("");
+      void refresh(source);
+    });
+
+    for (const button of copyButtons) {
+      button.addEventListener("click", async () => {
+        const key = button.dataset.formatsCopy as FormatKey | undefined;
+        if (!key) return;
+        const text = outputNodes[key]?.textContent ?? "";
+        if (!text || text === labels.pending || root.getAttribute("data-state") === "error") {
+          return;
+        }
+        const ok = await copyText(text);
+        setCopyStatus(ok ? labels.copied : labels.copyFailed);
+      });
+    }
+
+    void refresh(sourceInput.value);
+  }
+</script>
