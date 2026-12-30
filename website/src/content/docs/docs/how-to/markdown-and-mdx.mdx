@@ -1,0 +1,245 @@
+---
+title: "Render Markdown and MDX with Mathwright"
+description: "Server-render Markdown and MDX math with @mathwright/wasm/ssr and hydrate <mathwright-formula> in the browser without an initial WASM request."
+---
+
+Markdown and MDX sites already own their text pipeline.
+Mathwright adds one build step for formulas: turn each math span into `<mathwright-formula>` markup with `renderFormulaHtml`, then import `@mathwright/wasm/element` in the browser so the same markup hydrates.
+
+The Node-only subpath `@mathwright/wasm/ssr` provides both server helpers.
+
+```js
+import { renderFormulaHtml, renderFormulaSvg } from "@mathwright/wasm/ssr";
+```
+
+`renderFormulaHtml` returns a complete `<mathwright-formula>` host with a declarative shadow root and the source text as fallback.
+`renderFormulaSvg` returns `{ svg, mathml, tex, measurements, warnings }` when your host wants to build its own wrapper or reuse the MathML and canonical TeX separately.
+The two helpers share the same slim WASM engine, bundled Latin Modern Math font and visual rules as the browser element.
+
+## No-JavaScript output and runtime hydration
+
+`renderFormulaHtml` produces markup that works in two modes.
+
+```html
+<mathwright-formula
+  source="\frac{a+b}{c}"
+  format="tex"
+  data-mathwright-ssr="1-9f2c1a4b"
+>
+  <template shadowrootmode="open">
+    <svg xmlns="http://www.w3.org/2000/svg" data-mathwright-ssr="1">...</svg>
+  </template>
+  \frac{a+b}{c}
+</mathwright-formula>
+```
+
+In the no-JavaScript mode, modern browsers render the declarative shadow DOM SVG from the `<template shadowrootmode="open">` element.
+Older browsers ignore the template and show the escaped source text outside it.
+The server SVG is path-only, uses `currentColor` so both site themes work, and already contains glyph outlines from the bundled Latin Modern Math font.
+The page makes no WASM request and no font request for these formulas.
+
+In the runtime hydration mode, the page imports the element module once.
+
+```js
+import "@mathwright/wasm/element";
+```
+
+When the element connects, it checks the server markup and adopts the existing shadow root.
+A matching formula skips the initial WASM and font requests and keeps the server SVG on screen.
+Its first mutation or explicit `render()` call loads the slim browser engine and the bundled font lazily, then replaces the server SVG with a fresh client render.
+This is the same behavior as changing any observed attribute, such as `source`, `display` or `color`.
+
+### The SSR key
+
+The `data-mathwright-ssr` attribute on the host is a deterministic key computed from the SSR schema and the formula attributes.
+The key covers `source`, `format`, `display`, `color`, `font-url`, `text-font-url`, `preamble`, `aria-label`, `selectable` and `copy`.
+The element recomputes the key on connect and compares it with the attribute and with the schema marker on the shadow SVG.
+Keep the server markup intact after `renderFormulaHtml` returns.
+Changing an attribute by hand without recomputing the key makes hydration fall back to a normal client render, which still shows the formula but loads WASM and the font immediately.
+`source-sync` is client-only and always skips SSR hydration.
+
+### When WASM loads
+
+The SSR helper initializes the slim WASM engine and reads the bundled Latin Modern Math font once per Node process.
+Rendering calls are queued on one engine with a small layout cache, so a build with many formulas pays the initialization cost once.
+The browser never loads WASM or the font for an untouched hydrated formula.
+It loads them lazily on the first attribute mutation, `render()` call or `measure()` call.
+Custom server fonts are passed as `Uint8Array` bytes with `fontUrl`, and `textFonts` passes ordered `{ url, bytes }` entries for `\text{}`.
+The server never fetches external URLs in either case.
+
+## Which formulas are processed
+
+Mathwright does not impose a Markdown syntax.
+The adapter decides which text is math and passes that string and its format to `renderFormulaHtml`.
+A Markdown adapter usually handles two delimiters.
+
+| Delimiter | Placement | `display` |
+|---|---|---|
+| `$...$` | Inline with surrounding words | `false` |
+| `$$...$$` | Its own paragraph, or inline when a host allows it | `true` |
+
+The formula text goes through the selected input format, with `tex` as the default.
+Pass `format` to render `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` or `ast-json` instead.
+A TeX `preamble` applies only to `tex` formulas and can define bounded macros once for the whole page, for example `\newcommand{\R}{\mathbb{R}}`.
+
+Skip code before looking for math delimiters.
+Fenced code blocks, inline code spans, escaped dollars like `\$5` and YAML frontmatter must stay literal.
+A practical inline rule also avoids currency text: the opening `$` is not followed by whitespace, and the closing `$` is not preceded by whitespace or followed by a digit.
+If your Markdown already runs `remark-math` or another math syntax extension, reuse its `inlineMath` and `math` nodes instead of scanning text a second time.
+
+## Adapter for an existing Markdown renderer
+
+Keep the host Markdown renderer.
+Replace each math span with a neutral token, let the renderer produce HTML, then replace the tokens with the strings from `renderFormulaHtml`.
+This order protects TeX characters from Markdown emphasis rules and avoids a dependency on raw HTML in the Markdown compiler.
+The function below is a compact version for paragraphs where display math has its own paragraph.
+
+```js
+import { renderFormulaHtml } from "@mathwright/wasm/ssr"
+
+const delimiters = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g
+
+export async function renderMarkdownMath(markdown, renderMarkdown, options = {}) {
+  const formulas = []
+  const withTokens = markdown.replace(delimiters, (match, displaySource, inlineSource) => {
+    const source = (displaySource ?? inlineSource).trim()
+    if (source.length === 0) return match
+    const token = `MWMATH${formulas.length}END`
+    formulas.push({ token, source, display: displaySource !== undefined })
+    return token
+  })
+
+  let html = renderMarkdown(withTokens)
+  for (const formula of formulas) {
+    const markup = await renderFormulaHtml(formula.source, {
+      ...options,
+      display: formula.display,
+    })
+    if (formula.display) {
+      html = html.replace(new RegExp(`<p>\\s*${formula.token}\\s*</p>`, "g"), () => markup)
+    }
+    html = html.replaceAll(formula.token, () => markup)
+  }
+  return html
+}
+```
+
+Call it with your existing Markdown renderer.
+
+```js
+const html = await renderMarkdownMath(markdown, (source) => myMarkdownRenderer(source), {
+  preamble: "\\newcommand{\\R}{\\mathbb{R}}",
+})
+```
+
+This compact version assumes math delimiters never appear inside code.
+The runnable example in `examples/markdown-ssr/` adds code fence, inline code, escaped dollar and frontmatter handling, unwraps display formulas from their paragraph and reports the Markdown line for a failed formula.
+
+## Remark and MDX integration
+
+If your pipeline already uses `remark-math`, write a small remark transformer that visits its `inlineMath` and `math` nodes and replaces each node with the SSR string.
+
+```js
+import { renderFormulaHtml } from "@mathwright/wasm/ssr"
+import { visit } from "unist-util-visit"
+
+export default function remarkMathwright(options = {}) {
+  return async (tree) => {
+    const pending = []
+    visit(tree, ["inlineMath", "math"], (node) => {
+      const display = node.type === "math"
+      pending.push(
+        renderFormulaHtml(node.value, { ...options, display }).then((html) => {
+          node.type = "html"
+          node.value = html
+        }),
+      )
+    })
+    await Promise.all(pending)
+  }
+}
+```
+
+The plugin emits `html` nodes, so the Markdown compiler must allow raw HTML to keep the generated `<mathwright-formula>` markup.
+When that is not available, use the placeholder adapter above and inject the SSR strings after HTML serialization instead.
+Load the plugin after `remark-math`, and load `@mathwright/wasm/element` on the client.
+
+MDX compiles JSX rather than raw HTML strings.
+Keep the same `renderFormulaHtml` call at build time, then pass the returned string through your framework's raw HTML path in a small component.
+For an Astro MDX page, a component can use the `set:html` directive directly.
+
+```astro
+---
+import { renderFormulaHtml } from "@mathwright/wasm/ssr"
+
+const { source, display = false } = Astro.props
+const html = await renderFormulaHtml(source, { display })
+---
+
+<Fragment set:html={html} />
+```
+
+Import the component in MDX and write each formula with a real source string.
+
+```mdx
+import Formula from "../components/Formula.astro"
+
+<Formula source={String.raw`\frac{a+b}{c}`} display />
+```
+
+Other MDX frameworks use the same build-time call and their own raw HTML mechanism.
+Do not call `@mathwright/wasm/ssr` from browser code, because it imports `node:fs` and reads the bundled font from the package directory.
+
+## Styles and accessibility
+
+The element owns its shadow root and sets SVG dimensions in `em`, so formulas scale with the surrounding `font-size`.
+An inline host is `inline-block` with `max-width: 100%`, while a host with `display` is a block and can be centered with normal CSS.
+
+```css
+article mathwright-formula[display] {
+  margin: 1rem 0;
+  text-align: center;
+}
+```
+
+The SVG inherits text color through `currentColor`.
+Pass `color` to `renderFormulaHtml` when a formula needs a fixed CSS color.
+The server SVG carries the source in `<title>` and `aria-label`, and an explicit `ariaLabel` overrides that accessible name.
+For spoken English labels, generate the label at build time with `mathwright speech` and pass it as `ariaLabel`, as shown in [Use the web component](../use-web-component/#source-mathml-and-accessible-names).
+
+`selectable: true` includes the same transparent text layer that the element exposes, so dragging over a hydrated formula copies canonical TeX by default.
+Pass `copy: "source"` or `copy: "unicodemath"` to change that text, and keep the resulting attributes unchanged so hydration still matches the SSR key.
+
+## Runnable example
+
+The repository includes a self-contained Node example in `examples/markdown-ssr/`.
+It reads `input.md`, renders inline and display formulas with the published `@mathwright/wasm/ssr` subpath, writes `output/index.html` and copies the browser element files into the output directory.
+
+```sh
+cd examples/markdown-ssr
+npm install
+npm run test
+npm run build
+python3 -m http.server --directory output 8000
+```
+
+`npm run test` checks delimiter extraction with a stub renderer and needs no package or network.
+To use the local WASM build from this repository instead of the installed package, run `just web-build` and pass the package directory.
+
+```sh
+cd examples/markdown-ssr
+MATHWRIGHT_WASM_DIR=../../crates/mathwright-wasm/pkg npm run build
+```
+
+Open the generated page, then disable JavaScript in the browser to see the server-rendered SVG from the declarative shadow DOM.
+Edit an attribute or call `render()` in the console to observe the lazy client render.
+
+## Errors and next steps
+
+`renderFormulaHtml` and `renderFormulaSvg` reject invalid input, invalid options and resource-limit failures with normalized `MathwrightError` objects carrying `code`, `kind`, `offset`, `message` and diagnostic fields.
+Let a formula failure stop the build and add the Markdown file and line around the error.
+`renderFormulaSvg` also returns `warnings` for lossy input formats, so a host that reports diagnostics can surface them next to the document.
+
+For the full attribute and event list, see [Use the web component](../use-web-component/).
+For the engine API behind the element, see [Render on the web](../render-on-the-web/).
+For host-controlled inline layout and metrics, see [Compose formulas in paragraphs](../compose-formulas-in-paragraphs/).

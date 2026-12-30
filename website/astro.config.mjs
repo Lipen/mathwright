@@ -33,6 +33,7 @@ const legacyRedirects = Object.fromEntries(
     ["how-to/embed-via-c-abi", "docs/how-to/embed-via-c-abi"],
     ["how-to/embed-in-cpp", "docs/how-to/embed-in-cpp"],
     ["how-to/export-pdf", "docs/how-to/export-pdf"],
+    ["how-to/markdown-and-mdx", "docs/how-to/markdown-and-mdx"],
     ["how-to/publish-crates", "docs/contributing/publish-crates"],
     ["how-to/publish-npm", "docs/contributing/publish-npm"],
     ["how-to/publish-the-site", "docs/contributing/publish-the-site"],
@@ -191,6 +192,11 @@ export default defineConfig({
               label: "MathML for accessibility and LMS",
               translations: { ru: "MathML для доступности и LMS" },
               slug: "docs/how-to/use-mathml-for-accessibility-and-lms",
+            },
+            {
+              label: "Markdown and MDX",
+              translations: { ru: "Markdown и MDX" },
+              slug: "docs/how-to/markdown-and-mdx",
             },
             {
               label: "Compose formulas in paragraphs",

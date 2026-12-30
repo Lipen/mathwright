@@ -1,0 +1,245 @@
+---
+title: "Использовать Mathwright в Markdown и MDX"
+description: "Серверный рендеринг математики в Markdown и MDX через @mathwright/wasm/ssr и гидратация <mathwright-formula> в браузере без первого запроса WASM."
+---
+
+Сайты на Markdown и MDX уже сами отвечают за текстовый конвейер.
+Mathwright добавляет один шаг сборки для формул: превращает каждый математический фрагмент в разметку `<mathwright-formula>` через `renderFormulaHtml`, а затем страница импортирует `@mathwright/wasm/element` в браузере, чтобы эта же разметка гидрировалась.
+
+Node-подпуть `@mathwright/wasm/ssr` даёт оба серверных помощника.
+
+```js
+import { renderFormulaHtml, renderFormulaSvg } from "@mathwright/wasm/ssr";
+```
+
+`renderFormulaHtml` возвращает готовый хост `<mathwright-formula>` с декларативным shadow root и исходным текстом как fallback.
+`renderFormulaSvg` возвращает `{ svg, mathml, tex, measurements, warnings }`, когда хосту нужна собственная обёртка или отдельные MathML и канонический TeX.
+Оба помощника используют тот же slim WASM-движок, встроенный шрифт Latin Modern Math и правила отрисовки, что и браузерный элемент.
+
+## Вывод без JavaScript и гидратация в браузере
+
+`renderFormulaHtml` создаёт разметку, которая работает в двух режимах.
+
+```html
+<mathwright-formula
+  source="\frac{a+b}{c}"
+  format="tex"
+  data-mathwright-ssr="1-9f2c1a4b"
+>
+  <template shadowrootmode="open">
+    <svg xmlns="http://www.w3.org/2000/svg" data-mathwright-ssr="1">...</svg>
+  </template>
+  \frac{a+b}{c}
+</mathwright-formula>
+```
+
+В режиме без JavaScript современные браузеры рисуют SVG из декларативного shadow DOM через элемент `<template shadowrootmode="open">`.
+Старые браузеры игнорируют шаблон и показывают экранированный исходный текст снаружи него.
+Серверный SVG состоит только из путей, использует `currentColor`, поэтому работает в обеих темах сайта, и уже содержит контуры глифов из встроенного Latin Modern Math.
+Для таких формул страница не делает ни запроса WASM, ни запроса шрифта.
+
+В режиме гидратации страница один раз импортирует модуль элемента.
+
+```js
+import "@mathwright/wasm/element";
+```
+
+При подключении элемента он проверяет серверную разметку и принимает существующий shadow root.
+Формула с совпавшим ключом пропускает первые запросы WASM и шрифта и оставляет серверный SVG на экране.
+Её первое изменение или явный вызов `render()` лениво загружает slim-движок браузера и встроенный шрифт, а затем заменяет серверный SVG свежим рендером на клиенте.
+Так же работает изменение любого наблюдаемого атрибута, например `source`, `display` или `color`.
+
+### Ключ SSR
+
+Атрибут `data-mathwright-ssr` на хосте это детерминированный ключ, вычисленный из схемы SSR и атрибутов формулы.
+Ключ учитывает `source`, `format`, `display`, `color`, `font-url`, `text-font-url`, `preamble`, `aria-label`, `selectable` и `copy`.
+Элемент пересчитывает ключ при подключении и сравнивает его с атрибутом и с маркером схемы на SVG в shadow root.
+Оставляйте серверную разметку нетронутой после возврата из `renderFormulaHtml`.
+Изменение атрибута вручную без пересчёта ключа переводит гидратацию в обычный клиентский рендер: формула всё равно появится, но WASM и шрифт загрузятся сразу.
+`source-sync` работает только на клиенте и всегда пропускает SSR-гидратацию.
+
+### Когда загружается WASM
+
+Серверный помощник инициализирует slim WASM-движок и читает встроенный шрифт Latin Modern Math один раз за процесс Node.
+Вызовы рендеринга ставятся в очередь на один движок с небольшим кэшем вёрстки, поэтому сборка с множеством формул платит за инициализацию один раз.
+Браузер не загружает WASM и шрифт для нетронутой гидрированной формулы.
+Он загружает их лениво при первом изменении атрибута, вызове `render()` или вызове `measure()`.
+Пользовательские серверные шрифты передаются байтами `Uint8Array` вместе с `fontUrl`, а `textFonts` передаёт упорядоченные элементы `{ url, bytes }` для `\text{}`.
+В обоих случаях сервер не скачивает внешние URL.
+
+## Какие формулы обрабатываются
+
+Mathwright не навязывает синтаксис Markdown.
+Адаптер сам решает, какой текст считается формулой, и передаёт эту строку и её формат в `renderFormulaHtml`.
+Обычно адаптер Markdown обрабатывает два разделителя.
+
+| Разделитель | Размещение | `display` |
+|---|---|---|
+| `$...$` | Строчно внутри текста | `false` |
+| `$$...$$` | Отдельным абзацем или строчно, если хост это допускает | `true` |
+
+Текст формулы проходит через выбранный входной формат, по умолчанию `tex`.
+Передайте `format`, чтобы рендерить `typst-math`, `mathml`, `unicodemath`, `asciimath`, `omml` или `ast-json`.
+TeX-преамбула `preamble` применяется только к формулам `tex` и может один раз определить ограниченные макросы для всей страницы, например `\newcommand{\R}{\mathbb{R}}`.
+
+Пропускайте код до поиска разделителей математики.
+Блоки в тройных обратных кавычках, строчный код, экранированные доллары вроде `\$5` и YAML frontmatter должны остаться как есть.
+Практичное правило для строчной формулы также отсекает цены: после открывающего `$` нет пробела, а перед закрывающим `$` нет пробела и после него нет цифры.
+Если в Markdown уже работает `remark-math` или другое расширение синтаксиса математики, используйте его узлы `inlineMath` и `math` вместо повторного сканирования текста.
+
+## Адаптер для существующего рендерера Markdown
+
+Оставьте рендерер Markdown хоста.
+Замените каждый математический фрагмент нейтральным токеном, дайте рендереру построить HTML, а затем замените токены строками из `renderFormulaHtml`.
+Такой порядок защищает символы TeX от правил выделения Markdown и не требует поддержки сырого HTML в компиляторе Markdown.
+Функция ниже это компактная версия для абзацев, где выключная формула занимает отдельный абзац.
+
+```js
+import { renderFormulaHtml } from "@mathwright/wasm/ssr"
+
+const delimiters = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g
+
+export async function renderMarkdownMath(markdown, renderMarkdown, options = {}) {
+  const formulas = []
+  const withTokens = markdown.replace(delimiters, (match, displaySource, inlineSource) => {
+    const source = (displaySource ?? inlineSource).trim()
+    if (source.length === 0) return match
+    const token = `MWMATH${formulas.length}END`
+    formulas.push({ token, source, display: displaySource !== undefined })
+    return token
+  })
+
+  let html = renderMarkdown(withTokens)
+  for (const formula of formulas) {
+    const markup = await renderFormulaHtml(formula.source, {
+      ...options,
+      display: formula.display,
+    })
+    if (formula.display) {
+      html = html.replace(new RegExp(`<p>\\s*${formula.token}\\s*</p>`, "g"), () => markup)
+    }
+    html = html.replaceAll(formula.token, () => markup)
+  }
+  return html
+}
+```
+
+Вызовите её с существующим рендерером Markdown.
+
+```js
+const html = await renderMarkdownMath(markdown, (source) => myMarkdownRenderer(source), {
+  preamble: "\\newcommand{\\R}{\\mathbb{R}}",
+})
+```
+
+Компактная версия предполагает, что разделителей математики нет внутри кода.
+Рабочий пример в `examples/markdown-ssr/` добавляет пропуск блоков кода, строчного кода, экранированных долларов и frontmatter, снимает обёртку абзаца вокруг выключной формулы и сообщает строку Markdown при ошибке формулы.
+
+## Интеграция с remark и MDX
+
+Если в конвейере уже используется `remark-math`, напишите небольшой трансформер remark, который обходит его узлы `inlineMath` и `math` и заменяет каждый узел строкой SSR.
+
+```js
+import { renderFormulaHtml } from "@mathwright/wasm/ssr"
+import { visit } from "unist-util-visit"
+
+export default function remarkMathwright(options = {}) {
+  return async (tree) => {
+    const pending = []
+    visit(tree, ["inlineMath", "math"], (node) => {
+      const display = node.type === "math"
+      pending.push(
+        renderFormulaHtml(node.value, { ...options, display }).then((html) => {
+          node.type = "html"
+          node.value = html
+        }),
+      )
+    })
+    await Promise.all(pending)
+  }
+}
+```
+
+Плагин создаёт узлы `html`, поэтому компилятор Markdown должен разрешать сырой HTML, чтобы сохранить готовую разметку `<mathwright-formula>`.
+Если такой возможности нет, используйте адаптер с плейсхолдерами выше и вставляйте строки SSR после сериализации HTML.
+Подключайте плагин после `remark-math`, а `@mathwright/wasm/element` загружайте на клиенте.
+
+MDX компилирует JSX, а не строки сырого HTML.
+Оставьте тот же вызов `renderFormulaHtml` на этапе сборки и передайте полученную строку через механизм сырого HTML вашего фреймворка в небольшом компоненте.
+Для страницы MDX в Astro компонент может использовать директиву `set:html` напрямую.
+
+```astro
+---
+import { renderFormulaHtml } from "@mathwright/wasm/ssr"
+
+const { source, display = false } = Astro.props
+const html = await renderFormulaHtml(source, { display })
+---
+
+<Fragment set:html={html} />
+```
+
+Импортируйте компонент в MDX и записывайте каждую формулу с реальной строкой исходника.
+
+```mdx
+import Formula from "../components/Formula.astro"
+
+<Formula source={String.raw`\frac{a+b}{c}`} display />
+```
+
+Другие MDX-фреймворки используют тот же вызов на этапе сборки и свой механизм сырого HTML.
+Не вызывайте `@mathwright/wasm/ssr` из браузерного кода, потому что он импортирует `node:fs` и читает встроенный шрифт из каталога пакета.
+
+## Стили и доступность
+
+Элемент владеет своим shadow root и задаёт размеры SVG в `em`, поэтому формулы масштабируются вместе с окружающим `font-size`.
+Строчный хост имеет `inline-block` и `max-width: 100%`, а хост с `display` становится блочным и центрируется обычным CSS.
+
+```css
+article mathwright-formula[display] {
+  margin: 1rem 0;
+  text-align: center;
+}
+```
+
+SVG наследует цвет текста через `currentColor`.
+Передайте `color` в `renderFormulaHtml`, когда формуле нужен фиксированный CSS-цвет.
+Серверный SVG хранит исходник в `<title>` и `aria-label`, а явный `ariaLabel` переопределяет доступное имя.
+Для произносимых английских подписей сгенерируйте подпись на этапе сборки через `mathwright speech` и передайте её как `ariaLabel`, как показано в разделе [Использовать веб-компонент](../use-web-component/) про исходник, MathML и доступные имена.
+
+`selectable: true` добавляет тот же прозрачный текстовый слой, который предоставляет элемент, поэтому перетаскивание по гидрированной формуле копирует канонический TeX по умолчанию.
+Передайте `copy: "source"` или `copy: "unicodemath"`, чтобы изменить этот текст, и не меняйте получившиеся атрибуты, чтобы гидратация по-прежнему совпадала с ключом SSR.
+
+## Рабочий пример
+
+В репозитории есть самодостаточный Node-пример в `examples/markdown-ssr/`.
+Он читает `input.md`, рендерит строчные и выключные формулы через опубликованный подпуть `@mathwright/wasm/ssr`, записывает `output/index.html` и копирует файлы браузерного элемента в каталог вывода.
+
+```sh
+cd examples/markdown-ssr
+npm install
+npm run test
+npm run build
+python3 -m http.server --directory output 8000
+```
+
+`npm run test` проверяет извлечение разделителей с заглушкой рендерера и не требует пакета или сети.
+Чтобы использовать локальную сборку WASM из этого репозитория вместо установленного пакета, выполните `just web-build` и передайте каталог пакета.
+
+```sh
+cd examples/markdown-ssr
+MATHWRIGHT_WASM_DIR=../../crates/mathwright-wasm/pkg npm run build
+```
+
+Откройте созданную страницу, затем отключите JavaScript в браузере, чтобы увидеть серверный SVG из декларативного shadow DOM.
+Измените атрибут или вызовите `render()` в консоли, чтобы увидеть ленивый клиентский рендер.
+
+## Ошибки и следующие шаги
+
+`renderFormulaHtml` и `renderFormulaSvg` отклоняют некорректный ввод, некорректные опции и превышение лимитов ресурсов нормализованными объектами `MathwrightError` с полями `code`, `kind`, `offset`, `message` и диагностическими полями.
+Позвольте ошибке формулы остановить сборку и добавьте вокруг ошибки имя файла Markdown и строку.
+`renderFormulaSvg` также возвращает `warnings` для форматов с потерями, поэтому хост, который собирает диагностику, может показать их рядом с документом.
+
+Полный список атрибутов и событий смотрите в разделе [Использовать веб-компонент](../use-web-component/).
+API движка под элементом описан в разделе [Рендеринг в браузере](../render-on-the-web/).
+Для вёрстки и метрик под управлением хоста смотрите раздел [Собирать формулы в абзацы](../compose-formulas-in-paragraphs/).

@@ -185,6 +185,21 @@ const capabilities = engine.capabilities();
 `finishStreaming()` снимает `streaming` и выполняет строгий финальный рендер, после которого `getMathML()` и `getTeX()` возвращают финальные результаты.
 Полный жизненный цикл смотрите в разделе [Использование веб-компонента](../how-to/use-web-component/), а живой пример — в [потоковой демке](/mathwright/ru/demos/stream/).
 
+### Markdown SSR
+
+```js
+import { renderFormulaHtml } from "@mathwright/wasm/ssr";
+
+const inline = await renderFormulaHtml("e^{i\\pi} + 1 = 0");
+const display = await renderFormulaHtml("\\int_0^1 x^2\\,dx = \\frac{1}{3}", {
+  display: true,
+});
+```
+
+`renderFormulaHtml` возвращает хост `<mathwright-formula>` с декларативным shadow root, поэтому страница показывает формулы до загрузки JavaScript и гидрируется без первого запроса WASM или шрифта.
+Рабочий пример в `examples/markdown-ssr/` превращает `$...$` и `$$...$$` в эту разметку и пропускает блоки кода.
+Правила разделителей, ключи SSR и интеграцию с remark или MDX смотрите в разделе [Использовать Mathwright в Markdown и MDX](../how-to/markdown-and-mdx/).
+
 ### C ABI
 
 ```c

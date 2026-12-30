@@ -185,6 +185,21 @@ Each chunk renders through partial layout, so an unfinished command or group sta
 `finishStreaming()` removes `streaming` and performs the strict final render, after which `getMathML()` and `getTeX()` return the final outputs.
 See [Use the web component](../how-to/use-web-component/) for the full streaming lifecycle and the [streaming demo](/mathwright/demos/stream/).
 
+### Markdown SSR
+
+```js
+import { renderFormulaHtml } from "@mathwright/wasm/ssr";
+
+const inline = await renderFormulaHtml("e^{i\\pi} + 1 = 0");
+const display = await renderFormulaHtml("\\int_0^1 x^2\\,dx = \\frac{1}{3}", {
+  display: true,
+});
+```
+
+`renderFormulaHtml` returns a `<mathwright-formula>` host with a declarative shadow root, so the page shows math before JavaScript loads and hydrates without an initial WASM or font request.
+The runnable `examples/markdown-ssr/` fixture turns `$...$` and `$$...$$` into this markup and skips code blocks.
+See [Render Markdown and MDX](../how-to/markdown-and-mdx/) for delimiter rules, SSR keys and remark or MDX integration.
+
 ### C ABI
 
 ```c
