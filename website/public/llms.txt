@@ -1,6 +1,6 @@
 # Mathwright
 
-> Deterministic math typesetting in Rust for TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON with OpenType MATH layout, SVG, PDF, PNG/RGBA, Canvas commands and accessible MathML Core.
+> Deterministic math layout and interchange runtime in Rust for TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON with OpenType MATH layout, SVG, PDF, PNG/RGBA, Canvas commands, text export and accessible MathML Core.
 
 Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple Swift, OpenHarmony, Node.js and WebAssembly hosts. Every surface shares canonical Math IR, deterministic Scene geometry, resource limits and structured errors.
 
@@ -8,7 +8,7 @@ Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple
 
 - [Documentation](https://lipen.github.io/mathwright/docs/): Entry points for tutorials, how-to guides, reference and explanations.
 - [First formula](https://lipen.github.io/mathwright/docs/tutorials/first-formula/): Run a formula from source to SVG with the CLI.
-- [Live demos](https://lipen.github.io/mathwright/demos/): Three live pages built with the Mathwright web component: a scientific note, a formula gallery and an interactive quadratic explorer.
+- [Live demos](https://lipen.github.io/mathwright/demos/): Seven live demos built with the Mathwright web component: a scientific note, formula gallery, quadratic explorer, streaming formula, Markdown notes, selectable text and source-synced formulas.
 - [Code examples](https://lipen.github.io/mathwright/docs/examples/): Runnable examples for CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 - [Playground](https://lipen.github.io/mathwright/playground/): Interactive browser workspace with SVG, PNG, PDF, MathML and Scene output.
 
@@ -23,13 +23,14 @@ Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple
 - [Embed on Apple](https://lipen.github.io/mathwright/docs/how-to/embed-on-apple/): Swift package with XCFramework slices for macOS and iOS.
 - [Embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/): N-API HAR for ArkTS applications.
 - [Render on the web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/): Browser WASM package with SVG, RGBA, PDF, Canvas and MathML output.
-- [Use the web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/): Declarative `<mathwright-formula>` custom element with shadow DOM SVG, TeX preamble macros, events, bundled font and Node SSR hydration.
+- [Use the web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/): Declarative `<mathwright-formula>` custom element with shadow DOM SVG, preamble macros, streaming, selectable TeX, source sync, measurement and Node SSR hydration.
 - [Use from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/): JSON envelopes, MCP, schemas and deterministic hashing.
 - [Export PDF](https://lipen.github.io/mathwright/docs/how-to/export-pdf/): Vector PDF output with optional selectable text layer.
 
 ## Reference
 
-- [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/): Supported TeX, Typst math, MathML Core, UnicodeMath, OMML and AST JSON subsets.
+- [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/): Supported TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON subsets.
+- [Compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/): Host-controlled layout with measurements, draw commands and theme paint.
 - [Surfaces and adapters](https://lipen.github.io/mathwright/docs/reference/surfaces/): Host APIs and shared capabilities.
 - [C API](https://lipen.github.io/mathwright/docs/reference/c-api/): Generated header, status codes, buffers and structured errors.
 - [CLI reference](https://lipen.github.io/mathwright/docs/reference/cli/): Commands, flags, JSON output and exit codes.
@@ -51,5 +52,7 @@ Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple
 ## Source
 
 - [GitHub repository](https://github.com/Lipen/mathwright): Rust workspace, host bindings, tests and release tooling.
+- [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md): Development workflow, good first contributions and pull request rules.
 - [Crates.io](https://crates.io/crates/mathwright): `mathwright` facade crate.
 - [npm](https://www.npmjs.com/package/@mathwright/core): Node.js N-API package and platform binaries.
+- [WASM package](https://www.npmjs.com/package/@mathwright/wasm): Browser and bundler WebAssembly package with the `<mathwright-formula>` element and Node SSR helpers.

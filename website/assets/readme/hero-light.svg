@@ -12,7 +12,7 @@
   <text x="108" y="57" fill="#2563eb" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="13" font-weight="700" letter-spacing="2.2">MATHWRIGHT / RUST ENGINE</text>
   <text x="64" y="132" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-1.5">Mathwright</text>
   <text x="64" y="176" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="24" font-weight="600">Notation in. Geometry out.</text>
-  <text x="64" y="207" fill="#64748b" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15">Deterministic math typesetting from one canonical Scene.</text>
+  <text x="64" y="207" fill="#64748b" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15">Deterministic math layout from one canonical Scene.</text>
   <rect x="64" y="232" width="48" height="3" rx="1.5" fill="#2563eb"/>
   <text x="126" y="238" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">OpenType MATH · em units · byte-identical</text>
 
