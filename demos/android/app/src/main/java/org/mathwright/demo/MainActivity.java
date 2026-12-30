@@ -16,8 +16,11 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.ActionMode;
 import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -58,6 +61,7 @@ public final class MainActivity extends ComponentActivity {
     private static final int ACCENT_SOFT = 0xFFE9F0FE;
     private static final int INK_RGBA = 0x11100DFF;
     private static final int ACCENT_RGBA = 0x2563EBFF;
+    private static final int ACTION_EDIT_FORMULA = 0x6D770001;
 
     private MathwrightEngine engine;
     private SwipeFlipper pager;
@@ -311,7 +315,8 @@ public final class MainActivity extends ComponentActivity {
                 "READER",
                 "Selectable running text",
                 "A short article with inline formulas on the text baseline and display formulas in flow. "
-                        + "Select text or a display formula to copy its TeX source.");
+                        + "Select text or a display formula to copy its TeX source, or tap Edit to open "
+                        + "a selected formula in Studio.");
 
         float textSizePx = spToPx(18f);
         addParagraph(content, readingDiscriminantParagraph(textSizePx));
@@ -634,6 +639,7 @@ public final class MainActivity extends ComponentActivity {
         paragraph.setLineSpacing(0f, 1.5f);
         paragraph.setText(value);
         paragraph.setTextIsSelectable(true);
+        attachSelectionActions(paragraph);
         addWithTop(content, paragraph, 18);
     }
 
@@ -649,12 +655,80 @@ public final class MainActivity extends ComponentActivity {
                 tex.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         view.setText(builder);
+        attachSelectionActions(view);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(18);
         params.bottomMargin = dp(4);
         params.gravity = Gravity.CENTER_HORIZONTAL;
         content.addView(view, params);
+    }
+
+    private void attachSelectionActions(TextView view) {
+        view.setCustomSelectionActionModeCallback(new ActionMode.Callback() {
+            @Override
+            public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+                return true;
+            }
+
+            @Override
+            public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+                menu.removeItem(ACTION_EDIT_FORMULA);
+                String tex = selectedFormula(view);
+                if (tex != null) {
+                    MenuItem item = menu.add(Menu.NONE, ACTION_EDIT_FORMULA, Menu.NONE, "Edit");
+                    item.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+                if (item.getItemId() != ACTION_EDIT_FORMULA) {
+                    return false;
+                }
+                String tex = selectedFormula(view);
+                mode.finish();
+                if (tex != null) {
+                    openInStudio(tex);
+                }
+                return true;
+            }
+
+            @Override
+            public void onDestroyActionMode(ActionMode mode) {
+            }
+        });
+    }
+
+    private static String selectedFormula(TextView view) {
+        CharSequence source = view.getText();
+        if (!(source instanceof Spanned)) {
+            return null;
+        }
+        if (!view.hasSelection()) {
+            return null;
+        }
+        int start = Math.max(0, view.getSelectionStart());
+        int end = Math.min(source.length(), view.getSelectionEnd());
+        if (start > end) {
+            int swap = start;
+            start = end;
+            end = swap;
+        }
+        if (start == end) {
+            return null;
+        }
+        FormulaSpan[] spans = ((Spanned) source).getSpans(start, end, FormulaSpan.class);
+        if (spans == null || spans.length == 0) {
+            return null;
+        }
+        int spanStart = ((Spanned) source).getSpanStart(spans[0]);
+        int spanEnd = ((Spanned) source).getSpanEnd(spans[0]);
+        if (spanStart < 0 || spanEnd <= spanStart) {
+            return null;
+        }
+        return source.subSequence(spanStart, spanEnd).toString();
     }
 
     private void addFooter(LinearLayout content, String value) {
