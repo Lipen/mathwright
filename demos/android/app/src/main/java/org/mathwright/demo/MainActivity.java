@@ -674,6 +674,9 @@ public final class MainActivity extends ComponentActivity {
             @Override
             public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
                 menu.removeItem(ACTION_EDIT_FORMULA);
+                if (isWholeFormula(view)) {
+                    menu.removeItem(android.R.id.selectAll);
+                }
                 String tex = selectedFormula(view);
                 if (tex != null) {
                     MenuItem item = menu.add(Menu.NONE, ACTION_EDIT_FORMULA, Menu.NONE, "Edit");
@@ -699,6 +702,20 @@ public final class MainActivity extends ComponentActivity {
             public void onDestroyActionMode(ActionMode mode) {
             }
         });
+    }
+
+    private static boolean isWholeFormula(TextView view) {
+        CharSequence source = view.getText();
+        if (!(source instanceof Spanned) || source.length() == 0) {
+            return false;
+        }
+        FormulaSpan[] spans = ((Spanned) source).getSpans(0, source.length(), FormulaSpan.class);
+        if (spans == null || spans.length != 1) {
+            return false;
+        }
+        int start = ((Spanned) source).getSpanStart(spans[0]);
+        int end = ((Spanned) source).getSpanEnd(spans[0]);
+        return start == 0 && end == source.length();
     }
 
     private static String selectedFormula(TextView view) {
