@@ -1,10 +1,12 @@
 package org.mathwright.demo
 
 import android.content.Context
+import android.content.Intent
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,13 +62,58 @@ import org.mathwright.android.compose.MathTextPart
 
 private data class StudioExample(val title: String, val source: String)
 
-private val STUDIO_EXAMPLES = listOf(
-    StudioExample("Fraction and root", "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}"),
-    StudioExample("Gaussian integral", "\\int_0^\\infty e^{-x^2} dx = \\frac{\\sqrt{\\pi}}{2}"),
-    StudioExample("Series sum", "\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}"),
-    StudioExample("Matrix", "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}"),
-    StudioExample("Euler identity", "e^{i\\pi} + 1 = 0"),
+private val STUDIO_FORMATS = listOf(
+    InputFormat.AUTO,
+    InputFormat.TEX,
+    InputFormat.UNICODEMATH,
+    InputFormat.TYPST_MATH,
+    InputFormat.ASCIIMATH,
 )
+
+private val STUDIO_CONCEPTS = listOf(
+    "Fraction and root",
+    "Integral",
+    "Series sum",
+    "Matrix",
+    "Euler identity",
+)
+
+private val STUDIO_SOURCES = mapOf(
+    InputFormat.TEX to listOf(
+        "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
+        "\\int_0^1 x^2\\,dx = \\frac{1}{3}",
+        "\\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}",
+        "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}",
+        "e^{i\\pi} + 1 = 0",
+    ),
+    InputFormat.UNICODEMATH to listOf(
+        "(a+b)/c = √(x² + y²)",
+        "int_0^1 x² dx = 1/3",
+        "∑_(k=1)^n k = (n(n+1))/2",
+        "■(a&b@c&d)",
+        "e^(iπ) + 1 = 0",
+    ),
+    InputFormat.TYPST_MATH to listOf(
+        "frac(a + b, c) = sqrt(x^2 + y^2)",
+        "integral_0^1 x^2 d x = 1/3",
+        "sum_(k=1)^n k = (n(n+1))/2",
+        "mat(a, b; c, d)",
+        "e^(i pi) + 1 = 0",
+    ),
+    InputFormat.ASCIIMATH to listOf(
+        "(a+b)/c = sqrt(x^2 + y^2)",
+        "int_0^1 x^2 dx = 1/3",
+        "sum_(k=1)^n k = (n(n+1))/2",
+        "[[a,b],[c,d]]",
+        "e^(i pi) + 1 = 0",
+    ),
+)
+
+private fun studioExamples(format: InputFormat): List<StudioExample> {
+    val key = if (format == InputFormat.AUTO) InputFormat.TEX else format
+    val sources = STUDIO_SOURCES[key] ?: STUDIO_SOURCES.getValue(InputFormat.TEX)
+    return STUDIO_CONCEPTS.zip(sources) { title, source -> StudioExample(title, source) }
+}
 
 class StudioPageView(context: Context, private val engine: MathwrightEngine) : FrameLayout(context) {
     init {
@@ -90,9 +137,11 @@ class StudioPageView(context: Context, private val engine: MathwrightEngine) : F
 private fun StudioScreen(engine: MathwrightEngine) {
     val context = LocalContext.current
     val handler = remember(engine, context) { FormulaActionHandler(context, engine) }
-    var source by remember { mutableStateOf(STUDIO_EXAMPLES.first().source) }
-    var previewSource by remember { mutableStateOf(STUDIO_EXAMPLES.first().source) }
+    val initial = studioExamples(InputFormat.TEX).first().source
+    var source by remember { mutableStateOf(initial) }
+    var previewSource by remember { mutableStateOf(initial) }
     var format by remember { mutableStateOf(InputFormat.TEX) }
+    var conceptIndex by remember { mutableStateOf<Int?>(0) }
     var display by remember { mutableStateOf(true) }
     var alignment by remember { mutableStateOf(FormulaAlignment.CENTER) }
     var selectedInfo by remember { mutableStateOf<FormulaInfo?>(null) }
@@ -100,6 +149,9 @@ private fun StudioScreen(engine: MathwrightEngine) {
     var showExamples by remember { mutableStateOf(false) }
     var showShare by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+
+    val examples = remember(format) { studioExamples(format) }
+    val inlineSource = previewSource.ifBlank { examples.first().source }
 
     LaunchedEffect(source) {
         if (source != previewSource) {
@@ -132,7 +184,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Phone playground",
+                text = "Formula workbench",
                 color = Ink,
                 fontSize = 27.sp,
                 fontWeight = FontWeight.Bold,
@@ -140,7 +192,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Type a formula, inspect the vector preview and share the result or copy TeX.",
+                text = "One live formula across inline prose, display preview and system actions.",
                 color = Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -155,7 +207,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                     .padding(14.dp),
             ) {
                 Text(
-                    text = "INLINE MATHTEXT",
+                    text = "LIVE INLINE PREVIEW",
                     color = Muted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
@@ -164,9 +216,9 @@ private fun StudioScreen(engine: MathwrightEngine) {
                 Spacer(Modifier.height(8.dp))
                 MathText(
                     parts = listOf(
-                        MathTextPart.Text("The identity "),
-                        MathTextPart.Formula("e^{i\\pi} + 1 = 0"),
-                        MathTextPart.Text(" lives on the text baseline. Long-press it to open actions."),
+                        MathTextPart.Text("Inline math "),
+                        MathTextPart.Formula(inlineSource, format = format),
+                        MathTextPart.Text(" shares the text baseline and follows the editor."),
                     ),
                     modifier = Modifier.fillMaxWidth(),
                     style = TextStyle(fontSize = 17.sp, color = Ink, lineHeight = 25.sp),
@@ -178,8 +230,11 @@ private fun StudioScreen(engine: MathwrightEngine) {
             Spacer(Modifier.height(14.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box {
                     TextButton(onClick = { formatMenu = true }) {
@@ -197,13 +252,24 @@ private fun StudioScreen(engine: MathwrightEngine) {
                         expanded = formatMenu,
                         onDismissRequest = { formatMenu = false },
                     ) {
-                        InputFormat.entries.filter { it != InputFormat.AUTO }.forEach { item ->
+                        STUDIO_FORMATS.forEach { item ->
                             DropdownMenuItem(
                                 text = { Text(formatTitle(item)) },
                                 onClick = {
-                                    format = item
                                     formatMenu = false
                                     status = null
+                                    if (item == format) {
+                                        return@DropdownMenuItem
+                                    }
+                                    format = item
+                                    val concept = conceptIndex
+                                    if (concept != null) {
+                                        val target = studioExamples(item).getOrNull(concept)
+                                        if (target != null) {
+                                            source = target.source
+                                            previewSource = target.source
+                                        }
+                                    }
                                 },
                             )
                         }
@@ -219,6 +285,27 @@ private fun StudioScreen(engine: MathwrightEngine) {
                         )
                         Spacer(Modifier.width(6.dp))
                         Text("Examples", color = Accent)
+                    }
+                }
+                TextButton(
+                    onClick = {
+                        val intent = Intent(context, ConvertActivity::class.java).apply {
+                            action = Intent.ACTION_SEND
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, inlineSource)
+                        }
+                        context.startActivity(intent)
+                    },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_code),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = Accent,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Quick sheet", color = Accent)
                     }
                 }
             }
@@ -237,7 +324,13 @@ private fun StudioScreen(engine: MathwrightEngine) {
             Spacer(Modifier.height(10.dp))
             MathEditor(
                 source = source,
-                onSourceChange = { source = it },
+                onSourceChange = { updated ->
+                    source = updated
+                    val concept = conceptIndex
+                    if (concept != null && studioExamples(format).getOrNull(concept)?.source != updated) {
+                        conceptIndex = null
+                    }
+                },
                 modifier = Modifier.fillMaxWidth(),
                 format = format,
                 display = display,
@@ -272,6 +365,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                     Button(
                         onClick = { showShare = true },
                         shape = RectangleShape,
+                        enabled = source.isNotBlank(),
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
@@ -295,6 +389,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                                 status = it.message ?: "Copy failed"
                             }
                         },
+                        enabled = source.isNotBlank(),
                         modifier = Modifier.weight(1f),
                         shape = RectangleShape,
                     ) {
@@ -325,15 +420,21 @@ private fun StudioScreen(engine: MathwrightEngine) {
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 28.dp),
             ) {
-                Text("Examples", style = MaterialTheme.typography.titleLarge, color = Ink)
+                Text(
+                    text = "Examples · ${formatTitle(format)}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Ink,
+                )
                 Spacer(Modifier.height(8.dp))
-                STUDIO_EXAMPLES.forEach { example ->
-                    FormulaActionButton(example.title) {
+                examples.forEachIndexed { index, example ->
+                    FormulaActionButton(
+                        label = example.title,
+                        primary = index == conceptIndex,
+                        iconRes = R.drawable.ic_code,
+                    ) {
                         source = example.source
                         previewSource = example.source
-                        format = InputFormat.TEX
-                        display = true
-                        alignment = FormulaAlignment.CENTER
+                        conceptIndex = index
                         showExamples = false
                     }
                 }
@@ -358,7 +459,11 @@ private fun StudioScreen(engine: MathwrightEngine) {
                 Text("Share formula", style = MaterialTheme.typography.titleLarge, color = Ink)
                 Spacer(Modifier.height(8.dp))
                 Text("Image", color = Muted, fontSize = 12.sp)
-                FormulaActionButton("PNG image", primary = true) {
+                FormulaActionButton(
+                    label = "PNG image",
+                    primary = true,
+                    iconRes = R.drawable.ic_image,
+                ) {
                     runCatching {
                         handler.shareImage(FormulaInfo(source, format, display), svg = false)
                     }.onSuccess {
@@ -368,7 +473,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                         status = it.message ?: "Could not share PNG"
                     }
                 }
-                FormulaActionButton("SVG") {
+                FormulaActionButton("SVG", iconRes = R.drawable.ic_image) {
                     runCatching {
                         handler.shareImage(FormulaInfo(source, format, display), svg = true)
                     }.onSuccess {
@@ -380,7 +485,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Text("Text", color = Muted, fontSize = 12.sp)
-                FormulaActionButton("TeX") {
+                FormulaActionButton("TeX", iconRes = R.drawable.ic_code) {
                     runCatching {
                         handler.shareText(FormulaInfo(source, format, display), FormulaTextFormat.TEX)
                     }.onSuccess {
@@ -390,7 +495,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                         status = it.message ?: "Could not share TeX"
                     }
                 }
-                FormulaActionButton("UnicodeMath") {
+                FormulaActionButton("UnicodeMath", iconRes = R.drawable.ic_code) {
                     runCatching {
                         handler.shareText(
                             FormulaInfo(source, format, display),
@@ -403,7 +508,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                         status = it.message ?: "Could not share UnicodeMath"
                     }
                 }
-                FormulaActionButton("MathML for web") {
+                FormulaActionButton("MathML for web", iconRes = R.drawable.ic_code) {
                     runCatching {
                         handler.shareText(FormulaInfo(source, format, display), FormulaTextFormat.MATHML)
                     }.onSuccess {
