@@ -195,6 +195,23 @@ internal fun FormulaActionButton(
 }
 
 @Composable
+internal fun ExamplesButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(32.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_list),
+            contentDescription = "Examples",
+            modifier = Modifier.size(18.dp),
+            tint = Accent,
+        )
+    }
+}
+
+@Composable
 internal fun PasteButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
@@ -315,6 +332,109 @@ internal fun FormulaPreviewCard(
                             modifier = Modifier.size(18.dp),
                             tint = Ink,
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class DemoExample(
+    val title: String,
+    val format: InputFormat,
+    val source: String,
+)
+
+private val QUICK_EXAMPLES = listOf(
+    DemoExample("Fraction and root", InputFormat.TEX, "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}"),
+    DemoExample("Quadratic formula", InputFormat.TEX, "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"),
+    DemoExample("Gaussian integral", InputFormat.TEX, "\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}"),
+    DemoExample("Matrix", InputFormat.TEX, "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}"),
+    DemoExample("Euler identity", InputFormat.TEX, "e^{i\\pi} + 1 = 0"),
+    DemoExample("Unicode fraction", InputFormat.UNICODEMATH, "(a+b)/c = √(x² + y²)"),
+    DemoExample("Unicode integral", InputFormat.UNICODEMATH, "int_0^1 x² dx = 1/3"),
+    DemoExample("Unicode sum", InputFormat.UNICODEMATH, "∑_(k=1)^n k = (n(n+1))/2"),
+    DemoExample("Typst fraction", InputFormat.TYPST_MATH, "frac(a + b, c) = sqrt(x^2 + y^2)"),
+    DemoExample("Typst integral", InputFormat.TYPST_MATH, "integral_0^1 x^2 d x = 1/3"),
+    DemoExample("AsciiMath fraction", InputFormat.ASCIIMATH, "(a+b)/c = sqrt(x^2 + y^2)"),
+    DemoExample("AsciiMath matrix", InputFormat.ASCIIMATH, "[[a,b],[c,d]]"),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FormulaExamplesSheet(
+    onSelect: (source: String, format: InputFormat) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val engine = LocalMathwrightEngine.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Card,
+        shape = RectangleShape,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+        ) {
+            Text("Examples", style = MaterialTheme.typography.titleLarge, color = Ink)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Rendered previews across supported formats. Tap one to load it into the editor.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            Spacer(Modifier.height(14.dp))
+            QUICK_EXAMPLES.forEach { example ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .clickable(role = Role.Button) {
+                            onSelect(example.source, example.format)
+                        },
+                    shape = RectangleShape,
+                    color = Card,
+                    border = BorderStroke(1.dp, Border),
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = example.title,
+                                color = Ink,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = formatTitle(example.format),
+                                color = Muted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Paper, RectangleShape)
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MathBlock(
+                                source = example.source,
+                                format = example.format,
+                                display = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                style = TextStyle(fontSize = 18.sp, color = Ink),
+                                color = Ink,
+                                engine = engine,
+                            )
+                        }
                     }
                 }
             }

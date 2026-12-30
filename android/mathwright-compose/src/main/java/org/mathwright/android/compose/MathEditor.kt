@@ -35,6 +35,8 @@ import org.mathwright.android.MathwrightEngine
  * Source editor with debounced live vector preview and error recovery.
  *
  * The last valid preview remains visible while the user fixes a broken formula.
+ *
+ * @param emptyTrailing composable trailing content shown inside the field only while the source is empty.
  */
 @Composable
 fun MathEditor(

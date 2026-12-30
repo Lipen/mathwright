@@ -207,6 +207,7 @@ private fun ConvertScreen(
     var showOutput by remember { mutableStateOf(false) }
     var exportSettings by remember { mutableStateOf(ExportSettingsStore.load(context)) }
     var showExportSettings by remember { mutableStateOf(false) }
+    var showExamples by remember { mutableStateOf(false) }
 
     LaunchedEffect(source) {
         if (source != previewSource) {
@@ -448,6 +449,8 @@ private fun ConvertScreen(
                         letterSpacing = 1.4.sp,
                     )
                     Spacer(Modifier.weight(1f))
+                    ExamplesButton { showExamples = true }
+                    Spacer(Modifier.width(4.dp))
                     Box {
                         TextButton(onClick = { inputMenu = true }) {
                             val suffix = when {
@@ -618,6 +621,20 @@ private fun ConvertScreen(
                 }
             }
         }
+    }
+
+    if (showExamples) {
+        FormulaExamplesSheet(
+            onSelect = { exampleSource, exampleFormat ->
+                source = exampleSource
+                previewSource = exampleSource
+                inputFormat = exampleFormat
+                showExamples = false
+                showOutput = false
+                actionStatus = null
+            },
+            onDismiss = { showExamples = false },
+        )
     }
 
     if (showExportSettings) {
