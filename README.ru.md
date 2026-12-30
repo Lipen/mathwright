@@ -124,7 +124,7 @@ Mathwright отвечает за формульный слой.
 [Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки.
 Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
 
-Семь живых демо показывают публичный веб-компонент в настоящих страницах:
+Восемь живых демо показывают публичный веб-компонент в настоящих страницах:
 
 - [Научная заметка](https://lipen.github.io/mathwright/ru/demos/article/) заранее рендерит формулы в декларативном shadow DOM и гидрируется без первого запроса WASM или шрифта.
 - [Галерея формул](https://lipen.github.io/mathwright/ru/demos/formulas/) переключает запись формулы на лету, сохраняя вёрстку.
@@ -133,6 +133,7 @@ Mathwright отвечает за формульный слой.
 - [Математика в Markdown](https://lipen.github.io/mathwright/ru/demos/notes/) пересобирает строчные и выключные формулы прямо при вводе.
 - [Выделяемый текст](https://lipen.github.io/mathwright/ru/demos/text/) отдаёт канонический TeX, копируемый MathML и текстовый слой PDF.
 - [Формула, связанная с исходником](https://lipen.github.io/mathwright/ru/demos/sync/) связывает символы формулы с точными диапазонами TeX в обе стороны.
+- [MathML рядом с рендером](https://lipen.github.io/mathwright/ru/demos/mathml/) сравнивает детерминированный SVG с нативным MathML браузера и отдаёт копируемый MathML Core.
 
 [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 
@@ -309,7 +310,7 @@ Stdio-сервер `mathwright-mcp` оборачивает те же опера�
 
 - [Главная документации](https://lipen.github.io/mathwright/ru/docs/) с туториалами, руководствами, справочником и объяснениями.
 - [Первая формула](https://lipen.github.io/mathwright/ru/docs/tutorials/first-formula/) и [справочник CLI](https://lipen.github.io/mathwright/ru/docs/reference/cli/) для рендеринга, инспекции и проверки формул.
-- [Живые демо](https://lipen.github.io/mathwright/ru/demos/) с научной заметкой, галереей формул, исследователем квадратного уравнения, потоковой формулой, Markdown-заметками и выделяемым текстом.
+- [Живые демо](https://lipen.github.io/mathwright/ru/demos/) с научной заметкой, галереей формул, исследователем квадратного уравнения, потоковой формулой, Markdown-заметками, выделяемым текстом, синхронизацией с исходником и сравнением с MathML.
 - [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 - [Поверхность для агентов](https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/) и [использование из агентов](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathwright-from-agents/) описывают JSON-сценарии и MCP.
 - [Архитектура](https://lipen.github.io/mathwright/ru/docs/explanation/architecture/), [детерминизм и производительность](https://lipen.github.io/mathwright/ru/docs/explanation/determinism-and-performance/), [расширения](https://lipen.github.io/mathwright/ru/docs/explanation/extensions/) и [сравнение](https://lipen.github.io/mathwright/ru/docs/explanation/comparison/) объясняют устройство и компромиссы.

@@ -11,6 +11,7 @@ export interface FormulaSsrOptions {
 export interface FormulaSsrResult {
   key: string;
   svg: string;
+  mathml: string;
   tex: string;
   shadowHtml: string;
 }
@@ -20,7 +21,7 @@ interface SsrModules {
     renderFormulaSvg: (
       input: string,
       options: { display?: boolean; ariaLabel?: string },
-    ) => Promise<{ svg: string; tex: string }>;
+    ) => Promise<{ svg: string; mathml: string; tex: string }>;
   };
   shared: {
     computeSsrKey: (options: Record<string, unknown>) => string;
@@ -84,5 +85,5 @@ export async function renderFormulaSsr(
   const shadowHtml = selectable
     ? `<style>:host{position:relative}${shared.TEXT_LAYER_CSS}</style>${result.svg}${shared.textLayerMarkup(result.tex)}`
     : result.svg;
-  return { key, svg: result.svg, tex: result.tex, shadowHtml };
+  return { key, svg: result.svg, mathml: result.mathml, tex: result.tex, shadowHtml };
 }

@@ -1,0 +1,307 @@
+---
+import { renderFormulaSsr } from "../../lib/ssr-formula";
+
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+
+const presets = ru
+  ? [
+      {
+        id: "quadratic",
+        label: "Квадратная формула",
+        source: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+        ariaLabel:
+          "Формула корней квадратного уравнения: x равен минус b плюс-минус квадратный корень из b в квадрате минус четыре a c, всё делить на два a.",
+      },
+      {
+        id: "gauss",
+        label: "Интеграл Гаусса",
+        source: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+        ariaLabel:
+          "Интеграл от e в минус x квадрат на всей прямой равен квадратному корню из пи.",
+      },
+      {
+        id: "basel",
+        label: "Задача Базеля",
+        source: String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}`,
+        ariaLabel:
+          "Задача Базеля: сумма от n равно один до бесконечности единицы, делённой на n в квадрате, равна пи в квадрате, делённому на шесть.",
+      },
+    ]
+  : [
+      {
+        id: "quadratic",
+        label: "Quadratic formula",
+        source: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+        ariaLabel:
+          "The quadratic formula: x equals negative b plus or minus the square root of b squared minus four a c, all divided by two a.",
+      },
+      {
+        id: "gauss",
+        label: "Gaussian integral",
+        source: String.raw`\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}`,
+        ariaLabel:
+          "The integral of e to the minus x squared over the real line equals the square root of pi.",
+      },
+      {
+        id: "basel",
+        label: "Basel problem",
+        source: String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}`,
+        ariaLabel:
+          "The Basel problem: the sum from n equals one to infinity of one over n squared equals pi squared over six.",
+      },
+    ];
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 08",
+      title: "MathML рядом с рендером",
+      lead: "Одно TeX-выражение превращается в детерминированный SVG и семантический MathML Core. Сравните оба результата рядом, измените исходник и скопируйте разметку MathML.",
+      sourceTag: "Исходник",
+      sourceTitle: "TeX и MathML",
+      sourceLead: "Меняйте формулу или выбирайте готовый пример. SVG и нативный MathML обновляются из одного Math IR.",
+      presetsLabel: "Выбрать формулу",
+      sourceLabel: "TeX-исходник",
+      sourceHelp: "Панель MathML использует встроенный рендерер браузера. Панель SVG рисует Mathwright со встроенным шрифтом Latin Modern Math.",
+      copyMathML: "Копировать MathML",
+      copied: "Скопировано",
+      copyFailed: "Не удалось скопировать",
+      stageTag: "Общий Math IR",
+      svgTag: "SVG Mathwright",
+      nativeTag: "Нативный MathML браузера",
+      codeTag: "Канонический вывод",
+      invalid: "Исправьте TeX-исходник, чтобы обновить нативный MathML.",
+      note: "Mathwright формирует presentation MathML Core напрямую из Math IR, поэтому одна формула может обслуживать вывод SVG или PDF, резервный режим без JavaScript, экранные дикторы и системы проверки знаний. Шрифты и отступы браузерного MathML могут отличаться от SVG.",
+    }
+  : {
+      kicker: "Live example · 08",
+      title: "MathML beside the render",
+      lead: "One TeX expression becomes a deterministic SVG and semantic MathML Core. Compare both side by side, edit the source and copy the MathML markup.",
+      sourceTag: "Source",
+      sourceTitle: "TeX and MathML",
+      sourceLead: "Edit the formula or pick a preset. The SVG and native MathML update from the same Math IR.",
+      presetsLabel: "Choose a formula",
+      sourceLabel: "TeX source",
+      sourceHelp: "The MathML panel uses the browser's own MathML renderer. The SVG panel uses Mathwright with the bundled Latin Modern Math font.",
+      copyMathML: "Copy MathML",
+      copied: "Copied",
+      copyFailed: "Copy failed",
+      stageTag: "Shared Math IR",
+      svgTag: "Mathwright SVG",
+      nativeTag: "Native browser MathML",
+      codeTag: "Canonical output",
+      invalid: "Fix the TeX source to update the native MathML view.",
+      note: "Mathwright emits presentation MathML Core directly from Math IR, so the same formula can drive SVG or PDF output, a no-JavaScript fallback, screen readers and assessment tools. Browser MathML fonts and spacing can differ from the SVG.",
+    };
+
+const initial = presets[0];
+const ssr = await renderFormulaSsr(initial.source, {
+  display: true,
+  ariaLabel: initial.ariaLabel,
+  selectable: false,
+});
+const data = {
+  presets,
+  labels: {
+    copied: copy.copied,
+    copyFailed: copy.copyFailed,
+    invalid: copy.invalid,
+  },
+};
+---
+
+<section class="ex-hero ex-hero--compact">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section">
+  <div class="ex-shell ex-text-layout">
+    <aside class="ex-panel ex-text-controls">
+      <span class="ex-section-tag">{copy.sourceTag}</span>
+      <h2>{copy.sourceTitle}</h2>
+      <p>{copy.sourceLead}</p>
+      <div class="ex-btn-row ex-text-presets" role="group" aria-label={copy.presetsLabel}>
+        {
+          presets.map((preset, index) => (
+            <button
+              type="button"
+              class="ex-chip"
+              data-mathml-preset={preset.id}
+              aria-pressed={index === 0 ? "true" : "false"}
+            >
+              {preset.label}
+            </button>
+          ))
+        }
+      </div>
+      <label class="ex-text-label" for="mathml-source">{copy.sourceLabel}</label>
+      <p class="ex-text-help">{copy.sourceHelp}</p>
+      <textarea
+        id="mathml-source"
+        class="ex-text-input"
+        rows="5"
+        spellcheck="false"
+      >{initial.source}</textarea>
+      <div class="ex-text-copy-row">
+        <button type="button" class="ex-chip" data-mathml-copy>{copy.copyMathML}</button>
+        <span
+          class="ex-text-copy-status"
+          role="status"
+          aria-live="polite"
+          data-mathml-copy-status
+        ></span>
+      </div>
+    </aside>
+
+    <div class="ex-panel ex-panel--shadow ex-text-stage">
+      <div class="ex-text-head">
+        <span class="ex-section-tag">{copy.stageTag}</span>
+      </div>
+      <div class="ex-mathml-compare">
+        <div class="ex-mathml-panel">
+          <div class="ex-mathml-panel__head">
+            <span class="ex-section-tag">{copy.svgTag}</span>
+          </div>
+          <div class="ex-mathml-panel__body">
+            <mathwright-formula
+              id="mathml-formula"
+              class="ex-formula ex-mathml-formula"
+              display
+              source={initial.source}
+              aria-label={initial.ariaLabel}
+              data-mathwright-ssr={ssr.key}
+            >
+              <template shadowrootmode="open" set:html={ssr.shadowHtml}></template>
+              {initial.source}
+            </mathwright-formula>
+          </div>
+        </div>
+        <div class="ex-mathml-panel">
+          <div class="ex-mathml-panel__head">
+            <span class="ex-section-tag">{copy.nativeTag}</span>
+          </div>
+          <div class="ex-mathml-panel__body">
+            <div class="ex-mathml-native" data-mathml-native set:html={ssr.mathml}></div>
+          </div>
+        </div>
+      </div>
+      <div class="ex-mathml-output">
+        <span class="ex-section-tag">{copy.codeTag}</span>
+        <pre class="ex-text-code ex-mathml-code"><code data-mathml-code>{ssr.mathml}</code></pre>
+      </div>
+      <p class="ex-controls-note">{copy.note}</p>
+    </div>
+  </div>
+</section>
+
+<script type="application/json" id="mathml-data" set:html={JSON.stringify(data)}></script>
+
+<script>
+  interface MathMlPreset {
+    id: string;
+    label: string;
+    source: string;
+    ariaLabel: string;
+  }
+
+  interface MathMlData {
+    presets: MathMlPreset[];
+    labels: {
+      copied: string;
+      copyFailed: string;
+      invalid: string;
+    };
+  }
+
+  interface FormulaElement extends HTMLElement {
+    getMathML(): string | null;
+    render(): Promise<void>;
+  }
+
+  const dataNode = document.getElementById("mathml-data");
+  const formula = document.getElementById("mathml-formula") as FormulaElement | null;
+  const sourceInput = document.getElementById("mathml-source") as HTMLTextAreaElement | null;
+  const nativeNode = document.querySelector<HTMLElement>("[data-mathml-native]");
+  const codeNode = document.querySelector<HTMLElement>("[data-mathml-code]");
+  const copyStatus = document.querySelector<HTMLElement>("[data-mathml-copy-status]");
+  const copyButton = document.querySelector<HTMLButtonElement>("[data-mathml-copy]");
+  const presetButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-mathml-preset]"),
+  );
+
+  if (dataNode && formula && sourceInput && nativeNode && codeNode) {
+    const data = JSON.parse(dataNode.textContent ?? "{}") as MathMlData;
+    const labels = data.labels;
+    let currentMathml = codeNode.textContent ?? "";
+
+    const setCopyStatus = (text: string): void => {
+      if (copyStatus) copyStatus.textContent = text;
+    };
+
+    const copyText = async (text: string): Promise<boolean> => {
+      if (!navigator.clipboard?.writeText) return false;
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const setPresetPressed = (source: string): void => {
+      for (const button of presetButtons) {
+        const preset = data.presets.find((item) => item.id === button.dataset.mathmlPreset);
+        button.setAttribute("aria-pressed", String(preset?.source === source));
+      }
+    };
+
+    const updateFromFormula = (): void => {
+      const mathml = formula.getMathML();
+      if (!mathml) return;
+      currentMathml = mathml;
+      nativeNode.innerHTML = mathml;
+      codeNode.textContent = mathml;
+    };
+
+    formula.addEventListener("mathwright-render", updateFromFormula);
+    formula.addEventListener("mathwright-error", () => {
+      currentMathml = "";
+      nativeNode.textContent = labels.invalid;
+      codeNode.textContent = "…";
+    });
+
+    for (const button of presetButtons) {
+      button.addEventListener("click", () => {
+        const preset = data.presets.find((item) => item.id === button.dataset.mathmlPreset);
+        if (!preset) return;
+        sourceInput.value = preset.source;
+        setPresetPressed(preset.source);
+        formula.setAttribute("aria-label", preset.ariaLabel);
+        formula.setAttribute("source", preset.source);
+        setCopyStatus("");
+      });
+    }
+
+    sourceInput.addEventListener("input", () => {
+      const source = sourceInput.value;
+      setPresetPressed(source);
+      formula.removeAttribute("aria-label");
+      formula.setAttribute("source", source);
+      setCopyStatus("");
+    });
+
+    copyButton?.addEventListener("click", async () => {
+      if (!currentMathml) return;
+      const ok = await copyText(currentMathml);
+      setCopyStatus(ok ? labels.copied : labels.copyFailed);
+    });
+  }
+</script>

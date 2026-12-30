@@ -1321,6 +1321,8 @@ try {
     "/ru/demos/text/",
     "/demos/sync/",
     "/ru/demos/sync/",
+    "/demos/mathml/",
+    "/ru/demos/mathml/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1343,7 +1345,7 @@ try {
   }
 
   await pageCheck(desktop, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 7);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 8);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
@@ -1363,6 +1365,7 @@ try {
       `${base}demos/notes/`,
       `${base}demos/text/`,
       `${base}demos/sync/`,
+      `${base}demos/mathml/`,
     ]);
     assert.ok(gallery.cards.every((card) => card.tag === "A"), "whole demo card should be a link");
     assert.ok(gallery.cards.every((card) => card.nestedLinks === 0), "cards should not nest links");
@@ -1449,7 +1452,7 @@ try {
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Полноценные демо/);
-    assert.equal(await page.locator(".ex-card").count(), 7);
+    assert.equal(await page.locator(".ex-card").count(), 8);
     const zoom = await page.locator('[data-demo-slug="text"]').getAttribute("href");
     assert.equal(zoom, `${base}ru/demos/text/`);
   });
@@ -1544,6 +1547,22 @@ try {
   assert.equal(noJsLight.theme, "light");
   assert.equal(noJsLight.fill, "currentColor");
   assert.equal(noJsLight.title, "The Gaussian integral, by squaring");
+  const noJsMathMlPage = await noJsLightContext.newPage();
+  await noJsMathMlPage.goto(urlFor("/demos/mathml/"), { waitUntil: "load" });
+  const noJsMathMl = await noJsMathMlPage.evaluate(() => {
+    const formula = document.querySelector("#mathml-formula");
+    const native = document.querySelector("[data-mathml-native]");
+    return {
+      svg: Boolean(formula?.shadowRoot?.querySelector("svg")),
+      nativeTag: native?.querySelector("math")?.tagName ?? "",
+      nativeFraction: native?.querySelector("mfrac")?.tagName ?? "",
+      code: document.querySelector("[data-mathml-code]")?.textContent ?? "",
+    };
+  });
+  assert.equal(noJsMathMl.svg, true, "MathML demo should render SVG without JavaScript");
+  assert.equal(noJsMathMl.nativeTag, "math", "MathML demo should ship native MathML without JavaScript");
+  assert.equal(noJsMathMl.nativeFraction, "mfrac");
+  assert.ok(noJsMathMl.code.startsWith("<math"));
   await noJsLightContext.close();
 
   const noJsDarkContext = await browser.newContext({
@@ -2073,6 +2092,83 @@ try {
     assert.equal(edited.error, null);
   });
 
+  await pageCheck(desktop, "/demos/mathml/", async (page) => {
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#mathml-formula");
+      const native = document.querySelector("[data-mathml-native]");
+      const code = document.querySelector("[data-mathml-code]");
+      return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
+        Boolean(native?.querySelector("math mfrac")) &&
+        (code?.textContent ?? "").includes("<mfrac>");
+    });
+    const initial = await page.evaluate(() => {
+      const formula = document.querySelector("#mathml-formula");
+      const native = document.querySelector("[data-mathml-native]");
+      return {
+        svg: Boolean(formula?.shadowRoot?.querySelector("svg")),
+        nativeTag: native?.querySelector("math")?.tagName ?? "",
+        nativeDisplay: native?.querySelector("math")?.getAttribute("display"),
+        code: document.querySelector("[data-mathml-code]")?.textContent ?? "",
+        source: document.querySelector("#mathml-source")?.value,
+        pressed: Array.from(document.querySelectorAll("[data-mathml-preset]"))
+          .filter((button) => button.getAttribute("aria-pressed") === "true")
+          .map((button) => button.getAttribute("data-mathml-preset")),
+      };
+    });
+    assert.equal(initial.svg, true);
+    assert.equal(initial.nativeTag, "math");
+    assert.equal(initial.nativeDisplay, "block");
+    assert.ok(initial.code.includes("<mfrac>"));
+    assert.ok(initial.source?.includes("\\frac"));
+    assert.deepEqual(initial.pressed, ["quadratic"]);
+
+    await page.click('[data-mathml-preset="gauss"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#mathml-formula");
+      const native = document.querySelector("[data-mathml-native]");
+      return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
+        formula?.getAttribute("source")?.includes("\\int") &&
+        native?.textContent?.includes("∫") &&
+        (document.querySelector("[data-mathml-code]")?.textContent ?? "").includes("<msubsup>");
+    });
+    const gauss = await page.evaluate(() => ({
+      pressed: Array.from(document.querySelectorAll("[data-mathml-preset]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-mathml-preset")),
+      source: document.querySelector("#mathml-source")?.value,
+      ariaLabel: document.querySelector("#mathml-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
+    }));
+    assert.deepEqual(gauss.pressed, ["gauss"]);
+    assert.ok(gauss.source?.includes("\\int"));
+    assert.ok(gauss.ariaLabel?.includes("integral"));
+
+    await page.fill("#mathml-source", "\\sqrt{y}");
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#mathml-formula");
+      const native = document.querySelector("[data-mathml-native]");
+      return Boolean(formula?.shadowRoot?.querySelector("svg")) &&
+        Boolean(native?.querySelector("math msqrt")) &&
+        (document.querySelector("[data-mathml-code]")?.textContent ?? "").includes("<msqrt>");
+    });
+    const edited = await page.evaluate(() => ({
+      pressed: Array.from(document.querySelectorAll("[data-mathml-preset]"))
+        .filter((button) => button.getAttribute("aria-pressed") === "true")
+        .map((button) => button.getAttribute("data-mathml-preset")),
+      ariaLabel: document.querySelector("#mathml-formula")?.shadowRoot?.querySelector("svg")?.getAttribute("aria-label"),
+    }));
+    assert.deepEqual(edited.pressed, []);
+    assert.equal(edited.ariaLabel, "\\sqrt{y}");
+
+    await page.fill("#mathml-source", "\\frac{a}{");
+    await page.waitForFunction(() => document.querySelector("#mathml-formula")?.hasAttribute("data-error") === true);
+    const invalid = await page.evaluate(() => ({
+      native: document.querySelector("[data-mathml-native]")?.textContent?.trim(),
+      code: document.querySelector("[data-mathml-code]")?.textContent?.trim(),
+    }));
+    assert.match(invalid.native ?? "", /Fix the TeX source/);
+    assert.equal(invalid.code, "…");
+  });
+
   await pageCheck(desktop, "/missing-page/", async (page) => {
     await page.waitForSelector("body");
     await assertNoOverflow(page, "/missing-page/");
@@ -2210,6 +2306,7 @@ try {
     "/demos/notes/",
     "/demos/text/",
     "/demos/sync/",
+    "/demos/mathml/",
   ]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -2222,7 +2319,7 @@ try {
   }
 
   await pageCheck(mobile, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 7);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 8);
     await page.locator('[data-demo-slug="text"] .ex-card__stage').click();
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
     await page.frameLocator("#demo-modal iframe").locator("#text-formula").waitFor();

@@ -1647,6 +1647,67 @@ body.ex-body {
   font-size: clamp(1.4rem, 3vw, 2rem);
 }
 
+/* MathML comparison */
+
+.ex-mathml-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.ex-mathml-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--stage);
+}
+
+.ex-mathml-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ex-mathml-panel__body {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 190px;
+  padding: 20px 12px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.ex-mathml-panel__body .ex-formula {
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+}
+
+.ex-mathml-native {
+  width: 100%;
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.1vw, 1.7rem);
+  line-height: 1.45;
+  overflow-x: auto;
+}
+
+.ex-mathml-native math {
+  font-size: 1em;
+}
+
+.ex-mathml-output {
+  margin-top: 16px;
+}
+
+.ex-mathml-code {
+  max-height: 220px;
+  margin-top: 8px;
+}
+
 /* Demo modal */
 
 html.ex-modal-open,
@@ -1965,7 +2026,8 @@ html[data-embed="true"] .ex-article-shell {
     padding: 0 18px;
   }
 
-  .ex-explorer-grid {
+  .ex-explorer-grid,
+  .ex-mathml-compare {
     grid-template-columns: minmax(0, 1fr);
   }
 
