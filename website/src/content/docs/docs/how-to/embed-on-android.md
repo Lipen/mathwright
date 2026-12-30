@@ -172,7 +172,8 @@ The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `Reque
 `mathwright-compose` is an optional AAR that depends on the base Android host and provides `MathBlock`, inline `MathText` and `MathEditor`.
 Formulas are drawn as Compose paths from `draw-commands/1`, so they remain vector-sharp in light, dark and dynamic themes without WebView.
 The base AAR still has no Compose dependency.
-The expanded `demos/android/` app consumes both AARs and includes a selectable Reading page, a Compose Studio editor with inline `MathText` and header actions, and formula action sheets.
+The expanded `demos/android/` app consumes both AARs and is organized around four roles: Showcase presents a read-only vector exhibit, Reader demonstrates selectable inline formulas, Studio connects a live inline preview to the display preview, format-aware examples, display and alignment controls and formula actions, and About explains the demo and links to the project.
+The Studio toolbar also includes a `Quick sheet` action that opens the same compact converter used by `ACTION_SEND`, `ACTION_PROCESS_TEXT` and the Quick Settings tile.
 
 The demo app also receives formulas from other apps through `ACTION_PROCESS_TEXT` and `ACTION_SEND`, offers a Quick Settings converter tile and shares PNG, SVG or TeX results through Android's share sheet.
 Its compact format policy keeps TeX as the primary text format, leaves UnicodeMath and MathML behind progressive disclosure, keeps OMML in the host API but out of the primary mobile UI and uses PNG as the primary image share format.

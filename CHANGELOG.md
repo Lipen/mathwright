@@ -14,6 +14,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added Android Formula Actions with long-press formula menus, TeX-first copy and share actions, `ACTION_PROCESS_TEXT` replacement, `ACTION_SEND`, a Quick Settings converter tile and a compact progressive format picker that keeps OMML out of the mobile UI, plus a preview-first converter sheet with single-button Display/Inline toggle and cycling alignment controls, icon actions, sharp press-sheet styling and an English demo UI.
 - Added canonical shareable links to the web Playground with live URL synchronization, a Share link action, Web Share fallback to clipboard and restored `display` and `size` query parameters.
 
+### Changed
+
+- Redesigned the Android demo around four clear roles: Showcase, Reader, Studio and About. Removed the duplicate raster Playground, connected Studio inline `MathText` to the live source and format, added `AUTO` and format-aware examples, a `Quick sheet` entry and tighter Reader paragraph spacing.
+
 ### Fixed
 
 - Fixed Android PNG and SVG export colors so formula ink and paper background use the `0xRRGGBBAA` option format instead of Android `ARGB`, and added a half-em paper margin around exported formulas.
