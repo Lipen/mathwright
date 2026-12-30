@@ -67,6 +67,7 @@ public final class MainActivity extends ComponentActivity {
     private int studioPageIndex = -1;
     private int outerPadding;
     private int maxFormulaWidth;
+    private int maxFormulaHeight;
     private final List<TextView> navLabels = new ArrayList<>();
     private final List<ImageView> navIcons = new ArrayList<>();
     private final List<View> navIndicators = new ArrayList<>();
@@ -80,6 +81,7 @@ public final class MainActivity extends ComponentActivity {
                 getResources().getDisplayMetrics().widthPixels
                         - 2 * outerPadding
                         - 2 * dp(20));
+        maxFormulaHeight = dp(160);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -167,17 +169,17 @@ public final class MainActivity extends ComponentActivity {
                 new Specimen(
                         "GAUSSIAN INTEGRAL",
                         "\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}",
-                        28f,
+                        24f,
                         INK_RGBA),
                 new Specimen(
                         "FOURIER TRANSFORM",
                         "\\hat{f}(\\xi) = \\int_{-\\infty}^{\\infty} f(x)\\, e^{-2\\pi i x \\xi}\\, dx",
-                        26f,
+                        22f,
                         INK_RGBA),
                 new Specimen(
                         "BASEL PROBLEM",
                         "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
-                        28f,
+                        24f,
                         ACCENT_RGBA),
                 new Specimen(
                         "RESIDUE THEOREM",
@@ -210,12 +212,12 @@ public final class MainActivity extends ComponentActivity {
                 new Specimen(
                         "QUADRATIC FORMULA",
                         "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
-                        28f,
+                        24f,
                         INK_RGBA),
                 new Specimen(
                         "BINOMIAL THEOREM",
                         "(x+y)^n = \\sum_{k=0}^{n} \\binom{n}{k} x^{n-k} y^{k}",
-                        26f,
+                        24f,
                         INK_RGBA),
                 new Specimen(
                         "DETERMINANT",
@@ -259,12 +261,12 @@ public final class MainActivity extends ComponentActivity {
                 new Specimen(
                         "UNDERBRACE",
                         "\\underbrace{a + a + \\cdots + a}_{n}",
-                        26f,
+                        24f,
                         INK_RGBA),
                 new Specimen(
                         "INLINE COLOR",
                         "{\\color{#2563EB} \\nabla \\times \\mathbf{E} = -\\frac{\\partial \\mathbf{B}}{\\partial t}}",
-                        26f,
+                        24f,
                         INK_RGBA));
 
         addSpecimenSection(
@@ -282,12 +284,12 @@ public final class MainActivity extends ComponentActivity {
                         "\\begin{aligned} \\nabla \\cdot \\mathbf{E} &= \\frac{\\rho}{\\varepsilon_0}"
                                 + " & \\nabla \\times \\mathbf{B} - \\frac{1}{c^2}\\frac{\\partial \\mathbf{E}}{\\partial t}"
                                 + " &= \\mu_0 \\mathbf{J} \\end{aligned}",
-                        20f,
+                        22f,
                         INK_RGBA),
                 new Specimen(
                         "BRA-KET",
                         "\\langle x | \\hat{p} | \\psi \\rangle = -i\\hbar \\frac{d}{dx}\\psi(x)",
-                        26f,
+                        24f,
                         INK_RGBA),
                 new Specimen(
                         "OPERATOR ALGEBRA",
@@ -313,12 +315,12 @@ public final class MainActivity extends ComponentActivity {
 
         float textSizePx = spToPx(18f);
         addParagraph(content, readingDiscriminantParagraph(textSizePx));
-        addDisplayFormula(content, "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", 26f);
+        addDisplayFormula(content, "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", 24f);
         addParagraph(content, readingComplexParagraph(textSizePx));
         addParagraph(content, readingSeriesParagraph(textSizePx));
-        addDisplayFormula(content, "e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", 26f);
+        addDisplayFormula(content, "e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", 24f);
         addParagraph(content, readingGaussianParagraph(textSizePx));
-        addDisplayFormula(content, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\, dx = \\sqrt{\\pi}", 26f);
+        addDisplayFormula(content, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\, dx = \\sqrt{\\pi}", 24f);
         addParagraph(content, readingLinearAlgebraParagraph(textSizePx));
         addFooter(content, "Inline formulas sit on the text baseline, while display formulas center in flow without cards.");
         return scroll;
@@ -778,6 +780,10 @@ public final class MainActivity extends ComponentActivity {
             double pxPerEm = desiredPxPerEm;
             if (metrics.width() > 0.0) {
                 pxPerEm = Math.min(pxPerEm, maxWidthPx / metrics.width());
+            }
+            double height = metrics.ascent() + metrics.descent();
+            if (height > 0.0) {
+                pxPerEm = Math.min(pxPerEm, maxFormulaHeight / height);
             }
             RgbaImage image = scene.renderRgba(new RgbaOptions(pxPerEm, colorRgba));
             return BitmapHelper.toBitmap(image);
