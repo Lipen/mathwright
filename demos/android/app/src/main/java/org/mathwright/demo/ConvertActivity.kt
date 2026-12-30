@@ -8,7 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -30,7 +31,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -207,11 +207,11 @@ private fun ConvertScreen(
         }
     }
 
-    val detected = remember(previewSource, inputFormat, handler) {
+    val resolvedFormat = remember(previewSource, inputFormat, handler) {
         if (previewSource.isBlank() || inputFormat != InputFormat.AUTO) {
             null
         } else {
-            handler.detectFormat(previewSource)
+            handler.resolveFormat(previewSource)
         }
     }
 
@@ -228,16 +228,20 @@ private fun ConvertScreen(
         previewError = null
     }
 
-    LaunchedEffect(previewSource, inputFormat, target, display) {
+    val effectiveFormat = when {
+        inputFormat == InputFormat.AUTO -> resolvedFormat ?: InputFormat.AUTO
+        else -> inputFormat
+    }
+
+    LaunchedEffect(previewSource, inputFormat, effectiveFormat, target, display) {
         conversionError = null
         if (previewSource.isBlank()) {
             conversion = null
             return@LaunchedEffect
         }
-        val requestFormat = if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat
         val result = withContext(Dispatchers.Default) {
             runCatching {
-                handler.convert(FormulaInfo(previewSource, requestFormat, display), target)
+                handler.convert(FormulaInfo(previewSource, effectiveFormat, display), target)
             }
         }
         result.onSuccess {
@@ -249,20 +253,9 @@ private fun ConvertScreen(
         }
     }
 
-    val sourceFormat = if (inputFormat == InputFormat.AUTO) detected else inputFormat
+    val sourceFormat = if (inputFormat == InputFormat.AUTO) resolvedFormat else inputFormat
     val sameFormat = sourceFormat != null && sourceFormat.wireName() == target.wireName
-    val primaryLabel = when {
-        canReplace && !sameFormat -> "Replace with ${target.title}"
-        else -> "Copy ${target.title}"
-    }
-    val requestInfo = FormulaInfo(
-        previewSource,
-        if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat,
-        display,
-    )
-    val showConverted = conversion?.takeIf { result ->
-        !sameFormat || result.text.trim() != source.trim()
-    }
+    val requestInfo = FormulaInfo(previewSource, effectiveFormat, display)
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))) {
         Surface(
@@ -305,29 +298,74 @@ private fun ConvertScreen(
                             onDismissRequest = { shareMenu = false },
                         ) {
                             DropdownMenuItem(
-                                text = { Text("PNG image") },
+                                text = { Text("Copy TeX") },
+                                enabled = source.isNotBlank(),
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching {
+                                        handler.copyText(requestInfo, FormulaTextFormat.TEX)
+                                    }.onSuccess { actionStatus = "Copied: TeX" }
+                                        .onFailure { actionStatus = it.message ?: "Could not copy TeX" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Copy UnicodeMath") },
+                                enabled = source.isNotBlank(),
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching {
+                                        handler.copyText(requestInfo, FormulaTextFormat.UNICODEMATH)
+                                    }.onSuccess { actionStatus = "Copied: UnicodeMath" }
+                                        .onFailure { actionStatus = it.message ?: "Could not copy UnicodeMath" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Copy MathML") },
+                                enabled = source.isNotBlank(),
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching {
+                                        handler.copyText(requestInfo, FormulaTextFormat.MATHML)
+                                    }.onSuccess { actionStatus = "Copied: MathML" }
+                                        .onFailure { actionStatus = it.message ?: "Could not copy MathML" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Copy PNG image") },
+                                enabled = source.isNotBlank(),
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching {
+                                        handler.copyImage(requestInfo, settings = exportSettings)
+                                    }.onSuccess { actionStatus = "PNG image copied" }
+                                        .onFailure { actionStatus = it.message ?: "Could not copy PNG" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Share PNG image") },
+                                enabled = source.isNotBlank(),
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
                                         handler.shareImage(requestInfo, svg = false, settings = exportSettings)
-                                    }
-                                        .onSuccess { actionStatus = "Opened app chooser for PNG" }
+                                    }.onSuccess { actionStatus = "Opened app chooser for PNG" }
                                         .onFailure { actionStatus = it.message ?: "Could not share PNG" }
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("SVG") },
+                                text = { Text("Share SVG") },
+                                enabled = source.isNotBlank(),
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
                                         handler.shareImage(requestInfo, svg = true, settings = exportSettings)
-                                    }
-                                        .onSuccess { actionStatus = "Opened app chooser for SVG" }
+                                    }.onSuccess { actionStatus = "Opened app chooser for SVG" }
                                         .onFailure { actionStatus = it.message ?: "Could not share SVG" }
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("TeX text") },
+                                text = { Text("Share TeX") },
+                                enabled = source.isNotBlank(),
                                 onClick = {
                                     shareMenu = false
                                     runCatching { handler.shareText(requestInfo, FormulaTextFormat.TEX) }
@@ -336,7 +374,8 @@ private fun ConvertScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("UnicodeMath text") },
+                                text = { Text("Share UnicodeMath") },
+                                enabled = source.isNotBlank(),
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
@@ -366,7 +405,7 @@ private fun ConvertScreen(
                 Spacer(Modifier.height(8.dp))
                 FormulaPreviewCard(
                     source = previewSource,
-                    format = if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat,
+                    format = effectiveFormat,
                     display = display,
                     onDisplayChange = { display = it },
                     alignment = alignment,
@@ -385,21 +424,28 @@ private fun ConvertScreen(
                         },
                         color = Muted,
                         fontSize = 12.sp,
-                        modifier = Modifier.padding(bottom = 6.dp),
+                        modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.Top,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Text(
+                        text = "INPUT",
+                        color = Muted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                    )
+                    Spacer(Modifier.weight(1f))
                     Box {
                         TextButton(onClick = { inputMenu = true }) {
-                            val suffix = if (inputFormat == InputFormat.AUTO && detected != null) {
-                                "${formatTitle(InputFormat.AUTO)} → ${formatTitle(detected)}"
-                            } else {
-                                formatTitle(inputFormat)
+                            val suffix = when {
+                                inputFormat == InputFormat.AUTO && resolvedFormat != null ->
+                                    "${formatTitle(InputFormat.AUTO)} → ${formatTitle(resolvedFormat)}"
+                                else -> formatTitle(inputFormat)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(suffix, color = Accent)
@@ -427,75 +473,47 @@ private fun ConvertScreen(
                             }
                         }
                     }
-                    MathEditor(
-                        source = source,
-                        onSourceChange = { source = it },
-                        modifier = Modifier.weight(1f),
-                        format = if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat,
-                        display = display,
-                        engine = engine,
-                        textStyle = TextStyle(fontSize = 15.sp, color = Ink),
-                        color = Ink,
-                        readOnly = false,
-                        showPreview = false,
-                    )
                 }
+                MathEditor(
+                    source = source,
+                    onSourceChange = { source = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    format = effectiveFormat,
+                    display = display,
+                    engine = engine,
+                    textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+                    color = Ink,
+                    readOnly = false,
+                    showPreview = false,
+                )
 
                 conversionError?.takeIf { previewError == null || it != previewError }?.let {
                     Spacer(Modifier.height(6.dp))
                     Text(it, color = ErrorRed, fontSize = 12.sp)
                 }
 
-                showConverted?.let { result ->
-                    if (result.losses.isNotEmpty()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Warnings: ${result.losses.joinToString("; ")}",
-                            color = Color(0xFF9A6700),
-                            fontSize = 12.sp,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    val truncated = !showOutput && result.text.length > 240
-                    val preview = if (truncated) "${result.text.take(240)}…" else result.text
-                    BasicText(
-                        text = preview,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Paper, RectangleShape)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 13.sp,
-                            color = Ink,
-                        ),
-                    )
-                    if (truncated || showOutput) {
-                        TextButton(onClick = { showOutput = !showOutput }) {
-                            Text(if (showOutput) "Show less" else "Show all", color = Accent)
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(modifier = Modifier.weight(0.8f)) {
-                        OutlinedButton(
-                            onClick = { targetMenu = true },
-                            shape = RectangleShape,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                    Text(
+                        text = "PARSED",
+                        color = Muted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        TextButton(onClick = { targetMenu = true }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(target.title)
+                                Text(target.title, color = Accent)
                                 Icon(
                                     painter = painterResource(R.drawable.ic_chevron_down),
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = Ink,
+                                    tint = Accent,
                                 )
                             }
                         }
@@ -518,40 +536,63 @@ private fun ConvertScreen(
                                 }
                         }
                     }
+                }
+                conversion?.let { result ->
+                    if (result.losses.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Warnings: ${result.losses.joinToString("; ")}",
+                            color = Color(0xFF9A6700),
+                            fontSize = 12.sp,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    val truncated = !showOutput && result.text.length > 400
+                    val preview = if (truncated) "${result.text.take(400)}…" else result.text
+                    SelectionContainer {
+                        BasicText(
+                            text = preview,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Paper, RectangleShape)
+                                .border(1.dp, Border, RectangleShape)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            style = TextStyle(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 13.sp,
+                                color = Ink,
+                            ),
+                        )
+                    }
+                    if (truncated || showOutput) {
+                        TextButton(onClick = { showOutput = !showOutput }) {
+                            Text(if (showOutput) "Show less" else "Show all", color = Accent)
+                        }
+                    }
+                }
+
+                if (canReplace && !sameFormat) {
+                    Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = {
                             val result = conversion
                             if (result == null) {
                                 actionStatus = conversionError ?: "Formula is not ready yet"
-                            } else if (canReplace && !sameFormat) {
-                                onReplace(result.text)
                             } else {
-                                runCatching {
-                                    handler.copyPlainText(result.text, "Mathwright ${target.title}")
-                                }.onSuccess {
-                                    actionStatus = if (sameFormat) {
-                                        "Already ${target.title}. Copied."
-                                    } else {
-                                        "Copied: ${target.title}"
-                                    }
-                                }.onFailure {
-                                    actionStatus = it.message ?: "Could not copy"
-                                }
+                                onReplace(result.text)
                             }
                         },
                         enabled = source.isNotBlank(),
                         shape = RectangleShape,
-                        modifier = Modifier.weight(1.2f),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(
-                            painter = painterResource(
-                                if (canReplace && !sameFormat) R.drawable.ic_check else R.drawable.ic_copy,
-                            ),
+                            painter = painterResource(R.drawable.ic_check),
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(primaryLabel)
+                        Text("Replace with ${target.title}")
                     }
                 }
 

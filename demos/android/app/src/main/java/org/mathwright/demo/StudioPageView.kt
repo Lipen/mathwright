@@ -169,6 +169,13 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
     var showExportSettings by remember { mutableStateOf(false) }
 
     val examples = remember(format) { studioExamples(format) }
+    val renderFormat = remember(previewSource, format, handler) {
+        if (format == InputFormat.AUTO) {
+            handler.resolveFormat(previewSource) ?: InputFormat.AUTO
+        } else {
+            format
+        }
+    }
 
     LaunchedEffect(source) {
         if (source != previewSource) {
@@ -226,7 +233,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
             Spacer(Modifier.height(8.dp))
             FormulaPreviewCard(
                 source = previewSource,
-                format = format,
+                format = renderFormat,
                 display = display,
                 onDisplayChange = { display = it },
                 alignment = alignment,
@@ -255,7 +262,14 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                     Box {
                         TextButton(onClick = { formatMenu = true }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(formatTitle(format), color = Accent)
+                                Text(
+                                    text = if (format == InputFormat.AUTO && renderFormat != InputFormat.AUTO) {
+                                        "${formatTitle(format)} → ${formatTitle(renderFormat)}"
+                                    } else {
+                                        formatTitle(format)
+                                    },
+                                    color = Accent,
+                                )
                                 Icon(
                                     painter = painterResource(R.drawable.ic_chevron_down),
                                     contentDescription = null,
@@ -339,7 +353,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    format = format,
+                    format = renderFormat,
                     display = display,
                     engine = engine,
                     textStyle = TextStyle(fontSize = 15.sp, color = Ink),
@@ -365,7 +379,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                     MathText(
                         parts = listOf(
                             MathTextPart.Text("Inline math "),
-                            MathTextPart.Formula(previewSource, format = format),
+                            MathTextPart.Formula(previewSource, format = renderFormat),
                             MathTextPart.Text(" shares the text baseline and follows the source."),
                         ),
                         modifier = Modifier.fillMaxWidth(),
@@ -442,7 +456,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                         onClick = {
                             runCatching {
                                 handler.copyText(
-                                    FormulaInfo(source, format, display),
+                                    FormulaInfo(source, renderFormat, display),
                                     FormulaTextFormat.TEX,
                                 )
                             }.onSuccess {
@@ -537,7 +551,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                 ) {
                     runCatching {
                         handler.shareImage(
-                            FormulaInfo(source, format, display),
+                            FormulaInfo(source, renderFormat, display),
                             svg = false,
                             settings = exportSettings,
                         )
@@ -551,7 +565,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                 FormulaActionButton("SVG", iconRes = R.drawable.ic_image) {
                     runCatching {
                         handler.shareImage(
-                            FormulaInfo(source, format, display),
+                            FormulaInfo(source, renderFormat, display),
                             svg = true,
                             settings = exportSettings,
                         )
@@ -566,7 +580,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                 Text("Text", color = Muted, fontSize = 12.sp)
                 FormulaActionButton("TeX", iconRes = R.drawable.ic_code) {
                     runCatching {
-                        handler.shareText(FormulaInfo(source, format, display), FormulaTextFormat.TEX)
+                        handler.shareText(FormulaInfo(source, renderFormat, display), FormulaTextFormat.TEX)
                     }.onSuccess {
                         showShare = false
                         status = "Opened app chooser for TeX"
@@ -577,7 +591,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                 FormulaActionButton("UnicodeMath", iconRes = R.drawable.ic_code) {
                     runCatching {
                         handler.shareText(
-                            FormulaInfo(source, format, display),
+                            FormulaInfo(source, renderFormat, display),
                             FormulaTextFormat.UNICODEMATH,
                         )
                     }.onSuccess {
@@ -589,7 +603,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                 }
                 FormulaActionButton("MathML for web", iconRes = R.drawable.ic_code) {
                     runCatching {
-                        handler.shareText(FormulaInfo(source, format, display), FormulaTextFormat.MATHML)
+                        handler.shareText(FormulaInfo(source, renderFormat, display), FormulaTextFormat.MATHML)
                     }.onSuccess {
                         showShare = false
                         status = "Opened app chooser for MathML"

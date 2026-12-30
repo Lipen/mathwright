@@ -133,7 +133,9 @@ For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `s
 It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas, `MathEditor` with debounced validation, and shared formula action models without WebView.
 The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises the Gallery, Reader and Studio tabs, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
 Studio defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a live inline preview tied to the current source and a `Quick sheet` entry into the converter.
+In the demo UI, `AUTO` first uses strict core detection and then tries TeX, Typst math and UnicodeMath parses so ordinary input such as `a + b` or `x^2` renders as TeX instead of failing as ambiguous; the core `auto` contract stays strict.
 Studio opens without focusing the editor or raising the keyboard, and switching format replaces an untouched example with the same concept in the new language.
+Quick sheet organizes preview, input and selectable parsed output into separate sections, moves copy and share actions into the Share menu and keeps only a contextual `Replace with ...` action for `ACTION_PROCESS_TEXT`.
 The export settings sheet controls white, paper or transparent background, resolution and margin for PNG and SVG exports, with white as the default background.
 The Android demo keeps OMML in the API while hiding it from the primary mobile UI and exposes TeX, UnicodeMath and MathML through progressive disclosure.
 

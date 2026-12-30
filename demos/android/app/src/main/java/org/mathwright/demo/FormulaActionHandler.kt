@@ -69,7 +69,30 @@ class FormulaActionHandler(
         }
     }
 
-    fun copyPlainText(text: String, label: String) {
+    /**
+     * Resolves Auto input for the demo UI.
+     *
+     * Core Auto detection stays strict for its stable probe contract. The demo falls back to
+     * explicit TeX, Typst math and UnicodeMath parses so ordinary input such as `a + b` or
+     * `x^2` renders instead of failing as ambiguous.
+     */
+    fun resolveFormat(source: String): InputFormat? {
+        if (source.isBlank()) {
+            return null
+        }
+        detectFormat(source)?.let { return it }
+        for (candidate in listOf(InputFormat.TEX, InputFormat.TYPST_MATH, InputFormat.UNICODEMATH)) {
+            try {
+                engine.parse(source, RequestOptions(candidate, false, null, limits))
+                return candidate
+            } catch (_: Exception) {
+                // Try the next explicit frontend.
+            }
+        }
+        return null
+    }
+
+    private fun copyPlainText(text: String, label: String) {
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
     }
 
