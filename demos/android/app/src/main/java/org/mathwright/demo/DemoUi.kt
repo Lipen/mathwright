@@ -2,13 +2,16 @@ package org.mathwright.demo
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -35,11 +38,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.mathwright.android.InputFormat
 import org.mathwright.android.compose.FormulaInfo
 import org.mathwright.android.compose.FormulaTextFormat
+import org.mathwright.android.compose.LocalMathwrightEngine
 import org.mathwright.android.compose.MathBlock
 
 internal val Paper = Color(0xFFF6F1E7)
@@ -51,6 +56,12 @@ internal val Accent = Color(0xFF2563EB)
 internal val AccentSoft = Color(0xFFE9F0FE)
 internal val ErrorRed = Color(0xFFB42318)
 
+internal enum class FormulaAlignment(val title: String) {
+    LEFT("Left"),
+    CENTER("Center"),
+    RIGHT("Right"),
+}
+
 internal fun formatTitle(format: InputFormat): String = when (format) {
     InputFormat.TEX -> "TeX"
     InputFormat.UNICODEMATH -> "UnicodeMath"
@@ -59,7 +70,7 @@ internal fun formatTitle(format: InputFormat): String = when (format) {
     InputFormat.OMML -> "OMML"
     InputFormat.ASCIIMATH -> "AsciiMath"
     InputFormat.AST_JSON -> "AST JSON"
-    InputFormat.AUTO -> "Авто"
+    InputFormat.AUTO -> "Auto"
 }
 
 @Composable
@@ -104,6 +115,118 @@ internal fun FormulaActionButton(
     }
 }
 
+@Composable
+private fun PreviewChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = if (selected) AccentSoft else Card,
+        border = BorderStroke(1.dp, if (selected) Accent else Border),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            color = if (selected) Accent else Muted,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            fontSize = 11.sp,
+        )
+    }
+}
+
+/**
+ * Preview-first formula card with display/inline and alignment controls.
+ *
+ * Long-press invokes [onLongClick] when provided.
+ */
+@Composable
+internal fun FormulaPreviewCard(
+    source: String,
+    format: InputFormat,
+    display: Boolean,
+    onDisplayChange: (Boolean) -> Unit,
+    alignment: FormulaAlignment,
+    onAlignmentChange: (FormulaAlignment) -> Unit,
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 28.sp,
+    onLongClick: ((FormulaInfo) -> Unit)? = null,
+    onPreviewError: ((String?) -> Unit)? = null,
+) {
+    val engine = LocalMathwrightEngine.current
+    var alignmentMenu by remember { mutableStateOf(false) }
+    val horizontalAlignment = when (alignment) {
+        FormulaAlignment.LEFT -> Alignment.Start
+        FormulaAlignment.CENTER -> Alignment.CenterHorizontally
+        FormulaAlignment.RIGHT -> Alignment.End
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = Paper,
+        border = BorderStroke(1.dp, Border),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 128.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (source.isBlank()) {
+                    Text("Formula preview", color = Muted, fontSize = 14.sp)
+                } else {
+                    MathBlock(
+                        source = source,
+                        format = format,
+                        display = display,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = TextStyle(fontSize = fontSize, color = Ink),
+                        color = Ink,
+                        engine = engine,
+                        align = horizontalAlignment,
+                        onLongClick = onLongClick,
+                        onError = { onPreviewError?.invoke(it.message) },
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PreviewChip("Inline", selected = !display) { onDisplayChange(false) }
+                    PreviewChip("Display", selected = display) { onDisplayChange(true) }
+                }
+                Box {
+                    PreviewChip("${alignment.title} ▾", selected = false) { alignmentMenu = true }
+                    DropdownMenu(
+                        expanded = alignmentMenu,
+                        onDismissRequest = { alignmentMenu = false },
+                    ) {
+                        FormulaAlignment.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.title) },
+                                onClick = {
+                                    onAlignmentChange(option)
+                                    alignmentMenu = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormulaActionSheet(
@@ -130,10 +253,10 @@ fun FormulaActionSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp),
         ) {
-            Text("Формула", style = MaterialTheme.typography.titleLarge, color = Ink)
+            Text("Formula", style = MaterialTheme.typography.titleLarge, color = Ink)
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Входной формат: ${formatTitle(info.format)}",
+                text = "Input format: ${formatTitle(info.format)}",
                 color = Muted,
                 fontSize = 12.sp,
             )
@@ -157,39 +280,39 @@ fun FormulaActionSheet(
             }
 
             Spacer(Modifier.height(14.dp))
-            FormulaActionButton("Копировать TeX", primary = true) {
+            FormulaActionButton("Copy TeX", primary = true) {
                 runCatching { handler.copyText(info, FormulaTextFormat.TEX) }
                     .onSuccess {
                         error = null
-                        status = "Скопировано: TeX"
+                        status = "Copied: TeX"
                     }
-                    .onFailure { error = it.message ?: "Не удалось скопировать TeX" }
+                    .onFailure { error = it.message ?: "Could not copy TeX" }
             }
-            FormulaActionButton("Копировать картинкой") {
+            FormulaActionButton("Copy as image") {
                 runCatching { handler.copyImage(info) }
                     .onSuccess {
                         error = null
-                        status = "Картинка PNG скопирована"
+                        status = "PNG image copied"
                     }
-                    .onFailure { error = it.message ?: "Не удалось скопировать картинку" }
+                    .onFailure { error = it.message ?: "Could not copy image" }
             }
 
             Box(Modifier.fillMaxWidth()) {
-                FormulaActionButton("Поделиться") { shareMenu = true }
+                FormulaActionButton("Share") { shareMenu = true }
                 DropdownMenu(
                     expanded = shareMenu,
                     onDismissRequest = { shareMenu = false },
                 ) {
                     DropdownMenuItem(
-                        text = { Text("PNG картинкой") },
+                        text = { Text("PNG image") },
                         onClick = {
                             shareMenu = false
                             runCatching { handler.shareImage(info, svg = false) }
                                 .onSuccess {
                                     error = null
-                                    status = "Открыт выбор приложения для PNG"
+                                    status = "Opened app chooser for PNG"
                                 }
-                                .onFailure { error = it.message ?: "Не удалось поделиться PNG" }
+                                .onFailure { error = it.message ?: "Could not share PNG" }
                         },
                     )
                     DropdownMenuItem(
@@ -199,61 +322,61 @@ fun FormulaActionSheet(
                             runCatching { handler.shareImage(info, svg = true) }
                                 .onSuccess {
                                     error = null
-                                    status = "Открыт выбор приложения для SVG"
+                                    status = "Opened app chooser for SVG"
                                 }
-                                .onFailure { error = it.message ?: "Не удалось поделиться SVG" }
+                                .onFailure { error = it.message ?: "Could not share SVG" }
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Текст TeX") },
+                        text = { Text("TeX text") },
                         onClick = {
                             shareMenu = false
                             runCatching { handler.shareText(info, FormulaTextFormat.TEX) }
                                 .onSuccess {
                                     error = null
-                                    status = "Открыт выбор приложения для TeX"
+                                    status = "Opened app chooser for TeX"
                                 }
-                                .onFailure { error = it.message ?: "Не удалось поделиться TeX" }
+                                .onFailure { error = it.message ?: "Could not share TeX" }
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Текст UnicodeMath") },
+                        text = { Text("UnicodeMath text") },
                         onClick = {
                             shareMenu = false
                             runCatching { handler.shareText(info, FormulaTextFormat.UNICODEMATH) }
                                 .onSuccess {
                                     error = null
-                                    status = "Открыт выбор приложения для UnicodeMath"
+                                    status = "Opened app chooser for UnicodeMath"
                                 }
-                                .onFailure { error = it.message ?: "Не удалось поделиться UnicodeMath" }
+                                .onFailure { error = it.message ?: "Could not share UnicodeMath" }
                         },
                     )
                 }
             }
 
-            FormulaActionButton(if (showMore) "Скрыть форматы" else "Ещё форматы") {
+            FormulaActionButton(if (showMore) "Hide formats" else "More formats") {
                 showMore = !showMore
             }
             if (showMore) {
-                FormulaActionButton("Копировать UnicodeMath") {
+                FormulaActionButton("Copy UnicodeMath") {
                     runCatching { handler.copyText(info, FormulaTextFormat.UNICODEMATH) }
                         .onSuccess {
                             error = null
-                            status = "Скопировано: UnicodeMath"
+                            status = "Copied: UnicodeMath"
                         }
-                        .onFailure { error = it.message ?: "Не удалось скопировать UnicodeMath" }
+                        .onFailure { error = it.message ?: "Could not copy UnicodeMath" }
                 }
-                FormulaActionButton("Копировать MathML") {
+                FormulaActionButton("Copy MathML") {
                     runCatching { handler.copyText(info, FormulaTextFormat.MATHML) }
                         .onSuccess {
                             error = null
-                            status = "Скопировано: MathML"
+                            status = "Copied: MathML"
                         }
-                        .onFailure { error = it.message ?: "Не удалось скопировать MathML" }
+                        .onFailure { error = it.message ?: "Could not copy MathML" }
                 }
             }
 
-            FormulaActionButton(if (showSource) "Скрыть исходник" else "Показать исходник") {
+            FormulaActionButton(if (showSource) "Hide source" else "Show source") {
                 showSource = !showSource
             }
             if (showSource) {

@@ -116,13 +116,13 @@ fun MathBlock(
     val error = (state as? MathBlockState.Failed)?.error
 
     if (active == null) {
-        val fallback = error?.let { "Ошибка формулы: ${it.message}" } ?: source
+        val fallback = error?.let { "Formula error: ${it.message}" } ?: source
         val fallbackColor = if (error != null) Color(0xFFB42318) else inkColor
         BasicText(
             text = if (error != null) source else info.source,
             modifier = modifier.semantics {
                 contentDescription = if (error != null) {
-                    "Ошибка формулы: ${error.message}. Исходник: $source"
+                    "Formula error: ${error.message}. Source: $source"
                 } else {
                     speech
                 }
@@ -144,13 +144,13 @@ fun MathBlock(
         )
         .semantics {
             contentDescription = if (error != null) {
-                "$speech. Ошибка: ${error.message}"
+                "$speech. Error: ${error.message}"
             } else {
                 speech
             }
             if (onLongClick != null) {
                 customActions = listOf(
-                    CustomAccessibilityAction("Действия с формулой") {
+                    CustomAccessibilityAction("Formula actions") {
                         onLongClick(info)
                         true
                     },

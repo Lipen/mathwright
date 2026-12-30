@@ -50,7 +50,7 @@ class FormulaActionHandler(
         val rawLosses: JSONArray = json.optJSONArray("losses") ?: JSONArray()
         for (index in 0 until rawLosses.length()) {
             val item = rawLosses.optJSONObject(index)
-            losses.add(item?.optString("message")?.takeIf { it.isNotBlank() } ?: item?.toString() ?: "потеря")
+            losses.add(item?.optString("message")?.takeIf { it.isNotBlank() } ?: item?.toString() ?: "loss")
         }
         return ConversionResult(json.optString("text"), losses)
     }
@@ -93,7 +93,7 @@ class FormulaActionHandler(
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(send, "Поделиться формулой")
+        val chooser = Intent.createChooser(send, "Share formula")
         if (context !is Activity) {
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -106,7 +106,7 @@ class FormulaActionHandler(
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, result.text)
         }
-        val chooser = Intent.createChooser(send, "Поделиться формулой")
+        val chooser = Intent.createChooser(send, "Share formula")
         if (context !is Activity) {
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }

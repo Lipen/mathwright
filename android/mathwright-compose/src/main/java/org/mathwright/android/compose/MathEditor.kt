@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -46,10 +45,10 @@ fun MathEditor(
     color: Color = Color.Unspecified,
     debounceMillis: Long = 100L,
     readOnly: Boolean = false,
+    showPreview: Boolean = true,
     onLongClick: ((FormulaInfo) -> Unit)? = null,
     onError: ((MathError) -> Unit)? = null,
 ) {
-    val density = LocalDensity.current
     val inkColor = resolveInkColor(textStyle, color)
     var debouncedSource by remember { mutableStateOf(source) }
     var error by remember(source, format, display, preamble) { mutableStateOf<MathError?>(null) }
@@ -67,64 +66,70 @@ fun MathEditor(
         color = inkColor,
     )
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val wide = maxWidth >= 560.dp
-        val preview: @Composable (Modifier) -> Unit = { previewModifier ->
-            MathBlock(
-                source = debouncedSource,
-                format = format,
-                display = display,
-                modifier = previewModifier,
-                style = textStyle,
-                color = inkColor,
-                engine = engine,
-                preamble = preamble,
-                onLongClick = onLongClick,
-                onError = {
-                    error = it
-                    onError?.invoke(it)
+    val preview: @Composable (Modifier) -> Unit = { previewModifier ->
+        MathBlock(
+            source = debouncedSource,
+            format = format,
+            display = display,
+            modifier = previewModifier,
+            style = textStyle,
+            color = inkColor,
+            engine = engine,
+            preamble = preamble,
+            onLongClick = onLongClick,
+            onError = {
+                error = it
+                onError?.invoke(it)
+            },
+        )
+    }
+    val editor: @Composable (Modifier) -> Unit = { editorModifier ->
+        Column(modifier = editorModifier) {
+            BasicTextField(
+                value = source,
+                onValueChange = onSourceChange,
+                modifier = Modifier.fillMaxWidth(),
+                readOnly = readOnly,
+                textStyle = editorStyle,
+                cursorBrush = SolidColor(inkColor),
+                decorationBox = { innerTextField ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, Color(0xFFE3DACA), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                    ) {
+                        if (source.isEmpty()) {
+                            BasicText(
+                                text = "Enter a formula...",
+                                style = editorStyle.copy(color = Color(0xFF6B6458)),
+                            )
+                        }
+                        innerTextField()
+                    }
                 },
             )
-        }
-        val editor: @Composable (Modifier) -> Unit = { editorModifier ->
-            Column(modifier = editorModifier) {
-                BasicTextField(
-                    value = source,
-                    onValueChange = onSourceChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = readOnly,
-                    textStyle = editorStyle,
-                    cursorBrush = SolidColor(inkColor),
-                    decorationBox = { innerTextField ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, Color(0xFFE3DACA), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                                .padding(12.dp),
-                        ) {
-                            if (source.isEmpty()) {
-                                BasicText(
-                                    text = "Введите формулу...",
-                                    style = editorStyle.copy(color = Color(0xFF6B6458)),
-                                )
-                            }
-                            innerTextField()
-                        }
-                    },
+            error?.let { current ->
+                BasicText(
+                    text = current.message,
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        color = Color(0xFFB42318),
+                    ),
                 )
-                error?.let { current ->
-                    BasicText(
-                        text = current.message,
-                        modifier = Modifier.padding(top = 8.dp),
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            color = Color(0xFFB42318),
-                        ),
-                    )
-                }
             }
         }
+    }
+
+    if (!showPreview) {
+        editor(modifier.fillMaxWidth())
+        return
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 560.dp
 
         if (wide) {
             Row(modifier = Modifier.fillMaxWidth()) {

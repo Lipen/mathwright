@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.mathwright.android.FontLoader
 import org.mathwright.android.InputFormat
@@ -127,12 +128,12 @@ class ConvertActivity : ComponentActivity() {
                         contentAlignment = Alignment.Center,
                     ) {
                         Column {
-                            Text("Не удалось открыть конвертер", color = ErrorRed, fontSize = 18.sp)
+                            Text("Could not open converter", color = ErrorRed, fontSize = 18.sp)
                             Spacer(Modifier.height(8.dp))
-                            Text(error.message ?: "Неизвестная ошибка", color = Ink, fontSize = 14.sp)
+                            Text(error.message ?: "Unknown error", color = Ink, fontSize = 14.sp)
                             Spacer(Modifier.height(16.dp))
                             Button(onClick = { finish() }) {
-                                Text("Закрыть")
+                                Text("Close")
                             }
                         }
                     }
@@ -178,8 +179,11 @@ private fun ConvertScreen(
     val engine = LocalMathwrightEngine.current
     val handler = remember(engine, context, limits) { FormulaActionHandler(context, engine, limits) }
     var source by remember { mutableStateOf(initialText) }
+    var previewSource by remember { mutableStateOf(initialText) }
     var inputFormat by remember { mutableStateOf(InputFormat.AUTO) }
     var target by remember { mutableStateOf(FormulaTextFormat.TEX) }
+    var display by remember { mutableStateOf(true) }
+    var alignment by remember { mutableStateOf(FormulaAlignment.CENTER) }
     var inputMenu by remember { mutableStateOf(false) }
     var targetMenu by remember { mutableStateOf(false) }
     var shareMenu by remember { mutableStateOf(false) }
@@ -189,11 +193,18 @@ private fun ConvertScreen(
     var actionStatus by remember { mutableStateOf<String?>(null) }
     var showOutput by remember { mutableStateOf(false) }
 
-    val detected = remember(source, inputFormat, handler) {
-        if (source.isBlank() || inputFormat != InputFormat.AUTO) {
+    LaunchedEffect(source) {
+        if (source != previewSource) {
+            delay(100)
+            previewSource = source
+        }
+    }
+
+    val detected = remember(previewSource, inputFormat, handler) {
+        if (previewSource.isBlank() || inputFormat != InputFormat.AUTO) {
             null
         } else {
-            handler.detectFormat(source)
+            handler.detectFormat(previewSource)
         }
     }
 
@@ -201,21 +212,25 @@ private fun ConvertScreen(
         val clipboardText = externalClipboard.value
         if (fromTile && !clipboardText.isNullOrBlank() && source.isBlank()) {
             source = clipboardText
+            previewSource = clipboardText
             inputFormat = InputFormat.AUTO
         }
     }
 
-    LaunchedEffect(source, inputFormat, target) {
-        conversionError = null
+    LaunchedEffect(previewSource, inputFormat, display) {
         previewError = null
-        if (source.isBlank()) {
+    }
+
+    LaunchedEffect(previewSource, inputFormat, target, display) {
+        conversionError = null
+        if (previewSource.isBlank()) {
             conversion = null
             return@LaunchedEffect
         }
         val requestFormat = if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat
         val result = withContext(Dispatchers.Default) {
             runCatching {
-                handler.convert(FormulaInfo(source, requestFormat, display = false), target)
+                handler.convert(FormulaInfo(previewSource, requestFormat, display), target)
             }
         }
         result.onSuccess {
@@ -223,15 +238,23 @@ private fun ConvertScreen(
             conversionError = null
         }.onFailure {
             conversion = null
-            conversionError = it.message ?: "Не удалось разобрать формулу"
+            conversionError = it.message ?: "Could not parse the formula"
         }
     }
 
     val sourceFormat = if (inputFormat == InputFormat.AUTO) detected else inputFormat
     val sameFormat = sourceFormat != null && sourceFormat.wireName() == target.wireName
     val primaryLabel = when {
-        canReplace && !sameFormat -> "Заменить на ${target.title}"
-        else -> "Скопировать ${target.title}"
+        canReplace && !sameFormat -> "Replace with ${target.title}"
+        else -> "Copy ${target.title}"
+    }
+    val requestInfo = FormulaInfo(
+        previewSource,
+        if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat,
+        display,
+    )
+    val showConverted = conversion?.takeIf { result ->
+        !sameFormat || result.text.trim() != source.trim()
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))) {
@@ -248,31 +271,111 @@ private fun ConvertScreen(
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .padding(horizontal = 18.dp)
+                    .padding(top = 12.dp, bottom = 16.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("Формула", style = MaterialTheme.typography.titleLarge, color = Ink)
-                    TextButton(onClick = onClose) {
-                        Text("Закрыть", color = Muted)
+                    Text(
+                        text = "Mathwright",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Ink,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        TextButton(onClick = { shareMenu = true }) {
+                            Text("Share", color = Accent)
+                        }
+                        DropdownMenu(
+                            expanded = shareMenu,
+                            onDismissRequest = { shareMenu = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("PNG image") },
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching { handler.shareImage(requestInfo, svg = false) }
+                                        .onSuccess { actionStatus = "Opened app chooser for PNG" }
+                                        .onFailure { actionStatus = it.message ?: "Could not share PNG" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("SVG") },
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching { handler.shareImage(requestInfo, svg = true) }
+                                        .onSuccess { actionStatus = "Opened app chooser for SVG" }
+                                        .onFailure { actionStatus = it.message ?: "Could not share SVG" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("TeX text") },
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching { handler.shareText(requestInfo, FormulaTextFormat.TEX) }
+                                        .onSuccess { actionStatus = "Opened app chooser for TeX" }
+                                        .onFailure { actionStatus = it.message ?: "Could not share TeX" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("UnicodeMath text") },
+                                onClick = {
+                                    shareMenu = false
+                                    runCatching {
+                                        handler.shareText(requestInfo, FormulaTextFormat.UNICODEMATH)
+                                    }.onSuccess { actionStatus = "Opened app chooser for UnicodeMath" }
+                                        .onFailure { actionStatus = it.message ?: "Could not share UnicodeMath" }
+                                },
+                            )
+                        }
                     }
+                    TextButton(onClick = onClose) {
+                        Text("Close", color = Muted)
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+                FormulaPreviewCard(
+                    source = previewSource,
+                    format = if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat,
+                    display = display,
+                    onDisplayChange = { display = it },
+                    alignment = alignment,
+                    onAlignmentChange = { alignment = it },
+                    fontSize = 28.sp,
+                    onPreviewError = { previewError = it },
+                )
+                Spacer(Modifier.height(10.dp))
+
+                if (source.isBlank()) {
+                    Text(
+                        text = if (fromTile) {
+                            "Copy a formula and tap the tile again, or paste it below."
+                        } else {
+                            "Paste or type a formula."
+                        },
+                        color = Muted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
                     Box {
                         TextButton(onClick = { inputMenu = true }) {
                             val suffix = if (inputFormat == InputFormat.AUTO && detected != null) {
-                                "Авто → ${formatTitle(detected)}"
+                                "${formatTitle(InputFormat.AUTO)} → ${formatTitle(detected)}"
                             } else {
                                 formatTitle(inputFormat)
                             }
-                            Text("Вход: $suffix ▾", color = Accent)
+                            Text("$suffix ▾", color = Accent)
                         }
                         DropdownMenu(
                             expanded = inputMenu,
@@ -284,80 +387,63 @@ private fun ConvertScreen(
                                     onClick = {
                                         inputFormat = option
                                         inputMenu = false
+                                        actionStatus = null
                                     },
                                 )
                             }
                         }
                     }
-                }
-
-                if (source.isBlank()) {
-                    Text(
-                        text = if (fromTile) {
-                            "Скопируйте формулу и нажмите плитку Mathwright ещё раз, либо вставьте текст в поле ниже."
-                        } else {
-                            "Вставьте или наберите формулу."
-                        },
-                        color = Muted,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        modifier = Modifier.padding(vertical = 12.dp),
+                    MathEditor(
+                        source = source,
+                        onSourceChange = { source = it },
+                        modifier = Modifier.weight(1f),
+                        format = if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat,
+                        display = display,
+                        engine = engine,
+                        textStyle = TextStyle(fontSize = 15.sp, color = Ink),
+                        color = Ink,
+                        readOnly = false,
+                        showPreview = false,
                     )
                 }
 
-                MathEditor(
-                    source = source,
-                    onSourceChange = { source = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    format = if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat,
-                    display = false,
-                    engine = engine,
-                    textStyle = TextStyle(fontSize = 18.sp, color = Ink),
-                    color = Ink,
-                    readOnly = false,
-                    onError = { previewError = it.message },
-                )
-
                 conversionError?.takeIf { previewError == null || it != previewError }?.let {
-                    Spacer(Modifier.height(10.dp))
-                    Text("Ошибка: $it", color = ErrorRed, fontSize = 13.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, color = ErrorRed, fontSize = 12.sp)
                 }
 
-                conversion?.let { result ->
+                showConverted?.let { result ->
                     if (result.losses.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Предупреждения: ${result.losses.joinToString("; ")}",
+                            text = "Warnings: ${result.losses.joinToString("; ")}",
                             color = Color(0xFF9A6700),
                             fontSize = 12.sp,
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text("Результат", color = Muted, fontSize = 12.sp)
-                    Spacer(Modifier.height(4.dp))
-                    val preview = if (showOutput) result.text else result.text.take(240).let {
-                        if (result.text.length > 240) "$it…" else it
-                    }
+                    Spacer(Modifier.height(6.dp))
+                    val truncated = !showOutput && result.text.length > 240
+                    val preview = if (truncated) "${result.text.take(240)}…" else result.text
                     BasicText(
                         text = preview,
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Paper, RoundedCornerShape(12.dp))
-                            .padding(12.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         style = TextStyle(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 13.sp,
                             color = Ink,
                         ),
                     )
-                    if (result.text.length > 240) {
+                    if (truncated || showOutput) {
                         TextButton(onClick = { showOutput = !showOutput }) {
-                            Text(if (showOutput) "Свернуть результат" else "Показать полностью", color = Accent)
+                            Text(if (showOutput) "Show less" else "Show all", color = Accent)
                         }
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -393,7 +479,7 @@ private fun ConvertScreen(
                         onClick = {
                             val result = conversion
                             if (result == null) {
-                                actionStatus = conversionError ?: "Формула пока не готова"
+                                actionStatus = conversionError ?: "Formula is not ready yet"
                             } else if (canReplace && !sameFormat) {
                                 onReplace(result.text)
                             } else {
@@ -401,12 +487,12 @@ private fun ConvertScreen(
                                     handler.copyPlainText(result.text, "Mathwright ${target.title}")
                                 }.onSuccess {
                                     actionStatus = if (sameFormat) {
-                                        "Уже ${target.title}. Скопировано: ${target.title}"
+                                        "Already ${target.title}. Copied."
                                     } else {
-                                        "Скопировано: ${target.title}"
+                                        "Copied: ${target.title}"
                                     }
                                 }.onFailure {
-                                    actionStatus = it.message ?: "Не удалось скопировать"
+                                    actionStatus = it.message ?: "Could not copy"
                                 }
                             }
                         },
@@ -417,64 +503,9 @@ private fun ConvertScreen(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box {
-                        TextButton(onClick = { shareMenu = true }) {
-                            Text("Поделиться", color = Accent)
-                        }
-                        DropdownMenu(
-                            expanded = shareMenu,
-                            onDismissRequest = { shareMenu = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("PNG картинкой") },
-                                onClick = {
-                                    shareMenu = false
-                                    runCatching {
-                                        handler.shareImage(
-                                            FormulaInfo(source, if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat, false),
-                                            svg = false,
-                                        )
-                                    }.onSuccess { actionStatus = "Открыт выбор приложения для PNG" }
-                                        .onFailure { actionStatus = it.message ?: "Не удалось поделиться PNG" }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("SVG") },
-                                onClick = {
-                                    shareMenu = false
-                                    runCatching {
-                                        handler.shareImage(
-                                            FormulaInfo(source, if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat, false),
-                                            svg = true,
-                                        )
-                                    }.onSuccess { actionStatus = "Открыт выбор приложения для SVG" }
-                                        .onFailure { actionStatus = it.message ?: "Не удалось поделиться SVG" }
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Текст TeX") },
-                                onClick = {
-                                    shareMenu = false
-                                    runCatching {
-                                        handler.shareText(
-                                            FormulaInfo(source, if (inputFormat == InputFormat.AUTO) InputFormat.AUTO else inputFormat, false),
-                                            FormulaTextFormat.TEX,
-                                        )
-                                    }.onSuccess { actionStatus = "Открыт выбор приложения для TeX" }
-                                        .onFailure { actionStatus = it.message ?: "Не удалось поделиться TeX" }
-                                },
-                            )
-                        }
-                    }
-                }
-
                 actionStatus?.let {
-                    Text(it, color = Accent, fontSize = 13.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(it, color = Accent, fontSize = 12.sp)
                 }
             }
         }

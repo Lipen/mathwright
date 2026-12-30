@@ -9,7 +9,7 @@ class ConvertTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            qsTile?.subtitle = "Формулы"
+            qsTile?.subtitle = "Formulas"
             qsTile?.updateTile()
         }
     }
