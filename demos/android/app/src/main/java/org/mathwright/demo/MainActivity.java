@@ -588,10 +588,14 @@ public final class MainActivity extends ComponentActivity {
     private ImageView addSpecimenHeader(LinearLayout card, String title, int topDp) {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setGravity(Gravity.TOP);
+        header.setClipChildren(false);
+        header.setClipToPadding(false);
         TextView titleView = label(title);
+        titleView.setIncludeFontPadding(false);
+        titleView.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(titleView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView open = new ImageView(this);
         open.setImageResource(R.drawable.ic_nav_playground);
         open.setImageTintList(ColorStateList.valueOf(MUTED));
@@ -600,7 +604,10 @@ public final class MainActivity extends ComponentActivity {
         int inset = dp(3);
         open.setPadding(inset, inset, inset, inset);
         header.addView(open, new LinearLayout.LayoutParams(dp(24), dp(24)));
-        addBlockWithTop(card, header, topDp);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(16));
+        headerParams.topMargin = dp(topDp);
+        card.addView(header, headerParams);
         return open;
     }
 
