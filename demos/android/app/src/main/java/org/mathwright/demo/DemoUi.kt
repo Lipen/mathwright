@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -324,42 +327,27 @@ internal fun FormulaPreviewCard(
                         fontSize = 11.sp,
                     )
                 }
-                Row(
+                val nextAlignment =
+                    FormulaAlignment.entries[(alignment.ordinal + 1) % FormulaAlignment.entries.size]
+                Box(
                     modifier = Modifier
                         .height(34.dp)
+                        .background(AccentSoft, RectangleShape)
                         .border(1.dp, Accent, RectangleShape)
-                        .background(AccentSoft, RectangleShape),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .semantics {
+                            contentDescription = "Alignment"
+                            stateDescription = alignment.title
+                        }
+                        .clickable(role = Role.Button) { onAlignmentChange(nextAlignment) }
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    FormulaAlignment.entries.forEachIndexed { index, option ->
-                        val active = option == alignment
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(if (active) Accent else AccentSoft)
-                                .selectable(
-                                    selected = active,
-                                    role = Role.RadioButton,
-                                    onClick = { onAlignmentChange(option) },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(option.iconRes),
-                                contentDescription = option.title,
-                                modifier = Modifier.size(18.dp),
-                                tint = if (active) Color.White else Ink,
-                            )
-                        }
-                        if (index != FormulaAlignment.entries.lastIndex) {
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(34.dp)
-                                    .background(Accent.copy(alpha = 0.35f)),
-                            )
-                        }
-                    }
+                    Icon(
+                        painter = painterResource(alignment.iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = Ink,
+                    )
                 }
             }
         }
