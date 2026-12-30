@@ -3,6 +3,7 @@ package org.mathwright.demo
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -293,20 +294,23 @@ internal fun FormulaPreviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = RectangleShape,
-                    color = if (display) Accent else Card,
-                    border = BorderStroke(1.dp, if (display) Accent else Border),
-                    modifier = Modifier.toggleable(
-                        value = display,
-                        role = Role.Switch,
-                        onValueChange = onDisplayChange,
-                    ),
+                val modeBackground = if (display) Accent else Card
+                val modeBorder = if (display) Accent else Border
+                val modeText = if (display) Color.White else Ink
+                Box(
+                    modifier = Modifier
+                        .background(modeBackground, RectangleShape)
+                        .border(1.dp, modeBorder, RectangleShape)
+                        .toggleable(
+                            value = display,
+                            role = Role.Switch,
+                            onValueChange = onDisplayChange,
+                        ),
                 ) {
                     Text(
                         text = if (display) "Display" else "Inline",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        color = if (display) Color.White else Ink,
+                        color = modeText,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                     )
