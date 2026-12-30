@@ -324,6 +324,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                                 action = Intent.ACTION_SEND
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, source)
+                                putExtra(ConvertActivity.EXTRA_INPUT_FORMAT, format.wireName())
                             }
                             context.startActivity(intent)
                         },

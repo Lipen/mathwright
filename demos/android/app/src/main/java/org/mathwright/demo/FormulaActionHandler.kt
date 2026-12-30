@@ -72,24 +72,21 @@ class FormulaActionHandler(
     /**
      * Resolves Auto input for the demo UI.
      *
-     * Core Auto detection stays strict for its stable probe contract. The demo falls back to
-     * explicit TeX, Typst math and UnicodeMath parses so ordinary input such as `a + b` or
-     * `x^2` renders instead of failing as ambiguous.
+     * Core Auto detection stays strict for its stable probe contract. If deterministic probes
+     * find nothing, the demo attempts TeX only, matching the familiar default without guessing
+     * across formats that TeX could accept as a wrong expression.
      */
     fun resolveFormat(source: String): InputFormat? {
         if (source.isBlank()) {
             return null
         }
         detectFormat(source)?.let { return it }
-        for (candidate in listOf(InputFormat.TEX, InputFormat.TYPST_MATH, InputFormat.UNICODEMATH)) {
-            try {
-                engine.parse(source, RequestOptions(candidate, false, null, limits))
-                return candidate
-            } catch (_: Exception) {
-                // Try the next explicit frontend.
-            }
+        return try {
+            engine.parse(source, RequestOptions(InputFormat.TEX, false, null, limits))
+            InputFormat.TEX
+        } catch (_: Exception) {
+            null
         }
-        return null
     }
 
     private fun copyPlainText(text: String, label: String) {

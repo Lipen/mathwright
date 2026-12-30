@@ -19,7 +19,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Redesigned the Android demo around four clear roles: Gallery, Reader, Studio and About. Removed the duplicate raster Playground, turned Gallery into static specimens, made Studio an offline Playground workbench with display and live inline previews, TeX-first format-aware examples, and moved export settings into a dedicated sheet with white background as the default.
 - Studio opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, and replaces an untouched example with the same concept when the input format changes.
 - Android Quick sheet now separates preview, input and selectable parsed output, consolidates copy and share actions into the Share menu, removes the duplicate bottom `Copy TeX` action, and keeps only a contextual replace action for `ACTION_PROCESS_TEXT`.
-- Android demo `Auto` resolves plain ambiguous input such as `a + b` and `x^2` by trying TeX, Typst math and UnicodeMath parses after strict core detection.
+- Android demo `Auto` resolves plain ambiguous input such as `a + b` and `x^2` with a TeX fallback after strict core detection, while Studio's `Quick sheet` passes its current input format explicitly.
 
 ### Fixed
 
