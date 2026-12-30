@@ -1,7 +1,6 @@
 package org.mathwright.demo
 
 import android.content.Context
-import android.content.Intent
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.BorderStroke
@@ -317,29 +316,6 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                             Text("Examples", color = Accent)
                         }
                     }
-                    TextButton(
-                        enabled = source.isNotBlank(),
-                        onClick = {
-                            val intent = Intent(context, ConvertActivity::class.java).apply {
-                                action = Intent.ACTION_SEND
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, source)
-                                putExtra(ConvertActivity.EXTRA_INPUT_FORMAT, format.wireName())
-                            }
-                            context.startActivity(intent)
-                        },
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_code),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = Accent,
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Quick sheet", color = Accent)
-                        }
-                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 MathEditor(
@@ -405,7 +381,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Formats and integration actions are shared with Quick sheet and long-press menus.",
+                text = "Long-press any formula to open its action sheet.",
                 color = Muted,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,

@@ -90,11 +90,6 @@ private fun CompactSelector(label: String, onClick: () -> Unit) {
 class ConvertActivity : ComponentActivity() {
     companion object {
         const val EXTRA_FROM_TILE = "from_tile"
-        const val EXTRA_INPUT_FORMAT = "input_format"
-
-        fun formatFromWire(raw: String?): InputFormat =
-            raw?.let { value -> InputFormat.entries.firstOrNull { it.wireName() == value } }
-                ?: InputFormat.AUTO
     }
 
     private var engine: MathwrightEngine? = null
@@ -119,7 +114,6 @@ class ConvertActivity : ComponentActivity() {
             true
         }
         val canReplace = processText && !readOnly
-        val initialFormat = formatFromWire(intent?.getStringExtra(EXTRA_INPUT_FORMAT))
 
         try {
             val loaded = MathwrightEngine()
@@ -133,7 +127,6 @@ class ConvertActivity : ComponentActivity() {
                     MathwrightDemoTheme {
                         ConvertScreen(
                             initialText = initialText,
-                            initialFormat = initialFormat,
                             canReplace = canReplace,
                             fromTile = fromTile,
                             externalClipboard = clipboardState,
@@ -201,7 +194,6 @@ class ConvertActivity : ComponentActivity() {
 @Composable
 private fun ConvertScreen(
     initialText: String,
-    initialFormat: InputFormat,
     canReplace: Boolean,
     fromTile: Boolean,
     externalClipboard: androidx.compose.runtime.MutableState<String?>,
@@ -214,7 +206,7 @@ private fun ConvertScreen(
     val handler = remember(engine, context, limits) { FormulaActionHandler(context, engine, limits) }
     var source by remember { mutableStateOf(initialText) }
     var previewSource by remember { mutableStateOf(initialText) }
-    var inputFormat by remember { mutableStateOf(initialFormat) }
+    var inputFormat by remember { mutableStateOf(InputFormat.AUTO) }
     var target by remember { mutableStateOf(FormulaTextFormat.TEX) }
     var display by remember { mutableStateOf(true) }
     var alignment by remember { mutableStateOf(FormulaAlignment.CENTER) }
