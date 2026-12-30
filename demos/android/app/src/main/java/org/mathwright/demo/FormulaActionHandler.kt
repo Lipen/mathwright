@@ -116,11 +116,11 @@ class FormulaActionHandler(
     private fun createPngFile(info: FormulaInfo): File {
         val options = RgbaOptions(
             48.0,
-            0xFF11100D.toInt(),
+            INK_RGBA,
             0,
             0,
             false,
-            0xFFF6F1E7.toInt(),
+            PAPER_RGBA,
         )
         val image = engine.renderRgba(info.source, request(info), options)
         val bitmap = BitmapHelper.toBitmap(image)
@@ -135,9 +135,9 @@ class FormulaActionHandler(
     private fun createSvgFile(info: FormulaInfo): File {
         val options = SvgOptions(
             48.0,
-            0xFF11100D.toInt(),
+            INK_RGBA,
             ColorMode.RESOLVED,
-            0xFFF6F1E7.toInt(),
+            PAPER_RGBA,
             3,
             true,
             true,
@@ -155,5 +155,10 @@ class FormulaActionHandler(
         }
         directory.listFiles()?.forEach { it.delete() }
         return File(directory, "formula-${System.currentTimeMillis()}.$extension")
+    }
+
+    private companion object {
+        const val INK_RGBA = 0x11100DFF.toInt()
+        const val PAPER_RGBA = 0xF6F1E7FF.toInt()
     }
 }
