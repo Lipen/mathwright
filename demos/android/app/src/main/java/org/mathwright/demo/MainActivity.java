@@ -65,10 +65,10 @@ public final class MainActivity extends ComponentActivity {
 
     private MathwrightEngine engine;
     private SwipeFlipper pager;
-    private StudioPageView studioPage;
+    private PlaygroundPageView playgroundPage;
     private LinearLayout navBar;
     private int selectedPage;
-    private int studioPageIndex = -1;
+    private int playgroundPageIndex = -1;
     private int outerPadding;
     private int maxFormulaWidth;
     private int maxFormulaHeight;
@@ -115,8 +115,8 @@ public final class MainActivity extends ComponentActivity {
             engine.setDefaultMathFont(fontId);
             addPage("Gallery", R.drawable.ic_nav_gallery, buildGallery());
             addPage("Reader", R.drawable.ic_nav_reading, buildReading());
-            studioPage = new StudioPageView(this, engine);
-            addPage("Studio", R.drawable.ic_nav_studio, studioPage);
+            playgroundPage = new PlaygroundPageView(this, engine);
+            addPage("Playground", R.drawable.ic_nav_playground, playgroundPage);
             addPage("About", R.drawable.ic_nav_about, buildAbout());
         } catch (Exception error) {
             Log.e(TAG, "demo failed", error);
@@ -148,7 +148,7 @@ public final class MainActivity extends ComponentActivity {
                 "Rendered specimens",
                 "A visual catalog of vector glyphs, complex layout and color. No running prose, no selection: "
                         + "each card is one formula rendered from TeX on device. Long-press a specimen, "
-                        + "or tap its Studio icon, to open it in Studio.");
+                        + "or tap its Playground icon, to open it in Playground.");
 
         LinearLayout hero = card();
         View rule = new View(this);
@@ -164,7 +164,7 @@ public final class MainActivity extends ComponentActivity {
                 maxFormulaWidth);
         addImage(hero, euler, 16);
         addWithTop(hero, text("Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
-        makeOpenInStudio(hero, heroOpen, "e^{i\\pi} + 1 = 0");
+        makeOpenInPlayground(hero, heroOpen, "e^{i\\pi} + 1 = 0");
         addCard(content, hero);
 
         addSpecimenSection(
@@ -316,7 +316,7 @@ public final class MainActivity extends ComponentActivity {
                 "Selectable running text",
                 "A short article with inline formulas on the text baseline and display formulas in flow. "
                         + "Select text or a display formula to copy its TeX source, or tap Edit to open "
-                        + "a selected formula in Studio.");
+                        + "a selected formula in Playground.");
 
         float textSizePx = spToPx(18f);
         addParagraph(content, readingDiscriminantParagraph(textSizePx));
@@ -354,7 +354,7 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout overview = card();
         addConceptRow(overview, "GALLERY", "Static specimen cards for judging vector glyph quality and layout at a glance.");
         addConceptRow(overview, "READER", "Selectable paragraphs with inline formulas on the shared text baseline and display formulas in flow.");
-        addConceptRow(overview, "STUDIO", "Offline Playground workbench: edit once, inspect display and inline math, then export with configurable background, resolution and margin.");
+        addConceptRow(overview, "PLAYGROUND", "Offline workbench: edit once, inspect display and inline math, then export with configurable background, resolution and margin.");
         addConceptRow(overview, "QUICK FORMULA", "Compact converter from Share, selected text or the Quick Settings tile.");
         addCard(content, overview);
 
@@ -386,8 +386,8 @@ public final class MainActivity extends ComponentActivity {
 
     private void addPage(String navTitle, int iconResource, View page) {
         int index = pager.getChildCount();
-        if ("Studio".equals(navTitle)) {
-            studioPageIndex = index;
+        if ("Playground".equals(navTitle)) {
+            playgroundPageIndex = index;
         }
         pager.addView(page, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -429,8 +429,8 @@ public final class MainActivity extends ComponentActivity {
             return;
         }
         View previous = pager.getCurrentView();
-        if (previous instanceof StudioPageView) {
-            ((StudioPageView) previous).clearEditorFocus();
+        if (previous instanceof PlaygroundPageView) {
+            ((PlaygroundPageView) previous).clearEditorFocus();
         }
         if (index != selectedPage) {
             int direction = index > selectedPage ? 1 : -1;
@@ -461,11 +461,11 @@ public final class MainActivity extends ComponentActivity {
         hideImeAndClearFocus();
         pager.post(this::hideImeAndClearFocus);
         pager.postDelayed(this::hideImeAndClearFocus, 80);
-        if (index == studioPageIndex) {
+        if (index == playgroundPageIndex) {
             View current = pager.getChildAt(index);
-            if (current instanceof StudioPageView) {
-                current.post(((StudioPageView) current)::clearEditorFocus);
-                current.postDelayed(((StudioPageView) current)::clearEditorFocus, 80);
+            if (current instanceof PlaygroundPageView) {
+                current.post(((PlaygroundPageView) current)::clearEditorFocus);
+                current.postDelayed(((PlaygroundPageView) current)::clearEditorFocus, 80);
             }
         }
         for (int tab = 0; tab < navLabels.size(); tab++) {
@@ -572,7 +572,7 @@ public final class MainActivity extends ComponentActivity {
                 colorRgba,
                 maxFormulaWidth);
         addImage(card, bitmap, 14);
-        makeOpenInStudio(card, open, tex);
+        makeOpenInPlayground(card, open, tex);
         addBlockWithTop(content, card, topDp);
     }
 
@@ -584,9 +584,9 @@ public final class MainActivity extends ComponentActivity {
         header.addView(titleView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView open = new ImageView(this);
-        open.setImageResource(R.drawable.ic_nav_studio);
+        open.setImageResource(R.drawable.ic_nav_playground);
         open.setImageTintList(ColorStateList.valueOf(MUTED));
-        open.setContentDescription("Open in Studio");
+        open.setContentDescription("Open in Playground");
         open.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int inset = dp(11);
         open.setPadding(inset, inset, inset, inset);
@@ -595,7 +595,7 @@ public final class MainActivity extends ComponentActivity {
         return open;
     }
 
-    private void makeOpenInStudio(LinearLayout card, ImageView open, String tex) {
+    private void makeOpenInPlayground(LinearLayout card, ImageView open, String tex) {
         card.setFocusable(true);
         TypedValue ripple = new TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
@@ -604,20 +604,20 @@ public final class MainActivity extends ComponentActivity {
             open.setBackground(getDrawable(ripple.resourceId));
         }
         card.setOnLongClickListener(view -> {
-            openInStudio(tex);
+            openInPlayground(tex);
             return true;
         });
         open.setClickable(true);
         open.setFocusable(true);
-        open.setOnClickListener(view -> openInStudio(tex));
+        open.setOnClickListener(view -> openInPlayground(tex));
     }
 
-    private void openInStudio(String tex) {
-        if (studioPage == null || studioPageIndex < 0) {
+    private void openInPlayground(String tex) {
+        if (playgroundPage == null || playgroundPageIndex < 0) {
             return;
         }
-        studioPage.openFormula(tex, InputFormat.TEX);
-        selectPage(studioPageIndex, true);
+        playgroundPage.openFormula(tex, InputFormat.TEX);
+        selectPage(playgroundPageIndex, true);
     }
 
     private static final class Specimen {
@@ -693,7 +693,7 @@ public final class MainActivity extends ComponentActivity {
                 String tex = selectedFormula(view);
                 mode.finish();
                 if (tex != null) {
-                    openInStudio(tex);
+                    openInPlayground(tex);
                 }
                 return true;
             }
@@ -1025,7 +1025,7 @@ public final class MainActivity extends ComponentActivity {
                         MotionEvent second,
                         float velocityX,
                         float velocityY) {
-                    if (first == null || second == null || selectedPage == studioPageIndex) {
+                    if (first == null || second == null || selectedPage == playgroundPageIndex) {
                         return false;
                     }
                     float dx = second.getX() - first.getX();

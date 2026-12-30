@@ -63,11 +63,11 @@ import org.mathwright.android.compose.MathEditor
 import org.mathwright.android.compose.MathText
 import org.mathwright.android.compose.MathTextPart
 
-private data class StudioExample(val title: String, val source: String)
+private data class PlaygroundExample(val title: String, val source: String)
 
-private data class StudioFormula(val id: Int, val source: String, val format: InputFormat)
+private data class PlaygroundFormula(val id: Int, val source: String, val format: InputFormat)
 
-private val STUDIO_FORMATS = listOf(
+private val PLAYGROUND_FORMATS = listOf(
     InputFormat.TEX,
     InputFormat.AUTO,
     InputFormat.UNICODEMATH,
@@ -75,7 +75,7 @@ private val STUDIO_FORMATS = listOf(
     InputFormat.ASCIIMATH,
 )
 
-private val STUDIO_CONCEPTS = listOf(
+private val PLAYGROUND_CONCEPTS = listOf(
     "Fraction and root",
     "Integral",
     "Series sum",
@@ -83,7 +83,7 @@ private val STUDIO_CONCEPTS = listOf(
     "Euler identity",
 )
 
-private val STUDIO_SOURCES = mapOf(
+private val PLAYGROUND_SOURCES = mapOf(
     InputFormat.TEX to listOf(
         "\\frac{a+b}{c} = \\sqrt{x^2 + y^2}",
         "\\int_0^1 x^2\\,dx = \\frac{1}{3}",
@@ -114,25 +114,25 @@ private val STUDIO_SOURCES = mapOf(
     ),
 )
 
-private fun studioExampleFormat(format: InputFormat): InputFormat =
+private fun playgroundExampleFormat(format: InputFormat): InputFormat =
     if (format == InputFormat.AUTO) InputFormat.TEX else format
 
-private fun studioExamples(format: InputFormat): List<StudioExample> {
-    val sources = STUDIO_SOURCES[studioExampleFormat(format)] ?: STUDIO_SOURCES.getValue(InputFormat.TEX)
-    return STUDIO_CONCEPTS.zip(sources) { title, source -> StudioExample(title, source) }
+private fun playgroundExamples(format: InputFormat): List<PlaygroundExample> {
+    val sources = PLAYGROUND_SOURCES[playgroundExampleFormat(format)] ?: PLAYGROUND_SOURCES.getValue(InputFormat.TEX)
+    return PLAYGROUND_CONCEPTS.zip(sources) { title, source -> PlaygroundExample(title, source) }
 }
 
-class StudioPageView(context: Context, private val engine: MathwrightEngine) : FrameLayout(context) {
+class PlaygroundPageView(context: Context, private val engine: MathwrightEngine) : FrameLayout(context) {
     private var focusSignal by mutableStateOf(0)
     private var requestCounter = 0
-    private var pendingFormula by mutableStateOf<StudioFormula?>(null)
+    private var pendingFormula by mutableStateOf<PlaygroundFormula?>(null)
 
     init {
         val compose = ComposeView(context)
         compose.setContent {
             CompositionLocalProvider(LocalMathwrightEngine provides engine) {
                 MathwrightDemoTheme {
-                    StudioScreen(engine, focusSignal, pendingFormula)
+                    PlaygroundScreen(engine, focusSignal, pendingFormula)
                 }
             }
         }
@@ -150,17 +150,17 @@ class StudioPageView(context: Context, private val engine: MathwrightEngine) : F
     /** Loads one formula into the editor and preview. */
     fun openFormula(source: String, format: InputFormat = InputFormat.TEX) {
         requestCounter += 1
-        pendingFormula = StudioFormula(requestCounter, source, format)
+        pendingFormula = PlaygroundFormula(requestCounter, source, format)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingFormula: StudioFormula?) {
+private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pendingFormula: PlaygroundFormula?) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val handler = remember(engine, context) { FormulaActionHandler(context, engine) }
-    val initial = studioExamples(InputFormat.TEX).first().source
+    val initial = playgroundExamples(InputFormat.TEX).first().source
     var source by remember { mutableStateOf(initial) }
     var previewSource by remember { mutableStateOf(initial) }
     var format by remember { mutableStateOf(InputFormat.TEX) }
@@ -177,7 +177,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
     var exportSettings by remember { mutableStateOf(ExportSettingsStore.load(context)) }
     var showExportSettings by remember { mutableStateOf(false) }
 
-    val examples = remember(format) { studioExamples(format) }
+    val examples = remember(format) { playgroundExamples(format) }
     val renderFormat = remember(previewSource, format, handler) {
         if (format == InputFormat.AUTO) {
             handler.resolveFormat(previewSource) ?: InputFormat.AUTO
@@ -227,7 +227,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
                 .padding(top = 20.dp, bottom = 24.dp),
         ) {
             Text(
-                text = "STUDIO",
+                text = "PLAYGROUND",
                 color = Accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -243,7 +243,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "An offline Playground: type once, inspect display and inline math, then export.",
+                text = "An offline workbench: type once, inspect display and inline math, then export.",
                 color = Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -303,7 +303,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
                             expanded = formatMenu,
                             onDismissRequest = { formatMenu = false },
                         ) {
-                            STUDIO_FORMATS.forEach { item ->
+                            PLAYGROUND_FORMATS.forEach { item ->
                                 DropdownMenuItem(
                                     text = { Text(formatTitle(item)) },
                                     onClick = {
@@ -314,7 +314,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
                                         }
                                         format = item
                                         if (item != InputFormat.AUTO && examplePristine) {
-                                            val target = studioExamples(item).getOrNull(exampleIndex)
+                                            val target = playgroundExamples(item).getOrNull(exampleIndex)
                                             if (target != null) {
                                                 source = target.source
                                                 previewSource = target.source
@@ -345,7 +345,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
                     onSourceChange = { updated ->
                         if (updated != source) {
                             source = updated
-                            val expected = studioExamples(exampleFormat)
+                            val expected = playgroundExamples(exampleFormat)
                                 .getOrNull(exampleIndex)
                                 ?.source
                             examplePristine = expected != null && updated == expected
@@ -363,7 +363,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
                             handler.readClipboardText()?.let { pasted ->
                                 source = pasted
                                 previewSource = pasted
-                                val expected = studioExamples(exampleFormat)
+                                val expected = playgroundExamples(exampleFormat)
                                     .getOrNull(exampleIndex)
                                     ?.source
                                 examplePristine = expected != null && pasted == expected
@@ -522,7 +522,7 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingForm
                         source = example.source
                         previewSource = example.source
                         exampleIndex = index
-                        exampleFormat = studioExampleFormat(format)
+                        exampleFormat = playgroundExampleFormat(format)
                         examplePristine = true
                         showExamples = false
                     }
