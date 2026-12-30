@@ -1,6 +1,8 @@
 package org.mathwright.demo;
 
 import androidx.activity.ComponentActivity;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -21,23 +23,18 @@ import android.view.ActionMode;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.TouchDelegate;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
-import android.view.animation.AccelerateInterpolator;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.TranslateAnimation;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.ViewFlipper;
 import java.util.ArrayList;
 import java.util.List;
 import org.mathwright.android.BitmapHelper;
@@ -66,7 +63,8 @@ public final class MainActivity extends ComponentActivity {
     private static final int ACTION_EDIT_FORMULA = 0x6D770001;
 
     private MathwrightEngine engine;
-    private SwipeFlipper pager;
+    private ViewPager2 pager;
+    private final List<View> pages = new ArrayList<>();
     private PlaygroundPageView playgroundPage;
     private LinearLayout navBar;
     private int selectedPage;
@@ -94,8 +92,9 @@ public final class MainActivity extends ComponentActivity {
         root.setBackgroundColor(PAPER);
         applySystemBarsInsets(root, 0);
 
-        pager = new SwipeFlipper(this);
+        pager = new ViewPager2(this);
         pager.setBackgroundColor(PAPER);
+        pager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
         root.addView(pager, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -125,6 +124,13 @@ public final class MainActivity extends ComponentActivity {
             addPage("Error", R.drawable.ic_nav_about, buildFailure(error));
         }
 
+        pager.setAdapter(new DemoPagerAdapter());
+        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                applyPageSelection(position);
+            }
+        });
         selectPage(0, false);
         setContentView(root);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -387,12 +393,11 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void addPage(String navTitle, int iconResource, View page) {
-        int index = pager.getChildCount();
+        int index = pages.size();
         if ("Playground".equals(navTitle)) {
             playgroundPageIndex = index;
         }
-        pager.addView(page, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        pages.add(page);
 
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
@@ -426,50 +431,41 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void selectPage(int index, boolean animate) {
-        int count = pager.getChildCount();
-        if (index < 0 || index >= count) {
+        if (index < 0 || index >= pages.size()) {
             return;
         }
-        View previous = pager.getCurrentView();
+        applyPageSelection(index);
+        if (pager.getCurrentItem() != index) {
+            pager.setCurrentItem(index, animate);
+        }
+    }
+
+    private void applyPageSelection(int index) {
+        if (index < 0 || index >= pages.size()) {
+            return;
+        }
+        if (index == selectedPage) {
+            updateNavSelection();
+            clearPlaygroundEditorFocus(index);
+            return;
+        }
+        View previous = pages.get(selectedPage);
         if (previous instanceof PlaygroundPageView) {
             ((PlaygroundPageView) previous).clearEditorFocus();
         }
-        if (index != selectedPage) {
-            int direction = index > selectedPage ? 1 : -1;
-            int width = pager.getWidth();
-            if (width <= 0) {
-                width = getResources().getDisplayMetrics().widthPixels;
-            }
-            if (animate) {
-                TranslateAnimation in = new TranslateAnimation(direction * width, 0, 0, 0);
-                TranslateAnimation out = new TranslateAnimation(0, -direction * width, 0, 0);
-                in.setDuration(200);
-                out.setDuration(200);
-                in.setInterpolator(new DecelerateInterpolator());
-                out.setInterpolator(new AccelerateInterpolator());
-                pager.setInAnimation(in);
-                pager.setOutAnimation(out);
-            } else {
-                pager.setInAnimation(null);
-                pager.setOutAnimation(null);
-            }
-            selectedPage = index;
-            pager.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-            pager.setDisplayedChild(index);
-            pager.postDelayed(
-                    () -> pager.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS),
-                    120);
-        }
+        selectedPage = index;
+        pager.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        pager.postDelayed(
+                () -> pager.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS),
+                120);
         hideImeAndClearFocus();
         pager.post(this::hideImeAndClearFocus);
         pager.postDelayed(this::hideImeAndClearFocus, 80);
-        if (index == playgroundPageIndex) {
-            View current = pager.getChildAt(index);
-            if (current instanceof PlaygroundPageView) {
-                current.post(((PlaygroundPageView) current)::clearEditorFocus);
-                current.postDelayed(((PlaygroundPageView) current)::clearEditorFocus, 80);
-            }
-        }
+        clearPlaygroundEditorFocus(index);
+        updateNavSelection();
+    }
+
+    private void updateNavSelection() {
         for (int tab = 0; tab < navLabels.size(); tab++) {
             boolean active = tab == selectedPage;
             TextView label = navLabels.get(tab);
@@ -481,14 +477,23 @@ public final class MainActivity extends ComponentActivity {
         }
     }
 
+    private void clearPlaygroundEditorFocus(int index) {
+        if (index == playgroundPageIndex && index >= 0 && index < pages.size()) {
+            View current = pages.get(index);
+            if (current instanceof PlaygroundPageView) {
+                current.post(((PlaygroundPageView) current)::clearEditorFocus);
+                current.postDelayed(((PlaygroundPageView) current)::clearEditorFocus, 80);
+            }
+        }
+    }
+
     private void hideImeAndClearFocus() {
         View focused = getCurrentFocus();
         if (focused != null) {
             focused.clearFocus();
         }
-        View current = pager.getCurrentView();
-        if (current != null) {
-            current.clearFocus();
+        if (selectedPage >= 0 && selectedPage < pages.size()) {
+            pages.get(selectedPage).clearFocus();
         }
         InputMethodManager input = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (input != null) {
@@ -1026,54 +1031,41 @@ public final class MainActivity extends ComponentActivity {
                 TypedValue.COMPLEX_UNIT_SP, value, getResources().getDisplayMetrics());
     }
 
-    private final class SwipeFlipper extends ViewFlipper {
-        private static final int MIN_SWIPE_DP = 32;
-        private static final float HORIZONTAL_RATIO = 1.15f;
-
-        private float downX;
-        private float downY;
-        private boolean gestureActive;
-        private boolean horizontalChildOwnsGesture;
-
-        SwipeFlipper(Context context) {
-            super(context);
+    private final class DemoPagerAdapter extends RecyclerView.Adapter<PageHolder> {
+        @Override
+        public int getItemCount() {
+            return pages.size();
         }
 
         @Override
-        public boolean dispatchTouchEvent(MotionEvent event) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                downX = event.getX();
-                downY = event.getY();
-                gestureActive = true;
-                View current = getCurrentView();
-                horizontalChildOwnsGesture =
-                        current instanceof PlaygroundPageView
-                                && ((PlaygroundPageView) current).isInFormatRow(downX, downY);
-            }
-            boolean handled = super.dispatchTouchEvent(event);
-            if (event.getActionMasked() == MotionEvent.ACTION_UP && gestureActive) {
-                gestureActive = false;
-                handleSwipe(event.getX(), event.getY());
-            } else if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                gestureActive = false;
-            }
-            return handled;
+        public int getItemViewType(int position) {
+            return position;
         }
 
-        private void handleSwipe(float upX, float upY) {
-            if (horizontalChildOwnsGesture) {
-                return;
+        @Override
+        public PageHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+            FrameLayout holder = new FrameLayout(parent.getContext());
+            holder.setLayoutParams(new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            holder.setBackgroundColor(PAPER);
+            View page = pages.get(viewType);
+            ViewGroup oldParent = (ViewGroup) page.getParent();
+            if (oldParent != null) {
+                oldParent.removeView(page);
             }
-            float dx = upX - downX;
-            float dy = upY - downY;
-            if (Math.abs(dx) < dp(MIN_SWIPE_DP)
-                    || Math.abs(dx) < Math.abs(dy) * HORIZONTAL_RATIO) {
-                return;
-            }
-            int next = dx < 0 ? selectedPage + 1 : selectedPage - 1;
-            if (next >= 0 && next < getChildCount()) {
-                selectPage(next, true);
-            }
+            holder.addView(page, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return new PageHolder(holder);
+        }
+
+        @Override
+        public void onBindViewHolder(PageHolder holder, int position) {
+        }
+    }
+
+    private static final class PageHolder extends RecyclerView.ViewHolder {
+        PageHolder(FrameLayout itemView) {
+            super(itemView);
         }
     }
 }

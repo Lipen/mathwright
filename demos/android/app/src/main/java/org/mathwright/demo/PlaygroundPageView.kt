@@ -1,14 +1,12 @@
 package org.mathwright.demo
 
 import android.content.Context
-import android.graphics.RectF
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,8 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -129,21 +125,13 @@ class PlaygroundPageView(context: Context, private val engine: MathwrightEngine)
     private var focusSignal by mutableStateOf(0)
     private var requestCounter = 0
     private var pendingFormula by mutableStateOf<PlaygroundFormula?>(null)
-    private val formatRowBounds = RectF()
 
     init {
         val compose = ComposeView(context)
         compose.setContent {
             CompositionLocalProvider(LocalMathwrightEngine provides engine) {
                 MathwrightDemoTheme {
-                    PlaygroundScreen(
-                        engine = engine,
-                        focusSignal = focusSignal,
-                        pendingFormula = pendingFormula,
-                        onFormatRowBounds = { left, top, right, bottom ->
-                            formatRowBounds.set(left, top, right, bottom)
-                        },
-                    )
+                    PlaygroundScreen(engine, focusSignal, pendingFormula)
                 }
             }
         }
@@ -158,9 +146,6 @@ class PlaygroundPageView(context: Context, private val engine: MathwrightEngine)
         focusSignal += 1
     }
 
-    /** Returns whether a page-local touch point starts on the horizontally scrollable format row. */
-    fun isInFormatRow(x: Float, y: Float): Boolean = formatRowBounds.contains(x, y)
-
     /** Loads one formula into the editor and preview. */
     fun openFormula(source: String, format: InputFormat = InputFormat.TEX) {
         requestCounter += 1
@@ -170,12 +155,7 @@ class PlaygroundPageView(context: Context, private val engine: MathwrightEngine)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlaygroundScreen(
-    engine: MathwrightEngine,
-    focusSignal: Int,
-    pendingFormula: PlaygroundFormula?,
-    onFormatRowBounds: (Float, Float, Float, Float) -> Unit,
-) {
+private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pendingFormula: PlaygroundFormula?) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val handler = remember(engine, context) { FormulaActionHandler(context, engine) }
@@ -293,18 +273,7 @@ private fun PlaygroundScreen(
                     .padding(14.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { coordinates ->
-                            val position = coordinates.positionInRoot()
-                            onFormatRowBounds(
-                                position.x,
-                                position.y,
-                                position.x + coordinates.size.width,
-                                position.y + coordinates.size.height,
-                            )
-                        }
-                        .horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
