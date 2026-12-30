@@ -50,6 +50,43 @@ fn rejects_non_font_data_and_fonts_without_math_table() {
 }
 
 #[test]
+fn bundled_fonts_cover_greek_math_styles() {
+    let chars: Vec<char> = ('\u{0391}'..='\u{03A9}')
+        .filter(|ch| *ch != '\u{03A2}')
+        .chain('\u{03B1}'..='\u{03C9}')
+        .chain([
+            '\u{03D1}', '\u{03D5}', '\u{03D6}', '\u{03F0}', '\u{03F1}', '\u{03F4}', '\u{03F5}',
+            '\u{2202}', '\u{2207}',
+        ])
+        .collect();
+    for font in [lm_math(), stix_two()] {
+        for style in [
+            MathStyle::Bold,
+            MathStyle::BoldItalic,
+            MathStyle::Italic,
+            MathStyle::SansSerifBold,
+        ] {
+            for ch in &chars {
+                assert!(
+                    font.glyph(*ch, style).is_some(),
+                    "{style:?} must resolve Greek {ch:?}"
+                );
+            }
+        }
+        assert!(font.glyph('α', MathStyle::SansSerif).is_none());
+        assert_ne!(
+            font.glyph('α', MathStyle::Bold).unwrap().glyph,
+            font.glyph('α', MathStyle::BoldItalic).unwrap().glyph,
+            "bold and bold italic Greek must use distinct glyphs"
+        );
+    }
+}
+
+fn stix_two() -> MathFont {
+    MathFont::new("stix-two", bundled("STIXTwoMath-Regular.otf")).unwrap()
+}
+
+#[test]
 fn latin_letters_are_italic_and_digits_upright() {
     let font = lm_math();
     let a = font.glyph('a', MathStyle::Italic).unwrap();

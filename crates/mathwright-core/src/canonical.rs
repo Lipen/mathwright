@@ -763,7 +763,8 @@ fn style_from_variant(variant: MathVariant) -> MathStyle {
         MathVariant::Script => MathStyle::Script,
         MathVariant::Fraktur | MathVariant::BoldFraktur => MathStyle::Fraktur,
         MathVariant::DoubleStruck => MathStyle::Blackboard,
-        MathVariant::SansSerif | MathVariant::SansSerifBold => MathStyle::SansSerif,
+        MathVariant::SansSerif => MathStyle::SansSerif,
+        MathVariant::SansSerifBold => MathStyle::SansSerifBold,
         MathVariant::Monospace => MathStyle::Typewriter,
     }
 }

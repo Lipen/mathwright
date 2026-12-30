@@ -2038,13 +2038,21 @@ fn run_verify_font(args: VerifyFontArgs) -> ExitCode {
         MathStyle::Calligraphic,
         MathStyle::Fraktur,
         MathStyle::SansSerif,
+        MathStyle::SansSerifBold,
         MathStyle::Typewriter,
     ];
+    let mut coverage_chars: Vec<char> = ('A'..='Z').chain('a'..='z').chain('0'..='9').collect();
+    coverage_chars.extend(('\u{0391}'..='\u{03A9}').filter(|ch| *ch != '\u{03A2}'));
+    coverage_chars.extend('\u{03B1}'..='\u{03C9}');
+    coverage_chars.extend([
+        '\u{03D1}', '\u{03D5}', '\u{03D6}', '\u{03F0}', '\u{03F1}', '\u{03F4}', '\u{03F5}',
+        '\u{2202}', '\u{2207}',
+    ]);
     let mut style_coverage = BTreeMap::new();
     for style in styles {
         let mut covered = 0usize;
         let mut total = 0usize;
-        for ch in ('A'..='Z').chain('a'..='z').chain('0'..='9') {
+        for &ch in &coverage_chars {
             total += 1;
             if font.glyph(ch, style).is_some() {
                 covered += 1;

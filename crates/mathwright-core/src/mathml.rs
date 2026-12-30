@@ -80,6 +80,7 @@ fn mathvariant(style: MathStyle) -> Option<&'static str> {
         MathStyle::Calligraphic | MathStyle::Script => Some("script"),
         MathStyle::Fraktur => Some("fraktur"),
         MathStyle::SansSerif => Some("sans-serif"),
+        MathStyle::SansSerifBold => Some("sans-serif-bold"),
         MathStyle::Typewriter => Some("monospace"),
     }
 }

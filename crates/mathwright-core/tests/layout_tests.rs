@@ -603,6 +603,34 @@ fn font_styles_use_plane_one_glyphs_and_fallback_with_warning() {
 }
 
 #[test]
+fn bold_greek_styles_resolve_to_mathematical_glyphs() {
+    let engine = engine_with_lm();
+    let plain = layout(&engine, r"\alpha")
+        .scene
+        .glyphs()
+        .next()
+        .unwrap()
+        .glyph;
+    let bold = layout(&engine, r"\mathbf{\alpha}");
+    assert!(
+        bold.warnings.is_empty(),
+        "bold Greek must not fall back: {:?}",
+        bold.warnings
+    );
+    let bold_glyph = bold.scene.glyphs().next().unwrap().glyph;
+    let bold_italic = layout(&engine, r"\boldsymbol{\alpha}");
+    assert!(
+        bold_italic.warnings.is_empty(),
+        "bold italic Greek must not fall back: {:?}",
+        bold_italic.warnings
+    );
+    let bold_italic_glyph = bold_italic.scene.glyphs().next().unwrap().glyph;
+    assert_ne!(bold_glyph, plain);
+    assert_ne!(bold_italic_glyph, plain);
+    assert_ne!(bold_italic_glyph, bold_glyph);
+}
+
+#[test]
 fn large_operators_use_limits_in_display_style() {
     let engine = engine_with_lm();
     let inline = layout(&engine, r"\sum_{i=1}^{n} i").scene;
