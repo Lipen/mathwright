@@ -613,6 +613,10 @@ public final class MainActivity extends ComponentActivity {
         open.setClickable(true);
         open.setFocusable(true);
         open.setOnClickListener(view -> openInPlayground(tex));
+        open.setOnLongClickListener(view -> {
+            openInPlayground(tex);
+            return true;
+        });
         card.getViewTreeObserver().addOnGlobalLayoutListener(
                 new ViewTreeObserver.OnGlobalLayoutListener() {
                     @Override
