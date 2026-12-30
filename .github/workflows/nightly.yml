@@ -257,7 +257,11 @@ jobs:
           key: cargo-ohos-0.3.7-${{ runner.os }}
       - name: Install cargo-ohos
         if: steps.cargo-ohos-cache.outputs.cache-hit != 'true'
-        run: cargo install cargo-ohos --version 0.3.7 --locked
+        run: |
+          if cargo install --list | grep -q '^cargo-ohos v0\.3\.7:'; then
+            exit 0
+          fi
+          cargo install cargo-ohos --version 0.3.7 --locked --force
       - name: Cache OpenHarmony SDK
         id: ohos-sdk-cache
         uses: actions/cache@v6
