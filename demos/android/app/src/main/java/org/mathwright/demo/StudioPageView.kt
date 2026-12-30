@@ -263,7 +263,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                                     }
                                     format = item
                                     val concept = conceptIndex
-                                    if (concept != null) {
+                                    if (item != InputFormat.AUTO && concept != null) {
                                         val target = studioExamples(item).getOrNull(concept)
                                         if (target != null) {
                                             source = target.source
