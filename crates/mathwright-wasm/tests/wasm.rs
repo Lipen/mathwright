@@ -35,7 +35,7 @@ fn layout_svg_commands_and_rgba_smoke() {
     let regions = engine.source_regions(r"\frac{a+b}{c}", None).unwrap();
     assert!(property(&regions, "width").as_f64().unwrap() > 1.0);
     let region_list = js_sys::Array::from(&property(&regions, "regions"));
-    assert!(!region_list.is_empty());
+    assert!(region_list.length() > 0);
     let first = region_list.get(0);
     let bounds = property(&first, "bounds");
     assert!(
