@@ -18,12 +18,12 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - Redesigned the Android demo around four clear roles: Gallery, Reader, Studio and About. Removed the duplicate raster Playground, turned Gallery into static specimens, made Studio an offline Playground workbench with display and live inline previews, TeX-first format-aware examples, and moved export settings into a dedicated sheet with white background as the default.
-- Studio opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, and replaces an untouched example with the same concept when the input format changes.
+- Studio opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, replaces an untouched example with the same concept when the input format changes, and no longer opens the separate Quick Formula sheet because its own preview, share and export actions cover the same work.
 - Expanded the Android Gallery to 22 specimens grouped into Analysis, Algebra, Typesetting and Physics, including aligned systems, matrices, piecewise cases, braces, large operators, blackboard and calligraphic letters, and inline color.
 - Android Quick sheet now separates preview, input and selectable parsed output into compact rows, places inline/display and one cycling alignment button inside the preview card without overlapping the formula, consolidates copy and share actions into the Share menu, removes the duplicate bottom `Copy TeX` action, adds a translucent copy icon inside the parsed output box, and keeps only a contextual replace action for `ACTION_PROCESS_TEXT`.
 - `MathEditor` exposes an `emptyTrailing` slot, and Android Studio and Quick sheet show a translucent paste icon inside an empty formula field.
 - Android Quick sheet adds a compact Examples button that opens a rendered catalog across TeX, UnicodeMath, Typst math and AsciiMath and loads the selected example into the editor.
-- Android demo `Auto` resolves plain ambiguous input such as `a + b` and `x^2` with a TeX fallback after strict core detection, while Studio's `Quick sheet` passes its current input format explicitly.
+- Android demo `Auto` resolves plain ambiguous input such as `a + b` and `x^2` with a TeX fallback after strict core detection.
 
 ### Fixed
 

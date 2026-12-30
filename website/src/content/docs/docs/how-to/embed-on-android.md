@@ -174,7 +174,7 @@ Formulas are drawn as Compose paths from `draw-commands/1`, so they remain vecto
 The base AAR still has no Compose dependency.
 The expanded `demos/android/` app consumes both AARs and is organized around four roles: Gallery presents static rendered specimens, Reader demonstrates selectable inline formulas in running text, Studio is an offline Playground workbench that connects the editor to display and live inline previews, format-aware examples, export settings and formula actions, and About explains the demo and links to the project.
 Studio defaults to TeX, opens without focusing the editor or raising the keyboard, and replaces an untouched example with the same concept when the input format changes.
-The Studio toolbar also includes a `Quick sheet` action that opens the same compact converter used by `ACTION_SEND`, `ACTION_PROCESS_TEXT` and the Quick Settings tile.
+The compact Quick Formula converter is reached from `ACTION_SEND`, `ACTION_PROCESS_TEXT` and the Quick Settings tile, while Studio shares PNG, SVG, TeX, UnicodeMath and MathML directly and exposes the same actions from long-press menus.
 
 The demo app also receives formulas from other apps through `ACTION_PROCESS_TEXT` and `ACTION_SEND`, offers a Quick Settings converter tile and shares PNG, SVG or TeX results through Android's share sheet.
 Its compact format policy keeps TeX as the primary text format, leaves UnicodeMath and MathML behind progressive disclosure, keeps OMML in the host API but out of the primary mobile UI and uses PNG as the primary image share format.
