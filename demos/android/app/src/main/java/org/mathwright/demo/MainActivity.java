@@ -308,23 +308,19 @@ public final class MainActivity extends ComponentActivity {
                 content,
                 "READER",
                 "Selectable running text",
-                "A short article with inline formulas on the text baseline. Select any paragraph to copy its TeX source; display formulas stay in flow as cards.");
+                "A short article with inline formulas on the text baseline and display formulas in flow. "
+                        + "Select any paragraph to copy its TeX source.");
 
-        addParagraph(content, readingFirstParagraph(spToPx(17f)));
-        addFormulaCard(
-                content,
-                "QUADRATIC FORMULA",
-                "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
-                26f,
-                INK_RGBA);
-        addParagraph(content, readingSecondParagraph(spToPx(17f)));
-        addFormulaCard(
-                content,
-                "SERIES EXPANSION",
-                "e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!}",
-                26f,
-                ACCENT_RGBA);
-        addFooter(content, "Inline formulas sit on the text baseline, while display blocks center in their own row.");
+        float textSizePx = spToPx(18f);
+        addParagraph(content, readingDiscriminantParagraph(textSizePx));
+        addDisplayFormula(content, "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", 26f);
+        addParagraph(content, readingComplexParagraph(textSizePx));
+        addParagraph(content, readingSeriesParagraph(textSizePx));
+        addDisplayFormula(content, "e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!}", 26f);
+        addParagraph(content, readingGaussianParagraph(textSizePx));
+        addDisplayFormula(content, "\\int_{-\\infty}^{\\infty} e^{-x^2}\\, dx = \\sqrt{\\pi}", 26f);
+        addParagraph(content, readingLinearAlgebraParagraph(textSizePx));
+        addFooter(content, "Inline formulas sit on the text baseline, while display formulas center in flow without cards.");
         return scroll;
     }
 
@@ -350,7 +346,7 @@ public final class MainActivity extends ComponentActivity {
         addWithTop(content, label("THIS DEMO"), 24);
         LinearLayout overview = card();
         addConceptRow(overview, "GALLERY", "Static specimen cards for judging vector glyph quality and layout at a glance.");
-        addConceptRow(overview, "READER", "Selectable paragraphs with inline formulas on the shared text baseline.");
+        addConceptRow(overview, "READER", "Selectable paragraphs with inline formulas on the shared text baseline and display formulas in flow.");
         addConceptRow(overview, "STUDIO", "Offline Playground workbench: edit once, inspect display and inline math, then export with configurable background, resolution and margin.");
         addConceptRow(overview, "QUICK FORMULA", "Compact converter from Share, selected text or the Quick Settings tile.");
         addCard(content, overview);
@@ -632,11 +628,31 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void addParagraph(LinearLayout content, CharSequence value) {
-        TextView paragraph = text("", 17f, INK, Typeface.DEFAULT);
-        paragraph.setLineSpacing(0f, 1.45f);
+        TextView paragraph = text("", 18f, INK, Typeface.DEFAULT);
+        paragraph.setLineSpacing(0f, 1.5f);
         paragraph.setText(value);
         paragraph.setTextIsSelectable(true);
         addWithTop(content, paragraph, 18);
+    }
+
+    private void addDisplayFormula(LinearLayout content, String tex, float sizeSp) throws Exception {
+        Bitmap bitmap = renderBitmap(
+                InputFormat.TEX,
+                tex,
+                LayoutOptions.DISPLAY,
+                spToPx(sizeSp),
+                INK_RGBA,
+                maxFormulaWidth);
+        ImageView view = new ImageView(this);
+        view.setImageBitmap(bitmap);
+        view.setAdjustViewBounds(true);
+        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(18);
+        params.bottomMargin = dp(4);
+        params.gravity = Gravity.CENTER_HORIZONTAL;
+        content.addView(view, params);
     }
 
     private void addFooter(LinearLayout content, String value) {
@@ -768,23 +784,60 @@ public final class MainActivity extends ComponentActivity {
         }
     }
 
-    private CharSequence readingFirstParagraph(float textSizePx) throws Exception {
+    private CharSequence readingDiscriminantParagraph(float textSizePx) throws Exception {
         SpannableStringBuilder builder = new SpannableStringBuilder();
         builder.append("The discriminant ");
         appendInlineFormula(builder, "b^2 - 4ac", textSizePx);
-        builder.append(" decides whether the roots are real, repeated or complex. A positive "
-                + "value gives two real roots, zero gives one repeated root, and a negative "
-                + "value gives a complex conjugate pair.");
+        builder.append(" decides whether the roots of a quadratic are real, repeated or complex. "
+                + "A positive value gives two distinct real roots, zero gives one repeated root, "
+                + "and a negative value gives a complex conjugate pair. The closed form below "
+                + "collects both signs into a single expression.");
         return builder;
     }
 
-    private CharSequence readingSecondParagraph(float textSizePx) throws Exception {
+    private CharSequence readingComplexParagraph(float textSizePx) throws Exception {
+        SpannableStringBuilder builder = new SpannableStringBuilder();
+        builder.append("Complex roots appear as ");
+        appendInlineFormula(builder, "\\alpha \\pm i\\beta", textSizePx);
+        builder.append(" with ");
+        appendInlineFormula(builder, "\\beta = \\sqrt{4ac - b^2} / (2a)", textSizePx);
+        builder.append(". The same algebra links exponentials to trigonometry through ");
+        appendInlineFormula(builder, "e^{i\\theta} = \\cos\\theta + i\\sin\\theta", textSizePx);
+        builder.append(", so every root lies on a circle in the complex plane.");
+        return builder;
+    }
+
+    private CharSequence readingSeriesParagraph(float textSizePx) throws Exception {
         SpannableStringBuilder builder = new SpannableStringBuilder();
         builder.append("Series turn a smooth function into infinitely many simple terms. "
                 + "The exponential function converges for every real ");
         appendInlineFormula(builder, "x", textSizePx);
         builder.append(", and its Taylor expansion is shown below. Mathwright keeps baselines, "
-                + "scripts and delimiters in em units before any backend converts them to pixels.");
+                + "scripts and delimiters in em units before any backend converts them to pixels, "
+                + "so inline formulas such as ");
+        appendInlineFormula(builder, "\\frac{1}{1 - x}", textSizePx);
+        builder.append(" share the paragraph line height with ordinary text.");
+        return builder;
+    }
+
+    private CharSequence readingGaussianParagraph(float textSizePx) throws Exception {
+        SpannableStringBuilder builder = new SpannableStringBuilder();
+        builder.append("Probability uses the same toolkit. A normal density with mean ");
+        appendInlineFormula(builder, "\\mu", textSizePx);
+        builder.append(" and variance ");
+        appendInlineFormula(builder, "\\sigma^2", textSizePx);
+        builder.append(" integrates to one over the whole real line, which yields the Gaussian integral below.");
+        return builder;
+    }
+
+    private CharSequence readingLinearAlgebraParagraph(float textSizePx) throws Exception {
+        SpannableStringBuilder builder = new SpannableStringBuilder();
+        builder.append("Linear algebra adds a second dimension. An eigenvector ");
+        appendInlineFormula(builder, "\\mathbf{x}", textSizePx);
+        builder.append(" satisfies ");
+        appendInlineFormula(builder, "A\\mathbf{x} = \\lambda\\mathbf{x}", textSizePx);
+        builder.append(", and the determinant of a matrix equals the product of its eigenvalues. "
+                + "Selecting across these paragraphs keeps text and formulas in one selection.");
         return builder;
     }
 
