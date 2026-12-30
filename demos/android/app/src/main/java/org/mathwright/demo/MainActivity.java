@@ -18,7 +18,6 @@ import android.text.Spanned;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.ActionMode;
-import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -1028,56 +1027,53 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private final class SwipeFlipper extends ViewFlipper {
-        private final GestureDetector detector;
-        private boolean childRequestedDisallow;
+        private static final int MIN_SWIPE_DP = 32;
+        private static final float HORIZONTAL_RATIO = 1.15f;
+
+        private float downX;
+        private float downY;
+        private boolean gestureActive;
+        private boolean horizontalChildOwnsGesture;
 
         SwipeFlipper(Context context) {
             super(context);
-            detector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
-                @Override
-                public boolean onDown(MotionEvent event) {
-                    return true;
-                }
-
-                @Override
-                public boolean onFling(
-                        MotionEvent first,
-                        MotionEvent second,
-                        float velocityX,
-                        float velocityY) {
-                    if (first == null || second == null) {
-                        return false;
-                    }
-                    float dx = second.getX() - first.getX();
-                    float dy = second.getY() - first.getY();
-                    if (Math.abs(dx) < dp(56) || Math.abs(dx) < Math.abs(dy) * 1.4f) {
-                        return false;
-                    }
-                    int next = dx < 0 ? selectedPage + 1 : selectedPage - 1;
-                    if (next < 0 || next >= getChildCount()) {
-                        return false;
-                    }
-                    selectPage(next, true);
-                    return true;
-                }
-            });
-        }
-
-        @Override
-        public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
-            childRequestedDisallow = disallowIntercept;
-            super.requestDisallowInterceptTouchEvent(disallowIntercept);
         }
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                childRequestedDisallow = false;
+                downX = event.getX();
+                downY = event.getY();
+                gestureActive = true;
+                View current = getCurrentView();
+                horizontalChildOwnsGesture =
+                        current instanceof PlaygroundPageView
+                                && ((PlaygroundPageView) current).isInFormatRow(downX, downY);
             }
-            if (!childRequestedDisallow) {
-                detector.onTouchEvent(event);
+            boolean handled = super.dispatchTouchEvent(event);
+            if (event.getActionMasked() == MotionEvent.ACTION_UP && gestureActive) {
+                gestureActive = false;
+                handleSwipe(event.getX(), event.getY());
+            } else if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                gestureActive = false;
             }
-            return super.dispatchTouchEvent(event);
+            return handled;
+        }
+
+        private void handleSwipe(float upX, float upY) {
+            if (horizontalChildOwnsGesture) {
+                return;
+            }
+            float dx = upX - downX;
+            float dy = upY - downY;
+            if (Math.abs(dx) < dp(MIN_SWIPE_DP)
+                    || Math.abs(dx) < Math.abs(dy) * HORIZONTAL_RATIO) {
+                return;
+            }
+            int next = dx < 0 ? selectedPage + 1 : selectedPage - 1;
+            if (next >= 0 && next < getChildCount()) {
+                selectPage(next, true);
+            }
         }
     }
 }
