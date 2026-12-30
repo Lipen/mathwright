@@ -2,10 +2,8 @@ package org.mathwright.demo
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,8 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -47,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -205,65 +202,47 @@ internal fun FormulaPreviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RectangleShape,
+                    color = if (display) Accent else Card,
+                    border = BorderStroke(1.dp, if (display) Accent else Border),
+                    modifier = Modifier.toggleable(
+                        value = display,
+                        role = Role.Switch,
+                        onValueChange = onDisplayChange,
+                    ),
+                ) {
                     Text(
-                        text = "Inline",
-                        modifier = Modifier.clickable { onDisplayChange(false) },
-                        color = if (display) Muted else Ink,
-                        fontWeight = if (display) FontWeight.Normal else FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Switch(
-                        checked = display,
-                        onCheckedChange = onDisplayChange,
-                        modifier = Modifier.semantics { contentDescription = "Display math" },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Accent,
-                            checkedBorderColor = Accent,
-                            uncheckedThumbColor = Muted,
-                            uncheckedTrackColor = Card,
-                            uncheckedBorderColor = Border,
-                        ),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "Display",
-                        modifier = Modifier.clickable { onDisplayChange(true) },
-                        color = if (display) Ink else Muted,
-                        fontWeight = if (display) FontWeight.SemiBold else FontWeight.Normal,
+                        text = if (display) "Display" else "Inline",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        color = if (display) Color.White else Ink,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp,
                     )
                 }
-                Row(
+                val nextAlignment =
+                    FormulaAlignment.entries[(alignment.ordinal + 1) % FormulaAlignment.entries.size]
+                Surface(
+                    shape = RectangleShape,
+                    color = Card,
+                    border = BorderStroke(1.dp, Border),
                     modifier = Modifier
-                        .selectableGroup()
-                        .border(1.dp, Border, RectangleShape),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .semantics {
+                            contentDescription = "Alignment"
+                            stateDescription = alignment.title
+                        }
+                        .clickable(role = Role.Button) { onAlignmentChange(nextAlignment) },
                 ) {
-                    FormulaAlignment.entries.forEachIndexed { index, option ->
-                        if (index > 0) {
-                            Box(Modifier.width(1.dp).height(18.dp).background(Border))
-                        }
-                        Box(
-                            modifier = Modifier
-                                .selectable(
-                                    selected = alignment == option,
-                                    role = Role.RadioButton,
-                                    onClick = { onAlignmentChange(option) },
-                                )
-                                .background(if (alignment == option) Accent else Card)
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(option.iconRes),
-                                contentDescription = "Align ${option.title.lowercase()}",
-                                modifier = Modifier.size(18.dp),
-                                tint = if (alignment == option) Color.White else Ink,
-                            )
-                        }
+                    Box(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(alignment.iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = Ink,
+                        )
                     }
                 }
             }
