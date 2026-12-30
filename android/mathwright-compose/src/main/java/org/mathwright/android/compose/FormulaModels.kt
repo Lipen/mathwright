@@ -19,18 +19,10 @@ data class MathError(
 )
 
 /** Text export formats exposed by the Android engine and formula action layer. */
-enum class FormulaTextFormat(val wireName: String, val title: String) {
-    TEX("tex", "TeX"),
-    UNICODEMATH("unicodemath", "UnicodeMath"),
-    MATHML("mathml", "MathML"),
-    OMML("omml", "OMML"),
-}
+typealias FormulaTextFormat = org.mathwright.android.FormulaTextFormat
 
 /** Result of exporting one formula to a text or markup format. */
-data class ConversionResult(
-    val text: String,
-    val losses: List<String>,
-)
+typealias ConversionResult = org.mathwright.android.FormulaConversion
 
 /** Composition-local engine supplied by the host application. */
 val LocalMathwrightEngine = staticCompositionLocalOf<MathwrightEngine> {

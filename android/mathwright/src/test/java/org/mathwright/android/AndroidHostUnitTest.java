@@ -4,12 +4,14 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 
 /** Local JVM unit tests for the Android host API against a host-built JNI library. */
@@ -142,6 +144,12 @@ public final class AndroidHostUnitTest {
             assertTrue(speech.contains("\"schema_version\":\"speech/1\""));
             assertTrue(speech.contains("\"text\":\""));
             assertTrue(speech.contains("\"warnings\""));
+            SpeechResult speechResult = engine.speechResult("\\frac{a+b}{c}", RequestOptions.DEFAULT);
+            assertEquals(
+                    "the fraction with numerator a plus b and denominator c",
+                    speechResult.text());
+            assertTrue(speechResult.documentJson().contains("\"schema_version\":\"speech/1\""));
+            assertTrue(speechResult.warnings().isEmpty());
             assertTrue(exported.contains("\"format\":\"tex\""));
             assertTrue(exported.contains("\\frac{a + b}{c}"));
             String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);
@@ -579,6 +587,28 @@ public final class AndroidHostUnitTest {
             }
             assertEquals(mathmlBefore, mathmlAfter);
         }
+    }
+
+    @Test
+    public void formulaHelpersValidateAndExposeDefaults() {
+        assertEquals("tex", FormulaTextFormat.TEX.wireName());
+        assertEquals("TeX", FormulaTextFormat.TEX.title());
+        assertEquals(0xFFFFFFFF, FormulaExportOptions.DEFAULT.backgroundRgba().intValue());
+        assertEquals(48.0, FormulaExportOptions.DEFAULT.pxPerEm(), 0.0);
+        assertEquals(0.5, FormulaExportOptions.DEFAULT.marginEm(), 0.0);
+        FormulaExportOptions transparent = FormulaExportOptions.DEFAULT.transparent();
+        assertNull(transparent.backgroundRgba());
+        assertEquals(FormulaExportOptions.PAPER, FormulaExportOptions.DEFAULT
+                .withBackgroundRgba(FormulaExportOptions.PAPER).backgroundRgba().intValue());
+        assertEquals(64.0, FormulaExportOptions.DEFAULT.withPxPerEm(64.0).pxPerEm(), 0.0);
+        assertEquals(0.75, FormulaExportOptions.DEFAULT.withMarginEm(0.75).marginEm(), 0.0);
+        assertThrows(IllegalArgumentException.class, () -> new FormulaExportOptions(null, 0.0, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> new FormulaExportOptions(null, 48.0, -0.1));
+        FormulaConversion conversion = new FormulaConversion("x + 1", List.of("example"));
+        assertEquals("x + 1", conversion.text());
+        assertEquals(List.of("example"), conversion.losses());
+        assertThrows(UnsupportedOperationException.class, () -> conversion.losses().add("another"));
+        assertThrows(NullPointerException.class, () -> new FormulaConversion(null, List.of()));
     }
 
     private static boolean findRedPixel(byte[] rgba) {

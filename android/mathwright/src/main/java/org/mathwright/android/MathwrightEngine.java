@@ -613,6 +613,16 @@ public final class MathwrightEngine implements AutoCloseable {
         return speech(input.getBytes(StandardCharsets.UTF_8), options);
     }
 
+    /** Builds a typed speech result with English text and the neutral speech/1 plan. */
+    public SpeechResult speechResult(String input, RequestOptions options) throws MathwrightException {
+        return SpeechResult.fromJson(speech(input, options));
+    }
+
+    /** Builds a typed speech result from input bytes. */
+    public SpeechResult speechResult(byte[] input, RequestOptions options) throws MathwrightException {
+        return SpeechResult.fromJson(speech(input, options));
+    }
+
     /** Builds a neutral speech/1 plan and basic English speech text as JSON from bytes. */
     public synchronized String speech(byte[] input, RequestOptions options)
             throws MathwrightException {

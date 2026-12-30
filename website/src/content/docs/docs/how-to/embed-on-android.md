@@ -159,6 +159,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `speech(input, options)` returns `{ text, document, warnings }` where `document` is the neutral [`speech/1`](../../reference/schemas/) plan and `text` is basic English reference speech.
 It does not synthesize audio or choose a voice; the host passes the text to `TextToSpeech` or consumes `document` with its own speech engine.
+`speechResult(input, options)` returns the typed `SpeechResult`, and `SpeechHelper` owns one Android `TextToSpeech` instance, queues utterances until initialization completes and reports callbacks on the main thread.
 
 `MathwrightEngine` and `MathwrightScene` implement `AutoCloseable`, and repeated `close()` calls are safe.
 Closed engines and scenes reject further use with `IllegalStateException`.
@@ -166,6 +167,8 @@ Closed engines and scenes reject further use with `IllegalStateException`.
 A Scene holds its own native fonts, so it keeps rendering after the engine is closed. `layout` returns an owned `MathwrightScene` with `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` and `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` and `sceneToCommands` are convenience methods over a TeX layout. `parse`, `validate`, `inspect` and `measure` accept `RequestOptions`, `inspect` has an `InspectOptions` overload for filtering, all default to `InputFormat.TEX`, and `InputFormat.AUTO` selects auto-detection.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` and `fonts()` manage text fallback and the `fonts/1` report.
 The public types also include `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` and `BitmapHelper`.
+`FormulaSpan` draws a formula in a selectable `TextView`, with `FormulaSpan.create(...)` laying out, clamping and rendering the bitmap for a text size.
+`FormulaActions` provides conversion, clipboard, PNG/SVG export, share intents and chooser helpers, while `FormulaExportOptions` configures background, resolution and margin. The AAR manifest declares the `MathwrightFileProvider` at `${applicationId}.mathwright.provider` used for image sharing.
 
 ## Compose components and formula actions
 

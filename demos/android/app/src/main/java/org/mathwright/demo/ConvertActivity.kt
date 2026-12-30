@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import org.mathwright.android.InputFormat
 import org.mathwright.android.Limits
 import org.mathwright.android.LimitsProfile
 import org.mathwright.android.MathwrightEngine
+import org.mathwright.android.SpeechHelper
 import org.mathwright.android.compose.ConversionResult
 import org.mathwright.android.compose.FormulaInfo
 import org.mathwright.android.compose.FormulaTextFormat
@@ -204,6 +206,11 @@ private fun ConvertScreen(
     val context = LocalContext.current
     val engine = LocalMathwrightEngine.current
     val handler = remember(engine, context, limits) { FormulaActionHandler(context, engine, limits) }
+    val speech = remember(context, engine) { SpeechHelper(context, engine) }
+    DisposableEffect(speech) {
+        onDispose { speech.close() }
+    }
+    var speaking by remember { mutableStateOf(false) }
     var source by remember { mutableStateOf(initialText) }
     var previewSource by remember { mutableStateOf(initialText) }
     var inputFormat by remember { mutableStateOf(InputFormat.AUTO) }
@@ -276,7 +283,7 @@ private fun ConvertScreen(
     }
 
     val sourceFormat = if (inputFormat == InputFormat.AUTO) resolvedFormat else inputFormat
-    val sameFormat = sourceFormat != null && sourceFormat.wireName() == target.wireName
+    val sameFormat = sourceFormat != null && sourceFormat.wireName() == target.wireName()
     val requestInfo = FormulaInfo(previewSource, effectiveFormat, display)
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))) {
@@ -350,6 +357,47 @@ private fun ConvertScreen(
                                         handler.copyText(requestInfo, FormulaTextFormat.MATHML)
                                     }.onSuccess { actionStatus = "Copied: MathML" }
                                         .onFailure { actionStatus = it.message ?: "Could not copy MathML" }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(if (speaking) "Stop speaking" else "Speak formula") },
+                                enabled = source.isNotBlank(),
+                                onClick = {
+                                    shareMenu = false
+                                    if (speaking) {
+                                        speech.stop()
+                                        speaking = false
+                                        actionStatus = "Speech stopped"
+                                    } else {
+                                        runCatching {
+                                            speech.speak(
+                                                requestInfo.source,
+                                                handler.request(requestInfo),
+                                                object : SpeechHelper.Listener {
+                                                    override fun onStart() {
+                                                        speaking = true
+                                                        actionStatus = "Speaking formula"
+                                                    }
+
+                                                    override fun onDone() {
+                                                        speaking = false
+                                                        actionStatus = "Speech finished"
+                                                    }
+
+                                                    override fun onError(message: String) {
+                                                        speaking = false
+                                                        actionStatus = message
+                                                    }
+                                                },
+                                            )
+                                        }.onSuccess {
+                                            speaking = true
+                                            actionStatus = "Preparing speech"
+                                        }.onFailure {
+                                            speaking = false
+                                            actionStatus = it.message ?: "Could not speak formula"
+                                        }
+                                    }
                                 },
                             )
                             DropdownMenuItem(
@@ -528,7 +576,7 @@ private fun ConvertScreen(
                     )
                     Spacer(Modifier.weight(1f))
                     Box {
-                        CompactSelector(label = target.title) { targetMenu = true }
+                        CompactSelector(label = target.title()) { targetMenu = true }
                         DropdownMenu(
                             expanded = targetMenu,
                             onDismissRequest = { targetMenu = false },
@@ -537,7 +585,7 @@ private fun ConvertScreen(
                                 .filter { it != FormulaTextFormat.OMML }
                                 .forEach { option ->
                                     DropdownMenuItem(
-                                        text = { Text(option.title) },
+                                        text = { Text(option.title()) },
                                         onClick = {
                                             target = option
                                             targetMenu = false
@@ -587,9 +635,9 @@ private fun ConvertScreen(
                         ) {
                             CopyButton {
                                 runCatching {
-                                    handler.copyPlainText(result.text, "Mathwright ${target.title}")
+                                    handler.copyPlainText(result.text, "Mathwright ${target.title()}")
                                 }.onSuccess {
-                                    actionStatus = "Copied: ${target.title}"
+                                    actionStatus = "Copied: ${target.title()}"
                                 }.onFailure {
                                     actionStatus = it.message ?: "Could not copy"
                                 }
@@ -624,7 +672,7 @@ private fun ConvertScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Replace with ${target.title}")
+                        Text("Replace with ${target.title()}")
                     }
                 }
 

@@ -34,6 +34,14 @@ EXPECTED_CLASSES = {
     "org/mathwright/android/NativeBridge.class",
     "org/mathwright/android/NativeFailure.class",
     "org/mathwright/android/NativeErrors.class",
+    "org/mathwright/android/FormulaSpan.class",
+    "org/mathwright/android/FormulaActions.class",
+    "org/mathwright/android/FormulaConversion.class",
+    "org/mathwright/android/FormulaExportOptions.class",
+    "org/mathwright/android/FormulaTextFormat.class",
+    "org/mathwright/android/SpeechHelper.class",
+    "org/mathwright/android/SpeechResult.class",
+    "org/mathwright/android/MathwrightFileProvider.class",
 }
 EXPECTED_SYMBOLS = {
     "Java_org_mathwright_android_NativeBridge_createEngine",

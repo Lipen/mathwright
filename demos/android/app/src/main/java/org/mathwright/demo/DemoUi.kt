@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.mathwright.android.InputFormat
+import org.mathwright.android.SpeechHelper
 import org.mathwright.android.compose.FormulaInfo
 import org.mathwright.android.compose.FormulaTextFormat
 import org.mathwright.android.compose.LocalMathwrightEngine
@@ -599,12 +601,18 @@ fun FormulaActionSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val engine = LocalMathwrightEngine.current
+    val speech = remember(context, engine) { SpeechHelper(context, engine) }
+    DisposableEffect(speech) {
+        onDispose { speech.close() }
+    }
     var status by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSource by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var shareMenu by remember { mutableStateOf(false) }
     var showExportSettings by remember { mutableStateOf(false) }
+    var speaking by remember { mutableStateOf(false) }
     var exportSettings by remember { mutableStateOf(ExportSettingsStore.load(context)) }
 
     ModalBottomSheet(
@@ -655,6 +663,46 @@ fun FormulaActionSheet(
                         status = "Copied: TeX"
                     }
                     .onFailure { error = it.message ?: "Could not copy TeX" }
+            }
+            FormulaActionButton(
+                label = if (speaking) "Stop speaking" else "Speak formula",
+                iconRes = R.drawable.ic_speak,
+            ) {
+                if (speaking) {
+                    speech.stop()
+                    speaking = false
+                    status = "Speech stopped"
+                } else {
+                    runCatching {
+                        speech.speak(
+                            info.source,
+                            handler.request(info),
+                            object : SpeechHelper.Listener {
+                                override fun onStart() {
+                                    speaking = true
+                                    status = "Speaking formula"
+                                }
+
+                                override fun onDone() {
+                                    speaking = false
+                                    status = "Speech finished"
+                                }
+
+                                override fun onError(message: String) {
+                                    speaking = false
+                                    error = message
+                                }
+                            },
+                        )
+                    }.onSuccess {
+                        error = null
+                        speaking = true
+                        status = "Preparing speech"
+                    }.onFailure {
+                        speaking = false
+                        error = it.message ?: "Could not speak formula"
+                    }
+                }
             }
             FormulaActionButton("Copy as image", iconRes = R.drawable.ic_image) {
                 runCatching { handler.copyImage(info, settings = exportSettings) }

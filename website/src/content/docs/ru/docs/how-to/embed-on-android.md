@@ -159,6 +159,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 
 `speech(input, options)` возвращает `{ text, document, warnings }`, где `document` это нейтральный план [`speech/1`](../../reference/schemas/), а `text` это базовый английский reference-текст.
 Метод не синтезирует аудио и не выбирает голос; хост передаёт текст в `TextToSpeech` или использует `document` с собственным речевым движком.
+`speechResult(input, options)` возвращает типизированный `SpeechResult`, а `SpeechHelper` владеет одним экземпляром Android `TextToSpeech`, ставит реплики в очередь до завершения инициализации и сообщает о результате в главном потоке.
 
 `MathwrightEngine` и `MathwrightScene` реализуют `AutoCloseable`, а повторные вызовы `close()` безопасны.
 Закрытые движки и Scene отклоняют дальнейшее использование через `IllegalStateException`.
@@ -166,10 +167,13 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 Scene держит собственные нативные шрифты, поэтому продолжает рисовать после закрытия движка. `layout` возвращает принадлежащую вызывающему `MathwrightScene` с `metrics`, `itemCount`, `serialize`, `warningsJson`, `renderSvg`, `renderRgba` и `toCommands`. `renderSvg`, `renderRgba`, `renderBitmap` и `sceneToCommands` это удобные методы поверх вёрстки TeX. `parse`, `validate`, `inspect` и `measure` принимают `RequestOptions`, у `inspect` есть перегрузка с `InspectOptions` для фильтрации, все по умолчанию используют `InputFormat.TEX`, а `InputFormat.AUTO` включает автоопределение.
 `addTextFontFallback`, `setTextFontFallbacks`, `clearTextFontFallbacks` и `fonts()` управляют текстовым fallback и отчётом `fonts/1`.
 К публичным типам также относятся `EngineOptions`, `Limits`, `LimitsProfile`, `RequestOptions`, `InspectOptions`, `SceneMetrics`, `SceneFormat`, `MathwrightException`, `MathwrightLoadException`, `FontLoader` и `BitmapHelper`.
+`FormulaSpan` рисует формулу в выделяемом `TextView`, а `FormulaSpan.create(...)` выполняет вёрстку, ограничение размера и рендер bitmap под размер текста.
+`FormulaActions` предоставляет конвертацию, буфер обмена, экспорт PNG/SVG, intent-хелперы шаринга и chooser, а `FormulaExportOptions` настраивает фон, разрешение и поля. Манифест AAR объявляет `MathwrightFileProvider` с authority `${applicationId}.mathwright.provider` для шаринга изображений.
 
 ## Compose-компоненты и действия с формулами
 
 `mathwright-compose` это опциональный AAR поверх базового Android-хоста с `MathBlock`, инлайн `MathText` и `MathEditor`.
+`MathText(selectable = true)` оборачивает текст в `SelectionContainer`. В Compose 1.11 нет публичного хука копирования для inline-контента, поэтому плейсхолдеры формул доступны через `onFormulaLongClick`, а Reader сохраняет копирование TeX через `FormulaSpan`.
 Формулы рисуются путями Compose из `draw-commands/1`, поэтому остаются векторно-чёткими в светлой, тёмной и динамической теме без WebView.
 Базовый AAR при этом не получает Compose-зависимость.
 Расширенное приложение `demos/android/` подключает оба AAR и организовано вокруг четырех ролей: Gallery показывает статичные отрендеренные образцы, Reader демонстрирует выделяемые инлайн- и display-формулы в тексте, Playground это офлайн-песочница, связывающая редактор с display- и живым инлайн-превью, примерами под формат, настройками экспорта и действиями с формулами, а About объясняет демку и ведет к проекту.

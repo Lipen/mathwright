@@ -122,8 +122,9 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 | Engine | `MathwrightEngine`, `EngineOptions`, `registerFont`, `registerTextFont`, default and fallback font methods, `setPreamble`, `limits`, `setLimits`, `limitsProfile`, `capabilities` |
 | Parsing | `parse`, `validate`, `inspect`, `measure` and `sourceRegions` with `InputFormat` defaulting to `InputFormat.TEX` |
 | Rendering | `renderBitmap`, `renderRgba`, `renderSvg`, `renderMathml`, `sceneToCommands` and `MathwrightScene` |
-| Speech | `speech(input, options)` returns `{ text, document, warnings }` with the neutral `speech/1` plan and basic English text; it does not synthesize audio |
-| Output helpers | `BitmapHelper`, `RgbaImage`, `FontLoader`, `SceneFormat`, `SceneMetrics` |
+| Speech | `speech(input, options)` and `speechResult(...)` return the neutral `speech/1` plan with basic English text; `SpeechHelper` wraps Android `TextToSpeech` and speaks asynchronously without synthesizing its own audio |
+| Formula integration | `FormulaSpan` renders a formula into selectable `TextView` paragraphs, `FormulaActions` handles clipboard, PNG/SVG export, share intents and format conversion, and `FormulaExportOptions` configures backgrounds, scale and margins |
+| Output helpers | `BitmapHelper`, `RgbaImage`, `FontLoader`, `SceneFormat`, `SceneMetrics`, `FormulaConversion`, `FormulaTextFormat` |
 | Lifecycle | `AutoCloseable` engines and scenes, repeated `close()` calls are safe, and a Scene keeps its fonts after the engine closes |
 
 `RequestOptions` carries format, display, a request-scoped preamble and limits override without mutating the engine.
@@ -132,8 +133,11 @@ For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `s
 `mathwright-compose` is an optional Android AAR built on top of the base host.
 It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas, `MathEditor` with debounced validation, and shared formula action models without WebView.
 The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises the Gallery, Reader and Playground tabs, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
+`FormulaSpan.create(engine, source, options, pxPerEm, colorRgba, maxWidthPx, maxHeightPx)` renders a formula and clamps it proportionally to the optional box, while `FormulaActions` bundles conversion, clipboard, PNG/SVG export with `FormulaExportOptions`, share intents and the bundled `MathwrightFileProvider` at `${applicationId}.mathwright.provider`.
+`SpeechHelper` owns one `TextToSpeech` instance, parses `speech/1` through `SpeechResult`, queues an utterance until initialization completes and reports start, done and error callbacks on the main thread.
+`MathText(selectable = true)` wraps prose in `SelectionContainer`; Compose 1.11 exposes no public selection-copy hook for inline content, so formula placeholders remain actionable through `onFormulaLongClick` while Reader keeps TeX-copying selection through the public `FormulaSpan`.
 Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground, while Reader keeps inline and display formulas selectable so Copy copies their TeX source and Edit opens the selected formula in Playground.
-Playground defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a live inline preview tied to the current source, share and export settings and long-press formula actions.
+Playground defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a selectable live inline preview tied to the current source, share and export settings, formula actions and a Speak action backed by `SpeechHelper`.
 In the demo UI, `AUTO` first uses strict core detection and then falls back to an explicit TeX parse so ordinary input such as `a + b` or `x^2` renders as TeX instead of failing as ambiguous; the core `auto` contract stays strict and the demo does not guess across other formats that TeX might accept as a wrong expression.
 Playground opens without focusing the editor or raising the keyboard, and switching format replaces an untouched example with the same concept in the new language.
 Quick Formula sheet organizes preview, input and selectable parsed output into separate sections, adds a compact Examples button with a rendered formula catalog, moves copy and share actions into the Share menu and keeps only a contextual `Replace with ...` action for `ACTION_PROCESS_TEXT`.

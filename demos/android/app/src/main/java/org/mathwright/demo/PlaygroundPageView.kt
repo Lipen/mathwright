@@ -395,12 +395,13 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                         color = Ink,
                         engine = engine,
                         onFormulaLongClick = { selectedInfo = it },
+                        selectable = true,
                     )
                 }
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Long-press any formula to open its action sheet.",
+                text = "Select text to copy it. Long-press a formula for TeX actions.",
                 color = Muted,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,

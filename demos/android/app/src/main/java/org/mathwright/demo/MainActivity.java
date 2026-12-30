@@ -39,10 +39,12 @@ import java.util.ArrayList;
 import java.util.List;
 import org.mathwright.android.BitmapHelper;
 import org.mathwright.android.FontLoader;
+import org.mathwright.android.FormulaSpan;
 import org.mathwright.android.InputFormat;
 import org.mathwright.android.LayoutOptions;
 import org.mathwright.android.MathwrightEngine;
 import org.mathwright.android.MathwrightScene;
+import org.mathwright.android.RequestOptions;
 import org.mathwright.android.RgbaImage;
 import org.mathwright.android.RgbaOptions;
 import org.mathwright.android.SceneMetrics;
@@ -673,7 +675,7 @@ public final class MainActivity extends ComponentActivity {
         view.setTextIsSelectable(true);
         SpannableStringBuilder builder = new SpannableStringBuilder(tex);
         builder.setSpan(
-                formulaSpan(tex, spToPx(sizeSp), LayoutOptions.DISPLAY, true),
+                formulaSpan(tex, spToPx(sizeSp), true, true),
                 0,
                 tex.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -976,32 +978,22 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private FormulaSpan formulaSpan(String tex, float textSizePx) throws Exception {
-        return formulaSpan(tex, textSizePx, LayoutOptions.DEFAULT, false);
+        return formulaSpan(tex, textSizePx, false, false);
     }
 
     private FormulaSpan formulaSpan(
             String tex,
             float textSizePx,
-            LayoutOptions options,
+            boolean display,
             boolean clamp) throws Exception {
-        try (MathwrightScene scene = engine.layout(tex, options)) {
-            SceneMetrics metrics = scene.metrics();
-            double pxPerEm = textSizePx;
-            if (clamp) {
-                if (metrics.width() > 0.0) {
-                    pxPerEm = Math.min(pxPerEm, maxFormulaWidth / metrics.width());
-                }
-                double height = metrics.ascent() + metrics.descent();
-                if (height > 0.0) {
-                    pxPerEm = Math.min(pxPerEm, maxFormulaHeight / height);
-                }
-            }
-            RgbaImage image = scene.renderRgba(new RgbaOptions(pxPerEm, INK_RGBA));
-            Bitmap bitmap = BitmapHelper.toBitmap(image);
-            int ascentPx = (int) Math.round(metrics.ascent() * pxPerEm);
-            int descentPx = (int) Math.round(metrics.descent() * pxPerEm);
-            return new FormulaSpan(bitmap, ascentPx, descentPx);
-        }
+        return FormulaSpan.create(
+                engine,
+                tex,
+                new RequestOptions(InputFormat.TEX, display, null, null),
+                textSizePx,
+                INK_RGBA,
+                clamp ? maxFormulaWidth : 0,
+                clamp ? maxFormulaHeight : 0);
     }
 
     private void applySystemBarsInsets(View target, int padding) {

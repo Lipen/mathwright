@@ -21,22 +21,105 @@ final class JsonDetails {
             return EMPTY;
         }
         try {
-            JsonDetails parser = new JsonDetails(json);
-            parser.skipWhitespace();
-            if (parser.index >= parser.text.length() || parser.text.charAt(parser.index) != '{') {
-                return EMPTY;
-            }
-            Object value = parser.parseValue();
-            parser.skipWhitespace();
-            if (parser.index != parser.text.length() || !(value instanceof Map<?, ?>)) {
-                return EMPTY;
-            }
-            @SuppressWarnings("unchecked")
-            Map<String, Object> result = (Map<String, Object>) value;
-            return result;
+            return parseObject(json);
         } catch (RuntimeException error) {
             return EMPTY;
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> parseObject(String json) {
+        if (json == null || json.isBlank()) {
+            throw new IllegalArgumentException("empty JSON document");
+        }
+        JsonDetails parser = new JsonDetails(json);
+        parser.skipWhitespace();
+        Object value = parser.parseValue();
+        parser.skipWhitespace();
+        if (parser.index != parser.text.length() || !(value instanceof Map<?, ?>)) {
+            throw new IllegalArgumentException("expected JSON object");
+        }
+        return (Map<String, Object>) value;
+    }
+
+    static String stringify(Object value) {
+        StringBuilder builder = new StringBuilder();
+        writeJson(builder, value);
+        return builder.toString();
+    }
+
+    private static void writeJson(StringBuilder builder, Object value) {
+        if (value == null) {
+            builder.append("null");
+        } else if (value instanceof String) {
+            writeJsonString(builder, (String) value);
+        } else if (value instanceof Number || value instanceof Boolean) {
+            builder.append(value);
+        } else if (value instanceof Map<?, ?>) {
+            builder.append('{');
+            boolean first = true;
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
+                if (!first) {
+                    builder.append(',');
+                }
+                first = false;
+                writeJsonString(builder, String.valueOf(entry.getKey()));
+                builder.append(':');
+                writeJson(builder, entry.getValue());
+            }
+            builder.append('}');
+        } else if (value instanceof Iterable<?>) {
+            builder.append('[');
+            boolean first = true;
+            for (Object item : (Iterable<?>) value) {
+                if (!first) {
+                    builder.append(',');
+                }
+                first = false;
+                writeJson(builder, item);
+            }
+            builder.append(']');
+        } else {
+            writeJsonString(builder, String.valueOf(value));
+        }
+    }
+
+    private static void writeJsonString(StringBuilder builder, String value) {
+        builder.append('"');
+        for (int index = 0; index < value.length(); index++) {
+            char ch = value.charAt(index);
+            switch (ch) {
+                case '"':
+                    builder.append("\\\"");
+                    break;
+                case '\\':
+                    builder.append("\\\\");
+                    break;
+                case '\b':
+                    builder.append("\\b");
+                    break;
+                case '\f':
+                    builder.append("\\f");
+                    break;
+                case '\n':
+                    builder.append("\\n");
+                    break;
+                case '\r':
+                    builder.append("\\r");
+                    break;
+                case '\t':
+                    builder.append("\\t");
+                    break;
+                default:
+                    if (ch < 0x20) {
+                        builder.append(String.format("\\u%04x", (int) ch));
+                    } else {
+                        builder.append(ch);
+                    }
+                    break;
+            }
+        }
+        builder.append('"');
     }
 
     private Object parseValue() {
