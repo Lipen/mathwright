@@ -238,6 +238,7 @@ pub static SYMBOL_CLASS_OVERRIDES: &[(&str, &str)] = &[
     ("And", "Bin"),
     ("cdotp", "Punct"),
     ("ldotp", "Punct"),
+    ("mid", "Rel"),
     ("triangledown", "Ord"),
     ("unlhd", "Bin"),
     ("unrhd", "Bin"),

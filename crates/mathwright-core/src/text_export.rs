@@ -369,18 +369,22 @@ impl TexWriter {
                             MathRole::Ordinary | MathRole::Closing | MathRole::Inner
                         )
                     });
+                let has_later_bar = children[index + 1..].iter().any(Self::is_bare_bar);
                 let close = open_bars > 0 && (previous_bar_closed || previous_operand);
+                let open = !close && !previous_operand && has_later_bar;
                 let side = if close {
                     open_bars -= 1;
-                    BarSide::Close
-                } else {
+                    Some(BarSide::Close)
+                } else if open {
                     open_bars += 1;
-                    BarSide::Open
+                    Some(BarSide::Open)
+                } else {
+                    None
                 };
-                self.bar_side = Some(side);
+                self.bar_side = side;
                 self.write_atom(written);
                 self.bar_side = None;
-                previous_bar_closed = close;
+                previous_bar_closed = matches!(side, Some(BarSide::Close));
             } else {
                 self.write_atom(written);
                 previous_bar_closed = false;
@@ -1034,11 +1038,13 @@ impl TexWriter {
             Text(char),
         }
         let base = if ch == '|' && role == MathRole::Ordinary {
-            let command = match self.bar_side.take().unwrap_or(BarSide::Open) {
-                BarSide::Open => "lvert",
-                BarSide::Close => "rvert",
-            };
-            Base::Command(command, MathRole::Ordinary)
+            match self.bar_side.take() {
+                Some(BarSide::Open) => Base::Command("lvert", MathRole::Ordinary),
+                Some(BarSide::Close) => Base::Command("rvert", MathRole::Ordinary),
+                None => Base::Raw('|', MathRole::Ordinary),
+            }
+        } else if ch == '|' && role == MathRole::Relation {
+            Base::Command("mid", MathRole::Relation)
         } else if matches!(ch, '<' | '>') && role == MathRole::Relation {
             Base::Raw(ch, MathRole::Relation)
         } else if ch == '−' || ch == '-' {

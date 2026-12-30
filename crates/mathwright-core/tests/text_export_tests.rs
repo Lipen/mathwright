@@ -988,6 +988,11 @@ fn tex_export_uses_side_aware_bars_and_ascii_relations() {
         (r"a < b", r"a < b"),
         (r"|a|+|b|", r"\lvert a \rvert + \lvert b \rvert"),
         (r"|x^{|y|}|", r"\lvert x^{\lvert y \rvert} \rvert"),
+        (r"(a | b)^*", r"( a | b )^*"),
+        (r"a | b", r"a | b"),
+        (r"a | b | c", r"a | b | c"),
+        (r"a \mid b", r"a \mid b"),
+        (r"a + |x|", r"a + \lvert x \rvert"),
     ] {
         let exported = assert_tex_round_trip(&engine, input, false);
         assert_eq!(exported, expected, "{input}");

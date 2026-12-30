@@ -36,6 +36,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Lowercase Greek math letters such as `\pi` now render with the mathematical italic glyph in TeX, UnicodeMath, AsciiMath and Typst math, while uppercase Greek and `\mathrm` remain upright. Bold, bold italic and sans-serif bold Greek resolve to their Unicode mathematical glyphs, and `MathVariant::SansSerifBold` maps to a distinct bold style.
 - Canonical TeX export emits closing `\rvert` for absolute value bars and ASCII `<`/`>` for angle relations.
+- Canonical TeX export keeps unpaired bare bars as plain `|`, preserves `\mid` as the relation command, and no longer turns alternation inside parentheses into `\lvert`. `\mid` now uses relation spacing, and `LAYOUT_VERSION` is `8`.
 - Fixed Android PNG and SVG export colors so formula ink and background use the `0xRRGGBBAA` option format instead of Android `ARGB`, default to a white background, and apply a configurable margin and resolution.
 - Android demo paging now uses `ViewPager2` with standard swipe gestures, animated page transitions and nested scrolling instead of a custom swipe detector.
 - Tightened Android Gallery card headers so specimen labels sit closer to the card top while the Playground icon keeps a larger touch target.

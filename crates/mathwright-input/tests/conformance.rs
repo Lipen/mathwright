@@ -818,6 +818,8 @@ fn tex_frontend_does_not_depend_on_layout_or_fonts() {
 fn tex_symbol_commands_parse_with_expected_roles() {
     for (input, symbol, role) in [
         (r"\models", "⊨", MathRole::Relation),
+        (r"\mid", "|", MathRole::Relation),
+        (r"\vert", "|", MathRole::Ordinary),
         (r"\vdash", "⊢", MathRole::Relation),
         (r"\bot", "⊥", MathRole::Relation),
         (r"\top", "⊤", MathRole::Ordinary),
