@@ -21,6 +21,7 @@ const samplesDialog = document.getElementById("samples-dialog");
 const samplesContent = document.getElementById("samples-content");
 const openSamplesButton = document.getElementById("open-samples");
 const closeSamplesButton = document.getElementById("samples-close");
+const shareLinkButton = document.getElementById("share-link");
 const copyTexButton = document.getElementById("copy-tex");
 const downloadSvgButton = document.getElementById("download-svg");
 const downloadPngButton = document.getElementById("download-png");
@@ -34,6 +35,17 @@ if (requestedFormat && Array.from(formatSelect.options).some((option) => option.
 const requestedSource = initialParams.get("source");
 if (requestedSource) {
   sourceInput.value = requestedSource;
+}
+const requestedDisplay = initialParams.get("display");
+if (requestedDisplay !== null) {
+  displayInput.checked = !["0", "false", "off"].includes(requestedDisplay.toLowerCase());
+}
+const requestedSize = initialParams.get("size");
+if (requestedSize !== null) {
+  const parsedSize = Number(requestedSize);
+  if (Number.isFinite(parsedSize) && parsedSize >= 8 && parsedSize <= 160) {
+    sizeInput.value = String(parsedSize);
+  }
 }
 
 const TOKEN_RULES = {
@@ -144,6 +156,10 @@ const RU_TEXT = {
   "Examples": "Примеры",
   "Inspect": "Инспекция",
   "Copy TeX": "Копировать TeX",
+  "Share link": "Поделиться ссылкой",
+  "Link copied": "Ссылка скопирована",
+  "Link is too long": "Ссылка слишком длинная",
+  "Copy link failed": "Не удалось скопировать ссылку",
   "Copy failed": "Не удалось скопировать",
   "Download SVG": "Скачать SVG",
   "Download PNG": "Скачать PNG",
@@ -314,6 +330,7 @@ function localizeStaticUi() {
   const inputHeading = document.getElementById("input-heading");
   if (inputHeading) inputHeading.textContent = tr("Source");
   setButtonText("open-samples", tr("Examples"));
+  setButtonText("share-link", tr("Share link"));
   setButtonText("copy-tex", tr("Copy TeX"));
   setButtonText("download-svg", tr("Download SVG"));
   setButtonText("download-png", tr("Download PNG"));
@@ -378,6 +395,7 @@ updateSourceHighlight();
 const ICON_PATHS = {
   play: '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.23"/><path d="M14 11a5 5 0 0 0-7.07 0L4.81 13.12a5 5 0 0 0 7.07 7.07l1.41-1.41"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 6.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
@@ -766,6 +784,70 @@ function download(name, blob) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const MAX_SHARE_URL_LENGTH = 4000;
+let shareUrlTimer = null;
+
+function canonicalShareUrl() {
+  const params = new URLSearchParams();
+  if (sourceInput.value !== "") {
+    params.set("source", sourceInput.value);
+  }
+  params.set("format", formatSelect.value);
+  if (!displayInput.checked) {
+    params.set("display", "0");
+  }
+  const size = Number(sizeInput.value);
+  if (Number.isFinite(size) && size !== 32) {
+    params.set("size", String(size));
+  }
+  const query = params.toString();
+  return `${window.location.origin}${window.location.pathname}${query ? `?${query}` : ""}`;
+}
+
+function scheduleUrlSync() {
+  clearTimeout(shareUrlTimer);
+  shareUrlTimer = setTimeout(() => {
+    shareUrlTimer = null;
+    const url = canonicalShareUrl();
+    if (url.length > MAX_SHARE_URL_LENGTH * 2) {
+      return;
+    }
+    try {
+      window.history.replaceState(null, "", url);
+    } catch {
+      // Ignore browsers that reject unusually long history URLs.
+    }
+  }, 250);
+}
+
+async function shareCurrentLink() {
+  const url = canonicalShareUrl();
+  if (url.length > MAX_SHARE_URL_LENGTH) {
+    flashButton(shareLinkButton, "link", tr("Link is too long"), 2600);
+    return;
+  }
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({
+        title: "Mathwright",
+        text: sourceInput.value,
+        url,
+      });
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        return;
+      }
+    }
+  }
+  const copied = await copyText(url);
+  if (copied) {
+    flashButton(shareLinkButton, "check", tr("Link copied"));
+  } else {
+    flashButton(shareLinkButton, "link", tr("Copy link failed"), 2200);
+  }
 }
 
 async function copyText(text) {
@@ -2185,6 +2267,7 @@ function toCanvas(image, background = null) {
 
 sourceInput.addEventListener("input", () => {
   updateSourceHighlight();
+  scheduleUrlSync();
   scheduleRender();
 });
 sourceInput.addEventListener("scroll", syncSourceScroll);
@@ -2196,13 +2279,20 @@ sourceInput.addEventListener("keydown", (event) => {
 formatSelect.addEventListener("change", () => {
   syncPartialAvailability();
   updateSourceHighlight();
+  scheduleUrlSync();
   scheduleRenderNow();
 });
 fontSelect.addEventListener("change", scheduleRenderNow);
-displayInput.addEventListener("change", scheduleRenderNow);
+displayInput.addEventListener("change", () => {
+  scheduleUrlSync();
+  scheduleRenderNow();
+});
 partialInput.addEventListener("change", scheduleRenderNow);
 pdfTextInput.addEventListener("change", scheduleRenderNow);
-sizeInput.addEventListener("change", scheduleRenderNow);
+sizeInput.addEventListener("change", () => {
+  scheduleUrlSync();
+  scheduleRenderNow();
+});
 modes.forEach((button) => {
   button.addEventListener("click", () => setMode(button.dataset.mode || "render"));
 });
@@ -2213,6 +2303,8 @@ tabs.forEach((button) => {
     updateStage();
   });
 });
+
+shareLinkButton.addEventListener("click", shareCurrentLink);
 
 copyTexButton.addEventListener("click", async () => {
   const result = currentResult();

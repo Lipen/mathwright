@@ -1211,6 +1211,62 @@ try {
     await assertNoOverflow(page, "/playground/ partial");
   });
 
+  await pageCheck(
+    desktop,
+    "/playground/?source=%5Cfrac%7Ba%2Bb%7D%7Bc%7D&format=tex&display=0&size=40",
+    async (page) => {
+      await page.waitForSelector("#source");
+      await page.waitForSelector(".stage svg", { timeout: 20000 });
+      const restored = await page.evaluate(() => ({
+        source: document.getElementById("source")?.value,
+        format: document.getElementById("format")?.value,
+        display: document.getElementById("display")?.checked,
+        size: document.getElementById("size")?.value,
+      }));
+      assert.equal(restored.source, "\\frac{a+b}{c}");
+      assert.equal(restored.format, "tex");
+      assert.equal(restored.display, false, "share link should restore display=false");
+      assert.equal(restored.size, "40", "share link should restore explicit size");
+
+      const specialSource = "\\text{a&b#c+d}";
+      await page.fill("#source", specialSource);
+      await page.waitForTimeout(400);
+      const syncedParams = await page.evaluate(() => {
+        const params = new URL(window.location.href).searchParams;
+        return {
+          source: params.get("source"),
+          format: params.get("format"),
+          display: params.get("display"),
+        };
+      });
+      assert.equal(syncedParams.source, specialSource, "live URL should encode special characters");
+      assert.equal(syncedParams.format, "tex");
+      assert.equal(syncedParams.display, "0");
+
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      });
+      await page.click("#share-link");
+      await page.waitForFunction(() => document.getElementById("share-link")?.dataset.flashing === "1");
+      const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
+      const sharedParams = new URLSearchParams(new URL(sharedUrl).search);
+      assert.equal(sharedParams.get("source"), specialSource, "shared link should preserve source");
+      assert.equal(sharedParams.get("display"), "0");
+      assert.equal(sharedParams.get("size"), "40");
+
+      await page.goto(sharedUrl);
+      await page.waitForSelector("#source");
+      const reopened = await page.evaluate(() => ({
+        source: document.getElementById("source")?.value,
+        display: document.getElementById("display")?.checked,
+        size: document.getElementById("size")?.value,
+      }));
+      assert.equal(reopened.source, specialSource, "opening a shared link should restore source");
+      assert.equal(reopened.display, false);
+      assert.equal(reopened.size, "40");
+    },
+  );
+
   await pageCheck(desktop, "/ru/playground/", async (page) => {
     await page.waitForSelector(".mw-head");
     await page.waitForSelector("#source");
