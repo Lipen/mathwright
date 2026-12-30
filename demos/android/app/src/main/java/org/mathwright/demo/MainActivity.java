@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -23,7 +24,9 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.TouchDelegate;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
 import android.view.animation.AccelerateInterpolator;
@@ -588,9 +591,9 @@ public final class MainActivity extends ComponentActivity {
         open.setImageTintList(ColorStateList.valueOf(MUTED));
         open.setContentDescription("Open in Playground");
         open.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int inset = dp(11);
+        int inset = dp(3);
         open.setPadding(inset, inset, inset, inset);
-        header.addView(open, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        header.addView(open, new LinearLayout.LayoutParams(dp(24), dp(24)));
         addBlockWithTop(card, header, topDp);
         return open;
     }
@@ -610,6 +613,18 @@ public final class MainActivity extends ComponentActivity {
         open.setClickable(true);
         open.setFocusable(true);
         open.setOnClickListener(view -> openInPlayground(tex));
+        card.getViewTreeObserver().addOnGlobalLayoutListener(
+                new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        card.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                        Rect hit = new Rect(0, 0, open.getWidth(), open.getHeight());
+                        card.offsetDescendantRectToMyCoords(open, hit);
+                        int expand = dp(12);
+                        hit.inset(-expand, -expand);
+                        card.setTouchDelegate(new TouchDelegate(hit, open));
+                    }
+                });
     }
 
     private void openInPlayground(String tex) {
