@@ -1420,6 +1420,23 @@ try {
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
     assert.ok(!page.url().includes("#demo-notes"), "Escape from the iframe should close the modal and clear the hash");
+
+    await page.locator('[data-demo-slug="mathml"] .ex-card__stage').click();
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
+    assert.ok(page.url().endsWith("/demos/#demo-mathml"));
+    const mathmlFrame = page.frameLocator("#demo-modal iframe");
+    await mathmlFrame.locator("[data-mathml-native] math").waitFor();
+    const mathmlModal = await mathmlFrame.locator("html").evaluate((html) => ({
+      embed: html.dataset.embed,
+      title: document.querySelector(".ex-title")?.textContent?.trim(),
+      native: document.querySelector("[data-mathml-native] math")?.tagName,
+    }));
+    assert.equal(mathmlModal.embed, "true");
+    assert.equal(mathmlModal.title, "MathML beside the render");
+    assert.equal(mathmlModal.native, "math");
+    await page.click("[data-demo-close]");
+    await page.waitForFunction(() => document.getElementById("demo-modal")?.open === false);
+    assert.ok(!page.url().includes("#demo-mathml"), "closing the MathML demo should restore the catalog URL");
   });
 
   await pageCheck(desktop, "/demos/#demo-explorer", async (page) => {
