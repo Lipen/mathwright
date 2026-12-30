@@ -206,10 +206,17 @@ fn tex_variant_command(variant: MathVariant) -> (&'static str, bool) {
     }
 }
 
+#[derive(Clone, Copy)]
+enum BarSide {
+    Open,
+    Close,
+}
+
 struct TexWriter {
     out: String,
     losses: Vec<TextExportLoss>,
     pending_command: bool,
+    bar_side: Option<BarSide>,
 }
 
 impl TexWriter {
@@ -218,6 +225,7 @@ impl TexWriter {
             out: String::new(),
             losses: Vec::new(),
             pending_command: false,
+            bar_side: None,
         }
     }
 
@@ -335,18 +343,56 @@ impl TexWriter {
 
     fn write_children(&mut self, children: &[IrNode]) {
         let mut previous_compact_unary = false;
+        let mut open_bars = 0usize;
+        let mut previous_non_space: Option<&IrNode> = None;
+        let mut previous_bar_closed = false;
         for (index, child) in children.iter().enumerate() {
             if index > 0 && !previous_compact_unary {
                 self.raw(" ");
             }
             let omitted_role = Self::omitted_ordinary_binary_role(children, index);
-            if let Some(body) = omitted_role {
-                self.write_atom(body);
+            let written = omitted_role.unwrap_or(child);
+            if Self::is_bare_bar(written) {
+                let previous_operand = previous_non_space
+                    .filter(|previous| !Self::is_bare_bar(previous))
+                    .is_some_and(|previous| {
+                        matches!(
+                            previous.role(),
+                            MathRole::Ordinary | MathRole::Closing | MathRole::Inner
+                        )
+                    });
+                let close = open_bars > 0 && (previous_bar_closed || previous_operand);
+                let side = if close {
+                    open_bars -= 1;
+                    BarSide::Close
+                } else {
+                    open_bars += 1;
+                    BarSide::Open
+                };
+                self.bar_side = Some(side);
+                self.write_atom(written);
+                self.bar_side = None;
+                previous_bar_closed = close;
             } else {
-                self.write_atom(child);
+                self.write_atom(written);
+                previous_bar_closed = false;
+            }
+            if !child.is_space() {
+                previous_non_space = Some(child);
             }
             previous_compact_unary = omitted_role.is_some();
         }
+    }
+
+    fn is_bare_bar(node: &IrNode) -> bool {
+        matches!(
+            &node.kind,
+            NodeKind::Operator {
+                symbol,
+                role: MathRole::Ordinary,
+                ..
+            } if symbol == "|"
+        )
     }
 
     fn omitted_ordinary_binary_role(children: &[IrNode], index: usize) -> Option<&IrNode> {
@@ -979,7 +1025,15 @@ impl TexWriter {
             Command(&'static str, MathRole),
             Text(char),
         }
-        let base = if ch == '−' || ch == '-' {
+        let base = if ch == '|' && role == MathRole::Ordinary {
+            let command = match self.bar_side.take().unwrap_or(BarSide::Open) {
+                BarSide::Open => "lvert",
+                BarSide::Close => "rvert",
+            };
+            Base::Command(command, MathRole::Ordinary)
+        } else if matches!(ch, '<' | '>') && role == MathRole::Relation {
+            Base::Raw(ch, MathRole::Relation)
+        } else if ch == '−' || ch == '-' {
             if ch == '-' {
                 self.loss(
                     "minus_normalized",

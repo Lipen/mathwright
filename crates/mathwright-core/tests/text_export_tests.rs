@@ -978,6 +978,23 @@ fn additional_tex_symbols_round_trip_through_ir_and_scene() {
 }
 
 #[test]
+fn tex_export_uses_side_aware_bars_and_ascii_relations() {
+    let engine = engine_with_lm();
+    for (input, expected) in [
+        (r"|f^{-1}(y)| > 1", r"\lvert f^{-1} ( y ) \rvert > 1"),
+        (r"|x|", r"\lvert x \rvert"),
+        (r"|A \cup B|", r"\lvert A \cup B \rvert"),
+        (r"\lvert x \rvert", r"\lvert x \rvert"),
+        (r"a < b", r"a < b"),
+        (r"|a|+|b|", r"\lvert a \rvert + \lvert b \rvert"),
+        (r"|x^{|y|}|", r"\lvert x^{\lvert y \rvert} \rvert"),
+    ] {
+        let exported = assert_tex_round_trip(&engine, input, false);
+        assert_eq!(exported, expected, "{input}");
+    }
+}
+
+#[test]
 fn text_commands_export_with_canonical_command_names() {
     let engine = engine_with_lm();
     for (tex, expected) in [
