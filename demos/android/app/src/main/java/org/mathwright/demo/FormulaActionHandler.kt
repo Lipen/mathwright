@@ -100,7 +100,7 @@ class FormulaActionHandler(
             .takeIf { it.isNotBlank() }
     }
 
-    private fun copyPlainText(text: String, label: String) {
+    fun copyPlainText(text: String, label: String) {
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
     }
 

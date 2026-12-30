@@ -569,20 +569,40 @@ private fun ConvertScreen(
                     Spacer(Modifier.height(6.dp))
                     val truncated = !showOutput && result.text.length > 400
                     val preview = if (truncated) "${result.text.take(400)}…" else result.text
-                    SelectionContainer {
-                        BasicText(
-                            text = preview,
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Paper, RectangleShape)
+                            .border(1.dp, Border, RectangleShape),
+                    ) {
+                        SelectionContainer {
+                            BasicText(
+                                text = preview,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, top = 10.dp, end = 44.dp, bottom = 10.dp),
+                                style = TextStyle(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    color = Ink,
+                                ),
+                            )
+                        }
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .background(Paper, RectangleShape)
-                                .border(1.dp, Border, RectangleShape)
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            style = TextStyle(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
-                                color = Ink,
-                            ),
-                        )
+                                .align(Alignment.TopEnd)
+                                .padding(2.dp),
+                        ) {
+                            CopyButton {
+                                runCatching {
+                                    handler.copyPlainText(result.text, "Mathwright ${target.title}")
+                                }.onSuccess {
+                                    actionStatus = "Copied: ${target.title}"
+                                }.onFailure {
+                                    actionStatus = it.message ?: "Could not copy"
+                                }
+                            }
+                        }
                     }
                     if (truncated || showOutput) {
                         TextButton(onClick = { showOutput = !showOutput }) {
