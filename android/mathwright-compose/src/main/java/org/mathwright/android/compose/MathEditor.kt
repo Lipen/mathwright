@@ -52,7 +52,11 @@ fun MathEditor(
     val density = LocalDensity.current
     val inkColor = resolveInkColor(textStyle, color)
     var debouncedSource by remember(source) { mutableStateOf(source) }
-    var error by remember(source) { mutableStateOf<MathError?>(null) }
+    var error by remember(source, format, display, preamble) { mutableStateOf<MathError?>(null) }
+
+    LaunchedEffect(source, format, display, preamble) {
+        error = null
+    }
 
     LaunchedEffect(source, debounceMillis) {
         if (debounceMillis > 0) {

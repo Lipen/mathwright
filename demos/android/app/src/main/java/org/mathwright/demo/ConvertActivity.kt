@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -183,6 +185,7 @@ private fun ConvertScreen(
     var shareMenu by remember { mutableStateOf(false) }
     var conversion by remember { mutableStateOf<ConversionResult?>(null) }
     var conversionError by remember { mutableStateOf<String?>(null) }
+    var previewError by remember { mutableStateOf<String?>(null) }
     var actionStatus by remember { mutableStateOf<String?>(null) }
     var showOutput by remember { mutableStateOf(false) }
 
@@ -204,6 +207,7 @@ private fun ConvertScreen(
 
     LaunchedEffect(source, inputFormat, target) {
         conversionError = null
+        previewError = null
         if (source.isBlank()) {
             conversion = null
             return@LaunchedEffect
@@ -242,6 +246,8 @@ private fun ConvertScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .imePadding()
                     .padding(horizontal = 20.dp, vertical = 18.dp),
             ) {
                 Row(
@@ -309,9 +315,10 @@ private fun ConvertScreen(
                     textStyle = TextStyle(fontSize = 18.sp, color = Ink),
                     color = Ink,
                     readOnly = false,
+                    onError = { previewError = it.message },
                 )
 
-                conversionError?.let {
+                conversionError?.takeIf { previewError == null || it != previewError }?.let {
                     Spacer(Modifier.height(10.dp))
                     Text("Ошибка: $it", color = ErrorRed, fontSize = 13.sp)
                 }
