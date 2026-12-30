@@ -6,12 +6,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
@@ -19,9 +18,10 @@ import org.mathwright.android.BitmapHelper
 import org.mathwright.android.ColorMode
 import org.mathwright.android.InputFormat
 import org.mathwright.android.MathwrightEngine
-import org.mathwright.android.RgbaOptions
+import org.mathwright.android.MathwrightScene
+import org.mathwright.android.RenderOptions
 import org.mathwright.android.RequestOptions
-import org.mathwright.android.SvgOptions
+import org.mathwright.android.Viewport
 import org.mathwright.android.compose.ConversionResult
 import org.mathwright.android.compose.FormulaInfo
 import org.mathwright.android.compose.FormulaTextFormat
@@ -117,88 +117,57 @@ class FormulaActionHandler(
     }
 
     private fun createPngFile(info: FormulaInfo): File {
-        val options = RgbaOptions(
-            EXPORT_PX_PER_EM,
-            INK_RGBA,
-            0,
-            0,
-            false,
-            PAPER_RGBA,
-        )
-        val image = engine.renderRgba(info.source, request(info), options)
-        val tight = BitmapHelper.toBitmap(image)
-        val margin = exportMarginPx()
-        val padded = Bitmap.createBitmap(
-            tight.width + margin * 2,
-            tight.height + margin * 2,
-            Bitmap.Config.ARGB_8888,
-        )
-        val canvas = Canvas(padded)
-        canvas.drawColor(PAPER_ARGB)
-        canvas.drawBitmap(tight, margin.toFloat(), margin.toFloat(), null)
-        tight.recycle()
+        val scene = engine.layout(info.source, request(info))
+        val image = try {
+            scene.renderRgba(exportRenderOptions(scene))
+        } finally {
+            scene.close()
+        }
+        val bitmap = BitmapHelper.toBitmap(image)
         val file = newShareFile("png")
         FileOutputStream(file).use { output ->
-            padded.compress(Bitmap.CompressFormat.PNG, 100, output)
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
         }
-        padded.recycle()
+        bitmap.recycle()
         return file
     }
 
     private fun createSvgFile(info: FormulaInfo): File {
-        val options = SvgOptions(
-            EXPORT_PX_PER_EM,
-            INK_RGBA,
-            ColorMode.RESOLVED,
-            PAPER_RGBA,
-            3,
-            true,
-            true,
-        )
-        val raw = engine.renderSvg(info.source, request(info), options)
-        val svg = withSvgMargin(raw, exportMarginPx())
+        val scene = engine.layout(info.source, request(info))
+        val svg = try {
+            scene.renderSvg(exportRenderOptions(scene))
+        } finally {
+            scene.close()
+        }
         val file = newShareFile("svg")
         file.writeText(svg, Charsets.UTF_8)
         return file
     }
 
-    private fun exportMarginPx(): Int = (EXPORT_PX_PER_EM * EXPORT_MARGIN_EM).roundToInt()
-
-    private fun withSvgMargin(svg: String, margin: Int): String {
-        val rootMatch = Regex("<svg\\b[^>]*>").find(svg) ?: return svg
-        val root = rootMatch.value
-        val widthText = Regex("\\bwidth=\"([^\"]+)\"").find(root)?.groupValues?.get(1) ?: return svg
-        val heightText = Regex("\\bheight=\"([^\"]+)\"").find(root)?.groupValues?.get(1) ?: return svg
-        val width = widthText.toDoubleOrNull() ?: return svg
-        val height = heightText.toDoubleOrNull() ?: return svg
-        val outWidth = width + margin * 2
-        val outHeight = height + margin * 2
-        val format = { value: Double ->
-            if (value % 1.0 == 0.0) value.toInt().toString() else String.format(Locale.US, "%.2f", value)
-        }
-        val outWidthText = format(outWidth)
-        val outHeightText = format(outHeight)
-        val newRoot = root
-            .replaceFirst(Regex("\\bwidth=\"[^\"]+\""), "width=\"$outWidthText\"")
-            .replaceFirst(Regex("\\bheight=\"[^\"]+\""), "height=\"$outHeightText\"")
-            .replaceFirst(Regex("\\bviewBox=\"[^\"]+\""), "viewBox=\"0 0 $outWidthText $outHeightText\"")
-        val close = svg.lastIndexOf("</svg>")
-        if (close < 0) return svg
-        val rest = svg.substring(rootMatch.range.last + 1, close)
-        val titleMatch = Regex("<title>.*?</title>\\s*", RegexOption.DOT_MATCHES_ALL).find(rest)
-        val title = titleMatch?.value.orEmpty()
-        val body = if (titleMatch != null) rest.removeRange(titleMatch.range) else rest
-        val prefix = svg.substring(0, rootMatch.range.first)
-        return buildString {
-            append(prefix)
-            append(newRoot)
-            append('\n')
-            append(title)
-            append("<rect x=\"0\" y=\"0\" width=\"$outWidthText\" height=\"$outHeightText\" fill=\"$PAPER_HEX\"/>\n")
-            append("<g transform=\"translate($margin $margin)\">\n")
-            append(body.trimStart('\n'))
-            append("\n</g>\n</svg>\n")
-        }
+    private fun exportRenderOptions(scene: MathwrightScene): RenderOptions {
+        val metrics = scene.metrics()
+        val marginPx = (EXPORT_PX_PER_EM * EXPORT_MARGIN_EM).roundToInt()
+        val naturalWidthPx = ceil(metrics.width() * EXPORT_PX_PER_EM).toInt()
+        val naturalHeightPx = ceil((metrics.ascent() + metrics.descent()) * EXPORT_PX_PER_EM).toInt()
+        val viewport = Viewport(
+            -marginPx.toDouble(),
+            -marginPx.toDouble(),
+            (naturalWidthPx + marginPx * 2).toDouble(),
+            (naturalHeightPx + marginPx * 2).toDouble(),
+        )
+        return RenderOptions(
+            EXPORT_PX_PER_EM,
+            INK_RGBA,
+            ColorMode.RESOLVED,
+            PAPER_RGBA,
+            3,
+            0,
+            0,
+            false,
+            true,
+            true,
+            viewport,
+        )
     }
 
     private fun newShareFile(extension: String): File {
@@ -213,8 +182,6 @@ class FormulaActionHandler(
     private companion object {
         const val INK_RGBA = 0x11100DFF.toInt()
         const val PAPER_RGBA = 0xF6F1E7FF.toInt()
-        const val PAPER_ARGB = 0xFFF6F1E7.toInt()
-        const val PAPER_HEX = "#F6F1E7"
         const val EXPORT_PX_PER_EM = 48.0
         const val EXPORT_MARGIN_EM = 0.5
     }
