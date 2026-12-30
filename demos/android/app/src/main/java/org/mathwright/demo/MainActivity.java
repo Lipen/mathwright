@@ -138,7 +138,7 @@ public final class MainActivity extends ComponentActivity {
                 content,
                 "GALLERY",
                 "Rendered specimens",
-                "A visual catalog of vector glyphs and layout. No running prose, no selection: "
+                "A visual catalog of vector glyphs, complex layout and color. No running prose, no selection: "
                         + "each card is one formula rendered from TeX on device.");
 
         LinearLayout hero = card();
@@ -157,32 +157,142 @@ public final class MainActivity extends ComponentActivity {
         addWithTop(hero, text("Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
         addCard(content, hero);
 
-        addFormulaCard(
+        addSpecimenSection(
                 content,
-                "QUADRATIC FORMULA",
-                "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
-                28f,
-                INK_RGBA);
-        addFormulaCard(
+                "ANALYSIS",
+                new Specimen(
+                        "GAUSSIAN INTEGRAL",
+                        "\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}",
+                        28f,
+                        INK_RGBA),
+                new Specimen(
+                        "FOURIER TRANSFORM",
+                        "\\hat{f}(\\xi) = \\int_{-\\infty}^{\\infty} f(x)\\, e^{-2\\pi i x \\xi}\\, dx",
+                        26f,
+                        INK_RGBA),
+                new Specimen(
+                        "BASEL PROBLEM",
+                        "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
+                        28f,
+                        ACCENT_RGBA),
+                new Specimen(
+                        "RESIDUE THEOREM",
+                        "\\oint_{\\gamma} f(z)\\,dz = 2\\pi i \\sum_{k=1}^{n}"
+                                + " \\operatorname{Res}_{z=z_k} f(z)",
+                        24f,
+                        INK_RGBA),
+                new Specimen(
+                        "ZETA FUNCTIONAL EQUATION",
+                        "\\zeta(s) = 2^s \\pi^{s-1} \\sin\\left(\\frac{\\pi s}{2}\\right)"
+                                + " \\Gamma(1-s)\\, \\zeta(1-s)",
+                        24f,
+                        INK_RGBA),
+                new Specimen(
+                        "BOXED GAUSSIAN",
+                        "\\boxed{\\int_{-\\infty}^{\\infty} e^{-\\alpha x^2} \\cos(\\beta x)\\, dx"
+                                + " = \\sqrt{\\frac{\\pi}{\\alpha}}\\, e^{-\\beta^2 / (4\\alpha)}}",
+                        22f,
+                        ACCENT_RGBA),
+                new Specimen(
+                        "MULTIVARIATE FOURIER",
+                        "\\mathbb{R}^n \\to \\mathbb{C}, \\quad \\mathcal{F}[f](\\omega)"
+                                + " = \\int_{\\mathbb{R}^n} f(x) e^{-i \\omega \\cdot x}\\, dx",
+                        22f,
+                        INK_RGBA));
+
+        addSpecimenSection(
                 content,
-                "GAUSSIAN INTEGRAL",
-                "\\int_{-\\infty}^{\\infty} e^{-x^2} dx = \\sqrt{\\pi}",
-                28f,
-                INK_RGBA);
-        addFormulaCard(
+                "ALGEBRA",
+                new Specimen(
+                        "QUADRATIC FORMULA",
+                        "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+                        28f,
+                        INK_RGBA),
+                new Specimen(
+                        "BINOMIAL THEOREM",
+                        "(x+y)^n = \\sum_{k=0}^{n} \\binom{n}{k} x^{n-k} y^{k}",
+                        26f,
+                        INK_RGBA),
+                new Specimen(
+                        "DETERMINANT",
+                        "\\begin{vmatrix} a & b & c \\\\ d & e & f \\\\ g & h & i \\end{vmatrix}"
+                                + " = aei + bfg + cdh - ceg - bdi - afh",
+                        24f,
+                        INK_RGBA),
+                new Specimen(
+                        "PRODUCT MATRIX",
+                        "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}"
+                                + "\\begin{pmatrix} x \\\\ y \\end{pmatrix}"
+                                + "= \\begin{pmatrix} ax + by \\\\ cx + dy \\end{pmatrix}",
+                        24f,
+                        INK_RGBA),
+                new Specimen(
+                        "MATRIX OPERATOR",
+                        "\\begin{bmatrix} \\partial_x & \\partial_y \\\\ -\\partial_y & \\partial_x \\end{bmatrix}"
+                                + "\\begin{pmatrix} u \\\\ v \\end{pmatrix}"
+                                + "= \\lambda \\begin{pmatrix} u \\\\ v \\end{pmatrix}",
+                        22f,
+                        INK_RGBA),
+                new Specimen(
+                        "CONTINUED FRACTION",
+                        "\\varphi = 1 + \\cfrac{1}{1 + \\cfrac{1}{1 + \\cfrac{1}{1 + \\cdots}}}",
+                        24f,
+                        INK_RGBA));
+
+        addSpecimenSection(
                 content,
-                "BASEL PROBLEM",
-                "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}",
-                28f,
-                ACCENT_RGBA);
-        addFormulaCard(
+                "TYPESETTING",
+                new Specimen(
+                        "PIECEWISE",
+                        "\\begin{cases} \\frac{\\sin x}{x}, & x \\neq 0 \\\\ 1, & x = 0 \\end{cases}",
+                        24f,
+                        INK_RGBA),
+                new Specimen(
+                        "OVERBRACE",
+                        "\\overbrace{a + b + \\cdots + z}^{26} = \\sum_{k=a}^{z} k",
+                        24f,
+                        INK_RGBA),
+                new Specimen(
+                        "UNDERBRACE",
+                        "\\underbrace{a + a + \\cdots + a}_{n}",
+                        26f,
+                        INK_RGBA),
+                new Specimen(
+                        "INLINE COLOR",
+                        "{\\color{#2563EB} \\nabla \\times \\mathbf{E} = -\\frac{\\partial \\mathbf{B}}{\\partial t}}",
+                        26f,
+                        INK_RGBA));
+
+        addSpecimenSection(
                 content,
-                "PRODUCT MATRIX",
-                "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}"
-                        + "\\begin{pmatrix} x \\\\ y \\end{pmatrix}"
-                        + "= \\begin{pmatrix} ax + by \\\\ cx + dy \\end{pmatrix}",
-                24f,
-                INK_RGBA);
+                "PHYSICS",
+                new Specimen(
+                        "EULER-LAGRANGE",
+                        "\\begin{aligned} \\mathcal{L}(q, \\dot{q}) &= T - V \\\\"
+                                + " \\frac{d}{dt}\\frac{\\partial \\mathcal{L}}{\\partial \\dot{q}}"
+                                + " - \\frac{\\partial \\mathcal{L}}{\\partial q} &= 0 \\end{aligned}",
+                        24f,
+                        INK_RGBA),
+                new Specimen(
+                        "MAXWELL EQUATIONS",
+                        "\\begin{aligned} \\nabla \\cdot \\mathbf{E} &= \\frac{\\rho}{\\varepsilon_0}"
+                                + " & \\nabla \\times \\mathbf{B} - \\frac{1}{c^2}\\frac{\\partial \\mathbf{E}}{\\partial t}"
+                                + " &= \\mu_0 \\mathbf{J} \\end{aligned}",
+                        20f,
+                        INK_RGBA),
+                new Specimen(
+                        "BRA-KET",
+                        "\\langle x | \\hat{p} | \\psi \\rangle = -i\\hbar \\frac{d}{dx}\\psi(x)",
+                        26f,
+                        INK_RGBA),
+                new Specimen(
+                        "OPERATOR ALGEBRA",
+                        "\\begin{aligned} \\sum_{n=1}^{\\infty} \\frac{1}{n^s}"
+                                + " &= \\prod_{p} \\frac{1}{1 - p^{-s}} \\\\"
+                                + " \\lim_{s \\to 1^{+}} (s-1)\\zeta(s) &= 1 \\end{aligned}",
+                        24f,
+                        INK_RGBA));
+
         addFooter(content, "For selectable running text and inline formulas, open Reader.");
         return scroll;
     }
@@ -412,12 +522,38 @@ public final class MainActivity extends ComponentActivity {
         }
     }
 
+    private void addSpecimenSection(LinearLayout content, String title, Specimen... specimens)
+            throws Exception {
+        addWithTop(content, label(title), 28);
+        for (int index = 0; index < specimens.length; index++) {
+            Specimen specimen = specimens[index];
+            addFormulaCard(
+                    content,
+                    specimen.title,
+                    specimen.tex,
+                    specimen.sizeSp,
+                    specimen.colorRgba,
+                    index == 0 ? 10 : 16);
+        }
+    }
+
     private void addFormulaCard(
             LinearLayout content,
             String title,
             String tex,
             float sizeSp,
             int colorRgba)
+            throws Exception {
+        addFormulaCard(content, title, tex, sizeSp, colorRgba, 20);
+    }
+
+    private void addFormulaCard(
+            LinearLayout content,
+            String title,
+            String tex,
+            float sizeSp,
+            int colorRgba,
+            int topDp)
             throws Exception {
         LinearLayout card = card();
         card.addView(label(title));
@@ -429,7 +565,21 @@ public final class MainActivity extends ComponentActivity {
                 colorRgba,
                 maxFormulaWidth);
         addImage(card, bitmap, 14);
-        addCard(content, card);
+        addBlockWithTop(content, card, topDp);
+    }
+
+    private static final class Specimen {
+        final String title;
+        final String tex;
+        final float sizeSp;
+        final int colorRgba;
+
+        Specimen(String title, String tex, float sizeSp, int colorRgba) {
+            this.title = title;
+            this.tex = tex;
+            this.sizeSp = sizeSp;
+            this.colorRgba = colorRgba;
+        }
     }
 
     private void addParagraph(LinearLayout content, CharSequence value) {
