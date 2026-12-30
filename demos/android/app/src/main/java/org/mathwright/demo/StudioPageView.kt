@@ -288,6 +288,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
                     }
                 }
                 TextButton(
+                    enabled = source.isNotBlank(),
                     onClick = {
                         val intent = Intent(context, ConvertActivity::class.java).apply {
                             action = Intent.ACTION_SEND

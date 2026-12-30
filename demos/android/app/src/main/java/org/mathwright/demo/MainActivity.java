@@ -1,8 +1,8 @@
 package org.mathwright.demo;
 
-import android.app.Activity;
 import androidx.activity.ComponentActivity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -540,9 +540,11 @@ public final class MainActivity extends ComponentActivity {
         SpannableStringBuilder builder = new SpannableStringBuilder();
         builder.append("Euler's identity ");
         appendInlineFormula(builder, "e^{i\\pi} + 1 = 0", textSizePx);
-        builder.append(" links five constants. Calculus compresses change into ");
-        appendInlineFormula(builder, "\\frac{d}{dx} e^{x^2} = 2x e^{x^2}", textSizePx);
-        builder.append(" and returns it as area, all typeset on the text baseline.");
+        builder.append(" links five constants. Calculus compresses change into a derivative ");
+        appendInlineFormula(builder, "f'(x)", textSizePx);
+        builder.append(" or the area under ");
+        appendInlineFormula(builder, "y = x^2", textSizePx);
+        builder.append(", all typeset on the text baseline.");
         return builder;
     }
 
@@ -550,8 +552,9 @@ public final class MainActivity extends ComponentActivity {
         SpannableStringBuilder builder = new SpannableStringBuilder();
         builder.append("The discriminant ");
         appendInlineFormula(builder, "b^2 - 4ac", textSizePx);
-        builder.append(" decides whether the roots are real, repeated or complex. Select this "
-                + "paragraph to copy the TeX source instead of the rendered glyphs.");
+        builder.append(" decides whether the roots are real, repeated or complex. A positive "
+                + "value gives two real roots, zero gives one repeated root, and a negative "
+                + "value gives a complex conjugate pair.");
         return builder;
     }
 
@@ -620,9 +623,9 @@ public final class MainActivity extends ComponentActivity {
     private final class SwipeFlipper extends ViewFlipper {
         private final GestureDetector detector;
 
-        SwipeFlipper(Activity activity) {
-            super(activity);
-            detector = new GestureDetector(activity, new GestureDetector.SimpleOnGestureListener() {
+        SwipeFlipper(Context context) {
+            super(context);
+            detector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
                 @Override
                 public boolean onDown(MotionEvent event) {
                     return true;
