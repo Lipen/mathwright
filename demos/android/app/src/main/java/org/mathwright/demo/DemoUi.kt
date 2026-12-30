@@ -326,34 +326,39 @@ internal fun FormulaPreviewCard(
                     )
                 }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .height(34.dp)
+                        .border(1.dp, Accent, RectangleShape)
+                        .background(AccentSoft, RectangleShape),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FormulaAlignment.entries.forEach { option ->
+                    FormulaAlignment.entries.forEachIndexed { index, option ->
                         val active = option == alignment
-                        Surface(
-                            shape = RectangleShape,
-                            color = if (active) Accent else AccentSoft,
-                            border = BorderStroke(1.dp, Accent),
+                        Box(
                             modifier = Modifier
                                 .size(34.dp)
+                                .background(if (active) Accent else AccentSoft)
                                 .selectable(
                                     selected = active,
                                     role = Role.RadioButton,
                                     onClick = { onAlignmentChange(option) },
                                 ),
+                            contentAlignment = Alignment.Center,
                         ) {
+                            Icon(
+                                painter = painterResource(option.iconRes),
+                                contentDescription = option.title,
+                                modifier = Modifier.size(18.dp),
+                                tint = if (active) Color.White else Ink,
+                            )
+                        }
+                        if (index != FormulaAlignment.entries.lastIndex) {
                             Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    painter = painterResource(option.iconRes),
-                                    contentDescription = option.title,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = if (active) Color.White else Ink,
-                                )
-                            }
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(34.dp)
+                                    .background(Accent.copy(alpha = 0.35f)),
+                            )
                         }
                     }
                 }
