@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://lipen.github.io/mathwright/docs/
+    about: Guides, tutorials, reference and explanations for Mathwright.
+  - name: Live demos and Playground
+    url: https://lipen.github.io/mathwright/demos/
+    about: Try the web component, exports and interactive demos before filing an issue.

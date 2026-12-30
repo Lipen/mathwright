@@ -1,0 +1,39 @@
+name: Integration proposal
+description: Propose a host, wrapper, Markdown plugin, editor integration or document pipeline.
+title: "[integration] "
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target ecosystem
+      description: Name the framework, application, document pipeline or package manager.
+      placeholder: VS Code, Docusaurus, Moodle, Flutter, .NET
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow
+      description: Describe how users write math and where the rendered or converted result goes.
+    validations:
+      required: true
+  - type: textarea
+    id: surface
+    attributes:
+      label: Needed surface
+      description: Which existing host or output fits best, and what is missing?
+      placeholder: WASM element, Node.js package, C ABI, MathML, canonical TeX, search or selection
+    validations:
+      required: true
+  - type: textarea
+    id: maintenance
+    attributes:
+      label: Ownership
+      description: Is this an external integration, a recipe in this repository or a change to core?
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Prototype or links
+      description: Add a small example, repository, issue or documentation link when available.

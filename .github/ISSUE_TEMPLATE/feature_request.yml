@@ -1,0 +1,49 @@
+name: Feature request
+description: Propose a new capability, input rule or output improvement.
+title: "[feature] "
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: What are you trying to build, and what blocks you today?
+      placeholder: Describe the product, formula and workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include a concrete formula, input format, expected output or API shape when possible.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - TeX input
+        - Typst math input
+        - MathML input or output
+        - UnicodeMath input
+        - AsciiMath input
+        - OMML input or output
+        - Layout and fonts
+        - SVG, PDF, raster or draw commands
+        - Speech plan
+        - Web component or Playground
+        - Native host or binding
+        - Documentation or examples
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Current workaround
+      description: How do you handle this today, if at all?
+  - type: textarea
+    id: scope
+    attributes:
+      label: Boundaries and alternatives
+      description: Which existing contract or component could cover this, and what alternatives did you consider?

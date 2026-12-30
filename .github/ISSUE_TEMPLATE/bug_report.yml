@@ -1,0 +1,73 @@
+name: Bug report
+description: Report incorrect layout, parsing, rendering, conversion or host behavior.
+title: "[bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem.
+        Include the smallest formula and setup that reproduces it.
+        Remove secrets and private files before posting.
+  - type: input
+    id: version
+    attributes:
+      label: Mathwright version
+      description: Package version, release tag or commit.
+      placeholder: 0.11.0
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      description: Where did the problem occur?
+      options:
+        - CLI
+        - Rust API
+        - C ABI or C++
+        - JVM
+        - Android
+        - Apple
+        - OpenHarmony
+        - Browser WASM or web component
+        - Node.js
+        - MCP server
+        - Documentation site or Playground
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Minimal input
+      description: Paste the exact formula and input format.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include commands, code, options, font file and steps or a minimal repository link.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include diagnostics, error kind, code, stage and details when available.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Platform, browser, screenshots, logs or related issues.
