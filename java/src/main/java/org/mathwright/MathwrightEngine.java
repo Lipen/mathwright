@@ -597,6 +597,26 @@ public final class MathwrightEngine implements AutoCloseable {
         }
     }
 
+    /** Builds a neutral speech/1 plan and basic English speech text as JSON. */
+    public String speech(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return speech(input.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Builds a neutral speech/1 plan and basic English speech text as JSON from bytes. */
+    public synchronized String speech(byte[] input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment outPtr = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment outLen = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = binding.speechJson(handle, options, input, outPtr, outLen);
+            return finishJson(status, outPtr, outLen, input);
+        }
+    }
+
     /** Deserializes a postcard or JSON Scene using the engine fonts. */
     public synchronized MathwrightScene deserializeScene(byte[] data) throws MathwrightException {
         Objects.requireNonNull(data, "data");

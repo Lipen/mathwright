@@ -1929,6 +1929,7 @@ fn host_capabilities(guard: &Engine, host: &str, android: bool) -> Capabilities 
         "tex",
         "unicodemath",
         "omml",
+        "speech",
     ] {
         capabilities = capabilities.with_output(output);
     }
@@ -2393,7 +2394,46 @@ pub unsafe extern "C" fn mw_engine_export_text_json(
     })
 }
 
-/// Computes absolute source regions for input in any supported format.
+/// Builds a neutral `speech/1` plan and basic English speech text for any supported input format.
+///
+/// The JSON result contains `text`, `document` and `warnings`.
+/// The operation returns a semantic speech plan and reference English text, not synthesized audio.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mw_engine_speech_json(
+    engine: *mut mw_engine,
+    opts: *const mw_request_options_t,
+    input: *const u8,
+    len: usize,
+    out_json: *mut *mut u8,
+    out_len: *mut usize,
+) -> mw_status {
+    guard_status(|| {
+        run_request_json(
+            engine,
+            opts,
+            input,
+            len,
+            out_json,
+            out_len,
+            "mw_engine_speech_json",
+            |guard, bytes, request| {
+                let parsed = guard.parse_request(bytes, request)?;
+                let document = mathwright_speech::to_speech_document(&parsed.document);
+                document
+                    .validate()
+                    .map_err(|error| MathwrightError::internal(error.message().to_string()))?;
+                let text = mathwright_speech::to_english_text(&document);
+                Ok(serde_json::json!({
+                    "text": text,
+                    "document": document,
+                    "warnings": parsed.diagnostics,
+                }))
+            },
+        )
+    })
+}
+
+/// Computes absolute source regions for input in any format.
 ///
 /// Returns JSON with `width`, `ascent`, `descent`, `warnings` and `regions`.
 /// Region `span` offsets are UTF-8 bytes and `bounds` are scene `em` with y pointing up.

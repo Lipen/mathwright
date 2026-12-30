@@ -12,10 +12,10 @@ use mathwright_ffi::{
     mw_engine_inspect_json_filtered, mw_engine_layout_input, mw_engine_measure_json,
     mw_engine_options_init, mw_engine_parse_json, mw_engine_register_font,
     mw_engine_register_text_font, mw_engine_render_mathml, mw_engine_set_limits_profile,
-    mw_engine_set_text_font_fallbacks, mw_engine_source_regions_json, mw_engine_validate_json,
-    mw_inspection_filter_init, mw_inspection_filter_t, mw_limits_init, mw_limits_t,
-    mw_render_options_init, mw_render_options_t, mw_request_options_init, mw_request_options_t,
-    mw_scene_destroy, mw_scene_to_commands, mw_scene_warnings_json,
+    mw_engine_set_text_font_fallbacks, mw_engine_source_regions_json, mw_engine_speech_json,
+    mw_engine_validate_json, mw_inspection_filter_init, mw_inspection_filter_t, mw_limits_init,
+    mw_limits_t, mw_render_options_init, mw_render_options_t, mw_request_options_init,
+    mw_request_options_t, mw_scene_destroy, mw_scene_to_commands, mw_scene_warnings_json,
 };
 
 fn font_bytes(name: &str) -> Vec<u8> {
@@ -181,6 +181,24 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
             ),
             mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
         );
+
+        let mut speech_json = ptr::null_mut();
+        let mut speech_len = 0;
+        assert_eq!(
+            mw_engine_speech_json(
+                engine,
+                &request,
+                input.as_ptr(),
+                input.len(),
+                &mut speech_json,
+                &mut speech_len
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let speech = take_json(speech_json, speech_len);
+        assert_eq!(speech["document"]["schema_version"], "speech/1");
+        assert!(!speech["text"].as_str().unwrap().is_empty());
+        assert_eq!(speech["warnings"], serde_json::json!([]));
 
         let mut scene = ptr::null_mut();
         assert_eq!(
@@ -406,7 +424,7 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         assert!(capabilities.get("operations").is_none());
         assert!(capabilities.get("deviations").is_none());
         let outputs = capabilities["outputs"].as_array().unwrap();
-        for output in ["tex", "unicodemath", "omml"] {
+        for output in ["tex", "unicodemath", "omml", "speech"] {
             assert!(outputs.contains(&serde_json::Value::from(output)));
         }
         let profiles = capabilities["limits_profiles"].as_array().unwrap();

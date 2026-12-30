@@ -795,7 +795,20 @@ enum mw_status mw_engine_export_text_json(struct mw_engine_t *engine,
                                           size_t *out_len);
 
 /**
- * Computes absolute source regions for input in any supported format.
+ * Builds a neutral `speech/1` plan and basic English speech text for any supported input format.
+ *
+ * The JSON result contains `text`, `document` and `warnings`.
+ * The operation returns a semantic speech plan and reference English text, not synthesized audio.
+ */
+enum mw_status mw_engine_speech_json(struct mw_engine_t *engine,
+                                     const struct mw_request_options_t *opts,
+                                     const uint8_t *input,
+                                     size_t len,
+                                     uint8_t **out_json,
+                                     size_t *out_len);
+
+/**
+ * Computes absolute source regions for input in any format.
  *
  * Returns JSON with `width`, `ascent`, `descent`, `warnings` and `regions`.
  * Region `span` offsets are UTF-8 bytes and `bounds` are scene `em` with y pointing up.

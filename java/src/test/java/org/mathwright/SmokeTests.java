@@ -221,6 +221,10 @@ public final class SmokeTests {
                     String exported = engine.exportText("tex", "\\frac{a+b}{c}", RequestOptions.DEFAULT);
                     check(exported.contains("\"format\":\"tex\""), "text export format");
                     check(exported.contains("\\frac{a + b}{c}"), "text export canonical TeX");
+                    String speech = engine.speech("\\frac{a+b}{c}", RequestOptions.DEFAULT);
+                    check(speech.contains("\"schema_version\":\"speech/1\""), "speech schema version");
+                    check(speech.contains("\"text\":\""), "speech text");
+                    check(speech.contains("\"warnings\""), "speech warnings");
                     String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);
                     check(regions.contains("\"regions\""), "source regions list");
                     check(regions.contains("\"role\":\"row\""), "source regions role");

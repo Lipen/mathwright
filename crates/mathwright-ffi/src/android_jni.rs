@@ -1362,6 +1362,43 @@ pub extern "system" fn Java_org_mathwright_android_NativeBridge_exportTextJson<'
     })
 }
 
+/// Builds a neutral speech/1 plan and basic English speech text as JSON.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_mathwright_android_NativeBridge_speechJson<'local>(
+    mut env: JNIEnv<'local>,
+    _class: JClass<'local>,
+    engine_handle: jlong,
+    format: jstring,
+    display: jint,
+    preamble: jstring,
+    limits: jlongArray,
+    input: jbyteArray,
+) -> jstring {
+    jni_guard(&mut env, ptr::null_mut(), |env| {
+        let engine = engine_pointer(engine_handle)?;
+        let owner = request_options_owner(env, format, display, preamble, limits)?;
+        let options = owner.options();
+        let bytes = java_bytes(env, input, "input")?;
+        let mut out_pointer: *mut u8 = ptr::null_mut();
+        let mut out_length: usize = 0;
+        let status = unsafe {
+            crate::mw_engine_speech_json(
+                engine,
+                &options,
+                bytes.as_ptr(),
+                bytes.len(),
+                &mut out_pointer,
+                &mut out_length,
+            )
+        };
+        check_status(status)?;
+        let payload = read_and_free_bytes(out_pointer, out_length);
+        let text = String::from_utf8(payload)
+            .map_err(|error| Failure::internal(format!("speech JSON is not UTF-8: {error}")))?;
+        new_java_string(env, &text)
+    })
+}
+
 /// Destroys a native scene handle.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_org_mathwright_android_NativeBridge_destroyScene<'local>(

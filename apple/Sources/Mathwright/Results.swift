@@ -475,6 +475,29 @@ public struct MathmlResult: Equatable, Sendable {
     }
 }
 
+/// Neutral `speech/1` plan returned by the speech operation.
+public struct SpeechDocument: Decodable, Equatable, Sendable {
+    /// Speech plan schema version.
+    public let schemaVersion: String
+    /// Root speech node represented as schema-driven JSON.
+    public let root: JSONValue
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion = "schema_version"
+        case root
+    }
+}
+
+/// Result of building a neutral `speech/1` plan and basic English speech text.
+public struct SpeechResult: Decodable, Equatable, Sendable {
+    /// Basic English reference text for the speech plan.
+    public let text: String
+    /// Neutral speech plan.
+    public let document: SpeechDocument
+    /// Diagnostics emitted while parsing the input.
+    public let warnings: [Diagnostic]
+}
+
 /// Public schema versions reported by capabilities.
 public struct SchemaVersions: Decodable, Equatable, Sendable {
     /// Canonical Math IR schema.

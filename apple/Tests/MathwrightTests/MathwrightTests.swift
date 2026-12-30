@@ -440,6 +440,10 @@ final class MathwrightTests: XCTestCase {
         XCTAssertEqual(exported.text, "\\frac{a + b}{c}")
         XCTAssertTrue(exported.losses.isEmpty)
         XCTAssertTrue(exported.warnings.isEmpty)
+        let speech = try engine.speech("\\frac{a+b}{c}")
+        XCTAssertEqual(speech.document.schemaVersion, "speech/1")
+        XCTAssertFalse(speech.text.isEmpty)
+        XCTAssertTrue(speech.warnings.isEmpty)
         expectError(.parse) {
             _ = try engine.renderMathml("\\frac{", options: RequestOptions(format: "tex"))
         }

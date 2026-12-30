@@ -957,6 +957,17 @@ public:
         return detail::take_string(data, size);
     }
 
+    /// Builds a neutral speech/1 plan and basic English speech text as JSON.
+    std::string speech_json(std::string_view input, const RequestOptions& options = {}) {
+        detail::RequestOptionsHolder holder(options);
+        uint8_t* data = nullptr;
+        size_t size = 0;
+        mw_status status = mw_engine_speech_json(
+            handle_, holder.ptr(), detail::bytes(input), input.size(), &data, &size);
+        detail::check(status, input);
+        return detail::take_string(data, size);
+    }
+
     /// Computes absolute source regions in em as JSON with UTF-8 byte spans.
     std::string source_regions_json(std::string_view input, const RequestOptions& options = {}) {
         detail::RequestOptionsHolder holder(options);

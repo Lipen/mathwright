@@ -606,6 +606,29 @@ public final class MathwrightEngine implements AutoCloseable {
                 input));
     }
 
+    /** Builds a neutral speech/1 plan and basic English speech text as JSON. */
+    public String speech(String input, RequestOptions options) throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        return speech(input.getBytes(StandardCharsets.UTF_8), options);
+    }
+
+    /** Builds a neutral speech/1 plan and basic English speech text as JSON from bytes. */
+    public synchronized String speech(byte[] input, RequestOptions options)
+            throws MathwrightException {
+        Objects.requireNonNull(input, "input");
+        Objects.requireNonNull(options, "options");
+        ensureOpen();
+        long current = handle;
+        return NativeErrors.call(input, () -> NativeBridge.speechJson(
+                current,
+                options.format().wireName(),
+                options.display() ? 1 : 0,
+                options.preamble(),
+                encodeLimitsNullable(options.limits()),
+                input));
+    }
+
     /** Returns the compiled default resource limits. */
     public static Limits defaultLimits() throws MathwrightException {
         NativeBridge.ensureLoaded();

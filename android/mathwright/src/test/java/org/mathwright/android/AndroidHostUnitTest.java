@@ -58,7 +58,7 @@ public final class AndroidHostUnitTest {
             String json = engine.capabilities().json();
             assertTrue(json.contains("\"schema_version\":\"capabilities/1\""));
             assertTrue(json.contains("\"host\":\"android-jni\""));
-            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\",\"tex\",\"unicodemath\",\"omml\"]"));
+            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\",\"tex\",\"unicodemath\",\"omml\",\"speech\"]"));
             assertTrue(json.contains("\"serialized_access\":true"));
             assertFalse(json.contains("\"features\""));
             assertFalse(json.contains("\"operations\""));
@@ -138,6 +138,10 @@ public final class AndroidHostUnitTest {
             assertTrue(mathml.markup().contains("<math"));
             assertTrue(mathml.warningsJson().startsWith("["));
             String exported = engine.exportText("tex", "\\frac{a+b}{c}", RequestOptions.DEFAULT);
+            String speech = engine.speech("\\frac{a+b}{c}", RequestOptions.DEFAULT);
+            assertTrue(speech.contains("\"schema_version\":\"speech/1\""));
+            assertTrue(speech.contains("\"text\":\""));
+            assertTrue(speech.contains("\"warnings\""));
             assertTrue(exported.contains("\"format\":\"tex\""));
             assertTrue(exported.contains("\\frac{a + b}{c}"));
             String regions = engine.sourceRegions("\\frac{a+b}{c}", RequestOptions.DEFAULT);

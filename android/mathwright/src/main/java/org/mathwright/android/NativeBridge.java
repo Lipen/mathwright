@@ -174,6 +174,14 @@ final class NativeBridge {
             String target,
             byte[] input);
 
+    static native String speechJson(
+            long engineHandle,
+            String format,
+            int display,
+            String preamble,
+            long[] limits,
+            byte[] input);
+
     static native String sourceRegionsJson(
             long engineHandle,
             String format,

@@ -56,6 +56,13 @@ void run(const char* font_path) {
             "capabilities omit removed sections");
     require(capabilities.find("\"font_metrics\"") == std::string::npos,
             "capabilities omit font metrics schema");
+    require(capabilities.find("\"speech\"") != std::string::npos,
+            "capabilities report speech output");
+    std::string speech = engine.speech_json("\\frac{a+b}{c}");
+    require(speech.find("\"schema_version\":\"speech/1\"") != std::string::npos,
+            "speech schema version");
+    require(speech.find("\"text\":\"") != std::string::npos && speech.find("\"warnings\"") != std::string::npos,
+            "speech envelope");
 
     engine.set_preamble("\\newcommand{\\R}{\\mathbb{R}}");
     require(engine.layout("\\R").metrics().width > 0.1, "preamble macro layout");

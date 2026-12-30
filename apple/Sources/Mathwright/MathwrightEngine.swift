@@ -569,6 +569,32 @@ public final class MathwrightEngine: @unchecked Sendable {
         }
     }
 
+    /// Builds a neutral `speech/1` plan and basic English speech text.
+    public func speech(
+        _ input: String,
+        options: RequestOptions = RequestOptions()
+    ) throws -> SpeechResult {
+        try NativeSupport.validateCString(input, label: "input")
+        return try speech(Data(input.utf8), options: options, source: input)
+    }
+
+    private func speech(
+        _ data: Data,
+        options: RequestOptions,
+        source: String?
+    ) throws -> SpeechResult {
+        try NativeSupport.validateInput(data)
+        return try withOpenHandle { handle in
+            let json = try NativeSupport.speechJson(
+                handle: handle,
+                data: data,
+                options: options,
+                source: source
+            )
+            return try NativeSupport.decodeJSON(SpeechResult.self, text: json, format: options.format)
+        }
+    }
+
     /// Deserializes an experimental postcard or JSON Scene using the engine fonts.
     public func deserializeScene(_ data: Data) throws -> MathwrightScene {
         try NativeSupport.validateInput(data)
