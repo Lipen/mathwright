@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Added
 
+- Added the package chooser reference page comparing the Rust crates, npm packages and WASM subpaths, release archives, platform hosts, CLI and MCP install paths and font requirements.
 - Added the MathML beside the render demo comparing deterministic SVG with native browser MathML and exposing copyable MathML Core.
 - Added a bilingual MathML how-to guide covering no-JavaScript HTML fallbacks, presentation MathML from Mathwright, screen reader semantics, LMS question markup and the SVG comparison.
 - Added a root contributing guide, pull request template and issue forms for bug reports and feature requests.

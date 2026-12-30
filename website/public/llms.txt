@@ -32,6 +32,7 @@ Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple
 
 - [Input formats](https://lipen.github.io/mathwright/docs/reference/input-formats/): Supported TeX, Typst math, MathML Core, UnicodeMath, AsciiMath, OMML and AST JSON subsets.
 - [Compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/): Host-controlled layout with measurements, draw commands and theme paint.
+- [Choose a package](https://lipen.github.io/mathwright/docs/reference/packages/): Compare npm packages, Rust crates, release archives, platform hosts, CLI and MCP installs, and font requirements.
 - [Surfaces and adapters](https://lipen.github.io/mathwright/docs/reference/surfaces/): Host APIs and shared capabilities.
 - [C API](https://lipen.github.io/mathwright/docs/reference/c-api/): Generated header, status codes, buffers and structured errors.
 - [CLI reference](https://lipen.github.io/mathwright/docs/reference/cli/): Commands, flags, JSON output and exit codes.

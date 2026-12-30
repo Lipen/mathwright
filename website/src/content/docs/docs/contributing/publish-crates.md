@@ -1,9 +1,9 @@
 ---
 title: "How to publish crates"
-description: "The workspace publishes eighteen packages: the root mathwright crate plus seventeen workspace crates, except mathwright-viewer, mathwright-node and mathwright-mcp, which set publish = false and ship through their own hosts."
+description: "The workspace publishes nineteen packages: the root mathwright crate plus eighteen workspace crates, except mathwright-viewer, mathwright-node and mathwright-mcp, which set publish = false and ship through their own hosts."
 ---
 
-The workspace publishes eighteen packages: the root `mathwright` crate plus seventeen workspace crates, except `mathwright-viewer`, `mathwright-node` and `mathwright-mcp`, which set `publish = false` and ship through their own hosts.
+The workspace publishes nineteen packages: the root `mathwright` crate plus eighteen workspace crates, except `mathwright-viewer`, `mathwright-node` and `mathwright-mcp`, which set `publish = false` and ship through their own hosts.
 
 ## Dry run
 
@@ -14,7 +14,7 @@ just publish-dry-run
 ```
 
 The recipe rewrites relative README media paths to publication URLs through `tools/publish_readmes.py --exec`, runs `cargo publish --workspace --dry-run --locked --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp --allow-dirty`, and restores the source READMEs afterwards.
-It packages and verifies all eighteen publishable packages without uploading anything.
+It packages and verifies all nineteen publishable packages without uploading anything.
 The release workflow and `tools/publish-crates.sh` use the same wrapper around actual `cargo publish` calls, so crates.io receives READMEs with absolute asset URLs while the repository keeps relative paths.
 
 ## Real release

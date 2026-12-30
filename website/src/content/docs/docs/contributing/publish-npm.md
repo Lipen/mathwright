@@ -15,7 +15,7 @@ Mathwright publishes eight npm packages.
 
 `@mathwright/core` is the canonical Node.js package and declares the five platform packages as exact `optionalDependencies` in its release manifest.
 The `@mathwright` packages belong to the `mathwright` npm organization.
-The unscoped `mathwright` package is only a bridge that re-exports every `@mathwright/core` export line by line. `@mathwright/wasm` contains the generated browser WASM files and nothing else.
+The unscoped `mathwright` package is only a bridge that re-exports every `@mathwright/core` export line by line. `@mathwright/wasm` contains the generated browser WASM files, the slim engine, the element and SSR helpers, the bundled Latin Modern Math font and licenses.
 The workspace version in `Cargo.toml` is the single source of truth for every npm package version.
 
 ## Preflight

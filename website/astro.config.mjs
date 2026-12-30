@@ -48,6 +48,7 @@ const legacyRedirects = Object.fromEntries(
     ["reference/errors-and-limits", "docs/reference/errors-and-limits"],
     ["reference/input-formats", "docs/reference/input-formats"],
     ["reference/just-recipes", "docs/contributing/just-recipes"],
+    ["reference/packages", "docs/reference/packages"],
     ["reference/scene-format", "docs/reference/scene-format"],
     ["reference/schemas", "docs/reference/schemas"],
     ["reference/surfaces", "docs/reference/surfaces"],
@@ -228,6 +229,11 @@ export default defineConfig({
           translations: { ru: "Справочник" },
           collapsed: true,
           items: [
+            {
+              label: "Choose a package",
+              translations: { ru: "Выбор пакета" },
+              slug: "docs/reference/packages",
+            },
             {
               label: "Input formats",
               translations: { ru: "Входные форматы" },

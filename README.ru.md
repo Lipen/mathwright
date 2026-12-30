@@ -205,6 +205,8 @@ npm install @mathwright/core   # Нативный аддон Node.js
 npm install @mathwright/wasm   # Браузерный WASM
 ```
 
+Полный список npm-пакетов, Rust-крейтов, готовых архивов и платформенных хостов смотрите на странице [Выбор пакета](https://lipen.github.io/mathwright/ru/docs/reference/packages/).
+
 ### Веб-компонент
 
 Подпуть `@mathwright/wasm/element` предоставляет custom element `<mathwright-formula>` со встроенным шрифтом Latin Modern Math.
