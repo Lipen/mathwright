@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.TextStyle
@@ -96,7 +97,7 @@ fun MathEditor(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, Color(0xFFE3DACA), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                            .border(1.dp, Color(0xFFE3DACA), RectangleShape)
                             .padding(12.dp),
                     ) {
                         if (source.isEmpty()) {

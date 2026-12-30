@@ -15,13 +15,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -35,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -56,10 +60,10 @@ internal val Accent = Color(0xFF2563EB)
 internal val AccentSoft = Color(0xFFE9F0FE)
 internal val ErrorRed = Color(0xFFB42318)
 
-internal enum class FormulaAlignment(val title: String) {
-    LEFT("Left"),
-    CENTER("Center"),
-    RIGHT("Right"),
+internal enum class FormulaAlignment(val title: String, val iconRes: Int) {
+    LEFT("Left", R.drawable.ic_align_left),
+    CENTER("Center", R.drawable.ic_align_center),
+    RIGHT("Right", R.drawable.ic_align_right),
 }
 
 internal fun formatTitle(format: InputFormat): String = when (format) {
@@ -96,22 +100,37 @@ fun MathwrightDemoTheme(content: @Composable () -> Unit) {
 internal fun FormulaActionButton(
     label: String,
     primary: Boolean = false,
+    iconRes: Int? = null,
     onClick: () -> Unit,
 ) {
+    val contentColor = if (primary) Color.White else Ink
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RectangleShape,
         color = if (primary) Accent else Color.Transparent,
         border = if (primary) null else BorderStroke(1.dp, Border),
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-            color = if (primary) Color.White else Ink,
-            fontWeight = if (primary) FontWeight.SemiBold else FontWeight.Normal,
-            fontSize = 15.sp,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (iconRes != null) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = contentColor,
+                )
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(
+                text = label,
+                color = contentColor,
+                fontWeight = if (primary) FontWeight.SemiBold else FontWeight.Normal,
+                fontSize = 15.sp,
+            )
+        }
     }
 }
 
@@ -122,18 +141,42 @@ private fun PreviewChip(
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) AccentSoft else Card,
+        shape = RectangleShape,
+        color = if (selected) Accent else Card,
         border = BorderStroke(1.dp, if (selected) Accent else Border),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            color = if (selected) Accent else Muted,
+            color = if (selected) Color.White else Ink,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             fontSize = 11.sp,
         )
+    }
+}
+
+@Composable
+private fun PreviewIconButton(
+    iconRes: Int,
+    selected: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = RectangleShape,
+        color = if (selected) Accent else Card,
+        border = BorderStroke(1.dp, if (selected) Accent else Border),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Box(modifier = Modifier.padding(6.dp), contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                modifier = Modifier.size(18.dp),
+                tint = if (selected) Color.White else Ink,
+            )
+        }
     }
 }
 
@@ -156,7 +199,6 @@ internal fun FormulaPreviewCard(
     onPreviewError: ((String?) -> Unit)? = null,
 ) {
     val engine = LocalMathwrightEngine.current
-    var alignmentMenu by remember { mutableStateOf(false) }
     val horizontalAlignment = when (alignment) {
         FormulaAlignment.LEFT -> Alignment.Start
         FormulaAlignment.CENTER -> Alignment.CenterHorizontally
@@ -165,7 +207,7 @@ internal fun FormulaPreviewCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RectangleShape,
         color = Paper,
         border = BorderStroke(1.dp, Border),
     ) {
@@ -205,21 +247,13 @@ internal fun FormulaPreviewCard(
                     PreviewChip("Inline", selected = !display) { onDisplayChange(false) }
                     PreviewChip("Display", selected = display) { onDisplayChange(true) }
                 }
-                Box {
-                    PreviewChip("${alignment.title} ▾", selected = false) { alignmentMenu = true }
-                    DropdownMenu(
-                        expanded = alignmentMenu,
-                        onDismissRequest = { alignmentMenu = false },
-                    ) {
-                        FormulaAlignment.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.title) },
-                                onClick = {
-                                    onAlignmentChange(option)
-                                    alignmentMenu = false
-                                },
-                            )
-                        }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FormulaAlignment.entries.forEach { option ->
+                        PreviewIconButton(
+                            iconRes = option.iconRes,
+                            selected = alignment == option,
+                            contentDescription = "Align ${option.title.lowercase()}",
+                        ) { onAlignmentChange(option) }
                     }
                 }
             }
@@ -243,6 +277,7 @@ fun FormulaActionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = Card,
+        shape = RectangleShape,
     ) {
         Column(
             modifier = Modifier
@@ -265,7 +300,7 @@ fun FormulaActionSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Paper, RoundedCornerShape(16.dp))
+                    .background(Paper, RectangleShape)
                     .horizontalScroll(rememberScrollState())
                     .padding(16.dp),
                 contentAlignment = Alignment.Center,
@@ -280,7 +315,7 @@ fun FormulaActionSheet(
             }
 
             Spacer(Modifier.height(14.dp))
-            FormulaActionButton("Copy TeX", primary = true) {
+            FormulaActionButton("Copy TeX", primary = true, iconRes = R.drawable.ic_copy) {
                 runCatching { handler.copyText(info, FormulaTextFormat.TEX) }
                     .onSuccess {
                         error = null
@@ -288,7 +323,7 @@ fun FormulaActionSheet(
                     }
                     .onFailure { error = it.message ?: "Could not copy TeX" }
             }
-            FormulaActionButton("Copy as image") {
+            FormulaActionButton("Copy as image", iconRes = R.drawable.ic_image) {
                 runCatching { handler.copyImage(info) }
                     .onSuccess {
                         error = null
@@ -298,7 +333,7 @@ fun FormulaActionSheet(
             }
 
             Box(Modifier.fillMaxWidth()) {
-                FormulaActionButton("Share") { shareMenu = true }
+                FormulaActionButton("Share", iconRes = R.drawable.ic_share) { shareMenu = true }
                 DropdownMenu(
                     expanded = shareMenu,
                     onDismissRequest = { shareMenu = false },
@@ -354,11 +389,14 @@ fun FormulaActionSheet(
                 }
             }
 
-            FormulaActionButton(if (showMore) "Hide formats" else "More formats") {
+            FormulaActionButton(
+                label = if (showMore) "Hide formats" else "More formats",
+                iconRes = R.drawable.ic_more,
+            ) {
                 showMore = !showMore
             }
             if (showMore) {
-                FormulaActionButton("Copy UnicodeMath") {
+                FormulaActionButton("Copy UnicodeMath", iconRes = R.drawable.ic_copy) {
                     runCatching { handler.copyText(info, FormulaTextFormat.UNICODEMATH) }
                         .onSuccess {
                             error = null
@@ -366,7 +404,7 @@ fun FormulaActionSheet(
                         }
                         .onFailure { error = it.message ?: "Could not copy UnicodeMath" }
                 }
-                FormulaActionButton("Copy MathML") {
+                FormulaActionButton("Copy MathML", iconRes = R.drawable.ic_copy) {
                     runCatching { handler.copyText(info, FormulaTextFormat.MATHML) }
                         .onSuccess {
                             error = null
@@ -376,7 +414,10 @@ fun FormulaActionSheet(
                 }
             }
 
-            FormulaActionButton(if (showSource) "Hide source" else "Show source") {
+            FormulaActionButton(
+                label = if (showSource) "Hide source" else "Show source",
+                iconRes = R.drawable.ic_code,
+            ) {
                 showSource = !showSource
             }
             if (showSource) {
@@ -384,7 +425,7 @@ fun FormulaActionSheet(
                     text = info.source,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Paper, RoundedCornerShape(12.dp))
+                        .background(Paper, RectangleShape)
                         .padding(12.dp),
                     style = TextStyle(
                         fontFamily = FontFamily.Monospace,

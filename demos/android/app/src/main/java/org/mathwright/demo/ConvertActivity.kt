@@ -19,13 +19,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -41,7 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -262,7 +267,7 @@ private fun ConvertScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            shape = RectangleShape,
             color = Card,
         ) {
             Column(
@@ -286,8 +291,12 @@ private fun ConvertScreen(
                     )
                     Spacer(Modifier.weight(1f))
                     Box {
-                        TextButton(onClick = { shareMenu = true }) {
-                            Text("Share", color = Accent)
+                        IconButton(onClick = { shareMenu = true }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = "Share",
+                                tint = Accent,
+                            )
                         }
                         DropdownMenu(
                             expanded = shareMenu,
@@ -332,8 +341,12 @@ private fun ConvertScreen(
                             )
                         }
                     }
-                    TextButton(onClick = onClose) {
-                        Text("Close", color = Muted)
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = "Close",
+                            tint = Muted,
+                        )
                     }
                 }
 
@@ -375,7 +388,15 @@ private fun ConvertScreen(
                             } else {
                                 formatTitle(inputFormat)
                             }
-                            Text("$suffix ▾", color = Accent)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(suffix, color = Accent)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_chevron_down),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = Accent,
+                                )
+                            }
                         }
                         DropdownMenu(
                             expanded = inputMenu,
@@ -428,7 +449,7 @@ private fun ConvertScreen(
                         text = preview,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Paper, RoundedCornerShape(12.dp))
+                            .background(Paper, RectangleShape)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         style = TextStyle(
                             fontFamily = FontFamily.Monospace,
@@ -452,9 +473,18 @@ private fun ConvertScreen(
                     Box(modifier = Modifier.weight(0.8f)) {
                         OutlinedButton(
                             onClick = { targetMenu = true },
+                            shape = RectangleShape,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("${target.title} ▾")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(target.title)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_chevron_down),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = Ink,
+                                )
+                            }
                         }
                         DropdownMenu(
                             expanded = targetMenu,
@@ -497,8 +527,17 @@ private fun ConvertScreen(
                             }
                         },
                         enabled = source.isNotBlank(),
+                        shape = RectangleShape,
                         modifier = Modifier.weight(1.2f),
                     ) {
+                        Icon(
+                            painter = painterResource(
+                                if (canReplace && !sameFormat) R.drawable.ic_check else R.drawable.ic_copy,
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(primaryLabel)
                     }
                 }

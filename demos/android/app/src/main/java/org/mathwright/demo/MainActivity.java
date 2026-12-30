@@ -495,7 +495,7 @@ public final class MainActivity extends ComponentActivity {
             label.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             navIcons.get(tab).setImageTintList(ColorStateList.valueOf(active ? ACCENT : MUTED));
             navIndicators.get(tab).setBackground(
-                    active ? roundedBox(ACCENT_SOFT, dp(16), 0, ACCENT_SOFT) : null);
+                    active ? box(ACCENT_SOFT, 0, ACCENT_SOFT) : null);
         }
     }
 
@@ -577,7 +577,7 @@ public final class MainActivity extends ComponentActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(16), dp(14), dp(16), dp(14));
-        row.setBackground(roundedBox(CARD, dp(16), dp(1), BORDER));
+        row.setBackground(box(CARD, dp(1), BORDER));
         row.setClickable(true);
         row.setFocusable(true);
 
@@ -649,7 +649,7 @@ public final class MainActivity extends ComponentActivity {
             button.setTextColor(active ? ACCENT : INK);
             button.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             button.setBackground(active
-                    ? roundedBox(ACCENT_SOFT, dp(12), dp(1), ACCENT)
+                    ? box(ACCENT_SOFT, dp(1), ACCENT)
                     : choiceBackground());
         }
     }
@@ -714,15 +714,13 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(20), dp(20), dp(20));
-        card.setBackground(roundedBox(CARD, dp(20), dp(1), BORDER));
-        card.setElevation(dp(2));
+        card.setBackground(box(CARD, dp(1), BORDER));
         return card;
     }
 
-    private GradientDrawable roundedBox(int color, int radiusPx, int strokePx, int strokeColor) {
+    private GradientDrawable box(int color, int strokePx, int strokeColor) {
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.RECTANGLE);
-        background.setCornerRadius(radiusPx);
         background.setColor(color);
         background.setStroke(strokePx, strokeColor);
         return background;
@@ -732,10 +730,10 @@ public final class MainActivity extends ComponentActivity {
         StateListDrawable states = new StateListDrawable();
         states.addState(
                 new int[] {android.R.attr.state_focused},
-                roundedBox(CARD, dp(14), dp(2), ACCENT));
+                box(CARD, dp(2), ACCENT));
         states.addState(
                 new int[] {},
-                roundedBox(CARD, dp(14), dp(1), BORDER));
+                box(CARD, dp(1), BORDER));
         return states;
     }
 
@@ -743,10 +741,10 @@ public final class MainActivity extends ComponentActivity {
         StateListDrawable states = new StateListDrawable();
         states.addState(
                 new int[] {android.R.attr.state_pressed},
-                roundedBox(ACCENT_SOFT, dp(12), dp(1), ACCENT));
+                box(ACCENT_SOFT, dp(1), ACCENT));
         states.addState(
                 new int[] {},
-                roundedBox(CARD, dp(12), dp(1), BORDER));
+                box(CARD, dp(1), BORDER));
         return states;
     }
 
@@ -778,7 +776,7 @@ public final class MainActivity extends ComponentActivity {
             choice.setTextColor(selected ? 0xFFFFFFFF : INK);
             choice.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             choice.setBackground(selected
-                    ? roundedBox(ACCENT, dp(12), dp(1), ACCENT)
+                    ? box(ACCENT, dp(1), ACCENT)
                     : choiceBackground());
         }
     }

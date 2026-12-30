@@ -16,13 +16,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -36,9 +38,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -145,8 +150,8 @@ private fun StudioScreen(engine: MathwrightEngine) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Card, RoundedCornerShape(16.dp))
-                    .border(1.dp, Border, RoundedCornerShape(16.dp))
+                    .background(Card, RectangleShape)
+                    .border(1.dp, Border, RectangleShape)
                     .padding(14.dp),
             ) {
                 Text(
@@ -178,7 +183,15 @@ private fun StudioScreen(engine: MathwrightEngine) {
             ) {
                 Box {
                     TextButton(onClick = { formatMenu = true }) {
-                        Text("${formatTitle(format)} ▾", color = Accent)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(formatTitle(format), color = Accent)
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron_down),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = Accent,
+                            )
+                        }
                     }
                     DropdownMenu(
                         expanded = formatMenu,
@@ -197,7 +210,16 @@ private fun StudioScreen(engine: MathwrightEngine) {
                     }
                 }
                 TextButton(onClick = { showExamples = true }) {
-                    Text("Examples", color = Accent)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_list),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = Accent,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Examples", color = Accent)
+                    }
                 }
             }
 
@@ -249,8 +271,15 @@ private fun StudioScreen(engine: MathwrightEngine) {
                 ) {
                     Button(
                         onClick = { showShare = true },
+                        shape = RectangleShape,
                         modifier = Modifier.weight(1f),
                     ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_share),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text("Share")
                     }
                     OutlinedButton(
@@ -267,7 +296,14 @@ private fun StudioScreen(engine: MathwrightEngine) {
                             }
                         },
                         modifier = Modifier.weight(1f),
+                        shape = RectangleShape,
                     ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_copy),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text("Copy TeX")
                     }
                 }
@@ -279,6 +315,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
         ModalBottomSheet(
             onDismissRequest = { showExamples = false },
             containerColor = Card,
+            shape = RectangleShape,
         ) {
             Column(
                 modifier = Modifier
@@ -308,6 +345,7 @@ private fun StudioScreen(engine: MathwrightEngine) {
         ModalBottomSheet(
             onDismissRequest = { showShare = false },
             containerColor = Card,
+            shape = RectangleShape,
         ) {
             Column(
                 modifier = Modifier
