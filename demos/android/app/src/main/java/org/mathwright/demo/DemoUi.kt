@@ -44,9 +44,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -314,29 +311,34 @@ internal fun FormulaPreviewCard(
                         fontSize = 11.sp,
                     )
                 }
-                val nextAlignment =
-                    FormulaAlignment.entries[(alignment.ordinal + 1) % FormulaAlignment.entries.size]
-                Surface(
-                    shape = RectangleShape,
-                    color = Card,
-                    border = BorderStroke(1.dp, Border),
-                    modifier = Modifier
-                        .semantics {
-                            contentDescription = "Alignment"
-                            stateDescription = alignment.title
-                        }
-                        .clickable(role = Role.Button) { onAlignmentChange(nextAlignment) },
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(alignment.iconRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = Ink,
-                        )
+                    FormulaAlignment.entries.forEach { option ->
+                        val active = option == alignment
+                        Surface(
+                            shape = RectangleShape,
+                            color = if (active) Accent else Card,
+                            border = BorderStroke(1.dp, if (active) Accent else Border),
+                            modifier = Modifier.selectable(
+                                selected = active,
+                                role = Role.RadioButton,
+                                onClick = { onAlignmentChange(option) },
+                            ),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(option.iconRes),
+                                    contentDescription = option.title,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = if (active) Color.White else Ink,
+                                )
+                            }
+                        }
                     }
                 }
             }
