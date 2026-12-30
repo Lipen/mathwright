@@ -93,13 +93,20 @@ if (wasmDir) {
     "ssr.js",
     "ssr.d.ts",
     "fonts",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
     "package.json",
   ];
   const actualWasm = fs.readdirSync(wasmDir).sort();
   if (JSON.stringify(actualWasm) !== JSON.stringify(expectedWasm.sort())) {
     fail(`staged wasm files ${actualWasm.join(", ")} do not match expected ${expectedWasm.join(", ")}`);
   }
-  for (const file of ["fonts/latinmodern-math.otf", "fonts/GUST-FONT-LICENSE.txt"]) {
+  for (const file of [
+    "fonts/latinmodern-math.otf",
+    "fonts/GUST-FONT-LICENSE.txt",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+  ]) {
     if (!fs.existsSync(path.join(wasmDir, file))) fail(`staged wasm package missing ${file}`);
   }
   if (!wasm.exports?.["./element"]) fail("staged wasm package missing ./element export");

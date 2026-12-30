@@ -59,11 +59,16 @@ const WASM_FILES = [
   "ssr.d.ts",
   "fonts/latinmodern-math.otf",
   "fonts/GUST-FONT-LICENSE.txt",
+  "LICENSE-APACHE",
+  "LICENSE-MIT",
 ];
 
 function wasmSourceFile(file, pkgDir) {
   if (file === "README.md") {
     return path.join(root, "crates", "mathwright-wasm", "README.md");
+  }
+  if (file === "LICENSE-APACHE" || file === "LICENSE-MIT") {
+    return path.join(root, file);
   }
   if (["element.js", "element.d.ts", "element-shared.js", "ssr.js", "ssr.d.ts"].includes(file)) {
     return path.join(root, "crates", "mathwright-wasm", file);
@@ -252,6 +257,8 @@ function stageWasm(args) {
       "ssr.d.ts",
       "fonts/latinmodern-math.otf",
       "fonts/GUST-FONT-LICENSE.txt",
+      "LICENSE-APACHE",
+      "LICENSE-MIT",
     ],
     main: "mathwright_wasm.js",
     types: "mathwright_wasm.d.ts",
