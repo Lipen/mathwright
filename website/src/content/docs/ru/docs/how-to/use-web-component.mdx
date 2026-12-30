@@ -154,6 +154,7 @@ const heightPx = (ascent + descent) * pxPerEm;
 ## Исходник, MathML и доступные имена
 
 Элемент хранит вход в `.source`, отдаёт канонический TeX через `getTeX()` и текущий MathML через `getMathML()`.
+Руководство [по MathML](../use-mathml-for-accessibility-and-lms/) показывает, как вставить этот снимок в HTML, страницы LMS и fallback без JavaScript.
 Хост, который предлагает Copy as TeX, может копировать `getTeX()` для любого входного формата или `.source`, когда нужен исходный текст.
 Серверный помощник `renderFormulaSvg` возвращает ту же каноническую строку `tex` для хостов, которые готовят Copy as TeX вне браузера.
 SVG несёт корневой исходник в `<title>` и `aria-label`, когда они доступны.

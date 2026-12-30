@@ -187,6 +187,11 @@ export default defineConfig({
               slug: "docs/how-to/use-web-component",
             },
             {
+              label: "MathML for accessibility and LMS",
+              translations: { ru: "MathML для доступности и LMS" },
+              slug: "docs/how-to/use-mathml-for-accessibility-and-lms",
+            },
+            {
               label: "Compose formulas in paragraphs",
               translations: { ru: "Формулы в абзацах" },
               slug: "docs/how-to/compose-formulas-in-paragraphs",

@@ -7,6 +7,9 @@ interface Props {
 
 const { locale } = Astro.props;
 const ru = locale === "ru";
+const baseRaw = import.meta.env.BASE_URL;
+const base = baseRaw.endsWith("/") ? baseRaw : `${baseRaw}/`;
+const guideHref = `${base}${ru ? "ru/" : ""}docs/how-to/use-mathml-for-accessibility-and-lms/`;
 
 const presets = ru
   ? [
@@ -76,6 +79,7 @@ const copy = ru
       codeTag: "Канонический вывод",
       invalid: "Исправьте TeX-исходник, чтобы обновить нативный MathML.",
       note: "Mathwright формирует presentation MathML Core напрямую из Math IR, поэтому одна формула может обслуживать вывод SVG или PDF, резервный режим без JavaScript, экранные дикторы и системы проверки знаний. Шрифты и отступы браузерного MathML могут отличаться от SVG.",
+      guideLink: "Руководство по MathML →",
     }
   : {
       kicker: "Live example · 08",
@@ -96,6 +100,7 @@ const copy = ru
       codeTag: "Canonical output",
       invalid: "Fix the TeX source to update the native MathML view.",
       note: "Mathwright emits presentation MathML Core directly from Math IR, so the same formula can drive SVG or PDF output, a no-JavaScript fallback, screen readers and assessment tools. Browser MathML fonts and spacing can differ from the SVG.",
+      guideLink: "Read the MathML guide →",
     };
 
 const initial = presets[0];
@@ -197,7 +202,7 @@ const data = {
         <span class="ex-section-tag">{copy.codeTag}</span>
         <pre class="ex-text-code ex-mathml-code"><code data-mathml-code>{ssr.mathml}</code></pre>
       </div>
-      <p class="ex-controls-note">{copy.note}</p>
+      <p class="ex-controls-note">{copy.note} <a href={guideHref}>{copy.guideLink}</a></p>
     </div>
   </div>
 </section>
