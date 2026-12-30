@@ -155,7 +155,9 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
     var source by remember { mutableStateOf(initial) }
     var previewSource by remember { mutableStateOf(initial) }
     var format by remember { mutableStateOf(InputFormat.TEX) }
-    var conceptIndex by remember { mutableStateOf<Int?>(0) }
+    var exampleIndex by remember { mutableStateOf(0) }
+    var exampleFormat by remember { mutableStateOf(InputFormat.TEX) }
+    var examplePristine by remember { mutableStateOf(true) }
     var display by remember { mutableStateOf(true) }
     var alignment by remember { mutableStateOf(FormulaAlignment.CENTER) }
     var selectedInfo by remember { mutableStateOf<FormulaInfo?>(null) }
@@ -275,13 +277,13 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                                         if (item == format) {
                                             return@DropdownMenuItem
                                         }
-                                        val concept = conceptIndex
                                         format = item
-                                        if (item != InputFormat.AUTO && concept != null) {
-                                            val target = studioExamples(item).getOrNull(concept)
+                                        if (item != InputFormat.AUTO && examplePristine) {
+                                            val target = studioExamples(item).getOrNull(exampleIndex)
                                             if (target != null) {
                                                 source = target.source
                                                 previewSource = target.source
+                                                exampleFormat = item
                                             }
                                         }
                                     },
@@ -330,13 +332,10 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                     onSourceChange = { updated ->
                         if (updated != source) {
                             source = updated
-                            val concept = conceptIndex
-                            if (
-                                concept != null &&
-                                studioExamples(format).getOrNull(concept)?.source != updated
-                            ) {
-                                conceptIndex = null
-                            }
+                            val expected = studioExamples(exampleFormat)
+                                .getOrNull(exampleIndex)
+                                ?.source
+                            examplePristine = expected != null && updated == expected
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -492,12 +491,14 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
                 examples.forEachIndexed { index, example ->
                     FormulaActionButton(
                         label = example.title,
-                        primary = index == conceptIndex,
+                        primary = index == exampleIndex && examplePristine,
                         iconRes = R.drawable.ic_code,
                     ) {
                         source = example.source
                         previewSource = example.source
-                        conceptIndex = index
+                        exampleIndex = index
+                        exampleFormat = studioExampleFormat(format)
+                        examplePristine = true
                         showExamples = false
                     }
                 }
