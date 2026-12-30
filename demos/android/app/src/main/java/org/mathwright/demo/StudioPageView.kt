@@ -65,6 +65,8 @@ import org.mathwright.android.compose.MathTextPart
 
 private data class StudioExample(val title: String, val source: String)
 
+private data class StudioFormula(val id: Int, val source: String, val format: InputFormat)
+
 private val STUDIO_FORMATS = listOf(
     InputFormat.TEX,
     InputFormat.AUTO,
@@ -122,13 +124,15 @@ private fun studioExamples(format: InputFormat): List<StudioExample> {
 
 class StudioPageView(context: Context, private val engine: MathwrightEngine) : FrameLayout(context) {
     private var focusSignal by mutableStateOf(0)
+    private var requestCounter = 0
+    private var pendingFormula by mutableStateOf<StudioFormula?>(null)
 
     init {
         val compose = ComposeView(context)
         compose.setContent {
             CompositionLocalProvider(LocalMathwrightEngine provides engine) {
                 MathwrightDemoTheme {
-                    StudioScreen(engine, focusSignal)
+                    StudioScreen(engine, focusSignal, pendingFormula)
                 }
             }
         }
@@ -142,11 +146,17 @@ class StudioPageView(context: Context, private val engine: MathwrightEngine) : F
     fun clearEditorFocus() {
         focusSignal += 1
     }
+
+    /** Loads one formula into the editor and preview. */
+    fun openFormula(source: String, format: InputFormat = InputFormat.TEX) {
+        requestCounter += 1
+        pendingFormula = StudioFormula(requestCounter, source, format)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
+private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int, pendingFormula: StudioFormula?) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val handler = remember(engine, context) { FormulaActionHandler(context, engine) }
@@ -187,6 +197,18 @@ private fun StudioScreen(engine: MathwrightEngine, focusSignal: Int) {
         if (focusSignal > 0) {
             focusManager.clearFocus(force = true)
         }
+    }
+
+    LaunchedEffect(pendingFormula) {
+        val request = pendingFormula ?: return@LaunchedEffect
+        source = request.source
+        previewSource = request.source
+        format = request.format
+        exampleIndex = -1
+        exampleFormat = request.format
+        examplePristine = false
+        display = true
+        status = null
     }
 
     LaunchedEffect(status) {

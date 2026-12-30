@@ -61,6 +61,7 @@ public final class MainActivity extends ComponentActivity {
 
     private MathwrightEngine engine;
     private SwipeFlipper pager;
+    private StudioPageView studioPage;
     private LinearLayout navBar;
     private int selectedPage;
     private int studioPageIndex = -1;
@@ -108,7 +109,8 @@ public final class MainActivity extends ComponentActivity {
             engine.setDefaultMathFont(fontId);
             addPage("Gallery", R.drawable.ic_nav_gallery, buildGallery());
             addPage("Reader", R.drawable.ic_nav_reading, buildReading());
-            addPage("Studio", R.drawable.ic_nav_studio, new StudioPageView(this, engine));
+            studioPage = new StudioPageView(this, engine);
+            addPage("Studio", R.drawable.ic_nav_studio, studioPage);
             addPage("About", R.drawable.ic_nav_about, buildAbout());
         } catch (Exception error) {
             Log.e(TAG, "demo failed", error);
@@ -139,13 +141,13 @@ public final class MainActivity extends ComponentActivity {
                 "GALLERY",
                 "Rendered specimens",
                 "A visual catalog of vector glyphs, complex layout and color. No running prose, no selection: "
-                        + "each card is one formula rendered from TeX on device.");
+                        + "each card is one formula rendered from TeX on device. Tap any specimen to open it in Studio.");
 
         LinearLayout hero = card();
         View rule = new View(this);
         rule.setBackgroundColor(ACCENT);
         hero.addView(rule, new LinearLayout.LayoutParams(dp(44), dp(4)));
-        addWithTop(hero, label("EULER IDENTITY"), 16);
+        addSpecimenHeader(hero, "EULER IDENTITY", 16);
         Bitmap euler = renderBitmap(
                 InputFormat.TEX,
                 "e^{i\\pi} + 1 = 0",
@@ -155,6 +157,7 @@ public final class MainActivity extends ComponentActivity {
                 maxFormulaWidth);
         addImage(hero, euler, 16);
         addWithTop(hero, text("Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
+        makeOpenInStudio(hero, "e^{i\\pi} + 1 = 0");
         addCard(content, hero);
 
         addSpecimenSection(
@@ -556,7 +559,7 @@ public final class MainActivity extends ComponentActivity {
             int topDp)
             throws Exception {
         LinearLayout card = card();
-        card.addView(label(title));
+        addSpecimenHeader(card, title, 0);
         Bitmap bitmap = renderBitmap(
                 InputFormat.TEX,
                 tex,
@@ -565,7 +568,46 @@ public final class MainActivity extends ComponentActivity {
                 colorRgba,
                 maxFormulaWidth);
         addImage(card, bitmap, 14);
+        makeOpenInStudio(card, tex);
         addBlockWithTop(content, card, topDp);
+    }
+
+    private void addSpecimenHeader(LinearLayout card, String title, int topDp) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView titleView = label(title);
+        header.addView(titleView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView open = new ImageView(this);
+        open.setImageResource(R.drawable.ic_nav_studio);
+        open.setImageTintList(ColorStateList.valueOf(MUTED));
+        open.setContentDescription("Open in Studio");
+        header.addView(open, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        addBlockWithTop(card, header, topDp);
+    }
+
+    private void makeOpenInStudio(LinearLayout card, String tex) {
+        card.setClickable(true);
+        card.setFocusable(true);
+        TypedValue ripple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        if (ripple.resourceId != 0) {
+            card.setForeground(getDrawable(ripple.resourceId));
+        }
+        card.setOnClickListener(view -> openInStudio(tex));
+        card.setOnLongClickListener(view -> {
+            openInStudio(tex);
+            return true;
+        });
+    }
+
+    private void openInStudio(String tex) {
+        if (studioPage == null || studioPageIndex < 0) {
+            return;
+        }
+        studioPage.openFormula(tex, InputFormat.TEX);
+        selectPage(studioPageIndex, true);
     }
 
     private static final class Specimen {
