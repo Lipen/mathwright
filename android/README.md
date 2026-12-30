@@ -135,7 +135,7 @@ The base AAR stays free of Compose dependencies, and the expanded `demos/android
 Studio defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a live inline preview tied to the current source, share and export settings and long-press formula actions.
 In the demo UI, `AUTO` first uses strict core detection and then falls back to an explicit TeX parse so ordinary input such as `a + b` or `x^2` renders as TeX instead of failing as ambiguous; the core `auto` contract stays strict and the demo does not guess across other formats that TeX might accept as a wrong expression.
 Studio opens without focusing the editor or raising the keyboard, and switching format replaces an untouched example with the same concept in the new language.
-Quick sheet organizes preview, input and selectable parsed output into separate sections, adds a compact Examples button with a rendered formula catalog, moves copy and share actions into the Share menu and keeps only a contextual `Replace with ...` action for `ACTION_PROCESS_TEXT`.
+Quick Formula sheet organizes preview, input and selectable parsed output into separate sections, adds a compact Examples button with a rendered formula catalog, moves copy and share actions into the Share menu and keeps only a contextual `Replace with ...` action for `ACTION_PROCESS_TEXT`.
 The export settings sheet controls white, paper or transparent background, resolution and margin for PNG and SVG exports, with white as the default background.
 The Android demo keeps OMML in the API while hiding it from the primary mobile UI and exposes TeX, UnicodeMath and MathML through progressive disclosure.
 
