@@ -2,7 +2,10 @@ package org.mathwright.demo
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -39,6 +44,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -134,52 +142,6 @@ internal fun FormulaActionButton(
     }
 }
 
-@Composable
-private fun PreviewChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = RectangleShape,
-        color = if (selected) Accent else Card,
-        border = BorderStroke(1.dp, if (selected) Accent else Border),
-        modifier = Modifier.clickable(onClick = onClick),
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            color = if (selected) Color.White else Ink,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            fontSize = 11.sp,
-        )
-    }
-}
-
-@Composable
-private fun PreviewIconButton(
-    iconRes: Int,
-    selected: Boolean,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = RectangleShape,
-        color = if (selected) Accent else Card,
-        border = BorderStroke(1.dp, if (selected) Accent else Border),
-        modifier = Modifier.clickable(onClick = onClick),
-    ) {
-        Box(modifier = Modifier.padding(6.dp), contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = contentDescription,
-                modifier = Modifier.size(18.dp),
-                tint = if (selected) Color.White else Ink,
-            )
-        }
-    }
-}
-
 /**
  * Preview-first formula card with display/inline and alignment controls.
  *
@@ -243,17 +205,65 @@ internal fun FormulaPreviewCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PreviewChip("Inline", selected = !display) { onDisplayChange(false) }
-                    PreviewChip("Display", selected = display) { onDisplayChange(true) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Inline",
+                        modifier = Modifier.clickable { onDisplayChange(false) },
+                        color = if (display) Muted else Ink,
+                        fontWeight = if (display) FontWeight.Normal else FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Switch(
+                        checked = display,
+                        onCheckedChange = onDisplayChange,
+                        modifier = Modifier.semantics { contentDescription = "Display math" },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Accent,
+                            checkedBorderColor = Accent,
+                            uncheckedThumbColor = Muted,
+                            uncheckedTrackColor = Card,
+                            uncheckedBorderColor = Border,
+                        ),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "Display",
+                        modifier = Modifier.clickable { onDisplayChange(true) },
+                        color = if (display) Ink else Muted,
+                        fontWeight = if (display) FontWeight.SemiBold else FontWeight.Normal,
+                        fontSize = 12.sp,
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FormulaAlignment.entries.forEach { option ->
-                        PreviewIconButton(
-                            iconRes = option.iconRes,
-                            selected = alignment == option,
-                            contentDescription = "Align ${option.title.lowercase()}",
-                        ) { onAlignmentChange(option) }
+                Row(
+                    modifier = Modifier
+                        .selectableGroup()
+                        .border(1.dp, Border, RectangleShape),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FormulaAlignment.entries.forEachIndexed { index, option ->
+                        if (index > 0) {
+                            Box(Modifier.width(1.dp).height(18.dp).background(Border))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .selectable(
+                                    selected = alignment == option,
+                                    role = Role.RadioButton,
+                                    onClick = { onAlignmentChange(option) },
+                                )
+                                .background(if (alignment == option) Accent else Card)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(option.iconRes),
+                                contentDescription = "Align ${option.title.lowercase()}",
+                                modifier = Modifier.size(18.dp),
+                                tint = if (alignment == option) Color.White else Ink,
+                            )
+                        }
                     }
                 }
             }
