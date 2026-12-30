@@ -111,7 +111,7 @@ import { renderFormulaSvg } from "@mathwright/wasm/ssr"
 ## C ABI и C++
 
 Готовые архивы C ABI публикуются на [GitHub Releases](https://github.com/Lipen/mathwright/releases) для Linux x64 и arm64, Windows x64, macOS x64 и arm64, а также OpenHarmony arm64 и x64.
-Каждый архив содержит `include/mathwright.h`, header-only обёртку `include/mathwright.hpp`, shared-библиотеку, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, шрифты Latin Modern Math и Roman, а также лицензии.
+Каждый архив содержит `include/mathwright.h`, header-only обёртку `include/mathwright.hpp`, shared-библиотеку, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, `share/mathwright/fonts/latinmodern-math.otf` для математики, `share/mathwright/fonts/lmroman10-regular.otf` для `\text{}` и лицензии.
 
 ```sh
 tar -xzf mathwright-0.11.0-linux-x64.tar.gz

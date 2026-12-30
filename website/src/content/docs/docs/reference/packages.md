@@ -111,7 +111,7 @@ See [Render on the web](../../how-to/render-on-the-web/), [Use the web component
 ## C ABI and C++
 
 Prebuilt C ABI archives ship on [GitHub Releases](https://github.com/Lipen/mathwright/releases) for Linux x64 and arm64, Windows x64, macOS x64 and arm64, and OpenHarmony arm64 and x64.
-Each archive contains `include/mathwright.h`, the header-only `include/mathwright.hpp` wrapper, the shared library, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, Latin Modern Math and Roman fonts, and licenses.
+Each archive contains `include/mathwright.h`, the header-only `include/mathwright.hpp` wrapper, the shared library, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, `share/mathwright/fonts/latinmodern-math.otf` for math, `share/mathwright/fonts/lmroman10-regular.otf` for `\text{}`, and licenses.
 
 ```sh
 tar -xzf mathwright-0.11.0-linux-x64.tar.gz

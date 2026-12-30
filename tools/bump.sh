@@ -27,13 +27,17 @@ major_minor="${major}.${minor}"
 VERSION="$major_minor" perl -pi -e 's/(mathwright = \{ version = ")[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/g' \
     README.md README.ru.md \
     website/src/content/docs/docs/how-to/embed-in-rust.md \
-    website/src/content/docs/ru/docs/how-to/embed-in-rust.md
+    website/src/content/docs/ru/docs/how-to/embed-in-rust.md \
+    website/src/content/docs/docs/reference/packages.md \
+    website/src/content/docs/ru/docs/reference/packages.md
 VERSION="$version" perl -pi -e 's/mathwright-[0-9]+\.[0-9]+\.[0-9]+-linux-(x64|arm64)/mathwright-$ENV{VERSION}-linux-$1/g' \
     README.md README.ru.md cpp/README.md \
     website/src/content/docs/docs/how-to/embed-via-c-abi.md \
     website/src/content/docs/ru/docs/how-to/embed-via-c-abi.md \
     website/src/content/docs/docs/how-to/embed-in-cpp.md \
-    website/src/content/docs/ru/docs/how-to/embed-in-cpp.md
+    website/src/content/docs/ru/docs/how-to/embed-in-cpp.md \
+    website/src/content/docs/docs/reference/packages.md \
+    website/src/content/docs/ru/docs/reference/packages.md
 version_code=$((10#$major * 1000000000 + 10#$minor * 1000000 + 10#$patch * 1000))
 VERSION="$version" perl -pi -e 's/"versionName": "[^"]+"/"versionName": "$ENV{VERSION}"/' demos/ohos/AppScope/app.json5
 VERSION_CODE="$version_code" perl -pi -e 's/"versionCode": [0-9]+/"versionCode": $ENV{VERSION_CODE}/' demos/ohos/AppScope/app.json5
@@ -48,7 +52,9 @@ VERSION="$version" perl -0pi -e 's/("name": "\@mathwright\/core",\n\s*"version":
 VERSION="v$version" perl -pi -e 's/(cargo install --git https:\/\/github\.com\/Lipen\/mathwright --tag )v[0-9]+\.[0-9]+\.[0-9]+/${1}$ENV{VERSION}/g' \
     crates/mathwright-mcp/README.md \
     website/src/content/docs/docs/how-to/use-mathwright-from-agents.md \
-    website/src/content/docs/ru/docs/how-to/use-mathwright-from-agents.md
+    website/src/content/docs/ru/docs/how-to/use-mathwright-from-agents.md \
+    website/src/content/docs/docs/reference/packages.md \
+    website/src/content/docs/ru/docs/reference/packages.md
 cargo update -w
 cargo metadata --manifest-path fuzz/Cargo.toml --format-version 1 >/dev/null
 if ! grep -q "^## \[$version\]" CHANGELOG.md; then
