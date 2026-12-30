@@ -1010,6 +1010,7 @@ public final class MainActivity extends ComponentActivity {
 
     private final class SwipeFlipper extends ViewFlipper {
         private final GestureDetector detector;
+        private boolean childRequestedDisallow;
 
         SwipeFlipper(Context context) {
             super(context);
@@ -1044,8 +1045,19 @@ public final class MainActivity extends ComponentActivity {
         }
 
         @Override
+        public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+            childRequestedDisallow = disallowIntercept;
+            super.requestDisallowInterceptTouchEvent(disallowIntercept);
+        }
+
+        @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
-            detector.onTouchEvent(event);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                childRequestedDisallow = false;
+            }
+            if (!childRequestedDisallow) {
+                detector.onTouchEvent(event);
+            }
             return super.dispatchTouchEvent(event);
         }
     }
