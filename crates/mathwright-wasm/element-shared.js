@@ -8,6 +8,7 @@ export const OBSERVED_ATTRIBUTES = [
   "source",
   "format",
   "display",
+  "fit",
   "color",
   "font-url",
   "text-font-url",
@@ -21,6 +22,7 @@ export const OBSERVED_ATTRIBUTES = [
 
 export const TEXT_LAYER_CLASS = "mw-text-layer";
 export const TEXT_LAYER_CSS = ".mw-text-layer::selection{background:rgba(37,99,235,0.18);color:transparent}";
+export const ELEMENT_SHADOW_CSS = `:host{display:inline-block;max-width:100%;position:relative}:host([display]){display:block;overflow-x:auto;overflow-y:hidden}svg{display:inline-block;max-width:100%;height:auto}:host([display]) svg{display:block;max-width:none;margin:0 auto}:host([display][fit="scale"]){overflow-x:hidden}:host([display][fit="scale"]) svg{max-width:100%}:host([display][fit="scale"]) .mw-text-layer{max-width:100%}svg.mw-source-svg:focus-visible{outline:2px solid currentColor;outline-offset:2px}${TEXT_LAYER_CSS}`;
 export const TEXT_LAYER_STYLE = [
   "position:absolute",
   "inset:0",
@@ -306,8 +308,20 @@ export function escapeHtmlText(value) {
     .replaceAll(">", "&gt;");
 }
 
-export function textLayerMarkup(text) {
-  return `<span class="${TEXT_LAYER_CLASS}" aria-hidden="true" style="${TEXT_LAYER_STYLE}">${escapeHtmlText(text)}</span>`;
+export function textLayerMarkup(text, width = null) {
+  const style =
+    typeof width === "number" && Number.isFinite(width) && width > 0
+      ? `${TEXT_LAYER_STYLE};width:${trimEm(width)}em`
+      : TEXT_LAYER_STYLE;
+  return `<span class="${TEXT_LAYER_CLASS}" aria-hidden="true" style="${style}">${escapeHtmlText(text)}</span>`;
+}
+
+export function normalizeFit(value) {
+  if (value === null || value === undefined) return "scroll";
+  const raw = String(value).trim().toLowerCase();
+  if (raw.length === 0 || raw === "scroll") return "scroll";
+  if (raw === "scale") return "scale";
+  throw invalidArgumentError(`fit must be scroll or scale, got ${JSON.stringify(value)}`);
 }
 
 export function normalizeCopyMode(value) {
@@ -351,12 +365,14 @@ export function hashBytes(bytes) {
 export function computeSsrKey(options) {
   const selectable = Boolean(options.selectable);
   const copy = selectable ? normalizeCopyMode(options.copy ?? null) : "tex";
+  const fit = normalizeFit(options.fit ?? null);
   const textFontUrl = canonicalTextFontUrl(options.textFontUrl ?? "");
   const canonical = JSON.stringify([
     SSR_SCHEMA,
     options.source ?? "",
     options.format ?? DEFAULT_FORMAT,
     Boolean(options.display),
+    fit,
     normalizeColor(options.color ?? null) ?? "",
     options.fontUrl ?? "",
     options.preamble ?? "",
@@ -372,7 +388,7 @@ export function computeSsrKey(options) {
   return `${SSR_SCHEMA}-${(hash >>> 0).toString(16).padStart(8, "0")}`;
 }
 
-export function formatSvgMarkup(svgText, { descent = 0, ariaLabel = null, markSsr = false } = {}) {
+export function formatSvgMarkup(svgText, { descent = 0, ariaLabel = null, markSsr = false, display = false, fit = "scroll" } = {}) {
   if (typeof svgText !== "string" || !svgText.startsWith("<svg")) {
     throw elementError("rendered SVG could not be formatted", { stage: "render" });
   }
@@ -397,9 +413,12 @@ export function formatSvgMarkup(svgText, { descent = 0, ariaLabel = null, markSs
     }
   }
   const baselineOffset = Number.isFinite(descent) && descent > 0 ? -descent : 0;
+  const displayMode = display ? "block" : "inline-block";
+  const maxWidth = display && fit !== "scale" ? "none" : "100%";
+  const margin = display ? ";margin:0 auto" : "";
   attrs.set(
     "style",
-    `display:inline-block;max-width:100%;height:auto;vertical-align:${trimEm(baselineOffset)}em`,
+    `display:${displayMode};max-width:${maxWidth};height:auto${margin};vertical-align:${trimEm(baselineOffset)}em`,
   );
   if (!attrs.has("role")) attrs.set("role", "img");
   if (ariaLabel !== null && ariaLabel !== undefined && String(ariaLabel).length > 0) {

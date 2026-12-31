@@ -82,6 +82,7 @@ import "@mathwright/wasm/element";
 | `source` | Formula text; falls back to the element text content |
 | `format` | Input format, defaulting to `tex` |
 | `display` | Boolean display style |
+| `fit` | Display overflow mode: `scroll` by default, or `scale` to shrink to the container width |
 | `color` | CSS color; defaults to inherited `currentColor` |
 | `font-url` | Optional custom OpenType MATH font URL |
 | `text-font-url` | Optional whitespace-separated ordered text font URL chain for `\text{}` |
@@ -93,6 +94,7 @@ import "@mathwright/wasm/element";
 | `aria-label` | Optional accessible name |
 
 - The element renders one SVG inside shadow DOM and shares one WASM engine and font cache across all elements on a page.
+- Display formulas scroll horizontally by default, while `fit="scale"` shrinks them to the container width and inline formulas remain width-fitted for baseline alignment.
 - The bundled Latin Modern Math font loads lazily on first render.
 - `text-font-url` registers an ordered chain of OTF or TTF text fonts for `\text{}` without replacing the math font.
 - Set `streaming` to render unfinished `tex` or `typst-math` chunks through partial layout.

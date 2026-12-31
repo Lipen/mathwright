@@ -6,6 +6,7 @@ import {
   DEFAULT_FORMAT,
   DEFAULT_PX_PER_EM,
   SSR_SCHEMA,
+  ELEMENT_SHADOW_CSS,
   assetError,
   canonicalTextFontUrl,
   computeSsrKey,
@@ -17,8 +18,8 @@ import {
   normalizeColor,
   normalizeCopyMode,
   normalizeError,
+  normalizeFit,
   textLayerMarkup,
-  TEXT_LAYER_CSS,
 } from "./element-shared.js";
 
 const WASM_PATH = new URL("./slim/mathwright_wasm_bg.wasm", import.meta.url);
@@ -201,6 +202,7 @@ function normalizeOptions(options, { html }) {
     throw invalidArgumentError("format must be a non-empty string");
   }
   const display = Boolean(options.display);
+  const fit = normalizeFit(options.fit ?? null);
   const color = normalizeColor(options.color ?? null);
   const preamble = options.preamble === undefined || options.preamble === null ? "" : String(options.preamble);
   if (preamble.length > 0 && format !== "tex") {
@@ -218,7 +220,7 @@ function normalizeOptions(options, { html }) {
     throw invalidArgumentError("fontUrl is required with font for renderFormulaHtml");
   }
   const textFonts = normalizeTextFonts(options.textFonts);
-  return { format, display, color, preamble, ariaLabel, selectable, copy, fontUrl, font, textFonts };
+  return { format, display, fit, color, preamble, ariaLabel, selectable, copy, fontUrl, font, textFonts };
 }
 
 async function renderInternal(input, normalized) {
@@ -261,6 +263,8 @@ async function renderInternal(input, normalized) {
         descent: metrics.descent,
         ariaLabel: normalized.ariaLabel,
         markSsr: true,
+        display: normalized.display,
+        fit: normalized.fit,
       });
       return {
         svg,
@@ -292,6 +296,7 @@ export async function renderFormulaHtml(input, options = {}) {
     source: input,
     format: normalized.format,
     display: normalized.display,
+    fit: normalized.fit,
     color: normalized.color,
     fontUrl: normalized.fontUrl,
     textFontUrl,
@@ -305,6 +310,7 @@ export async function renderFormulaHtml(input, options = {}) {
     `format="${escapeHtmlAttribute(normalized.format)}"`,
   ];
   if (normalized.display) attributes.push('display=""');
+  if (normalized.fit === "scale") attributes.push('fit="scale"');
   if (normalized.color !== null) attributes.push(`color="${escapeHtmlAttribute(normalized.color)}"`);
   if (normalized.fontUrl.length > 0) attributes.push(`font-url="${escapeHtmlAttribute(normalized.fontUrl)}"`);
   if (textFontUrl.length > 0) {
@@ -317,9 +323,11 @@ export async function renderFormulaHtml(input, options = {}) {
     attributes.push(`copy="${escapeHtmlAttribute(normalized.copy)}"`);
   }
   attributes.push(`data-mathwright-ssr="${escapeHtmlAttribute(key)}"`);
-  const shadow = normalized.selectable
-    ? `<style>:host{position:relative}${TEXT_LAYER_CSS}</style>${result.svg}${textLayerMarkup(result.copyText ?? result.tex)}`
-    : result.svg;
+  const shadowStyle =
+    normalized.display || normalized.selectable ? `<style>${ELEMENT_SHADOW_CSS}</style>` : "";
+  const shadow = `${shadowStyle}${result.svg}${
+    normalized.selectable ? textLayerMarkup(result.copyText ?? result.tex, result.measurements.width) : ""
+  }`;
   return `<mathwright-formula ${attributes.join(" ")}><template shadowrootmode="open">${shadow}</template>${escapeHtmlText(input)}</mathwright-formula>`;
 }
 

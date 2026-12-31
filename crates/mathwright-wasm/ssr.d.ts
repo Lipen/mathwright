@@ -8,6 +8,7 @@ export interface SsrTextFont {
 export interface SsrOptions {
   format?: string;
   display?: boolean;
+  fit?: "scroll" | "scale";
   color?: string;
   ariaLabel?: string;
   selectable?: boolean;

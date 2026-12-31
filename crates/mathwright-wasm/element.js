@@ -6,8 +6,8 @@ import {
   DEFAULT_PX_PER_EM,
   OBSERVED_ATTRIBUTES,
   SSR_SCHEMA,
+  ELEMENT_SHADOW_CSS,
   TEXT_LAYER_CLASS,
-  TEXT_LAYER_CSS,
   TEXT_LAYER_STYLE,
   assetError,
   computeSsrKey,
@@ -18,7 +18,9 @@ import {
   normalizeColor,
   normalizeCopyMode,
   normalizeError,
+  normalizeFit,
   normalizeTextFontUrls,
+  trimEm,
 } from "./element-shared.js";
 
 const TAG_NAME = "mathwright-formula";
@@ -37,9 +39,7 @@ function getShadowSheet() {
   if (typeof CSSStyleSheet === "undefined") return null;
   try {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(
-      `:host { display: inline-block; max-width: 100%; position: relative; } :host([display]) { display: block; } svg { display: inline-block; max-width: 100%; height: auto; } svg.mw-source-svg:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } ${TEXT_LAYER_CSS}`,
-    );
+    sheet.replaceSync(ELEMENT_SHADOW_CSS);
     sharedShadowSheet = sheet;
   } catch {
     sharedShadowSheet = null;
@@ -581,11 +581,14 @@ function parseSvg(svgText) {
   return document.importNode(root, true);
 }
 
-function createSelectableLayer(tex) {
+function createSelectableLayer(tex, width = null) {
   const layer = document.createElement("span");
   layer.className = TEXT_LAYER_CLASS;
   layer.setAttribute("aria-hidden", "true");
   layer.style.cssText = TEXT_LAYER_STYLE;
+  if (typeof width === "number" && Number.isFinite(width) && width > 0) {
+    layer.style.width = `${trimEm(width)}em`;
+  }
   layer.textContent = tex;
   return layer;
 }
@@ -661,23 +664,26 @@ function canHydrateFromSsr(element) {
   if (!marker) return false;
   const selectable = element.hasAttribute("selectable");
   const children = Array.from(element._shadowRoot.children);
-  const svg = children.find((child) => child.localName === "svg");
+  const styles = children.filter((child) => child.localName === "style");
+  const content = children.filter((child) => child.localName !== "style");
+  if (styles.length > 1) return false;
+  const svg = content.find((child) => child.localName === "svg");
   if (!svg || svg.getAttribute("data-mathwright-ssr") !== String(SSR_SCHEMA)) return false;
-  const allowed = children.every((child) => {
+  const allowed = content.every((child) => {
     if (child === svg) return true;
-    if (child.localName === "style") return selectable;
     return selectable && child.classList.contains(TEXT_LAYER_CLASS);
   });
   if (!allowed) return false;
-  if (selectable && !children.some((child) => child.classList.contains(TEXT_LAYER_CLASS))) {
+  if (selectable && !content.some((child) => child.classList.contains(TEXT_LAYER_CLASS))) {
     return false;
   }
-  if (!selectable && children.length !== 1) return false;
+  if (!selectable && content.length !== 1) return false;
   try {
     const key = computeSsrKey({
       source: snapshotSource(element),
       format: element.getAttribute("format") || DEFAULT_FORMAT,
       display: element.hasAttribute("display"),
+      fit: element.getAttribute("fit"),
       color: element.getAttribute("color"),
       fontUrl: element.getAttribute("font-url") ?? "",
       textFontUrl: element.getAttribute("text-font-url") ?? "",
@@ -696,6 +702,7 @@ async function renderSnapshot(element, token) {
   const source = snapshotSource(element);
   const format = element.getAttribute("format") || DEFAULT_FORMAT;
   const display = element.hasAttribute("display");
+  const fit = normalizeFit(element.getAttribute("fit"));
   const streaming = element.hasAttribute("streaming");
   const selectable = element.hasAttribute("selectable");
   const sourceSync = element.hasAttribute("source-sync") && !streaming;
@@ -734,7 +741,7 @@ async function renderSnapshot(element, token) {
       if (preamble !== null) options.preamble = preamble;
       if (streaming) {
         const partial = realm.engine.renderSvgPartial(source, options, DEFAULT_PX_PER_EM);
-        const svg = formatSvgMarkup(partial.svg, { descent: partial.descent, ariaLabel });
+        const svg = formatSvgMarkup(partial.svg, { descent: partial.descent, ariaLabel, display, fit });
         return {
           source,
           format,
@@ -767,7 +774,7 @@ async function renderSnapshot(element, token) {
             ? realm.engine.exportText(source, "unicodemath", layoutOptions).text
             : texResult.text
         : null;
-      const svg = formatSvgMarkup(svgResult.svg, { descent: metrics.descent, ariaLabel });
+      const svg = formatSvgMarkup(svgResult.svg, { descent: metrics.descent, ariaLabel, display, fit });
       return {
         source,
         format,
@@ -777,6 +784,7 @@ async function renderSnapshot(element, token) {
         svg,
         mathml: mathmlResult.mathml,
         tex: texResult.text,
+        width: metrics.width,
         copyText,
         complete: true,
         streaming: false,
@@ -826,7 +834,7 @@ function applyRendered(element, result) {
     result.complete &&
     typeof result.copyText === "string"
   ) {
-    children.push(createSelectableLayer(result.copyText));
+    children.push(createSelectableLayer(result.copyText, result.width));
   }
   element._shadowRoot.replaceChildren(...children);
   if (element._errorAttributeSet) {
@@ -959,6 +967,18 @@ export function defineMathwrightElement() {
     set display(value) {
       if (value) this.setAttribute("display", "");
       else this.removeAttribute("display");
+    }
+
+    get fit() {
+      return normalizeFit(this.getAttribute("fit"));
+    }
+
+    set fit(value) {
+      if (value === null || value === undefined || normalizeFit(value) === "scroll") {
+        this.removeAttribute("fit");
+      } else {
+        this.setAttribute("fit", "scale");
+      }
     }
 
     get streaming() {

@@ -51,6 +51,7 @@ Auto-definition registers `<mathwright-formula>` when `customElements` exists, a
 | `source` | `source` | Input formula text. When omitted, the element uses its text content. |
 | `format` | `format` | Input format with default `tex`. Use `auto` explicitly for detection. |
 | `display` | `display` | Boolean document style mode, off by default. |
+| `fit` | `fit` | Display overflow mode: `scroll` by default, or `scale` to shrink to the container width. |
 | `color` | `color` | Optional CSS color. Without it the SVG inherits `currentColor`. |
 | `font-url` | `fontUrl` | Optional URL for a math font. Without it the bundled Latin Modern Math is used. |
 | `text-font-url` | `textFontUrl` | Optional whitespace-separated ordered list of text font URLs for `\text{}` and text commands. The first URL is primary and the rest are fallbacks. |
@@ -242,6 +243,9 @@ The SVG receives `tabindex="0"` in this mode; arrow keys move between regions, E
 
 The rendered SVG uses `currentColor` by default, so light and dark site themes work without extra CSS.
 The element sets SVG dimensions in `em` from the formula viewBox and preserves its aspect ratio when the host or container scales.
+Display formulas scroll horizontally by default so a wide formula stays readable at its natural size instead of shrinking to fit.
+Set `fit="scale"` to shrink a display formula down to the container width instead.
+Inline formulas remain width-fitted to keep their baseline aligned with surrounding prose.
 Shadow DOM isolates the SVG from site styles and allows the host to be styled with normal CSS.
 
 The module is safe to import during server-side rendering because top-level code never touches `window`, `document` or `customElements`.
@@ -278,6 +282,7 @@ Text fonts are passed as an ordered `textFonts` array of `{ url, bytes }` object
 |---|---|
 | `format` | Input format, defaulting to `tex` |
 | `display` | Boolean display-style mode, off by default |
+| `fit` | Display overflow mode: `scroll` by default, or `scale` to shrink to the container width |
 | `color` | Opaque CSS color, or `currentColor` when omitted |
 | `ariaLabel` | Optional accessible name for SVG and SSR HTML |
 | `selectable` | Optional selectable text layer in SSR HTML, carrying canonical TeX by default |

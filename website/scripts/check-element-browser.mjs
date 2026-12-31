@@ -171,7 +171,7 @@ const ssrSelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable
 assert.ok(ssrSelectable.includes('selectable=""'), "SSR HTML exposes selectable attribute");
 assert.ok(ssrSelectable.includes('class="mw-text-layer"'), "SSR HTML includes selectable text layer");
 assert.ok(ssrSelectable.includes('aria-hidden="true"'), "selectable layer stays aria-hidden");
-assert.ok(ssrSelectable.includes(":host{position:relative}"), "selectable SSR scopes the host position");
+assert.ok(ssrSelectable.includes("position:relative"), "selectable SSR scopes the host position");
 assert.ok(
   ssrSelectable.includes(".mw-text-layer::selection{background:rgba(37,99,235,0.18)"),
   "selectable SSR styles selection as a translucent highlight",
@@ -200,6 +200,18 @@ assert.ok(!ssrNotSelectable.includes('class="mw-text-layer"'), "default SSR omit
 const ssrSelectableEmpty = await ssr.renderFormulaHtml("", { selectable: true });
 assert.ok(ssrSelectableEmpty.includes('class="mw-text-layer"'), "empty selectable SSR still emits the layer");
 assert.ok(ssrSelectableEmpty.includes('></span>'), "empty selectable SSR layer has empty text");
+const ssrDisplay = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { display: true });
+assert.ok(ssrDisplay.includes('display=""'), "display SSR exposes the display attribute");
+assert.ok(ssrDisplay.includes("overflow-x:auto"), "display SSR scrolls horizontally by default");
+assert.ok(ssrDisplay.includes("max-width:none"), "display SSR keeps the natural formula width by default");
+const ssrDisplayScale = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { display: true, fit: "scale" });
+assert.ok(ssrDisplayScale.includes('fit="scale"'), "scale SSR exposes the fit attribute");
+assert.ok(ssrDisplayScale.includes("max-width:100%"), "scale SSR caps the SVG width");
+await assert.rejects(
+  () => ssr.renderFormulaHtml("x", { fit: "bogus" }),
+  (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
+  "SSR rejects unknown fit modes",
+);
 const ssrSelectableSvg = await ssr.renderFormulaSvg("x", { selectable: true });
 assert.ok(ssrSelectableSvg.svg.startsWith("<svg "), "renderFormulaSvg ignores selectable for SVG output");
 const ssrRepeat = await ssr.renderFormulaSvg("\\frac{a+b}{c}");
@@ -369,6 +381,14 @@ dynamicRoutes.set(
 dynamicRoutes.set(
   "/ssr-events.html",
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR events</title><script>window.__ssrEvents=[];for (const type of ["mathwright-render","mathwright-error"]) document.addEventListener(type, (event) => window.__ssrEvents.push(event.type));</script><script type="module" src="/pkg/element.js"></script></head><body>${ssrHydrationMarkup}</body></html>`,
+);
+const ssrDisplayMarkup = await ssr.renderFormulaHtml(
+  "\\sum_{k=1}^{n}\\frac{k^2+2k+1}{(k+1)(k+2)} + \\int_a^b f(t)\\,dt",
+  { display: true, ariaLabel: "Display formula" },
+);
+dynamicRoutes.set(
+  "/ssr-display.html",
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SSR display</title><script type="module" src="/pkg/element.js"></script></head><body style="width:120px">${ssrDisplayMarkup}</body></html>`,
 );
 const ssrSelectableMarkup = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { selectable: true, ariaLabel: "Selectable formula" });
 const ssrSourceSyncMarkup = (
@@ -1438,6 +1458,80 @@ try {
   assert.equal(scaling.svgMaxWidth, "100%");
   ok("baseline alignment and CSS scaling");
 
+  const displayFit = await page.evaluate(async () => {
+    const waitRender = (element) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("display fit render timed out")), 5000);
+      element.addEventListener("mathwright-render", () => {
+        clearTimeout(timer);
+        resolve();
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+    });
+    const wrap = document.createElement("div");
+    wrap.style.width = "120px";
+    document.querySelector("#app").append(wrap);
+    const element = document.createElement("mathwright-formula");
+    element.source = "\\sum_{k=1}^{n}\\frac{k^2+2k+1}{(k+1)(k+2)} + \\int_a^b f(t)\\,dt";
+    element.display = true;
+    const first = waitRender(element);
+    wrap.append(element);
+    await first;
+    const scrollSvg = element.shadowRoot.querySelector("svg");
+    const scroll = {
+      fit: element.fit,
+      attr: element.getAttribute("fit"),
+      overflowX: getComputedStyle(element).overflowX,
+      svgWidth: scrollSvg.getBoundingClientRect().width,
+      hostWidth: element.getBoundingClientRect().width,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    };
+    element.fit = "scale";
+    const second = waitRender(element);
+    await second;
+    const scaleSvg = element.shadowRoot.querySelector("svg");
+    const scale = {
+      fit: element.fit,
+      attr: element.getAttribute("fit"),
+      overflowX: getComputedStyle(element).overflowX,
+      svgWidth: scaleSvg.getBoundingClientRect().width,
+      svgMaxWidth: getComputedStyle(scaleSvg).maxWidth,
+      hostWidth: element.getBoundingClientRect().width,
+    };
+    element.remove();
+    wrap.remove();
+    const invalid = document.createElement("mathwright-formula");
+    invalid.source = "x^2";
+    invalid.setAttribute("fit", "bogus");
+    document.querySelector("#app").append(invalid);
+    let invalidError = null;
+    try {
+      await invalid.render();
+    } catch (error) {
+      invalidError = { name: error.name, code: error.code, kind: error.kind };
+    }
+    const invalidState = { error: invalidError, dataError: invalid.getAttribute("data-error") };
+    invalid.remove();
+    return { scroll, scale, invalidState };
+  });
+  assert.equal(displayFit.scroll.fit, "scroll", "fit defaults to scroll in the property");
+  assert.equal(displayFit.scroll.attr, null, "default fit is not serialized as an attribute");
+  assert.equal(displayFit.scroll.overflowX, "auto", "display formula scrolls horizontally by default");
+  assert.ok(displayFit.scroll.svgWidth > displayFit.scroll.hostWidth, "default display formula keeps its natural width");
+  assert.ok(displayFit.scroll.scrollWidth > displayFit.scroll.clientWidth, "default display host is horizontally scrollable");
+  assert.equal(displayFit.scale.fit, "scale", "fit property reports scale");
+  assert.equal(displayFit.scale.attr, "scale", "fit property serializes scale");
+  assert.equal(displayFit.scale.overflowX, "hidden", "scale mode disables horizontal scrolling");
+  assert.ok(displayFit.scale.svgWidth <= displayFit.scale.hostWidth + 1, "scale mode fits the SVG into the container");
+  assert.equal(displayFit.scale.svgMaxWidth, "100%", "scale mode caps the SVG width");
+  assert.equal(displayFit.invalidState.error?.name, "MathwrightError");
+  assert.equal(displayFit.invalidState.error?.code, "invalid_argument");
+  assert.equal(displayFit.invalidState.dataError, "invalid_argument");
+  ok("display overflow scroll and scale modes");
+
   const preambleState = await page.evaluate(async ({ operatorPreamble, oversizedPreamble }) => {
     const waitRender = (element) => new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("preamble render timed out")), 5000);
@@ -1780,6 +1874,41 @@ try {
   assert.ok(hydrationRequests.some((path) => path.endsWith("mathwright_wasm_bg.wasm")), "mutation loads WASM lazily");
   assert.ok(hydrationRequests.some((path) => path.endsWith("latinmodern-math.otf")), "mutation loads font lazily");
   ok("SSR declarative shadow DOM hydration");
+
+  const displayHydrationPage = await context.newPage();
+  const displayHydrationRequests = [];
+  watch(displayHydrationPage);
+  displayHydrationPage.on("request", (request) => displayHydrationRequests.push(new URL(request.url()).pathname));
+  await displayHydrationPage.goto(`${origin}/ssr-display.html`, { waitUntil: "load" });
+  await displayHydrationPage.waitForFunction(() => Boolean(customElements.get("mathwright-formula")));
+  await displayHydrationPage.waitForTimeout(80);
+  const displayHydrated = await displayHydrationPage.evaluate(() => {
+    const element = document.querySelector("mathwright-formula");
+    const svg = element.shadowRoot?.querySelector("svg");
+    return {
+      hydrated: element._ssrHydrated === true,
+      children: element.shadowRoot?.children.length ?? 0,
+      hostMarker: element.getAttribute("data-mathwright-ssr"),
+      overflowX: getComputedStyle(element).overflowX,
+      svgWidth: svg?.getBoundingClientRect().width ?? 0,
+      hostWidth: element.getBoundingClientRect().width,
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    };
+  });
+  assert.equal(displayHydrated.hydrated, true, "display SSR hydrates without replacing the server SVG");
+  assert.equal(displayHydrated.children, 2, "display SSR shadow contains style and SVG");
+  assert.ok(displayHydrated.hostMarker?.startsWith("1-"), "display SSR keeps its hydration marker");
+  assert.equal(displayHydrated.overflowX, "auto", "hydrated display formula scrolls horizontally by default");
+  assert.ok(displayHydrated.svgWidth > displayHydrated.hostWidth, "hydrated display formula keeps its natural width");
+  assert.ok(displayHydrated.scrollWidth > displayHydrated.clientWidth, "hydrated display host is scrollable");
+  assert.equal(
+    displayHydrationRequests.filter((path) => path.endsWith("mathwright_wasm_bg.wasm") || path.endsWith("latinmodern-math.otf")).length,
+    0,
+    "display SSR hydration does not fetch WASM or font before mutation",
+  );
+  await displayHydrationPage.close();
+  ok("SSR display scroll hydration");
 
   const selectablePage = await context.newPage();
   const selectableRequests = [];
