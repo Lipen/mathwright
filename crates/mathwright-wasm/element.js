@@ -20,6 +20,7 @@ import {
   normalizeError,
   normalizeFit,
   normalizeTextFontUrls,
+  normalizeWrapWidth,
   trimEm,
 } from "./element-shared.js";
 
@@ -610,6 +611,7 @@ async function measureSnapshot(element) {
   const source = snapshotSource(element);
   const format = element.getAttribute("format") || DEFAULT_FORMAT;
   const display = element.hasAttribute("display");
+  const wrapWidth = normalizeWrapWidth(element.getAttribute("wrap-width"));
   const preambleAttribute = element.getAttribute("preamble");
   const preamble = preambleAttribute && preambleAttribute.length > 0 ? preambleAttribute : null;
   if (preamble !== null && format !== "tex") {
@@ -632,6 +634,7 @@ async function measureSnapshot(element) {
     source,
     format,
     display,
+    wrapWidth ?? "",
     preamble ?? "",
     fontUrl,
     fontId,
@@ -646,6 +649,7 @@ async function measureSnapshot(element) {
       realm.engine.setDefaultMathFont(fontId);
       applyTextFontChain(realm, textFontIds);
       const options = { display };
+      if (wrapWidth !== null) options.wrapWidth = wrapWidth;
       if (preamble !== null) options.preamble = preamble;
       return realm.engine.measure(source, format, options);
     } catch (error) {
@@ -684,6 +688,7 @@ function canHydrateFromSsr(element) {
       format: element.getAttribute("format") || DEFAULT_FORMAT,
       display: element.hasAttribute("display"),
       fit: element.getAttribute("fit"),
+      wrapWidth: element.getAttribute("wrap-width"),
       color: element.getAttribute("color"),
       fontUrl: element.getAttribute("font-url") ?? "",
       textFontUrl: element.getAttribute("text-font-url") ?? "",
@@ -703,6 +708,7 @@ async function renderSnapshot(element, token) {
   const format = element.getAttribute("format") || DEFAULT_FORMAT;
   const display = element.hasAttribute("display");
   const fit = normalizeFit(element.getAttribute("fit"));
+  const wrapWidth = normalizeWrapWidth(element.getAttribute("wrap-width"));
   const streaming = element.hasAttribute("streaming");
   const selectable = element.hasAttribute("selectable");
   const sourceSync = element.hasAttribute("source-sync") && !streaming;
@@ -734,6 +740,7 @@ async function renderSnapshot(element, token) {
       realm.engine.setDefaultMathFont(fontId);
       applyTextFontChain(realm, textFontIds);
       const options = { format, display };
+      if (wrapWidth !== null) options.wrapWidth = wrapWidth;
       if (color !== null) {
         options.color = color;
         options.colorMode = "resolved";
@@ -760,6 +767,7 @@ async function renderSnapshot(element, token) {
       }
       const svgResult = realm.engine.renderSvg(source, options, DEFAULT_PX_PER_EM);
       const layoutOptions = { format, display };
+      if (wrapWidth !== null) layoutOptions.wrapWidth = wrapWidth;
       if (preamble !== null) layoutOptions.preamble = preamble;
       const sourceRegionsResult = sourceSync
         ? realm.engine.sourceRegions(source, layoutOptions)
@@ -979,6 +987,16 @@ export function defineMathwrightElement() {
       } else {
         this.setAttribute("fit", "scale");
       }
+    }
+
+    get wrapWidth() {
+      return normalizeWrapWidth(this.getAttribute("wrap-width"));
+    }
+
+    set wrapWidth(value) {
+      const width = normalizeWrapWidth(value);
+      if (width === null) this.removeAttribute("wrap-width");
+      else this.setAttribute("wrap-width", String(width));
     }
 
     get streaming() {

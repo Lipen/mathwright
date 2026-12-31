@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 export interface FormulaSsrOptions {
   display?: boolean;
   fit?: "scroll" | "scale";
+  wrapWidth?: number;
   ariaLabel?: string;
   selectable?: boolean;
 }
@@ -21,7 +22,7 @@ interface SsrModules {
   ssr: {
     renderFormulaSvg: (
       input: string,
-      options: { display?: boolean; fit?: "scroll" | "scale"; ariaLabel?: string },
+      options: { display?: boolean; fit?: "scroll" | "scale"; wrapWidth?: number; ariaLabel?: string },
     ) => Promise<{ svg: string; mathml: string; tex: string; measurements?: { width?: number } }>;
   };
   shared: {
@@ -73,6 +74,7 @@ export async function renderFormulaSsr(
   const result = await ssr.renderFormulaSvg(tex, {
     display,
     fit,
+    wrapWidth: options.wrapWidth,
     ariaLabel: options.ariaLabel,
   });
   const key = shared.computeSsrKey({
@@ -80,6 +82,7 @@ export async function renderFormulaSsr(
     format: "tex",
     display,
     fit,
+    wrapWidth: options.wrapWidth,
     color: null,
     fontUrl: "",
     preamble: "",

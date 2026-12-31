@@ -9,6 +9,7 @@ export const OBSERVED_ATTRIBUTES = [
   "format",
   "display",
   "fit",
+  "wrap-width",
   "color",
   "font-url",
   "text-font-url",
@@ -316,6 +317,21 @@ export function textLayerMarkup(text, width = null) {
   return `<span class="${TEXT_LAYER_CLASS}" aria-hidden="true" style="${style}">${escapeHtmlText(text)}</span>`;
 }
 
+export function normalizeWrapWidth(value) {
+  if (value === null || value === undefined) return null;
+  const raw = String(value).trim().toLowerCase().replace(/em$/, "").trim();
+  if (raw.length === 0) return null;
+  const numeric = Number(raw);
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    throw invalidArgumentError(`wrap-width must be a positive number of em, got ${JSON.stringify(value)}`);
+  }
+  const hundredths = Math.round(numeric * 100);
+  if (!Number.isSafeInteger(hundredths) || hundredths < 1 || hundredths > 4_294_967_295) {
+    throw invalidArgumentError(`wrap-width is out of range: ${JSON.stringify(value)}`);
+  }
+  return hundredths / 100;
+}
+
 export function normalizeFit(value) {
   if (value === null || value === undefined) return "scroll";
   const raw = String(value).trim().toLowerCase();
@@ -366,6 +382,7 @@ export function computeSsrKey(options) {
   const selectable = Boolean(options.selectable);
   const copy = selectable ? normalizeCopyMode(options.copy ?? null) : "tex";
   const fit = normalizeFit(options.fit ?? null);
+  const wrapWidth = normalizeWrapWidth(options.wrapWidth ?? null);
   const textFontUrl = canonicalTextFontUrl(options.textFontUrl ?? "");
   const canonical = JSON.stringify([
     SSR_SCHEMA,
@@ -373,6 +390,7 @@ export function computeSsrKey(options) {
     options.format ?? DEFAULT_FORMAT,
     Boolean(options.display),
     fit,
+    wrapWidth ?? "",
     normalizeColor(options.color ?? null) ?? "",
     options.fontUrl ?? "",
     options.preamble ?? "",

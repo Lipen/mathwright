@@ -379,6 +379,7 @@ pub fn render_artifacts(
         preamble: options.preamble.clone(),
         limits: options.limits.clone(),
         inspect: None,
+        wrap: None,
     };
     let (input_format, layout_output, parsed_for_mathml, diagnostics) = if options.limits.is_some()
     {

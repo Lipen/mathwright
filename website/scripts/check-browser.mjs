@@ -1518,6 +1518,7 @@ try {
         fitAttribute: formula?.getAttribute("fit"),
         overflowX: formula ? getComputedStyle(formula).overflowX : "",
         svgWidth: svg?.getBoundingClientRect().width ?? 0,
+        svgHeight: svg?.getBoundingClientRect().height ?? 0,
         hostWidth: host?.width ?? 0,
         scrollWidth: formula?.scrollWidth ?? 0,
         clientWidth: formula?.clientWidth ?? 0,
@@ -1607,6 +1608,42 @@ try {
     assert.equal(restored.overflowX, "auto");
     assert.ok(restored.svgWidth > restored.hostWidth, "returning to scroll restores natural width");
     assert.equal(restored.badge, "Scroll");
+
+    await page.click('[data-overflow-fit="break"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const badge = document.querySelector("#overflow-badge")?.textContent ?? "";
+      return Boolean(formula?.getAttribute("wrap-width") && badge === "Break");
+    });
+    await page.waitForFunction(() => document.querySelector("#overflow-scale")?.textContent?.trim() === "—");
+    const broken = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const svg = formula?.shadowRoot?.querySelector("svg");
+      return {
+        wrapWidth: formula?.getAttribute("wrap-width"),
+        fitAttribute: formula?.getAttribute("fit"),
+        overflowX: formula ? getComputedStyle(formula).overflowX : "",
+        svgWidth: svg?.getBoundingClientRect().width ?? 0,
+        svgHeight: svg?.getBoundingClientRect().height ?? 0,
+        hostWidth: formula?.getBoundingClientRect().width ?? 0,
+        scrollWidth: formula?.scrollWidth ?? 0,
+        clientWidth: formula?.clientWidth ?? 0,
+        badge: document.querySelector("#overflow-badge")?.textContent?.trim() ?? "",
+        scale: document.querySelector("#overflow-scale")?.textContent?.trim() ?? "",
+        summary: document.querySelector("#overflow-summary")?.textContent?.trim() ?? "",
+        snippet: document.querySelector("#overflow-snippet")?.textContent?.trim() ?? "",
+      };
+    });
+    assert.equal(broken.fitAttribute, null, "break mode clears fit");
+    assert.ok(broken.wrapWidth && Number(broken.wrapWidth) > 0, "break mode sets a positive wrap width");
+    assert.equal(broken.overflowX, "auto", "residual overflow remains scrollable");
+    assert.ok(broken.svgWidth <= broken.hostWidth + 1, "wrapped formula fits the column width");
+    assert.ok(broken.svgHeight > initial.svgHeight + 8, "wrapped formula adds lines");
+    assert.ok(broken.scrollWidth <= broken.clientWidth + 1, "wrapped formula does not overflow horizontally");
+    assert.equal(broken.badge, "Break");
+    assert.equal(broken.scale, "—");
+    assert.match(broken.summary, /wraps into lines/);
+    assert.match(broken.snippet, /^<mathwright-formula display wrap-width="[0-9.]+">$/);
   });
 
   await pageCheck(desktop, "/demos/article/", async (page) => {

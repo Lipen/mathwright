@@ -680,6 +680,7 @@ fn parse_request_options(
         preamble,
         limits,
         inspect: None,
+        wrap: None,
     })
 }
 

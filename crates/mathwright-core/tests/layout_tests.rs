@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use mathwright_core::{
     Engine, InputFormat, IrNode, LayoutOptions, Limits, MathIrDocument, MathRole, MathVariant,
-    MathwrightError, NodeKind, layout_ir, to_math_ml_document,
+    MathwrightError, NodeKind, RequestOptions, WrapOptions, layout_ir, source_regions,
+    to_math_ml_document,
 };
 use mathwright_font::{FontData, MathConstant, MathFontProvider, MathStyle};
 use mathwright_scene::{Color, Scene, SceneFormat, SceneItem, serialize};
@@ -1436,4 +1437,96 @@ fn scene_bindings_cover_scene_and_reconstruct_source_spans() {
             assert!(block.source_span.is_some());
         }
     }
+}
+
+#[test]
+fn wrap_splits_root_display_row_at_operators() {
+    let engine = engine_with_lm();
+    let tex = r"\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m}\lambda_j \mu_j}{\sum_{j=1}^{m}\rho_j \sigma_j}";
+    let plain = layout_display(&engine, tex);
+    assert_eq!(plain.scene.groups.len(), 1);
+    let wrap = WrapOptions::from_em(16.0).unwrap();
+    let request = RequestOptions::new().with_display(true).with_wrap(wrap);
+    let wrapped = engine.layout_request(tex.as_bytes(), &request).unwrap();
+    assert!(
+        wrapped.scene.width < plain.scene.width,
+        "wrapped width {} must be smaller than plain width {}",
+        wrapped.scene.width,
+        plain.scene.width
+    );
+    assert!(
+        wrapped.scene.ascent + wrapped.scene.descent > plain.scene.ascent + plain.scene.descent,
+        "wrapped height {} must exceed plain height {}",
+        wrapped.scene.ascent + wrapped.scene.descent,
+        plain.scene.ascent + plain.scene.descent
+    );
+    assert!(wrapped.scene.groups.len() > 1);
+    wrapped.scene.validate().unwrap();
+    wrapped.model.validate().unwrap();
+    let default_request = RequestOptions::new().with_display(true);
+    let default_output = engine
+        .layout_request(tex.as_bytes(), &default_request)
+        .unwrap();
+    assert_eq!(default_output.scene, plain.scene);
+    let wider = engine
+        .layout_request(
+            tex.as_bytes(),
+            &RequestOptions::new()
+                .with_display(true)
+                .with_wrap(WrapOptions::from_em(24.0).unwrap()),
+        )
+        .unwrap();
+    assert_ne!(wider.scene, wrapped.scene);
+    let repeated = engine.layout_request(tex.as_bytes(), &request).unwrap();
+    assert_eq!(repeated.scene, wrapped.scene);
+    let regions = source_regions(&wrapped, engine.fonts()).unwrap();
+    assert!(!regions.regions.is_empty());
+    assert!(regions.width <= wrapped.scene.width + 2e-6);
+    let plain_bytes = serialize(&plain.scene, SceneFormat::Postcard).unwrap();
+    let default_bytes = serialize(&default_output.scene, SceneFormat::Postcard).unwrap();
+    assert_eq!(plain_bytes, default_bytes);
+}
+
+#[test]
+fn wrap_keeps_atomic_nested_structures_whole() {
+    let engine = engine_with_lm();
+    let tex = r"\frac{\sum_{k=1}^{n}\alpha_k\beta_k}{1+\sum_{k=1}^{n}\gamma_k\delta_k}";
+    let plain = layout_display(&engine, tex);
+    let wrapped = engine
+        .layout_request(
+            tex.as_bytes(),
+            &RequestOptions::new()
+                .with_display(true)
+                .with_wrap(WrapOptions::from_em(1.0).unwrap()),
+        )
+        .unwrap();
+    assert_eq!(wrapped.scene.groups.len(), 1);
+    assert_eq!(wrapped.scene.width, plain.scene.width);
+    assert_eq!(wrapped.scene.ascent, plain.scene.ascent);
+}
+
+#[test]
+fn wrap_breaks_at_explicit_spaces_and_rejects_zero_width() {
+    let engine = engine_with_lm();
+    let tex = r"a \quad b \quad c";
+    let wrap = WrapOptions::from_em(2.0).unwrap();
+    let wrapped = engine
+        .layout_request(
+            tex.as_bytes(),
+            &RequestOptions::new().with_display(true).with_wrap(wrap),
+        )
+        .unwrap();
+    assert!(wrapped.scene.groups.len() > 1);
+    let error = engine
+        .layout_request(
+            "x+y".as_bytes(),
+            &RequestOptions::new()
+                .with_display(true)
+                .with_wrap(WrapOptions {
+                    max_width_hundredths_em: 0,
+                }),
+        )
+        .unwrap_err();
+    assert!(matches!(error, MathwrightError::InvalidArgument { .. }));
+    assert!(WrapOptions::from_em(0.0).is_none());
 }

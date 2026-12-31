@@ -34,7 +34,8 @@ pub use inspect::{
     scale_measurements,
 };
 pub use layout::{
-    LAYOUT_VERSION, LayoutOutput, SourceRegion, SourceRegions, layout_ir, source_regions,
+    LAYOUT_VERSION, LayoutOutput, SourceRegion, SourceRegions, layout_ir, layout_ir_with_wrap,
+    source_regions,
 };
 pub use limits::{Limits, LimitsProfile};
 pub use mathml::{to_math_ml_document, to_math_ml_document_with_display, try_to_math_ml_document};
@@ -63,7 +64,7 @@ pub use mathwright_model::{
     ModelBlock, ModelBounds, ModelSceneBinding, ModelSceneGroupBinding, VirtualModel,
 };
 pub use omml_export::to_omml_document;
-pub use request::{InspectOptions, RequestOptions};
+pub use request::{InspectOptions, RequestOptions, WrapOptions};
 pub use text_export::{
     TextExport, TextExportFormat, TextExportLoss, TextExportOptions, to_tex_document,
     to_unicode_math_document,

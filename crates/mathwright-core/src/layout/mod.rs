@@ -31,6 +31,7 @@ use std::sync::Arc;
 
 use crate::ir::{AtomClass, Expr};
 use crate::limits::Limits;
+use crate::request::WrapOptions;
 
 /// Version of the visual layout rules, bumped on any layout output change.
 pub use mathwright_contract::LAYOUT_VERSION;
@@ -756,6 +757,200 @@ impl<'a> Layout<'a> {
         Ok(math_row_box(&built, ctx.scale))
     }
 
+    fn build_root(
+        &mut self,
+        expr: &Expr,
+        ctx: &BuildCtx,
+        wrap: WrapOptions,
+    ) -> Result<(Box, Vec<std::ops::Range<usize>>), MathwrightError> {
+        match expr {
+            Expr::BlockTag { block_id, body } => {
+                if let Expr::Row { atoms } = body.as_ref() {
+                    let mut next = *ctx;
+                    next.block_id = Some(*block_id);
+                    let (mut boxed, ranges) =
+                        self.build_wrapped_row(atoms, &next, wrap.max_width_em())?;
+                    boxed.placements.push(BlockPlacement {
+                        block_id: *block_id,
+                        x: 0.0,
+                        baseline: 0.0,
+                        width: boxed.width,
+                        ascent: boxed.ascent,
+                        descent: boxed.descent,
+                    });
+                    Ok((boxed, ranges))
+                } else {
+                    Ok((self.build(expr, ctx)?, Vec::new()))
+                }
+            }
+            Expr::Row { atoms } => self.build_wrapped_row(atoms, ctx, wrap.max_width_em()),
+            _ => Ok((self.build(expr, ctx)?, Vec::new())),
+        }
+    }
+
+    fn build_wrapped_row(
+        &mut self,
+        atoms: &[Expr],
+        ctx: &BuildCtx,
+        max_width: f64,
+    ) -> Result<(Box, Vec<std::ops::Range<usize>>), MathwrightError> {
+        if atoms.is_empty()
+            || atoms
+                .iter()
+                .any(|atom| matches!(atom.untag(), Expr::Middle { .. }))
+        {
+            return Ok((self.build_row(atoms, ctx)?, Vec::new()));
+        }
+        let size = ctx.scale;
+        let mut built: Vec<(Box, usize)> = Vec::with_capacity(atoms.len());
+        let mut classes = Vec::with_capacity(atoms.len());
+        for atom in atoms {
+            let class = if atom.is_space() {
+                SPACE_CLASS
+            } else {
+                class_index(atom.class())
+            };
+            classes.push(class);
+            built.push((self.build(atom, ctx)?, class));
+        }
+        let rel_class = class_index(AtomClass::Rel);
+        let bin_class = class_index(AtomClass::Bin);
+        let break_before = |index: usize| -> bool {
+            index > 0
+                && index < atoms.len()
+                && (classes[index] == rel_class
+                    || classes[index] == bin_class
+                    || atoms[index - 1].is_space())
+        };
+        let spacing = |left: usize, right: usize| -> f64 {
+            let level = SPACING_TABLE[left][right] as usize;
+            MU_EM.get(level).copied().unwrap_or(0.0) * size
+        };
+        let mut lines: Vec<std::ops::Range<usize>> = Vec::new();
+        let mut start = 0usize;
+        while start < atoms.len() {
+            let mut end = start;
+            let mut width = 0.0_f64;
+            let mut last_break: Option<usize> = None;
+            while end < atoms.len() {
+                let gap = if end == start {
+                    0.0
+                } else {
+                    spacing(classes[end - 1], classes[end])
+                };
+                let candidate = width + gap + built[end].0.width;
+                if candidate > max_width
+                    && end > start
+                    && let Some(break_at) = last_break
+                {
+                    end = break_at;
+                    break;
+                }
+                width = candidate;
+                end += 1;
+                if break_before(end) {
+                    last_break = Some(end);
+                }
+                if width > max_width && end < atoms.len() && break_before(end) {
+                    break;
+                }
+            }
+            if end == start {
+                end = start + 1;
+            }
+            lines.push(start..end);
+            start = end;
+        }
+        let line_boxes: Vec<Box> = lines
+            .iter()
+            .map(|range| math_row_box(&built[range.clone()], size))
+            .collect();
+        if line_boxes.len() <= 1 {
+            return Ok((
+                line_boxes.into_iter().next().unwrap_or_else(Box::empty),
+                Vec::new(),
+            ));
+        }
+        let gap = 0.35 * size;
+        let mut ascent = 0.0_f64;
+        let mut descent = 0.0_f64;
+        for line in &line_boxes {
+            ascent = ascent.max(line.ascent);
+            descent = descent.max(line.descent);
+        }
+        let step = ascent + descent + gap;
+        let mut ascent_final = 0.0_f64;
+        let mut descent_final = 0.0_f64;
+        for (index, line) in line_boxes.iter().enumerate() {
+            let offset = index as f64 * step;
+            ascent_final = ascent_final.max(line.ascent - offset);
+            descent_final = descent_final.max(line.descent + offset);
+        }
+        let mut items = Vec::new();
+        let mut text_runs = Vec::new();
+        let mut item_bindings = Vec::new();
+        let mut placements = Vec::new();
+        let mut line_item_ranges = Vec::new();
+        let mut ink_left: Option<f64> = None;
+        let mut ink_right: Option<f64> = None;
+        let mut ink_top: Option<f64> = None;
+        let mut ink_bottom: Option<f64> = None;
+        let mut ink_complete = true;
+        let mut width = 0.0_f64;
+        for (index, line) in line_boxes.iter().enumerate() {
+            let dy = -(index as f64 * step);
+            let before = items.len();
+            append_box(
+                &mut items,
+                &mut text_runs,
+                &mut item_bindings,
+                &mut placements,
+                line,
+                0.0,
+                dy,
+            );
+            if items.len() > before {
+                line_item_ranges.push(before..items.len());
+            }
+            width = width.max(line.width);
+            if line.ink_left.is_some() || line.ink_right.is_some() {
+                let left = line.ink_left.unwrap_or(0.0);
+                let right = line.ink_right.unwrap_or(line.width);
+                ink_left = Some(ink_left.map_or(left, |old| old.min(left)));
+                ink_right = Some(ink_right.map_or(right, |old| old.max(right)));
+                if let Some(top) = line.ink_top {
+                    ink_top = Some(ink_top.map_or(top + dy, |old: f64| old.max(top + dy)));
+                }
+                if let Some(bottom) = line.ink_bottom {
+                    ink_bottom =
+                        Some(ink_bottom.map_or(bottom + dy, |old: f64| old.min(bottom + dy)));
+                }
+            } else if !line.items.is_empty() {
+                ink_complete = false;
+            }
+        }
+        let has_ink = ink_complete && ink_left.is_some() && ink_right.is_some();
+        Ok((
+            Box {
+                width,
+                advance: None,
+                ascent: ascent_final.max(0.0),
+                descent: descent_final.max(0.0),
+                ink_top: if has_ink { ink_top } else { None },
+                ink_bottom: if has_ink { ink_bottom } else { None },
+                ink_left: if has_ink { ink_left } else { None },
+                ink_right: if has_ink { ink_right } else { None },
+                script_reach: None,
+                italic_correction: None,
+                items,
+                text_runs,
+                item_bindings,
+                placements,
+            },
+            line_item_ranges,
+        ))
+    }
+
     pub(crate) fn build_middle(
         &mut self,
         glyph: char,
@@ -1057,6 +1252,7 @@ pub(crate) fn layout_scene(
     fonts: &FontSet,
     limits: &Limits,
     display: bool,
+    wrap: Option<WrapOptions>,
 ) -> Result<RawLayoutOutput, MathwrightError> {
     let provider = fonts
         .default_math()
@@ -1073,7 +1269,16 @@ pub(crate) fn layout_scene(
         has_lap: false,
     };
     let ctx = layout.root_ctx(display);
-    let boxed = layout.build(expr, &ctx)?;
+    let (boxed, line_ranges) = if let Some(wrap) = wrap {
+        if wrap.max_width_hundredths_em == 0 {
+            return Err(MathwrightError::invalid_argument(
+                "wrap width must be positive",
+            ));
+        }
+        layout.build_root(expr, &ctx, wrap)?
+    } else {
+        (layout.build(expr, &ctx)?, Vec::new())
+    };
     let (shift_x, width, ascent, descent) = if layout.has_lap {
         let fallback = if boxed.ink_left.is_some()
             && boxed.ink_right.is_some()
@@ -1160,6 +1365,16 @@ pub(crate) fn layout_scene(
     }
     let groups = if items.is_empty() {
         Vec::new()
+    } else if line_ranges.len() > 1 {
+        line_ranges
+            .into_iter()
+            .filter(|range| range.start < range.end)
+            .map(|range| SceneGroup {
+                range,
+                kind: mathwright_scene::GroupKind::Row,
+                tex: None,
+            })
+            .collect()
     } else {
         vec![SceneGroup {
             range: 0..items.len(),
@@ -1226,14 +1441,26 @@ pub fn layout_ir(
     limits: &Limits,
     display: bool,
 ) -> Result<LayoutOutput, MathwrightError> {
+    layout_ir_with_wrap(document, fonts, limits, display, None)
+}
+
+/// Lays out canonical Math IR with optional opt-in wrapping of the root display row.
+pub fn layout_ir_with_wrap(
+    document: &MathIrDocument,
+    fonts: &FontSet,
+    limits: &Limits,
+    display: bool,
+    wrap: Option<WrapOptions>,
+) -> Result<LayoutOutput, MathwrightError> {
     let block_ids = model::block_ids_by_node(&document.expression);
     let expr = crate::canonical::lower_ir_to_blocked_expr(document, limits, &block_ids)?;
-    let raw = layout_scene(&expr, fonts, limits, display)?;
+    let raw = layout_scene(&expr, fonts, limits, display, wrap)?;
     let model = model::build_virtual_model(
         document,
         fonts,
         limits,
         display,
+        wrap,
         &raw.warnings,
         &raw.scene,
         &raw.scene_bindings,

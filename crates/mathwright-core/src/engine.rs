@@ -23,9 +23,9 @@ use crate::inspect::{
     INSPECTION_SCHEMA_VERSION, Inspection, MEASUREMENTS_SCHEMA_VERSION, Measurements,
     build_fonts_report, collect_coverage_requests, filter_inspection,
 };
-use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_ir};
+use crate::layout::{LAYOUT_VERSION, LayoutOutput, layout_ir, layout_ir_with_wrap};
 use crate::limits::{Limits, LimitsProfile};
-use crate::request::RequestOptions;
+use crate::request::{RequestOptions, WrapOptions};
 
 /// Options for a layout call.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -54,6 +54,7 @@ struct CacheEntry {
     source: Arc<[u8]>,
     format: InputFormat,
     display: bool,
+    wrap: Option<WrapOptions>,
     preamble_fingerprint: u64,
     limits: Limits,
     tick: u64,
@@ -641,7 +642,7 @@ impl Engine {
     ) -> Result<LayoutOutput, MathwrightError> {
         let limits = self.effective_limits(options);
         let preamble = self.effective_preamble(options, &limits)?;
-        self.layout_with_preamble_and_limits(
+        self.layout_with_preamble_limits_wrap(
             input,
             options.format,
             LayoutOptions {
@@ -649,6 +650,7 @@ impl Engine {
             },
             &preamble,
             &limits,
+            options.wrap,
         )
     }
 
@@ -729,6 +731,18 @@ impl Engine {
         preamble: &Preamble,
         limits: &Limits,
     ) -> Result<LayoutOutput, MathwrightError> {
+        self.layout_with_preamble_limits_wrap(input, format, options, preamble, limits, None)
+    }
+
+    fn layout_with_preamble_limits_wrap(
+        &self,
+        input: &[u8],
+        format: InputFormat,
+        options: LayoutOptions,
+        preamble: &Preamble,
+        limits: &Limits,
+        wrap: Option<WrapOptions>,
+    ) -> Result<LayoutOutput, MathwrightError> {
         if input.len() as u64 > limits.max_input_bytes {
             return Err(MathwrightError::ResourceLimit {
                 kind: mathwright_font::LimitKind::InputBytes,
@@ -757,6 +771,7 @@ impl Engine {
                     .find(|entry| {
                         entry.format == format
                             && entry.display == options.display
+                            && entry.wrap == wrap
                             && entry.preamble_fingerprint == preamble_fingerprint
                             && entry.limits == *limits
                             && entry.source.as_ref() == input
@@ -780,7 +795,8 @@ impl Engine {
             limits,
             preamble,
         )?;
-        let mut output = layout_ir(&parsed.document, &self.fonts, limits, options.display)?;
+        let mut output =
+            layout_ir_with_wrap(&parsed.document, &self.fonts, limits, options.display, wrap)?;
         if let Some(group) = output.scene.groups.first_mut()
             && let Ok(text) = std::str::from_utf8(input)
         {
@@ -817,6 +833,7 @@ impl Engine {
                     source,
                     format,
                     display: options.display,
+                    wrap,
                     preamble_fingerprint,
                     limits: limits.clone(),
                     tick,
@@ -856,6 +873,7 @@ impl Engine {
             options,
             &self.preamble,
             &self.limits,
+            None,
         )
     }
 
@@ -878,6 +896,7 @@ impl Engine {
             },
             &preamble,
             &limits,
+            options.wrap,
         )
     }
 
@@ -889,6 +908,7 @@ impl Engine {
         options: LayoutOptions,
         preamble: &Preamble,
         limits: &Limits,
+        wrap: Option<WrapOptions>,
     ) -> Result<PartialLayoutOutput, MathwrightError> {
         if !matches!(format, InputFormat::Tex | InputFormat::TypstMath) {
             let error = InputError::new(
@@ -911,17 +931,18 @@ impl Engine {
         if self.fonts.default_math().is_none() {
             return Err(MathwrightError::font("no default math font registered"));
         }
-        let strict_error =
-            match self.layout_with_preamble_and_limits(input, format, options, preamble, limits) {
-                Ok(output) => {
-                    return Ok(PartialLayoutOutput {
-                        output,
-                        complete: true,
-                        incomplete: Vec::new(),
-                    });
-                }
-                Err(error) => error,
-            };
+        let strict_error = match self
+            .layout_with_preamble_limits_wrap(input, format, options, preamble, limits, wrap)
+        {
+            Ok(output) => {
+                return Ok(PartialLayoutOutput {
+                    output,
+                    complete: true,
+                    incomplete: Vec::new(),
+                });
+            }
+            Err(error) => error,
+        };
         if !partial_layout_recovery_allowed(&strict_error) {
             return Err(strict_error);
         }
@@ -937,11 +958,12 @@ impl Engine {
             Ok(parsed) if !parsed.complete => parsed,
             Ok(_) | Err(_) => return Err(strict_error),
         };
-        let mut output = layout_ir(
+        let mut output = layout_ir_with_wrap(
             &parsed.parsed.document,
             &self.fonts,
             limits,
             options.display,
+            wrap,
         )?;
         if let Some(group) = output.scene.groups.first_mut()
             && let Ok(text) = std::str::from_utf8(input)

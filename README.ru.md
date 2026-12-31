@@ -136,7 +136,7 @@ Mathwright отвечает за формульный слой.
 - [Формула, связанная с исходником](https://lipen.github.io/mathwright/ru/demos/sync/) связывает символы формулы с точными диапазонами TeX в обе стороны.
 - [MathML рядом с рендером](https://lipen.github.io/mathwright/ru/demos/mathml/) сравнивает детерминированный SVG с нативным MathML браузера и отдаёт копируемый MathML Core.
 - [Одна формула, много форматов](https://lipen.github.io/mathwright/ru/demos/formats/) экспортирует один TeX-исходник в канонический TeX, UnicodeMath, OMML и MathML и показывает все потери и предупреждения.
-- [Переполнение display-формулы](https://lipen.github.io/mathwright/ru/demos/overflow/) сравнивает горизонтальную прокрутку и масштабирование широкой формулы в колонке изменяемой ширины.
+- [Переполнение display-формулы](https://lipen.github.io/mathwright/ru/demos/overflow/) сравнивает горизонтальную прокрутку, масштабирование и перенос строк широкой формулы в колонке изменяемой ширины.
 
 [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 
@@ -272,7 +272,8 @@ await formula.finishStreaming();
 | Текстовый экспорт | Копирование как TeX, диффы, уравнения Office и сценарии агентов | Детерминированный экспорт в TeX, UnicodeMath или OMML с явными записями потерь |
 
 Mathwright верстает одну формулу за раз.
-Переносы строк, компоновка страницы, нумерация уравнений и документные классы остаются в хосте.
+Опциональный `wrap-width` переносит корневой display-row по верхнеуровневым отношениям, бинарным операторам и явным пробелам.
+Компоновка абзацев, нумерация уравнений и документные классы остаются в хосте.
 См. [цели рендеринга](https://lipen.github.io/mathwright/ru/docs/explanation/rendering-targets/), [руководство по PDF](https://lipen.github.io/mathwright/ru/docs/how-to/export-pdf/) и [ошибки и лимиты](https://lipen.github.io/mathwright/ru/docs/reference/errors-and-limits/).
 
 ## Входные форматы

@@ -13,6 +13,7 @@ use mathwright_scene::{PathCmd, PathItem, Scene, SceneItem};
 use super::{BlockPlacement, LAYOUT_VERSION, layout_scene};
 use crate::canonical::lower_ir_to_expr;
 use crate::limits::Limits;
+use crate::request::WrapOptions;
 
 pub(crate) fn scene_item_ink_bounds(item: &SceneItem, fonts: &FontSet) -> Option<InkBounds> {
     match item {
@@ -137,13 +138,14 @@ pub(crate) fn build_virtual_model(
     fonts: &FontSet,
     limits: &Limits,
     display: bool,
+    wrap: Option<WrapOptions>,
     diagnostics: &[Diagnostic],
     scene: &Scene,
     scene_bindings: &[ModelSceneBinding],
     scene_group_bindings: &[ModelSceneGroupBinding],
     placements: &[BlockPlacement],
 ) -> Result<VirtualModel, MathwrightError> {
-    let pending = build_pending(&document.expression, fonts, limits, display)?;
+    let pending = build_pending(&document.expression, fonts, limits, display, wrap)?;
     let bounds = ModelBounds {
         width: pending.geometry.width,
         ascent: pending.geometry.ascent,
@@ -248,11 +250,12 @@ fn build_pending(
     fonts: &FontSet,
     limits: &Limits,
     display: bool,
+    wrap: Option<WrapOptions>,
 ) -> Result<PendingBlock, MathwrightError> {
     let mut single = MathIrDocument::new(node.clone());
     collect_subtree_source_map(node, &mut single.source_map);
     let expr = lower_ir_to_expr(&single, limits)?;
-    let raw = layout_scene(&expr, fonts, limits, display)?;
+    let raw = layout_scene(&expr, fonts, limits, display, wrap)?;
     let geometry = Geometry {
         width: raw.scene.width,
         ascent: raw.scene.ascent,
@@ -264,7 +267,7 @@ fn build_pending(
     node.visit_children(&mut |child| child_refs.push(child));
     let children = child_refs
         .into_iter()
-        .map(|child| build_pending(child, fonts, limits, display))
+        .map(|child| build_pending(child, fonts, limits, display, None))
         .collect::<Result<Vec<_>, _>>()?;
     Ok(PendingBlock {
         ir_node: node.id,

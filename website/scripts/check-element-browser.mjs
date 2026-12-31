@@ -214,6 +214,25 @@ assert.ok(
 );
 const ssrInlineSelectableLayer = ssrSelectable.match(/class="mw-text-layer"[^>]*style="([^"]*)"/);
 assert.ok(ssrInlineSelectableLayer && !ssrInlineSelectableLayer[1].includes("width:"), "inline selectable layer uses the host width");
+const wrapTex = String.raw`\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m}\lambda_j \mu_j}{\sum_{j=1}^{m}\rho_j \sigma_j}`;
+const unwrappedSvg = await ssr.renderFormulaSvg(wrapTex, { display: true });
+const wrappedSvg = await ssr.renderFormulaSvg(wrapTex, { display: true, wrapWidth: 8 });
+const svgSize = (markup) => {
+  const match = markup.match(/ width="([0-9.]+)em" height="([0-9.]+)em"/);
+  assert.ok(match, "SVG exposes em dimensions");
+  return { width: Number(match[1]), height: Number(match[2]) };
+};
+const unwrappedSize = svgSize(unwrappedSvg.svg);
+const wrappedSize = svgSize(wrappedSvg.svg);
+assert.ok(wrappedSize.width < unwrappedSize.width, "wrapWidth narrows the widest line");
+assert.ok(wrappedSize.height > unwrappedSize.height, "wrapWidth adds lines to the SVG");
+const ssrWrappedHtml = await ssr.renderFormulaHtml(wrapTex, { display: true, wrapWidth: 8 });
+assert.ok(ssrWrappedHtml.includes('wrap-width="8"'), "SSR HTML exposes wrap-width");
+await assert.rejects(
+  () => ssr.renderFormulaHtml("x", { wrapWidth: 0 }),
+  (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
+  "SSR rejects non-positive wrapWidth",
+);
 await assert.rejects(
   () => ssr.renderFormulaHtml("x", { fit: "bogus" }),
   (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
@@ -1585,6 +1604,71 @@ try {
     Math.abs(displayAlignment.left - displayAlignment.right) < 2,
     "narrow display formula centers inside a centered container",
   );
+
+  const wrapState = await page.evaluate(async (tex) => {
+    const waitRender = (element) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("wrap render timed out")), 5000);
+      element.addEventListener("mathwright-render", () => {
+        clearTimeout(timer);
+        resolve();
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+    });
+    const host = document.createElement("div");
+    host.style.width = "160px";
+    document.querySelector("#app").append(host);
+    const element = document.createElement("mathwright-formula");
+    element.display = true;
+    element.source = tex;
+    const first = waitRender(element);
+    host.append(element);
+    await first;
+    const plainSvg = element.shadowRoot.querySelector("svg");
+    const plainHeight = plainSvg.getBoundingClientRect().height;
+    element.wrapWidth = 8;
+    const second = waitRender(element);
+    await second;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const svg = element.shadowRoot.querySelector("svg");
+    const measurement = await element.measure();
+    const state = {
+      attribute: element.getAttribute("wrap-width"),
+      property: element.wrapWidth,
+      svgWidth: svg.getBoundingClientRect().width,
+      svgHeight: svg.getBoundingClientRect().height,
+      plainHeight,
+      hostWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      measuredWidth: measurement.width,
+      fontSize: Number.parseFloat(getComputedStyle(element).fontSize) || 16,
+    };
+    element.remove();
+    host.remove();
+    const invalid = document.createElement("mathwright-formula");
+    invalid.source = "x";
+    invalid.setAttribute("wrap-width", "0");
+    document.querySelector("#app").append(invalid);
+    let invalidError = null;
+    try {
+      await invalid.render();
+    } catch (error) {
+      invalidError = { name: error.name, code: error.code };
+    }
+    invalid.remove();
+    return { state, invalidError };
+  }, wrapTex);
+  assert.equal(wrapState.state.attribute, "8");
+  assert.equal(wrapState.state.property, 8);
+  assert.ok(wrapState.state.svgWidth <= 8 * wrapState.state.fontSize + 2, "wrap width caps the SVG width");
+  assert.ok(wrapState.state.svgHeight > wrapState.state.plainHeight + 4, "wrapped SVG has multiple lines");
+  assert.ok(wrapState.state.scrollWidth <= wrapState.state.hostWidth + 1, "wrapped formula fits its host width");
+  assert.ok(wrapState.state.measuredWidth <= 8.01, "measure reflects wrapped width");
+  assert.equal(wrapState.invalidError?.name, "MathwrightError");
+  assert.equal(wrapState.invalidError?.code, "invalid_argument");
+  ok("display row wrapping");
 
   const preambleState = await page.evaluate(async ({ operatorPreamble, oversizedPreamble }) => {
     const waitRender = (element) => new Promise((resolve, reject) => {

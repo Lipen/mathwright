@@ -116,9 +116,9 @@ const copy = ru
           num: "10",
           tag: "Переполнение",
           title: "Формула шире колонки",
-          description: "Меняйте ширину колонки и переключайте display-формулу между горизонтальной прокруткой и масштабированием.",
+          description: "Меняйте ширину колонки и переключайте display-формулу между прокруткой, масштабированием и переносом строк.",
           formula: String.raw`\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k}`,
-          bullets: ["Прокрутка по умолчанию", "fit=\"scale\" по запросу", "Живые метрики ширины и масштаба"],
+          bullets: ["Прокрутка по умолчанию", "fit=\"scale\" или wrap-width", "Живые метрики ширины и масштаба"],
         },
       ],
     }
@@ -223,9 +223,9 @@ const copy = ru
           num: "10",
           tag: "Overflow",
           title: "When a formula is wider than its column",
-          description: "Change the column width and switch a display formula between horizontal scrolling and scale-to-fit.",
+          description: "Change the column width and switch a display formula between scrolling, scale-to-fit and line breaking.",
           formula: String.raw`\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k}`,
-          bullets: ["Scroll by default", "Opt-in fit=\"scale\"", "Live width and scale metrics"],
+          bullets: ["Scroll by default", "fit=\"scale\" or wrap-width", "Live width and scale metrics"],
         },
       ],
     };

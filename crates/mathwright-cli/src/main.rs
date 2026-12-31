@@ -686,6 +686,7 @@ fn request_options(
         preamble: preamble.map(|preamble| preamble.text.clone()),
         limits: None,
         inspect,
+        wrap: None,
     }
 }
 

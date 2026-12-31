@@ -136,7 +136,7 @@ The ten live demos exercise the public web component in real pages:
 - [Source-synced formula](https://lipen.github.io/mathwright/demos/sync/) links rendered symbols to exact TeX spans in both directions.
 - [MathML beside the render](https://lipen.github.io/mathwright/demos/mathml/) compares deterministic SVG with native browser MathML and exposes copyable MathML Core.
 - [One formula, many formats](https://lipen.github.io/mathwright/demos/formats/) exports one TeX source to canonical TeX, UnicodeMath, OMML and MathML and reports every loss and warning.
-- [Display overflow](https://lipen.github.io/mathwright/demos/overflow/) compares horizontal scrolling and scale-to-fit for a wide formula inside a resizable column.
+- [Display overflow](https://lipen.github.io/mathwright/demos/overflow/) compares horizontal scrolling, scale-to-fit and line breaking for a wide formula inside a resizable column.
 
 [Code examples](https://lipen.github.io/mathwright/docs/examples/) map common operations across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 
@@ -272,7 +272,8 @@ await formula.finishStreaming();
 | Text export | Copy as TeX, diffs, Office equations and agent workflows | Deterministic TeX, UnicodeMath or OMML export with explicit loss entries |
 
 Mathwright lays out one formula at a time.
-Line breaking, page composition, equation numbering and document classes stay in the host.
+Opt-in `wrap-width` breaks a root display row at top-level relations, binary operators and explicit spaces.
+Paragraph composition, equation numbering and document classes stay in the host.
 See [rendering targets](https://lipen.github.io/mathwright/docs/explanation/rendering-targets/), the [PDF guide](https://lipen.github.io/mathwright/docs/how-to/export-pdf/) and [errors and limits](https://lipen.github.io/mathwright/docs/reference/errors-and-limits/).
 
 ## Input formats

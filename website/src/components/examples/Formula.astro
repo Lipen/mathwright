@@ -5,6 +5,7 @@ interface Props {
   tex: string;
   display?: boolean;
   fit?: "scroll" | "scale";
+  wrapWidth?: number;
   className?: string;
   ariaLabel?: string;
   selectable?: boolean;
@@ -15,13 +16,14 @@ const {
   tex,
   display = false,
   fit = "scroll",
+  wrapWidth,
   className = "",
   ariaLabel,
   selectable = true,
   prerender = false,
 } = Astro.props;
 const ssr = prerender
-  ? await renderFormulaSsr(tex, { display, fit, ariaLabel, selectable })
+  ? await renderFormulaSsr(tex, { display, fit, wrapWidth, ariaLabel, selectable })
   : null;
 ---
 
@@ -32,6 +34,7 @@ const ssr = prerender
       source={tex}
       display={display ? "" : undefined}
       fit={fit === "scale" ? "scale" : undefined}
+      wrap-width={wrapWidth !== undefined ? String(wrapWidth) : undefined}
       aria-label={ariaLabel}
       selectable={selectable ? "" : undefined}
       data-mathwright-ssr={ssr.key}
@@ -45,6 +48,7 @@ const ssr = prerender
       source={tex}
       display={display ? "" : undefined}
       fit={fit === "scale" ? "scale" : undefined}
+      wrap-width={wrapWidth !== undefined ? String(wrapWidth) : undefined}
       aria-label={ariaLabel}
       selectable={selectable ? "" : undefined}
     ></mathwright-formula>

@@ -9,6 +9,7 @@ export interface SsrOptions {
   format?: string;
   display?: boolean;
   fit?: "scroll" | "scale";
+  wrapWidth?: number;
   color?: string;
   ariaLabel?: string;
   selectable?: boolean;

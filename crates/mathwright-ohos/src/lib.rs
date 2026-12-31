@@ -451,6 +451,7 @@ impl HostOptions {
             preamble: self.preamble.clone(),
             limits: self.limits.clone(),
             inspect: self.inspect.clone(),
+            wrap: None,
         }
     }
 }

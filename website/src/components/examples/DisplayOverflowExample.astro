@@ -11,12 +11,13 @@ const copy = ru
   ? {
       kicker: "Живой пример · 10",
       title: "Когда формула шире колонки",
-      lead: "Display-формула не обязана ужиматься до нечитаемого размера. Меняйте ширину колонки и переключайте политику переполнения: прокрутку или масштабирование.",
+      lead: "Display-формула не обязана ужиматься до нечитаемого размера. Меняйте ширину колонки и переключайте политику: прокрутку, масштабирование или перенос строк.",
       controls: "Переполнение",
-      controlsTag: "Ширина и fit",
+      controlsTag: "Ширина, fit и перенос",
       modeLabel: "Политика переполнения",
       scroll: "Прокрутка",
       scale: "Масштаб",
+      break: "Перенос",
       width: "Ширина колонки",
       presetsLabel: "Готовые ширины",
       presets: [
@@ -26,7 +27,7 @@ const copy = ru
         { width: 680, label: "Широко" },
       ],
       codeLabel: "Разметка",
-      note: "По умолчанию display-формула сохраняет натуральную ширину и прокручивается по горизонтали. Укажите fit=\"scale\", чтобы уменьшить её до ширины контейнера. Inline-формулы остаются вписанными в строку.",
+      note: "По умолчанию display-формула сохраняет натуральную ширину и прокручивается по горизонтали. Укажите fit=\"scale\" для масштабирования или включите перенос по строкам. Inline-формулы остаются вписанными в строку.",
       preview: "Предпросмотр",
       column: "Колонка",
       initialSummary: "Формула шире колонки. Прокрутите её по горизонтали или включите масштабирование.",
@@ -40,12 +41,13 @@ const copy = ru
   : {
       kicker: "Live example · 10",
       title: "When a formula is wider than its column",
-      lead: "A display formula should not have to shrink into unreadable type. Change the column width and switch the overflow policy between scrolling and scaling.",
+      lead: "A display formula should not have to shrink into unreadable type. Change the column width and switch between scrolling, scaling and line breaking.",
       controls: "Overflow",
-      controlsTag: "Width and fit",
+      controlsTag: "Width, fit and wrap",
       modeLabel: "Overflow policy",
       scroll: "Scroll",
       scale: "Scale",
+      break: "Break",
       width: "Column width",
       presetsLabel: "Width presets",
       presets: [
@@ -55,7 +57,7 @@ const copy = ru
         { width: 680, label: "Wide" },
       ],
       codeLabel: "Markup",
-      note: "By default a display formula keeps its natural width and scrolls horizontally. Set fit=\"scale\" to shrink it to the container width. Inline formulas remain fitted to the line.",
+      note: "By default a display formula keeps its natural width and scrolls horizontally. Set fit=\"scale\" to shrink it or enable line breaking. Inline formulas remain fitted to the line.",
       preview: "Preview",
       column: "Column",
       initialSummary: "The formula is wider than the column. Scroll it horizontally or switch to scaling.",
@@ -90,6 +92,9 @@ const copy = ru
           </button>
           <button type="button" class="ex-chip" data-overflow-fit="scale" aria-pressed="false">
             {copy.scale}
+          </button>
+          <button type="button" class="ex-chip" data-overflow-fit="break" aria-pressed="false">
+            {copy.break}
           </button>
         </div>
         <div class="ex-slider">
@@ -180,16 +185,21 @@ const copy = ru
   const ru = document.documentElement.lang === "ru";
   const minWidth = Number(widthInput?.min ?? 220);
   const maxWidth = Number(widthInput?.max ?? 680);
-  let fit: "scroll" | "scale" = "scroll";
+  let fit: "scroll" | "scale" | "break" = "scroll";
   let targetWidth = Number(widthInput?.value ?? 360);
   let frameRequest = 0;
+  let naturalWidthPx = 0;
+  let currentWrapWidth = "";
 
   function setSnippet(): void {
     if (!snippet) return;
-    snippet.textContent =
-      fit === "scale"
-        ? '<mathwright-formula display fit="scale">'
-        : '<mathwright-formula display>';
+    if (fit === "scale") {
+      snippet.textContent = '<mathwright-formula display fit="scale">';
+    } else if (fit === "break") {
+      snippet.textContent = `<mathwright-formula display wrap-width="${currentWrapWidth || "…"}">`;
+    } else {
+      snippet.textContent = "<mathwright-formula display>";
+    }
   }
 
   function update(): void {
@@ -198,11 +208,27 @@ const copy = ru
     if (!svg) return;
     const container = formula.clientWidth;
     const frameWidthPx = frame.getBoundingClientRect().width;
-    const fontSize = Number.parseFloat(getComputedStyle(svg).fontSize) || 16;
+    const fontSize =
+      Number.parseFloat(getComputedStyle(formula).fontSize) ||
+      Number.parseFloat(getComputedStyle(svg).fontSize) ||
+      16;
+    if (fit === "break") {
+      const desired = Math.max(0.5, Math.floor((container / fontSize) * 100) / 100);
+      const desiredText = String(desired);
+      if (formula.getAttribute("wrap-width") !== desiredText) {
+        currentWrapWidth = desiredText;
+        formula.setAttribute("wrap-width", desiredText);
+        setSnippet();
+        scheduleUpdate();
+        return;
+      }
+    }
     const widthAttribute = Number.parseFloat(svg.getAttribute("width") ?? "");
-    const natural = Number.isFinite(widthAttribute)
+    const measuredNatural = Number.isFinite(widthAttribute)
       ? widthAttribute * fontSize
       : svg.getBoundingClientRect().width;
+    if (fit !== "break" || naturalWidthPx <= 0) naturalWidthPx = measuredNatural;
+    const natural = naturalWidthPx;
     const rendered = svg.getBoundingClientRect().width;
     const ratio = natural > 0 ? rendered / natural : 1;
     const percent = Math.max(1, Math.round(ratio * 100));
@@ -212,7 +238,7 @@ const copy = ru
     if (naturalOutput) naturalOutput.textContent = px(natural);
     if (containerOutput) containerOutput.textContent = px(container);
     if (renderedOutput) renderedOutput.textContent = px(rendered);
-    if (scaleOutput) scaleOutput.textContent = `${percent}%`;
+    if (scaleOutput) scaleOutput.textContent = fit === "break" ? "—" : `${percent}%`;
 
     const overflowing = natural > container + 1;
     if (fit === "scroll") {
@@ -225,6 +251,27 @@ const copy = ru
           : ru
             ? "Формула помещается в колонку без прокрутки."
             : "The formula fits the column without scrolling.";
+      }
+      return;
+    }
+
+    if (fit === "break") {
+      if (badge) badge.textContent = ru ? "Перенос" : "Break";
+      if (summary) {
+        const scrollNeeded = formula.scrollWidth > formula.clientWidth + 1;
+        if (rendered >= natural - 1) {
+          summary.textContent = ru
+            ? "Формула уже помещается в колонку и не требует переноса."
+            : "The formula already fits the column without wrapping.";
+        } else if (scrollNeeded) {
+          summary.textContent = ru
+            ? "Формула разбита на строки, но одна строка всё ещё шире колонки. Её можно прокрутить."
+            : "The formula wraps into lines, but one line is still wider than the column. Scroll it horizontally.";
+        } else {
+          summary.textContent = ru
+            ? `Формула разбита на строки. Самая широкая строка — ${px(rendered)} из ${px(natural)} натуральной ширины.`
+            : `The formula wraps into lines. Its widest line is ${px(rendered)} of ${px(natural)} natural width.`;
+        }
       }
       return;
     }
@@ -247,11 +294,20 @@ const copy = ru
     frameRequest = requestAnimationFrame(update);
   }
 
-  function setFit(next: "scroll" | "scale"): void {
+  function setFit(next: "scroll" | "scale" | "break"): void {
     fit = next;
     if (formula) {
-      if (fit === "scale") formula.setAttribute("fit", "scale");
-      else formula.removeAttribute("fit");
+      if (fit === "scale") {
+        formula.setAttribute("fit", "scale");
+        formula.removeAttribute("wrap-width");
+        currentWrapWidth = "";
+      } else if (fit === "break") {
+        formula.removeAttribute("fit");
+      } else {
+        formula.removeAttribute("fit");
+        formula.removeAttribute("wrap-width");
+        currentWrapWidth = "";
+      }
     }
     for (const button of fitButtons) {
       button.setAttribute("aria-pressed", String(button.dataset.overflowFit === fit));
@@ -272,7 +328,8 @@ const copy = ru
 
   for (const button of fitButtons) {
     button.addEventListener("click", () => {
-      setFit(button.dataset.overflowFit === "scale" ? "scale" : "scroll");
+      const next = button.dataset.overflowFit;
+      setFit(next === "scale" || next === "break" ? next : "scroll");
     });
   }
   for (const button of widthButtons) {

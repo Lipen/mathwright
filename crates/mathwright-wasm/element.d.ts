@@ -72,6 +72,7 @@ export interface MathwrightFormulaElement extends HTMLElement {
   format: string;
   display: boolean;
   fit: "scroll" | "scale";
+  wrapWidth: number | null;
   streaming: boolean;
   selectable: boolean;
   copy: string | null;

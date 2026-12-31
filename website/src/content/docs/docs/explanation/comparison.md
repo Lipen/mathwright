@@ -30,7 +30,7 @@ Mathwright ships one core behind several small surfaces. Rust applications use t
 
 ## Honest boundaries
 
-Mathwright lays out one formula at a time. Line breaking, paragraph composition, equation numbering and document references belong to the host. The TeX frontend parses a practical math-mode subset and a bounded preamble, not arbitrary TeX programming. PDF output is path-only and deterministic by default, with an opt-in text layer for search and copy. Mathwright has no CSS or HTML renderer, visual formula editor or speech rule engine.
+Mathwright lays out one formula at a time. An opt-in `wrap-width` can break a root display row at top-level operators, while paragraph composition, equation numbering and document references belong to the host. The TeX frontend parses a practical math-mode subset and a bounded preamble, not arbitrary TeX programming. PDF output is path-only and deterministic by default, with an opt-in text layer for search and copy. Mathwright has no CSS or HTML renderer, visual formula editor or speech rule engine.
 
 ## Which tool fits your task?
 

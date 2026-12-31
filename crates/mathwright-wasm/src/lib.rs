@@ -15,7 +15,7 @@ use js_sys::{Error, Reflect};
 use mathwright_core::{
     BlockRole, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InkBounds, InputFormat,
     InspectionFilter, Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat,
-    TextExportLoss, TextExportOptions, parse_input_format, source_regions,
+    TextExportLoss, TextExportOptions, WrapOptions, parse_input_format, source_regions,
     to_math_ml_document_with_display, to_omml_document, to_tex_document, to_unicode_math_document,
 };
 #[cfg(feature = "pdf")]
@@ -265,6 +265,7 @@ struct ViewportInput {
 #[serde(default, rename_all = "camelCase")]
 struct LayoutOpts {
     display: Option<bool>,
+    wrap_width: Option<f64>,
     format: Option<String>,
     color: Option<String>,
     preamble: Option<String>,
@@ -304,6 +305,7 @@ struct EngineOpts {
 struct HostOptions {
     format: Option<InputFormat>,
     display: bool,
+    wrap: Option<WrapOptions>,
     preamble: Option<String>,
     limits: Option<Limits>,
     inspect: Option<InspectionFilter>,
@@ -340,6 +342,7 @@ impl HostOptions {
             preamble: self.preamble.clone(),
             limits: self.limits.clone(),
             inspect: self.inspect.clone(),
+            wrap: self.wrap,
         }
     }
 }
@@ -487,6 +490,7 @@ fn parse_host_options(
         return Ok(HostOptions {
             format: None,
             display: false,
+            wrap: None,
             preamble: None,
             limits: None,
             inspect: None,
@@ -517,6 +521,14 @@ fn parse_host_options(
     };
     let limits = match opts.limits.as_ref() {
         Some(limits) => Some(apply_limits(limits, engine_limits)?),
+        None => None,
+    };
+    let wrap = match opts.wrap_width {
+        Some(width) => Some(WrapOptions::from_em(width).ok_or_else(|| {
+            invalid_argument(
+                "wrapWidth must be finite, positive and representable in em hundredths",
+            )
+        })?),
         None => None,
     };
     let mut sections: Option<Vec<String>> = None;
@@ -609,6 +621,7 @@ fn parse_host_options(
     Ok(HostOptions {
         format,
         display: opts.display.unwrap_or(false),
+        wrap,
         preamble: opts.preamble,
         limits,
         inspect,
@@ -1576,6 +1589,8 @@ export interface ViewportOptions {
 export interface LayoutOptions {
   /** Display style at the root formula. */
   display?: boolean;
+  /** Maximum width in em for opt-in root display row wrapping. */
+  wrapWidth?: number;
   /** Input format; defaults to tex for every convenience API. */
   format?: InputFormat;
   /** Default color as a CSS hex string for rendering. */
