@@ -677,6 +677,7 @@ impl Engine {
                 display: options.display,
             },
             &limits,
+            options.wrap,
         )?;
         inspection.losses = parsed.losses;
         Ok(inspection)
@@ -1102,7 +1103,7 @@ impl Engine {
         document: &MathIrDocument,
         options: LayoutOptions,
     ) -> Result<Inspection, MathwrightError> {
-        self.inspect_ir_with_limits(document, options, &self.limits)
+        self.inspect_ir_with_limits(document, options, &self.limits, None)
     }
 
     fn inspect_ir_with_limits(
@@ -1110,8 +1111,9 @@ impl Engine {
         document: &MathIrDocument,
         options: LayoutOptions,
         limits: &Limits,
+        wrap: Option<WrapOptions>,
     ) -> Result<Inspection, MathwrightError> {
-        let output = layout_ir(document, &self.fonts, limits, options.display)?;
+        let output = layout_ir_with_wrap(document, &self.fonts, limits, options.display, wrap)?;
         let requests = collect_coverage_requests(document);
         let fonts = build_fonts_report(&self.fonts, &requests);
         let mut diagnostics = document.diagnostics.clone();

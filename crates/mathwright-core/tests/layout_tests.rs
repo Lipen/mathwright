@@ -1479,6 +1479,13 @@ fn wrap_splits_root_display_row_at_operators() {
     assert_ne!(wider.scene, wrapped.scene);
     let repeated = engine.layout_request(tex.as_bytes(), &request).unwrap();
     assert_eq!(repeated.scene, wrapped.scene);
+    let inspection = engine.inspect_request(tex.as_bytes(), &request).unwrap();
+    assert_eq!(inspection.model.bounds.width, wrapped.model.bounds.width);
+    assert_eq!(inspection.model.bounds.ascent, wrapped.model.bounds.ascent);
+    assert_eq!(
+        inspection.model.bounds.descent,
+        wrapped.model.bounds.descent
+    );
     let regions = source_regions(&wrapped, engine.fonts()).unwrap();
     assert!(!regions.regions.is_empty());
     assert!(regions.width <= wrapped.scene.width + 2e-6);
