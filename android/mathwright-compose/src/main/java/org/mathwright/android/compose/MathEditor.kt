@@ -70,7 +70,7 @@ fun MathEditor(
     } else {
         TextFieldValue(source, selection = TextRange(source.length))
     }
-    var error by remember(source, format, display, preamble) { mutableStateOf<MathError?>(null) }
+    var error by remember(engine, source, format, display, preamble) { mutableStateOf<MathError?>(null) }
 
     LaunchedEffect(source, debounceMillis) {
         if (debounceMillis > 0) {
