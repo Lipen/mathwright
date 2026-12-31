@@ -1483,6 +1483,7 @@ try {
     });
     const wrap = document.createElement("div");
     wrap.style.width = "120px";
+    wrap.style.textAlign = "center";
     document.querySelector("#app").append(wrap);
     const element = document.createElement("mathwright-formula");
     element.source = "\\sum_{k=1}^{n}\\frac{k^2+2k+1}{(k+1)(k+2)} + \\int_a^b f(t)\\,dt";
@@ -1491,12 +1492,14 @@ try {
     wrap.append(element);
     await first;
     const scrollSvg = element.shadowRoot.querySelector("svg");
+    const scrollHost = element.getBoundingClientRect();
     const scroll = {
       fit: element.fit,
       attr: element.getAttribute("fit"),
       overflowX: getComputedStyle(element).overflowX,
       svgWidth: scrollSvg.getBoundingClientRect().width,
-      hostWidth: element.getBoundingClientRect().width,
+      svgLeft: scrollSvg.getBoundingClientRect().left - scrollHost.left,
+      hostWidth: scrollHost.width,
       scrollWidth: element.scrollWidth,
       clientWidth: element.clientWidth,
     };
@@ -1532,6 +1535,7 @@ try {
   assert.equal(displayFit.scroll.attr, null, "default fit is not serialized as an attribute");
   assert.equal(displayFit.scroll.overflowX, "auto", "display formula scrolls horizontally by default");
   assert.ok(displayFit.scroll.svgWidth > displayFit.scroll.hostWidth, "default display formula keeps its natural width");
+  assert.ok(Math.abs(displayFit.scroll.svgLeft) < 1, "wide centered display formula starts at the scroll origin");
   assert.ok(displayFit.scroll.scrollWidth > displayFit.scroll.clientWidth, "default display host is horizontally scrollable");
   assert.equal(displayFit.scale.fit, "scale", "fit property reports scale");
   assert.equal(displayFit.scale.attr, "scale", "fit property serializes scale");
@@ -1579,7 +1583,7 @@ try {
   assert.ok(displayAlignment.svgWidth < displayAlignment.hostWidth, "centered display formula is narrower than its host");
   assert.ok(
     Math.abs(displayAlignment.left - displayAlignment.right) < 2,
-    "display formula respects inherited text-align centering",
+    "narrow display formula centers inside a centered container",
   );
 
   const preambleState = await page.evaluate(async ({ operatorPreamble, oversizedPreamble }) => {
