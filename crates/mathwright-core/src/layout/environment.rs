@@ -3,9 +3,35 @@
 use mathwright_font::{MathConstant, MathwrightError};
 use mathwright_model::BindingOrigin;
 
-use super::{BuildCtx, Layout, append_box, push_owned_item, stroke_item};
-use crate::ir::{Align, EnvKind, Expr};
+use super::{
+    BuildCtx, Layout, MU_EM, SPACING_TABLE, append_box, class_index, push_owned_item, shift_box,
+    stroke_item,
+};
+use crate::ir::{Align, AtomClass, EnvKind, Expr};
 use mathwright_scene::PathCmd;
+
+/// Returns the spacing class of the first visible atom in a cell expression.
+fn leading_class(expr: &Expr) -> AtomClass {
+    match expr.untag() {
+        Expr::Row { atoms } => atoms
+            .iter()
+            .find(|atom| !atom.is_space())
+            .map(leading_class)
+            .unwrap_or(AtomClass::Ord),
+        other => other.class(),
+    }
+}
+
+/// Adds horizontal space before a built cell.
+fn pad_left(boxed: &super::Box, pad: f64) -> super::Box {
+    let mut padded = shift_box(boxed, pad, 0.0);
+    padded.width = boxed.width + pad;
+    padded.advance = boxed.advance.map(|advance| advance + pad);
+    padded.ink_left = boxed.ink_left.map(|left| left + pad);
+    padded.ink_right = boxed.ink_right.map(|right| right + pad);
+    padded.script_reach = boxed.script_reach.map(|reach| reach + pad);
+    padded
+}
 
 impl Layout<'_> {
     #[allow(clippy::too_many_arguments)]
@@ -34,8 +60,16 @@ impl Layout<'_> {
         let mut built_rows: Vec<Vec<super::Box>> = Vec::new();
         for row in rows {
             let mut built = Vec::with_capacity(row.len());
-            for cell in row {
-                built.push(self.build(cell, &cell_ctx)?);
+            for (column, cell) in row.iter().enumerate() {
+                let mut cell_box = self.build(cell, &cell_ctx)?;
+                if aligned && column % 2 == 1 {
+                    let level = SPACING_TABLE[0][class_index(leading_class(cell))] as usize;
+                    let pad = MU_EM.get(level).copied().unwrap_or(0.0) * cell_ctx.scale;
+                    if pad > 0.0 {
+                        cell_box = pad_left(&cell_box, pad);
+                    }
+                }
+                built.push(cell_box);
             }
             if !built.is_empty() {
                 built_rows.push(built);
@@ -58,11 +92,27 @@ impl Layout<'_> {
         };
         let row_gap_em = row_gap.unwrap_or(0.34) * ctx.scale;
         let column_gap_em = column_gap.unwrap_or(0.55) * ctx.scale;
+        let pair_gap_em = match kind {
+            EnvKind::Aligned => 2.0 * ctx.scale,
+            EnvKind::AlignedAt { .. } => 0.0,
+            _ => column_gap_em,
+        };
+        let gap_after = |column: usize| -> f64 {
+            if aligned {
+                if column.is_multiple_of(2) {
+                    0.0
+                } else {
+                    pair_gap_em
+                }
+            } else {
+                column_gap_em
+            }
+        };
         let grid = self.grid_box(
             &built_rows,
             ctx.scale,
             row_gap_em,
-            column_gap_em,
+            &gap_after,
             augment,
             ctx,
             &align_of,
@@ -85,7 +135,7 @@ impl Layout<'_> {
         rows: &[Vec<super::Box>],
         size: f64,
         row_gap: f64,
-        column_gap: f64,
+        column_gap: &dyn Fn(usize) -> f64,
         augment: Option<u32>,
         ctx: &BuildCtx,
         align_of: &dyn Fn(usize) -> Align,
@@ -111,8 +161,8 @@ impl Layout<'_> {
             .map(|(ascent, descent)| ascent + descent)
             .sum::<f64>()
             + row_gap * (rows.len() as f64 - 1.0).max(0.0);
-        let total_width: f64 =
-            widths.iter().sum::<f64>() + column_gap * (columns as f64 - 1.0).max(0.0);
+        let total_width: f64 = widths.iter().sum::<f64>()
+            + (0..columns.saturating_sub(1)).map(column_gap).sum::<f64>();
         let axis = self.constant(MathConstant::AxisHeight, size, 0.25);
         let ascent = total_height / 2.0 + axis;
         let bottom = ascent - total_height;
@@ -159,7 +209,10 @@ impl Layout<'_> {
                 } else if !cell.items.is_empty() {
                     ink_complete = false;
                 }
-                x += column_width + column_gap;
+                x += column_width;
+                if column + 1 < columns {
+                    x += column_gap(column);
+                }
             }
             top -= row_ascent + row_descent + row_gap;
         }
@@ -169,9 +222,13 @@ impl Layout<'_> {
         {
             let boundary = boundary as usize;
             let columns_before = boundary.min(widths.len());
-            let line_x: f64 = widths.iter().take(columns_before).sum::<f64>()
-                + column_gap
-                    * (columns_before as f64 - if columns_before == 0 { 0.0 } else { 0.5 });
+            let mut line_x: f64 = widths.iter().take(columns_before).sum::<f64>();
+            for gap_index in 0..columns_before.saturating_sub(1) {
+                line_x += column_gap(gap_index);
+            }
+            if columns_before > 0 && columns_before < widths.len() {
+                line_x += 0.5 * column_gap(columns_before - 1);
+            }
             let line_x = line_x.min(total_width);
             push_owned_item(
                 &mut items,

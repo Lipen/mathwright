@@ -515,6 +515,15 @@ fn matrices_cases_and_aligned_layout() {
     assert!(aligned.ascent + aligned.descent > 1.5);
     aligned.validate().unwrap();
 
+    let aligned_single = layout_display(&engine, r"\begin{aligned} a &= b \end{aligned}").scene;
+    let inline_single = layout_display(&engine, r"a = b").scene;
+    assert!(
+        (aligned_single.width - inline_single.width).abs() < 1e-9,
+        "aligned width {} differs from inline width {}",
+        aligned_single.width,
+        inline_single.width
+    );
+
     let array = layout(
         &engine,
         r"\begin{array}{lcr} a & b & c \\ d & e & f \end{array}",

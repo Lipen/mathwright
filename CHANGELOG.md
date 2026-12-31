@@ -38,6 +38,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `MathEditor` exposes an `emptyTrailing` slot, and Android Playground and Quick Formula sheet show a translucent paste icon inside an empty formula field.
 - Android Quick Formula sheet adds a compact Examples button that opens a rendered catalog across TeX, UnicodeMath, Typst math and AsciiMath and loads the selected example into the editor.
 - Android demo `Auto` resolves plain ambiguous input such as `a + b` and `x^2` with a TeX fallback after strict core detection.
+- `aligned` and `alignedat` environments now use TeX column spacing: no gap inside a right/left cell pair, normal relation spacing for leading atoms such as `=`, `\qquad` between pairs in `aligned` and no gap between pairs in `alignedat`. `LAYOUT_VERSION` is `9`.
 
 ### Fixed
 
