@@ -40,6 +40,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -98,13 +99,21 @@ class ConvertActivity : ComponentActivity() {
     private val clipboardState = mutableStateOf<String?>(null)
     private var clipboardRead = false
     private var fromTile = false
+    private var sessionCounter = 0
+    private val sessionState = mutableStateOf<ConvertSession?>(null)
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    private data class ConvertSession(
+        val id: Int,
+        val initialText: String,
+        val canReplace: Boolean,
+        val fromTile: Boolean,
+    )
+
+    private fun parseSession(intent: Intent?): ConvertSession {
         val action = intent?.action
         val processText = action == Intent.ACTION_PROCESS_TEXT
         val send = action == Intent.ACTION_SEND
-        fromTile = intent?.getBooleanExtra(EXTRA_FROM_TILE, false) == true
+        val tile = intent?.getBooleanExtra(EXTRA_FROM_TILE, false) == true
         val initialText = when {
             processText -> intent?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
             send -> intent?.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
@@ -115,7 +124,19 @@ class ConvertActivity : ComponentActivity() {
         } else {
             true
         }
-        val canReplace = processText && !readOnly
+        return ConvertSession(
+            id = ++sessionCounter,
+            initialText = initialText,
+            canReplace = processText && !readOnly,
+            fromTile = tile,
+        )
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val session = parseSession(intent)
+        fromTile = session.fromTile
+        sessionState.value = session
 
         try {
             val loaded = MathwrightEngine()
@@ -130,21 +151,26 @@ class ConvertActivity : ComponentActivity() {
             setContent {
                 CompositionLocalProvider(LocalMathwrightEngine provides loaded) {
                     MathwrightDemoTheme {
-                        ConvertScreen(
-                            initialText = initialText,
-                            canReplace = canReplace,
-                            fromTile = fromTile,
-                            externalClipboard = clipboardState,
-                            limits = limits,
-                            onReplace = { converted ->
-                                setResult(
-                                    Activity.RESULT_OK,
-                                    Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, converted),
+                        val current = sessionState.value
+                        if (current != null) {
+                            key(current.id) {
+                                ConvertScreen(
+                                    initialText = current.initialText,
+                                    canReplace = current.canReplace,
+                                    fromTile = current.fromTile,
+                                    externalClipboard = clipboardState,
+                                    limits = limits,
+                                    onReplace = { converted ->
+                                        setResult(
+                                            Activity.RESULT_OK,
+                                            Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, converted),
+                                        )
+                                        finish()
+                                    },
+                                    onClose = { finish() },
                                 )
-                                finish()
-                            },
-                            onClose = { finish() },
-                        )
+                            }
+                        }
                     }
                 }
             }
@@ -173,9 +199,21 @@ class ConvertActivity : ComponentActivity() {
         }
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || !fromTile || clipboardRead) {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val session = parseSession(intent)
+        fromTile = session.fromTile
+        clipboardRead = false
+        clipboardState.value = null
+        sessionState.value = session
+        if (session.fromTile) {
+            readTileClipboard()
+        }
+    }
+
+    private fun readTileClipboard() {
+        if (!fromTile || clipboardRead) {
             return
         }
         clipboardRead = true
@@ -187,6 +225,13 @@ class ConvertActivity : ComponentActivity() {
             ""
         }
         clipboardState.value = text
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            readTileClipboard()
+        }
     }
 
     override fun onDestroy() {

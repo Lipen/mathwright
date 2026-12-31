@@ -17,6 +17,7 @@
         <activity
             android:name=".ConvertActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:excludeFromRecents="true"
             android:theme="@style/ConvertSheetTheme"
             android:taskAffinity="">

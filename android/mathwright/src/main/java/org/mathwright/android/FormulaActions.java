@@ -130,9 +130,13 @@ public final class FormulaActions {
     }
 
     /**
-     * Resolves Auto input for interactive UIs: strict core detection first and then an explicit TeX
-     * parse only, so ordinary input such as {@code a + b} stays usable without guessing across
-     * formats that TeX might accept as a wrong expression.
+     * Resolves Auto input for interactive UIs.
+     *
+     * Strict core detection runs first. Plain ambiguous input such as {@code a + b} or
+     * {@code x^2} keeps the TeX interpretation when TeX, Typst math and UnicodeMath agree.
+     * When a linear fraction such as {@code (a+b)/c} or {@code sin(x)} changes meaning in Typst
+     * math or UnicodeMath, that structured interpretation wins over the plain TeX slash, and the
+     * caller can show the resolved format next to Auto.
      */
     public InputFormat resolveFormat(String source) {
         if (source == null || source.isBlank()) {
@@ -142,10 +146,30 @@ public final class FormulaActions {
         if (detected != null) {
             return detected;
         }
+        String texCanonical = canonicalTexOrNull(source, InputFormat.TEX);
+        InputFormat best = texCanonical != null ? InputFormat.TEX : null;
+        for (InputFormat candidate : new InputFormat[] {InputFormat.TYPST_MATH, InputFormat.UNICODEMATH}) {
+            String canonical = canonicalTexOrNull(source, candidate);
+            if (canonical == null) {
+                continue;
+            }
+            if (best == null) {
+                best = candidate;
+                texCanonical = canonical;
+                continue;
+            }
+            if (best == InputFormat.TEX && texCanonical != null && !texCanonical.equals(canonical)) {
+                best = candidate;
+                texCanonical = canonical;
+            }
+        }
+        return best;
+    }
+
+    private String canonicalTexOrNull(String source, InputFormat format) {
         try {
-            RequestOptions options = effective(new RequestOptions(InputFormat.TEX, false, null, null));
-            engine.parse(source, options);
-            return InputFormat.TEX;
+            RequestOptions options = effective(new RequestOptions(format, false, null, null));
+            return convert(source, options, FormulaTextFormat.TEX).text();
         } catch (Exception ignored) {
             return null;
         }
