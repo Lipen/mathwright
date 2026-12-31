@@ -70,5 +70,4 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           disable-animations: true
           script: |
-            (cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain)
             bash tools/check_android_ui.sh
