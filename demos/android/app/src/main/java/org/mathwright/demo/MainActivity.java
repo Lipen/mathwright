@@ -172,7 +172,7 @@ public final class MainActivity extends ComponentActivity {
                 spToPx(44f),
                 INK_RGBA,
                 maxFormulaWidth);
-        addImage(hero, euler, 16);
+        addImage(hero, euler, 8);
         addWithTop(hero, text("Rendered at 44 sp on device", 13f, MUTED, Typeface.DEFAULT), 12);
         makeOpenInPlayground(hero, heroOpen, "e^{i\\pi} + 1 = 0");
         addCard(content, hero);
@@ -580,7 +580,7 @@ public final class MainActivity extends ComponentActivity {
                 spToPx(sizeSp),
                 colorRgba,
                 maxFormulaWidth);
-        addImage(card, bitmap, 14);
+        addImage(card, bitmap, 6);
         makeOpenInPlayground(card, open, tex);
         addBlockWithTop(content, card, topDp);
     }
@@ -593,7 +593,7 @@ public final class MainActivity extends ComponentActivity {
         header.setClipToPadding(false);
         TextView titleView = label(title);
         titleView.setIncludeFontPadding(false);
-        titleView.setGravity(Gravity.CENTER_VERTICAL);
+        titleView.setGravity(Gravity.TOP);
         header.addView(titleView, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView open = new ImageView(this);
@@ -605,7 +605,7 @@ public final class MainActivity extends ComponentActivity {
         open.setPadding(inset, inset, inset, inset);
         header.addView(open, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(16));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         headerParams.topMargin = dp(topDp);
         card.addView(header, headerParams);
         return open;
