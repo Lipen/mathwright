@@ -123,7 +123,10 @@ class ConvertActivity : ComponentActivity() {
             val font = FontLoader.readAsset(assets, "latinmodern-math.otf")
             val fontId = loaded.registerFont("latinmodern", font)
             loaded.setDefaultMathFont(fontId)
-            val limits = runCatching { MathwrightEngine.limitsForProfile(LimitsProfile.UNTRUSTED) }.getOrNull()
+            val limits = runCatching {
+                loaded.setLimitsProfile(LimitsProfile.UNTRUSTED)
+                loaded.limits()
+            }.getOrNull()
             setContent {
                 CompositionLocalProvider(LocalMathwrightEngine provides loaded) {
                     MathwrightDemoTheme {
