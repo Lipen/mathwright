@@ -2169,6 +2169,7 @@ try {
         fontRequested: performance.getEntriesByType("resource").some((entry) =>
           entry.name.endsWith("/assets/fonts/latinmodern-math.otf"),
         ),
+        fontLoaded: document.fonts.check('16px "Mathwright Latin Modern Math"'),
         code: document.querySelector("[data-mathml-code]")?.textContent ?? "",
         source: document.querySelector("#mathml-source")?.value,
         pressed: Array.from(document.querySelectorAll("[data-mathml-preset]"))
@@ -2181,6 +2182,7 @@ try {
     assert.equal(initial.nativeDisplay, "block");
     assert.match(initial.nativeFont, /Mathwright Latin Modern Math/);
     assert.equal(initial.fontRequested, true, "native MathML should use the bundled webfont");
+    assert.equal(initial.fontLoaded, true, "native MathML should load the bundled webfont");
     assert.ok(initial.code.includes("<mfrac>"));
     assert.ok(initial.source?.includes("\\frac"));
     assert.deepEqual(initial.pressed, ["quadratic"]);
