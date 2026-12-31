@@ -326,7 +326,9 @@ export async function renderFormulaHtml(input, options = {}) {
   const shadowStyle =
     normalized.display || normalized.selectable ? `<style>${ELEMENT_SHADOW_CSS}</style>` : "";
   const shadow = `${shadowStyle}${result.svg}${
-    normalized.selectable ? textLayerMarkup(result.copyText ?? result.tex, result.measurements.width) : ""
+    normalized.selectable
+      ? textLayerMarkup(result.copyText ?? result.tex, normalized.display ? result.measurements.width : null)
+      : ""
   }`;
   return `<mathwright-formula ${attributes.join(" ")}><template shadowrootmode="open">${shadow}</template>${escapeHtmlText(input)}</mathwright-formula>`;
 }

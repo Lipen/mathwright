@@ -207,6 +207,13 @@ assert.ok(ssrDisplay.includes("max-width:none"), "display SSR keeps the natural 
 const ssrDisplayScale = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { display: true, fit: "scale" });
 assert.ok(ssrDisplayScale.includes('fit="scale"'), "scale SSR exposes the fit attribute");
 assert.ok(ssrDisplayScale.includes("max-width:100%"), "scale SSR caps the SVG width");
+const ssrDisplaySelectable = await ssr.renderFormulaHtml("\\frac{a+b}{c}", { display: true, selectable: true });
+assert.ok(
+  /class="mw-text-layer"[^>]*style="[^"]*;width:[0-9.]+em/.test(ssrDisplaySelectable),
+  "display selectable layer matches the natural formula width",
+);
+const ssrInlineSelectableLayer = ssrSelectable.match(/class="mw-text-layer"[^>]*style="([^"]*)"/);
+assert.ok(ssrInlineSelectableLayer && !ssrInlineSelectableLayer[1].includes("width:"), "inline selectable layer uses the host width");
 await assert.rejects(
   () => ssr.renderFormulaHtml("x", { fit: "bogus" }),
   (error) => error.name === "MathwrightError" && error.code === "invalid_argument",
@@ -937,6 +944,7 @@ try {
       position: getComputedStyle(element).position,
       pointerEvents: getComputedStyle(layer).pointerEvents,
       userSelect: getComputedStyle(layer).userSelect,
+      layerWidth: layer.style.width,
       svgCount: shadow.querySelectorAll("svg").length,
     };
     element.selectable = false;
@@ -966,6 +974,7 @@ try {
   assert.equal(selectableState.state.position, "relative");
   assert.equal(selectableState.state.pointerEvents, "auto");
   assert.equal(selectableState.state.userSelect, "text");
+  assert.ok(selectableState.state.layerWidth.endsWith("em"), "display selectable layer matches natural width");
   assert.equal(selectableState.removed.children, 1, "removing selectable restores one SVG child");
   assert.equal(selectableState.removed.layer, false);
   assert.equal(selectableState.empty.layer, true, "empty formula keeps a selectable layer");
@@ -1028,6 +1037,7 @@ try {
       copyProperty: element.copy,
       copyAttribute: element.getAttribute("copy"),
       layer: element.shadowRoot.querySelector(".mw-text-layer")?.textContent ?? "",
+      layerWidth: element.shadowRoot.querySelector(".mw-text-layer")?.style.width ?? "",
       tex: element.getTeX(),
     };
     element.copy = "unicodemath";
@@ -1077,6 +1087,7 @@ try {
   assert.equal(copyState.source.copyProperty, "source");
   assert.equal(copyState.source.copyAttribute, "source");
   assert.equal(copyState.source.layer, "\\frac{a+b}{c}", "source copy keeps exact input");
+  assert.equal(copyState.source.layerWidth, "", "inline selectable layer uses host width");
   assert.equal(copyState.source.tex, "\\frac{a + b}{c}");
   assert.equal(copyState.unicode.copyProperty, "unicodemath");
   assert.equal(copyState.unicode.layer, "{a + b}/{c}", "unicodemath copy uses canonical text export");
@@ -1531,6 +1542,45 @@ try {
   assert.equal(displayFit.invalidState.error?.code, "invalid_argument");
   assert.equal(displayFit.invalidState.dataError, "invalid_argument");
   ok("display overflow scroll and scale modes");
+
+  const displayAlignment = await page.evaluate(async () => {
+    const wrap = document.createElement("div");
+    wrap.style.width = "240px";
+    wrap.style.textAlign = "center";
+    document.querySelector("#app").append(wrap);
+    const element = document.createElement("mathwright-formula");
+    element.source = "x";
+    element.display = true;
+    const rendered = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("display alignment render timed out")), 5000);
+      element.addEventListener("mathwright-render", () => {
+        clearTimeout(timer);
+        resolve();
+      }, { once: true });
+      element.addEventListener("mathwright-error", (event) => {
+        clearTimeout(timer);
+        reject(new Error(event.detail.message));
+      }, { once: true });
+    });
+    wrap.append(element);
+    await rendered;
+    const host = element.getBoundingClientRect();
+    const svg = element.shadowRoot.querySelector("svg").getBoundingClientRect();
+    const result = {
+      left: svg.left - host.left,
+      right: host.right - svg.right,
+      svgWidth: svg.width,
+      hostWidth: host.width,
+    };
+    element.remove();
+    wrap.remove();
+    return result;
+  });
+  assert.ok(displayAlignment.svgWidth < displayAlignment.hostWidth, "centered display formula is narrower than its host");
+  assert.ok(
+    Math.abs(displayAlignment.left - displayAlignment.right) < 2,
+    "display formula respects inherited text-align centering",
+  );
 
   const preambleState = await page.evaluate(async ({ operatorPreamble, oversizedPreamble }) => {
     const waitRender = (element) => new Promise((resolve, reject) => {

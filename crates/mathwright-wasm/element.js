@@ -834,7 +834,7 @@ function applyRendered(element, result) {
     result.complete &&
     typeof result.copyText === "string"
   ) {
-    children.push(createSelectableLayer(result.copyText, result.width));
+    children.push(createSelectableLayer(result.copyText, result.display ? result.width : null));
   }
   element._shadowRoot.replaceChildren(...children);
   if (element._errorAttributeSet) {

@@ -22,7 +22,7 @@ export const OBSERVED_ATTRIBUTES = [
 
 export const TEXT_LAYER_CLASS = "mw-text-layer";
 export const TEXT_LAYER_CSS = ".mw-text-layer::selection{background:rgba(37,99,235,0.18);color:transparent}";
-export const ELEMENT_SHADOW_CSS = `:host{display:inline-block;max-width:100%;position:relative}:host([display]){display:block;overflow-x:auto;overflow-y:hidden}svg{display:inline-block;max-width:100%;height:auto}:host([display]) svg{display:block;max-width:none;margin:0 auto}:host([display][fit="scale"]){overflow-x:hidden}:host([display][fit="scale"]) svg{max-width:100%}:host([display][fit="scale"]) .mw-text-layer{max-width:100%}svg.mw-source-svg:focus-visible{outline:2px solid currentColor;outline-offset:2px}${TEXT_LAYER_CSS}`;
+export const ELEMENT_SHADOW_CSS = `:host{display:inline-block;max-width:100%;position:relative}:host([display]){display:block;overflow-x:auto;overflow-y:hidden}svg{display:inline-block;max-width:100%;height:auto}:host([display]) svg{max-width:none}:host([display][fit="scale"]){overflow-x:hidden}:host([display][fit="scale"]) svg{max-width:100%}:host([display][fit="scale"]) .mw-text-layer{max-width:100%}svg.mw-source-svg:focus-visible{outline:2px solid currentColor;outline-offset:2px}${TEXT_LAYER_CSS}`;
 export const TEXT_LAYER_STYLE = [
   "position:absolute",
   "inset:0",
@@ -413,12 +413,10 @@ export function formatSvgMarkup(svgText, { descent = 0, ariaLabel = null, markSs
     }
   }
   const baselineOffset = Number.isFinite(descent) && descent > 0 ? -descent : 0;
-  const displayMode = display ? "block" : "inline-block";
   const maxWidth = display && fit !== "scale" ? "none" : "100%";
-  const margin = display ? ";margin:0 auto" : "";
   attrs.set(
     "style",
-    `display:${displayMode};max-width:${maxWidth};height:auto${margin};vertical-align:${trimEm(baselineOffset)}em`,
+    `display:inline-block;max-width:${maxWidth};height:auto;vertical-align:${trimEm(baselineOffset)}em`,
   );
   if (!attrs.has("role")) attrs.set("role", "img");
   if (ariaLabel !== null && ariaLabel !== undefined && String(ariaLabel).length > 0) {
