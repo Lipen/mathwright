@@ -17,7 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added a root contributing guide, pull request template and issue forms for bug reports and feature requests.
 - Added the `@mathwright/wasm/slim` browser and Node WASM entry with every input format and SVG, MathML, draw-command and text-export APIs without PDF or raster backends, used internally by `<mathwright-formula>` and `@mathwright/wasm/ssr`; the root `@mathwright/wasm` entry keeps the full API and separate raw and gzip size budgets are enforced in CI.
 - Added `mw_engine_speech_json` to the C ABI with `speech` output in C ABI capabilities, plus C++, JVM, Android and Apple wrappers that return the neutral `speech/1` plan, basic English text and parse warnings without synthesizing audio.
-- Added `mathwright-compose`, an optional Android AAR with `MathBlock`, inline `MathText` and `MathEditor` using vector draw commands without WebView.
+- Added `mathwright-compose`, an optional Android AAR with `MathBlock`, inline `MathText` and `MathEditor` using vector draw commands without WebView, packaged with its README, licenses and version metadata and verified by `tools/check_android_compose_aar.py`.
 - Added public Android integration helpers: `FormulaSpan` for selectable `TextView` formulas, `SpeechResult` and `SpeechHelper` over Android `TextToSpeech`, `FormulaActions` with conversion, clipboard, PNG/SVG export and share intent builders, and `FormulaExportOptions` with a bundled `${applicationId}.mathwright.provider` FileProvider.
 - Added `selectable` support to Compose `MathText` with prose selection through `SelectionContainer`, and wired the Android demo Playground, Quick Formula sheet and formula action sheet to the public helpers including Speak actions.
 - Added Android Formula Actions with long-press formula menus, TeX-first copy and share actions, `ACTION_PROCESS_TEXT` replacement, `ACTION_SEND`, a Quick Settings converter tile and a compact progressive format picker that keeps OMML out of the mobile UI, plus a preview-first converter sheet with single-button Display/Inline toggle and cycling alignment controls, icon actions, sharp press-sheet styling and an English demo UI.
@@ -49,6 +49,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Fixed Android PNG and SVG export colors so formula ink and background use the `0xRRGGBBAA` option format instead of Android `ARGB`, default to a white background, and apply a configurable margin and resolution.
 - Android demo paging now uses `ViewPager2` with standard swipe gestures, animated page transitions and nested scrolling instead of a custom swipe detector.
 - Tightened Android Gallery card headers so specimen labels sit closer to the card top while the Playground icon keeps a larger touch target.
+- Quick Formula now applies `untrusted` limits to its preview as well as conversion for formulas received from other applications.
 
 ## [0.11.0] - 2026-12-29
 

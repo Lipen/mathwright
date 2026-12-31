@@ -3,19 +3,28 @@
 
 from __future__ import annotations
 
+import re
 import sys
 import zipfile
 from pathlib import Path
 
-from checklib import ROOT
+from checklib import ROOT, read_text
 
 AAR_DIR = ROOT / "android/mathwright-compose/build/outputs/aar"
+CARGO_TOML = ROOT / "Cargo.toml"
 EXPECTED_CLASSES = {
     "org/mathwright/android/compose/MathBlockKt.class",
     "org/mathwright/android/compose/MathTextKt.class",
     "org/mathwright/android/compose/MathEditorKt.class",
     "org/mathwright/android/compose/FormulaModelsKt.class",
 }
+
+
+def workspace_version() -> str:
+    match = re.search(r'(?m)^version\s*=\s*"([^"]+)"', read_text(CARGO_TOML))
+    if not match:
+        raise SystemExit("Cannot read workspace version from Cargo.toml")
+    return match.group(1)
 
 
 def main() -> int:
@@ -27,12 +36,36 @@ def main() -> int:
     problems: list[str] = []
     with zipfile.ZipFile(aar) as archive:
         names = set(archive.namelist())
-        for required in ("AndroidManifest.xml", "classes.jar"):
-            if required not in names:
-                problems.append(f"missing archive entry: {required}")
+        required_entries = {
+            "AndroidManifest.xml",
+            "classes.jar",
+            "README.md",
+            "LICENSE-MIT",
+            "LICENSE-APACHE",
+            "META-INF/mathwright-version.properties",
+        }
+        for required in sorted(required_entries - names):
+            problems.append(f"missing archive entry: {required}")
         jni_entries = sorted(name for name in names if name.startswith("jni/"))
         if jni_entries:
             problems.append(f"Compose AAR must not bundle JNI libraries: {', '.join(jni_entries)}")
+        if "README.md" in names:
+            readme = archive.read("README.md").decode("utf-8", errors="replace")
+            if "Mathwright Compose host" not in readme:
+                problems.append("README.md does not describe the Mathwright Compose host")
+        if "META-INF/mathwright-version.properties" in names:
+            metadata = dict(
+                line.split("=", 1)
+                for line in archive.read("META-INF/mathwright-version.properties")
+                .decode("utf-8")
+                .splitlines()
+                if "=" in line
+            )
+            version = workspace_version()
+            if metadata.get("version") != version:
+                problems.append(
+                    f"metadata version = {metadata.get('version')}, workspace version = {version}"
+                )
         if "classes.jar" in names:
             import io
 

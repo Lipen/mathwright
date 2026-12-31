@@ -116,7 +116,6 @@ fun MathBlock(
     val error = (state as? MathBlockState.Failed)?.error
 
     if (active == null) {
-        val fallback = error?.let { "Formula error: ${it.message}" } ?: source
         val fallbackColor = if (error != null) Color(0xFFB42318) else inkColor
         BasicText(
             text = if (error != null) source else info.source,

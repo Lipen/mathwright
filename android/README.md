@@ -45,11 +45,12 @@ Run `android sdk list` to verify the installed packages.
 rustup target add aarch64-linux-android x86_64-linux-android
 cd android
 ./gradlew :mathwright:testDebugUnitTest :mathwright:assembleRelease :mathwright:verifyAar
-./gradlew :mathwright-compose:assembleRelease
+./gradlew :mathwright-compose:assembleRelease :mathwright-compose:verifyAar
 ```
 
 The AAR is written to `android/mathwright/build/outputs/aar/mathwright-android-<version>-release.aar`.
 It contains `classes.jar`, `AndroidManifest.xml`, both JNI libraries, consumer ProGuard rules, `README.md`, licenses and `META-INF/mathwright-version.properties`.
+The optional Compose AAR is written to `android/mathwright-compose/build/outputs/aar/mathwright-compose-<version>-release.aar` and carries the same README, licenses and version metadata without JNI libraries.
 The native libraries use 16 KB page alignment, the Gradle build cross-compiles `mathwright-ffi` with `--locked --release --features jni`, and host JVM tests use the same crate.
 
 ## Add to an app
