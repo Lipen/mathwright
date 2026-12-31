@@ -45,6 +45,10 @@ VERSION="$version" perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/$
     demos/ohos/entry/oh-package.json5 ohos/oh-package.json5
 VERSION="$version" perl -pi -e 's/("version"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/' \
     crates/mathwright-node/package.json packaging/npm-bridge/package.json
+VERSION="$version" perl -pi -e 's/("\@mathwright\/wasm"\s*:\s*"\^?)[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/' \
+    examples/markdown-ssr/package.json
+VERSION="$version" perl -pi -e 's/(placeholder: )[0-9]+\.[0-9]+\.[0-9]+/${1}$ENV{VERSION}/' \
+    .github/ISSUE_TEMPLATE/bug_report.yml
 VERSION="$version" perl -pi -e 's/("\@mathwright\/core"\s*:\s*")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/' \
     packaging/npm-bridge/package.json
 VERSION="$version" perl -0pi -e 's/("name": "\@mathwright\/core",\n\s*"version": ")[0-9]+\.[0-9]+\.[0-9]+(")/${1}$ENV{VERSION}$2/g' \
