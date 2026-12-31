@@ -25,7 +25,6 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import org.mathwright.android.InputFormat
 import org.mathwright.android.MathwrightEngine
@@ -127,14 +126,6 @@ fun MathText(
     val inkColor = resolveInkColor(style, color)
     val effectiveStyle = if (style.color.isSpecified) style else style.copy(color = inkColor)
     val pxPerEm = style.fontSizePx(density)
-    val textMeasurer = rememberTextMeasurer()
-    val baseMetrics = remember(effectiveStyle, textMeasurer) {
-        textMeasurer.measure("Ag", effectiveStyle)
-    }
-    val baseDescent = (
-        baseMetrics.size.height -
-            (baseMetrics.firstBaseline.takeIf { it.isFinite() } ?: baseMetrics.size.height.toFloat())
-        ).coerceAtLeast(0f)
     val document = remember(parts, engine, pxPerEm) {
         buildDocument(parts, engine, pxPerEm)
     }
@@ -143,12 +134,11 @@ fun MathText(
     for (formula in document.formulas) {
         val widthSp = with(density) { formula.result.widthPx.toSp() }
         val heightSp = with(density) { formula.result.heightPx.toSp() }
-        val offsetY = formula.result.descentPx - baseDescent
         inlineContent[formula.id] = InlineTextContent(
             Placeholder(
                 width = widthSp,
                 height = heightSp,
-                placeholderVerticalAlign = PlaceholderVerticalAlign.Bottom,
+                placeholderVerticalAlign = PlaceholderVerticalAlign.AboveBaseline,
             ),
         ) {
             val interaction = if (onFormulaLongClick != null) {
@@ -163,7 +153,7 @@ fun MathText(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { translationY = offsetY }
+                    .graphicsLayer { translationY = formula.result.descentPx }
                     .then(interaction),
             ) {
                 Canvas(Modifier.fillMaxSize()) {
