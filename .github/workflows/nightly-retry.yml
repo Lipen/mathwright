@@ -1,0 +1,46 @@
+name: Nightly retry
+
+# Re-run a failed Nightly only when every failed job was cancelled before a runner
+# was assigned. Real failures stay red.
+
+on:
+  workflow_run:
+    workflows: [Nightly]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry-unacquired:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Re-run only runner acquisition cancellations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+
+          attempt="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID" --jq '.run_attempt')"
+          if (( attempt >= 3 )); then
+            echo "Nightly run $RUN_ID reached attempt $attempt; not retrying again."
+            exit 0
+          fi
+
+          jobs="$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" | jq -s '[.[].jobs[]]')"
+          if jq -e '
+            ([.[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")]) as $bad
+            | ($bad | length) > 0
+              and ($bad | all(.conclusion == "cancelled" and .runner_id == 0 and ((.steps // []) | length) == 0))
+          ' <<<"$jobs" >/dev/null; then
+            echo "All failed jobs were cancelled before runner acquisition; retrying $RUN_ID."
+            sleep 300
+            gh run rerun "$RUN_ID" --repo "$GH_REPO" --failed
+          else
+            echo "Nightly run $RUN_ID has a real failure or a cancellation after execution; leaving it red."
+          fi
