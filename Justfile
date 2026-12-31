@@ -67,6 +67,20 @@ kani:
     cargo kani -p mathwright-input
     cargo kani --manifest-path verification/kani/Cargo.toml
 
+# Build Android AARs and run instrumented demo UI tests on a connected device or emulator.
+[group('check')]
+check-android-ui:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd android
+    ./gradlew :mathwright:assembleRelease :mathwright:testDebugUnitTest :mathwright-compose:assembleRelease --no-daemon --console=plain
+    cd ../demos/android
+    ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain
+    cd ../..
+    python3 tools/check_android_aar.py
+    python3 tools/check_android_compose_aar.py
+    python3 tools/check_android_surface.py
+
 # Run the release preflight: standard checks, viewer lint and PDF smoke.
 [group('check')]
 check-all: check
