@@ -46,6 +46,7 @@
 /apple/Artifacts
 /apple/.build
 /apple/.swiftpm
+*.hprof
 /android/.gradle
 /android/build
 /android/mathwright/build
