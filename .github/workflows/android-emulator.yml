@@ -71,4 +71,4 @@ jobs:
           disable-animations: true
           script: |
             (cd android && ./gradlew :mathwright:connectedDebugAndroidTest --no-daemon --console=plain)
-            (cd demos/android && ./gradlew connectedDebugAndroidTest --no-daemon --console=plain)
+            bash tools/check_android_ui.sh

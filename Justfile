@@ -70,16 +70,7 @@ kani:
 # Build Android AARs and run instrumented demo UI tests on a connected device or emulator.
 [group('check')]
 check-android-ui:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    cd android
-    ./gradlew :mathwright:assembleRelease :mathwright:testDebugUnitTest :mathwright-compose:assembleRelease --no-daemon --console=plain
-    cd ../demos/android
-    ./gradlew :app:connectedDebugAndroidTest --no-daemon --console=plain
-    cd ../..
-    python3 tools/check_android_aar.py
-    python3 tools/check_android_compose_aar.py
-    python3 tools/check_android_surface.py
+    bash tools/check_android_ui.sh
 
 # Run the release preflight: standard checks, viewer lint and PDF smoke.
 [group('check')]
