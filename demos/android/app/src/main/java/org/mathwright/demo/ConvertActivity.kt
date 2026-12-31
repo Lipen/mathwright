@@ -116,7 +116,7 @@ class ConvertActivity : ComponentActivity() {
         val tile = intent?.getBooleanExtra(EXTRA_FROM_TILE, false) == true
         val initialText = when {
             processText -> intent?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty()
-            send -> intent?.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+            send -> intent?.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
             else -> ""
         }
         val readOnly = if (processText) {
@@ -213,7 +213,7 @@ class ConvertActivity : ComponentActivity() {
     }
 
     private fun readTileClipboard() {
-        if (!fromTile || clipboardRead) {
+        if (!fromTile || clipboardRead || !hasWindowFocus()) {
             return
         }
         clipboardRead = true
