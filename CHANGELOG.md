@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-31
+
 ### Added
 
 - Added the package chooser reference page comparing the Rust crates, npm packages and WASM subpaths, release archives, platform hosts, CLI and MCP install paths and font requirements.

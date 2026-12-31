@@ -43,7 +43,7 @@ JVM JAR собирается локально из `java/`.
 
 ```toml
 [dependencies]
-mathwright = { version = "0.11", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.12", features = ["svg", "pdf", "raster"] }
 ```
 
 В крейте нет файла шрифта.
@@ -114,7 +114,7 @@ import { renderFormulaSvg } from "@mathwright/wasm/ssr"
 Каждый архив содержит `include/mathwright.h`, header-only обёртку `include/mathwright.hpp`, shared-библиотеку, `lib/cmake/Mathwright`, `lib/pkgconfig/mathwright.pc`, `share/mathwright/fonts/latinmodern-math.otf` для математики, `share/mathwright/fonts/lmroman10-regular.otf` для `\text{}` и лицензии.
 
 ```sh
-tar -xzf mathwright-0.11.0-linux-x64.tar.gz
+tar -xzf mathwright-0.12.0-linux-x64.tar.gz
 ```
 
 В CMake используйте `find_package(Mathwright CONFIG REQUIRED)` и линкуйте `Mathwright::mathwright`, а в Meson берите `dependency('mathwright')`.
@@ -237,7 +237,7 @@ cargo install --path crates/mathwright-mcp --locked
 ```
 
 ```sh
-cargo install --git https://github.com/Lipen/mathwright --tag v0.11.0 --locked mathwright-mcp
+cargo install --git https://github.com/Lipen/mathwright --tag v0.12.0 --locked mathwright-mcp
 ```
 
 Latin Modern Math встроен, а пути из аргументов ограничены каталогом `MATHWRIGHT_MCP_ROOT` или рабочим каталогом процесса.

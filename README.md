@@ -174,7 +174,7 @@ The Rust facade gives direct access to the engine, and every other host wraps th
 
 ```toml
 [dependencies]
-mathwright = { version = "0.11", features = ["svg", "pdf", "raster"] }
+mathwright = { version = "0.12", features = ["svg", "pdf", "raster"] }
 ```
 
 ```rust
