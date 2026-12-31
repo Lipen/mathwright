@@ -154,7 +154,7 @@ const heightPx = (ascent + descent) * pxPerEm;
 ## Source, MathML and accessible names
 
 The element keeps the input in `.source`, exposes canonical TeX through `getTeX()` and exposes the current MathML through `getMathML()`.
-The [MathML guide](../use-mathml-for-accessibility-and-lms/) shows how to paste that snapshot into HTML, LMS pages and no-JavaScript fallbacks.
+The [MathML guide](../use-mathml-for-accessibility-and-learning-platforms/) shows how to paste that snapshot into HTML, learning platform pages and no-JavaScript fallbacks.
 A host that offers Copy as TeX can copy `getTeX()` for any input format, or `.source` when the original input text is desired.
 The server helper `renderFormulaSvg` returns the same canonical `tex` string for hosts that render Copy as TeX outside the browser.
 The SVG carries the root source in `<title>` and `aria-label` when available.

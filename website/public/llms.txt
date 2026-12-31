@@ -24,7 +24,7 @@ Mathwright exposes one Rust engine through Rust, C ABI, C++, JVM, Android, Apple
 - [Embed on OpenHarmony](https://lipen.github.io/mathwright/docs/how-to/embed-on-openharmony/): N-API HAR for ArkTS applications.
 - [Render on the web](https://lipen.github.io/mathwright/docs/how-to/render-on-the-web/): Browser WASM package with SVG, RGBA, PDF, Canvas and MathML output.
 - [Use the web component](https://lipen.github.io/mathwright/docs/how-to/use-web-component/): Declarative `<mathwright-formula>` custom element with shadow DOM SVG, preamble macros, streaming, selectable TeX, source sync, measurement and Node SSR hydration.
-- [Use MathML for accessibility and LMS](https://lipen.github.io/mathwright/docs/how-to/use-mathml-for-accessibility-and-lms/): Presentation MathML from Mathwright as a no-JavaScript HTML fallback, screen reader semantics and LMS question markup.
+- [Use MathML for accessibility and learning platforms](https://lipen.github.io/mathwright/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/): Presentation MathML from Mathwright as a no-JavaScript HTML fallback, screen reader semantics and question markup for learning platforms such as Moodle.
 - [Render Markdown and MDX](https://lipen.github.io/mathwright/docs/how-to/markdown-and-mdx/): Server-render `$...$` and `$$...$$` formulas with `@mathwright/wasm/ssr`, hydrate `<mathwright-formula>` without an initial WASM request and adapt remark or MDX pipelines.
 - [Use from agents](https://lipen.github.io/mathwright/docs/how-to/use-mathwright-from-agents/): JSON envelopes, MCP, schemas and deterministic hashing.
 - [Export PDF](https://lipen.github.io/mathwright/docs/how-to/export-pdf/): Vector PDF output with optional selectable text layer.

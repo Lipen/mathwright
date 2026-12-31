@@ -189,9 +189,9 @@ export default defineConfig({
               slug: "docs/how-to/use-web-component",
             },
             {
-              label: "MathML for accessibility and LMS",
-              translations: { ru: "MathML для доступности и LMS" },
-              slug: "docs/how-to/use-mathml-for-accessibility-and-lms",
+              label: "MathML for accessibility and learning platforms",
+              translations: { ru: "MathML для доступности и учебных платформ" },
+              slug: "docs/how-to/use-mathml-for-accessibility-and-learning-platforms",
             },
             {
               label: "Markdown and MDX",

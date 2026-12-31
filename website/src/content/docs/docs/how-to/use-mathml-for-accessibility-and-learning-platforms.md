@@ -1,11 +1,11 @@
 ---
-title: "Use MathML for accessibility and LMS"
-description: "Generate presentation MathML from Mathwright, paste semantic math into HTML pages, and use it as a no-JavaScript fallback for screen readers and LMS question banks."
+title: "Use MathML for accessibility and learning platforms"
+description: "Generate presentation MathML from Mathwright, paste semantic math into HTML pages, and use it as a no-JavaScript fallback for screen readers and learning management systems."
 ---
 
 Mathwright serializes presentation MathML from canonical Math IR.
 The same parsed formula can produce SVG, PDF, PNG or a `<math>` element without running layout or downloading a math font.
-A pasted `<math>` fragment renders natively in the browser without JavaScript, which makes it a practical fallback for HTML pages, exported documents and LMS question banks.
+A pasted `<math>` fragment renders natively in the browser without JavaScript, which makes it a practical fallback for HTML pages, exported documents and question banks in learning management systems such as Moodle.
 The live [MathML beside the render demo](/mathwright/demos/mathml/) puts this output next to the SVG from the same formula.
 
 ## What Mathwright emits
@@ -112,14 +112,14 @@ The namespace attribute is part of the fragment and should stay.
 ```
 
 If your HTML editor escapes angle brackets into character entities, paste into the source or HTML view instead of the visual editor.
-Content management systems and LMS rich-text editors often sanitize HTML.
+Content management systems and learning management system editors often sanitize HTML.
 Allow the `<math>` element, its MathML children and attributes such as `xmlns`, `display`, `mathvariant`, `mathcolor`, `mathbackground`, `stretchy`, `fence`, `largeop`, `displaystyle` and `linethickness`.
 If a sanitizer strips MathML or drops elements such as `<menclose>` and `<mpadded>`, simplify the formula markup or use the platform math support instead.
 
 MathML uses browser fonts.
 If a formula contains characters missing from the available fonts, glyph fallback may look wrong, so test the page with the font stack your learners actually have.
 
-## Add MathML to LMS question banks
+## Add MathML to question banks in learning platforms
 
 Moodle HTML editors and question fields accept raw HTML only when the current user can use an HTML text format.
 Paste the `<math>` fragment into the HTML source view of a label, description or question text, then check the saved page as a student.
@@ -130,7 +130,7 @@ STACK questions are authored in CAS text and typeset by the STACK pipeline itsel
 Raw `<math>` pasted into STACK question text is usually not the right input.
 Use STACK CAS and TeX notation for live question text, and keep Mathwright MathML for exported HTML, static explanations or reports that leave the question engine.
 
-Other e-assessment systems can keep `<math>` when they store question HTML and preserve unknown tags.
+Other learning and assessment platforms can keep `<math>` when they store question HTML and preserve unknown tags.
 Check the import path, sanitizer and print or export flow.
 If a system strips MathML, use its TeX or LaTeX mode, or keep an SVG with `aria-label` or a text alternative.
 
@@ -163,7 +163,7 @@ Do not expect pixel parity with Mathwright SVG or with another browser.
 | Text selection and search | Path-only by default, `selectable` adds a TeX layer | Native text and semantics |
 | Accessibility | `role="img"`, `<title>` and `aria-label` | Structured math tree exposed by the browser, announcement varies |
 | Portability | Same visual result across hosts | Depends on the browser and installed fonts |
-| Best use | Print, PDF comparison, exact visual output | HTML semantics, no-JavaScript fallback, LMS storage |
+| Best use | Print, PDF comparison, exact visual output | HTML semantics, no-JavaScript fallback, learning platform storage |
 
 Keep SVG where the visual result must match print or another host.
 Use MathML where markup semantics, browser text selection and no-JavaScript delivery matter.
