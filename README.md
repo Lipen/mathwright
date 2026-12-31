@@ -125,7 +125,7 @@ Every renderer and exporter consumes that same structure, so an SVG, a PDF and a
 [Open the Playground](https://lipen.github.io/mathwright/playground/) to run the WASM engine without installing anything.
 Edit TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML or AST JSON with syntax highlighting, inspect Math IR, Scene, metrics, warnings and Canvas commands, and export SVG, PNG, PDF or MathML.
 
-The nine live demos exercise the public web component in real pages:
+The ten live demos exercise the public web component in real pages:
 
 - [Scientific note](https://lipen.github.io/mathwright/demos/article/) pre-renders formulas with declarative shadow DOM and hydrates without an initial WASM or font request.
 - [Formula gallery](https://lipen.github.io/mathwright/demos/formulas/) switches notation live while keeping the layout.
@@ -136,6 +136,7 @@ The nine live demos exercise the public web component in real pages:
 - [Source-synced formula](https://lipen.github.io/mathwright/demos/sync/) links rendered symbols to exact TeX spans in both directions.
 - [MathML beside the render](https://lipen.github.io/mathwright/demos/mathml/) compares deterministic SVG with native browser MathML and exposes copyable MathML Core.
 - [One formula, many formats](https://lipen.github.io/mathwright/demos/formats/) exports one TeX source to canonical TeX, UnicodeMath, OMML and MathML and reports every loss and warning.
+- [Display overflow](https://lipen.github.io/mathwright/demos/overflow/) compares horizontal scrolling and scale-to-fit for a wide formula inside a resizable column.
 
 [Code examples](https://lipen.github.io/mathwright/docs/examples/) map common operations across CLI, Rust, C ABI, WASM, Node.js and OpenHarmony.
 

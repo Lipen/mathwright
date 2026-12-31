@@ -19,7 +19,7 @@ const copy = ru
       kicker: "Живые примеры",
       title: "Полноценные демо,",
       accent: "настоящие формулы.",
-      lead: "Девять живых демо собираются из одного тега <mathwright-formula>. Кликните по любой карточке, чтобы открыть большое интерактивное демо без перезагрузки страницы. Внутри нет фреймворка формул, отдельной сборки и лишних зависимостей.",
+      lead: "Десять живых демо собираются из одного тега <mathwright-formula>. Кликните по любой карточке, чтобы открыть большое интерактивное демо без перезагрузки страницы. Внутри нет фреймворка формул, отдельной сборки и лишних зависимостей.",
       primary: "Открыть Playground",
       secondary: "Руководство по компоненту",
       cardCta: "Открыть демо",
@@ -27,7 +27,7 @@ const copy = ru
       modalOpenPage: "Открыть страницей ↗",
       modalLoading: "Загрузка демо…",
       noteStrong: "Внутри один тег.",
-      noteBody: "Все девять демо открываются в одной большой модалке на текущей странице. Прямые маршруты остаются для ссылок и работы без JavaScript. Каждая демка использует один и тот же <mathwright-formula> из @mathwright/wasm.",
+      noteBody: "Все десять демо открываются в одной большой модалке на текущей странице. Прямые маршруты остаются для ссылок и работы без JavaScript. Каждая демка использует один и тот же <mathwright-formula> из @mathwright/wasm.",
       noteLink: "Как устроен веб-компонент →",
       cards: [
         {
@@ -111,13 +111,22 @@ const copy = ru
           formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["Четыре целевых формата", "Редактируемый TeX и пресеты", "Отчёт о потерях и предупреждениях"],
         },
+        {
+          slug: "overflow",
+          num: "10",
+          tag: "Переполнение",
+          title: "Формула шире колонки",
+          description: "Меняйте ширину колонки и переключайте display-формулу между горизонтальной прокруткой и масштабированием.",
+          formula: String.raw`\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k}`,
+          bullets: ["Прокрутка по умолчанию", "fit=\"scale\" по запросу", "Живые метрики ширины и масштаба"],
+        },
       ],
     }
   : {
       kicker: "Live examples",
       title: "Full demos,",
       accent: "real formulas.",
-      lead: "Nine live demos built from one <mathwright-formula> tag. Click any card to open a complete interactive demo in a large window without reloading the page. No formula framework, no separate formula build, and the site theme works out of the box.",
+      lead: "Ten live demos built from one <mathwright-formula> tag. Click any card to open a complete interactive demo in a large window without reloading the page. No formula framework, no separate formula build, and the site theme works out of the box.",
       primary: "Open Playground",
       secondary: "Component guide",
       cardCta: "Open demo",
@@ -125,7 +134,7 @@ const copy = ru
       modalOpenPage: "Open as page ↗",
       modalLoading: "Loading demo…",
       noteStrong: "One tag under the hood.",
-      noteBody: "All nine demos open in one large modal on the current page. Standalone routes remain for direct links and no-JavaScript fallback. Every demo uses the same <mathwright-formula> from @mathwright/wasm.",
+      noteBody: "All ten demos open in one large modal on the current page. Standalone routes remain for direct links and no-JavaScript fallback. Every demo uses the same <mathwright-formula> from @mathwright/wasm.",
       noteLink: "How the web component works →",
       cards: [
         {
@@ -208,6 +217,15 @@ const copy = ru
           description: "One TeX source becomes canonical TeX, UnicodeMath, OMML and MathML, with a loss report that names every approximation.",
           formula: String.raw`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
           bullets: ["Four target formats", "Editable TeX and presets", "Loss and warning diagnostics"],
+        },
+        {
+          slug: "overflow",
+          num: "10",
+          tag: "Overflow",
+          title: "When a formula is wider than its column",
+          description: "Change the column width and switch a display formula between horizontal scrolling and scale-to-fit.",
+          formula: String.raw`\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k}`,
+          bullets: ["Scroll by default", "Opt-in fit=\"scale\"", "Live width and scale metrics"],
         },
       ],
     };

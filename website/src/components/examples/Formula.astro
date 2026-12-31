@@ -4,6 +4,7 @@ import { renderFormulaSsr } from "../../lib/ssr-formula";
 interface Props {
   tex: string;
   display?: boolean;
+  fit?: "scroll" | "scale";
   className?: string;
   ariaLabel?: string;
   selectable?: boolean;
@@ -13,13 +14,14 @@ interface Props {
 const {
   tex,
   display = false,
+  fit = "scroll",
   className = "",
   ariaLabel,
   selectable = true,
   prerender = false,
 } = Astro.props;
 const ssr = prerender
-  ? await renderFormulaSsr(tex, { display, ariaLabel, selectable })
+  ? await renderFormulaSsr(tex, { display, fit, ariaLabel, selectable })
   : null;
 ---
 
@@ -29,6 +31,7 @@ const ssr = prerender
       class:list={["ex-formula", className]}
       source={tex}
       display={display ? "" : undefined}
+      fit={fit === "scale" ? "scale" : undefined}
       aria-label={ariaLabel}
       selectable={selectable ? "" : undefined}
       data-mathwright-ssr={ssr.key}
@@ -41,6 +44,7 @@ const ssr = prerender
       class:list={["ex-formula", className]}
       source={tex}
       display={display ? "" : undefined}
+      fit={fit === "scale" ? "scale" : undefined}
       aria-label={ariaLabel}
       selectable={selectable ? "" : undefined}
     ></mathwright-formula>

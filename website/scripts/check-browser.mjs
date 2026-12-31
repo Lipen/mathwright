@@ -1325,6 +1325,8 @@ try {
     "/ru/demos/mathml/",
     "/demos/formats/",
     "/ru/demos/formats/",
+    "/demos/overflow/",
+    "/ru/demos/overflow/",
   ]) {
     await pageCheck(desktop, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -1347,7 +1349,7 @@ try {
   }
 
   await pageCheck(desktop, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 9);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 10);
     const gallery = await page.evaluate(() => ({
       heading: document.querySelector("h1")?.textContent?.trim(),
       cards: Array.from(document.querySelectorAll(".ex-card")).map((card) => ({
@@ -1369,6 +1371,7 @@ try {
       `${base}demos/sync/`,
       `${base}demos/mathml/`,
       `${base}demos/formats/`,
+      `${base}demos/overflow/`,
     ]);
     assert.ok(gallery.cards.every((card) => card.tag === "A"), "whole demo card should be a link");
     assert.ok(gallery.cards.every((card) => card.nestedLinks === 0), "cards should not nest links");
@@ -1492,11 +1495,118 @@ try {
   await pageCheck(desktop, "/ru/demos/", async (page) => {
     const heading = await page.locator("h1").textContent();
     assert.match(heading ?? "", /Полноценные демо/);
-    assert.equal(await page.locator(".ex-card").count(), 9);
+    assert.equal(await page.locator(".ex-card").count(), 10);
     const zoom = await page.locator('[data-demo-slug="text"]').getAttribute("href");
     assert.equal(zoom, `${base}ru/demos/text/`);
     const formats = await page.locator('[data-demo-slug="formats"]').getAttribute("href");
     assert.equal(formats, `${base}ru/demos/formats/`);
+    const overflow = await page.locator('[data-demo-slug="overflow"]').getAttribute("href");
+    assert.equal(overflow, `${base}ru/demos/overflow/`);
+  });
+
+  await pageCheck(desktop, "/demos/overflow/", async (page) => {
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const natural = document.querySelector("#overflow-natural")?.textContent ?? "";
+      return Boolean(formula?.shadowRoot?.querySelector("svg")) && natural !== "—" && natural.length > 0;
+    }, null, { timeout: 20000 });
+    const initial = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const svg = formula?.shadowRoot?.querySelector("svg");
+      const host = formula?.getBoundingClientRect();
+      return {
+        fitAttribute: formula?.getAttribute("fit"),
+        overflowX: formula ? getComputedStyle(formula).overflowX : "",
+        svgWidth: svg?.getBoundingClientRect().width ?? 0,
+        hostWidth: host?.width ?? 0,
+        scrollWidth: formula?.scrollWidth ?? 0,
+        clientWidth: formula?.clientWidth ?? 0,
+        badge: document.querySelector("#overflow-badge")?.textContent?.trim() ?? "",
+        scale: document.querySelector("#overflow-scale")?.textContent?.trim() ?? "",
+        summary: document.querySelector("#overflow-summary")?.textContent?.trim() ?? "",
+        snippet: document.querySelector("#overflow-snippet")?.textContent?.trim() ?? "",
+      };
+    });
+    assert.equal(initial.fitAttribute, null, "overflow demo starts with default scroll fit");
+    assert.equal(initial.overflowX, "auto", "overflow demo scrolls the display formula by default");
+    assert.ok(initial.svgWidth > initial.hostWidth, "default display formula keeps its natural width");
+    assert.ok(initial.scrollWidth > initial.clientWidth, "default display formula is horizontally scrollable");
+    assert.equal(initial.badge, "Scroll");
+    assert.equal(initial.scale, "100%");
+    assert.match(initial.summary, /wider than the column/);
+    assert.equal(initial.snippet, "<mathwright-formula display>");
+
+    const scrollLeft = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      if (!formula) return 0;
+      formula.scrollLeft = 64;
+      return formula.scrollLeft;
+    });
+    assert.ok(scrollLeft > 0, "wide display formula can be scrolled horizontally");
+
+    await page.click('[data-overflow-fit="scale"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const badge = document.querySelector("#overflow-badge")?.textContent ?? "";
+      return Boolean(formula && formula.getAttribute("fit") === "scale" && badge.startsWith("Scale "));
+    });
+    const scaled = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const svg = formula?.shadowRoot?.querySelector("svg");
+      return {
+        fitAttribute: formula?.getAttribute("fit"),
+        fitProperty: formula?.fit,
+        overflowX: formula ? getComputedStyle(formula).overflowX : "",
+        svgWidth: svg?.getBoundingClientRect().width ?? 0,
+        hostWidth: formula?.getBoundingClientRect().width ?? 0,
+        badge: document.querySelector("#overflow-badge")?.textContent?.trim() ?? "",
+        scale: Number.parseInt(document.querySelector("#overflow-scale")?.textContent?.trim() ?? "100", 10),
+        summary: document.querySelector("#overflow-summary")?.textContent?.trim() ?? "",
+        snippet: document.querySelector("#overflow-snippet")?.textContent?.trim() ?? "",
+      };
+    });
+    assert.equal(scaled.fitAttribute, "scale");
+    assert.equal(scaled.fitProperty, "scale");
+    assert.equal(scaled.overflowX, "hidden", "scale mode removes horizontal scrolling");
+    assert.ok(scaled.svgWidth <= scaled.hostWidth + 1, "scale mode fits the formula into the column");
+    assert.ok(scaled.scale < 100, "scale mode reports a scaled ratio");
+    assert.match(scaled.badge, /^Scale \d+%$/);
+    assert.match(scaled.summary, /shrinks to \d+% of its natural width/);
+    assert.equal(scaled.snippet, '<mathwright-formula display fit="scale">');
+
+    await page.click('[data-overflow-width="260"]');
+    await page.waitForFunction(() => document.querySelector("#overflow-width-value")?.textContent?.trim() === "260 px");
+    const narrower = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      return {
+        hostWidth: formula?.getBoundingClientRect().width ?? 0,
+        svgWidth: formula?.shadowRoot?.querySelector("svg")?.getBoundingClientRect().width ?? 0,
+        widthOutput: document.querySelector("#overflow-width-value")?.textContent?.trim() ?? "",
+        snippet: document.querySelector("#overflow-snippet")?.textContent?.trim() ?? "",
+      };
+    });
+    assert.equal(narrower.widthOutput, "260 px");
+    assert.ok(narrower.hostWidth <= 261, "preset narrows the column");
+    assert.ok(narrower.svgWidth <= narrower.hostWidth + 1, "scaled formula follows the narrower column");
+
+    await page.click('[data-overflow-fit="scroll"]');
+    await page.waitForFunction(() => {
+      const formula = document.querySelector("#overflow-formula");
+      const badge = document.querySelector("#overflow-badge")?.textContent ?? "";
+      return Boolean(formula && !formula.hasAttribute("fit") && badge === "Scroll");
+    });
+    const restored = await page.evaluate(() => {
+      const formula = document.querySelector("#overflow-formula");
+      return {
+        overflowX: formula ? getComputedStyle(formula).overflowX : "",
+        svgWidth: formula?.shadowRoot?.querySelector("svg")?.getBoundingClientRect().width ?? 0,
+        hostWidth: formula?.getBoundingClientRect().width ?? 0,
+        badge: document.querySelector("#overflow-badge")?.textContent?.trim() ?? "",
+      };
+    });
+    assert.equal(restored.overflowX, "auto");
+    assert.ok(restored.svgWidth > restored.hostWidth, "returning to scroll restores natural width");
+    assert.equal(restored.badge, "Scroll");
   });
 
   await pageCheck(desktop, "/demos/article/", async (page) => {
@@ -2495,6 +2605,8 @@ try {
     "/demos/mathml/",
     "/demos/formats/",
     "/ru/demos/formats/",
+    "/demos/overflow/",
+    "/ru/demos/overflow/",
   ]) {
     await pageCheck(mobile, route, async (page) => {
       await page.waitForSelector(".mw-head");
@@ -2507,7 +2619,7 @@ try {
   }
 
   await pageCheck(mobile, "/demos/", async (page) => {
-    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 9);
+    await page.waitForFunction(() => document.querySelectorAll(".ex-card").length === 10);
     await page.locator('[data-demo-slug="text"] .ex-card__stage').click();
     await page.waitForFunction(() => document.getElementById("demo-modal")?.open === true);
     await page.frameLocator("#demo-modal iframe").locator("#text-formula").waitFor();

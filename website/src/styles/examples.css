@@ -145,10 +145,6 @@ body.ex-body {
   font-size: clamp(1.2rem, 1.8vw, 1.55rem);
 }
 
-.ex-formula[display] svg {
-  margin: 0 auto;
-}
-
 .ex-formula[data-error] {
   color: var(--danger);
   font-size: 0.8rem;
@@ -942,6 +938,126 @@ body.ex-body {
 
 .ex-roots-note .ex-formula {
   font-size: 1em;
+}
+
+/* Display overflow */
+
+.ex-overflow-hero {
+  padding-bottom: 30px;
+}
+
+.ex-overflow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  align-items: stretch;
+  gap: 18px;
+}
+
+.ex-overflow-card {
+  min-width: 0;
+  padding: clamp(20px, 3vw, 28px);
+  box-shadow: 5px 5px 0 var(--shadow-teal);
+}
+
+.ex-overflow-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.ex-overflow-snippet {
+  margin-top: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ex-overflow-stage {
+  display: grid;
+  place-items: center;
+  min-height: 258px;
+  padding: 22px 16px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px),
+    var(--stage);
+  background-size: 18px 18px;
+  overflow: hidden;
+}
+
+.ex-overflow-frame {
+  width: min(100%, var(--overflow-width, 360px));
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--panel);
+  box-shadow: 3px 3px 0 var(--shadow-teal);
+}
+
+.ex-overflow-frame__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ex-overflow-frame__body {
+  min-width: 0;
+  padding: 14px 10px;
+}
+
+.ex-overflow-formula[display] {
+  width: 100%;
+  font-size: clamp(1.1rem, 1.55vw, 1.35rem);
+}
+
+.ex-overflow-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 16px 0 0;
+  border: 1px solid var(--border);
+  background: var(--border);
+}
+
+.ex-overflow-stats > div {
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--panel);
+}
+
+.ex-overflow-stats dt {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ex-overflow-stats dd {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ex-overflow-summary {
+  min-height: 2.8em;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 .ex-plot-card {
@@ -2064,6 +2180,11 @@ html[data-embed="true"] .ex-explorer-section {
   padding-bottom: 16px;
 }
 
+html[data-embed="true"] .ex-overflow-section {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
 html[data-embed="true"] .ex-article-shell {
   padding-top: 24px;
   padding-bottom: 36px;
@@ -2202,6 +2323,7 @@ html[data-embed="true"] .ex-article-shell {
   }
 
   .ex-explorer-grid,
+  .ex-overflow-grid,
   .ex-mathml-compare,
   .ex-formats-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -2216,6 +2338,10 @@ html[data-embed="true"] .ex-article-shell {
   .ex-gallery,
   .ex-gallery-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ex-overflow-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ex-aside {

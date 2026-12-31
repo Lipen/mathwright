@@ -1,0 +1,292 @@
+---
+interface Props {
+  locale: "en" | "ru";
+}
+
+const { locale } = Astro.props;
+const ru = locale === "ru";
+const formulaTex = String.raw`\sum_{k=1}^{n}\frac{\alpha_k \beta_k}{\gamma_k + \delta_k} = \frac{\sum_{k=1}^{n}\alpha_k \beta_k}{1 + \sum_{k=1}^{n}\gamma_k \delta_k} + \frac{\sum_{j=1}^{m} \lambda_j \mu_j}{\sum_{j=1}^{m} \rho_j \sigma_j} + \frac{\sum_{\ell=1}^{r} \xi_\ell \eta_\ell}{\sum_{\ell=1}^{r} \theta_\ell \phi_\ell}`;
+
+const copy = ru
+  ? {
+      kicker: "Живой пример · 10",
+      title: "Когда формула шире колонки",
+      lead: "Display-формула не обязана ужиматься до нечитаемого размера. Меняйте ширину колонки и переключайте политику переполнения: прокрутку или масштабирование.",
+      controls: "Переполнение",
+      controlsTag: "Ширина и fit",
+      modeLabel: "Политика переполнения",
+      scroll: "Прокрутка",
+      scale: "Масштаб",
+      width: "Ширина колонки",
+      presetsLabel: "Готовые ширины",
+      presets: [
+        { width: 260, label: "Телефон" },
+        { width: 360, label: "Колонка" },
+        { width: 520, label: "Статья" },
+        { width: 680, label: "Широко" },
+      ],
+      codeLabel: "Разметка",
+      note: "По умолчанию display-формула сохраняет натуральную ширину и прокручивается по горизонтали. Укажите fit=\"scale\", чтобы уменьшить её до ширины контейнера. Inline-формулы остаются вписанными в строку.",
+      preview: "Предпросмотр",
+      column: "Колонка",
+      initialSummary: "Формула шире колонки. Прокрутите её по горизонтали или включите масштабирование.",
+      natural: "Натуральная ширина",
+      container: "Область формулы",
+      rendered: "Отрисовано",
+      scaleLabel: "Масштаб",
+      scrollBadge: "Прокрутка",
+      scaleBadge: "Масштаб",
+    }
+  : {
+      kicker: "Live example · 10",
+      title: "When a formula is wider than its column",
+      lead: "A display formula should not have to shrink into unreadable type. Change the column width and switch the overflow policy between scrolling and scaling.",
+      controls: "Overflow",
+      controlsTag: "Width and fit",
+      modeLabel: "Overflow policy",
+      scroll: "Scroll",
+      scale: "Scale",
+      width: "Column width",
+      presetsLabel: "Width presets",
+      presets: [
+        { width: 260, label: "Phone" },
+        { width: 360, label: "Column" },
+        { width: 520, label: "Article" },
+        { width: 680, label: "Wide" },
+      ],
+      codeLabel: "Markup",
+      note: "By default a display formula keeps its natural width and scrolls horizontally. Set fit=\"scale\" to shrink it to the container width. Inline formulas remain fitted to the line.",
+      preview: "Preview",
+      column: "Column",
+      initialSummary: "The formula is wider than the column. Scroll it horizontally or switch to scaling.",
+      natural: "Natural width",
+      container: "Formula area",
+      rendered: "Rendered",
+      scaleLabel: "Scale",
+      scrollBadge: "Scroll",
+      scaleBadge: "Scale",
+    };
+---
+
+<section class="ex-hero ex-hero--compact ex-overflow-hero">
+  <div class="ex-shell">
+    <p class="ex-kicker">{copy.kicker}</p>
+    <h1 class="ex-title ex-title--article">{copy.title}</h1>
+    <p class="ex-lead">{copy.lead}</p>
+  </div>
+</section>
+
+<section class="ex-section ex-overflow-section">
+  <div class="ex-shell">
+    <div class="ex-overflow-grid">
+      <div class="ex-controls-card">
+        <div class="ex-card-title">
+          <h2>{copy.controls}</h2>
+          <span>{copy.controlsTag}</span>
+        </div>
+        <div class="ex-overflow-modes" role="group" aria-label={copy.modeLabel}>
+          <button type="button" class="ex-chip" data-overflow-fit="scroll" aria-pressed="true">
+            {copy.scroll}
+          </button>
+          <button type="button" class="ex-chip" data-overflow-fit="scale" aria-pressed="false">
+            {copy.scale}
+          </button>
+        </div>
+        <div class="ex-slider">
+          <div class="ex-slider__top">
+            <label for="overflow-width">{copy.width}</label>
+            <output id="overflow-width-value" for="overflow-width">360 px</output>
+          </div>
+          <input id="overflow-width" type="range" min="220" max="680" step="10" value="360" />
+        </div>
+        <div class="ex-presets" role="group" aria-label={copy.presetsLabel}>
+          {
+            copy.presets.map((preset, index) => (
+              <button
+                type="button"
+                class="ex-chip"
+                data-overflow-width={preset.width}
+                aria-pressed={index === 1 ? "true" : "false"}
+              >
+                {preset.label}
+              </button>
+            ))
+          }
+        </div>
+        <pre class="ex-snippet ex-overflow-snippet"><code id="overflow-snippet"></code></pre>
+        <p class="ex-controls-note">{copy.note}</p>
+      </div>
+
+      <div class="ex-result-card ex-overflow-card">
+        <div class="ex-card-title">
+          <h2>{copy.preview}</h2>
+          <span id="overflow-badge">{copy.scrollBadge}</span>
+        </div>
+        <div class="ex-overflow-stage">
+          <div class="ex-overflow-frame" id="overflow-frame">
+            <div class="ex-overflow-frame__top">
+              <span>{copy.column}</span>
+              <span id="overflow-frame-width">360 px</span>
+            </div>
+            <div class="ex-overflow-frame__body">
+              <mathwright-formula
+                id="overflow-formula"
+                class="ex-formula ex-overflow-formula"
+                display
+                source={formulaTex}
+              ></mathwright-formula>
+            </div>
+          </div>
+        </div>
+        <dl class="ex-overflow-stats">
+          <div>
+            <dt>{copy.natural}</dt>
+            <dd id="overflow-natural">—</dd>
+          </div>
+          <div>
+            <dt>{copy.container}</dt>
+            <dd id="overflow-container">—</dd>
+          </div>
+          <div>
+            <dt>{copy.rendered}</dt>
+            <dd id="overflow-rendered">—</dd>
+          </div>
+          <div>
+            <dt>{copy.scaleLabel}</dt>
+            <dd id="overflow-scale">—</dd>
+          </div>
+        </dl>
+        <p class="ex-overflow-summary" id="overflow-summary" aria-live="polite">{copy.initialSummary}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const formula = document.querySelector<HTMLElement>("#overflow-formula");
+  const frame = document.querySelector<HTMLElement>("#overflow-frame");
+  const widthInput = document.querySelector<HTMLInputElement>("#overflow-width");
+  const widthOutput = document.querySelector<HTMLOutputElement>("#overflow-width-value");
+  const frameWidth = document.querySelector<HTMLElement>("#overflow-frame-width");
+  const badge = document.querySelector<HTMLElement>("#overflow-badge");
+  const summary = document.querySelector<HTMLElement>("#overflow-summary");
+  const snippet = document.querySelector<HTMLElement>("#overflow-snippet");
+  const naturalOutput = document.querySelector<HTMLElement>("#overflow-natural");
+  const containerOutput = document.querySelector<HTMLElement>("#overflow-container");
+  const renderedOutput = document.querySelector<HTMLElement>("#overflow-rendered");
+  const scaleOutput = document.querySelector<HTMLElement>("#overflow-scale");
+  const fitButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-overflow-fit]"));
+  const widthButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-overflow-width]"));
+  const ru = document.documentElement.lang === "ru";
+  const minWidth = Number(widthInput?.min ?? 220);
+  const maxWidth = Number(widthInput?.max ?? 680);
+  let fit: "scroll" | "scale" = "scroll";
+  let targetWidth = Number(widthInput?.value ?? 360);
+  let frameRequest = 0;
+
+  function setSnippet(): void {
+    if (!snippet) return;
+    snippet.textContent =
+      fit === "scale"
+        ? '<mathwright-formula display fit="scale">'
+        : '<mathwright-formula display>';
+  }
+
+  function update(): void {
+    if (!formula || !frame) return;
+    const svg = formula.shadowRoot?.querySelector("svg");
+    if (!svg) return;
+    const container = formula.clientWidth;
+    const frameWidthPx = frame.getBoundingClientRect().width;
+    const fontSize = Number.parseFloat(getComputedStyle(svg).fontSize) || 16;
+    const widthAttribute = Number.parseFloat(svg.getAttribute("width") ?? "");
+    const natural = Number.isFinite(widthAttribute)
+      ? widthAttribute * fontSize
+      : svg.getBoundingClientRect().width;
+    const rendered = svg.getBoundingClientRect().width;
+    const ratio = natural > 0 ? rendered / natural : 1;
+    const percent = Math.max(1, Math.round(ratio * 100));
+    const px = (value: number) => `${Math.round(value)} px`;
+    if (widthOutput) widthOutput.textContent = px(frameWidthPx);
+    if (frameWidth) frameWidth.textContent = px(frameWidthPx);
+    if (naturalOutput) naturalOutput.textContent = px(natural);
+    if (containerOutput) containerOutput.textContent = px(container);
+    if (renderedOutput) renderedOutput.textContent = px(rendered);
+    if (scaleOutput) scaleOutput.textContent = `${percent}%`;
+
+    const overflowing = natural > container + 1;
+    if (fit === "scroll") {
+      if (badge) badge.textContent = overflowing ? (ru ? "Прокрутка" : "Scroll") : (ru ? "Влезает" : "Fits");
+      if (summary) {
+        summary.textContent = overflowing
+          ? ru
+            ? `Формула шире колонки на ${Math.round(natural - container)} px. Прокрутите её по горизонтали.`
+            : `The formula is ${Math.round(natural - container)} px wider than the column. Scroll it horizontally.`
+          : ru
+            ? "Формула помещается в колонку без прокрутки."
+            : "The formula fits the column without scrolling.";
+      }
+      return;
+    }
+
+    if (badge) badge.textContent = `${ru ? "Масштаб" : "Scale"} ${percent}%`;
+    if (summary) {
+      summary.textContent =
+        overflowing || rendered + 1 < natural
+          ? ru
+            ? `Формула уменьшена до ${percent}% натуральной ширины, чтобы поместиться в колонку.`
+            : `The formula shrinks to ${percent}% of its natural width to fit the column.`
+          : ru
+            ? "Формула уже помещается в колонку в натуральном размере."
+            : "The formula already fits the column at its natural size.";
+    }
+  }
+
+  function scheduleUpdate(): void {
+    cancelAnimationFrame(frameRequest);
+    frameRequest = requestAnimationFrame(update);
+  }
+
+  function setFit(next: "scroll" | "scale"): void {
+    fit = next;
+    if (formula) {
+      if (fit === "scale") formula.setAttribute("fit", "scale");
+      else formula.removeAttribute("fit");
+    }
+    for (const button of fitButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.overflowFit === fit));
+    }
+    setSnippet();
+    scheduleUpdate();
+  }
+
+  function setWidth(next: number): void {
+    targetWidth = Math.max(minWidth, Math.min(maxWidth, Math.round(next)));
+    if (widthInput) widthInput.value = String(targetWidth);
+    frame?.style.setProperty("--overflow-width", `${targetWidth}px`);
+    for (const button of widthButtons) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.overflowWidth) === targetWidth));
+    }
+    scheduleUpdate();
+  }
+
+  for (const button of fitButtons) {
+    button.addEventListener("click", () => {
+      setFit(button.dataset.overflowFit === "scale" ? "scale" : "scroll");
+    });
+  }
+  for (const button of widthButtons) {
+    button.addEventListener("click", () => {
+      setWidth(Number(button.dataset.overflowWidth ?? 360));
+    });
+  }
+  widthInput?.addEventListener("input", () => setWidth(Number(widthInput.value)));
+  formula?.addEventListener("mathwright-render", scheduleUpdate);
+  window.addEventListener("resize", scheduleUpdate);
+
+  setFit("scroll");
+  setWidth(360);
+  if ("customElements" in window) {
+    customElements.whenDefined("mathwright-formula").then(scheduleUpdate).catch(() => {});
+  }
+</script>

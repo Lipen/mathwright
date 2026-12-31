@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 
 export interface FormulaSsrOptions {
   display?: boolean;
+  fit?: "scroll" | "scale";
   ariaLabel?: string;
   selectable?: boolean;
 }
@@ -20,13 +21,13 @@ interface SsrModules {
   ssr: {
     renderFormulaSvg: (
       input: string,
-      options: { display?: boolean; ariaLabel?: string },
-    ) => Promise<{ svg: string; mathml: string; tex: string }>;
+      options: { display?: boolean; fit?: "scroll" | "scale"; ariaLabel?: string },
+    ) => Promise<{ svg: string; mathml: string; tex: string; measurements?: { width?: number } }>;
   };
   shared: {
     computeSsrKey: (options: Record<string, unknown>) => string;
-    textLayerMarkup: (text: string) => string;
-    TEXT_LAYER_CSS: string;
+    textLayerMarkup: (text: string, width?: number | null) => string;
+    ELEMENT_SHADOW_CSS: string;
   };
 }
 
@@ -67,23 +68,28 @@ export async function renderFormulaSsr(
 ): Promise<FormulaSsrResult> {
   const { ssr, shared } = await loadModules();
   const display = Boolean(options.display);
+  const fit = options.fit === "scale" ? "scale" : "scroll";
   const selectable = options.selectable !== false;
   const result = await ssr.renderFormulaSvg(tex, {
     display,
+    fit,
     ariaLabel: options.ariaLabel,
   });
   const key = shared.computeSsrKey({
     source: tex,
     format: "tex",
     display,
+    fit,
     color: null,
     fontUrl: "",
     preamble: "",
     ariaLabel: options.ariaLabel ?? "",
     selectable,
   });
-  const shadowHtml = selectable
-    ? `<style>:host{position:relative}${shared.TEXT_LAYER_CSS}</style>${result.svg}${shared.textLayerMarkup(result.tex)}`
-    : result.svg;
+  const shadowStyle = display || selectable ? `<style>${shared.ELEMENT_SHADOW_CSS}</style>` : "";
+  const width = display && typeof result.measurements?.width === "number" ? result.measurements.width : null;
+  const shadowHtml = `${shadowStyle}${result.svg}${
+    selectable ? shared.textLayerMarkup(result.tex, width) : ""
+  }`;
   return { key, svg: result.svg, mathml: result.mathml, tex: result.tex, shadowHtml };
 }

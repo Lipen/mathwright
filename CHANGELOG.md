@@ -10,6 +10,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Added
 
 - Added `fit="scale"` to `<mathwright-formula>` and `fit` to `renderFormulaHtml` and `renderFormulaSvg` so display formulas can shrink to the container width.
+- Added an interactive display overflow demo at `/demos/overflow/` and `/ru/demos/overflow/` with column width presets, scroll and scale modes, and live width metrics.
 
 ### Changed
 

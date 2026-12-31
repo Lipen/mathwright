@@ -125,7 +125,7 @@ Mathwright отвечает за формульный слой.
 [Откройте Playground](https://lipen.github.io/mathwright/ru/playground/), чтобы запустить WASM-движок без установки.
 Редактируйте TeX, Typst math, MathML, UnicodeMath, AsciiMath, OMML или AST JSON с подсветкой синтаксиса, смотрите Math IR, Scene, метрики, предупреждения и команды Canvas, а также экспортируйте SVG, PNG, PDF или MathML.
 
-Девять живых демо показывают публичный веб-компонент в настоящих страницах:
+Десять живых демо показывают публичный веб-компонент в настоящих страницах:
 
 - [Научная заметка](https://lipen.github.io/mathwright/ru/demos/article/) заранее рендерит формулы в декларативном shadow DOM и гидрируется без первого запроса WASM или шрифта.
 - [Галерея формул](https://lipen.github.io/mathwright/ru/demos/formulas/) переключает запись формулы на лету, сохраняя вёрстку.
@@ -136,6 +136,7 @@ Mathwright отвечает за формульный слой.
 - [Формула, связанная с исходником](https://lipen.github.io/mathwright/ru/demos/sync/) связывает символы формулы с точными диапазонами TeX в обе стороны.
 - [MathML рядом с рендером](https://lipen.github.io/mathwright/ru/demos/mathml/) сравнивает детерминированный SVG с нативным MathML браузера и отдаёт копируемый MathML Core.
 - [Одна формула, много форматов](https://lipen.github.io/mathwright/ru/demos/formats/) экспортирует один TeX-исходник в канонический TeX, UnicodeMath, OMML и MathML и показывает все потери и предупреждения.
+- [Переполнение display-формулы](https://lipen.github.io/mathwright/ru/demos/overflow/) сравнивает горизонтальную прокрутку и масштабирование широкой формулы в колонке изменяемой ширины.
 
 [Примеры кода](https://lipen.github.io/mathwright/ru/docs/examples/) сопоставляют операции для CLI, Rust, C ABI, WASM, Node.js и OpenHarmony.
 
