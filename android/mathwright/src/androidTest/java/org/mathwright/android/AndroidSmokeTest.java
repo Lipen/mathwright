@@ -80,7 +80,9 @@ public final class AndroidSmokeTest {
             String json = engine.capabilities().json();
             assertTrue(json.contains("\"schema_version\":\"capabilities/1\""));
             assertTrue(json.contains("\"host\":\"android-jni\""));
-            assertTrue(json.contains("\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\"]"));
+            assertTrue(json.contains(
+                    "\"outputs\":[\"svg\",\"rgba\",\"canvas-commands\",\"mathml\","
+                            + "\"tex\",\"unicodemath\",\"omml\",\"speech\"]"));
             assertTrue(json.contains("\"serialized_access\":true"));
             assertFalse(json.contains("\"features\""));
             assertFalse(json.contains("\"operations\""));
