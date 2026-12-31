@@ -79,7 +79,7 @@ fun MathBlock(
     var lastReady by remember { mutableStateOf<MathRenderResult?>(null) }
     var speech by remember(info) { mutableStateOf(source) }
 
-    LaunchedEffect(source, format, display, preamble, pxPerEm) {
+    LaunchedEffect(engine, source, format, display, preamble, pxPerEm) {
         if (source.isEmpty()) {
             lastReady = null
             state = MathBlockState.Loading
@@ -102,7 +102,7 @@ fun MathBlock(
         }
     }
 
-    LaunchedEffect(source, format, display, preamble) {
+    LaunchedEffect(engine, source, format, display, preamble) {
         speech = if (source.isEmpty()) {
             ""
         } else {

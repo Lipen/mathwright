@@ -327,15 +327,16 @@ public final class FormulaActions {
         if (!directory.isDirectory() && !directory.mkdirs()) {
             throw new IOException("Could not create share cache directory: " + directory);
         }
+        long cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
         File[] existing = directory.listFiles();
         if (existing != null) {
             for (File file : existing) {
-                if (file.isFile()) {
+                if (file.isFile() && file.lastModified() < cutoff) {
                     //noinspection ResultOfMethodCallIgnored
                     file.delete();
                 }
             }
         }
-        return new File(directory, "formula-" + System.currentTimeMillis() + "." + extension);
+        return File.createTempFile("formula-", "." + extension, directory);
     }
 }

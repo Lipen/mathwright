@@ -287,7 +287,14 @@ private fun ConvertScreen(
 
     val sourceFormat = if (inputFormat == InputFormat.AUTO) resolvedFormat else inputFormat
     val sameFormat = sourceFormat != null && sourceFormat.wireName() == target.wireName()
-    val requestInfo = FormulaInfo(previewSource, effectiveFormat, display)
+    val currentInfo: () -> FormulaInfo = {
+        val formatForSource = if (inputFormat == InputFormat.AUTO) {
+            handler.resolveFormat(source) ?: InputFormat.AUTO
+        } else {
+            inputFormat
+        }
+        FormulaInfo(source, formatForSource, display)
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))) {
         Surface(
@@ -335,7 +342,7 @@ private fun ConvertScreen(
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
-                                        handler.copyText(requestInfo, FormulaTextFormat.TEX)
+                                        handler.copyText(currentInfo(), FormulaTextFormat.TEX)
                                     }.onSuccess { actionStatus = "Copied: TeX" }
                                         .onFailure { actionStatus = it.message ?: "Could not copy TeX" }
                                 },
@@ -346,7 +353,7 @@ private fun ConvertScreen(
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
-                                        handler.copyText(requestInfo, FormulaTextFormat.UNICODEMATH)
+                                        handler.copyText(currentInfo(), FormulaTextFormat.UNICODEMATH)
                                     }.onSuccess { actionStatus = "Copied: UnicodeMath" }
                                         .onFailure { actionStatus = it.message ?: "Could not copy UnicodeMath" }
                                 },
@@ -357,7 +364,7 @@ private fun ConvertScreen(
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
-                                        handler.copyText(requestInfo, FormulaTextFormat.MATHML)
+                                        handler.copyText(currentInfo(), FormulaTextFormat.MATHML)
                                     }.onSuccess { actionStatus = "Copied: MathML" }
                                         .onFailure { actionStatus = it.message ?: "Could not copy MathML" }
                                 },
@@ -372,10 +379,11 @@ private fun ConvertScreen(
                                         speaking = false
                                         actionStatus = "Speech stopped"
                                     } else {
+                                        val info = currentInfo()
                                         runCatching {
                                             speech.speak(
-                                                requestInfo.source,
-                                                handler.request(requestInfo),
+                                                info.source,
+                                                handler.request(info),
                                                 object : SpeechHelper.Listener {
                                                     override fun onStart() {
                                                         speaking = true
@@ -409,7 +417,7 @@ private fun ConvertScreen(
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
-                                        handler.copyImage(requestInfo, settings = exportSettings)
+                                        handler.copyImage(currentInfo(), settings = exportSettings)
                                     }.onSuccess { actionStatus = "PNG image copied" }
                                         .onFailure { actionStatus = it.message ?: "Could not copy PNG" }
                                 },
@@ -420,7 +428,7 @@ private fun ConvertScreen(
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
-                                        handler.shareImage(requestInfo, svg = false, settings = exportSettings)
+                                        handler.shareImage(currentInfo(), svg = false, settings = exportSettings)
                                     }.onSuccess { actionStatus = "Opened app chooser for PNG" }
                                         .onFailure { actionStatus = it.message ?: "Could not share PNG" }
                                 },
@@ -431,7 +439,7 @@ private fun ConvertScreen(
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
-                                        handler.shareImage(requestInfo, svg = true, settings = exportSettings)
+                                        handler.shareImage(currentInfo(), svg = true, settings = exportSettings)
                                     }.onSuccess { actionStatus = "Opened app chooser for SVG" }
                                         .onFailure { actionStatus = it.message ?: "Could not share SVG" }
                                 },
@@ -441,7 +449,7 @@ private fun ConvertScreen(
                                 enabled = source.isNotBlank(),
                                 onClick = {
                                     shareMenu = false
-                                    runCatching { handler.shareText(requestInfo, FormulaTextFormat.TEX) }
+                                    runCatching { handler.shareText(currentInfo(), FormulaTextFormat.TEX) }
                                         .onSuccess { actionStatus = "Opened app chooser for TeX" }
                                         .onFailure { actionStatus = it.message ?: "Could not share TeX" }
                                 },
@@ -452,7 +460,7 @@ private fun ConvertScreen(
                                 onClick = {
                                     shareMenu = false
                                     runCatching {
-                                        handler.shareText(requestInfo, FormulaTextFormat.UNICODEMATH)
+                                        handler.shareText(currentInfo(), FormulaTextFormat.UNICODEMATH)
                                     }.onSuccess { actionStatus = "Opened app chooser for UnicodeMath" }
                                         .onFailure { actionStatus = it.message ?: "Could not share UnicodeMath" }
                                 },
@@ -659,12 +667,12 @@ private fun ConvertScreen(
                     Spacer(Modifier.height(8.dp))
                     Button(
                         onClick = {
-                            val result = conversion
-                            if (result == null) {
-                                actionStatus = conversionError ?: "Formula is not ready yet"
-                            } else {
-                                onReplace(result.text)
-                            }
+                            val info = currentInfo()
+                            runCatching { handler.convert(info, target) }
+                                .onSuccess { onReplace(it.text) }
+                                .onFailure {
+                                    actionStatus = it.message ?: "Could not convert the formula"
+                                }
                         },
                         enabled = source.isNotBlank(),
                         shape = RectangleShape,

@@ -184,6 +184,14 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
             format
         }
     }
+    val actionInfo: () -> FormulaInfo = {
+        val formatForSource = if (format == InputFormat.AUTO) {
+            handler.resolveFormat(source) ?: InputFormat.AUTO
+        } else {
+            format
+        }
+        FormulaInfo(source, formatForSource, display)
+    }
 
     LaunchedEffect(source) {
         if (source != previewSource) {
@@ -355,6 +363,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                     textStyle = TextStyle(fontSize = 15.sp, color = Ink),
                     color = Ink,
                     showPreview = false,
+                    maxLines = 5,
                     emptyTrailing = {
                         PasteButton {
                             handler.readClipboardText()?.let { pasted ->
@@ -465,7 +474,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                         onClick = {
                             runCatching {
                                 handler.copyText(
-                                    FormulaInfo(source, renderFormat, display),
+                                    actionInfo(),
                                     FormulaTextFormat.TEX,
                                 )
                             }.onSuccess {
@@ -560,7 +569,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                 ) {
                     runCatching {
                         handler.shareImage(
-                            FormulaInfo(source, renderFormat, display),
+                            actionInfo(),
                             svg = false,
                             settings = exportSettings,
                         )
@@ -574,7 +583,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                 FormulaActionButton("SVG", iconRes = R.drawable.ic_image) {
                     runCatching {
                         handler.shareImage(
-                            FormulaInfo(source, renderFormat, display),
+                            actionInfo(),
                             svg = true,
                             settings = exportSettings,
                         )
@@ -589,7 +598,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                 Text("Text", color = Muted, fontSize = 12.sp)
                 FormulaActionButton("TeX", iconRes = R.drawable.ic_code) {
                     runCatching {
-                        handler.shareText(FormulaInfo(source, renderFormat, display), FormulaTextFormat.TEX)
+                        handler.shareText(actionInfo(), FormulaTextFormat.TEX)
                     }.onSuccess {
                         showShare = false
                         status = "Opened app chooser for TeX"
@@ -600,7 +609,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                 FormulaActionButton("UnicodeMath", iconRes = R.drawable.ic_code) {
                     runCatching {
                         handler.shareText(
-                            FormulaInfo(source, renderFormat, display),
+                            actionInfo(),
                             FormulaTextFormat.UNICODEMATH,
                         )
                     }.onSuccess {
@@ -612,7 +621,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
                 }
                 FormulaActionButton("MathML for web", iconRes = R.drawable.ic_code) {
                     runCatching {
-                        handler.shareText(FormulaInfo(source, renderFormat, display), FormulaTextFormat.MATHML)
+                        handler.shareText(actionInfo(), FormulaTextFormat.MATHML)
                     }.onSuccess {
                         showShare = false
                         status = "Opened app chooser for MathML"

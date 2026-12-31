@@ -38,6 +38,7 @@ import org.mathwright.android.MathwrightEngine
  *
  * @param emptyTrailing composable trailing content shown inside the field only while the source is empty.
  * @param singleLine keep long formulas on one horizontally scrollable line.
+ * @param maxLines maximum visible lines before the editor scrolls internally.
  */
 @Composable
 fun MathEditor(
@@ -57,6 +58,7 @@ fun MathEditor(
     onError: ((MathError) -> Unit)? = null,
     emptyTrailing: (@Composable () -> Unit)? = null,
     singleLine: Boolean = false,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     val inkColor = resolveInkColor(textStyle, color)
     var debouncedSource by remember { mutableStateOf(source) }
@@ -113,6 +115,7 @@ fun MathEditor(
                 modifier = Modifier.fillMaxWidth(),
                 readOnly = readOnly,
                 singleLine = singleLine,
+                maxLines = maxLines,
                 textStyle = editorStyle,
                 cursorBrush = SolidColor(inkColor),
                 decorationBox = { innerTextField ->

@@ -76,15 +76,20 @@ private fun buildDocument(
                 val rendered = try {
                     renderMath(engine, info, pxPerEm)
                 } catch (_: Exception) {
+                    val shownSource = if (part.source.length > 80) {
+                        part.source.take(80) + "…"
+                    } else {
+                        part.source
+                    }
                     builder.pushStyle(
                         SpanStyle(
                             fontFamily = FontFamily.Monospace,
                             color = Color(0xFFB42318),
                         ),
                     )
-                    builder.append(part.source)
+                    builder.append(shownSource)
                     builder.pop()
-                    speech.append(part.source)
+                    speech.append(shownSource)
                     continue
                 }
                 val id = "mw-${formulaIndex++}"

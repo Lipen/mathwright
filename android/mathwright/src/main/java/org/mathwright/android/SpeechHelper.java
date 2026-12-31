@@ -142,6 +142,7 @@ public final class SpeechHelper implements AutoCloseable {
 
     private void speakNow(SpeechResult result, Listener callback) {
         TextToSpeech active;
+        String utterance;
         synchronized (this) {
             if (closed || failed) {
                 return;
@@ -151,14 +152,17 @@ public final class SpeechHelper implements AutoCloseable {
                 postError(callback, "TextToSpeech is unavailable");
                 return;
             }
+            utterance = "mathwright-" + utteranceIds.incrementAndGet();
             activeListener = callback;
-            activeUtterance = "mathwright-" + utteranceIds.incrementAndGet();
+            activeUtterance = utterance;
         }
         callback.onReady();
         if (result.text().isBlank()) {
             synchronized (this) {
-                activeListener = null;
-                activeUtterance = null;
+                if (utterance.equals(activeUtterance)) {
+                    activeListener = null;
+                    activeUtterance = null;
+                }
             }
             callback.onDone();
             return;
@@ -167,8 +171,14 @@ public final class SpeechHelper implements AutoCloseable {
                 result.text(),
                 TextToSpeech.QUEUE_FLUSH,
                 new Bundle(),
-                activeUtterance);
+                utterance);
         if (status == TextToSpeech.ERROR) {
+            synchronized (this) {
+                if (utterance.equals(activeUtterance)) {
+                    activeListener = null;
+                    activeUtterance = null;
+                }
+            }
             postError(callback, "TextToSpeech could not start speaking");
         }
     }
