@@ -56,7 +56,8 @@ The publish jobs must not use `actions/setup-node` with `registry-url`, because 
 
 ## Releases
 
-Releases run the normal `release.yml` workflow from the version tag.
+Releases dispatch the normal `release.yml` workflow from `master` after `just release --yes` prepares the version.
+The tag `vX.Y.Z` and GitHub Release are created only after npm publication, verification and promotion succeed.
 The npm jobs build all five native targets, stage `@mathwright/core` with exact optional dependency versions, stage `@mathwright/wasm`, validate every package, and publish in this order.
 1. Platform packages.
 2. `@mathwright/core`.

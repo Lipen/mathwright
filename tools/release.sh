@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Bump the workspace version, update the changelog, commit, push, wait for CI and publish via tag.
+# Prepare a release: bump the workspace version, update the changelog, commit, push and wait for CI.
+# Publishing, tagging and GitHub Release creation happen through tools/release-publish.sh.
 
 set -euo pipefail
 
@@ -7,6 +8,7 @@ usage() {
     echo "usage: just release --yes [VERSION]" >&2
     echo "VERSION defaults to the next minor version (X.(Y+1).0)." >&2
     echo "Use --dry-run to validate and print the plan without changing anything." >&2
+    echo "After CI passes, publish with: just release-publish --yes VERSION" >&2
 }
 
 fail() {
@@ -113,13 +115,14 @@ if [[ "$dry_run" == "1" ]]; then
     else
         echo "release: would run just check-all"
     fi
-    echo "release: would commit, push master, wait for CI, tag $tag, push tag and wait for release workflow"
+    echo "release: would commit, push master and wait for CI"
+    echo "release: would prepare $tag; publish with: just release-publish --yes $requested"
     exit 0
 fi
 
 if [[ "$confirmed" != "1" ]]; then
-    echo "release: refusing to modify files, push or publish without --yes" >&2
-    echo "release: would bump $current -> $requested and publish $tag" >&2
+    echo "release: refusing to modify files or push without --yes" >&2
+    echo "release: would bump $current -> $requested and prepare $tag" >&2
     echo "release: re-run with --yes to proceed" >&2
     exit 1
 fi
@@ -220,22 +223,12 @@ if ! wait_for_attempt_result "$ci_run" "$before_attempt"; then
     echo "release: CI failed, retrying failed jobs once"
     gh run rerun "$ci_run" --failed
     next_attempt=$(wait_for_attempt "$ci_run" "$before_attempt") ||
-        fail "CI rerun did not start; tag $tag was not created"
+        fail "CI rerun did not start; release $tag was not prepared"
     if ! wait_for_attempt_result "$ci_run" "$next_attempt"; then
         url=$(gh run view "$ci_run" --json url --jq .url 2>/dev/null || true)
-        fail "CI failed${url:+: $url}; tag $tag was not created"
+        fail "CI failed${url:+: $url}; release $tag was not prepared"
     fi
 fi
 
-echo "release: creating tag $tag"
-git tag "$tag"
-git push origin "$tag"
-
-echo "release: waiting for release.yml on $tag"
-release_run=$(wait_for_run release.yml "$sha") || fail "release workflow did not appear for tag $tag"
-if ! gh run watch "$release_run" --exit-status; then
-    url=$(gh run view "$release_run" --json url --jq .url 2>/dev/null || true)
-    fail "release workflow failed${url:+: $url}"
-fi
-
-echo "release: published $tag"
+echo "release: prepared $tag on $sha"
+echo "release: publish with: just release-publish --yes $requested"

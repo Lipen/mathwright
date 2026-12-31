@@ -1,11 +1,12 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
+      release_version:
+        description: "Prepared release version on master, for example 0.13.0"
+        required: false
+        type: string
       promote_version:
         description: "Promote an already-published npm version from next to latest"
         required: false
@@ -27,9 +28,60 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    name: Validate release
+    if: inputs.release_version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate release commit and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          PROMOTE_VERSION: ${{ inputs.promote_version }}
+          PUBLISH_NPM_TAG: ${{ inputs.publish_npm_tag }}
+          PUBLISH_CRATES_TAG: ${{ inputs.publish_crates_tag }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+            echo "release dispatch must run from master, got $GITHUB_REF" >&2
+            exit 1
+          fi
+          if [ -n "$PROMOTE_VERSION" ] || [ -n "$PUBLISH_NPM_TAG" ] || [ -n "$PUBLISH_CRATES_TAG" ]; then
+            echo "release_version cannot be combined with recovery inputs" >&2
+            exit 1
+          fi
+          if ! [[ "$RELEASE_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "release_version must be X.Y.Z, got $RELEASE_VERSION" >&2
+            exit 1
+          fi
+          workspace_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          if [ "$RELEASE_VERSION" != "$workspace_version" ]; then
+            echo "release_version $RELEASE_VERSION does not match Cargo.toml version $workspace_version" >&2
+            exit 1
+          fi
+          if ! grep -Fq "## [$RELEASE_VERSION]" CHANGELOG.md; then
+            echo "CHANGELOG.md has no section for $RELEASE_VERSION" >&2
+            exit 1
+          fi
+          tag="v$RELEASE_VERSION"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "tag $tag already exists" >&2
+            exit 1
+          fi
+          ci_runs="$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --limit 20 --json status,conclusion,createdAt)"
+          if ! jq -e 'length > 0 and (sort_by(.createdAt) | last | (.status == "completed" and .conclusion == "success"))' >/dev/null <<<"$ci_runs"; then
+            echo "ci.yml has no successful completed run for $GITHUB_SHA" >&2
+            exit 1
+          fi
+
   publish:
-    if: always() && ((github.event_name == 'push' && needs.c-abi-release.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.publish_crates_tag != ''))
-    needs: c-abi-release
+    name: Publish crates
+    needs: [validate, c-abi-build, c-abi-clean-smoke, android-package, apple-package, ohos-package]
+    if: always() && ((inputs.release_version != '' && needs.validate.result == 'success' && needs.c-abi-build.result == 'success' && needs.c-abi-clean-smoke.result == 'success' && needs.android-package.result == 'success' && needs.apple-package.result == 'success' && needs.ohos-package.result == 'success') || (inputs.release_version == '' && inputs.publish_crates_tag != ''))
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -38,14 +90,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || github.ref }}
+          ref: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || github.sha }}
       - uses: dtolnay/rust-toolchain@stable
-      - name: Verify tag matches workspace version
+      - name: Verify release version matches workspace version
         env:
-          RELEASE_TAG: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || github.ref_name }}
+          RELEASE_VERSION: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || inputs.release_version }}
         run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "mathwright") | .version')
-          test "$RELEASE_TAG" = "v${version}"
+          version="${RELEASE_VERSION#v}"
+          workspace_version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "mathwright") | .version')
+          test "$version" = "$workspace_version"
       - name: Publish dry run
         run: python3 tools/publish_readmes.py --exec -- cargo publish --workspace --locked --dry-run --allow-dirty --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp
       - name: Authenticate with crates.io Trusted Publishing
@@ -54,14 +107,15 @@ jobs:
       - name: Publish crates
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-          RELEASE_TAG: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || github.ref_name }}
+          RELEASE_VERSION: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || inputs.release_version }}
         run: |
-          version="${RELEASE_TAG#v}"
+          version="${RELEASE_VERSION#v}"
           bash tools/publish-crates.sh "$version"
 
   c-abi-build:
     name: Build C ABI ${{ matrix.id }}
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
+    needs: validate
+    if: always() && inputs.release_version != '' && needs.validate.result == 'success'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -185,8 +239,8 @@ jobs:
 
   c-abi-clean-smoke:
     name: Clean C ABI consumer (${{ matrix.platform }}, no Rust)
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
-    needs: c-abi-build
+    needs: [validate, c-abi-build]
+    if: always() && inputs.release_version != '' && needs.validate.result == 'success' && needs.c-abi-build.result == 'success'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     strategy:
@@ -224,7 +278,8 @@ jobs:
 
   android-package:
     name: Package Android AAR
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
+    needs: validate
+    if: always() && inputs.release_version != '' && needs.validate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -275,7 +330,8 @@ jobs:
 
   apple-package:
     name: Package Apple XCFramework
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
+    needs: validate
+    if: always() && inputs.release_version != '' && needs.validate.result == 'success'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -312,7 +368,8 @@ jobs:
 
   ohos-package:
     name: Package OpenHarmony HAR
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
+    needs: validate
+    if: always() && inputs.release_version != '' && needs.validate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -365,13 +422,14 @@ jobs:
           path: dist/mathwright-ohos.har
           if-no-files-found: error
 
-  c-abi-release:
-    name: Publish release assets
-    if: github.event_name == 'push'
-    needs: [c-abi-build, c-abi-clean-smoke, android-package, apple-package, ohos-package]
+  release-finalize:
+    name: Publish tag and GitHub Release
+    needs: [validate, c-abi-build, c-abi-clean-smoke, android-package, apple-package, ohos-package, publish, npm-promote]
+    if: always() && inputs.release_version != '' && needs.validate.result == 'success' && needs.c-abi-build.result == 'success' && needs.c-abi-clean-smoke.result == 'success' && needs.android-package.result == 'success' && needs.apple-package.result == 'success' && needs.ohos-package.result == 'success' && needs.publish.result == 'success' && needs.npm-promote.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read
       contents: write
     steps:
       - uses: actions/download-artifact@v8
@@ -393,8 +451,9 @@ jobs:
           path: dist/mobile/ohos
       - name: Stage mobile release assets
         env:
-          TAG: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
+          TAG="v${RELEASE_VERSION}"
           shopt -s nullglob
           mapfile -t android_files < <(find dist/mobile/android -type f -name '*-release.aar' | sort)
           apple_files=(dist/mobile/apple/mathwright-apple-*.zip)
@@ -448,13 +507,25 @@ jobs:
           for path in root.glob("*.sha256"):
               path.unlink()
           PY
-      - name: Publish GitHub release assets
+      - name: Create tag and publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          RELEASE_SHA: ${{ github.sha }}
         run: |
+          TAG="v${RELEASE_VERSION}"
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha' 2>/dev/null || true)"
+          if [ -n "$existing" ]; then
+            if [ "$existing" != "$RELEASE_SHA" ]; then
+              echo "tag $TAG points to $existing, expected $RELEASE_SHA" >&2
+              exit 1
+            fi
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$RELEASE_SHA" >/dev/null
+          fi
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
               --title "Mathwright $TAG" \
               --notes "Prebuilt C ABI packages for Linux x64/arm64, Windows x64, macOS x64/arm64 and OpenHarmony arm64/x64 plus Android host and Compose AARs, Apple Swift XCFramework zip and OpenHarmony HAR packages, with headers, shared libraries, CMake and pkg-config metadata, bundled Latin Modern fonts, licenses and SHA-256 checksums."
           fi
@@ -462,7 +533,8 @@ jobs:
 
   npm-build:
     name: Build npm ${{ matrix.id }}
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != '')
+    needs: validate
+    if: always() && ((inputs.release_version != '' && needs.validate.result == 'success') || (inputs.release_version == '' && inputs.publish_npm_tag != ''))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -487,7 +559,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -525,7 +597,8 @@ jobs:
 
   npm-wasm:
     name: Build npm wasm package
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != '')
+    needs: validate
+    if: always() && ((inputs.release_version != '' && needs.validate.result == 'success') || (inputs.release_version == '' && inputs.publish_npm_tag != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -534,7 +607,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -556,8 +629,8 @@ jobs:
 
   npm-publish:
     name: Publish npm packages under next
-    if: always() && ((github.event_name == 'push' && needs.publish.result == 'success' && needs.c-abi-release.result == 'success' && needs.npm-build.result == 'success' && needs.npm-wasm.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != '' && needs.npm-build.result == 'success' && needs.npm-wasm.result == 'success'))
-    needs: [publish, npm-build, npm-wasm, c-abi-release]
+    if: always() && ((inputs.release_version != '' && needs.validate.result == 'success' && needs.publish.result == 'success' && needs.npm-build.result == 'success' && needs.npm-wasm.result == 'success') || (inputs.release_version == '' && inputs.publish_npm_tag != '' && needs.npm-build.result == 'success' && needs.npm-wasm.result == 'success'))
+    needs: [validate, publish, npm-build, npm-wasm]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release
@@ -567,7 +640,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -585,10 +658,11 @@ jobs:
           path: crates/mathwright-node
       - name: Verify version and metadata
         env:
-          RELEASE_TAG: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref_name }}
+          RELEASE_VERSION: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || inputs.release_version }}
         run: |
-          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
-          test "${RELEASE_TAG}" = "v${version}"
+          version="${RELEASE_VERSION#v}"
+          workspace_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          test "$version" = "$workspace_version"
           node tools/check-npm.mjs
           node tools/check-node-dts.mjs
           sh tools/check-bridge-surface.sh
@@ -633,14 +707,14 @@ jobs:
 
   npm-verify:
     name: Verify published npm packages
-    if: always() && needs.npm-publish.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != ''))
+    if: always() && needs.npm-publish.result == 'success' && (inputs.release_version != '' || (inputs.release_version == '' && inputs.publish_npm_tag != ''))
     needs: npm-publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -651,7 +725,7 @@ jobs:
 
   npm-promote:
     name: Promote npm packages to latest
-    if: always() && needs.npm-verify.result == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_npm_tag != ''))
+    if: always() && needs.npm-verify.result == 'success' && (inputs.release_version != '' || (inputs.release_version == '' && inputs.publish_npm_tag != ''))
     needs: npm-verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -662,7 +736,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.ref }}
+          ref: ${{ inputs.publish_npm_tag != '' && inputs.publish_npm_tag || github.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -675,7 +749,7 @@ jobs:
 
   npm-promote-manual:
     name: Promote published npm packages manually
-    if: github.event_name == 'workflow_dispatch' && inputs.promote_version != '' && inputs.publish_npm_tag == ''
+    if: inputs.release_version == '' && inputs.promote_version != '' && inputs.publish_npm_tag == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: release
@@ -695,7 +769,7 @@ jobs:
         run: sh tools/npm-promote.sh "$PROMOTE_VERSION"
 
   verify-trustpub:
-    if: github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == ''
+    if: inputs.release_version == '' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == ''
     runs-on: ubuntu-latest
     environment: release
     permissions:

@@ -59,13 +59,16 @@ It forwards positional arguments through quoted shell variables, so TeX containi
 | Recipe | Purpose |
 |---|---|
 | `just bump X.Y.Z` | Bump workspace versions, internal dependency versions, OHOS package versions, npm manifests, the bridge dependency and `Cargo.lock` |
-| `just release --yes [VERSION]` | Run the full release flow, defaulting to the next minor version when `VERSION` is omitted |
+| `just release --yes [VERSION]` | Prepare a release, defaulting to the next minor version when `VERSION` is omitted |
+| `just release-publish --yes [VERSION]` | Dispatch `release.yml` on `master` to publish the prepared version and create its tag and GitHub Release |
 | `just publish-dry-run` | Run `cargo publish --dry-run` for every publishable workspace crate |
 
 `just release` requires a clean `master` worktree, `gh` authentication and Trusted Publishing configured for every crate.
-It refuses to modify files, push or publish without `--yes`.
-It promotes `CHANGELOG.md` `[Unreleased]` to the target version, runs `just check-all`, commits, pushes `master`, waits for CI, creates and pushes the version tag and waits for the release workflow.
-Use `--dry-run` or `DRY_RUN=1` to validate without changing files or pushing, and `SKIP_CHECKS=1` only for local diagnostics.
+It refuses to modify files or push without `--yes`.
+It promotes `CHANGELOG.md` `[Unreleased]` to the target version, runs `just check-all`, commits `chore(release): X.Y.Z`, pushes `master` and waits for CI.
+It does not create the version tag or publish anything.
+After review, `just release-publish` dispatches `release.yml` from `master`, waits for its successful run and verifies that the tag `vX.Y.Z` and GitHub Release were created at the prepared commit.
+Use `--dry-run` or `DRY_RUN=1` to validate without changing files or dispatching, and `SKIP_CHECKS=1` only for local diagnostics.
 
 ## CI
 

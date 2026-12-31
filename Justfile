@@ -157,13 +157,21 @@ bump version:
     set -euo pipefail
     exec tools/bump.sh "$1"
 
-# Run a full release after --yes: bump, update changelog, commit, push, wait for CI, tag and publish.
+# Prepare a release after --yes: bump, update changelog, commit, push and wait for CI.
 [group('publish')]
 [positional-arguments]
 release *args:
     #!/usr/bin/env bash
     set -euo pipefail
     exec tools/release.sh "$@"
+
+# Dispatch release.yml on master for a prepared version after --yes.
+[group('publish')]
+[positional-arguments]
+release-publish *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec tools/release-publish.sh "$@"
 
 # Verify that every publishable crate passes cargo publish dry-run.
 [group('publish')]

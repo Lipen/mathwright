@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+
+- `just release --yes` now prepares a release by bumping, checking, committing and pushing `master` without creating a tag. `just release-publish --yes` dispatches `release.yml` from `master`, and the workflow publishes crates and npm packages before creating the `vX.Y.Z` tag and GitHub Release.
+
 ## [0.12.0] - 2026-12-31
 
 ### Added
