@@ -45,7 +45,7 @@ just release-publish --yes
 It refuses to dispatch without `--yes`.
 Use `just release-publish --dry-run` to validate the prepared state without dispatching.
 
-The release workflow runs in the `release` environment, checks that the dispatched commit is on `master`, matches the workspace version, has a completed successful `ci.yml` run and has no existing version tag. It builds the C ABI, Apple, Android, OpenHarmony and npm artifacts, runs the publish dry run, obtains a short-lived crates.io token with `rust-lang/crates-io-auth-action@v1` via OIDC, publishes crates and npm packages, verifies and promotes npm packages, and only then creates the `vX.Y.Z` tag and GitHub Release.
+The release workflow runs in the `release` environment, checks that the dispatched commit is on `master`, matches the workspace version, has a completed successful `ci.yml` run and either has no version tag or an existing tag at the same commit. It builds the C ABI, Apple, Android, OpenHarmony and npm artifacts, runs the publish dry run, obtains a short-lived crates.io token with `rust-lang/crates-io-auth-action@v1` via OIDC, publishes crates and npm packages, verifies and promotes npm packages, and only then creates the `vX.Y.Z` tag and GitHub Release.
 The script publishes workspace crates in dependency order, skips versions already present on crates.io, waits out crates.io `429` rate-limit responses and waits for each version to appear before continuing, so one job can finish the whole release and a failed publish run can be rerun safely.
 
 If publication fails before the tag is created, fix the workflow on `master` and dispatch the same version again.

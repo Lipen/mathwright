@@ -68,8 +68,9 @@ jobs:
             exit 1
           fi
           tag="v$RELEASE_VERSION"
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-            echo "tag $tag already exists" >&2
+          existing_tag="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null || true)"
+          if [ -n "$existing_tag" ] && [ "$existing_tag" != "$GITHUB_SHA" ]; then
+            echo "tag $tag exists at $existing_tag, expected $GITHUB_SHA" >&2
             exit 1
           fi
           ci_runs="$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --limit 20 --json status,conclusion,createdAt)"

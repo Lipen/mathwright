@@ -81,8 +81,9 @@ if [[ "$local_sha" != "$remote_sha" ]]; then
 fi
 
 tag="v$requested"
-if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
-    fail "tag $tag already exists on origin"
+existing_tag_sha=$(git ls-remote --tags origin "refs/tags/$tag" | awk '{print $1}' | head -n 1)
+if [[ -n "$existing_tag_sha" && "$existing_tag_sha" != "$local_sha" ]]; then
+    fail "tag $tag already exists on origin at $existing_tag_sha"
 fi
 
 if [[ "$dry_run" == "1" ]]; then
