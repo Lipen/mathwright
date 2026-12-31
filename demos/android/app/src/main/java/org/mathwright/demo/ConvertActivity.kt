@@ -550,6 +550,7 @@ private fun ConvertScreen(
                     color = Ink,
                     readOnly = false,
                     showPreview = false,
+                    singleLine = true,
                     emptyTrailing = {
                         PasteButton {
                             handler.readClipboardText()?.let { pasted ->

@@ -37,6 +37,7 @@ import org.mathwright.android.MathwrightEngine
  * The last valid preview remains visible while the user fixes a broken formula.
  *
  * @param emptyTrailing composable trailing content shown inside the field only while the source is empty.
+ * @param singleLine keep long formulas on one horizontally scrollable line.
  */
 @Composable
 fun MathEditor(
@@ -55,6 +56,7 @@ fun MathEditor(
     onLongClick: ((FormulaInfo) -> Unit)? = null,
     onError: ((MathError) -> Unit)? = null,
     emptyTrailing: (@Composable () -> Unit)? = null,
+    singleLine: Boolean = false,
 ) {
     val inkColor = resolveInkColor(textStyle, color)
     var debouncedSource by remember { mutableStateOf(source) }
@@ -110,6 +112,7 @@ fun MathEditor(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 readOnly = readOnly,
+                singleLine = singleLine,
                 textStyle = editorStyle,
                 cursorBrush = SolidColor(inkColor),
                 decorationBox = { innerTextField ->

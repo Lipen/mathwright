@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -117,17 +118,37 @@ fun MathBlock(
 
     if (active == null) {
         val fallbackColor = if (error != null) Color(0xFFB42318) else inkColor
-        BasicText(
-            text = if (error != null) source else info.source,
-            modifier = modifier.semantics {
-                contentDescription = if (error != null) {
-                    "Formula error: ${error.message}. Source: $source"
-                } else {
-                    speech
-                }
-            },
-            style = style.copy(fontFamily = FontFamily.Monospace, color = fallbackColor),
-        )
+        val shownSource = if (source.length > 80) source.take(80) + "…" else source
+        val fallbackModifier = modifier.semantics {
+            contentDescription = if (error != null) {
+                "Formula error: ${error.message}. Source: $shownSource"
+            } else {
+                speech
+            }
+        }
+        if (error != null) {
+            Column(modifier = fallbackModifier) {
+                BasicText(
+                    text = shownSource,
+                    style = style.copy(fontFamily = FontFamily.Monospace, color = fallbackColor),
+                )
+                BasicText(
+                    text = error.message,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = TextStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        color = fallbackColor,
+                    ),
+                )
+            }
+        } else {
+            BasicText(
+                text = shownSource,
+                modifier = fallbackModifier,
+                style = style.copy(fontFamily = FontFamily.Monospace, color = fallbackColor),
+            )
+        }
         return
     }
 
