@@ -17,7 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Added a root contributing guide, pull request template and issue forms for bug reports and feature requests.
 - Added the `@mathwright/wasm/slim` browser and Node WASM entry with every input format and SVG, MathML, draw-command and text-export APIs without PDF or raster backends, used internally by `<mathwright-formula>` and `@mathwright/wasm/ssr`; the root `@mathwright/wasm` entry keeps the full API and separate raw and gzip size budgets are enforced in CI.
 - Added `mw_engine_speech_json` to the C ABI with `speech` output in C ABI capabilities, plus C++, JVM, Android and Apple wrappers that return the neutral `speech/1` plan, basic English text and parse warnings without synthesizing audio.
-- Added `mathwright-compose`, an optional Android AAR with `MathBlock`, inline `MathText`, `MathEditor` and an expanded demo Playground screen using vector draw commands without WebView.
+- Added `mathwright-compose`, an optional Android AAR with `MathBlock`, inline `MathText` and `MathEditor` using vector draw commands without WebView.
 - Added public Android integration helpers: `FormulaSpan` for selectable `TextView` formulas, `SpeechResult` and `SpeechHelper` over Android `TextToSpeech`, `FormulaActions` with conversion, clipboard, PNG/SVG export and share intent builders, and `FormulaExportOptions` with a bundled `${applicationId}.mathwright.provider` FileProvider.
 - Added `selectable` support to Compose `MathText` with prose selection through `SelectionContainer`, and wired the Android demo Playground, Quick Formula sheet and formula action sheet to the public helpers including Speak actions.
 - Added Android Formula Actions with long-press formula menus, TeX-first copy and share actions, `ACTION_PROCESS_TEXT` replacement, `ACTION_SEND`, a Quick Settings converter tile and a compact progressive format picker that keeps OMML out of the mobile UI, plus a preview-first converter sheet with single-button Display/Inline toggle and cycling alignment controls, icon actions, sharp press-sheet styling and an English demo UI.
@@ -28,7 +28,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The MathML demo loads the bundled Latin Modern Math webfont through static CSS for native `<math>` rendering, with STIX Two Math as a fallback.
 - Described Mathwright consistently as a deterministic math layout and interchange runtime in README metadata, site metadata and npm package descriptions.
 - Redesigned the Android demo around four clear roles: Gallery, Reader, Playground and About. Removed the duplicate raster Playground, turned Gallery into static specimens, made Playground an offline workbench with display and live inline previews, TeX-first format-aware examples, and moved export settings into a dedicated sheet with white background as the default.
-- Playground opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, replaces an untouched example with the same concept when the input format changes, and no longer opens the separate Quick Formula sheet because its own preview, share and export actions cover the same work.
+- Android Playground opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, replaces an untouched example with the same concept when the input format changes, and no longer opens the separate Quick Formula sheet because its own preview, share and export actions cover the same work.
 - Expanded the Android Gallery to 22 specimens grouped into Analysis, Algebra, Typesetting and Physics, including aligned systems, matrices, piecewise cases, braces, large operators, blackboard and calligraphic letters, and inline color.
 - Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground with its TeX source and live preview, while Reader keeps its formulas selectable.
 - Expanded Android Reader into a longer article with larger selectable text, more inline formulas on the shared baseline and display formulas centered in flow without cards or titles.
@@ -41,6 +41,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Fixed
 
+- WASM npm packages now include the bundled font license files.
 - Lowercase Greek math letters such as `\pi` now render with the mathematical italic glyph in TeX, UnicodeMath, AsciiMath and Typst math, while uppercase Greek and `\mathrm` remain upright. Bold, bold italic and sans-serif bold Greek resolve to their Unicode mathematical glyphs, and `MathVariant::SansSerifBold` maps to a distinct bold style.
 - Canonical TeX export emits closing `\rvert` for absolute value bars and ASCII `<`/`>` for angle relations.
 - Canonical TeX export keeps unpaired bare bars as plain `|`, preserves `\mid` as the relation command, and no longer turns alternation inside parentheses into `\lvert`. `\mid` now uses relation spacing, and `LAYOUT_VERSION` is `8`.
