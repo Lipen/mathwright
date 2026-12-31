@@ -2165,6 +2165,10 @@ try {
         svg: Boolean(formula?.shadowRoot?.querySelector("svg")),
         nativeTag: native?.querySelector("math")?.tagName ?? "",
         nativeDisplay: native?.querySelector("math")?.getAttribute("display"),
+        nativeFont: getComputedStyle(native.querySelector("math")).fontFamily,
+        fontRequested: performance.getEntriesByType("resource").some((entry) =>
+          entry.name.endsWith("/assets/fonts/latinmodern-math.otf"),
+        ),
         code: document.querySelector("[data-mathml-code]")?.textContent ?? "",
         source: document.querySelector("#mathml-source")?.value,
         pressed: Array.from(document.querySelectorAll("[data-mathml-preset]"))
@@ -2175,6 +2179,8 @@ try {
     assert.equal(initial.svg, true);
     assert.equal(initial.nativeTag, "math");
     assert.equal(initial.nativeDisplay, "block");
+    assert.match(initial.nativeFont, /Mathwright Latin Modern Math/);
+    assert.equal(initial.fontRequested, true, "native MathML should use the bundled webfont");
     assert.ok(initial.code.includes("<mfrac>"));
     assert.ok(initial.source?.includes("\\frac"));
     assert.deepEqual(initial.pressed, ["quadratic"]);

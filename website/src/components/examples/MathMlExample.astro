@@ -69,7 +69,7 @@ const copy = ru
       sourceLead: "Меняйте формулу или выбирайте готовый пример. SVG и нативный MathML обновляются из одного Math IR.",
       presetsLabel: "Выбрать формулу",
       sourceLabel: "TeX-исходник",
-      sourceHelp: "Панель MathML использует встроенный рендерер браузера. Панель SVG рисует Mathwright со встроенным шрифтом Latin Modern Math.",
+      sourceHelp: "Панель MathML использует встроенный рендерер браузера со встроенным шрифтом Latin Modern Math. Панель SVG рисует Mathwright с тем же шрифтом.",
       copyMathML: "Копировать MathML",
       copied: "Скопировано",
       copyFailed: "Не удалось скопировать",
@@ -78,7 +78,7 @@ const copy = ru
       nativeTag: "Нативный MathML браузера",
       codeTag: "Канонический вывод",
       invalid: "Исправьте TeX-исходник, чтобы обновить нативный MathML.",
-      note: "Mathwright формирует presentation MathML Core напрямую из Math IR, поэтому одна формула может обслуживать вывод SVG или PDF, резервный режим без JavaScript, экранные дикторы и системы проверки знаний. Шрифты и отступы браузерного MathML могут отличаться от SVG.",
+      note: "Mathwright формирует presentation MathML Core напрямую из Math IR, поэтому одна формула может обслуживать вывод SVG или PDF, резервный режим без JavaScript, экранные дикторы и системы проверки знаний. Вёрсткой MathML по-прежнему управляет браузер, поэтому отступы и масштаб индексов могут отличаться от SVG даже с тем же шрифтом.",
       guideLink: "Руководство по MathML →",
     }
   : {
@@ -90,7 +90,7 @@ const copy = ru
       sourceLead: "Edit the formula or pick a preset. The SVG and native MathML update from the same Math IR.",
       presetsLabel: "Choose a formula",
       sourceLabel: "TeX source",
-      sourceHelp: "The MathML panel uses the browser's own MathML renderer. The SVG panel uses Mathwright with the bundled Latin Modern Math font.",
+      sourceHelp: "The MathML panel uses the browser's own MathML renderer with the bundled Latin Modern Math font. The SVG panel uses Mathwright and the same font.",
       copyMathML: "Copy MathML",
       copied: "Copied",
       copyFailed: "Copy failed",
@@ -99,7 +99,7 @@ const copy = ru
       nativeTag: "Native browser MathML",
       codeTag: "Canonical output",
       invalid: "Fix the TeX source to update the native MathML view.",
-      note: "Mathwright emits presentation MathML Core directly from Math IR, so the same formula can drive SVG or PDF output, a no-JavaScript fallback, screen readers and assessment tools. Browser MathML fonts and spacing can differ from the SVG.",
+      note: "Mathwright emits presentation MathML Core directly from Math IR, so the same formula can drive SVG or PDF output, a no-JavaScript fallback, screen readers and assessment tools. The browser still owns MathML layout, so spacing and script sizing can differ from the SVG even with the same font.",
       guideLink: "Read the MathML guide →",
     };
 

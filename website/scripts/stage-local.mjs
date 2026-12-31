@@ -55,8 +55,16 @@ for (const font of ["latinmodern-math.otf", "STIXTwoMath-Regular.otf"]) {
 const assetsTarget = join(publicRoot, "assets");
 rmSync(assetsTarget, { recursive: true, force: true });
 mkdirSync(assetsTarget, { recursive: true });
-for (const folder of ["docs", "examples", "readme"]) {
+for (const folder of ["docs", "examples", "fonts", "readme"]) {
   cpSync(join(assetsRoot, folder), join(assetsTarget, folder), { recursive: true });
+}
+for (const file of [
+  "latinmodern-math.otf",
+  "STIXTwoMath-Regular.otf",
+  "GUST-FONT-LICENSE.txt",
+  "OFL-STIX-Two-Math.txt",
+]) {
+  cpSync(join(repoRoot, "fonts", file), join(assetsTarget, "fonts", file));
 }
 
 const schemasSource = join(websiteRoot, "assets", "schemas");

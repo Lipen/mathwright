@@ -11,7 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 - Added the package chooser reference page comparing the Rust crates, npm packages and WASM subpaths, release archives, platform hosts, CLI and MCP install paths and font requirements.
 - Added the MathML beside the render demo comparing deterministic SVG with native browser MathML and exposing copyable MathML Core.
-- Added a bilingual MathML how-to guide covering no-JavaScript HTML fallbacks, presentation MathML from Mathwright, screen reader semantics, LMS question markup and the SVG comparison.
+- Added a bilingual MathML how-to guide covering no-JavaScript HTML fallbacks, presentation MathML from Mathwright, screen reader semantics, learning platform question markup and the SVG comparison.
 - Added a Markdown and MDX integration guide with a self-contained Node SSR example under `examples/markdown-ssr/` that renders `$...$` and `$$...$$` formulas to hydrating `<mathwright-formula>` markup and skips fenced code, inline code, escaped dollars and frontmatter.
 - Added the One formula, many formats demo exporting one TeX source to canonical TeX, UnicodeMath, OMML and MathML with loss and warning diagnostics.
 - Added a root contributing guide, pull request template and issue forms for bug reports and feature requests.
@@ -25,6 +25,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The MathML demo loads the bundled Latin Modern Math webfont through static CSS for native `<math>` rendering, with STIX Two Math as a fallback.
 - Described Mathwright consistently as a deterministic math layout and interchange runtime in README metadata, site metadata and npm package descriptions.
 - Redesigned the Android demo around four clear roles: Gallery, Reader, Playground and About. Removed the duplicate raster Playground, turned Gallery into static specimens, made Playground an offline workbench with display and live inline previews, TeX-first format-aware examples, and moved export settings into a dedicated sheet with white background as the default.
 - Playground opens without focusing the editor or raising the keyboard, keeps the caret at the end for programmatic source changes, replaces an untouched example with the same concept when the input format changes, and no longer opens the separate Quick Formula sheet because its own preview, share and export actions cover the same work.
