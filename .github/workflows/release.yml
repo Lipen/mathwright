@@ -14,6 +14,10 @@ on:
         description: "Build and publish npm packages for an existing release tag"
         required: false
         type: string
+      publish_crates_tag:
+        description: "Publish crates for an existing release tag"
+        required: false
+        type: string
 
 concurrency:
   group: release
@@ -24,7 +28,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.event_name == 'push'
+    if: always() && ((github.event_name == 'push' && needs.c-abi-release.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.publish_crates_tag != ''))
     needs: c-abi-release
     runs-on: ubuntu-latest
     environment: release
@@ -33,11 +37,15 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Verify tag matches workspace version
+        env:
+          RELEASE_TAG: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || github.ref_name }}
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "mathwright") | .version')
-          test "${GITHUB_REF_NAME}" = "v${version}"
+          test "$RELEASE_TAG" = "v${version}"
       - name: Publish dry run
         run: python3 tools/publish_readmes.py --exec -- cargo publish --workspace --locked --dry-run --allow-dirty --exclude mathwright-viewer --exclude mathwright-node --exclude mathwright-mcp
       - name: Authenticate with crates.io Trusted Publishing
@@ -46,13 +54,14 @@ jobs:
       - name: Publish crates
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          RELEASE_TAG: ${{ inputs.publish_crates_tag != '' && inputs.publish_crates_tag || github.ref_name }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           bash tools/publish-crates.sh "$version"
 
   c-abi-build:
     name: Build C ABI ${{ matrix.id }}
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -176,7 +185,7 @@ jobs:
 
   c-abi-clean-smoke:
     name: Clean C ABI consumer (${{ matrix.platform }}, no Rust)
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
     needs: c-abi-build
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
@@ -215,7 +224,7 @@ jobs:
 
   android-package:
     name: Package Android AAR
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -266,7 +275,7 @@ jobs:
 
   apple-package:
     name: Package Apple XCFramework
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -303,7 +312,7 @@ jobs:
 
   ohos-package:
     name: Package OpenHarmony HAR
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == '')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -387,7 +396,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           shopt -s nullglob
-          android_files=(dist/mobile/android/*-release.aar)
+          mapfile -t android_files < <(find dist/mobile/android -type f -name '*-release.aar' | sort)
           apple_files=(dist/mobile/apple/mathwright-apple-*.zip)
           ohos_files=(dist/mobile/ohos/mathwright-ohos.har)
           if [ ${#android_files[@]} -ne 2 ]; then
@@ -686,7 +695,7 @@ jobs:
         run: sh tools/npm-promote.sh "$PROMOTE_VERSION"
 
   verify-trustpub:
-    if: github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == ''
+    if: github.event_name == 'workflow_dispatch' && inputs.promote_version == '' && inputs.publish_npm_tag == '' && inputs.publish_crates_tag == ''
     runs-on: ubuntu-latest
     environment: release
     permissions:
