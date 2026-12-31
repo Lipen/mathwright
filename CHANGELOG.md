@@ -13,7 +13,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
-- Display formulas in `<mathwright-formula>` now scroll horizontally by default instead of shrinking, while inline formulas remain width-fitted to keep baseline alignment.
+- Display formulas in `<mathwright-formula>` now scroll horizontally by default instead of shrinking, are centered by default and no longer follow host `text-align`, while inline formulas remain width-fitted to keep baseline alignment.
 - `just release --yes` now prepares a release by bumping, checking, committing and pushing `master` without creating a tag. `just release-publish --yes` dispatches `release.yml` from `master`, and the workflow publishes crates and npm packages before creating the `vX.Y.Z` tag and GitHub Release.
 
 ## [0.12.0] - 2026-12-31

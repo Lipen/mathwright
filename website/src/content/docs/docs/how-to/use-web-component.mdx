@@ -244,6 +244,7 @@ The SVG receives `tabindex="0"` in this mode; arrow keys move between regions, E
 The rendered SVG uses `currentColor` by default, so light and dark site themes work without extra CSS.
 The element sets SVG dimensions in `em` from the formula viewBox and preserves its aspect ratio when the host or container scales.
 Display formulas scroll horizontally by default so a wide formula stays readable at its natural size instead of shrinking to fit.
+Display formulas are centered by default with automatic block margins, so host `text-align` no longer changes their alignment.
 Set `fit="scale"` to shrink a display formula down to the container width instead.
 Inline formulas remain width-fitted to keep their baseline aligned with surrounding prose.
 Shadow DOM isolates the SVG from site styles and allows the host to be styled with normal CSS.
