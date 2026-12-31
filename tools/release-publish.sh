@@ -127,6 +127,7 @@ fi
 echo "release-publish: watching release run $run_id"
 if ! gh run watch "$run_id" --exit-status; then
     url=$(gh run view "$run_id" --json url --jq .url 2>/dev/null || true)
+    echo "release-publish: rerun failed jobs with: gh run rerun $run_id --failed" >&2
     fail "release workflow failed${url:+: $url}"
 fi
 

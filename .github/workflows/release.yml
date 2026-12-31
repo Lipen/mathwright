@@ -73,9 +73,26 @@ jobs:
             echo "tag $tag exists at $existing_tag, expected $GITHUB_SHA" >&2
             exit 1
           fi
-          ci_runs="$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --limit 20 --json status,conclusion,createdAt)"
-          if ! jq -e 'length > 0 and (sort_by(.createdAt) | last | (.status == "completed" and .conclusion == "success"))' >/dev/null <<<"$ci_runs"; then
-            echo "ci.yml has no successful completed run for $GITHUB_SHA" >&2
+          ci_ok=0
+          for _ in $(seq 1 60); do
+            ci_runs="$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --limit 20 --json status,conclusion,createdAt 2>/dev/null || true)"
+            if [ -n "$ci_runs" ] && jq -e 'length > 0' >/dev/null <<<"$ci_runs"; then
+              latest="$(jq -c 'sort_by(.createdAt) | last' <<<"$ci_runs")"
+              status="$(jq -r '.status // ""' <<<"$latest")"
+              conclusion="$(jq -r '.conclusion // ""' <<<"$latest")"
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  ci_ok=1
+                  break
+                fi
+                echo "latest ci.yml run for $GITHUB_SHA completed with $conclusion" >&2
+                exit 1
+              fi
+            fi
+            sleep 5
+          done
+          if [ "$ci_ok" != "1" ]; then
+            echo "ci.yml did not complete successfully for $GITHUB_SHA before timeout" >&2
             exit 1
           fi
 
