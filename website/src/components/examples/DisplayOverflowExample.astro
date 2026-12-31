@@ -207,7 +207,7 @@ const copy = ru
     const ratio = natural > 0 ? rendered / natural : 1;
     const percent = Math.max(1, Math.round(ratio * 100));
     const px = (value: number) => `${Math.round(value)} px`;
-    if (widthOutput) widthOutput.textContent = px(frameWidthPx);
+    if (widthOutput) widthOutput.textContent = px(targetWidth);
     if (frameWidth) frameWidth.textContent = px(frameWidthPx);
     if (naturalOutput) naturalOutput.textContent = px(natural);
     if (containerOutput) containerOutput.textContent = px(container);
