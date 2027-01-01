@@ -1,11 +1,9 @@
 <div align="center">
 
-<p><strong>English</strong> | <a href="README.ru.md">Русский</a></p>
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/hero-light.svg">
-  <img src="website/assets/readme/hero-light.svg" alt="Mathwright: notation in, geometry out." width="880">
+  <img src="website/assets/readme/hero-light.svg" alt="Mathwright: typeset once, render anywhere. A Gaussian integral rendered with deterministic em metrics and exported to SVG, PDF, PNG, Canvas, MathML and speech." width="880">
 </picture>
 
 <p>
@@ -24,7 +22,7 @@
 <p>
   <a href="https://lipen.github.io/mathwright/docs/">Documentation</a> ·
   <a href="https://lipen.github.io/mathwright/playground/">Playground</a> ·
-  <a href="https://lipen.github.io/mathwright/demos/">Live demos</a> ·
+  <a href="https://lipen.github.io/mathwright/demos/">Live demos</a><br>
   <a href="https://lipen.github.io/mathwright/docs/examples/">Code examples</a> ·
   <a href="https://lipen.github.io/mathwright/docs/reference/agent-surface/">Agent API</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -327,3 +325,5 @@ See the [detailed comparison](https://lipen.github.io/mathwright/docs/explanatio
 - [Use MathML for accessibility and learning platforms](https://lipen.github.io/mathwright/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) covers no-JavaScript `<math>` fallbacks, screen reader semantics and Moodle, STACK and learning platform notes.
 
 [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) · [Font licenses](fonts/PROVENANCE.md) · [Contributing](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
+
+<p align="center"><a href="README.ru.md">Читать по-русски →</a></p>

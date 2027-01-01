@@ -146,6 +146,7 @@ Use `git rebase` for integration and avoid merge commits.
 - Update both `README.md` and `README.ru.md` when public capabilities change.
 - Update `CHANGELOG.md` under `[Unreleased]` for user-visible changes.
 - `website/assets/formulas.tsv` drives committed formula assets, so use `just docs-render-assets` and `just check-docs-assets`.
+- `tools/render_readme_hero.py` builds `website/assets/readme/hero-*.svg` from real Mathwright output through `just docs-render-assets`, while the pipeline SVGs and `playground.png` are manual artwork.
 - Landing and Playground are standalone Astro routes, so update `website/scripts/check-browser.mjs` when UI behavior changes.
 - `<mathwright-formula>` and SSR browser contracts live in `website/scripts/check-element-browser.mjs`.
 - Published schemas live in `website/assets/schemas/`, and `tools/check_site_links.py`, `tools/check_i18n.py`, `tools/check_docs_versions.py` and `tools/check_llms.py` guard the site.

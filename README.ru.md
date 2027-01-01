@@ -1,11 +1,9 @@
 <div align="center">
 
-<p><a href="README.md">English</a> | <strong>Русский</strong></p>
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/readme/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="website/assets/readme/hero-light.svg">
-  <img src="website/assets/readme/hero-light.svg" alt="Mathwright: запись на входе, геометрия на выходе." width="880">
+  <img src="website/assets/readme/hero-light.svg" alt="Mathwright: наберите формулу один раз, рисуйте её где угодно. Гауссов интеграл с детерминированными em-метриками и выходами в SVG, PDF, PNG, Canvas, MathML и speech." width="880">
 </picture>
 
 <p>
@@ -24,7 +22,7 @@
 <p>
   <a href="https://lipen.github.io/mathwright/ru/docs/">Документация</a> ·
   <a href="https://lipen.github.io/mathwright/ru/playground/">Playground</a> ·
-  <a href="https://lipen.github.io/mathwright/ru/demos/">Живые демо</a> ·
+  <a href="https://lipen.github.io/mathwright/ru/demos/">Живые демо</a><br>
   <a href="https://lipen.github.io/mathwright/ru/docs/examples/">Примеры кода</a> ·
   <a href="https://lipen.github.io/mathwright/ru/docs/reference/agent-surface/">API агентов</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -327,3 +325,5 @@ Stdio-сервер `mathwright-mcp` оборачивает те же опера�
 - [MathML для доступности и учебных платформ](https://lipen.github.io/mathwright/ru/docs/how-to/use-mathml-for-accessibility-and-learning-platforms/) описывает fallback на `<math>` без JavaScript, семантику для экранных дикторов и заметки про Moodle, STACK и учебные платформы.
 
 [MIT](LICENSE-MIT) или [Apache-2.0](LICENSE-APACHE) · [Лицензии шрифтов](fonts/PROVENANCE.md) · [Участие в разработке](https://github.com/Lipen/mathwright/blob/master/CONTRIBUTING.md)
+
+<p align="center"><a href="README.md">Read in English →</a></p>

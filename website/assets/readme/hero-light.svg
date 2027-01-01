@@ -1,54 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Mathwright: notation in, geometry out. A formula is placed on a deterministic Scene baseline and emitted as SVG, PDF, PNG, Canvas and MathML.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="Mathwright: typeset once, render anywhere. A Gaussian integral rendered by Mathwright with its deterministic em metrics and outputs in SVG, PDF, PNG, Canvas, MathML and speech.">
   <defs>
     <linearGradient id="accent-sheen" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2563eb" stop-opacity="0.16"/>
+      <stop offset="0" stop-color="#2563eb" stop-opacity="0.12"/>
       <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <g transform="translate(64 36)">
+  <g transform="translate(64 32)">
     <rect x="1" y="1" width="30" height="30" rx="8" fill="#2563eb"/>
     <path d="M8.8 22.8V10.4L16 17.1L23.2 10.4V22.8" fill="none" stroke="#ffffff" stroke-width="2.7" stroke-linecap="square" stroke-linejoin="miter"/>
   </g>
-  <text x="108" y="57" fill="#2563eb" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="13" font-weight="700" letter-spacing="2.2">MATHWRIGHT / RUST ENGINE</text>
-  <text x="64" y="132" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-1.5">Mathwright</text>
-  <text x="64" y="176" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="24" font-weight="600">Notation in. Geometry out.</text>
-  <text x="64" y="207" fill="#64748b" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15">Deterministic math layout from one canonical Scene.</text>
-  <rect x="64" y="232" width="48" height="3" rx="1.5" fill="#2563eb"/>
-  <text x="126" y="238" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12">OpenType MATH · em units · byte-identical</text>
+  <text x="108" y="54" fill="#2563eb" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="12.5" font-weight="700" letter-spacing="2.1">MATHWRIGHT / RUST MATH ENGINE</text>
+  <text x="64" y="126" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.2">Typeset once.</text>
+  <text x="64" y="180" fill="#2563eb" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.2">Render anywhere.</text>
+  <text x="64" y="214" fill="#64748b" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="15">Deterministic math layout from one canonical Scene.</text>
+  <rect x="64" y="248" width="150" height="68" rx="12" fill="#f8fafc" stroke="#dbe2ea"/>
+  <text x="80" y="279" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">7</text>
+  <text x="80" y="299" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">INPUT FORMATS</text>
+  <rect x="228" y="248" width="150" height="68" rx="12" fill="#f8fafc" stroke="#dbe2ea"/>
+  <text x="244" y="279" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">1</text>
+  <text x="244" y="299" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">CANONICAL SCENE</text>
+  <rect x="392" y="248" width="150" height="68" rx="12" fill="#f8fafc" stroke="#dbe2ea"/>
+  <text x="408" y="279" fill="#0f172a" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700">0</text>
+  <text x="408" y="299" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="8.5" font-weight="700" letter-spacing="0.7">SYSTEM FONT DEPS</text>
 
-  <rect x="584" y="28" width="568" height="264" rx="20" fill="#f8fafc" stroke="#dbe2ea" stroke-width="1.5"/>
-  <rect x="584" y="28" width="568" height="264" rx="20" fill="url(#accent-sheen)"/>
-  <text x="608" y="57" fill="#2563eb" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="11" font-weight="700" letter-spacing="1.4">SCENE · DETERMINISTIC DISPLAY LIST</text>
-  <text x="1128" y="57" fill="#64748b" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="11">em</text>
-
-  <g stroke="#cbd5e1" stroke-width="1" opacity="0.55">
-    <path d="M608 78V206M665.3 78V206M722.7 78V206M780 78V206M837.3 78V206M894.7 78V206M952 78V206M1009.3 78V206M1066.7 78V206M1124 78V206"/>
-    <path d="M608 78H1128M608 120.7H1128M608 163.3H1128M608 206H1128"/>
-  </g>
-  <path d="M608 174H1128" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 5"/>
-  <text x="1128" y="158" fill="#64748b" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">baseline · y = 0</text>
-
-  <rect x="700" y="110" width="300" height="82" rx="10" fill="none" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="5 5" opacity="0.7"/>
+  <rect x="582" y="32" width="554" height="296" rx="20" fill="#f8fafc" stroke="#dbe2ea" stroke-width="1.5"/>
+  <rect x="582" y="32" width="554" height="296" rx="20" fill="url(#accent-sheen)"/>
+  <text x="608" y="59" fill="#2563eb" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" font-weight="700" letter-spacing="1.2">SCENE / 1 · DETERMINISTIC DISPLAY LIST</text>
+  <text x="1110" y="59" fill="#64748b" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" letter-spacing="0.8">EM UNITS</text>
+  <rect x="608" y="72" width="502" height="24" rx="7" fill="#eef2f7"/>
+  <text x="620" y="88" fill="#2563eb" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10" font-weight="700" letter-spacing="0.8">TEX</text>
+  <text x="654" y="88" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}</text>
+  <path d="M608 170.5H1110" stroke="#cbd5e1" stroke-width="1.1" stroke-dasharray="4 5"/>
+  <text x="608" y="164.5" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="9" letter-spacing="0.4">baseline</text>
+  <rect x="682.1" y="103.0" width="353.8" height="119.5" rx="9" fill="none" stroke="#2563eb" stroke-width="1.3" stroke-dasharray="5 5" opacity="0.62"/>
   <g fill="#2563eb">
-    <rect x="696" y="106" width="8" height="8" rx="1.5"/>
-    <rect x="996" y="106" width="8" height="8" rx="1.5"/>
-    <rect x="696" y="188" width="8" height="8" rx="1.5"/>
-    <rect x="996" y="188" width="8" height="8" rx="1.5"/>
+    <rect x="678.1" y="99.0" width="8" height="8" rx="1.5"/>
+    <rect x="1031.9" y="99.0" width="8" height="8" rx="1.5"/>
+    <rect x="678.1" y="218.5" width="8" height="8" rx="1.5"/>
+    <rect x="1031.9" y="218.5" width="8" height="8" rx="1.5"/>
   </g>
-  <text x="850" y="174" fill="#0f172a" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="42" font-style="italic">e<tspan dy="-18" font-size="26">iπ</tspan><tspan dy="18" font-style="normal"> + 1 = 0</tspan></text>
-  <text x="700" y="223" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">width 6.42 em</text>
-  <text x="1000" y="223" fill="#64748b" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">ascent 1.24 · descent 0.36</text>
-
-  <g font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="11" font-weight="600" text-anchor="middle">
-    <rect x="683" y="236" width="58" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-    <text x="712" y="254" fill="#0f172a">SVG</text>
-    <rect x="749" y="236" width="58" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-    <text x="778" y="254" fill="#0f172a">PDF</text>
-    <rect x="815" y="236" width="58" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-    <text x="844" y="254" fill="#0f172a">PNG</text>
-    <rect x="881" y="236" width="78" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-    <text x="920" y="254" fill="#0f172a">Canvas</text>
-    <rect x="967" y="236" width="86" height="28" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
-    <text x="1010" y="254" fill="#0f172a">MathML</text>
+  <g transform="translate(690.1 108.0) scale(1.1)">
+      <path d="M37.72 6.096 C37.72 3.936 35.56 2.376 33.36 2.376 C30.32 2.376 28.08 6.736 25.88 14.896 C25.76 15.336 20.32 35.416 15.92 61.576 C14.88 67.696 13.72 74.376 12.4 79.936 C11.68 82.856 9.84 90.376 6.6 90.376 C5.16 90.376 4.16 89.456 4.16 89.456 C5.44 89.376 6.12 88.496 6.12 87.496 C6.12 86.176 5.12 85.536 4.2 85.536 C3.24 85.536 2.24 86.136 2.24 87.536 C2.24 89.576 4.24 91.256 6.68 91.256 C12.76 91.256 15.04 81.896 17.88 70.296 C20.96 57.656 23.56 44.896 25.72 32.056 C27.2 23.536 28.68 15.536 30.04 10.376 C30.52 8.416 31.88 3.256 33.44 3.256 C34.68 3.256 35.68 4.016 35.84 4.176 C34.52 4.256 33.84 5.136 33.84 6.136 C33.84 7.456 34.84 8.096 35.76 8.096 C36.72 8.096 37.72 7.496 37.72 6.096 Z" fill="#0f172a"/>
+      <path d="M66.364 6.328 C66.364 3.22 64.404 0 61.072 0 C57.04 0 54.548 4.144 54.184 4.76 C52.308 2.492 52.28 2.464 51.664 1.932 C50.768 1.176 49.116 0 46.904 0 C43.656 0 41.528 3.052 41.528 6.356 C41.528 9.464 43.488 12.684 46.82 12.684 C50.852 12.684 53.344 8.54 53.708 7.924 C55.584 10.192 55.612 10.22 56.228 10.752 C57.124 11.508 58.776 12.684 60.988 12.684 C64.236 12.684 66.364 9.632 66.364 6.328 Z M65.748 6.328 C65.748 9.128 63.788 11.34 61.436 11.34 C60.148 11.34 59 10.696 57.74 9.324 C56.956 8.456 55.696 6.692 54.912 5.74 C55.976 3.836 58.104 0.896 61.268 0.896 C64.236 0.896 65.748 3.808 65.748 6.328 Z M52.98 6.944 C51.916 8.848 49.788 11.788 46.624 11.788 C43.656 11.788 42.144 8.876 42.144 6.356 C42.144 3.556 44.104 1.344 46.456 1.344 C47.744 1.344 48.892 1.988 50.152 3.36 C50.936 4.228 52.196 5.992 52.98 6.944 Z" fill="#0f172a"/>
+      <path d="M36.536 92.256 C36.536 91.948 36.284 91.696 35.976 91.696 L18.448 91.696 C18.14 91.696 17.888 91.948 17.888 92.256 C17.888 92.564 18.14 92.816 18.448 92.816 L35.976 92.816 C36.284 92.816 36.536 92.564 36.536 92.256 Z" fill="#0f172a"/>
+      <path d="M64.508 93.208 C64.508 90.1 62.548 86.88 59.216 86.88 C55.184 86.88 52.692 91.024 52.328 91.64 C50.452 89.372 50.424 89.344 49.808 88.812 C48.912 88.056 47.26 86.88 45.048 86.88 C41.8 86.88 39.672 89.932 39.672 93.236 C39.672 96.344 41.632 99.564 44.964 99.564 C48.996 99.564 51.488 95.42 51.852 94.804 C53.728 97.072 53.756 97.1 54.372 97.632 C55.268 98.388 56.92 99.564 59.132 99.564 C62.38 99.564 64.508 96.512 64.508 93.208 Z M63.892 93.208 C63.892 96.008 61.932 98.22 59.58 98.22 C58.292 98.22 57.144 97.576 55.884 96.204 C55.1 95.336 53.84 93.572 53.056 92.62 C54.12 90.716 56.248 87.776 59.412 87.776 C62.38 87.776 63.892 90.688 63.892 93.208 Z M51.124 93.824 C50.06 95.728 47.932 98.668 44.768 98.668 C41.8 98.668 40.288 95.756 40.288 93.236 C40.288 90.436 42.248 88.224 44.6 88.224 C45.888 88.224 47.036 88.868 48.296 90.24 C49.08 91.108 50.34 92.872 51.124 93.824 Z" fill="#0f172a"/>
+      <path d="M91.827 52.536 C91.827 52.296 91.587 52.016 91.347 52.016 C91.147 52.016 91.067 52.096 90.827 52.416 C87.667 56.376 83.307 56.376 82.827 56.376 C79.707 56.376 79.347 53.016 79.347 51.736 C79.347 51.256 79.387 50.016 79.987 47.576 L82.107 47.576 C83.267 47.576 86.227 47.496 88.227 46.656 C91.027 45.456 91.227 43.096 91.227 42.536 C91.227 40.776 89.707 39.136 86.947 39.136 C82.507 39.136 76.467 43.016 76.467 50.016 C76.467 54.096 78.827 57.256 82.747 57.256 C88.467 57.256 91.827 53.016 91.827 52.536 Z M89.907 42.536 C89.907 46.696 83.507 46.696 81.867 46.696 L80.227 46.696 C81.787 40.616 85.907 40.016 86.947 40.016 C88.827 40.016 89.907 41.176 89.907 42.536 Z" fill="#0f172a"/>
+      <path d="M115.723 35.296 C115.723 34.988 115.471 34.736 115.163 34.736 L97.635 34.736 C97.327 34.736 97.075 34.988 97.075 35.296 C97.075 35.604 97.327 35.856 97.635 35.856 L115.163 35.856 C115.471 35.856 115.723 35.604 115.723 35.296 Z" fill="#0f172a"/>
+      <path d="M132.047 31.768 C132.047 30.312 130.395 29.92 129.443 29.92 C127.819 29.92 126.839 31.404 126.503 32.048 C125.803 30.2 124.291 29.92 123.479 29.92 C120.567 29.92 118.971 33.532 118.971 34.232 C118.971 34.512 119.307 34.512 119.307 34.512 C119.531 34.512 119.615 34.456 119.671 34.204 C120.623 31.236 122.471 30.536 123.423 30.536 C123.955 30.536 124.935 30.788 124.935 32.412 C124.935 33.28 124.459 35.156 123.423 39.076 C122.975 40.812 121.995 41.988 120.763 41.988 C120.595 41.988 119.951 41.988 119.363 41.624 C120.063 41.484 120.679 40.896 120.679 40.112 C120.679 39.356 120.063 39.132 119.643 39.132 C118.803 39.132 118.103 39.86 118.103 40.756 C118.103 42.044 119.503 42.604 120.735 42.604 C122.583 42.604 123.591 40.644 123.675 40.476 C124.011 41.512 125.019 42.604 126.699 42.604 C129.583 42.604 131.179 38.992 131.179 38.292 C131.179 38.012 130.927 38.012 130.843 38.012 C130.591 38.012 130.535 38.124 130.479 38.32 C129.555 41.316 127.651 41.988 126.755 41.988 C125.663 41.988 125.215 41.092 125.215 40.14 C125.215 39.524 125.383 38.908 125.691 37.676 L126.643 33.84 C126.811 33.112 127.455 30.536 129.415 30.536 C129.555 30.536 130.227 30.536 130.815 30.9 C130.031 31.04 129.471 31.74 129.471 32.412 C129.471 32.86 129.779 33.392 130.535 33.392 C131.151 33.392 132.047 32.888 132.047 31.768 Z" fill="#0f172a"/>
+      <path d="M143.855 28.652 L143.355 28.652 C143.255 29.252 143.115 30.132 142.915 30.432 C142.775 30.592 141.455 30.592 141.015 30.592 L137.415 30.592 L139.535 28.532 C142.655 25.772 143.855 24.692 143.855 22.692 C143.855 20.412 142.055 18.812 139.615 18.812 C137.355 18.812 135.875 20.652 135.875 22.432 C135.875 23.552 136.875 23.552 136.935 23.552 C137.275 23.552 137.975 23.312 137.975 22.492 C137.975 21.972 137.615 21.452 136.915 21.452 C136.755 21.452 136.715 21.452 136.655 21.472 C137.115 20.172 138.195 19.432 139.355 19.432 C141.175 19.432 142.035 21.052 142.035 22.692 C142.035 24.292 141.035 25.872 139.935 27.112 L136.095 31.392 C135.875 31.612 135.875 31.652 135.875 32.132 L143.295 32.132 Z" fill="#0f172a"/>
+      <path d="M172.181 29.496 C172.181 29.496 172.181 29.056 171.661 29.056 C171.061 29.056 167.261 29.416 166.581 29.496 C166.261 29.536 166.021 29.736 166.021 30.256 C166.021 30.736 166.381 30.736 166.981 30.736 C168.901 30.736 168.981 31.016 168.981 31.416 L168.861 32.216 L166.461 41.696 C165.741 40.216 164.581 39.136 162.781 39.136 C158.101 39.136 153.141 45.016 153.141 50.856 C153.141 54.616 155.341 57.256 158.461 57.256 C159.261 57.256 161.261 57.096 163.661 54.256 C163.981 55.936 165.381 57.256 167.301 57.256 C168.701 57.256 169.621 56.336 170.261 55.056 C170.941 53.616 171.461 51.096 171.461 51.096 C171.461 50.696 171.101 50.696 170.981 50.696 C170.581 50.696 170.541 50.856 170.421 51.416 C169.741 54.016 169.021 56.376 167.381 56.376 C166.301 56.376 166.181 55.336 166.181 54.536 C166.181 53.576 166.261 53.296 166.421 52.616 Z M165.981 43.536 C165.981 43.776 165.901 44.016 165.861 44.216 L163.861 52.056 C163.661 52.776 163.661 52.856 163.061 53.536 C161.301 55.736 159.661 56.376 158.541 56.376 C156.541 56.376 155.981 54.176 155.981 52.616 C155.981 50.616 157.261 45.696 158.181 43.856 C159.421 41.496 161.221 40.016 162.821 40.016 C165.421 40.016 165.981 43.296 165.981 43.536 Z" fill="#0f172a"/>
+      <path d="M193.421 41.776 C193.421 39.696 191.061 39.136 189.701 39.136 C187.381 39.136 185.981 41.256 185.501 42.176 C184.501 39.536 182.341 39.136 181.181 39.136 C177.021 39.136 174.741 44.296 174.741 45.296 C174.741 45.696 175.221 45.696 175.221 45.696 C175.541 45.696 175.661 45.616 175.741 45.256 C177.101 41.016 179.741 40.016 181.101 40.016 C181.861 40.016 183.261 40.376 183.261 42.696 C183.261 43.936 182.581 46.616 181.101 52.216 C180.461 54.696 179.061 56.376 177.301 56.376 C177.061 56.376 176.141 56.376 175.301 55.856 C176.301 55.656 177.181 54.816 177.181 53.696 C177.181 52.616 176.301 52.296 175.701 52.296 C174.501 52.296 173.501 53.336 173.501 54.616 C173.501 56.456 175.501 57.256 177.261 57.256 C179.901 57.256 181.341 54.456 181.461 54.216 C181.941 55.696 183.381 57.256 185.781 57.256 C189.901 57.256 192.181 52.096 192.181 51.096 C192.181 50.696 191.821 50.696 191.701 50.696 C191.341 50.696 191.261 50.856 191.181 51.136 C189.861 55.416 187.141 56.376 185.861 56.376 C184.301 56.376 183.661 55.096 183.661 53.736 C183.661 52.856 183.901 51.976 184.341 50.216 L185.701 44.736 C185.941 43.696 186.861 40.016 189.661 40.016 C189.861 40.016 190.821 40.016 191.661 40.536 C190.541 40.736 189.741 41.736 189.741 42.696 C189.741 43.336 190.181 44.096 191.261 44.096 C192.141 44.096 193.421 43.376 193.421 41.776 Z" fill="#0f172a"/>
+      <path d="M235.212 42.936 C235.212 42.496 234.852 42.136 234.412 42.136 L209.372 42.136 C208.932 42.136 208.572 42.496 208.572 42.936 C208.572 43.376 208.932 43.736 209.372 43.736 L234.412 43.736 C234.852 43.736 235.212 43.376 235.212 42.936 Z M235.212 50.696 C235.212 50.256 234.852 49.896 234.412 49.896 L209.372 49.896 C208.932 49.896 208.572 50.256 208.572 50.696 C208.572 51.136 208.932 51.496 209.372 51.496 L234.412 51.496 C234.852 51.496 235.212 51.136 235.212 50.696 Z" fill="#0f172a"/>
+      <path d="M282.684 29.416 C282.684 28.976 282.364 28.616 281.884 28.616 C281.404 28.616 281.284 28.896 281.044 29.376 L264.124 64.416 L257.004 48.736 C256.844 48.416 256.764 48.176 256.484 48.176 C256.364 48.176 256.284 48.176 255.924 48.496 L251.964 51.496 C251.524 51.856 251.484 51.896 251.484 52.056 C251.484 52.336 251.644 52.496 251.884 52.496 C252.004 52.496 252.084 52.496 252.444 52.176 L254.524 50.616 L262.444 68.016 C262.684 68.576 262.764 68.616 263.204 68.616 C263.844 68.616 263.924 68.456 264.204 67.856 L282.444 30.096 C282.644 29.656 282.684 29.616 282.684 29.416 Z" fill="#0f172a"/>
+      <rect x="281.084" y="27.016" width="26" height="1.6" fill="#0f172a"/>
+      <path d="M304.884 40.536 C304.884 39.576 304.044 39.576 303.284 39.576 L289.884 39.576 C289.004 39.576 287.484 39.576 285.724 41.456 C284.324 43.016 283.284 44.856 283.284 45.056 C283.284 45.056 283.284 45.456 283.764 45.456 C284.084 45.456 284.164 45.296 284.404 44.976 C286.364 41.896 288.684 41.896 289.484 41.896 L291.764 41.896 C290.484 46.736 288.324 51.576 286.644 55.216 C286.324 55.816 286.324 55.896 286.324 56.176 C286.324 56.936 286.964 57.256 287.484 57.256 C288.684 57.256 289.004 56.136 289.484 54.656 C290.044 52.816 290.044 52.736 290.564 50.736 L292.804 41.896 L297.324 41.896 C296.004 47.816 295.644 49.536 295.644 52.216 C295.644 52.816 295.644 53.896 295.964 55.256 C296.364 57.016 296.804 57.256 297.404 57.256 C298.204 57.256 299.044 56.536 299.044 55.736 C299.044 55.496 299.044 55.416 298.804 54.856 C297.644 51.976 297.644 49.376 297.644 48.256 C297.644 46.136 297.924 43.976 298.364 41.896 L302.924 41.896 C303.444 41.896 304.884 41.896 304.884 40.536 Z" fill="#0f172a"/>
   </g>
+  <text x="682.1" y="240" fill="#64748b" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">width 7.68 em</text>
+  <text x="1035.9" y="240" fill="#64748b" text-anchor="end" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10">ascent 1.42 · descent 1.07</text>
+  <rect x="629.0" y="258" width="70" height="30" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="664.0" y="277.5" fill="#0f172a" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" font-weight="600">SVG</text>
+  <rect x="707.0" y="258" width="70" height="30" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="742.0" y="277.5" fill="#0f172a" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" font-weight="600">PDF</text>
+  <rect x="785.0" y="258" width="70" height="30" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="820.0" y="277.5" fill="#0f172a" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" font-weight="600">PNG</text>
+  <rect x="863.0" y="258" width="70" height="30" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="898.0" y="277.5" fill="#0f172a" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" font-weight="600">Canvas</text>
+  <rect x="941.0" y="258" width="70" height="30" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="976.0" y="277.5" fill="#0f172a" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" font-weight="600">MathML</text>
+  <rect x="1019.0" y="258" width="70" height="30" rx="9" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="1054.0" y="277.5" fill="#0f172a" text-anchor="middle" font-family="'JetBrains Mono','SFMono-Regular',Consolas,monospace" font-size="10.5" font-weight="600">speech/1</text>
 </svg>
