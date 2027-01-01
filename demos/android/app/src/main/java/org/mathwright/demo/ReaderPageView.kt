@@ -229,7 +229,6 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var selectedVoice by remember { mutableStateOf<String?>(speech.selectedVoice()) }
     var selectedFormula by remember { mutableStateOf<FormulaInfo?>(null) }
     var playbackToken by remember { mutableIntStateOf(0) }
-    var readerOpened by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheetState = rememberStandardBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -238,6 +237,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
     val sheetVisible = sheetState.currentValue != SheetValue.Hidden ||
         sheetState.targetValue != SheetValue.Hidden
+    val readerActive = sheetVisible || playing
 
     BackHandler(enabled = sheetVisible) {
         scope.launch { sheetState.hide() }
@@ -455,7 +455,6 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 Spacer(Modifier.weight(1f))
                 ReaderOpenSheetButton(
                     onClick = {
-                        readerOpened = true
                         scope.launch { sheetState.partialExpand() }
                     },
                 )
@@ -480,7 +479,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             Spacer(Modifier.height(18.dp))
 
             blocks.forEachIndexed { index, block ->
-                val active = readerOpened && index == currentIndex
+                val active = readerActive && index == currentIndex
                 val blockModifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 5.dp)
@@ -511,7 +510,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                         )
                     }
                 }
-                if (readerOpened) {
+                if (readerActive) {
                     Surface(
                         onClick = { selectPassage(index) },
                         modifier = blockModifier,

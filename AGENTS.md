@@ -133,7 +133,7 @@ Use `git rebase` for integration and avoid merge commits.
 - Inline fragments are exposed as `inlineFragments` in WASM, Node and OHOS, `mw_engine_inline_fragments_json` in C ABI and C++, `inlineFragments` in JVM, Android and Apple, and `mathwright fragments` in CLI and MCP. Wrap options are rejected for this operation.
 - The SSR subpath renders declarative shadow DOM and skips initial WASM/font loading only when the SSR key matches, while any mutation or explicit `render()` uses the client path.
 - Android AARs include base and Compose flavors, and Compose `MathBlock`/`MathText`/`MathEditor` draw from `draw-commands/1`.
-- The Android demo Reader is a Compose page with `MathText`/`MathBlock`, `SpeechHelper` playback controls and formula actions, and `SpeechHelper.setSpeechRate` applies the configured rate to queued and active utterances. Paragraph taps select a reader passage only after the Listen button opens the reader; before that taps do nothing and Compose text selection works as usual.
+- The Android demo Reader is a Compose page with `MathText`/`MathBlock`, `SpeechHelper` playback controls and formula actions, and `SpeechHelper.setSpeechRate` applies the configured rate to queued and active utterances. Paragraph taps select a reader passage only while the reader sheet is open or playback is active; once the sheet is closed and playback is stopped, taps do nothing and Compose text selection works as usual.
 - JVM host lives in `java/` on Java 22+ using Foreign Function and Memory API, Apple host lives in `apple/`, and OHOS N-API module must match the `.so` name.
 - OHOS never unloads its Rust library because emulated TLS makes `dlclose` crash.
 - Android and Swift hosts reject embedded NUL bytes before native calls.
