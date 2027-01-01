@@ -38,7 +38,7 @@ console.log(result.svg, result.warnings);
 ```
 
 - Convenience methods default to TeX; pass `format: "auto"` explicitly to auto-detect input.
-- `LayoutOptions` supports `display`, `format`, request-scoped `preamble`, partial `limits`, `inspect` filters and render or draw options such as `colorMode`, `background`, `units` and `paint`.
+- `LayoutOptions` supports `display`, `format`, `wrapWidth`, request-scoped `preamble`, partial `limits`, `inspect` filters and render or draw options such as `colorMode`, `background`, `units` and `paint`.
 - `renderSvg` returns `{ svg, warnings }` and `renderMathMl` returns `{ mathml, warnings }`.
 - `exportText(input, target, opts)` returns `{ text, format, losses, warnings }` for canonical TeX, UnicodeMath or OMML text, and `speech(input, opts)` returns `{ text, document, warnings }` with a `speech/1` plan and basic English text.
 - `renderRgba` returns `{ width, height, row_stride, pixel_format, color_space, premultiplied, data, warnings }` with straight RGBA bytes.

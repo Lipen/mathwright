@@ -39,7 +39,7 @@ internal fun renderMath(
     info: FormulaInfo,
     pxPerEm: Float,
 ): MathRenderResult {
-    val request = RequestOptions(info.format, info.display, info.preamble, null)
+    val request = RequestOptions(info.format, info.display, info.preamble, null, info.wrapWidth)
     engine.layout(info.source, request).use { scene ->
         val metrics = scene.metrics()
         val options = DrawOptions(

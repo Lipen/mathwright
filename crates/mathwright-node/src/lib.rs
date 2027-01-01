@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use mathwright_core::{
     DiagnosticStage, Engine, ErrorInfo, ErrorKind, InputFormat, InspectionFilter, Limits,
     LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportOptions,
-    parse_input_format, to_omml_document, to_tex_document, to_unicode_math_document,
+    WrapOptions, parse_input_format, to_omml_document, to_tex_document, to_unicode_math_document,
 };
 use mathwright_pdf::PdfOptions;
 use mathwright_raster::{RasterBackend, RasterOptions};
@@ -406,6 +406,7 @@ fn parse_viewport(env: Env, value: &ViewportOptions) -> Result<Rect> {
 struct HostOptions {
     format: Option<InputFormat>,
     display: bool,
+    wrap: Option<WrapOptions>,
     preamble: Option<String>,
     limits: Option<Limits>,
     inspect: Option<InspectionFilter>,
@@ -435,7 +436,7 @@ impl HostOptions {
             preamble: self.preamble.clone(),
             limits: self.limits.clone(),
             inspect: self.inspect.clone(),
-            wrap: None,
+            wrap: self.wrap,
         }
     }
 }
@@ -449,6 +450,7 @@ fn parse_host_options(
         return Ok(HostOptions {
             format: None,
             display: false,
+            wrap: None,
             preamble: None,
             limits: None,
             inspect: None,
@@ -478,6 +480,15 @@ fn parse_host_options(
     };
     let limits = match opts.limits.as_ref() {
         Some(limits) => Some(apply_limits(env, limits, engine_limits)?),
+        None => None,
+    };
+    let wrap = match opts.wrap_width {
+        Some(width) => Some(WrapOptions::from_em(width).ok_or_else(|| {
+            invalid_argument(
+                env,
+                "wrapWidth must be finite, positive and representable in em hundredths",
+            )
+        })?),
         None => None,
     };
     let mut sections: Option<Vec<String>> = None;
@@ -572,6 +583,7 @@ fn parse_host_options(
     Ok(HostOptions {
         format,
         display: opts.display.unwrap_or(false),
+        wrap,
         preamble: opts.preamble.clone(),
         limits,
         inspect,
@@ -723,6 +735,8 @@ pub struct LayoutOptions {
     pub color: Option<String>,
     /// Request-scoped TeX preamble source; never mutates the engine preamble.
     pub preamble: Option<String>,
+    /// Optional display root row wrapping width in em; requires display.
+    pub wrap_width: Option<f64>,
     /// Partial limits override for this request only.
     pub limits: Option<LimitsOptions>,
     /// Nested inspection filter.

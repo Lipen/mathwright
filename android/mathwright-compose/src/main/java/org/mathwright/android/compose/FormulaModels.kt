@@ -10,6 +10,7 @@ data class FormulaInfo(
     val format: InputFormat = InputFormat.TEX,
     val display: Boolean = false,
     val preamble: String? = null,
+    val wrapWidth: Double? = null,
 )
 
 /** Human-readable formula error reported by the Compose layer. */

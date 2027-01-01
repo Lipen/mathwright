@@ -70,6 +70,8 @@ export interface LayoutOptions {
   color?: string;
   /** Request-scoped TeX preamble; never mutates the engine preamble. */
   preamble?: string;
+  /** Optional display root row wrapping width in em; requires display. */
+  wrapWidth?: number;
   /** Partial limits override for this request only. */
   limits?: LimitsInput;
   /** Nested inspection filter. */

@@ -176,6 +176,8 @@ struct RequestOptions {
     std::optional<std::string> preamble;
     /// Optional complete resource limits override for this request only.
     std::optional<Limits> limits;
+    /// Optional display root row wrapping width in `em`; requires `display`.
+    std::optional<double> wrap_width;
 };
 
 /// Filtering and pagination options for inspection output.
@@ -504,6 +506,9 @@ public:
         if (options.limits.has_value()) {
             raw_.flags |= MW_REQUEST_LIMITS;
             raw_.limits = to_c(*options.limits);
+        }
+        if (options.wrap_width.has_value()) {
+            raw_.wrap_width = *options.wrap_width;
         }
     }
 

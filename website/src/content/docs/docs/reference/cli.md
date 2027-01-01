@@ -28,6 +28,7 @@ See the [agent surface reference](../agent-surface/) for envelope fields, artifa
 | `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or `auto` |
 | `--font <FONT>` | embedded Latin Modern Math | Path to an OpenType math font |
 | `--display` | off | Use display style at the root |
+| `--wrap-width <EM>` | none | Optional root display row wrapping width; inspect, measure, export, speech, hash, render and verify |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
 | `--json` | off | Emit one `agent-response/1` envelope |
 
@@ -150,6 +151,7 @@ Exports input into deterministic single-line TeX, UnicodeMath or OMML text with 
 | `--from`, `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or `auto` |
 | `--to <FORMAT>` | `tex` | Target text format: `tex`, `unicodemath` or `omml` |
 | `--display` | off | Use display style for input parsing |
+| `--wrap-width <EM>` | none | Optional root display row wrapping width in em; requires display |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
 | `--json` | off | Emit the agent response envelope |
 
@@ -172,6 +174,7 @@ With `--json` the envelope result contains `text` and the validated `speech/1` `
 |---|---|---|
 | `--from`, `--format <FORMAT>` | `tex` | Input format: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` or `auto` |
 | `--display` | off | Use display style for input parsing |
+| `--wrap-width <EM>` | none | Optional root display row wrapping width in em; requires display |
 | `--input-file <FILE>` | none | Read input bytes from a file instead of the positional argument |
 | `--json` | off | Emit the agent response envelope |
 
@@ -185,6 +188,7 @@ mathwright render [OPTIONS] <INPUT>
 
 `<INPUT>` is a formula in the format selected by `--format`.
 When `--format` is omitted, TeX input has no `$` delimiters.
+`--wrap-width <EM>` enables opt-in root display row wrapping in `em` and requires `--display`.
 Shell quoting protects backslashes and primes.
 
 | Option | Default | Meaning |

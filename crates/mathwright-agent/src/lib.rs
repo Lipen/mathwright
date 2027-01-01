@@ -8,7 +8,9 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use mathwright_core::{Diagnostic, InputFormat, Limits, MathwrightError, SchemaVersions};
+use mathwright_core::{
+    Diagnostic, InputFormat, Limits, MathwrightError, SchemaVersions, WrapOptions,
+};
 #[cfg(any(feature = "svg", feature = "pdf", feature = "raster"))]
 use mathwright_core::{LayoutOptions, RequestOptions};
 use mathwright_scene::Color;
@@ -299,6 +301,8 @@ pub struct AgentRenderOptions {
     pub preamble: Option<String>,
     /// Optional complete resource-limit override for this render request.
     pub limits: Option<Limits>,
+    /// Optional display root row wrapping width.
+    pub wrap: Option<WrapOptions>,
 }
 
 impl Default for AgentRenderOptions {
@@ -311,6 +315,7 @@ impl Default for AgentRenderOptions {
             pdf_text: false,
             preamble: None,
             limits: None,
+            wrap: None,
         }
     }
 }
@@ -379,7 +384,7 @@ pub fn render_artifacts(
         preamble: options.preamble.clone(),
         limits: options.limits.clone(),
         inspect: None,
-        wrap: None,
+        wrap: options.wrap,
     };
     let (input_format, layout_output, parsed_for_mathml, diagnostics) = if options.limits.is_some()
     {

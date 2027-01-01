@@ -208,9 +208,18 @@ enum NativeSupport {
         _ body: (UnsafePointer<mw_request_options_t>) throws -> T
     ) throws -> T {
         try validateCString(options.format, label: "request format")
+        if let wrapWidth = options.wrapWidth,
+            !(wrapWidth.isFinite && wrapWidth > 0)
+        {
+            throw MathwrightError(
+                status: .invalidArgument,
+                message: "wrapWidth must be finite and positive"
+            )
+        }
         var raw = mw_request_options_t()
         mw_request_options_init(&raw)
         raw.flags = options.display ? UInt32(MW_REQUEST_DISPLAY) : 0
+        raw.wrap_width = options.wrapWidth ?? 0
         if let limits = options.limits {
             raw.flags = raw.flags | UInt32(MW_REQUEST_LIMITS)
             limits.write(to: &raw.limits)

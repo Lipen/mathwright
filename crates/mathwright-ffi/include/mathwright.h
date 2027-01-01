@@ -300,6 +300,10 @@ typedef struct mw_request_options_t {
    * Optional request-scoped limits override when `MW_REQUEST_LIMITS` is set.
    */
   struct mw_limits_t limits;
+  /**
+   * Optional display row wrapping width in `em`; `0` disables wrapping.
+   */
+  double wrap_width;
 } mw_request_options_t;
 
 /**

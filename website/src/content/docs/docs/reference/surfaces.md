@@ -139,7 +139,7 @@ The generated header `include/mathwright.h` is the source of truth and the full 
 Hosts and consumers check `mw_version_string()` or capabilities `engine_version` and `schemas` for 0.6.0 compatibility.
 The C ABI exposes explicit operations with append-only option structs and init functions:
 `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` and `mw_draw_options_init`.
-Requests use `mw_request_options_t` with explicit format, optional request-scoped preamble and optional complete limits override.
+Requests use `mw_request_options_t` with explicit format, optional display wrapping width, optional request-scoped preamble and optional complete limits override.
 There is no engine-wide warning queue, layout warnings belong to the Scene through `mw_scene_warnings_json`, and MathML warnings return through `mw_engine_render_mathml`'s optional warnings buffer.
 `mw_engine_export_text_json` exports any input to `tex`, `unicodemath` or `omml` and returns `{ text, format, losses, warnings }`; C++, JVM, Android and Apple wrappers expose the same operation.
 `mw_engine_source_regions_json` lays out any input and returns `{ width, ascent, descent, warnings, regions }` with UTF-8 byte spans and absolute `em` bounds; C++, JVM, Android and Apple wrappers expose the same operation.
@@ -166,7 +166,7 @@ The backend renders one formula to one page, while a document PDF writer compose
 `Engine::layout` and `Engine::layout_request` return `LayoutOutput` with Scene, virtual model, diagnostics and warnings attached to the layout result.
 `Engine::layout_partial` and `Engine::layout_partial_request` provide opt-in layout for unfinished `tex` and `typst-math` input and return `PartialLayoutOutput` with `complete` and `incomplete` markers.
 The facade re-exports `PartialLayoutOutput` and `IncompletePart`.
-`Engine::parse_request`, `validate_request`, `inspect_request` and `measure_request` share request options with format, display, request-scoped preamble and optional limits override.
+`Engine::parse_request`, `validate_request`, `inspect_request` and `measure_request` share request options with format, display, optional display wrapping width, request-scoped preamble and optional limits override.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` and `fonts_report` manage text fallback and the `fonts/1` report.
 `LimitsProfile` and `Limits::for_profile` provide the named profiles, and `set_limits_profile` updates engine limits and clears the cache.
 `LayoutOutput` exposes warnings per result instead of an engine-wide warning queue.

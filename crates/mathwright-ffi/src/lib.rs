@@ -17,7 +17,7 @@ use std::sync::Mutex;
 use mathwright_core::{
     Capabilities, Diagnostic, DiagnosticStage, Engine, ErrorInfo, ErrorKind, InspectionFilter,
     Limits, LimitsProfile, MathwrightError, RequestOptions, TextExportFormat, TextExportOptions,
-    ThreadModel, parse_input_format, source_regions, to_math_ml_document_with_display,
+    ThreadModel, WrapOptions, parse_input_format, source_regions, to_math_ml_document_with_display,
     to_omml_document, to_tex_document, to_unicode_math_document,
 };
 use mathwright_font::FontSet;
@@ -408,6 +408,8 @@ pub struct mw_request_options_t {
     pub flags: u32,
     /// Optional request-scoped limits override when `MW_REQUEST_LIMITS` is set.
     pub limits: mw_limits_t,
+    /// Optional display row wrapping width in `em`; `0` disables wrapping.
+    pub wrap_width: f64,
 }
 
 /// Inspection filtering and pagination options.
@@ -674,13 +676,26 @@ fn parse_request_options(
     } else {
         None
     };
+    let wrap_offset = std::mem::offset_of!(mw_request_options_t, wrap_width);
+    let wrap = if ends_within(struct_size, wrap_offset, std::mem::size_of::<f64>()) {
+        let width = unsafe { ptr::read_unaligned(base.add(wrap_offset) as *const f64) };
+        if width == 0.0 {
+            None
+        } else {
+            Some(WrapOptions::from_em(width).ok_or_else(|| {
+                invalid_argument("request wrap_width must be finite, positive and representable in em hundredths")
+            })?)
+        }
+    } else {
+        None
+    };
     Ok(RequestOptions {
         format,
         display: flags & MW_REQUEST_DISPLAY != 0,
         preamble,
         limits,
         inspect: None,
-        wrap: None,
+        wrap,
     })
 }
 
@@ -1199,6 +1214,7 @@ pub unsafe extern "C" fn mw_request_options_init(out: *mut mw_request_options_t)
                     preamble_len: 0,
                     flags: 0,
                     limits: full_limits(&Limits::default()),
+                    wrap_width: 0.0,
                 };
             }
         }

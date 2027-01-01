@@ -128,7 +128,7 @@ try (MathwrightEngine engine = new MathwrightEngine()) {
 | Output helpers | `BitmapHelper`, `RgbaImage`, `FontLoader`, `SceneFormat`, `SceneMetrics`, `FormulaConversion`, `FormulaTextFormat` |
 | Lifecycle | `AutoCloseable` engines and scenes, repeated `close()` calls are safe, and a Scene keeps its fonts after the engine closes |
 
-`RequestOptions` carries format, display, a request-scoped preamble and limits override without mutating the engine.
+`RequestOptions` carries format, display, wrapWidth, a request-scoped preamble and limits override without mutating the engine.
 `sourceRegions(input, options)` returns absolute source regions JSON with UTF-8 byte spans and `em` bounds.
 For host-controlled placeholders, compose `measure` or `Scene.metrics()` with `sceneToCommands` using `DrawUnits.EM` and `DrawPaint.THEME`. See [compose formulas in paragraphs](https://lipen.github.io/mathwright/docs/how-to/compose-formulas-in-paragraphs/).
 `mathwright-compose` is an optional Android AAR built on top of the base host.

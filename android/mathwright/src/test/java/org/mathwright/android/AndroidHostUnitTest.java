@@ -429,6 +429,16 @@ public final class AndroidHostUnitTest {
             try (MathwrightScene macroScene = engine.layout("\\R", macro)) {
                 assertTrue(macroScene.metrics().width() > 0.0);
             }
+            String wrapSource = "a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z";
+            try (MathwrightScene plain = engine.layout(wrapSource, new RequestOptions(
+                            InputFormat.TEX, true, null, null));
+                    MathwrightScene wrapped = engine.layout(
+                            wrapSource,
+                            RequestOptions.DEFAULT.withDisplay(true).withWrapWidth(8.0))) {
+                assertTrue(wrapped.metrics().width() < plain.metrics().width());
+                assertTrue(wrapped.metrics().ascent() + wrapped.metrics().descent()
+                        > plain.metrics().ascent() + plain.metrics().descent());
+            }
 
             String ast = "{\"input_schema\":\"ast-json/1\",\"display\":false,\"expression\":"
                     + "{\"id\":0,\"kind\":{\"type\":\"operator\",\"symbol\":\"x\","

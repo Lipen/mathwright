@@ -211,6 +211,7 @@ public final class MathwrightEngine implements AutoCloseable {
                 options.display() ? 1 : 0,
                 options.preamble(),
                 encodeLimitsNullable(options.limits()),
+                encodeWrapWidth(options),
                 input));
     }
 
@@ -262,6 +263,7 @@ public final class MathwrightEngine implements AutoCloseable {
                 options.display() ? 1 : 0,
                 options.preamble(),
                 encodeLimitsNullable(options.limits()),
+                encodeWrapWidth(options),
                 input));
     }
 
@@ -356,16 +358,17 @@ public final class MathwrightEngine implements AutoCloseable {
         int display = options.display() ? 1 : 0;
         String preamble = options.preamble();
         long[] limits = encodeLimitsNullable(options.limits());
+        double wrapWidth = encodeWrapWidth(options);
         if (filter.isDefault()) {
             return NativeErrors.call(input, () -> NativeBridge.inspectJson(
-                    current, format, display, preamble, limits, input));
+                    current, format, display, preamble, limits, wrapWidth, input));
         }
         String[] sections = filter.sections().toArray(new String[0]);
         int depth = filter.depth() == null ? -1 : filter.depth();
         int limit = filter.limit() == null ? -1 : filter.limit();
         int offset = filter.offset();
         return NativeErrors.call(input, () -> NativeBridge.inspectJsonFiltered(
-                current, format, display, preamble, limits, input, sections, depth, limit, offset));
+                current, format, display, preamble, limits, wrapWidth, input, sections, depth, limit, offset));
     }
 
     /** Measures UTF-8 input in TeX with inline layout. */
@@ -436,6 +439,7 @@ public final class MathwrightEngine implements AutoCloseable {
                 options.display() ? 1 : 0,
                 options.preamble(),
                 encodeLimitsNullable(options.limits()),
+                encodeWrapWidth(options),
                 input));
     }
 
@@ -459,6 +463,7 @@ public final class MathwrightEngine implements AutoCloseable {
                 options.display() ? 1 : 0,
                 options.preamble(),
                 encodeLimitsNullable(options.limits()),
+                encodeWrapWidth(options),
                 input));
     }
 
@@ -516,11 +521,12 @@ public final class MathwrightEngine implements AutoCloseable {
         int display = options.display() ? 1 : 0;
         String preamble = options.preamble();
         long[] limits = encodeLimitsNullable(options.limits());
+        double wrapWidth = encodeWrapWidth(options);
         long sceneHandle;
         if (options.format() == InputFormat.TEX && source != null) {
             String tex = source;
             sceneHandle = NativeErrors.call(input, () -> NativeBridge.layout(
-                    current, tex, display, preamble, limits));
+                    current, tex, display, preamble, limits, wrapWidth));
         } else {
             sceneHandle = NativeErrors.call(input, () -> NativeBridge.layoutInput(
                     current,
@@ -528,6 +534,7 @@ public final class MathwrightEngine implements AutoCloseable {
                     display,
                     preamble,
                     limits,
+                    wrapWidth,
                     input));
         }
         return MathwrightScene.adopt(sceneHandle, source);
@@ -573,6 +580,7 @@ public final class MathwrightEngine implements AutoCloseable {
                 options.display() ? 1 : 0,
                 options.preamble(),
                 encodeLimitsNullable(options.limits()),
+                encodeWrapWidth(options),
                 input));
         if (result == null || result.length != 2) {
             throw new MathwrightException(ErrorCode.INTERNAL, "native MathML result shape mismatch");
@@ -602,6 +610,7 @@ public final class MathwrightEngine implements AutoCloseable {
                 options.display() ? 1 : 0,
                 options.preamble(),
                 encodeLimitsNullable(options.limits()),
+                encodeWrapWidth(options),
                 target,
                 input));
     }
@@ -636,6 +645,7 @@ public final class MathwrightEngine implements AutoCloseable {
                 options.display() ? 1 : 0,
                 options.preamble(),
                 encodeLimitsNullable(options.limits()),
+                encodeWrapWidth(options),
                 input));
     }
 
@@ -804,6 +814,10 @@ public final class MathwrightEngine implements AutoCloseable {
             NativeBridge.setPreamble(current, preamble);
             return null;
         });
+    }
+
+    private static double encodeWrapWidth(RequestOptions options) {
+        return options.wrapWidth() == null ? 0.0 : options.wrapWidth();
     }
 
     private static long[] encodeLimitsNullable(Limits limits) {

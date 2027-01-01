@@ -48,6 +48,7 @@ Agent commands accept `--json` for the `agent-response/1` envelope with artifact
 
 - Input format defaults to `tex`; pass `--format auto` explicitly for detection.
 - `--preamble <FILE>` supplies request-scoped bounded TeX macros and operators.
+- `--wrap-width <EM>` enables opt-in root display row wrapping and requires `--display`.
 - `--profile default|untrusted` selects a limits profile, and individual limit flags tighten it.
 - SVG and Canvas output use theme-aware colors until an explicit `--color` resolves them.
 - Passing no output flag and no `--json` prints SVG to stdout.

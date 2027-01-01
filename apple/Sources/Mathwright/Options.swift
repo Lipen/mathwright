@@ -62,18 +62,22 @@ public struct RequestOptions: Equatable, Sendable {
     public var preamble: String?
     /// Optional complete resource limits override for this request only.
     public var limits: Limits?
+    /// Optional display root row wrapping width in `em`; requires `display`.
+    public var wrapWidth: Double?
 
     /// Creates request options.
     public init(
         format: String = "tex",
         display: Bool = false,
         preamble: String? = nil,
-        limits: Limits? = nil
+        limits: Limits? = nil,
+        wrapWidth: Double? = nil
     ) {
         self.format = format
         self.display = display
         self.preamble = preamble
         self.limits = limits
+        self.wrapWidth = wrapWidth
     }
 
     /// Creates request options from ``LayoutOptions``.
@@ -81,12 +85,14 @@ public struct RequestOptions: Equatable, Sendable {
         layout: LayoutOptions,
         format: String = "tex",
         preamble: String? = nil,
-        limits: Limits? = nil
+        limits: Limits? = nil,
+        wrapWidth: Double? = nil
     ) {
         self.format = format
         self.display = layout.display
         self.preamble = preamble
         self.limits = limits
+        self.wrapWidth = wrapWidth
     }
 }
 

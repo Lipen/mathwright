@@ -104,6 +104,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native String inspectJson(
@@ -112,6 +113,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native String inspectJsonFiltered(
@@ -120,6 +122,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input,
             String[] sections,
             int depth,
@@ -132,6 +135,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native String validateJson(
@@ -140,6 +144,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native long layout(
@@ -147,7 +152,8 @@ final class NativeBridge {
             String tex,
             int display,
             String preamble,
-            long[] limits);
+            long[] limits,
+            double wrapWidth);
 
     static native long layoutInput(
             long engineHandle,
@@ -155,6 +161,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native String[] renderMathml(
@@ -163,6 +170,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native String exportTextJson(
@@ -171,6 +179,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             String target,
             byte[] input);
 
@@ -180,6 +189,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native String sourceRegionsJson(
@@ -188,6 +198,7 @@ final class NativeBridge {
             int display,
             String preamble,
             long[] limits,
+            double wrapWidth,
             byte[] input);
 
     static native void destroyScene(long sceneHandle);

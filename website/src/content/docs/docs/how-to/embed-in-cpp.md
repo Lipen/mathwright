@@ -32,7 +32,7 @@ int main() {
 ```
 
 `Engine::layout` returns a `Scene` that can be reused for several renders, while `Engine::render_svg`, `Engine::render_rgba` and `Engine::to_commands` provide one-call convenience over layout.
-`RequestOptions` carries `format`, `display`, `preamble` and per-call `limits`, and `InspectOptions` carries `sections`, `depth`, `limit` and `offset`.
+`RequestOptions` carries `format`, `display`, `wrap_width`, `preamble` and per-call `limits`, and `InspectOptions` carries `sections`, `depth`, `limit` and `offset`.
 `Scene::warnings_json()` returns layout warnings and `Scene::to_commands(options)` returns `draw-commands/1`.
 `Engine::placeholder(input, request)` composes layout metrics with `em`/`theme` draw commands into `mathwright::Placeholder` for a host-controlled paragraph without adding a new wire schema.
 `Engine::limits()` returns a typed `mathwright::Limits` snapshot, `Engine::set_limits` accepts the same struct, and `set_limits_profile` or `limits_for_profile` select `default` or `untrusted`.

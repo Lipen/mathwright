@@ -70,7 +70,7 @@ for warning in &output.warnings {
 For per-request format, preamble and limits use shared request options.
 
 ```rust
-use mathwright::{InputFormat, RequestOptions};
+use mathwright::{InputFormat, RequestOptions, WrapOptions};
 
 let request = RequestOptions {
     format: InputFormat::Tex,
@@ -78,11 +78,12 @@ let request = RequestOptions {
     preamble: Some("\\newcommand{\\R}{\\mathbb{R}}".to_string()),
     limits: None,
     inspect: None,
+    wrap: Some(WrapOptions::from_em(16.0).unwrap()),
 };
 let output = engine.layout_request(r"\R".as_bytes(), &request)?;
 ```
 
-The cache key includes input bytes, format, display flag, preamble fingerprint, effective limits, layout version and font fingerprint.
+The cache key includes input bytes, format, display flag, wrap width, preamble fingerprint, effective limits, layout version and font fingerprint.
 Scale and color apply at render time, so they stay out of the layout key.
 Request-scoped preambles do not change engine state or clear the shared cache.
 

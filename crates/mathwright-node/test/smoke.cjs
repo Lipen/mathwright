@@ -132,6 +132,14 @@ check(invalid.diagnostics[0].code && invalid.diagnostics[0].stage, 'diagnostic t
 const metrics = engine.layout('\\frac{a+b}{c}', { display: true });
 check(metrics.width > 1 && metrics.ascent > 0.5 && metrics.descent > 0.2, 'layout metrics');
 check(Array.isArray(metrics.warnings), 'layout warnings field');
+const wrapSource = 'a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z';
+const wrapPlain = engine.layout(wrapSource, { display: true });
+const wrapWrapped = engine.layout(wrapSource, { display: true, wrapWidth: 8 });
+check(
+  wrapWrapped.width < wrapPlain.width &&
+    wrapWrapped.ascent + wrapWrapped.descent > wrapPlain.ascent + wrapPlain.descent,
+  'wrapWidth wraps display row',
+);
 
 const svgResult = engine.renderSvg('x^2', null, 24);
 check(svgResult.svg.includes('<svg') && svgResult.svg.includes('<path'), 'svg render');

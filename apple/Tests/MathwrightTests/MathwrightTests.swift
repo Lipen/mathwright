@@ -319,6 +319,20 @@ final class MathwrightTests: XCTestCase {
         let original = try engine.limits()
         var tight = original
         tight.maxInputBytes = 4
+        let wrapSource = "a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z"
+        let plainWrap = try engine.layout(wrapSource, options: RequestOptions(display: true))
+        let wrapped = try engine.layout(
+            wrapSource,
+            options: RequestOptions(display: true, wrapWidth: 8)
+        )
+        let plainMetrics = try plainWrap.metrics()
+        let wrappedMetrics = try wrapped.metrics()
+        XCTAssertLessThan(wrappedMetrics.width, plainMetrics.width)
+        XCTAssertGreaterThan(
+            wrappedMetrics.ascent + wrappedMetrics.descent,
+            plainMetrics.ascent + plainMetrics.descent
+        )
+
         let limited = RequestOptions(limits: tight)
         let report = try engine.validate("x+y+z", options: limited)
         XCTAssertFalse(report.valid)

@@ -181,6 +181,7 @@ The `profile` argument selects `default` or `untrusted`, and `limits` accepts a 
 `inspect` accepts `sections`, `depth`, `limit` and `offset`.
 File arguments resolve only inside `MATHWRIGHT_MCP_ROOT`, or inside the current working directory when that variable is unset. Paths outside that root are rejected.
 Formula tools accept `preamble` inline text or `preamble_file` inside the allowed root, and inline `preamble` wins when both are present.
+Formula tools accept `wrapWidth` in `em` to opt into root display row wrapping when `display` is true.
 An invalid preamble returns an error envelope with `details.source = "preamble"` without stopping the MCP server, while the CLI loads the same bounded macros through `--preamble <FILE>` and reports compile errors with exit code 1.
 
 ## Check the documented examples

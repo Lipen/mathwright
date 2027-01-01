@@ -66,6 +66,7 @@ fn render_artifacts_are_metadata_complete_and_deterministic() {
         pdf_text: false,
         preamble: None,
         limits: None,
+        wrap: None,
     };
     let mut kinds = Vec::new();
     #[cfg(feature = "svg")]
@@ -124,6 +125,7 @@ fn render_artifacts_apply_request_options_and_color_modes() {
         pdf_text: false,
         preamble: Some("\\newcommand{\\R}{\\mathbb{R}}".to_string()),
         limits: None,
+        wrap: None,
     };
     let kinds = [ArtifactKind::CanvasCommands];
     let output = render_artifacts(&engine, b"\\R", &defaults, &kinds).unwrap();

@@ -19,7 +19,7 @@ use mathwright_agent::{
     AGENT_RESPONSE_SCHEMA_VERSION, AgentRenderOptions, Artifact, ArtifactKind, EngineInfo,
     ResponseEnvelope, capabilities_for_host, error_diagnostics, render_artifacts,
 };
-use mathwright_core::{LimitsProfile, RequestOptions};
+use mathwright_core::{LimitsProfile, RequestOptions, WrapOptions};
 use mathwright_render::ColorMode;
 use mathwright_scene::{Color, Scene, SceneFormat, serialize, serialize_json_pretty};
 use rayon::prelude::*;
@@ -334,6 +334,9 @@ struct InspectArgs {
     /// Use display style at the root.
     #[arg(long)]
     display: bool,
+    /// Maximum width in em for opt-in root display row wrapping.
+    #[arg(long)]
+    wrap_width: Option<f64>,
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
@@ -371,6 +374,9 @@ struct MeasureArgs {
     /// Use display style at the root.
     #[arg(long)]
     display: bool,
+    /// Maximum width in em for opt-in root display row wrapping.
+    #[arg(long)]
+    wrap_width: Option<f64>,
     /// Path to an OpenType math font.
     #[arg(long)]
     font: Option<PathBuf>,
@@ -402,6 +408,9 @@ struct ExportArgs {
     /// Use display style for input parsing.
     #[arg(long)]
     display: bool,
+    /// Maximum width in em for opt-in root display row wrapping.
+    #[arg(long)]
+    wrap_width: Option<f64>,
     /// Emit the agent response envelope.
     #[arg(long)]
     json: bool,
@@ -424,6 +433,9 @@ struct SpeechArgs {
     /// Use display style for input parsing.
     #[arg(long)]
     display: bool,
+    /// Maximum width in em for opt-in root display row wrapping.
+    #[arg(long)]
+    wrap_width: Option<f64>,
     /// Emit the agent response envelope.
     #[arg(long)]
     json: bool,
@@ -452,6 +464,9 @@ struct HashArgs {
     /// Use display style at the root.
     #[arg(long)]
     display: bool,
+    /// Maximum width in em for opt-in root display row wrapping.
+    #[arg(long)]
+    wrap_width: Option<f64>,
     /// Font size in pixels per em.
     #[arg(long, default_value_t = 24.0)]
     size: f64,
@@ -486,6 +501,9 @@ struct VerifyArgs {
     /// Use display style for --file.
     #[arg(long)]
     display: bool,
+    /// Maximum width in em for opt-in root display row wrapping.
+    #[arg(long)]
+    wrap_width: Option<f64>,
     /// Require --file to fail parsing or layout.
     #[arg(long)]
     expect_error: bool,
@@ -517,6 +535,9 @@ struct RenderArgs {
     /// Use display style at the root.
     #[arg(long)]
     display: bool,
+    /// Maximum width in em for opt-in root display row wrapping.
+    #[arg(long)]
+    wrap_width: Option<f64>,
     /// Font size in pixels (px per em).
     #[arg(long, default_value_t = 24.0)]
     size: f64,
@@ -688,6 +709,21 @@ fn request_options(
         inspect,
         wrap: None,
     }
+}
+
+fn wrap_options(value: Option<f64>) -> Result<Option<WrapOptions>, String> {
+    value
+        .map(|width| {
+            WrapOptions::from_em(width).ok_or_else(|| {
+                "wrap width must be finite, positive and representable in em hundredths".to_string()
+            })
+        })
+        .transpose()
+}
+
+fn with_wrap(mut request: RequestOptions, wrap: Option<WrapOptions>) -> RequestOptions {
+    request.wrap = wrap;
+    request
 }
 
 fn mark_preamble_path(diagnostics: &mut [Diagnostic], preamble: Option<&LoadedPreamble>) {
@@ -1155,11 +1191,18 @@ fn run_inspect(args: InspectArgs) -> ExitCode {
         limit: args.limit,
         offset: args.offset,
     };
-    let request = request_options(
-        format,
-        args.display,
-        preamble.as_ref(),
-        Some(filter.clone()),
+    let wrap = match wrap_options(args.wrap_width) {
+        Ok(wrap) => wrap,
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
+    };
+    let request = with_wrap(
+        request_options(
+            format,
+            args.display,
+            preamble.as_ref(),
+            Some(filter.clone()),
+        ),
+        wrap,
     );
     let inspection = match engine.inspect_request(&bytes, &request) {
         Ok(inspection) => inspection,
@@ -1197,7 +1240,14 @@ fn run_measure(args: MeasureArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let request = request_options(format, args.display, preamble.as_ref(), None);
+    let wrap = match wrap_options(args.wrap_width) {
+        Ok(wrap) => wrap,
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
+    };
+    let request = with_wrap(
+        request_options(format, args.display, preamble.as_ref(), None),
+        wrap,
+    );
     let measurements = match engine.measure_request(&bytes, &request) {
         Ok(measurements) => measurements,
         Err(error) => {
@@ -1259,7 +1309,14 @@ fn run_export(args: ExportArgs) -> ExitCode {
         Ok(target) => target,
         Err(error) => return setup_failure(error, args.json),
     };
-    let request = request_options(format, args.display, preamble.as_ref(), None);
+    let wrap = match wrap_options(args.wrap_width) {
+        Ok(wrap) => wrap,
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
+    };
+    let request = with_wrap(
+        request_options(format, args.display, preamble.as_ref(), None),
+        wrap,
+    );
     let parsed = match engine.parse_request(&bytes, &request) {
         Ok(parsed) => parsed,
         Err(error) => {
@@ -1310,7 +1367,14 @@ fn run_speech(args: SpeechArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let request = request_options(format, args.display, preamble.as_ref(), None);
+    let wrap = match wrap_options(args.wrap_width) {
+        Ok(wrap) => wrap,
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
+    };
+    let request = with_wrap(
+        request_options(format, args.display, preamble.as_ref(), None),
+        wrap,
+    );
     let parsed = match engine.parse_request(&bytes, &request) {
         Ok(parsed) => parsed,
         Err(error) => {
@@ -1366,6 +1430,10 @@ fn run_hash(args: HashArgs) -> ExitCode {
         Ok(color) => color,
         Err(message) => return host_failure(args.json, "invalid_argument", message),
     };
+    let wrap = match wrap_options(args.wrap_width) {
+        Ok(wrap) => wrap,
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
+    };
     let options = AgentRenderOptions {
         format,
         display: args.display,
@@ -1374,6 +1442,7 @@ fn run_hash(args: HashArgs) -> ExitCode {
         pdf_text: false,
         preamble: preamble.as_ref().map(|preamble| preamble.text.clone()),
         limits: None,
+        wrap,
     };
     let output = match render_artifacts(&engine, &bytes, &options, &[kind]) {
         Ok(output) => output,
@@ -1408,6 +1477,10 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
         Ok(engine) => engine,
         Err(error) => return setup_failure(error, args.json),
     };
+    let wrap = match wrap_options(args.wrap_width) {
+        Ok(wrap) => wrap,
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
+    };
     let preamble = match load_preamble(&args.preamble) {
         Ok(preamble) => preamble,
         Err(error) => return setup_failure(error, args.json),
@@ -1427,7 +1500,10 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
             Ok(format) => format,
             Err(error) => return setup_failure(error, args.json),
         };
-        let request = request_options(format, args.display, preamble.as_ref(), None);
+        let request = with_wrap(
+            request_options(format, args.display, preamble.as_ref(), None),
+            wrap,
+        );
         let mut report = verify_request(
             &engine,
             &bytes,
@@ -1477,7 +1553,10 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
             Ok(formula) => formula,
             Err(message) => return host_failure(args.json, "io", message),
         };
-        let request = request_options(InputFormat::Tex, formula.display, preamble.as_ref(), None);
+        let request = with_wrap(
+            request_options(InputFormat::Tex, formula.display, preamble.as_ref(), None),
+            wrap,
+        );
         let first = engine.layout_request(formula.tex.as_bytes(), &request);
         let second = engine.layout_request(formula.tex.as_bytes(), &request);
         match (first, second) {
@@ -1540,7 +1619,10 @@ fn run_verify(args: VerifyArgs) -> ExitCode {
             Ok(formula) => formula,
             Err(message) => return host_failure(args.json, "io", message),
         };
-        let request = request_options(InputFormat::Tex, formula.display, preamble.as_ref(), None);
+        let request = with_wrap(
+            request_options(InputFormat::Tex, formula.display, preamble.as_ref(), None),
+            wrap,
+        );
         match engine.layout_request(formula.tex.as_bytes(), &request) {
             Err(_) => {}
             Ok(_) => {
@@ -1592,7 +1674,14 @@ fn run_render(args: RenderArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let request = request_options(format, args.display, preamble.as_ref(), None);
+    let wrap = match wrap_options(args.wrap_width) {
+        Ok(wrap) => wrap,
+        Err(message) => return host_failure(args.json, "invalid_argument", message),
+    };
+    let request = with_wrap(
+        request_options(format, args.display, preamble.as_ref(), None),
+        wrap,
+    );
     if args.inspect {
         let inspection = match engine.inspect_request(args.input.as_bytes(), &request) {
             Ok(inspection) => inspection,
@@ -1649,6 +1738,7 @@ fn run_render(args: RenderArgs) -> ExitCode {
         pdf_text: args.pdf_text,
         preamble: preamble.as_ref().map(|preamble| preamble.text.clone()),
         limits: None,
+        wrap,
     };
     let output = match render_artifacts(&engine, args.input.as_bytes(), &options, &requested) {
         Ok(output) => output,

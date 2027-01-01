@@ -15,7 +15,8 @@ use mathwright_ffi::{
     mw_engine_set_text_font_fallbacks, mw_engine_source_regions_json, mw_engine_speech_json,
     mw_engine_validate_json, mw_inspection_filter_init, mw_inspection_filter_t, mw_limits_init,
     mw_limits_t, mw_render_options_init, mw_render_options_t, mw_request_options_init,
-    mw_request_options_t, mw_scene_destroy, mw_scene_to_commands, mw_scene_warnings_json,
+    mw_request_options_t, mw_scene_destroy, mw_scene_metrics, mw_scene_to_commands,
+    mw_scene_warnings_json,
 };
 
 fn font_bytes(name: &str) -> Vec<u8> {
@@ -457,6 +458,75 @@ fn c_abi_roundtrips_request_fonts_render_commands_and_errors() {
         assert_eq!(error.status, mathwright_ffi::mw_status::MW_ERR_PARSE);
         assert_eq!(CStr::from_ptr(error.code).to_str().unwrap(), "parse");
 
+        let long = br"a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z";
+        let mut display_request = request;
+        display_request.flags |= mathwright_ffi::MW_REQUEST_DISPLAY;
+        let mut plain_scene = ptr::null_mut();
+        assert_eq!(
+            mw_engine_layout_input(
+                engine,
+                &display_request,
+                long.as_ptr(),
+                long.len(),
+                &mut plain_scene
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let mut plain_width = 0.0;
+        let mut plain_ascent = 0.0;
+        let mut plain_descent = 0.0;
+        assert_eq!(
+            mw_scene_metrics(
+                plain_scene,
+                &mut plain_width,
+                &mut plain_ascent,
+                &mut plain_descent
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        display_request.wrap_width = 8.0;
+        let mut wrapped_scene = ptr::null_mut();
+        assert_eq!(
+            mw_engine_layout_input(
+                engine,
+                &display_request,
+                long.as_ptr(),
+                long.len(),
+                &mut wrapped_scene
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        let mut wrapped_width = 0.0;
+        let mut wrapped_ascent = 0.0;
+        let mut wrapped_descent = 0.0;
+        assert_eq!(
+            mw_scene_metrics(
+                wrapped_scene,
+                &mut wrapped_width,
+                &mut wrapped_ascent,
+                &mut wrapped_descent
+            ),
+            mathwright_ffi::mw_status::MW_OK
+        );
+        assert!(wrapped_width < plain_width);
+        assert!(wrapped_ascent + wrapped_descent > plain_ascent + plain_descent);
+        display_request.wrap_width = -1.0;
+        let mut bad_scene = ptr::null_mut();
+        assert_eq!(
+            mw_engine_layout_input(
+                engine,
+                &display_request,
+                long.as_ptr(),
+                long.len(),
+                &mut bad_scene
+            ),
+            mathwright_ffi::mw_status::MW_ERR_INVALID_ARGUMENT
+        );
+        if !bad_scene.is_null() {
+            mw_scene_destroy(bad_scene);
+        }
+        mw_scene_destroy(wrapped_scene);
+        mw_scene_destroy(plain_scene);
         mw_scene_destroy(scene);
         mw_engine_destroy(engine);
     }

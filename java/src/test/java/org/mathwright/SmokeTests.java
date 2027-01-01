@@ -449,6 +449,17 @@ public final class SmokeTests {
                     MathwrightScene macroScene = engine.layout("\\R", macro);
                     check(macroScene.metrics().width() > 0.0, "layout with request preamble");
                     macroScene.close();
+                    String wrapSource = "a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z";
+                    try (MathwrightScene plain = engine.layout(wrapSource, LayoutOptions.DISPLAY);
+                            MathwrightScene wrapped = engine.layout(
+                                    wrapSource,
+                                    RequestOptions.DEFAULT.withDisplay(true).withWrapWidth(8.0))) {
+                        check(wrapped.metrics().width() < plain.metrics().width(),
+                                "request wrap width narrows display layout");
+                        check(wrapped.metrics().ascent() + wrapped.metrics().descent()
+                                        > plain.metrics().ascent() + plain.metrics().descent(),
+                                "request wrap width adds lines");
+                    }
 
                     RequestOptions onlyTex = RequestOptions.DEFAULT;
                     equal(onlyTex.format(), InputFormat.TEX, "default request format");

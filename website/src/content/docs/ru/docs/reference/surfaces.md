@@ -139,7 +139,7 @@ MCP-хост говорит по JSON-RPC через stdio, предоставл
 Хосты и потребители проверяют `mw_version_string()` или `engine_version` и `schemas` из capabilities на совместимость с 0.6.0.
 C ABI выставляет явные операции с append-only опционными структурами и init-функциями:
 `mw_limits_init`, `mw_engine_options_init`, `mw_request_options_init`, `mw_inspection_filter_init`, `mw_render_options_init` и `mw_draw_options_init`.
-Запросы используют `mw_request_options_t` с явным форматом, необязательной request-scoped преамбулой и необязательным полным переопределением лимитов.
+Запросы используют `mw_request_options_t` с явным форматом, необязательной шириной переноса display-строки, необязательной request-scoped преамбулой и необязательным полным переопределением лимитов.
 Общей очереди предупреждений движка нет, предупреждения вёрстки принадлежат Scene через `mw_scene_warnings_json`, а предупреждения MathML возвращаются через необязательный буфер предупреждений `mw_engine_render_mathml`.
 `mw_engine_export_text_json` экспортирует любой вход в `tex`, `unicodemath` или `omml` и возвращает `{ text, format, losses, warnings }`; обёртки C++, JVM, Android и Apple выставляют ту же операцию.
 `mw_engine_source_regions_json` раскладывает любой вход и возвращает `{ width, ascent, descent, warnings, regions }` с байтовыми диапазонами UTF-8 и абсолютными `em` границами; обёртки C++, JVM, Android и Apple выставляют ту же операцию.
@@ -166,7 +166,7 @@ PDF требует resolved-цветов и не принимает `currentColo
 `Engine::layout` и `Engine::layout_request` возвращают `LayoutOutput` со Scene, виртуальной моделью, диагностиками и предупреждениями, привязанными к результату вёрстки.
 `Engine::layout_partial` и `Engine::layout_partial_request` дают opt-in вёрстку незавершённого ввода `tex` и `typst-math` и возвращают `PartialLayoutOutput` с маркерами `complete` и `incomplete`.
 Фасад реэкспортирует `PartialLayoutOutput` и `IncompletePart`.
-`Engine::parse_request`, `validate_request`, `inspect_request` и `measure_request` используют общие опции запроса с форматом, display, request-scoped преамбулой и необязательным переопределением лимитов.
+`Engine::parse_request`, `validate_request`, `inspect_request` и `measure_request` используют общие опции запроса с форматом, display, необязательной шириной переноса display-строки, request-scoped преамбулой и необязательным переопределением лимитов.
 `Engine::add_text_font_fallback`, `set_text_font_fallbacks`, `clear_text_font_fallbacks` и `fonts_report` управляют текстовым fallback и отчётом `fonts/1`.
 `LimitsProfile` и `Limits::for_profile` обеспечивают именованные профили, а `set_limits_profile` обновляет лимиты движка и очищает кэш.
 `LayoutOutput` выставляет предупреждения на результат вместо общей очереди предупреждений движка.

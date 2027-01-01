@@ -48,6 +48,7 @@ fun MathEditor(
     format: InputFormat = InputFormat.TEX,
     display: Boolean = true,
     preamble: String? = null,
+    wrapWidth: Double? = null,
     engine: MathwrightEngine = LocalMathwrightEngine.current,
     textStyle: TextStyle = TextStyle.Default,
     color: Color = Color.Unspecified,
@@ -95,6 +96,7 @@ fun MathEditor(
             color = inkColor,
             engine = engine,
             preamble = preamble,
+            wrapWidth = wrapWidth,
             onLongClick = onLongClick,
             onError = {
                 error = it

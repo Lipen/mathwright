@@ -16,7 +16,8 @@ use mathwright_agent::{
 };
 use mathwright_core::{
     Diagnostic, DiagnosticStage, Engine, InputFormat, InspectionFilter, Limits, LimitsProfile,
-    MathwrightError, RequestOptions, VerifyReport, filter_inspection, scale_measurements,
+    MathwrightError, RequestOptions, VerifyReport, WrapOptions, filter_inspection,
+    scale_measurements,
 };
 use mathwright_scene::{Color, SceneFormat, serialize};
 use serde_json::{Map, Value, json};
@@ -124,6 +125,7 @@ fn tool_definitions() -> Value {
             "input_file": { "type": "string", "description": "Input file path inside the allowed root" },
             "format": { "type": "string", "description": "Input format; tex is the default, or ast-json, mathml, unicodemath, typst-math, omml, asciimath or explicit auto" },
             "display": { "type": "boolean", "description": "Use display style at the root" },
+            "wrapWidth": { "type": "number", "exclusiveMinimum": 0, "description": "Opt-in root display row wrapping width in em; requires display" },
             "font": { "type": "string", "description": "Optional OpenType math font path inside the allowed root" },
             "profile": { "type": "string", "enum": ["default", "untrusted"], "default": "untrusted", "description": "Named resource-limit profile; formula tools default to untrusted" },
             "limits": { "type": "object", "description": "Partial resource limits merged over the selected profile for this call" }
@@ -275,6 +277,14 @@ fn tool_definitions() -> Value {
                     json!({
                         "type": "string",
                         "description": "TeX preamble file path inside the allowed root; inline preamble wins when both are given"
+                    }),
+                );
+                properties.insert(
+                    "wrapWidth".to_string(),
+                    json!({
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "description": "Opt-in root display row wrapping width in em; requires display"
                     }),
                 );
             }
@@ -494,6 +504,7 @@ fn request_options(
     preamble: Option<&PreambleSource>,
     limits: Option<Limits>,
     inspect: Option<InspectionFilter>,
+    wrap: Option<WrapOptions>,
 ) -> RequestOptions {
     RequestOptions {
         format,
@@ -501,8 +512,19 @@ fn request_options(
         preamble: preamble.map(|preamble| preamble.text.clone()),
         limits,
         inspect,
-        wrap: None,
+        wrap,
     }
+}
+
+fn parse_wrap_width(args: &Map<String, Value>) -> Result<Option<WrapOptions>, String> {
+    let Some(width) = optional_f64(args, "wrapWidth")? else {
+        return Ok(None);
+    };
+    WrapOptions::from_em(width)
+        .ok_or_else(|| {
+            "wrapWidth must be finite, positive and representable in em hundredths".to_string()
+        })
+        .map(Some)
 }
 
 fn tex_error(code: &str, stage: DiagnosticStage, message: impl Into<String>) -> Diagnostic {
@@ -775,12 +797,17 @@ fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value>
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
+    let wrap = match parse_wrap_width(args) {
+        Ok(wrap) => wrap,
+        Err(message) => return invalid_envelope(message),
+    };
     let request = request_options(
         format,
         display,
         preamble.as_ref(),
         context.request_limits.clone(),
         None,
+        wrap,
     );
     match context.engine.parse_request(&bytes, &request) {
         Ok(parsed) => {
@@ -817,12 +844,17 @@ fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Val
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
+    let wrap = match parse_wrap_width(args) {
+        Ok(wrap) => wrap,
+        Err(message) => return invalid_envelope(message),
+    };
     let request = request_options(
         format,
         display,
         preamble.as_ref(),
         context.request_limits.clone(),
         None,
+        wrap,
     );
     let mut report = context.engine.validate_request(&bytes, &request);
     mark_preamble_path(&mut report.diagnostics, preamble.as_ref());
@@ -890,6 +922,10 @@ fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
+    let wrap = match parse_wrap_width(args) {
+        Ok(wrap) => wrap,
+        Err(message) => return invalid_envelope(message),
+    };
     let filter = match parse_inspection_filter(args) {
         Ok(filter) => filter,
         Err(message) => return invalid_envelope(message),
@@ -900,6 +936,7 @@ fn tool_inspect(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
         preamble.as_ref(),
         context.request_limits.clone(),
         Some(filter.clone()),
+        wrap,
     );
     let inspection = match context.engine.inspect_request(&bytes, &request) {
         Ok(inspection) => inspection,
@@ -935,12 +972,17 @@ fn tool_measure(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Valu
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
+    let wrap = match parse_wrap_width(args) {
+        Ok(wrap) => wrap,
+        Err(message) => return invalid_envelope(message),
+    };
     let request = request_options(
         format,
         display,
         preamble.as_ref(),
         context.request_limits.clone(),
         None,
+        wrap,
     );
     let measurements = match context.engine.measure_request(&bytes, &request) {
         Ok(measurements) => measurements,
@@ -980,6 +1022,7 @@ fn render_options(
     let display = optional_bool(args, "display", false)?;
     let px_per_em = optional_f64(args, "size")?.unwrap_or(24.0);
     let color = parse_color(args)?;
+    let wrap = parse_wrap_width(args)?;
     let mut kinds = Vec::new();
     if let Some(artifact) = optional_str(args, "artifact")? {
         kinds.push(artifact.parse::<ArtifactKind>()?);
@@ -1005,6 +1048,7 @@ fn render_options(
             pdf_text: false,
             preamble: preamble.map(|preamble| preamble.text.clone()),
             limits,
+            wrap,
         },
         kinds,
     ))
@@ -1158,12 +1202,17 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
+    let wrap = match parse_wrap_width(args) {
+        Ok(wrap) => wrap,
+        Err(message) => return invalid_envelope(message),
+    };
     let request = request_options(
         format,
         display,
         preamble.as_ref(),
         context.request_limits.clone(),
         None,
+        wrap,
     );
     if let Some(file) = file {
         let path = match allowed_path(root, file, false) {
@@ -1236,6 +1285,7 @@ fn tool_verify(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value
             &dir,
             preamble.as_ref(),
             context.request_limits.clone(),
+            wrap,
         );
     }
     invalid_envelope("verify requires input, file or dir")
@@ -1246,6 +1296,7 @@ fn verify_corpus(
     dir: &Path,
     preamble: Option<&PreambleSource>,
     limits: Option<Limits>,
+    wrap: Option<WrapOptions>,
 ) -> ResponseEnvelope<Value> {
     let mut formulas = 0usize;
     let mut failed = 0usize;
@@ -1288,7 +1339,14 @@ fn verify_corpus(
         } else {
             (true, raw.as_str())
         };
-        let request = request_options(InputFormat::Tex, display, preamble, limits.clone(), None);
+        let request = request_options(
+            InputFormat::Tex,
+            display,
+            preamble,
+            limits.clone(),
+            None,
+            wrap,
+        );
         let first = engine.layout_request(tex.trim().as_bytes(), &request);
         let second = engine.layout_request(tex.trim().as_bytes(), &request);
         match (first, second) {
@@ -1343,7 +1401,14 @@ fn verify_corpus(
         } else {
             (true, raw.as_str())
         };
-        let request = request_options(InputFormat::Tex, display, preamble, limits.clone(), None);
+        let request = request_options(
+            InputFormat::Tex,
+            display,
+            preamble,
+            limits.clone(),
+            None,
+            wrap,
+        );
         if engine
             .layout_request(tex.trim().as_bytes(), &request)
             .is_ok()

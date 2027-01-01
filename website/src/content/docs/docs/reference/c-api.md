@@ -75,7 +75,7 @@ There is no shared cancellation status or cancellation category.
 | `mw_scene_t` | Opaque immutable handle | Created by layout or deserialization and destroyed by `mw_scene_destroy` |
 | `mw_limits_t` | Append-only struct | `struct_size` and 16 `uint64_t` resource limits matching `Limits` |
 | `mw_engine_options_t` | Append-only struct | `struct_size`, `abi_version`, `flags` |
-| `mw_request_options_t` | Append-only struct | `struct_size`, `format`, `preamble`, `preamble_len`, `flags`, `limits` |
+| `mw_request_options_t` | Append-only struct | `struct_size`, `format`, `preamble`, `preamble_len`, `flags`, `limits`, `wrap_width` |
 | `mw_inspection_filter_t` | Append-only struct | `struct_size`, `flags`, `depth`, `limit`, `offset`, `sections`, `section_count` |
 | `mw_render_options_t` | Append-only struct | `struct_size`, `px_per_em`, `rgba_color`, `flags`, `color_mode`, `background_rgba`, `precision_digits`, `width_px`, `height_px` and pixel viewport fields |
 | `mw_draw_options_t` | Append-only struct | `struct_size`, `px_per_em`, `units`, `paint_mode`, `rgba_color`, `flags`, `precision_digits` and pixel viewport fields |
@@ -168,7 +168,7 @@ Every request operation takes a non-null `const mw_request_options_t *`.
 The format is an explicit string and never `NULL`.
 Use `mw_request_options_init` for the default `"tex"` format or set `"auto"` explicitly.
 `mw_engine_parse_json`, `mw_engine_validate_json`, `mw_engine_inspect_json`, `mw_engine_inspect_json_filtered`, `mw_engine_measure_json`, `mw_engine_layout_input`, `mw_engine_render_mathml`, `mw_engine_export_text_json` and `mw_engine_source_regions_json` share the same request options.
-`MW_REQUEST_DISPLAY` enables display style, `preamble` supplies a request-scoped TeX preamble, and `MW_REQUEST_LIMITS` applies the complete `limits` override for that call only.
+`MW_REQUEST_DISPLAY` enables display style, `wrap_width` enables opt-in root display row wrapping in `em` when positive and zero disables it, `preamble` supplies a request-scoped TeX preamble, and `MW_REQUEST_LIMITS` applies the complete `limits` override for that call only.
 `mw_engine_inspect_json_filtered` accepts `mw_inspection_filter_t` with `sections`, `depth`, `limit` and `offset`, and the `MW_INSPECT_DEPTH` and `MW_INSPECT_LIMIT` flags mark enabled fields.
 `mw_engine_layout_input` returns an owned Scene that carries its layout warnings.
 Read those warnings with `mw_scene_warnings_json`, which writes a JSON array of `diagnostic/1` entries.

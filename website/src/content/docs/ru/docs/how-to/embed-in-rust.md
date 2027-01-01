@@ -70,7 +70,7 @@ for warning in &output.warnings {
 Для формата, преамбулы и лимитов на запрос используйте общие опции запроса.
 
 ```rust
-use mathwright::{InputFormat, RequestOptions};
+use mathwright::{InputFormat, RequestOptions, WrapOptions};
 
 let request = RequestOptions {
     format: InputFormat::Tex,
@@ -78,11 +78,12 @@ let request = RequestOptions {
     preamble: Some("\\newcommand{\\R}{\\mathbb{R}}".to_string()),
     limits: None,
     inspect: None,
+    wrap: Some(WrapOptions::from_em(16.0).unwrap()),
 };
 let output = engine.layout_request(r"\R".as_bytes(), &request)?;
 ```
 
-Ключ кэша включает байты входа, формат, флаг display, fingerprint преамбулы, эффективные лимиты, версию вёрстки и fingerprint шрифтов.
+Ключ кэша включает байты входа, формат, флаг display, ширину переноса, fingerprint преамбулы, эффективные лимиты, версию вёрстки и fingerprint шрифтов.
 Масштаб и цвет применяются во время рендеринга и не входят в ключ вёрстки.
 Request-scoped преамбулы не меняют состояние движка и не очищают общий кэш.
 

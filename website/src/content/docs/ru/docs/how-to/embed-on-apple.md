@@ -172,7 +172,7 @@ struct FormulaView: View {
 
 ## Шрифты, вёрстка и вспомогательные методы отрисовки
 
-`registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации. `setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`. `setPreamble(_:)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустая строка очищает её и встроенный NUL бросает `MathwrightError` с `.invalidArgument`. `RequestOptions` несёт request-scoped преамбулу и полное переопределение лимитов на время одного запроса.
+`registerFont(name:data:)` и `registerFont(name:url:)` копируют байты шрифта OpenType math в нативный движок, поэтому вызывающий код может освободить исходный `Data` или буфер файла после регистрации. `setDefaultMathFont(_:)` выбирает математический шрифт по возвращённому идентификатору `UInt32`. `setPreamble(_:)` компилирует и атомарно заменяет engine-scoped TeX-преамбулу, а пустая строка очищает её и встроенный NUL бросает `MathwrightError` с `.invalidArgument`. `RequestOptions` несёт request-scoped преамбулу, полное переопределение лимитов на время одного запроса и опциональный display `wrapWidth`.
 `registerTextFont`, `setDefaultTextFont`, `addTextFontFallback`, `setTextFontFallbacks` и `clearTextFontFallbacks` управляют цепочкой текстового fallback, а `fonts()` возвращает отчёт `fonts/1`.
 Mathwright никогда не откатывается к системному шрифту для математических глифов.
 Отсутствующий математический глиф завершается ошибкой `ErrorCode.missingGlyph`, а непокрытый кластер `\text{}` даёт предупреждение `text_missing_glyph` и `.notdef`.

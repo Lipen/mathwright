@@ -50,7 +50,7 @@ Use it when a host paragraph engine needs a baseline-aligned vector box with no 
 
 | Area | Wrapper support |
 |---|---|
-| Requests | `format` defaulting to TeX, `display`, `preamble`, limits override and `InspectOptions` filters |
+| Requests | `format` defaulting to TeX, `display`, `wrap_width`, `preamble`, limits override and `InspectOptions` filters |
 | Rendering | `RenderOptions`, `SvgOptions`, `RgbaOptions`, `DrawOptions`, `Scene` render helpers and `warnings_json()` |
 | Engine | Font registration, text fallback chains, `fonts_json()`, limits and profiles, capabilities, MathML output, `placeholder()`, `source_regions_json()` and request-based parse, validate, inspect, measure, layout and MathML calls |
 | Errors | `Error` exposes `status()`, `code()`, `kind()`, `stage()`, `offset()`, `span_end()`, `format()`, `path()`, `details_json()`, `line()` and `column()` |

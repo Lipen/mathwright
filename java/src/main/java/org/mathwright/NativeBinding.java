@@ -62,7 +62,8 @@ final class NativeBinding {
             SIZE_T.withName("preamble_len"),
             ValueLayout.JAVA_INT.withName("flags"),
             MemoryLayout.paddingLayout(4),
-            LIMITS_LAYOUT.withName("limits"));
+            LIMITS_LAYOUT.withName("limits"),
+            ValueLayout.JAVA_DOUBLE.withName("wrap_width"));
     private static final StructLayout INSPECTION_FILTER_LAYOUT = MemoryLayout.structLayout(
             SIZE_T.withName("struct_size"),
             ValueLayout.JAVA_INT.withName("flags"),
@@ -131,7 +132,7 @@ final class NativeBinding {
 
     static {
         if (LIMITS_LAYOUT.byteSize() != 136
-                || REQUEST_OPTIONS_LAYOUT.byteSize() != 176
+                || REQUEST_OPTIONS_LAYOUT.byteSize() != 184
                 || INSPECTION_FILTER_LAYOUT.byteSize() != 40
                 || RENDER_OPTIONS_LAYOUT.byteSize() != 80
                 || DRAW_OPTIONS_LAYOUT.byteSize() != 72
@@ -979,6 +980,10 @@ final class NativeBinding {
             writeLimitValues(limits, options.limits());
         }
         segment.set(ValueLayout.JAVA_INT, fieldOffset(REQUEST_OPTIONS_LAYOUT, "flags"), flags);
+        segment.set(
+                ValueLayout.JAVA_DOUBLE,
+                fieldOffset(REQUEST_OPTIONS_LAYOUT, "wrap_width"),
+                options.wrapWidth() == null ? 0.0 : options.wrapWidth());
         return segment;
     }
 

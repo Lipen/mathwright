@@ -67,6 +67,7 @@ fun MathBlock(
     color: Color = Color.Unspecified,
     engine: MathwrightEngine = LocalMathwrightEngine.current,
     preamble: String? = null,
+    wrapWidth: Double? = null,
     align: Alignment.Horizontal = Alignment.Start,
     onLongClick: ((FormulaInfo) -> Unit)? = null,
     onError: ((MathError) -> Unit)? = null,
@@ -74,12 +75,12 @@ fun MathBlock(
     val density = LocalDensity.current
     val inkColor = resolveInkColor(style, color)
     val pxPerEm = style.fontSizePx(density)
-    val info = FormulaInfo(source, format, display, preamble)
+    val info = FormulaInfo(source, format, display, preamble, wrapWidth)
     var state by remember { mutableStateOf<MathBlockState>(MathBlockState.Loading) }
     var lastReady by remember { mutableStateOf<MathRenderResult?>(null) }
     var speech by remember(info) { mutableStateOf(source) }
 
-    LaunchedEffect(engine, source, format, display, preamble, pxPerEm) {
+    LaunchedEffect(engine, source, format, display, preamble, wrapWidth, pxPerEm) {
         if (source.isEmpty()) {
             lastReady = null
             state = MathBlockState.Loading
@@ -102,7 +103,7 @@ fun MathBlock(
         }
     }
 
-    LaunchedEffect(engine, source, format, display, preamble) {
+    LaunchedEffect(engine, source, format, display, preamble, wrapWidth) {
         speech = if (source.isEmpty()) {
             ""
         } else {
