@@ -228,6 +228,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var selectedVoice by remember { mutableStateOf<String?>(speech.selectedVoice()) }
     var selectedFormula by remember { mutableStateOf<FormulaInfo?>(null) }
     var playbackToken by remember { mutableIntStateOf(0) }
+    var readerOpened by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val sheetState = rememberStandardBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -442,6 +443,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 Spacer(Modifier.weight(1f))
                 ReaderOpenSheetButton(
                     onClick = {
+                        readerOpened = true
                         scope.launch { sheetState.partialExpand() }
                     },
                 )
@@ -457,8 +459,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "A short article with inline formulas on the text baseline. " +
-                    "Tap a passage to start there, long-press a formula for actions, " +
-                    "or swipe the bottom bar up for playback and voice controls.",
+                    "Long-press a formula for actions, select prose as usual, " +
+                    "or press Listen to read it aloud and pick a passage.",
                 color = Muted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -466,16 +468,11 @@ private fun ReaderScreen(engine: MathwrightEngine) {
             Spacer(Modifier.height(18.dp))
 
             blocks.forEachIndexed { index, block ->
-                val active = index == currentIndex
-                Surface(
-                    onClick = { selectPassage(index) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 5.dp),
-                    shape = RectangleShape,
-                    color = if (active && playing) AccentSoft else if (active) Card else Color.Transparent,
-                    border = if (active) BorderStroke(1.dp, if (playing) Accent else Border) else null,
-                ) {
+                val active = readerOpened && index == currentIndex
+                val blockModifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 5.dp)
+                val content: @Composable () -> Unit = {
                     when {
                         block.displaySource != null -> MathBlock(
                             source = block.displaySource,
@@ -500,6 +497,25 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                                 selectedFormula = it
                             },
                         )
+                    }
+                }
+                if (readerOpened) {
+                    Surface(
+                        onClick = { selectPassage(index) },
+                        modifier = blockModifier,
+                        shape = RectangleShape,
+                        color = if (active && playing) AccentSoft else if (active) Card else Color.Transparent,
+                        border = if (active) BorderStroke(1.dp, if (playing) Accent else Border) else null,
+                    ) {
+                        content()
+                    }
+                } else {
+                    Surface(
+                        modifier = blockModifier,
+                        shape = RectangleShape,
+                        color = Color.Transparent,
+                    ) {
+                        content()
                     }
                 }
             }
