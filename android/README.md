@@ -72,7 +72,7 @@ dependencies {
 
 Put an OpenType MATH font under `src/main/assets/fonts/` and read it with `FontLoader.readAsset`.
 The demo app in `demos/android/` consumes the external AAR and is organized around four tabs: Gallery, Reader, Playground and About.
-Gallery presents static rendered specimens for judging vector glyph quality and layout, Reader demonstrates selectable inline and display formulas with a TextToSpeech mini-player and formula actions, Playground is an offline workbench whose display and live inline previews follow the current source and format, and About explains the demo and links to the project.
+Gallery presents static rendered specimens for judging vector glyph quality and layout, Reader demonstrates selectable inline and display formulas with a Listen button that opens a TextToSpeech player sheet and formula actions, Playground is an offline workbench whose display and live inline previews follow the current source and format, and About explains the demo and links to the project.
 Its Gradle file points assets at the repository `fonts/` directory, while the AAR itself stays font-free.
 
 ## Minimal usage
@@ -137,7 +137,7 @@ It provides `MathBlock`, inline `MathText` with shared-baseline vector formulas,
 The base AAR stays free of Compose dependencies, and the expanded `demos/android` app exercises the Gallery, Reader and Playground tabs, formula actions, `ACTION_PROCESS_TEXT`, `ACTION_SEND` and the Quick Settings tile.
 `FormulaSpan.create(engine, source, options, pxPerEm, colorRgba, maxWidthPx, maxHeightPx)` renders a formula and clamps it proportionally to the optional box, while `FormulaActions` bundles conversion, clipboard, PNG/SVG export with `FormulaExportOptions`, share intents and the bundled `MathwrightFileProvider` at `${applicationId}.mathwright.provider`.
 `SpeechHelper` owns one `TextToSpeech` instance, parses `speech/1` through `SpeechResult`, queues an utterance until initialization completes, applies `setSpeechRate` and reports start, done and error callbacks on the main thread.
-The Reader tab uses `SpeechHelper` for play, pause, stop and speed control, highlights the active passage, shows the spoken text on demand and exposes formula actions through `MathText` and `MathBlock` long-press.
+The Reader tab has a Listen button in its header that opens a `READER PLAYER` sheet backed by `SpeechHelper` for play, pause, stop, speed cycling and spoken-text disclosure; playback keeps running when the sheet closes, the header button shows Playing while active, and the active passage is highlighted.
 `MathText(selectable = true)` wraps prose in `SelectionContainer`; Compose 1.11 exposes no public selection-copy hook for inline content, so formula placeholders remain actionable through `onFormulaLongClick` while formula actions provide TeX copying.
 Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground, while Reader keeps inline and display formulas selectable so Copy copies their TeX source and Edit opens the selected formula in Playground.
 Playground defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a selectable live inline preview tied to the current source, share and export settings, formula actions and a Speak action backed by `SpeechHelper`.
