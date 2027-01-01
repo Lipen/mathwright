@@ -7,6 +7,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- Android Reader centers display formulas in their passages.
+
 ## [0.13.0] - 2027-01-01
 
 ### Fixed

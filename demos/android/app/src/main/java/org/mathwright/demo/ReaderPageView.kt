@@ -493,6 +493,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                             style = TextStyle(fontSize = 24.sp, color = Ink),
                             color = Ink,
                             engine = engine,
+                            align = Alignment.CenterHorizontally,
                             onLongClick = {
                                 selectedFormula = it
                             },
