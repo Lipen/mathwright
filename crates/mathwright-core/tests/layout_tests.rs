@@ -1606,3 +1606,57 @@ fn wrap_align_controls_line_offsets() {
         "centered lines should shift shorter visual lines to the right"
     );
 }
+
+#[test]
+fn wrap_alignment_moves_text_run_glyphs_with_the_line() {
+    let engine = engine_with_lm();
+    let tex = r"a+b+c+d+e+f+\text{office}";
+    let left = engine
+        .layout_request(
+            tex.as_bytes(),
+            &LayoutRequestOptions::new().with_display(true).with_wrap(
+                WrapOptions::from_em(6.0)
+                    .unwrap()
+                    .with_align(WrapAlign::Left),
+            ),
+        )
+        .unwrap();
+    let centered = engine
+        .layout_request(
+            tex.as_bytes(),
+            &LayoutRequestOptions::new()
+                .with_display(true)
+                .with_wrap(WrapOptions::from_em(6.0).unwrap()),
+        )
+        .unwrap();
+    assert!(left.scene.groups.len() > 1);
+    assert_eq!(left.scene.groups.len(), centered.scene.groups.len());
+    let left_run = left
+        .scene
+        .text_runs
+        .iter()
+        .find(|run| run.text.as_ref() == "o")
+        .expect("text run");
+    let centered_run = centered
+        .scene
+        .text_runs
+        .iter()
+        .find(|run| run.text.as_ref() == "o")
+        .expect("text run");
+    let min_x = |scene: &Scene, range: std::ops::Range<usize>| -> f64 {
+        scene.items[range]
+            .iter()
+            .filter_map(|item| match item {
+                SceneItem::Glyph(glyph) => Some(glyph.x),
+                _ => None,
+            })
+            .fold(f64::INFINITY, f64::min)
+    };
+    let left_x = min_x(&left.scene, left_run.range.clone());
+    let centered_x = min_x(&centered.scene, centered_run.range.clone());
+    assert!(left_x.is_finite() && centered_x.is_finite());
+    assert!(
+        centered_x > left_x + 1e-6,
+        "centered text run should shift right with its visual line"
+    );
+}
