@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,7 +52,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.mathwright.android.InputFormat
 import org.mathwright.android.MathwrightEngine
 import org.mathwright.android.RequestOptions
@@ -198,6 +203,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var playerOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var voices by remember { mutableStateOf(emptyList<SpeechHelper.VoiceInfo>()) }
+    var voicesLoading by remember { mutableStateOf(false) }
+    var voiceRefreshKey by remember { mutableIntStateOf(0) }
     var selectedVoice by remember { mutableStateOf<String?>(speech.selectedVoice()) }
     var selectedFormula by remember { mutableStateOf<FormulaInfo?>(null) }
     var playbackToken by remember { mutableIntStateOf(0) }
@@ -208,13 +215,22 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     LaunchedEffect(speedIndex) {
         speech.setSpeechRate(READER_SPEEDS[speedIndex])
     }
-    LaunchedEffect(settingsOpen) {
+    LaunchedEffect(settingsOpen, voiceRefreshKey) {
         if (!settingsOpen) return@LaunchedEffect
+        if (voices.isNotEmpty()) return@LaunchedEffect
+        voicesLoading = true
         repeat(40) {
-            voices = speech.availableVoices()
-            if (voices.isNotEmpty() || speech.isFailed()) return@LaunchedEffect
+            val loaded = withContext(Dispatchers.IO) {
+                if (voiceRefreshKey > 0) speech.refreshVoices() else speech.availableVoices()
+            }
+            if (loaded.isNotEmpty() || speech.isFailed()) {
+                voices = loaded
+                voicesLoading = false
+                return@LaunchedEffect
+            }
             delay(150)
         }
+        voicesLoading = false
     }
 
     fun speakIndex(index: Int, token: Int) {
@@ -328,14 +344,6 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                     letterSpacing = 2.sp,
                 )
                 Spacer(Modifier.weight(1f))
-                ReaderSettingsButton(
-                    onClick = {
-                        voices = speech.availableVoices()
-                        selectedVoice = speech.selectedVoice()
-                        settingsOpen = true
-                    },
-                )
-                Spacer(Modifier.width(8.dp))
                 ReaderListenButton(
                     playing = playing,
                     onClick = { playerOpen = true },
@@ -432,8 +440,6 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 onToggleSpoken = { showSpoken = !showSpoken },
                 onOpenSettings = {
                     playerOpen = false
-                    voices = speech.availableVoices()
-                    selectedVoice = speech.selectedVoice()
                     settingsOpen = true
                 },
             )
@@ -441,8 +447,12 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     }
 
     if (settingsOpen) {
+        val closeSettings = {
+            settingsOpen = false
+            playerOpen = true
+        }
         ModalBottomSheet(
-            onDismissRequest = { settingsOpen = false },
+            onDismissRequest = closeSettings,
             containerColor = Card,
             shape = RectangleShape,
         ) {
@@ -450,6 +460,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 speedIndex = speedIndex,
                 selectedVoice = selectedVoice,
                 voices = voices,
+                voicesLoading = voicesLoading,
                 speechFailed = speech.isFailed(),
                 onSpeedSelected = { index ->
                     speedIndex = index
@@ -465,8 +476,11 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                         error = "Voice is not available"
                     }
                 },
-                onRefreshVoices = { voices = speech.availableVoices() },
-                onDismiss = { settingsOpen = false },
+                onRefreshVoices = {
+                    voices = emptyList()
+                    voiceRefreshKey += 1
+                },
+                onDismiss = closeSettings,
             )
         }
     }
@@ -511,32 +525,6 @@ private fun ReaderListenButton(
                 color = tint,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ReaderSettingsButton(onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .size(36.dp)
-            .semantics { contentDescription = "Open reader settings" },
-        shape = RectangleShape,
-        color = Card,
-        border = BorderStroke(1.dp, Border),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_settings),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = Muted,
             )
         }
     }
@@ -680,103 +668,112 @@ private fun ReaderSettingsPanel(
     speedIndex: Int,
     selectedVoice: String?,
     voices: List<SpeechHelper.VoiceInfo>,
+    voicesLoading: Boolean,
     speechFailed: Boolean,
     onSpeedSelected: (Int) -> Unit,
     onVoiceSelected: (String?) -> Unit,
     onRefreshVoices: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 28.dp),
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 28.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "READER SETTINGS",
-                color = Accent,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = "Done",
-                color = Accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clickable(role = Role.Button, onClick = onDismiss)
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-            )
-        }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = "SPEED",
-            color = Muted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            READER_SPEEDS.indices.forEach { index ->
-                ReaderOption(
-                    label = readerSpeedLabel(index),
-                    selected = speedIndex == index,
-                    modifier = Modifier.weight(1f),
-                    description = "Reading speed ${READER_SPEEDS[index]}",
-                    onClick = { onSpeedSelected(index) },
+        item {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "READER SETTINGS",
+                        color = Accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = "Done",
+                        color = Accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clickable(role = Role.Button, onClick = onDismiss)
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "SPEED",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
                 )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    READER_SPEEDS.indices.forEach { index ->
+                        ReaderOption(
+                            label = readerSpeedLabel(index),
+                            selected = speedIndex == index,
+                            modifier = Modifier.weight(1f),
+                            description = "Reading speed ${READER_SPEEDS[index]}",
+                            onClick = { onSpeedSelected(index) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "VOICE",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Voices come from the Android TextToSpeech engine installed on this device.",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                )
+                Spacer(Modifier.height(8.dp))
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "VOICE",
-            color = Muted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = "Voices come from the Android TextToSpeech engine installed on this device.",
-            color = Muted,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-        )
-        Spacer(Modifier.height(8.dp))
         if (voices.isEmpty()) {
-            Text(
-                text = if (speechFailed) {
-                    "TextToSpeech failed to initialize."
-                } else {
-                    "Waiting for TextToSpeech voices..."
-                },
-                color = Muted,
-                fontSize = 13.sp,
-            )
-            Spacer(Modifier.height(6.dp))
-            ReaderControl(
-                label = "Refresh voices",
-                modifier = Modifier.fillMaxWidth(),
-                description = "Refresh TextToSpeech voices",
-                onClick = onRefreshVoices,
-            )
+            item {
+                Column {
+                    Text(
+                        text = when {
+                            speechFailed -> "TextToSpeech failed to initialize."
+                            voicesLoading -> "Loading voices..."
+                            else -> "No voices reported by TextToSpeech."
+                        },
+                        color = Muted,
+                        fontSize = 13.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    ReaderControl(
+                        label = "Refresh voices",
+                        modifier = Modifier.fillMaxWidth(),
+                        description = "Refresh TextToSpeech voices",
+                        onClick = onRefreshVoices,
+                    )
+                }
+            }
         } else {
-            ReaderVoiceRow(
-                name = "System default",
-                detail = "Engine default voice",
-                selected = selectedVoice == null,
-                onClick = { onVoiceSelected(null) },
-            )
-            voices.forEach { voice ->
+            item {
+                ReaderVoiceRow(
+                    name = "System default",
+                    detail = "Engine default voice",
+                    selected = selectedVoice == null,
+                    onClick = { onVoiceSelected(null) },
+                )
+            }
+            items(voices) { voice ->
                 ReaderVoiceRow(
                     name = voice.name(),
                     detail = readerVoiceDetails(voice),

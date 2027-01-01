@@ -83,6 +83,7 @@ public final class SpeechHelper implements AutoCloseable {
     private Locale language = Locale.US;
     private float speechRate = 1.0f;
     private String selectedVoice;
+    private List<VoiceInfo> voiceCache;
     private SpeechResult pending;
     private Listener pendingListener;
     private Listener activeListener;
@@ -179,18 +180,59 @@ public final class SpeechHelper implements AutoCloseable {
     }
 
     /**
-     * Lists voices reported by the Android TextToSpeech engine.
+     * Lists voices reported by the Android TextToSpeech engine and caches the result.
      * Returns an empty list until initialization completes.
      */
-    public synchronized List<VoiceInfo> availableVoices() {
-        List<VoiceInfo> result = new ArrayList<>();
-        if (tts == null || !ready || closed) {
-            return result;
+    public List<VoiceInfo> availableVoices() {
+        TextToSpeech active;
+        synchronized (this) {
+            if (tts == null || !ready || closed) {
+                return List.of();
+            }
+            if (voiceCache != null) {
+                return new ArrayList<>(voiceCache);
+            }
+            active = tts;
         }
-        var voices = tts.getVoices();
+        List<VoiceInfo> result = loadVoices(active);
+        synchronized (this) {
+            if (tts == active && ready && !closed && voiceCache == null) {
+                voiceCache = List.copyOf(result);
+            }
+        }
+        return result;
+    }
+
+    /** Clears the cached voice list and reloads voices from the active engine. */
+    public List<VoiceInfo> refreshVoices() {
+        TextToSpeech active;
+        synchronized (this) {
+            if (tts == null || !ready || closed) {
+                return List.of();
+            }
+            voiceCache = null;
+            active = tts;
+        }
+        List<VoiceInfo> result = loadVoices(active);
+        synchronized (this) {
+            if (tts == active && ready && !closed) {
+                voiceCache = List.copyOf(result);
+            }
+        }
+        return result;
+    }
+
+    private static List<VoiceInfo> loadVoices(TextToSpeech active) {
+        java.util.Set<android.speech.tts.Voice> voices;
+        try {
+            voices = active.getVoices();
+        } catch (RuntimeException exception) {
+            return List.of();
+        }
         if (voices == null) {
-            return result;
+            return List.of();
         }
+        List<VoiceInfo> result = new ArrayList<>();
         for (android.speech.tts.Voice voice : voices) {
             if (voice == null) {
                 continue;
