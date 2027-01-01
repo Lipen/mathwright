@@ -220,6 +220,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var error by remember { mutableStateOf<String?>(null) }
     var speechRate by remember { mutableStateOf(1.0f) }
     var showSpeedDialog by remember { mutableStateOf(false) }
+    var showVoiceDialog by remember { mutableStateOf(false) }
     var showSpoken by remember { mutableStateOf(false) }
     var voices by remember { mutableStateOf(emptyList<SpeechHelper.VoiceInfo>()) }
     var voicesLoading by remember { mutableStateOf(false) }
@@ -333,6 +334,16 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         restartPlayback()
     }
 
+    fun selectVoice(name: String?) {
+        if (speech.setVoice(name)) {
+            selectedVoice = name
+            error = null
+            restartPlayback()
+        } else {
+            error = "Voice is not available"
+        }
+    }
+
     fun togglePlayback() {
         playbackToken += 1
         if (playing) {
@@ -399,19 +410,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 },
                 onToggleSpoken = { showSpoken = !showSpoken },
                 onOpenSpeedPicker = { showSpeedDialog = true },
-                onVoiceSelected = { name ->
-                    if (speech.setVoice(name)) {
-                        selectedVoice = name
-                        error = null
-                        restartPlayback()
-                    } else {
-                        error = "Voice is not available"
-                    }
-                },
-                onRefreshVoices = {
-                    voices = emptyList()
-                    voiceRefreshKey += 1
-                },
+                onOpenVoicePicker = { showVoiceDialog = true },
                 onExpand = {
                     scope.launch { scaffoldState.bottomSheetState.expand() }
                 },
@@ -517,6 +516,24 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         )
     }
 
+    if (showVoiceDialog) {
+        ReaderVoiceDialog(
+            selectedVoice = selectedVoice,
+            voices = voices,
+            voicesLoading = voicesLoading,
+            speechFailed = speech.isFailed(),
+            onVoiceSelected = { name ->
+                selectVoice(name)
+                showVoiceDialog = false
+            },
+            onRefreshVoices = {
+                voices = emptyList()
+                voiceRefreshKey += 1
+            },
+            onDismiss = { showVoiceDialog = false },
+        )
+    }
+
     selectedFormula?.let { info ->
         FormulaActionSheet(
             info = info,
@@ -615,8 +632,7 @@ private fun ReaderDock(
     onNext: () -> Unit,
     onToggleSpoken: () -> Unit,
     onOpenSpeedPicker: () -> Unit,
-    onVoiceSelected: (String?) -> Unit,
-    onRefreshVoices: () -> Unit,
+    onOpenVoicePicker: () -> Unit,
     onExpand: () -> Unit,
     onCollapse: () -> Unit,
 ) {
@@ -671,7 +687,7 @@ private fun ReaderDock(
             }
         }
         Spacer(Modifier.height(10.dp))
-        Column(modifier = Modifier.fillMaxWidth().height(600.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "READER PLAYER",
@@ -707,15 +723,13 @@ private fun ReaderDock(
                 onToggleSpoken = onToggleSpoken,
                 onOpenSpeedPicker = onOpenSpeedPicker,
             )
-            Spacer(Modifier.height(10.dp))
-            ReaderSettingsPanel(
+            Spacer(Modifier.height(12.dp))
+            ReaderVoiceSelector(
                 selectedVoice = selectedVoice,
                 voices = voices,
                 voicesLoading = voicesLoading,
                 speechFailed = speechFailed,
-                onVoiceSelected = onVoiceSelected,
-                onRefreshVoices = onRefreshVoices,
-                modifier = Modifier.weight(1f),
+                onOpenPicker = onOpenVoicePicker,
             )
         }
     }
@@ -811,14 +825,86 @@ private fun ReaderPlayerSection(
 }
 
 @Composable
-private fun ReaderSettingsPanel(
+private fun ReaderVoiceSelector(
+    selectedVoice: String?,
+    voices: List<SpeechHelper.VoiceInfo>,
+    voicesLoading: Boolean,
+    speechFailed: Boolean,
+    onOpenPicker: () -> Unit,
+) {
+    val selectedInfo = voices.firstOrNull { it.name() == selectedVoice }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "VOICE",
+                color = Muted,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
+            )
+            Spacer(Modifier.weight(1f))
+            if (voices.isNotEmpty()) {
+                Text(
+                    text = "${voices.size} engine voices",
+                    color = Muted,
+                    fontSize = 11.sp,
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Surface(
+            onClick = onOpenPicker,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "Choose voice" },
+            shape = RectangleShape,
+            color = Card,
+            border = BorderStroke(1.dp, Border),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = selectedVoice ?: "System default",
+                        color = Ink,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = when {
+                            selectedInfo != null -> readerVoiceDetails(selectedInfo)
+                            selectedVoice != null -> "Selected voice"
+                            voicesLoading -> "Loading voices..."
+                            speechFailed -> "TextToSpeech failed to initialize"
+                            else -> "Engine default voice"
+                        },
+                        color = Muted,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                    )
+                }
+                Text(
+                    text = "Change",
+                    color = Accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReaderVoiceDialog(
     selectedVoice: String?,
     voices: List<SpeechHelper.VoiceInfo>,
     voicesLoading: Boolean,
     speechFailed: Boolean,
     onVoiceSelected: (String?) -> Unit,
     onRefreshVoices: () -> Unit,
-    modifier: Modifier = Modifier,
+    onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var englishOnly by remember { mutableStateOf(true) }
@@ -847,10 +933,23 @@ private fun ReaderSettingsPanel(
         filteredVoices.none { it.name() == info.name() }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = 12.dp),
-    ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Card,
+        shape = RectangleShape,
+        title = {
+            Text(
+                text = "Choose voice",
+                color = Ink,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().height(420.dp),
+                contentPadding = PaddingValues(bottom = 12.dp),
+            ) {
         item {
             Column {
                 Row(
@@ -995,7 +1094,18 @@ private fun ReaderSettingsPanel(
                 }
             }
         }
-    }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Close",
+                    color = Accent,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+    )
 }
 
 @Composable

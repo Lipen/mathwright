@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -476,71 +478,77 @@ internal fun FormulaExamplesSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ExportSettingsSheet(
     settings: ExportSettings,
     onSettingsChange: (ExportSettings) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Card,
         shape = RectangleShape,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
-        ) {
+        title = {
             Text(
                 text = "Export settings",
                 style = MaterialTheme.typography.titleLarge,
                 color = Ink,
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Applies to PNG and SVG exports across the demo.",
-                color = Muted,
-                fontSize = 12.sp,
-            )
-            Spacer(Modifier.height(18.dp))
-
-            ExportChoiceRow(
-                title = "BACKGROUND",
-                options = ExportBackground.entries,
-                selected = settings.background,
-                label = { it.title },
-                onSelect = { onSettingsChange(settings.copy(background = it)) },
-            )
-            Spacer(Modifier.height(18.dp))
-            ExportChoiceRow(
-                title = "RESOLUTION",
-                options = ExportScale.entries,
-                selected = settings.scale,
-                label = { it.title },
-                onSelect = { onSettingsChange(settings.copy(scale = it)) },
-            )
-            Spacer(Modifier.height(18.dp))
-            ExportChoiceRow(
-                title = "MARGIN",
-                options = ExportMargin.entries,
-                selected = settings.margin,
-                label = { it.title },
-                onSelect = { onSettingsChange(settings.copy(margin = it)) },
-            )
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = "PNG and SVG use the same pixel viewport, ink and background. Transparent drops the background fill.",
-                color = Muted,
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
-            )
-        }
-    }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = "Applies to PNG and SVG exports across the demo.",
+                    color = Muted,
+                    fontSize = 12.sp,
+                )
+                Spacer(Modifier.height(14.dp))
+                ExportChoiceRow(
+                    title = "BACKGROUND",
+                    options = ExportBackground.entries,
+                    selected = settings.background,
+                    label = { it.title },
+                    onSelect = { onSettingsChange(settings.copy(background = it)) },
+                )
+                Spacer(Modifier.height(14.dp))
+                ExportChoiceRow(
+                    title = "RESOLUTION",
+                    options = ExportScale.entries,
+                    selected = settings.scale,
+                    label = { it.title },
+                    onSelect = { onSettingsChange(settings.copy(scale = it)) },
+                )
+                Spacer(Modifier.height(14.dp))
+                ExportChoiceRow(
+                    title = "MARGIN",
+                    options = ExportMargin.entries,
+                    selected = settings.margin,
+                    label = { it.title },
+                    onSelect = { onSettingsChange(settings.copy(margin = it)) },
+                )
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = "PNG and SVG use the same pixel viewport, ink and background. Transparent drops the background fill.",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Done",
+                    color = Accent,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+    )
 }
 
 @Composable
