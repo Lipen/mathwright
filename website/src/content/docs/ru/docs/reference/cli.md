@@ -28,7 +28,7 @@ description: "Крейт mathwright-cli собирает бинарник mathwr
 | `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или `auto` |
 | `--font <FONT>` | встроенный Latin Modern Math | Путь к шрифту с таблицами математики OpenType |
 | `--display` | выключено | Использовать стиль display в корне |
-| `--wrap-width <EM>` | нет | Необязательная ширина переноса корневой display-строки; inspect, measure, export, speech, hash, render и verify |
+| `--wrap-width <EM>` | нет | Необязательная ширина переноса корневой display-строки; inspect, measure, hash, render и verify |
 | `--input-file <FILE>` | нет | Читать входные байты из файла вместо позиционного аргумента |
 | `--json` | выключено | Вывести одну обёртку `agent-response/1` |
 
@@ -151,7 +151,6 @@ mathwright export [OPTIONS] [INPUT]
 | `--from`, `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или `auto` |
 | `--to <FORMAT>` | `tex` | Целевой текстовый формат: `tex`, `unicodemath` или `omml` |
 | `--display` | выключено | Использовать display-стиль при разборе входа |
-| `--wrap-width <EM>` | нет | Необязательная ширина переноса корневой display-строки в em; требует display |
 | `--input-file <FILE>` | нет | Прочитать байты входа из файла вместо позиционного аргумента |
 | `--json` | выключено | Вывести обёртку ответа агента |
 
@@ -174,7 +173,6 @@ mathwright speech [OPTIONS] [INPUT]
 |---|---|---|
 | `--from`, `--format <FORMAT>` | `tex` | Входной формат: `tex`, `ast-json`, `mathml`, `unicodemath`, `typst-math`, `asciimath`, `omml` или `auto` |
 | `--display` | выключено | Использовать display-стиль при разборе входа |
-| `--wrap-width <EM>` | нет | Необязательная ширина переноса корневой display-строки в em; требует display |
 | `--input-file <FILE>` | нет | Прочитать байты входа из файла вместо позиционного аргумента |
 | `--json` | выключено | Вывести обёртку ответа агента |
 

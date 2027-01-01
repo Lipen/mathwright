@@ -195,6 +195,6 @@ A failed preamble compile returns an error envelope with `ok: false`, `details.s
 MCP host failures use `invalid_argument` for argument or path confinement errors and `io` for file reads, while font loading and selection errors keep their engine kinds and codes.
 JSON-RPC protocol errors remain JSON-RPC error objects.
 CLI input commands use `--preamble <FILE>` for the same bounded TeX preamble.
-CLI and MCP accept an optional display row wrapping width through `--wrap-width <EM>` and `wrapWidth`.
+CLI and MCP accept an optional display row wrapping width through `--wrap-width <EM>` and `wrapWidth` on layout-producing commands and tools.
 
 See [Use Mathwright from agents](../../how-to/use-mathwright-from-agents/) for a runnable workflow and [CLI reference](../cli/) for flags.

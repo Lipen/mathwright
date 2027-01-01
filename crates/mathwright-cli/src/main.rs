@@ -408,9 +408,6 @@ struct ExportArgs {
     /// Use display style for input parsing.
     #[arg(long)]
     display: bool,
-    /// Maximum width in em for opt-in root display row wrapping.
-    #[arg(long)]
-    wrap_width: Option<f64>,
     /// Emit the agent response envelope.
     #[arg(long)]
     json: bool,
@@ -433,9 +430,6 @@ struct SpeechArgs {
     /// Use display style for input parsing.
     #[arg(long)]
     display: bool,
-    /// Maximum width in em for opt-in root display row wrapping.
-    #[arg(long)]
-    wrap_width: Option<f64>,
     /// Emit the agent response envelope.
     #[arg(long)]
     json: bool,
@@ -1309,14 +1303,7 @@ fn run_export(args: ExportArgs) -> ExitCode {
         Ok(target) => target,
         Err(error) => return setup_failure(error, args.json),
     };
-    let wrap = match wrap_options(args.wrap_width) {
-        Ok(wrap) => wrap,
-        Err(message) => return host_failure(args.json, "invalid_argument", message),
-    };
-    let request = with_wrap(
-        request_options(format, args.display, preamble.as_ref(), None),
-        wrap,
-    );
+    let request = request_options(format, args.display, preamble.as_ref(), None);
     let parsed = match engine.parse_request(&bytes, &request) {
         Ok(parsed) => parsed,
         Err(error) => {
@@ -1367,14 +1354,7 @@ fn run_speech(args: SpeechArgs) -> ExitCode {
         Ok(format) => format,
         Err(error) => return setup_failure(error, args.json),
     };
-    let wrap = match wrap_options(args.wrap_width) {
-        Ok(wrap) => wrap,
-        Err(message) => return host_failure(args.json, "invalid_argument", message),
-    };
-    let request = with_wrap(
-        request_options(format, args.display, preamble.as_ref(), None),
-        wrap,
-    );
+    let request = request_options(format, args.display, preamble.as_ref(), None);
     let parsed = match engine.parse_request(&bytes, &request) {
         Ok(parsed) => parsed,
         Err(error) => {

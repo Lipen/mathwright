@@ -125,7 +125,6 @@ fn tool_definitions() -> Value {
             "input_file": { "type": "string", "description": "Input file path inside the allowed root" },
             "format": { "type": "string", "description": "Input format; tex is the default, or ast-json, mathml, unicodemath, typst-math, omml, asciimath or explicit auto" },
             "display": { "type": "boolean", "description": "Use display style at the root" },
-            "wrapWidth": { "type": "number", "exclusiveMinimum": 0, "description": "Opt-in root display row wrapping width in em; requires display" },
             "font": { "type": "string", "description": "Optional OpenType math font path inside the allowed root" },
             "profile": { "type": "string", "enum": ["default", "untrusted"], "default": "untrusted", "description": "Named resource-limit profile; formula tools default to untrusted" },
             "limits": { "type": "object", "description": "Partial resource limits merged over the selected profile for this call" }
@@ -248,9 +247,13 @@ fn tool_definitions() -> Value {
     ]);
     if let Some(array) = tools.as_array_mut() {
         for tool in array {
-            let name = tool.get("name").and_then(Value::as_str).unwrap_or("");
+            let name = tool
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
             if matches!(
-                name,
+                name.as_str(),
                 "parse" | "validate" | "inspect" | "measure" | "render" | "hash" | "verify"
             ) && let Some(properties) = tool
                 .pointer_mut("/inputSchema/properties")
@@ -279,14 +282,19 @@ fn tool_definitions() -> Value {
                         "description": "TeX preamble file path inside the allowed root; inline preamble wins when both are given"
                     }),
                 );
-                properties.insert(
-                    "wrapWidth".to_string(),
-                    json!({
-                        "type": "number",
-                        "exclusiveMinimum": 0,
-                        "description": "Opt-in root display row wrapping width in em; requires display"
-                    }),
-                );
+                if matches!(
+                    name.as_str(),
+                    "inspect" | "measure" | "render" | "hash" | "verify"
+                ) {
+                    properties.insert(
+                        "wrapWidth".to_string(),
+                        json!({
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "description": "Opt-in root display row wrapping width in em; requires display"
+                        }),
+                    );
+                }
             }
         }
     }
@@ -797,17 +805,13 @@ fn tool_parse(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Value>
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
-    let wrap = match parse_wrap_width(args) {
-        Ok(wrap) => wrap,
-        Err(message) => return invalid_envelope(message),
-    };
     let request = request_options(
         format,
         display,
         preamble.as_ref(),
         context.request_limits.clone(),
         None,
-        wrap,
+        None,
     );
     match context.engine.parse_request(&bytes, &request) {
         Ok(parsed) => {
@@ -844,17 +848,13 @@ fn tool_validate(args: &Map<String, Value>, root: &Path) -> ResponseEnvelope<Val
         Ok(preamble) => preamble,
         Err(error) => return host_error_envelope(error),
     };
-    let wrap = match parse_wrap_width(args) {
-        Ok(wrap) => wrap,
-        Err(message) => return invalid_envelope(message),
-    };
     let request = request_options(
         format,
         display,
         preamble.as_ref(),
         context.request_limits.clone(),
         None,
-        wrap,
+        None,
     );
     let mut report = context.engine.validate_request(&bytes, &request);
     mark_preamble_path(&mut report.diagnostics, preamble.as_ref());
