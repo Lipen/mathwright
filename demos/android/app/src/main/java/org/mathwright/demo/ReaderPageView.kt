@@ -677,7 +677,7 @@ private fun ReaderSettingsPanel(
     val filteredVoices = remember(voices, trimmedQuery, englishOnly, offlineOnly) {
         voices
             .filter { voice ->
-                (!englishOnly || voice.locale().startsWith("en", ignoreCase = true)) &&
+                (!englishOnly || isEnglishVoice(voice)) &&
                     (!offlineOnly || !voice.requiresNetwork()) &&
                     (
                         trimmedQuery.isEmpty() ||
@@ -762,7 +762,7 @@ private fun ReaderSettingsPanel(
                     Spacer(Modifier.weight(1f))
                     if (voices.isNotEmpty()) {
                         Text(
-                            text = "${filteredVoices.size} of ${voices.size}",
+                            text = "${filteredVoices.size} of ${voices.size} voices",
                             color = Muted,
                             fontSize = 11.sp,
                         )
@@ -1033,6 +1033,11 @@ private fun ReaderVoiceRow(
             }
         }
     }
+}
+
+private fun isEnglishVoice(voice: SpeechHelper.VoiceInfo): Boolean {
+    val language = voice.locale().substringBefore('-').substringBefore('_').lowercase()
+    return language == "en" || language == "eng"
 }
 
 private fun readerVoiceDetails(voice: SpeechHelper.VoiceInfo): String {
