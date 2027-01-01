@@ -479,7 +479,7 @@ internal fun FormulaExamplesSheet(
 }
 
 @Composable
-internal fun ExportSettingsSheet(
+internal fun ExportSettingsDialog(
     settings: ExportSettings,
     onSettingsChange: (ExportSettings) -> Unit,
     onDismiss: () -> Unit,
@@ -847,7 +847,7 @@ fun FormulaActionSheet(
     }
 
     if (showExportSettings) {
-        ExportSettingsSheet(
+        ExportSettingsDialog(
             settings = exportSettings,
             onSettingsChange = { updated ->
                 exportSettings = updated

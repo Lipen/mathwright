@@ -219,6 +219,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var status by remember { mutableStateOf("Press Play to read the article") }
     var error by remember { mutableStateOf<String?>(null) }
     var speechRate by remember { mutableStateOf(1.0f) }
+    var speechRateBeforeDrag by remember { mutableStateOf<Float?>(null) }
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showVoiceDialog by remember { mutableStateOf(false) }
     var showSpoken by remember { mutableStateOf(false) }
@@ -321,10 +322,21 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     }
 
     fun previewSpeechRate(rate: Float) {
+        if (speechRateBeforeDrag == null) {
+            speechRateBeforeDrag = speechRate
+        }
         val snapped = snapSpeechRate(rate)
         if (snapped == speechRate) return
         speechRate = snapped
         speech.setSpeechRate(snapped)
+    }
+
+    fun finishSpeechRateDrag() {
+        val before = speechRateBeforeDrag
+        speechRateBeforeDrag = null
+        if (before != null && before != speechRate) {
+            restartPlayback()
+        }
     }
 
     fun applySpeechRate(rate: Float) {
@@ -526,7 +538,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         ReaderSpeedDialog(
             speechRate = speechRate,
             onRateChanged = { previewSpeechRate(it) },
-            onRateChangeFinished = { restartPlayback() },
+            onRateChangeFinished = { finishSpeechRateDrag() },
             onRateSelected = { applySpeechRate(it) },
             onDismiss = { showSpeedDialog = false },
         )
@@ -743,7 +755,7 @@ private fun ReaderDock(
             ReaderVoiceSelector(
                 selectedVoice = selectedVoice,
                 voices = voices,
-                voicesLoading = voicesLoading,
+                voiceIsLoading = voicesLoading,
                 speechFailed = speechFailed,
                 onOpenPicker = onOpenVoicePicker,
             )
@@ -844,7 +856,7 @@ private fun ReaderPlayerSection(
 private fun ReaderVoiceSelector(
     selectedVoice: String?,
     voices: List<SpeechHelper.VoiceInfo>,
-    voicesLoading: Boolean,
+    voiceIsLoading: Boolean,
     speechFailed: Boolean,
     onOpenPicker: () -> Unit,
 ) {
@@ -891,8 +903,8 @@ private fun ReaderVoiceSelector(
                     Text(
                         text = when {
                             selectedInfo != null -> readerVoiceDetails(selectedInfo)
+                            voiceIsLoading -> "Loading voices..."
                             selectedVoice != null -> "Selected voice"
-                            voicesLoading -> "Loading voices..."
                             speechFailed -> "TextToSpeech failed to initialize"
                             else -> "Engine default voice"
                         },
@@ -1088,13 +1100,13 @@ private fun ReaderVoiceDialog(
                         )
                         Spacer(Modifier.height(6.dp))
                         ReaderControl(
-                            label = "Reset filters",
+                            label = "Show all voices",
                             modifier = Modifier.fillMaxWidth(),
-                            description = "Reset voice filters",
+                            description = "Show voices without filters",
                             onClick = {
                                 query = ""
-                                englishOnly = true
-                                offlineOnly = true
+                                englishOnly = false
+                                offlineOnly = false
                             },
                         )
                     }

@@ -639,7 +639,7 @@ private fun PlaygroundScreen(engine: MathwrightEngine, focusSignal: Int, pending
     }
 
     if (showExportSettings) {
-        ExportSettingsSheet(
+        ExportSettingsDialog(
             settings = exportSettings,
             onSettingsChange = { updated ->
                 exportSettings = updated

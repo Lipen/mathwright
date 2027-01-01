@@ -146,7 +146,8 @@ System Back closes the sheet before leaving the Reader screen, and the active pa
 `SpeechHelper.availableVoices`, `selectedVoice` and `setVoice` expose and apply those engine voices.
 `MathText(selectable = true)` wraps prose in `SelectionContainer`.
 Compose 1.11 exposes no public selection-copy hook for inline content, so formula placeholders remain actionable through `onFormulaLongClick` while formula actions provide TeX copying.
-Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground, while Reader keeps inline and display formulas selectable so Copy copies their TeX source and Edit opens the selected formula in Playground.
+Long-pressing a Gallery specimen or tapping its Playground icon loads that formula into Playground.
+Reader renders inline and display formulas with `MathText` and `MathBlock`, prose selection runs through `SelectionContainer`, and long-press opens `FormulaActionSheet` for formula actions including TeX copy.
 Playground defaults to TeX and supports `AUTO`, TeX, UnicodeMath, Typst math and AsciiMath with format-aware examples, a selectable live inline preview tied to the current source, share and export settings, formula actions and a Speak action backed by `SpeechHelper`.
 In the demo UI, `AUTO` first uses strict core detection. Plain ambiguous input such as `a + b` or `x^2` stays TeX when TeX, Typst math and UnicodeMath produce the same canonical structure, while linear fractions such as `(a+b)/c` and forms such as `sin(x)` prefer the Typst math interpretation and show `Auto → Typst` next to the selector. The core `auto` contract stays strict.
 Playground opens without focusing the editor or raising the keyboard, and switching format replaces an untouched example with the same concept in the new language.

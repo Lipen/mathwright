@@ -756,7 +756,7 @@ private fun ConvertScreen(
     }
 
     if (showExportSettings) {
-        ExportSettingsSheet(
+        ExportSettingsDialog(
             settings = exportSettings,
             onSettingsChange = { updated ->
                 exportSettings = updated

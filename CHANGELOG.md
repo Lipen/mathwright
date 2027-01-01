@@ -10,6 +10,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Fixed
 
 - TeX row fast paths preserve explicit break hints, empty rows report `break_hint_ignored`, and OMML export reports break hints as losses.
+- Formula long-press detection no longer swallows quick taps, so Android Reader passage selection works on inline and display formulas.
+- Android `SpeechHelper` no longer caches transient empty voice lists, guards engine voice lookups against failures and keeps a valid cache across failed refreshes.
+- The Android Reader speed slider restarts speech only when the snapped rate changes, and empty voice filters offer a recovery action that shows all voices.
 - Android Reader paragraphs respond to taps only after the Listen button opens the reader, while before that taps do nothing and long-press text selection works as usual.
 
 ### Added
