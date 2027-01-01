@@ -138,7 +138,7 @@ The base AAR stays free of Compose dependencies, and the expanded `demos/android
 `FormulaSpan.create(engine, source, options, pxPerEm, colorRgba, maxWidthPx, maxHeightPx)` renders a formula and clamps it proportionally to the optional box, while `FormulaActions` bundles conversion, clipboard, PNG/SVG export with `FormulaExportOptions`, share intents and the bundled `MathwrightFileProvider` at `${applicationId}.mathwright.provider`.
 `SpeechHelper` owns one `TextToSpeech` instance, parses `speech/1` through `SpeechResult`, queues an utterance until initialization completes, applies `setSpeechRate` and reports start, done and error callbacks on the main thread.
 The Reader tab starts without the sheet, and its header Listen button opens the collapsed bottom bar with Play or Pause, the current passage and Settings.
-Swipe the bar up or tap Settings to expand the Reader sheet with Previous, Play or Pause, Next, Stop, speed, spoken-text disclosure, speed choices and filtered Android TextToSpeech voice selection.
+Swipe the bar up or tap Settings to expand the Reader sheet with Previous, Play or Pause, Next, Stop, a speed button that opens a slider dialog with `0.5x`, `1x`, `1.5x` and `2x` presets, spoken-text disclosure and filtered Android TextToSpeech voice selection.
 Swipe down or tap Collapse to return to the collapsed bar.
 Tapping a passage selects it or switches playback there.
 System Back closes the sheet before leaving the Reader screen, and the active passage is highlighted while playing.

@@ -25,14 +25,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -64,6 +68,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import org.mathwright.android.InputFormat
 import org.mathwright.android.MathwrightEngine
 import org.mathwright.android.RequestOptions
@@ -167,13 +172,16 @@ private fun buildReaderBlocks(engine: MathwrightEngine): List<ReaderBlock> = lis
     ),
 )
 
-private val READER_SPEEDS = floatArrayOf(0.75f, 1.0f, 1.25f, 1.5f)
+private val READER_QUICK_SPEEDS = floatArrayOf(0.5f, 1.0f, 1.5f, 2.0f)
 
-private fun readerSpeedLabel(index: Int): String = when (index) {
-    0 -> "0.75x"
-    1 -> "1x"
-    2 -> "1.25x"
-    else -> "1.5x"
+private fun readerSpeedLabel(rate: Float): String {
+    val tenths = (rate * 10f).roundToInt()
+    val whole = tenths / 10
+    val fraction = tenths % 10
+    return when {
+        fraction == 0 -> "${whole}x"
+        else -> "$whole.${fraction}x"
+    }
 }
 
 class ReaderPageView(context: Context, private val engine: MathwrightEngine) : FrameLayout(context) {
@@ -207,7 +215,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     var playing by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Press Play to read the article") }
     var error by remember { mutableStateOf<String?>(null) }
-    var speedIndex by remember { mutableIntStateOf(1) }
+    var speechRate by remember { mutableStateOf(1.0f) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
     var showSpoken by remember { mutableStateOf(false) }
     var voices by remember { mutableStateOf(emptyList<SpeechHelper.VoiceInfo>()) }
     var voicesLoading by remember { mutableStateOf(false) }
@@ -231,8 +240,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
     DisposableEffect(speech) {
         onDispose { speech.close() }
     }
-    LaunchedEffect(speedIndex) {
-        speech.setSpeechRate(READER_SPEEDS[speedIndex])
+    LaunchedEffect(speechRate) {
+        speech.setSpeechRate(speechRate)
     }
     LaunchedEffect(voiceRefreshKey) {
         if (voices.isNotEmpty() && voiceRefreshKey == 0) return@LaunchedEffect
@@ -306,6 +315,14 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         speakIndex(currentIndex, token)
     }
 
+    fun applySpeechRate(rate: Float) {
+        val snapped = ((rate.coerceIn(0.5f, 2.0f) * 10f).roundToInt() / 10f)
+        if (snapped == speechRate) return
+        speechRate = snapped
+        speech.setSpeechRate(snapped)
+        restartPlayback()
+    }
+
     fun togglePlayback() {
         playbackToken += 1
         if (playing) {
@@ -356,7 +373,7 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 playing = playing,
                 status = status,
                 error = error,
-                speedIndex = speedIndex,
+                speechRate = speechRate,
                 showSpoken = showSpoken,
                 selectedVoice = selectedVoice,
                 voices = voices,
@@ -370,18 +387,8 @@ private fun ReaderScreen(engine: MathwrightEngine) {
                 onNext = {
                     if (currentIndex < blocks.lastIndex) selectPassage(currentIndex + 1)
                 },
-                onCycleSpeed = {
-                    val next = (speedIndex + 1) % READER_SPEEDS.size
-                    speedIndex = next
-                    speech.setSpeechRate(READER_SPEEDS[next])
-                    restartPlayback()
-                },
                 onToggleSpoken = { showSpoken = !showSpoken },
-                onSpeedSelected = { index ->
-                    speedIndex = index
-                    speech.setSpeechRate(READER_SPEEDS[index])
-                    restartPlayback()
-                },
+                onOpenSpeedPicker = { showSpeedDialog = true },
                 onVoiceSelected = { name ->
                     if (speech.setVoice(name)) {
                         selectedVoice = name
@@ -490,6 +497,14 @@ private fun ReaderScreen(engine: MathwrightEngine) {
         }
     }
 
+    if (showSpeedDialog) {
+        ReaderSpeedDialog(
+            speechRate = speechRate,
+            onRateSelected = { applySpeechRate(it) },
+            onDismiss = { showSpeedDialog = false },
+        )
+    }
+
     selectedFormula?.let { info ->
         FormulaActionSheet(
             info = info,
@@ -576,7 +591,7 @@ private fun ReaderDock(
     playing: Boolean,
     status: String,
     error: String?,
-    speedIndex: Int,
+    speechRate: Float,
     showSpoken: Boolean,
     selectedVoice: String?,
     voices: List<SpeechHelper.VoiceInfo>,
@@ -586,9 +601,8 @@ private fun ReaderDock(
     onStop: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onCycleSpeed: () -> Unit,
     onToggleSpoken: () -> Unit,
-    onSpeedSelected: (Int) -> Unit,
+    onOpenSpeedPicker: () -> Unit,
     onVoiceSelected: (String?) -> Unit,
     onRefreshVoices: () -> Unit,
     onExpand: () -> Unit,
@@ -672,23 +686,21 @@ private fun ReaderDock(
                 playing = playing,
                 status = status,
                 error = error,
-                speedIndex = speedIndex,
+                speechRate = speechRate,
                 showSpoken = showSpoken,
                 onPlayPause = onPlayPause,
                 onStop = onStop,
                 onPrevious = onPrevious,
                 onNext = onNext,
-                onCycleSpeed = onCycleSpeed,
                 onToggleSpoken = onToggleSpoken,
+                onOpenSpeedPicker = onOpenSpeedPicker,
             )
             Spacer(Modifier.height(10.dp))
             ReaderSettingsPanel(
-                speedIndex = speedIndex,
                 selectedVoice = selectedVoice,
                 voices = voices,
                 voicesLoading = voicesLoading,
                 speechFailed = speechFailed,
-                onSpeedSelected = onSpeedSelected,
                 onVoiceSelected = onVoiceSelected,
                 onRefreshVoices = onRefreshVoices,
                 modifier = Modifier.weight(1f),
@@ -704,14 +716,14 @@ private fun ReaderPlayerSection(
     playing: Boolean,
     status: String,
     error: String?,
-    speedIndex: Int,
+    speechRate: Float,
     showSpoken: Boolean,
     onPlayPause: () -> Unit,
     onStop: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    onCycleSpeed: () -> Unit,
     onToggleSpoken: () -> Unit,
+    onOpenSpeedPicker: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -754,10 +766,10 @@ private fun ReaderPlayerSection(
                 onClick = onStop,
             )
             ReaderControl(
-                label = readerSpeedLabel(speedIndex),
+                label = readerSpeedLabel(speechRate),
                 modifier = Modifier.weight(1f),
-                description = "Reading speed ${READER_SPEEDS[speedIndex]}",
-                onClick = onCycleSpeed,
+                description = "Reading speed ${readerSpeedLabel(speechRate)}, tap to change",
+                onClick = onOpenSpeedPicker,
             )
             ReaderControl(
                 label = "Text",
@@ -788,12 +800,10 @@ private fun ReaderPlayerSection(
 
 @Composable
 private fun ReaderSettingsPanel(
-    speedIndex: Int,
     selectedVoice: String?,
     voices: List<SpeechHelper.VoiceInfo>,
     voicesLoading: Boolean,
     speechFailed: Boolean,
-    onSpeedSelected: (Int) -> Unit,
     onVoiceSelected: (String?) -> Unit,
     onRefreshVoices: () -> Unit,
     modifier: Modifier = Modifier,
@@ -831,29 +841,6 @@ private fun ReaderSettingsPanel(
     ) {
         item {
             Column {
-                Text(
-                    text = "SPEED",
-                    color = Muted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                )
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    READER_SPEEDS.indices.forEach { index ->
-                        ReaderOption(
-                            label = readerSpeedLabel(index),
-                            selected = speedIndex == index,
-                            modifier = Modifier.weight(1f),
-                            description = "Reading speed ${READER_SPEEDS[index]}",
-                            onClick = { onSpeedSelected(index) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -997,6 +984,73 @@ private fun ReaderSettingsPanel(
             }
         }
     }
+}
+
+@Composable
+private fun ReaderSpeedDialog(
+    speechRate: Float,
+    onRateSelected: (Float) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Card,
+        shape = RectangleShape,
+        title = {
+            Text(
+                text = "Reading speed",
+                color = Ink,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = readerSpeedLabel(speechRate),
+                    color = Accent,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                Slider(
+                    value = speechRate,
+                    onValueChange = onRateSelected,
+                    valueRange = 0.5f..2.0f,
+                    steps = 14,
+                    colors = SliderDefaults.colors(
+                        thumbColor = Accent,
+                        activeTrackColor = Accent,
+                        inactiveTrackColor = Border,
+                    ),
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    READER_QUICK_SPEEDS.forEach { rate ->
+                        ReaderOption(
+                            label = readerSpeedLabel(rate),
+                            selected = kotlin.math.abs(speechRate - rate) < 0.01f,
+                            modifier = Modifier.weight(1f),
+                            description = "Set reading speed ${readerSpeedLabel(rate)}",
+                            onClick = { onRateSelected(rate) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Done",
+                    color = Accent,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        },
+    )
 }
 
 @Composable
